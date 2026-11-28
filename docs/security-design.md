@@ -48,7 +48,9 @@ source, so a test fails on a new one that has no test with hostile input and tak
   format renders.
 - **The sanitizer's floor.** Under any markup policy, a host's own among them, the sanitizer drops an event handler
   attribute and an address that can run script: `javascript:`, `vbscript:`, and a `data:` address of anything but a
-  raster image, a video, audio or captions. A policy narrows what's kept and never lets those through.
+  raster image, a video, audio or captions. It writes a `<` that opens no complete tag as text, so a tag left open at
+  the end of the content can't take the page's markup after it as its end, and every tag in its output is one the
+  sanitizer wrote. A policy narrows what's kept and never lets those through.
 - **Addresses.** Forma writes an address as one of two kinds, each allowing the schemes that can't run script where
   it's written. An address its kind doesn't allow, `javascript:` and `vbscript:` among them, is written inert: the
   element keeps its text and takes no address, and the refusal is logged at `Debug`. A component writes every address

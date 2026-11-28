@@ -9,6 +9,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 *Unreleased*
 
+- `AllowlistHtmlSanitizer` writes a `<` that opens no complete tag as `&lt;`, so a tag left open at the end of the
+  content, or one whose quoted value never closes, stays text, where it reached the page as typed and took the page's
+  own markup after it as its end, keeping every attribute the policy refuses. A lone `<`, as in `2 < 3`, comes out as
+  `2 &lt; 3`, which a browser shows as the same text.
 - A toast can offer an action: `IToastService.ShowAsync` takes a `ToastAction`, a label with the `Url` it goes to or
   the `Run` callback it runs, which `FormaToastContainer` draws as a button beside the message, within the toast's live
   region, as [the feedback services' README](src/Framework/Forma.Framework.Feedback/README.md#a-toasts-action) sets

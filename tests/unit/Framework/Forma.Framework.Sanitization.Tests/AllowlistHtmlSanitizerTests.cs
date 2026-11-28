@@ -164,13 +164,33 @@ public sealed class AllowlistHtmlSanitizerTests
         }
 
         [Fact]
-        public void Should_leave_a_lone_angle_bracket_as_text()
+        public void Should_escape_a_lone_angle_bracket_as_text()
         {
             // Act
             var result = _sut.Sanitize("<p>2 < 3</p>");
 
             // Assert
-            Assert.Equal("<p>2 < 3</p>", result);
+            Assert.Equal("<p>2 &lt; 3</p>", result);
+        }
+
+        [Fact]
+        public void Should_escape_a_start_tag_left_open_at_the_end_as_text()
+        {
+            // Act
+            var result = _sut.Sanitize("<p>Note</p><meta http-equiv=\"refresh\" content=\"0;url=https://evil.example/\"");
+
+            // Assert
+            Assert.Equal("<p>Note</p>&lt;meta http-equiv=\"refresh\" content=\"0;url=https://evil.example/\"", result);
+        }
+
+        [Fact]
+        public void Should_escape_a_start_tag_whose_quoted_value_never_closes_as_text()
+        {
+            // Act
+            var result = _sut.Sanitize("<p>Note</p><span style=\"position: fixed; inset: 0>Covered");
+
+            // Assert
+            Assert.Equal("<p>Note</p>&lt;span style=\"position: fixed; inset: 0>Covered", result);
         }
 
         [Fact]
@@ -412,6 +432,7 @@ public sealed class AllowlistHtmlSanitizerTests
         public static TheoryData<string, string> Constructs { get; } = new()
         {
             { "<p>Plain <strong>bold</strong> <em>italic</em> <u>underlined</u> <s>struck</s> <code>code</code></p>", "<u>underlined</u>" },
+            { "<p>2 &lt; 3 &amp;&amp; 4 &gt; 1</p>", "2 &lt; 3 &amp;&amp; 4 &gt; 1" },
             { "<h2>Heading</h2><blockquote><p>Quoted</p></blockquote>", "<blockquote>" },
             { "<ul><li>One</li></ul><ol><li>Two</li></ol>", "<ol><li>Two</li></ol>" },
             { "<p style=\"font-family: Georgia; font-size: 18px; color: rgb(10, 20, 30); background-color: rgb(250, 240, 200)\">Typography</p>", "font-family: Georgia" },

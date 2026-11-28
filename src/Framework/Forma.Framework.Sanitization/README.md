@@ -58,14 +58,19 @@ sanitizer.Sanitize("<a href=\"javascript:alert(1)\" title=\"a > b\">Click</a>");
 
 sanitizer.Sanitize("<P CLASS=\"lead\">Text<br></br></P>");
 // "<p class=\"lead\">Text<br /></p>"
+
+sanitizer.Sanitize("<p>2 < 3</p><meta http-equiv=\"refresh\"");
+// "<p>2 &lt; 3</p>&lt;meta http-equiv=\"refresh\""
 ```
 
 Under any policy, the sanitizer drops event handler attributes, those whose name starts with
 `on`, and every address that can run script, which `AddressPolicy.CanRunScript` tells, along with
 comments, doctypes and processing instructions; removes an element whose content
 the policy refuses together with that content; writes void elements such as `br` and `img`
-self-closed; and re-escapes every attribute value it keeps. A `style` attribute is kept while at
-least one of its declarations is permitted.
+self-closed; re-escapes every attribute value it keeps; and writes a `<` that opens no complete
+tag as `&lt;`, so the `<` of `2 < 3`, or a tag left open at the end of the content, stays text.
+Every tag in its output is one it wrote from what the policy kept. A `style` attribute is kept
+while at least one of its declarations is permitted.
 
 ## The default policy
 

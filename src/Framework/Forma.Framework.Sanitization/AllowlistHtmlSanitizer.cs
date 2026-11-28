@@ -9,7 +9,8 @@ using System.Text;
 /// Scans the document as spans in a single pass: an element, attribute or CSS declaration the policy
 /// refuses is dropped, an element whose content the policy refuses, such as <c>script</c> or <c>style</c>,
 /// is removed together with its content, an event handler attribute and an address that can run script are always
-/// dropped, an address keeps only a URL the policy permits, and every attribute value is read with its character references resolved,
+/// dropped, an address keeps only a URL the policy permits, a <c>&lt;</c> that opens no tag read whole is escaped as text, so every tag
+/// in the output is one the sanitizer wrote, and every attribute value is read with its character references resolved,
 /// as the browser reads it, judged as read and escaped once as it is kept.
 /// </remarks>
 public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
@@ -98,9 +99,10 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
             return end < 0 ? source.Length : openIndex + end + 1;
         }
 
+        // A '<' that opens no tag read whole, one whose tag never closes among them, is written as text.
         if (!TryReadTag(source, openIndex, out var tag, out var afterTag))
         {
-            output.Append('<');
+            output.Append("&lt;");
             return openIndex + 1;
         }
 
