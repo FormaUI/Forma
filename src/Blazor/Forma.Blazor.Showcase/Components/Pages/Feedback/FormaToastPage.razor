@@ -2,10 +2,13 @@
 @attribute [ShowcasePage("FormaToast")]
 @rendermode InteractiveServer
 @using Forma.Blazor.Components.Feedback
+@using Forma.Framework.Culture.Router
 @inject IToastService ToastService
+@inject CultureRouter Router
+@inject CultureSwitcher Switcher
 
 <h1>FormaToast</h1>
-<p class="description">@L["A brief notice that arrives from the edge of the screen and leaves on its own. Any part of the app raises one through the toast service, so nothing has to know where the toasts are drawn."]</p>
+<p class="description">@L["A brief notice that arrives from the edge of the screen and leaves on its own, or offers an action and stays until it is dismissed or the action is used. Any part of the app raises one through the toast service, so nothing has to know where the toasts are drawn."]</p>
 
 <div class="demo-section">
     <h2>@L["Toast Types"]</h2>
@@ -33,9 +36,23 @@
     </div>
 </div>
 
+<div class="demo-section">
+    <h2>@L["With an Action"]</h2>
+    <div class="demo-box demo-row">
+        <FormaButton Variant="ButtonVariant.Primary" OnClick="ShowRequestSent">@L["Send Request"]</FormaButton>
+        <FormaButton OnClick="ShowDraftArchived">@L["Archive Draft"]</FormaButton>
+    </div>
+    @if (_isRequestOpened)
+    {
+        <p>@L["The request opened."]</p>
+    }
+</div>
+
 <FormaToastContainer />
 
 @code {
+    private bool _isRequestOpened;
+
     private Task ShowSuccess() => ToastService.ShowAsync(L["Record saved successfully."], ToastType.Success);
     private Task ShowError() => ToastService.ShowAsync(L["Something went wrong."], ToastType.Error);
     private Task ShowInfo() => ToastService.ShowAsync(L["New version available."], ToastType.Info);
@@ -53,4 +70,26 @@
         await ToastService.ShowAsync(L["Second toast"], ToastType.Info);
         await ToastService.ShowAsync(L["Third toast"], ToastType.Warning);
     }
+
+    // An action that runs, showing beneath the buttons that it did.
+    private Task ShowRequestSent()
+    {
+        _isRequestOpened = false;
+
+        return ToastService.ShowAsync(L["Request sent."], ToastType.Info, action: new ToastAction(L["View Request"])
+        {
+            Run = () => InvokeAsync(() =>
+            {
+                _isRequestOpened = true;
+                StateHasChanged();
+            }),
+        });
+    }
+
+    // An action that goes to another page, in the culture the page is in.
+    private Task ShowDraftArchived()
+        => ToastService.ShowAsync(L["Draft archived."], action: new ToastAction(L["Open the Explorer"])
+        {
+            Url = new Uri(Router.GetUrl(Switcher.CurrentRoute, "explorer"), UriKind.Relative),
+        });
 }

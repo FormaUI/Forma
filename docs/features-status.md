@@ -27,7 +27,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own and the examples' locale lint; the affected-checks command next |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
-| [A host's requests](#a-hosts-requests) | Four components implemented and one on the roadmap, and twenty-eight changes, twenty-seven fixed and a toast's action open |
+| [A host's requests](#a-hosts-requests) | Four components implemented and one on the roadmap, and twenty-eight changes, all fixed |
 | [A security check](#a-security-check) | Every step in place; the CI failures #61, #62 and #64 open |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
 | [The Showcase's review modes](#the-showcases-review-modes) | Planned, nine steps open, the pointer emulation's prototype and the preview first |
@@ -253,7 +253,7 @@ each with what the code does and its state.
 | The explorer on a phone | `FormaExplorer` was a box of `40rem` at most that scrolled inside the page. On a phone, a viewport under 40rem wide or under 40rem tall beneath a coarse pointer, it now has no height of its own, so its items are the page's own list, an infinite scroll appending each page as the page nears their end, its header staying at the top; a height the host gives it keeps it a box. The virtualizer follows what scrolls a list now, so a container that grows with its content leaves its list to the page | Fixed |
 | A line chart's axis on a phone | At a phone's width `FormaLineChart` drew its value axis's labels over the series they measure. Now both charts label their values in a gutter at the plot's inline start, as wide as the longest label, the marks and the time axis standing past it at every width | Fixed |
 | The data view's Load More | `FormaDataViewMore`'s Load More was a ghost button, which read as text. Now it is a secondary button, drawn as one | Fixed |
-| A toast's action | `IToastService.ShowAsync` takes a message, a type and a duration, so a toast can't lead to what it announces, such as the request it says was sent | Open |
+| A toast's action | `IToastService.ShowAsync` took a message, a type and a duration, so a toast couldn't lead to what it announces, such as the request it says was sent. It takes a `ToastAction` now, a label with an address or a callback, drawn as a button within the toast's live region, and a toast with one stays until it's dismissed or its action is used | Fixed |
 
 <a id="a-security-check"></a>
 

@@ -2,7 +2,8 @@
     FormaToastContainer — scoped styles
     Stacked toast notifications, positioned at the top-end corner, as far from the viewport's
     block-start and inline-end edges as --forma-toast-container-inset-block-start and
-    --forma-toast-container-inset-inline-end set, a toast never wider than the viewport between them.
+    --forma-toast-container-inset-inline-end set, a toast never wider than the viewport between them,
+    each with its message, the action it offers and its dismiss control in one row.
 */
 
 .forma-toast-container {
@@ -43,6 +44,13 @@
 .forma-toast-marker {
     flex-shrink: 0;
     line-height: 1;
+}
+
+/* ── Action ── */
+
+/* The action keeps its label whole beside the message, which wraps instead. */
+.forma-toast ::deep .forma-toast-action {
+    flex-shrink: 0;
 }
 
 /* ── Close button ── */

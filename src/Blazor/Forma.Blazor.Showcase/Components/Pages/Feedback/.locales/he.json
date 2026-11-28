@@ -164,7 +164,7 @@
     "Awaiting editorial review": "ממתין לבדיקת מערכת"
   },
   "FormaToastPage": {
-    "A brief notice that arrives from the edge of the screen and leaves on its own. Any part of the app raises one through the toast service, so nothing has to know where the toasts are drawn.": "הודעה קצרה שמגיעה מקצה המסך ונעלמת מעצמה. כל חלק ביישום מעלה אותה דרך שירות ההודעות, ולכן דבר אינו צריך לדעת היכן ההודעות מצוירות.",
+    "A brief notice that arrives from the edge of the screen and leaves on its own, or offers an action and stays until it is dismissed or the action is used. Any part of the app raises one through the toast service, so nothing has to know where the toasts are drawn.": "הודעה קצרה שמגיעה מקצה המסך ונעלמת מעצמה, או מציעה פעולה ונשארת עד שסוגרים אותה או משתמשים בפעולה. כל חלק ביישום מעלה אותה דרך שירות ההודעות, ולכן דבר אינו צריך לדעת היכן ההודעות מצוירות.",
     "Toast Types": "סוגי התראות",
     "Success": "הצלחה",
     "Error": "שגיאה",
@@ -180,7 +180,15 @@
     "Dismisses in {Seconds} second(s).": "נעלם בעוד {Seconds} שניות.",
     "First toast": "התראה ראשונה",
     "Second toast": "התראה שנייה",
-    "Third toast": "התראה שלישית"
+    "Third toast": "התראה שלישית",
+    "With an Action": "עם פעולה",
+    "Send Request": "שליחת בקשה",
+    "Archive Draft": "העברת הטיוטה לארכיון",
+    "The request opened.": "הבקשה נפתחה.",
+    "Request sent.": "הבקשה נשלחה.",
+    "View Request": "הצגת הבקשה",
+    "Draft archived.": "הטיוטה הועברה לארכיון.",
+    "Open the Explorer": "פתיחת הסייר"
   },
   "FormaTooltipPage": {
     "A short text describing a control, shown beside it on hover, focus and tap. The control names the tooltip in its aria-describedby, so a screen reader hears the text as the control's description.": "טקסט קצר שמתאר פקד, ומוצג לצידו בריחוף, במיקוד ובהקשה. הפקד מציין את תיאור הכלי ב־aria-describedby שלו, כך שקורא מסך שומע את הטקסט כתיאור של הפקד.",

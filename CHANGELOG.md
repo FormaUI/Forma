@@ -9,6 +9,13 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 *Unreleased*
 
+- A toast can offer an action: `IToastService.ShowAsync` takes a `ToastAction`, a label with the `Url` it goes to or
+  the `Run` callback it runs, which `FormaToastContainer` draws as a button beside the message, within the toast's live
+  region, as [the feedback services' README](src/Framework/Forma.Framework.Feedback/README.md#a-toasts-action) sets
+  out. A toast with an action stays until it's dismissed or its action is used, and a toast the reader dismisses or acts
+  on hands the focus to the toast beside it. `ToastMessage` carries the `Action`, and its `Duration` is `null` for such a
+  toast. To migrate, a host's own `IToastService` takes the `action` parameter before the cancellation token, a call
+  passing the token by position names it, and code reading `ToastMessage.Duration` reads a `TimeSpan?`.
 - A theme is a rule, `[data-forma-theme="its-name"]`, setting [the base tokens](docs/theme-design.md#the-base-tokens)
   and any token beside them, a color that differs by scheme written as `light-dark(light, dark)`. An element naming a
   theme in `data-forma-theme`, and a scheme in `data-forma-scheme`, `light`, `dark` or `system`, draws them in everything

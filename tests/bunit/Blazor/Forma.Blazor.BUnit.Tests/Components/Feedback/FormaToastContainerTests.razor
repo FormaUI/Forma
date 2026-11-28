@@ -213,6 +213,89 @@
         }
     }
 
+    public sealed class Action
+    {
+        [Fact]
+        public async Task Should_draw_an_action_s_address_as_a_link_beside_the_message_which_takes_the_toast_away()
+        {
+            // Arrange
+            using var ctx = new FormaToastContainerTests();
+            var cut = ctx.Render(@<FormaToastContainer />);
+            var service = ctx.Services.GetRequiredService<IToastService>();
+            await service.ShowAsync("Request sent.", ToastType.Info, action: new ToastAction("View Request") { Url = new Uri("/requests/42", UriKind.Relative) }, cancellationToken: TestContext.Current.CancellationToken);
+            var link = cut.Find(".forma-toast a.forma-toast-action");
+            var shape = $"{link.GetAttribute("href")} {link.TextContent.Trim()} {link.PreviousElementSibling?.ClassName}";
+
+            // Act
+            await link.ClickAsync(new());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("/requests/42 View Request forma-toast-message", shape),
+                () => Assert.Empty(service.Toasts));
+        }
+
+        [Fact]
+        public async Task Should_run_an_action_s_callback_once_the_toast_is_gone()
+        {
+            // Arrange
+            using var ctx = new FormaToastContainerTests();
+            var cut = ctx.Render(@<FormaToastContainer />);
+            var service = ctx.Services.GetRequiredService<IToastService>();
+            int? shownAsItRan = null;
+            await service.ShowAsync("Request sent.", action: new ToastAction("View Request") { Run = () => { shownAsItRan = service.Toasts.Count; return Task.CompletedTask; } }, cancellationToken: TestContext.Current.CancellationToken);
+
+            // Act
+            await cut.Find("button.forma-toast-action").ClickAsync(new());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(0, shownAsItRan),
+                () => Assert.Empty(cut.FindAll(".forma-toast")));
+        }
+
+        [Fact]
+        public async Task Should_keep_a_toast_with_an_action_until_it_is_dismissed()
+        {
+            // Arrange
+            using var ctx = new FormaToastContainerTests();
+            var cut = ctx.Render(@<FormaToastContainer />);
+            var service = ctx.Services.GetRequiredService<IToastService>();
+            await service.ShowAsync("Request sent.", action: new ToastAction("View Request") { Url = new Uri("/requests", UriKind.Relative) }, cancellationToken: TestContext.Current.CancellationToken);
+
+            // Act
+            await cut.ReleaseAsync(() => ctx.Clock.Advance(TimeSpan.FromDays(1)));
+
+            // Assert
+            Assert.Single(cut.FindAll(".forma-toast"));
+        }
+
+        [Fact]
+        public async Task Should_hand_the_focus_to_the_toast_after_one_dismissed_else_the_one_before()
+        {
+            // Arrange — three toasts, the first and the last dismissed in turn
+            using var ctx = new FormaToastContainerTests();
+            var cut = ctx.Render(@<FormaToastContainer />);
+            var service = ctx.Services.GetRequiredService<IToastService>();
+            await service.ShowAsync("First", duration: Held, cancellationToken: TestContext.Current.CancellationToken);
+            await service.ShowAsync("Second", action: new ToastAction("Open") { Url = new Uri("/second", UriKind.Relative) }, cancellationToken: TestContext.Current.CancellationToken);
+            await service.ShowAsync("Third", duration: Held, cancellationToken: TestContext.Current.CancellationToken);
+            var second = cut.FindComponents<FormaButton>().Single(button => button.Instance.Class == "forma-toast-action").Instance.RootElement.Id;
+
+            // Act
+            await cut.FindAll("[aria-label='Dismiss']")[0].ClickAsync(new());
+            await cut.FindAll("[aria-label='Dismiss']")[1].ClickAsync(new());
+
+            // Assert — the second's action after the first, and the second's action again after the last
+            Assert.Equal([second, second], GetFocused(ctx.JSInterop));
+        }
+
+        private static List<string> GetFocused(BunitJSInterop js)
+            => [.. js.Invocations
+                .Where(invocation => invocation.Identifier == "Blazor._internal.domWrapper.focus")
+                .Select(invocation => Assert.IsType<ElementReference>(invocation.Arguments[0]).Id)];
+    }
+
     public sealed class Service
     {
         [Fact]

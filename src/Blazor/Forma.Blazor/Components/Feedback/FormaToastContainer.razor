@@ -15,9 +15,19 @@
              @key="toast.Id">
             <span class="forma-toast-marker" aria-hidden="true"><FormaIcon Icon="GetMarker(toast.Type)" Size="IconSize.Small" /></span>
             <span class="forma-toast-message">@toast.Message</span>
-            <FormaCloseButton Size="ButtonSize.Mini"
+            @if (toast.Action is { } action)
+            {
+                <FormaButton @ref="_actionButtons[toast.Id]"
+                             Class="forma-toast-action"
+                             Variant="ButtonVariant.Secondary"
+                             Size="ButtonSize.Mini"
+                             Href="@action.Url?.OriginalString"
+                             OnClick="() => UseAsync(toast, action)">@action.Label</FormaButton>
+            }
+            <FormaCloseButton @ref="_closeButtons[toast.Id]"
+                              Size="ButtonSize.Mini"
                               Label="@L["Dismiss"]"
-                              OnClick="async () => await ToastService.RemoveAsync(toast.Id)" />
+                              OnClick="() => DismissAsync(toast)" />
         </div>
     }
 </div>

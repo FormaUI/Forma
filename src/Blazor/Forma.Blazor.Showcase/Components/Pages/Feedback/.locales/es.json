@@ -165,7 +165,7 @@
     "Awaiting editorial review": "Pendiente de revisión editorial"
   },
   "FormaToastPage": {
-    "A brief notice that arrives from the edge of the screen and leaves on its own. Any part of the app raises one through the toast service, so nothing has to know where the toasts are drawn.": "Un aviso breve que llega desde el borde de la pantalla y se va por sí solo. Cualquier parte de la aplicación lo lanza a través del servicio de avisos, así que nada tiene que saber dónde se dibujan.",
+    "A brief notice that arrives from the edge of the screen and leaves on its own, or offers an action and stays until it is dismissed or the action is used. Any part of the app raises one through the toast service, so nothing has to know where the toasts are drawn.": "Un aviso breve que llega desde el borde de la pantalla y se va por sí solo, u ofrece una acción y se queda hasta que se descarta o se usa la acción. Cualquier parte de la aplicación lo lanza a través del servicio de avisos, así que nada tiene que saber dónde se dibujan.",
     "Toast Types": "Tipos de toast",
     "Success": "Éxito",
     "Error": "Error",
@@ -181,7 +181,15 @@
     "Dismisses in {Seconds} second(s).": "Se descarta en {Seconds} segundo(s).",
     "First toast": "Primer toast",
     "Second toast": "Segundo toast",
-    "Third toast": "Tercer toast"
+    "Third toast": "Tercer toast",
+    "With an Action": "Con una Acción",
+    "Send Request": "Enviar Solicitud",
+    "Archive Draft": "Archivar Borrador",
+    "The request opened.": "Se abrió la solicitud.",
+    "Request sent.": "Solicitud enviada.",
+    "View Request": "Ver Solicitud",
+    "Draft archived.": "Borrador archivado.",
+    "Open the Explorer": "Abrir el Explorador"
   },
   "FormaTooltipPage": {
     "A short text describing a control, shown beside it on hover, focus and tap. The control names the tooltip in its aria-describedby, so a screen reader hears the text as the control's description.": "Un texto breve que describe un control y se muestra junto a él al pasar el puntero, al recibir el foco y al tocarlo. El control nombra el tooltip en su aria-describedby, así que un lector de pantalla oye el texto como la descripción del control.",

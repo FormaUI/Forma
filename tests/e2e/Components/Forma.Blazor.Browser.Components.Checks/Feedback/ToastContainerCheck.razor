@@ -2,14 +2,19 @@
 @using Forma.Framework.Feedback
 @inject IToastService ToastService
 
-@* Toasts raised through the toast service from buttons, one held until dismissed and one leaving on its own, drawn by the container the page places. *@
+@* Toasts raised through the toast service from buttons, one held until dismissed, one leaving on its own, and two offering an action, one that runs and one that goes to the tooltip's page, drawn by the container the page places after them. *@
 <FormaButton Id="save" OnClick="SaveAsync">Save Draft</FormaButton>
 <FormaButton Id="publish" OnClick="PublishAsync">Publish</FormaButton>
+<FormaButton Id="request" OnClick="RequestAsync">Send Request</FormaButton>
+<FormaButton Id="archive" OnClick="ArchiveAsync">Archive Draft</FormaButton>
+<p id="opened">@_opened</p>
 <div id="toasts">
     <FormaToastContainer />
 </div>
 
 @code {
+    private string _opened = "closed";
+
     // Long enough that the toast leaves only when the check dismisses it.
     private Task SaveAsync()
         => ToastService.ShowAsync("Draft saved.", ToastType.Success, TimeSpan.FromMinutes(5));
@@ -17,4 +22,19 @@
     // A toast that leaves on its own, which the check records showing and leaving.
     private Task PublishAsync()
         => ToastService.ShowAsync("Published.", ToastType.Info, TimeSpan.FromSeconds(2));
+
+    // A toast whose action runs, writing beside the buttons that it did.
+    private Task RequestAsync()
+        => ToastService.ShowAsync("Request sent.", ToastType.Info, action: new ToastAction("View Request")
+        {
+            Run = () => InvokeAsync(() =>
+            {
+                _opened = "opened";
+                StateHasChanged();
+            }),
+        });
+
+    // A toast whose action goes to another check page.
+    private Task ArchiveAsync()
+        => ToastService.ShowAsync("Draft archived.", action: new ToastAction("Open Tooltips") { Url = new Uri($"{Runtime}/tooltip", UriKind.Relative) });
 }

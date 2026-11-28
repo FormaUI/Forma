@@ -266,6 +266,49 @@ public sealed class FeedbackTests
             // Assert
             await page.WaitForFunctionAsync("() => window.formaToastStates.join(' ') === 'shown gone'", null, new() { Timeout = 10000 });
         }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_reach_a_toast_s_action_from_the_keyboard_within_its_live_region_and_run_it_once_the_toast_is_gone(string runtime)
+        {
+            // Arrange — a toast offering an action, raised from the button before the container
+            var (context, page) = await OpenAsync(host, runtime, "toast-container");
+            await using var _ = context;
+            var region = page.Locator("#toasts [role=status]");
+            var action = region.GetByRole(AriaRole.Button, new() { Name = "View Request" });
+            await page.Locator("#request").ClickAsync();
+            await Assertions.Expect(region).ToContainTextAsync("Request sent.");
+
+            // Act — on from the last button before the container to the toast's action, and Enter
+            await page.Locator("#archive").FocusAsync();
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(action).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Enter");
+
+            // Assert
+            await Assertions.Expect(page.Locator("#opened")).ToHaveTextAsync("opened");
+            await Assertions.Expect(region.Locator(".forma-toast")).ToHaveCountAsync(0);
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_go_to_a_toast_s_action_address_from_its_link(string runtime)
+        {
+            // Arrange
+            var (context, page) = await OpenAsync(host, runtime, "toast-container");
+            await using var _ = context;
+            var link = page.Locator("#toasts [role=status]").GetByRole(AriaRole.Link, new() { Name = "Open Tooltips" });
+            var tooltips = new Uri(page.Url).AbsolutePath.Replace("toast-container", "tooltip", StringComparison.Ordinal);
+            await page.Locator("#archive").ClickAsync();
+            await Assertions.Expect(link).ToBeVisibleAsync();
+
+            // Act
+            await link.ClickAsync();
+
+            // Assert
+            await Assertions.Expect(page.Locator("#save-tip")).ToBeAttachedAsync();
+            Assert.Equal(tooltips, new Uri(page.Url).AbsolutePath);
+        }
     }
 
     public sealed class Tooltip(BrowserHost host)

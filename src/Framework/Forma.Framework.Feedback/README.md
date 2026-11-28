@@ -39,11 +39,11 @@ services hold.
 
 ## Toasts
 
-`IToastService.ShowAsync(message, type, duration, cancellationToken)` adds a toast. `type` is a
-`ToastType`, `Success`, `Error`, `Info` or `Warning`, which decides its color and marker, and
+`IToastService.ShowAsync(message, type, duration, action, cancellationToken)` adds a toast. `type`
+is a `ToastType`, `Success`, `Error`, `Info` or `Warning`, which decides its color and marker, and
 defaults to `Success`; `duration` defaults to three seconds. `RemoveAsync(id, cancellationToken)`
 removes one early, and `Toasts` lists those showing, each a `ToastMessage` with its `Id`,
-`Message`, `Type` and `Duration`.
+`Message`, `Type`, `Action` and `Duration`.
 
 ```razor
 @using Forma.Blazor.Components.Buttons
@@ -67,6 +67,30 @@ removes one early, and `Toasts` lists those showing, each a `ToastMessage` with 
     }
 }
 ```
+
+### A toast's action
+
+A toast can lead to what it announces through an action, a `ToastAction` with its label and either
+the `Url` it goes to or the `Run` callback it runs. `FormaToastContainer` draws it as a button
+beside the message, inside the toast's live region, so a screen reader hears its label with the
+message.
+
+```csharp
+await Toasts.ShowAsync("Request sent.", ToastType.Info, action: new ToastAction("View Request")
+{
+    Url = new Uri($"requests/{request.Id}", UriKind.Relative),
+});
+```
+
+- **The toast stays** until it's dismissed or its action is used, since a reader needs time to
+  reach the action, so a toast with an action takes no `duration`.
+- **Using the action removes the toast** before the action goes to its address or runs.
+- **The keyboard reaches it** where the container stands in the page's tab order, so place the
+  container where a reader tabs to it, near the start of the layout rather than after a long page.
+- **A dismissed or used toast hands the focus** to the toast after it, or else the one before it.
+
+`ShowAsync` throws `ArgumentException` for an action without a label, or one without exactly one of
+`Url` and `Run`, and for a `duration` given beside an action.
 
 ## Confirmations
 

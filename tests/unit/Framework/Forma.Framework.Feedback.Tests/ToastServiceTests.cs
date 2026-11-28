@@ -52,6 +52,75 @@ public sealed class ToastServiceTests
             await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
                 () => sut.ShowAsync("Msg", duration: TimeSpan.FromMilliseconds(-1), cancellationToken: TestContext.Current.CancellationToken));
         }
+
+        [Fact]
+        public async Task Should_add_a_toast_with_its_action_which_stays_without_a_duration()
+        {
+            // Arrange
+            var sut = new ToastService();
+            var action = new ToastAction("View Request") { Url = new Uri("/requests/42", UriKind.Relative) };
+
+            // Act
+            await sut.ShowAsync("Request sent.", ToastType.Info, action: action, cancellationToken: TestContext.Current.CancellationToken);
+
+            // Assert
+            var toast = Assert.Single(sut.Toasts);
+            Assert.Multiple(
+                () => Assert.Same(action, toast.Action),
+                () => Assert.Null(toast.Duration));
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("   ")]
+        public async Task Should_reject_an_action_without_a_label(string label)
+        {
+            // Arrange
+            var sut = new ToastService();
+            var action = new ToastAction(label) { Url = new Uri("/requests", UriKind.Relative) };
+
+            // Act
+            var exception = await Assert.ThrowsAsync<ArgumentException>(() => sut.ShowAsync("Request sent.", action: action, cancellationToken: TestContext.Current.CancellationToken));
+
+            // Assert
+            Assert.Equal("action", exception.ParamName);
+        }
+
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(true, true)]
+        public async Task Should_reject_an_action_without_exactly_one_of_an_address_and_a_callback(bool hasUrl, bool hasRun)
+        {
+            // Arrange
+            var sut = new ToastService();
+            var action = new ToastAction("View Request")
+            {
+                Url = hasUrl ? new Uri("/requests", UriKind.Relative) : null,
+                Run = hasRun ? () => Task.CompletedTask : null,
+            };
+
+            // Act
+            var exception = await Assert.ThrowsAsync<ArgumentException>(() => sut.ShowAsync("Request sent.", action: action, cancellationToken: TestContext.Current.CancellationToken));
+
+            // Assert
+            Assert.Equal("action", exception.ParamName);
+        }
+
+        [Fact]
+        public async Task Should_reject_a_duration_beside_an_action()
+        {
+            // Arrange
+            var sut = new ToastService();
+            var action = new ToastAction("View Request") { Url = new Uri("/requests", UriKind.Relative) };
+
+            // Act
+            var exception = await Assert.ThrowsAsync<ArgumentException>(() => sut.ShowAsync("Request sent.", duration: TimeSpan.FromSeconds(5), action: action, cancellationToken: TestContext.Current.CancellationToken));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("duration", exception.ParamName),
+                () => Assert.Empty(sut.Toasts));
+        }
     }
 
     public sealed class RemoveAsync

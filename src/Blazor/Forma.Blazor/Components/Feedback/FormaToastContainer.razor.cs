@@ -1,15 +1,23 @@
 namespace Forma.Blazor.Components.Feedback;
 
+using Forma.Blazor.Components.Buttons;
 using Forma.Framework.Css;
 using Forma.Framework.Feedback;
 using Forma.Framework.Icons;
 
 using Microsoft.AspNetCore.Components;
 
-/// <summary>The live region that renders and auto-dismisses toasts raised through <see cref="IToastService"/>.</summary>
+/// <summary>The live region that renders and auto-dismisses toasts raised through <see cref="IToastService"/>, each with the action it offers.</summary>
+/// <remarks>
+/// A toast with a duration leaves once it passes, and a toast with an action stays until it is dismissed or its action is
+/// used, which removes it before the action goes to its address or runs. A toast the reader dismisses or acts on hands the
+/// focus to the toast after it, else the one before it, so a reader working through the toasts stays among them.
+/// </remarks>
 public sealed partial class FormaToastContainer : FormaElementBase
 {
     private readonly Dictionary<string, ITimer> _timers = [];
+    private readonly Dictionary<string, FormaButton> _actionButtons = [];
+    private readonly Dictionary<string, FormaCloseButton> _closeButtons = [];
 
     [Inject] private IToastService ToastService { get; set; } = default!;
 
@@ -31,17 +39,56 @@ public sealed partial class FormaToastContainer : FormaElementBase
     {
         return InvokeAsync(() =>
         {
-            CancelTimersForRemovedToasts();
+            ForgetRemovedToasts();
             ScheduleAutoRemoval();
             StateHasChanged();
         });
+    }
+
+    private async Task DismissAsync(ToastMessage toast)
+    {
+        await FocusHeirAsync(toast);
+        await ToastService.RemoveAsync(toast.Id);
+    }
+
+    // The toast leaves first, as a used action is done with it; a link's own navigation follows the press.
+    private async Task UseAsync(ToastMessage toast, ToastAction action)
+    {
+        await DismissAsync(toast);
+
+        if (action.Run is { } run)
+        {
+            await run();
+        }
+    }
+
+    // Focuses the first control of the toast after `toast`, else the one before it, where there is another.
+    private async Task FocusHeirAsync(ToastMessage toast)
+    {
+        var toasts = ToastService.Toasts;
+        var index = toasts.ToList().FindIndex(shown => shown.Id == toast.Id);
+
+        if (index < 0 || toasts.Count < 2)
+        {
+            return;
+        }
+
+        var heir = toasts[index + 1 < toasts.Count ? index + 1 : index - 1];
+        var control = _actionButtons.TryGetValue(heir.Id, out var action)
+            ? action.RootElement
+            : _closeButtons.TryGetValue(heir.Id, out var close) ? close.RootElement : default;
+
+        if (control.Context is not null)
+        {
+            await control.FocusAsync();
+        }
     }
 
     private void ScheduleAutoRemoval()
     {
         foreach (var toast in ToastService.Toasts)
         {
-            if (_timers.ContainsKey(toast.Id))
+            if (toast.Duration is not { } duration || _timers.ContainsKey(toast.Id))
             {
                 continue;
             }
@@ -54,20 +101,26 @@ public sealed partial class FormaToastContainer : FormaElementBase
                     DisposeTimer(id);
                     await ToastService.RemoveAsync(id);
                 });
-            }, null, toast.Duration, Timeout.InfiniteTimeSpan);
+            }, null, duration, Timeout.InfiniteTimeSpan);
 
             _timers[id] = timer;
         }
     }
 
-    private void CancelTimersForRemovedToasts()
+    // Disposes the timers of toasts no longer shown and lets go of their controls.
+    private void ForgetRemovedToasts()
     {
         var activeIds = ToastService.Toasts.Select(t => t.Id).ToHashSet();
-        var staleIds = _timers.Keys.Where(id => !activeIds.Contains(id)).ToList();
 
-        foreach (var id in staleIds)
+        foreach (var id in _timers.Keys.Where(id => !activeIds.Contains(id)).ToList())
         {
             DisposeTimer(id);
+        }
+
+        foreach (var id in _actionButtons.Keys.Concat(_closeButtons.Keys).Where(id => !activeIds.Contains(id)).ToList())
+        {
+            _actionButtons.Remove(id);
+            _closeButtons.Remove(id);
         }
     }
 

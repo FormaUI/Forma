@@ -26,18 +26,38 @@ public sealed class ToastService : IToastService
         string message,
         ToastType type = ToastType.Success,
         TimeSpan? duration = null,
+        ToastAction? action = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
-        var actualDuration = duration ?? TimeSpan.FromSeconds(3);
-        ArgumentOutOfRangeException.ThrowIfLessThan(actualDuration, TimeSpan.Zero);
+
+        if (duration is { } requested)
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(requested, TimeSpan.Zero, nameof(duration));
+        }
+
+        if (action is not null)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(action.Label, nameof(action));
+
+            if ((action.Url is null) == (action.Run is null))
+            {
+                throw new ArgumentException($"The action '{action.Label}' must have exactly one of {nameof(ToastAction.Url)} and {nameof(ToastAction.Run)}.", nameof(action));
+            }
+
+            if (duration is not null)
+            {
+                throw new ArgumentException($"A toast with an action stays until it is dismissed or its action is used, so it takes no {nameof(duration)}.", nameof(duration));
+            }
+        }
 
         var toast = new ToastMessage
         {
             Id = Guid.NewGuid().ToString("N"),
             Message = message,
             Type = type,
-            Duration = actualDuration
+            Action = action,
+            Duration = action is null ? duration ?? TimeSpan.FromSeconds(3) : null,
         };
 
         _toasts.Add(toast);
