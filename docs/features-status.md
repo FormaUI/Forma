@@ -6,7 +6,7 @@
 
 | Measure | Now |
 | --- | --- |
-| Components | 83 implemented, as [the catalog](component-catalog.md) lists them, and 20 planned, as [the roadmap](component-roadmap.md) orders them |
+| Components | 83 implemented, as [the catalog](component-catalog.md) lists them, and 21 planned, as [the roadmap](component-roadmap.md) orders them |
 | Packages | Every project under `src/` but the Showcase, released from `main` by `release.yml` to nuget.org and the organization's GitHub feed, the latest published release `1.0.0-preview.20` |
 | Render modes | Interactive Server, WebAssembly and Auto implemented: every call a component makes to a script and every call back checked in each, and on the Server in WebKit, the engine of Safari and of Apple's web views, every runtime on a page following its culture coordinator, a client reading its host's own strings, and a host setting either arrangement up as the README says; static rendering implemented, every check page rendered statically with no enabled control that needs interactivity; Blazor Hybrid implemented on WPF, Windows Forms and MAUI on Windows, every component checked in a web view and each host's application set up as the README says; an inventory holds every component to a check page in every render mode |
 
@@ -20,14 +20,14 @@ The gate runs every check [the verification design](verification-design.md#gates
 
 | Work | State |
 | --- | --- |
-| [Components to build](#components-to-build) | The roadmap, the notes editor, export button, design picker and font picker first |
+| [Components to build](#components-to-build) | The roadmap, the radio group first |
 | [Blazor Hybrid on phones and Macs](#blazor-hybrid-on-phones-and-macs) | The component suite on iOS and Mac Catalyst |
 | [The DOM watcher and engine](#the-dom-watcher-and-engine) | Steps 5 to 11 open |
 | [The composer's later phases](#the-composers-later-phases) | Planned |
 | [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own and the examples' locale lint; the affected-checks command next |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
-| [A host's requests](#a-hosts-requests) | Four components implemented, and twenty-seven changes, all fixed |
+| [A host's requests](#a-hosts-requests) | Four components implemented and one on the roadmap, and twenty-eight changes, twenty-seven fixed and a toast's action open |
 | [A security check](#a-security-check) | Every step in place; the CI failures #61, #62 and #64 open |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
 | [The Showcase's review modes](#the-showcases-review-modes) | Planned, nine steps open, the pointer emulation's prototype and the preview first |
@@ -125,7 +125,7 @@ Each feature, the document that states it, its state, and the month it first lan
 
 ## Components to build
 
-[The roadmap](component-roadmap.md) orders what is built next: the notes editor, export button, design picker and font picker; the permission matrix, product options editor and filter editor; the remaining icon buttons; the context menu; the media picker; the launch bar; the gallery; and the image editor.
+[The roadmap](component-roadmap.md) orders what is built next: the radio group; the notes editor, export button, design picker and font picker; the permission matrix, product options editor and filter editor; the remaining icon buttons; the context menu; the media picker; the launch bar; the gallery; and the image editor.
 
 <a id="blazor-hybrid-on-phones-and-macs"></a>
 
@@ -218,10 +218,11 @@ Reviewing a host's integration against Forma's source turned up fifteen findings
 
 ## A host's requests
 
-A host's list of what it needs from Forma named four components Forma lacked, `FormaComboBox`, `FormaLinkTabs`,
-`FormaLineChart` and `FormaBarChart`, all now implemented, as [the catalog](component-catalog.md) lists them, and a
-search of its commands, which `FormaCommandPalette` is. It also named twenty-seven changes to components that exist, listed
-here in the order they are taken, each with what the code does and its state.
+A host's list of what it needs from Forma named five components Forma lacked: `FormaComboBox`, `FormaLinkTabs`,
+`FormaLineChart` and `FormaBarChart`, all now implemented, as [the catalog](component-catalog.md) lists them, and
+`FormaRadioGroup`, which [the roadmap](component-roadmap.md) builds first. It named a search of its commands too, which
+`FormaCommandPalette` is, and twenty-eight changes to components that exist, listed here in the order they are taken,
+each with what the code does and its state.
 
 | Request | What the code does | State |
 | --- | --- | --- |
@@ -252,6 +253,7 @@ here in the order they are taken, each with what the code does and its state.
 | The explorer on a phone | `FormaExplorer` was a box of `40rem` at most that scrolled inside the page. On a phone, a viewport under 40rem wide or under 40rem tall beneath a coarse pointer, it now has no height of its own, so its items are the page's own list, an infinite scroll appending each page as the page nears their end, its header staying at the top; a height the host gives it keeps it a box. The virtualizer follows what scrolls a list now, so a container that grows with its content leaves its list to the page | Fixed |
 | A line chart's axis on a phone | At a phone's width `FormaLineChart` drew its value axis's labels over the series they measure. Now both charts label their values in a gutter at the plot's inline start, as wide as the longest label, the marks and the time axis standing past it at every width | Fixed |
 | The data view's Load More | `FormaDataViewMore`'s Load More was a ghost button, which read as text. Now it is a secondary button, drawn as one | Fixed |
+| A toast's action | `IToastService.ShowAsync` takes a message, a type and a duration, so a toast can't lead to what it announces, such as the request it says was sent | Open |
 
 <a id="a-security-check"></a>
 
