@@ -50,6 +50,13 @@ set out. What Forma gained before its first release, month by month, is in [the 
   draws the choice its record in local storage names, or the default it names, as
   [the theme design](docs/theme-design.md#a-standalone-webassembly-app) sets out, and a runtime whose host page declares
   other themes or another default than its registration fails to start, naming each difference.
+- A page whose path differs by culture is declared once, in `CultureRouterOptions.Pages`, a `CulturePage` naming its
+  path in each culture and the address a culture without it leads to, as
+  [the culture design](docs/culture-design.md#pages-with-a-path-in-each-culture) sets out. `CultureRouter.GetPath`,
+  `GetUrl` and `Match` read and build its address in each culture, `GetDestination` names where it leads and whether
+  that's a fallback, and `GetAlternates` lists it in each culture that has it. A destination a host's resolver leaves
+  unnamed is the declared page's, and the routing middleware redirects a request at another culture's path to the
+  page's own, `CultureMatch.IsFallback` telling a fallback, which leaves the query behind.
 - `ICultureAddressing.GetAddress` gives a page's address in a culture pair under the application's root, which
   `CultureRouter` answers in the route carrying the pair, so a component writes the page's own address in the reader's
   culture where switching in place leaves the document's base at the root. An `ICultureAddressing` of a host's own

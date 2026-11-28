@@ -17,4 +17,7 @@ public sealed class CultureRouterOptions
 
     /// <summary>How long a switch in place waits for its navigation to land, past which it completes as timed out.</summary>
     public TimeSpan SwitchTimeout { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>The pages whose path differs by culture, each with its path in every culture that has it.</summary>
+    public IReadOnlyList<CulturePage> Pages { get; init; } = [];
 }

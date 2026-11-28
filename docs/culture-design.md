@@ -641,6 +641,42 @@ names nothing, or throws, goes to the page's own address in the route, as withou
 logged; a page whose scope registered none asks nothing, and its switches go to the page's own address
 in each route.
 
+### Pages with a path in each culture
+
+A page whose path differs by culture is declared once, beside the culture routes: its name, its path in each
+culture that has it, and the address a reader is led to in a culture without it. `/en/news` and `/es/noticias`
+are then one page, and every address of it is read and built in the culture it's asked for:
+
+```csharp
+Pages =
+[
+    new CulturePage { Name = "news", Paths = new Dictionary<string, string> { ["en"] = "news", ["es"] = "noticias" }, Fallback = "about" },
+],
+```
+
+- **A path is the page's address after the culture segment,** unescaped, one segment or more, and what follows
+  it is kept: `/en/news/the-final?page=2` is `/es/noticias/the-final?page=2`. An address belongs to the page whose
+  path it opens with, segment by segment and without regard to case, the longest where two do, so no two pages
+  declare the same path, in one culture or in two; one page may keep a path in several cultures.
+- **A culture without the page leads to its fallback,** an address without its culture segment, or the culture's
+  home page where the page names none. The destination is marked as a fallback, so a language menu can say the
+  culture lacks the page, and a fallback is never an alternate address.
+- **One mapping serves every reader of an address:**
+  - the router's links, `GetPath` and `GetUrl`, and the addresses built on them, the switcher's and
+    `ICultureAddressing.GetAddress`;
+  - the alternate addresses, `GetAlternates`, which lists the page in each culture that has it;
+  - a switch by address, whose coordinator builds the destination from the mapping the page publishes, the
+    declared pages among it;
+  - a web view following its application's culture.
+
+  A host's destination resolver is asked first, where the reader of an address asks one, and the declared page
+  decides where it names nothing.
+- **An address in its own culture is the canonical one.** A request for another culture's path, `/es/news`, is
+  redirected to the page's path in its own culture, `/es/noticias`, or to its fallback where the culture lacks the
+  page, and an interactive landing there replaces its address the same way, as an alias is replaced.
+- **Each path is a route the host's page declares,** `@page "/{culture}/news"` and `@page "/{culture}/noticias"`
+  beside the plain ones, since the router reads and builds addresses and Blazor's router finds the page.
+
 ## WebAssembly
 
 WebAssembly takes part in the contract. Under coordinated pages, the default, a runtime's state registers
@@ -842,3 +878,4 @@ makes one call on each side and can still override any single service.
 | C26 | How does a Blazor Hybrid application persist its choice? | In its own settings, saved as the state notifies and applied at startup; the switch's policy is the state alone, and a cookie policy is rejected as the application's culture coordinator, or under a culture per web view a web view's start, is first resolved |
 | C27 | How do addresses follow under Blazor Hybrid? | By default the application's culture decides: a navigation a web view makes to an address in another culture requests a switch, every web view replaces its address in the accepted culture under Forma's mark, which requests nothing, a web view refusing it keeps its address while showing the pair, Back, Forward and a web view's first landing adopt the application's culture, and only an in-place switch is accepted, as [culture addresses across web views](#culture-addresses-across-web-views) sets out |
 | C28 | Which culture does a name stand for? | The application's, where it registers an `ICultureProvider`: every culture Forma holds or applies is the provider's for its name, checked to carry that name; the platform's otherwise, as [the application's cultures](#the-applications-cultures) sets out |
+| C29 | How does a page carry a path of its own in each culture? | Declared once beside the culture routes, a `CulturePage` naming its path in each culture and the fallback a culture without it leads to; one mapping reads and builds every address of it, links, alternate addresses, switches and the canonical redirect among them, a host's resolver asked first, as [pages with a path in each culture](#pages-with-a-path-in-each-culture) sets out |

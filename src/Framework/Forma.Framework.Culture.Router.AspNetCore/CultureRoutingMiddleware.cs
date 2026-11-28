@@ -70,7 +70,7 @@ public sealed class CultureRoutingMiddleware
 
         if (!match.IsCanonical)
         {
-            return RedirectToCanonical(context, new PathString(match.CanonicalPath));
+            return RedirectToCanonical(context, new PathString(match.CanonicalPath), keepsQuery: !match.IsFallback);
         }
 
         WriteCultureCookie(context, match.Route);
@@ -112,11 +112,12 @@ public sealed class CultureRoutingMiddleware
         return !lastSegment.Contains('.');
     }
 
-    private static Task RedirectToCanonical(HttpContext context, PathString canonicalPath)
+    // A fallback stands for the whole address, so the query the page took is left behind with it.
+    private static Task RedirectToCanonical(HttpContext context, PathString canonicalPath, bool keepsQuery)
     {
         var location = context.Request.PathBase.ToUriComponent()
             + canonicalPath.ToUriComponent()
-            + context.Request.QueryString.ToUriComponent();
+            + (keepsQuery ? context.Request.QueryString.ToUriComponent() : string.Empty);
 
         context.Response.Redirect(location, permanent: false);
 

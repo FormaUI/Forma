@@ -24,7 +24,7 @@ public sealed record CultureDestination
         return new(relativeAddress.TrimStart('/'), isFallback: false);
     }
 
-    /// <summary>The address a host sends the reader to in place of a page the other culture doesn't have.</summary>
+    /// <summary>The address a reader is sent to in place of a page the other culture doesn't have.</summary>
     /// <param name="relativeAddress">The address relative to the application's root, escaped, without its culture segment and with its query.</param>
     public static CultureDestination Fallback(string relativeAddress)
     {

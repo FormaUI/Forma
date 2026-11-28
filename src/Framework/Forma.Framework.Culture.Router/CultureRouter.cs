@@ -10,12 +10,18 @@ using Forma.Framework.Culture.Browser.Interop;
 /// <remarks>
 /// A path is read as a request reads it, unescaped, and a relative URL as a link writes it, escaped, its token segments
 /// compared unescaped; the page's coordinator builds and reads addresses from the mapping <see cref="GetMap"/> publishes
-/// by the same rules.
+/// by the same rules. An address after its culture segment that opens with a declared page's path, segment by segment and
+/// in any case, the longest where two do, is that page's, which every address in another culture takes the page's path
+/// in, or its fallback in a culture without it.
 /// </remarks>
 public sealed partial class CultureRouter : ICultureAddressing
 {
     private const string CookieName = "forma-culture-route";
     private readonly Dictionary<string, CultureRoute> _routesByToken = [with(StringComparer.OrdinalIgnoreCase)];
+
+    // Every path a page declares, by the culture it's the page's in, the longest first, so an address takes the page whose
+    // path it opens with the longest.
+    private readonly List<(CulturePage Page, string[] Segments)> _pagePaths = [];
 
     /// <summary>Creates a router over the routes <paramref name="options"/> registers.</summary>
     public CultureRouter(CultureRouterOptions options)
@@ -50,6 +56,10 @@ public sealed partial class CultureRouter : ICultureAddressing
         SwitchTimeout = options.SwitchTimeout;
         DefaultRoute = Routes.FirstOrDefault(route => string.Equals(route.Token, options.DefaultCulture, StringComparison.Ordinal))
             ?? throw new ArgumentException($"DefaultCulture '{options.DefaultCulture}' is not the token of any registered culture.", nameof(options));
+
+        ArgumentNullException.ThrowIfNull(options.Pages, nameof(options));
+        RegisterPages(options.Pages, nameof(options));
+        Pages = [.. options.Pages];
     }
 
     /// <summary>The route serving a request that names none.</summary>
@@ -66,6 +76,9 @@ public sealed partial class CultureRouter : ICultureAddressing
 
     /// <summary>How long a switch in place waits for its navigation to land, past which it completes as timed out.</summary>
     public TimeSpan SwitchTimeout { get; }
+
+    /// <summary>The pages whose path differs by culture, in registration order.</summary>
+    public IReadOnlyList<CulturePage> Pages { get; }
 
     // Google reads an ISO 639-1 language with an optional ISO 15924 script and ISO 3166-1 alpha-2 region.
     [GeneratedRegex("^[a-z]{2}(-[a-z]{4})?(-[a-z]{2})?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
@@ -116,7 +129,11 @@ public sealed partial class CultureRouter : ICultureAddressing
 
         GuardAgainstConsecutiveCultures(GetSegments(path), path, nameof(path));
 
-        return PrefixPath(route, route.Token, StripToken(path, segment => segment));
+        var stripped = StripToken(path, segment => segment);
+
+        return PrefixPath(route, route.Token, Localize(route, GetSegments(stripped)) is { } localized
+            ? "/" + string.Join('/', localized.Segments.Concat(GetSegments(stripped).Skip(localized.Length)))
+            : stripped);
     }
 
     /// <summary>The relative URL <paramref name="relativeUrl"/>, escaped, in the culture of <paramref name="route"/>, query included.</summary>
@@ -133,7 +150,38 @@ public sealed partial class CultureRouter : ICultureAddressing
 
         GuardAgainstConsecutiveCultures([.. GetSegments(path).Select(Uri.UnescapeDataString)], relativeUrl, nameof(relativeUrl));
 
-        return PrefixPath(route, Uri.EscapeDataString(route.Token), StripToken(path, Uri.UnescapeDataString)) + query;
+        var (address, _) = LocalizeAddress(route, StripToken(path, Uri.UnescapeDataString).TrimStart('/') + query);
+        var addressQueryStart = address.IndexOf('?', StringComparison.Ordinal);
+        var addressPath = "/" + (addressQueryStart < 0 ? address : address[..addressQueryStart]);
+
+        return PrefixPath(route, Uri.EscapeDataString(route.Token), addressPath) + (addressQueryStart < 0 ? string.Empty : address[addressQueryStart..]);
+    }
+
+    /// <summary>Where the page at <paramref name="relativeAddress"/>, escaped and relative to the application's root, its culture segment included, leads in the culture of <paramref name="route"/>: a declared page's path there, its fallback where the culture lacks the page, or the page's own address there.</summary>
+    /// <param name="route">The culture the reader goes to.</param>
+    /// <param name="relativeAddress">The page's address, escaped and relative to the application's root, its query included.</param>
+    /// <returns>The destination, without its culture segment.</returns>
+    public CultureDestination GetDestination(CultureRoute route, string relativeAddress)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        ArgumentNullException.ThrowIfNull(relativeAddress);
+
+        var (address, isFallback) = LocalizeAddress(route, ReadAddress(relativeAddress).Address);
+
+        return isFallback ? CultureDestination.Fallback(address) : CultureDestination.Localized(address);
+    }
+
+    /// <summary>The page at <paramref name="relativeAddress"/>, escaped and relative to the application's root, its culture segment included, in each culture that has it, in registration order.</summary>
+    /// <param name="relativeAddress">The page's address, escaped and relative to the application's root, its query included.</param>
+    /// <returns>The page's address in each culture that has it; a culture whose destination is a fallback is left out.</returns>
+    public IReadOnlyList<CultureAlternate> GetAlternates(string relativeAddress)
+    {
+        ArgumentNullException.ThrowIfNull(relativeAddress);
+
+        return [.. Routes
+            .Select(route => (Route: route, Destination: GetDestination(route, relativeAddress)))
+            .Where(alternate => !alternate.Destination.IsFallback)
+            .Select(alternate => new CultureAlternate(alternate.Route, GetUrl(alternate.Route, alternate.Destination.RelativeAddress)))];
     }
 
     /// <summary>Matches the unescaped <paramref name="path"/> against the registered routes.</summary>
@@ -148,9 +196,16 @@ public sealed partial class CultureRouter : ICultureAddressing
         var route = segments.Length > 0 ? FindRoute(segments[0]) : null;
         var effectiveRoute = route ?? DefaultRoute;
         var remainder = route is null ? normalizedPath : "/" + string.Join('/', segments.Skip(1));
-        var canonicalPath = PrefixPath(effectiveRoute, effectiveRoute.Token, remainder);
+        var localized = Localize(effectiveRoute, GetSegments(remainder));
+        var canonicalRemainder = localized is { } page
+            ? "/" + string.Join('/', page.Segments.Concat(GetSegments(remainder).Skip(page.Length)))
+            : remainder;
+        var canonicalPath = PrefixPath(effectiveRoute, effectiveRoute.Token, canonicalRemainder);
 
-        return new CultureMatch(effectiveRoute, remainder, canonicalPath, string.Equals(canonicalPath, normalizedPath, StringComparison.Ordinal));
+        return new CultureMatch(effectiveRoute, remainder, canonicalPath, string.Equals(canonicalPath, normalizedPath, StringComparison.Ordinal))
+        {
+            IsFallback = localized?.IsFallback ?? false,
+        };
     }
 
     /// <summary>Whether the unescaped <paramref name="path"/> names a culture in two consecutive segments.</summary>
@@ -241,6 +296,110 @@ public sealed partial class CultureRouter : ICultureAddressing
 
     private static string[] GetSegments(string path)
         => path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+    // The declared page whose path the unescaped `segments` open with, the longest, and how many of them that path takes.
+    private (CulturePage Page, int Length)? FindPage(string[] segments)
+    {
+        foreach (var (page, pathSegments) in _pagePaths)
+        {
+            if (pathSegments.Length <= segments.Length && pathSegments.Select((segment, index) => string.Equals(segment, segments[index], StringComparison.OrdinalIgnoreCase)).All(isSame => isSame))
+            {
+                return (page, pathSegments.Length);
+            }
+        }
+
+        return null;
+    }
+
+    // The unescaped segments the declared page that `segments` open with takes in the culture of `route`, how many of
+    // `segments` they stand for, and whether they are its fallback, which stands for every one of them; null where the
+    // address is no declared page's.
+    private (string[] Segments, int Length, bool IsFallback)? Localize(CultureRoute route, string[] segments)
+    {
+        if (FindPage(segments) is not var (page, length))
+        {
+            return null;
+        }
+
+        return page.Paths.TryGetValue(route.Token, out var path)
+            ? (GetSegments(path), length, false)
+            : (GetSegments(page.Fallback ?? string.Empty), segments.Length, true);
+    }
+
+    // The escaped address without its culture segment, its query included, in the culture of `route`: a declared page's
+    // path there, the rest of the address and its query kept, or its fallback, which drops both, where the culture lacks it.
+    private (string Address, bool IsFallback) LocalizeAddress(CultureRoute route, string address)
+    {
+        var queryStart = address.IndexOf('?', StringComparison.Ordinal);
+        var path = queryStart < 0 ? address : address[..queryStart];
+        var query = queryStart < 0 ? string.Empty : address[queryStart..];
+        var segments = GetSegments(path);
+
+        if (Localize(route, [.. segments.Select(Uri.UnescapeDataString)]) is not { } localized)
+        {
+            return (address, false);
+        }
+
+        var localizedPath = string.Join('/', localized.Segments.Select(Uri.EscapeDataString).Concat(segments.Skip(localized.Length)));
+
+        return localized.IsFallback ? (localizedPath, true) : (localizedPath + query, false);
+    }
+
+    // Every page names a path in a registered culture, by its token, opening with no culture's token; no two pages declare
+    // one path, and a fallback opens with no culture's token either.
+    private void RegisterPages(IReadOnlyList<CulturePage> pages, string parameterName)
+    {
+        var owners = new Dictionary<string, CulturePage>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var page in pages)
+        {
+            ArgumentNullException.ThrowIfNull(page, parameterName);
+            ArgumentException.ThrowIfNullOrWhiteSpace(page.Name, parameterName);
+            ArgumentNullException.ThrowIfNull(page.Paths, parameterName);
+
+            if (page.Paths.Count == 0)
+            {
+                throw new ArgumentException($"Page '{page.Name}' names no path.", parameterName);
+            }
+
+            foreach (var (token, path) in page.Paths)
+            {
+                if (!Routes.Any(route => string.Equals(route.Token, token, StringComparison.Ordinal)))
+                {
+                    throw new ArgumentException($"Page '{page.Name}' names a path for '{token}', which is not the token of any registered culture.", parameterName);
+                }
+
+                var segments = GetSegments(path ?? string.Empty);
+
+                if (segments.Length == 0)
+                {
+                    throw new ArgumentException($"Page '{page.Name}' names no path for '{token}'.", parameterName);
+                }
+
+                if (IsToken(segments[0]))
+                {
+                    throw new ArgumentException($"Page '{page.Name}' names the path '{path}' for '{token}', which opens with a culture's token.", parameterName);
+                }
+
+                var key = string.Join('/', segments);
+
+                if (owners.TryGetValue(key, out var owner) && !ReferenceEquals(owner, page))
+                {
+                    throw new ArgumentException($"Pages '{owner.Name}' and '{page.Name}' both declare the path '{key}'.", parameterName);
+                }
+
+                owners[key] = page;
+                _pagePaths.Add((page, segments));
+            }
+
+            if (page.Fallback is { } fallback && GetSegments(fallback) is [var first, ..] && IsToken(first))
+            {
+                throw new ArgumentException($"Page '{page.Name}' names the fallback '{fallback}', which opens with a culture's token.", parameterName);
+            }
+        }
+
+        _pagePaths.Sort((first, second) => second.Segments.Length.CompareTo(first.Segments.Length));
+    }
 
     private static void Validate(CultureRoute route, string parameterName)
     {

@@ -456,7 +456,48 @@ public sealed class CultureRoutingMiddlewareTests
             () => Assert.Same(CultureInfo.CurrentUICulture, requestCulture.UICulture));
     }
 
-    private static CultureRouter CreateRouter(CulturePrefix prefix)
+    [Theory]
+    [InlineData("/es/news/the-final", "?page=2", "/es/noticias/the-final?page=2")]
+    [InlineData("/en/noticias", "", "/en/news")]
+    [InlineData("/he/news/the-final", "?page=2", "/he/about")]
+    public async Task Should_redirect_a_path_of_another_culture_to_the_page_s_own_path_or_its_fallback(string requested, string query, string location)
+    {
+        // Arrange — the news, in English and Spanish, which Hebrew lacks and leads to its about page in place of
+        using var fixture = new CultureFixture();
+        var news = new CulturePage { Name = "news", Paths = new Dictionary<string, string> { ["en"] = "news", ["es"] = "noticias" }, Fallback = "about" };
+        var middleware = new CultureRoutingMiddleware(_ => Task.CompletedTask, CreateRouter(CulturePrefix.Always, [news]));
+        var context = CreateContext(requested);
+        context.Request.QueryString = new QueryString(query.Length == 0 ? null : query);
+
+        // Act
+        await middleware.InvokeAsync(context);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(location, context.Response.Headers.Location.ToString()),
+            () => Assert.Equal(StatusCodes.Status302Found, context.Response.StatusCode));
+    }
+
+    [Fact]
+    public async Task Should_serve_a_declared_page_at_its_own_path()
+    {
+        // Arrange
+        using var fixture = new CultureFixture();
+        var news = new CulturePage { Name = "news", Paths = new Dictionary<string, string> { ["en"] = "news", ["es"] = "noticias" } };
+        var reachedNext = false;
+        var middleware = new CultureRoutingMiddleware(_ => { reachedNext = true; return Task.CompletedTask; }, CreateRouter(CulturePrefix.Always, [news]));
+        var context = CreateContext("/es/noticias/the-final");
+
+        // Act
+        await middleware.InvokeAsync(context);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.True(reachedNext),
+            () => Assert.Equal("/noticias/the-final", context.Request.Path.Value));
+    }
+
+    private static CultureRouter CreateRouter(CulturePrefix prefix, IReadOnlyList<CulturePage>? pages = null)
         => new(new CultureRouterOptions
         {
             Prefix = prefix,
@@ -466,7 +507,8 @@ public sealed class CultureRoutingMiddlewareTests
                 new() { Token = "en", UICulture = new("en") },
                 new() { Token = "he", UICulture = new("he") },
                 new() { Token = "es", UICulture = new("es-419"), HrefLang = "es", Aliases = ["es-419"] }
-            ]
+            ],
+            Pages = pages ?? [],
         });
 
     private static DefaultHttpContext CreateContext(string path)

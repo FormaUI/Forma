@@ -15,7 +15,7 @@ public sealed class CultureSwitcherTests
 {
     private static readonly CultureInfo Hebrew = CultureInfo.GetCultureInfo("he");
 
-    private static ServiceProvider CreateServices(FakeNavigationManager navigationManager, CultureSwitchMode cultureSwitchMode = CultureSwitchMode.FullLoad, ICultureDestinationResolver? destinationResolver = null)
+    private static ServiceProvider CreateServices(FakeNavigationManager navigationManager, CultureSwitchMode cultureSwitchMode = CultureSwitchMode.FullLoad, ICultureDestinationResolver? destinationResolver = null, IReadOnlyList<CulturePage>? pages = null)
         => new ServiceCollection()
             .AddSingleton<NavigationManager>(navigationManager)
             .AddDestinationResolver(destinationResolver)
@@ -30,7 +30,8 @@ public sealed class CultureSwitcherTests
                 [
                     new() { Token = "en", UICulture = new("en") },
                     new() { Token = "he", UICulture = new("he") }
-                ]
+                ],
+                Pages = pages ?? [],
             })
             .AddFormaCultureCoordination()
             .BuildServiceProvider();
@@ -160,6 +161,33 @@ public sealed class CultureSwitcherTests
             using var fixture = new CultureFixture();
             var resolver = new NewsResolver();
             await using var provider = CreateServices(new FakeNavigationManager(new Uri("http://localhost/"), new Uri(address)), destinationResolver: resolver);
+            await using var scope = provider.CreateAsyncScope();
+            var switcher = scope.ServiceProvider.GetRequiredService<CultureSwitcher>();
+            var route = GetRoute(scope.ServiceProvider, token);
+
+            // Act
+            var destination = await switcher.GetDestinationAsync(route, TestContext.Current.CancellationToken);
+            var destinationAddress = await switcher.GetDestinationUriAsync(route, TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(isFallback, destination.IsFallback),
+                () => Assert.Equal(expected, destinationAddress.AbsoluteUri));
+        }
+
+        [Theory]
+        [InlineData("http://localhost/news/the-final?page=2", "he", false, "http://localhost/he/hadashot/the-final?page=2")]
+        [InlineData("http://localhost/offers", "he", true, "http://localhost/he/hadashot")]
+        public async Task Should_lead_to_the_destination_a_declared_page_names_where_the_host_resolves_none(string address, string token, bool isFallback, string expected)
+        {
+            // Arrange
+            using var fixture = new CultureFixture();
+            var pages = new CulturePage[]
+            {
+                new() { Name = "news", Paths = new Dictionary<string, string> { ["en"] = "news", ["he"] = "hadashot" } },
+                new() { Name = "offers", Paths = new Dictionary<string, string> { ["en"] = "offers" }, Fallback = "hadashot" },
+            };
+            await using var provider = CreateServices(new FakeNavigationManager(new Uri("http://localhost/"), new Uri(address)), pages: pages);
             await using var scope = provider.CreateAsyncScope();
             var switcher = scope.ServiceProvider.GetRequiredService<CultureSwitcher>();
             var route = GetRoute(scope.ServiceProvider, token);

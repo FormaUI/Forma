@@ -232,8 +232,10 @@ a request does, and a relative URL escaped, as a link writes it:
 | `DefaultRoute` | The route serving a request that names none. |
 | `FindRoute(culture, uiCulture)` | The route carrying a pair, or `null`. |
 | `FindRoute(token)` | The route a token or alias selects, in any case, or `null`. |
-| `GetPath(route, path)` | A path in a route, replacing any culture segment it carries. |
-| `GetUrl(route, relativeUrl)` | A URL relative to the application's root in a route, from that root, query string included. |
+| `GetPath(route, path)` | A path in a route, replacing any culture segment it carries, a declared page's path in the route's culture. |
+| `GetUrl(route, relativeUrl)` | A URL relative to the application's root in a route, from that root, query string included, a declared page's path in the route's culture. |
+| `GetDestination(route, relativeUrl)` | Where a page leads in a route, a declared page's path there or its fallback, and whether it is one. |
+| `GetAlternates(relativeUrl)` | A page's address in each route that has it, leaving out a route a declared page leads to its fallback in. |
 | `Match(path)` | The `CultureMatch` of a path: its `Route`, its `Path` without the culture segment, its `CanonicalPath` and whether it `IsCanonical`. |
 | `HasConsecutiveCultures(path)` | Whether a path names cultures in two consecutive segments. |
 
@@ -241,17 +243,52 @@ a request does, and a relative URL escaped, as a link writes it:
 @using Forma.Framework.Culture.Router
 @inject CultureRouter Router
 @inject CultureSwitcher Switcher
+@inject NavigationManager Navigation
 
 <a href="@Switcher.GetUri(Switcher.CurrentRoute, "about")">About</a>
 
-@foreach (var route in Router.Routes)
+@foreach (var alternate in Router.GetAlternates(Navigation.ToBaseRelativePath(Navigation.Uri)))
 {
-    <link rel="alternate" hreflang="@route.HrefLang" href="@Switcher.GetUri(route)" />
+    <link rel="alternate" hreflang="@alternate.Route.HrefLang" href="@Switcher.GetUri(alternate.Route, alternate.Address)" />
 }
 ```
 
 `GetUri` over the current route keeps a link in the reader's route, and over another route links the
-same page there.
+same page there, in the route's own path where it's a page with a path in each culture.
+
+## Pages with a path in each culture
+
+A page whose path differs by culture, `/en/news` and `/es/noticias`, is declared beside the routes, with its path in
+each culture that has it and the address a reader is led to in a culture without it, the culture's home page where it
+names none:
+
+```csharp
+builder.Services.AddFormaCultureRouting(new CultureRouterOptions
+{
+    DefaultCulture = "en",
+    Routes = [new() { Token = "en", UICulture = new("en") }, new() { Token = "es", UICulture = new("es") }, new() { Token = "fr", UICulture = new("fr") }],
+    Pages =
+    [
+        new CulturePage { Name = "news", Paths = new Dictionary<string, string> { ["en"] = "news", ["es"] = "noticias" }, Fallback = "about" },
+    ],
+});
+```
+
+An address after its culture segment that opens with a declared path is that page's, compared without regard to case,
+the longest path where two match, and what follows the path is kept: `/en/news/the-final?page=2` is
+`/es/noticias/the-final?page=2` in Spanish, and `/fr/about` in French, which lacks the page. Every reader of an address
+takes the page's path:
+
+- a link, from `GetUri`, `GetPath`, `GetUrl` and `ICultureAddressing.GetAddress`;
+- the alternate addresses, from `GetAlternates`, which leaves French out;
+- `GetDestinationAsync`, whose `IsFallback` says French leads elsewhere.
+
+A request at another culture's path, `/es/news`, is redirected to `/es/noticias`, and one at a path its culture lacks,
+`/fr/news`, to `/fr/about`. The page declares each path as a route, `@page "/news"` and `@page "/noticias"`, and under
+culture-bearing interactive routes `@page "/{culture}/news"` and `@page "/{culture}/noticias"` too. A path opens with
+no culture's token, and two pages never declare the same one, which the router refuses as it's made; one page keeps a
+path in several cultures where they share it. A host's `ICultureDestinationResolver`, where it registers one, is asked
+first, and the declared page decides where it names nothing.
 
 ## Addresses of their own in each culture
 
