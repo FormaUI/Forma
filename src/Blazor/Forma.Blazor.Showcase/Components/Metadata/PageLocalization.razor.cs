@@ -4,7 +4,7 @@ using Forma.Framework.Culture.Router;
 
 using Microsoft.AspNetCore.Components;
 
-/// <summary>Emits the canonical link and the hreflang set addressing the current page in every culture.</summary>
+/// <summary>Emits the canonical link and the hreflang set addressing the current page in each culture that has it.</summary>
 public sealed partial class PageLocalization : ComponentBase
 {
     private CultureRoute? _currentRoute;
@@ -16,7 +16,7 @@ public sealed partial class PageLocalization : ComponentBase
     [Inject] private CultureSwitcher Switcher { get; set; } = default!;
 
     private IEnumerable<(string HrefLang, string Url)> Alternates
-        => Router.Routes.Select(route => (route.HrefLang, GetUrl(route)));
+        => Router.GetAlternates(_relativePath).Select(alternate => (alternate.Route.HrefLang, _origin + alternate.Address));
 
     private string CanonicalUrl
         => GetUrl(_currentRoute ?? Switcher.CurrentRoute);

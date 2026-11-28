@@ -1,0 +1,26 @@
+@page "/culture/news"
+@page "/{culture}/culture/news"
+@page "/culture/hadashot"
+@page "/{culture}/culture/hadashot"
+@inherits CultureRoutePage
+@inject IServiceProvider Services
+
+@* A page the host declares with a path in each culture, culture/news in English and culture/hadashot in Hebrew, the link to it in Hebrew where the check reads it, and a link to its Hebrew path in any culture. *@
+<h1 id="page">news</h1>
+<a id="news-he" href="@_hebrewAddress">he</a>
+<a id="news-at-hebrew-path" href="culture/hadashot?page=3">hadashot</a>
+<CulturePanel @rendermode="HostModes.Island" />
+
+@code {
+    private string? _hebrewAddress;
+
+    // Registered only where the host switches through culture addresses.
+    protected override async Task OnInitializedAsync()
+    {
+        if (Services.GetService<CultureSwitcher>() is { } switcher)
+        {
+            var hebrew = Services.GetRequiredService<CultureRouter>().Routes.Single(route => route.Token == "he");
+            _hebrewAddress = (await switcher.GetDestinationUriAsync(hebrew)).AbsoluteUri;
+        }
+    }
+}

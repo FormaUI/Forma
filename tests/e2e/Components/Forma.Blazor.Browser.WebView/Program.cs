@@ -88,8 +88,18 @@ internal static class Program
         }
     }
 
+    // The probe's address of its own in Spanish, which the host's resolver names, or which the host declares beside the routes
+    // where the check asks for that.
     private static void AddRouting(IServiceCollection services)
-        => services.AddSingleton<ICultureDestinationResolver, LocalizedProbe>().AddFormaCultureRouting(new CultureRouterOptions
+    {
+        var declaresPages = Environment.GetEnvironmentVariable("FORMA_WEBVIEW_DESTINATIONS") == "declared";
+
+        if (!declaresPages)
+        {
+            services.AddSingleton<ICultureDestinationResolver, LocalizedProbe>();
+        }
+
+        services.AddFormaCultureRouting(new CultureRouterOptions
         {
             DefaultCulture = "en",
             Switch = CultureSwitchMode.InPlace,
@@ -99,5 +109,9 @@ internal static class Program
                 new() { Token = "es", UICulture = CultureInfo.GetCultureInfo("es-ES") },
                 new() { Token = "he", UICulture = CultureInfo.GetCultureInfo("he") },
             ],
+            Pages = declaresPages
+                ? [new() { Name = "localized-probe", Paths = new Dictionary<string, string> { ["en"] = "localized-probe", ["es"] = "sonda-traducida", ["he"] = "localized-probe" } }]
+                : [],
         });
+    }
 }

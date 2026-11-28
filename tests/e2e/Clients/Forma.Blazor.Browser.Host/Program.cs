@@ -43,6 +43,7 @@ if (HostModes.UsesCultureAddresses)
             new() { Token = "en", UICulture = new("en") },
             new() { Token = "he", UICulture = new("he") },
         ],
+        Pages = [new() { Name = "news", Paths = new Dictionary<string, string> { ["en"] = "culture/news", ["he"] = "culture/hadashot" } }],
     });
 }
 

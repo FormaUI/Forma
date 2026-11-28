@@ -8,6 +8,15 @@ public sealed class CultureTests(BrowserHost host)
     /// <summary>The two ways the host routes its pages: islands under a static router, and an interactive router.</summary>
     public static TheoryData<string> Routing { get; } = ["islands", "interactive"];
 
+    /// <summary>Each way the host routes its pages in each engine: Chromium, and WebKit, the engine of Safari and of Apple's web views.</summary>
+    public static TheoryData<string, string> RoutingByEngine { get; } = new()
+    {
+        { "islands", "chromium" },
+        { "interactive", "chromium" },
+        { "islands", "webkit" },
+        { "interactive", "webkit" },
+    };
+
     [Theory]
     [MemberData(nameof(Routing))]
     public async Task Should_follow_a_switch_to_another_culture_in_place(string routing)
@@ -75,6 +84,84 @@ public sealed class CultureTests(BrowserHost host)
         Assert.Multiple(
             () => Assert.EndsWith("/he/culture/meturgam", new Uri(link!).AbsolutePath, StringComparison.Ordinal),
             () => Assert.EndsWith("/he/culture/meturgam", new Uri(page.Url).AbsolutePath, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [MemberData(nameof(RoutingByEngine))]
+    public async Task Should_link_and_switch_to_the_path_the_host_declares_for_the_page_in_the_other_culture(string routing, string engine)
+    {
+        // Arrange — a page the host declares at culture/news in English and culture/hadashot in Hebrew
+        var (context, page) = await OpenPageAsync(routing, engine);
+        await using var _ = context;
+        await page.GotoAsync("culture/news");
+        await WaitForPanelAsync(page);
+        var link = await page.Locator("#news-he").GetAttributeAsync("href");
+
+        // Act
+        await page.Locator("#switch-state").ClickAsync();
+
+        // Assert
+        await WaitForDocumentAsync(page, "he/rtl");
+        await Assertions.Expect(page.Locator("#switch-outcome")).ToHaveTextAsync("accepted");
+        Assert.Multiple(
+            () => Assert.EndsWith("/he/culture/hadashot", new Uri(link!).AbsolutePath, StringComparison.Ordinal),
+            () => Assert.EndsWith("/he/culture/hadashot", new Uri(page.Url).AbsolutePath, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [MemberData(nameof(RoutingByEngine))]
+    public async Task Should_redirect_a_request_at_another_culture_s_path_of_a_declared_page_to_the_page_s_own(string routing, string engine)
+    {
+        // Arrange
+        var (context, page) = await OpenPageAsync(routing, engine);
+        await using var _ = context;
+
+        // Act — the page's English path in Hebrew
+        await page.GotoAsync("he/culture/news?page=2");
+
+        // Assert
+        await WaitForPanelAsync(page);
+        await WaitForDocumentAsync(page, "he/rtl");
+        Assert.Equal("/he/culture/hadashot?page=2", new Uri(page.Url).PathAndQuery);
+    }
+
+    [Theory]
+    [MemberData(nameof(RoutingByEngine))]
+    public async Task Should_land_a_link_at_another_culture_s_path_of_a_declared_page_at_the_page_s_own(string routing, string engine)
+    {
+        // Arrange
+        var (context, page) = await OpenPageAsync(routing, engine);
+        await using var _ = context;
+        await page.GotoAsync("culture");
+        await WaitForPanelAsync(page);
+
+        // Act — the page's Hebrew path in English
+        await page.Locator("#news-at-hebrew-path").ClickAsync();
+
+        // Assert
+        await Assertions.Expect(page.Locator("#page")).ToHaveTextAsync("news");
+        await page.WaitForURLAsync(url => new Uri(url).PathAndQuery == "/culture/news?page=2");
+        await WaitForPanelAsync(page);
+        Assert.Equal("en/ltr", await GetDocumentAsync(page));
+    }
+
+    [Theory]
+    [MemberData(nameof(Routing))]
+    public async Task Should_land_a_declared_page_s_link_to_its_own_path_in_another_culture_at_its_path_in_its_culture(string routing)
+    {
+        // Arrange
+        var (context, page) = await host.OpenPageAsync(await GetAddressAsync(routing));
+        await using var _ = context;
+        await page.GotoAsync("culture/news");
+        await WaitForPanelAsync(page);
+
+        // Act — the page's Hebrew path in English, from the page itself
+        await page.Locator("#news-at-hebrew-path").ClickAsync();
+
+        // Assert
+        await page.WaitForURLAsync(url => new Uri(url).PathAndQuery == "/culture/news?page=3");
+        await WaitForPanelAsync(page);
+        Assert.Equal("en/ltr", await GetDocumentAsync(page));
     }
 
     [Fact]
@@ -341,4 +428,11 @@ public sealed class CultureTests(BrowserHost host)
 
     private Task<Uri> GetAddressAsync(string routing)
         => routing == "interactive" ? host.GetInteractiveAddressAsync() : host.GetAddressAsync();
+
+    private async Task<(IBrowserContext Context, IPage Page)> OpenPageAsync(string routing, string engine)
+    {
+        var address = await GetAddressAsync(routing);
+
+        return engine == "webkit" ? await host.OpenWebKitPageAsync(address) : await host.OpenPageAsync(address);
+    }
 }

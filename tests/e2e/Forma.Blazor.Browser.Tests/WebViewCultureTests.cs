@@ -122,11 +122,14 @@ public sealed class WebViewCultureTests
         Assert.Equal(entries, await second.EvaluateAsync<int>("() => history.length"));
     }
 
-    [Fact]
-    public async Task Should_move_a_web_view_s_address_to_the_page_the_host_names_in_the_switched_culture()
+    [Theory]
+    [InlineData("resolved")]
+    [InlineData("declared")]
+    public async Task Should_move_a_web_view_s_address_to_the_page_the_host_names_in_the_switched_culture(string destinations)
     {
-        // Arrange — the second web view opened on the probe at its address of its own, localized-probe, which is sonda-traducida in Spanish
-        await using var application = await WebViewCheckHost.StartAsync();
+        // Arrange — the second web view opened on the probe at its address of its own, localized-probe, which is sonda-traducida in
+        // Spanish, by the host's resolver or by the page it declares
+        await using var application = await WebViewCheckHost.StartAsync(new Dictionary<string, string> { ["FORMA_WEBVIEW_DESTINATIONS"] = destinations });
         var first = await application.GetWebViewAsync("A");
         await first.Locator("#start-path").FillAsync("/en/localized-probe");
         await first.Locator("#start-path").BlurAsync();

@@ -661,8 +661,10 @@ Pages =
   path it opens with, segment by segment and without regard to case, the longest where two do, so no two pages
   declare the same path, in one culture or in two; one page may keep a path in several cultures.
 - **A culture without the page leads to its fallback,** an address without its culture segment, or the culture's
-  home page where the page names none. The destination is marked as a fallback, so a language menu can say the
-  culture lacks the page, and a fallback is never an alternate address.
+  home page where the page names none. A fallback stands for the whole address, so what follows the page's path and
+  the query are left behind: where French lacks the page, `/fr/news/the-final?page=2` leads to `/fr/about`. The
+  destination is marked as a fallback, so a language menu can say the culture lacks the page, and a fallback is never
+  an alternate address.
 - **One mapping serves every reader of an address:**
   - the router's links, `GetPath` and `GetUrl`, and the addresses built on them, the switcher's and
     `ICultureAddressing.GetAddress`;
