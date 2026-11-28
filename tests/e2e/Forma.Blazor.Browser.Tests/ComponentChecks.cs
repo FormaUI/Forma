@@ -243,6 +243,28 @@ public static partial class ComponentChecks
         }
     }
 
+    /// <summary>Expects <paramref name="surface"/> to have left the page, describing, where it stays, whether it is open, its layer, the page's layers and where the focus is.</summary>
+    /// <param name="page">The page.</param>
+    /// <param name="surface">The surface expected gone.</param>
+    /// <returns>A task that completes once the surface is gone.</returns>
+    public static async Task ExpectRemovedAsync(IPage page, ILocator surface)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        ArgumentNullException.ThrowIfNull(surface);
+
+        try
+        {
+            await Assertions.Expect(surface).ToHaveCountAsync(0).ConfigureAwait(false);
+        }
+        catch (PlaywrightException exception)
+        {
+            var staying = await surface.EvaluateAllAsync<string>("surfaces => surfaces.map(surface => `${surface.tagName.toLowerCase()}, ${surface.open === true ? 'open' : surface.open === false ? 'closed' : 'present'}, its layer ${surface.dataset.formaLayer ?? 'none'}`).join('; ')").ConfigureAwait(false);
+            var layers = await page.EvaluateAsync<string>("() => [...document.querySelectorAll('[data-forma-layer]')].map(layer => `${layer.tagName.toLowerCase()} ${layer.dataset.formaLayer}`).join(', ') || 'none'").ConfigureAwait(false);
+            var focused = await page.EvaluateAsync<string>("() => document.activeElement === null ? 'nothing' : document.activeElement.outerHTML.slice(0, 300)").ConfigureAwait(false);
+            Assert.Fail($"{exception.Message}{Environment.NewLine}It stays: {staying}. The page's layers are {layers}, and the focus is on {focused}");
+        }
+    }
+
     /// <summary>Waits until the input router has placed <paramref name="scope"/> among the page's layers, which it does as an open surface registers.</summary>
     /// <param name="scope">The surface's element.</param>
     /// <returns>A task that completes once the surface carries its layer.</returns>

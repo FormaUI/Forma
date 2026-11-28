@@ -277,7 +277,7 @@ public sealed class ExplorerTests
             await ComponentChecks.WaitForLayerAsync(rename);
             await Assertions.Expect(rename.Locator("#forma-explorer-rename-input")).ToHaveValueAsync("Races");
             await page.Keyboard.PressAsync("Escape");
-            await Assertions.Expect(rename).ToHaveCountAsync(0);
+            await ComponentChecks.ExpectRemovedAsync(page, rename);
             await WaitForFocusedItemAsync(page, "Races");
             await page.Keyboard.PressAsync("Enter");
 
