@@ -111,6 +111,7 @@ function toPolicy(map) {
         'data-root': map.root,
         'data-cookie-name': map.cookieName,
         'data-cookie-path': map.cookiePath,
+        ...(map.pages?.length > 0 ? { 'data-pages': JSON.stringify(map.pages) } : {}),
     };
 }
 

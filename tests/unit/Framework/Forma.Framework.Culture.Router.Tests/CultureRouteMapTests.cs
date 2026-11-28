@@ -30,7 +30,7 @@ public sealed class CultureRouteMapTests
 
     private static readonly string[] Roots = ["/", "/app/"];
 
-    private static readonly string[] Addresses = ["about", "he/about?tab=2#top", "", "iw/x/y/", "about/", "HE/about", "es-419/about", "he-de/about?q=a%20b"];
+    private static readonly string[] Addresses = ["about", "he/about?tab=2#top", "", "iw/x/y/", "about/", "HE/about", "es-419/about", "he-de/about?q=a%20b", "news/the-final?page=2", "he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/x", "es/NOTICIAS", "news/archive/2024?page=3", "newsletter"];
 
     private static readonly string[] Tokens = ["he", "HE", "iw", "es-419", "he-de", "xx"];
 
@@ -47,6 +47,11 @@ public sealed class CultureRouteMapTests
                 new() { Token = "he", UICulture = new("he"), Aliases = ["iw"] },
                 new() { Token = "es", UICulture = new("es-419"), HrefLang = "es", Aliases = ["es-419"] },
                 new() { Token = "he-de", Culture = new("de-DE"), UICulture = new("he"), HrefLang = "he" },
+            ],
+            Pages =
+            [
+                new() { Name = "news", Paths = new Dictionary<string, string> { ["en"] = "news", ["he"] = "חדשות", ["es"] = "noticias" } },
+                new() { Name = "archive", Paths = new Dictionary<string, string> { ["en"] = "news/archive", ["es"] = "noticias/archivo" }, Fallback = "about" },
             ],
         };
 

@@ -24,9 +24,12 @@ and adds each term it introduces to [the vocabulary](repository-vocabulary.md) a
    - Gate: the middleware's tests.
    - Landed: the middleware's redirect of a non-canonical document, which the router's canonical match reaches; a
      redirect to a fallback leaves the query behind.
-3. **The page's coordinator builds the destinations the server builds.** The mapping the page publishes carries the
+3. **The page's coordinator builds the destinations the server builds.** ✅ The mapping the page publishes carries the
    declared pages, and the coordinator script builds a switch's destination and a web view's from them.
    - Gate: the shared cases the router writes and the script reads, and the coordinator's script tests.
+   - Landed: `CultureRouteMap.Pages`, published as `data-pages` where the router declares any, and the script's
+     destination taking a declared page's path by the router's rule, held to the router's own destinations by the
+     shared cases, each declared page's path among them, escaped and in another case.
 4. **An interactive landing replaces another culture's path.** A culture route page routed in place to another
    culture's path replaces its address with the canonical one before its lifecycle, as it replaces an alias.
    - Gate: the switcher's and the culture route page's tests.

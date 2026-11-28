@@ -51,7 +51,7 @@ public static class CulturePublication
     {
         if (map is not null)
         {
-            return new Dictionary<string, string>
+            var addressAttributes = new Dictionary<string, string>
             {
                 ["content"] = "address",
                 ["data-routes"] = JsonSerializer.Serialize(map.Routes, CultureRouteMapJsonContext.Default.IReadOnlyListCultureRouteMapEntry),
@@ -63,6 +63,13 @@ public static class CulturePublication
                 ["data-cookie-name"] = map.CookieName,
                 ["data-cookie-path"] = map.CookiePath,
             };
+
+            if (map.Pages.Count > 0)
+            {
+                addressAttributes["data-pages"] = JsonSerializer.Serialize(map.Pages, CultureRouteMapJsonContext.Default.IReadOnlyListCultureRouteMapPage);
+            }
+
+            return addressAttributes;
         }
 
         if (policy.Persistence is not CultureSwitchPersistence.Cookie)

@@ -26,4 +26,7 @@ public sealed record CultureRouteMap
 
     /// <summary>The path the cookie is written at.</summary>
     public required string CookiePath { get; init; }
+
+    /// <summary>The pages whose path differs by culture, in registration order.</summary>
+    public IReadOnlyList<CultureRouteMapPage> Pages { get; init; } = [];
 }

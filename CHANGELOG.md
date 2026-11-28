@@ -56,7 +56,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `GetUrl` and `Match` read and build its address in each culture, `GetDestination` names where it leads and whether
   that's a fallback, and `GetAlternates` lists it in each culture that has it. A destination a host's resolver leaves
   unnamed is the declared page's, and the routing middleware redirects a request at another culture's path to the
-  page's own, `CultureMatch.IsFallback` telling a fallback, which leaves the query behind.
+  page's own, `CultureMatch.IsFallback` telling a fallback, which leaves the query behind. The mapping a page publishes
+  carries the declared pages, `CultureRouteMap.Pages`, from which its coordinator builds a switch's destination and a
+  web view's.
 - `ICultureAddressing.GetAddress` gives a page's address in a culture pair under the application's root, which
   `CultureRouter` answers in the route carrying the pair, so a component writes the page's own address in the reader's
   culture where switching in place leaves the document's base at the root. An `ICultureAddressing` of a host's own

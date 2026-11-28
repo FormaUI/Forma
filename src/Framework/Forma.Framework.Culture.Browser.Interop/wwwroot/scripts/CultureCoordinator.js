@@ -529,7 +529,8 @@ function getRelativeAddress(policy, href) {
 /**
  * The address `href` carries in `route`'s culture, as the server builds it: the address relative to the application's
  * root, its culture segment replaced by the route's token, or left without one for the default route where the default
- * carries none, its query kept and its fragment dropped. An address outside the root is the root's.
+ * carries none, a declared page's path in the route's culture, its query kept and its fragment dropped, or the page's
+ * fallback, query and all, where the culture lacks it. An address outside the root is the root's.
  */
 export function buildDestination(policy, route, href) {
     const url = new URL(href);
@@ -551,11 +552,60 @@ export function buildDestination(policy, route, href) {
         path = segments.length === 1 ? '/' : `/${segments.slice(1).join('/')}`;
     }
 
+    const localized = localizePath(policy, route, path);
+    path = localized.path;
+
+    if (localized.isFallback) {
+        url.search = '';
+    }
+
     const token = escapeData(route.token);
     const isUnprefixed = route.token === policy.defaultToken && !policy.prefixesDefault;
     const prefixedPath = isUnprefixed ? path : path === '/' ? `/${token}` : `/${token}${path}`;
 
     return `${url.origin}${rootPath}${prefixedPath.replace(/^\/+/, '')}${url.search}`;
+}
+
+// The path, escaped and without its culture segment, in `route`'s culture: the path of the declared page it opens with
+// there, the rest of the path kept, or the page's fallback where the culture lacks it; the path itself where no page holds
+// it. A page's path is compared segment by segment, unescaped and in any case, the longest where two match.
+function localizePath(policy, route, path) {
+    const segments = path.split('/').filter(segment => segment !== '');
+    const found = findPage(policy, segments.map(decodeSegment));
+
+    if (found === null) {
+        return { path, isFallback: false };
+    }
+
+    const target = found.page.paths[route.token];
+
+    if (target === undefined) {
+        return { path: `/${toSegments(found.page.fallback ?? '').map(escapeData).join('/')}`, isFallback: true };
+    }
+
+    return { path: `/${[...toSegments(target).map(escapeData), ...segments.slice(found.length)].join('/')}`, isFallback: false };
+}
+
+// The declared page whose path the unescaped `segments` open with, the longest, and how many segments that path takes.
+function findPage(policy, segments) {
+    let found = null;
+
+    for (const page of policy.pages ?? []) {
+        for (const path of Object.values(page.paths)) {
+            const pathSegments = toSegments(path);
+
+            if (pathSegments.length <= segments.length && (found === null || pathSegments.length > found.length)
+                && pathSegments.every((segment, index) => segment.toUpperCase() === segments[index].toUpperCase())) {
+                found = { page, length: pathSegments.length };
+            }
+        }
+    }
+
+    return found;
+}
+
+function toSegments(path) {
+    return path.split('/').filter(segment => segment !== '');
 }
 
 // Escapes as .NET's Uri.EscapeDataString does, every character but the unreserved ones.
@@ -640,6 +690,7 @@ export function readPolicy(head) {
             root: policy.getAttribute('data-root') ?? '/',
             cookieName: policy.getAttribute('data-cookie-name'),
             cookiePath: policy.getAttribute('data-cookie-path') ?? '/',
+            pages: JSON.parse(policy.getAttribute('data-pages') ?? '[]'),
         };
     }
 

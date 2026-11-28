@@ -281,6 +281,8 @@ takes the page's path:
 
 - a link, from `GetUri`, `GetPath`, `GetUrl` and `ICultureAddressing.GetAddress`;
 - the alternate addresses, from `GetAlternates`, which leaves French out;
+- a switch by address, and a web view following its application's culture, whose coordinator builds the destination
+  from the pages the page publishes;
 - `GetDestinationAsync`, whose `IsFallback` says French leads elsewhere.
 
 A request at another culture's path, `/es/news`, is redirected to `/es/noticias`, and one at a path its culture lacks,

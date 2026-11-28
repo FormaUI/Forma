@@ -114,7 +114,35 @@ public sealed class CulturePublicationTests
                     string.Join(' ', AddressAttributes.Select(name => attributes[name]))),
                 () => Assert.Equal(
                     "he iw he he rtl",
-                    string.Join(' ', route.GetProperty("token").GetString(), route.GetProperty("aliases")[0].GetString(), route.GetProperty("culture").GetString(), route.GetProperty("uiCulture").GetString(), route.GetProperty("direction").GetString())));
+                    string.Join(' ', route.GetProperty("token").GetString(), route.GetProperty("aliases")[0].GetString(), route.GetProperty("culture").GetString(), route.GetProperty("uiCulture").GetString(), route.GetProperty("direction").GetString())),
+                () => Assert.False(attributes.ContainsKey("data-pages")));
+        }
+
+        [Fact]
+        public void Should_publish_each_page_with_a_path_in_each_culture_beside_the_routes()
+        {
+            // Arrange
+            var map = new CultureRouteMap
+            {
+                Routes = [new() { Token = "en", Aliases = [], Culture = "en", UICulture = "en", Direction = "ltr" }, new() { Token = "es", Aliases = [], Culture = "es", UICulture = "es", Direction = "ltr" }],
+                DefaultToken = "en",
+                PrefixesDefault = false,
+                SwitchesInPlace = true,
+                Root = "/",
+                CookieName = "route",
+                CookiePath = "/",
+                Pages = [new() { Name = "news", Paths = new Dictionary<string, string> { ["en"] = "news", ["es"] = "noticias" }, Fallback = "about" }],
+            };
+
+            // Act
+            var attributes = CulturePublication.GetPolicyAttributes(CultureSwitchPolicy.Default, map);
+
+            // Assert
+            using var pages = JsonDocument.Parse(attributes["data-pages"]);
+            var page = Assert.Single(pages.RootElement.EnumerateArray());
+            Assert.Equal(
+                "news news noticias about",
+                string.Join(' ', page.GetProperty("name").GetString(), page.GetProperty("paths").GetProperty("en").GetString(), page.GetProperty("paths").GetProperty("es").GetString(), page.GetProperty("fallback").GetString()));
         }
     }
 }

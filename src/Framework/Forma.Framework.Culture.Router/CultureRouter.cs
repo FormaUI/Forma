@@ -274,6 +274,7 @@ public sealed partial class CultureRouter : ICultureAddressing
             Root = root,
             CookieName = GetCookieName(Uri.UnescapeDataString(pathBase)),
             CookiePath = GetCookiePath(pathBase),
+            Pages = [.. Pages.Select(page => new CultureRouteMapPage { Name = page.Name, Paths = page.Paths, Fallback = page.Fallback })],
         };
     }
 

@@ -42,7 +42,26 @@
         "switchTimeout": "00:00:12",
         "root": "/",
         "cookieName": "forma-culture-route",
-        "cookiePath": "/"
+        "cookiePath": "/",
+        "pages": [
+          {
+            "name": "news",
+            "paths": {
+              "en": "news",
+              "he": "חדשות",
+              "es": "noticias"
+            },
+            "fallback": null
+          },
+          {
+            "name": "archive",
+            "paths": {
+              "en": "news/archive",
+              "es": "noticias/archivo"
+            },
+            "fallback": "about"
+          }
+        ]
       },
       "destinations": [
         {
@@ -204,6 +223,106 @@
           "href": "http://localhost/he-de/about?q=a%20b",
           "token": "he-de",
           "destination": "http://localhost/he-de/about?q=a%20b"
+        },
+        {
+          "href": "http://localhost/news/the-final?page=2",
+          "token": "en",
+          "destination": "http://localhost/news/the-final?page=2"
+        },
+        {
+          "href": "http://localhost/news/the-final?page=2",
+          "token": "he",
+          "destination": "http://localhost/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/the-final?page=2"
+        },
+        {
+          "href": "http://localhost/news/the-final?page=2",
+          "token": "es",
+          "destination": "http://localhost/es/noticias/the-final?page=2"
+        },
+        {
+          "href": "http://localhost/news/the-final?page=2",
+          "token": "he-de",
+          "destination": "http://localhost/he-de"
+        },
+        {
+          "href": "http://localhost/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/x",
+          "token": "en",
+          "destination": "http://localhost/news/x"
+        },
+        {
+          "href": "http://localhost/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/x",
+          "token": "he",
+          "destination": "http://localhost/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/x"
+        },
+        {
+          "href": "http://localhost/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/x",
+          "token": "es",
+          "destination": "http://localhost/es/noticias/x"
+        },
+        {
+          "href": "http://localhost/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/x",
+          "token": "he-de",
+          "destination": "http://localhost/he-de"
+        },
+        {
+          "href": "http://localhost/es/NOTICIAS",
+          "token": "en",
+          "destination": "http://localhost/news"
+        },
+        {
+          "href": "http://localhost/es/NOTICIAS",
+          "token": "he",
+          "destination": "http://localhost/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA"
+        },
+        {
+          "href": "http://localhost/es/NOTICIAS",
+          "token": "es",
+          "destination": "http://localhost/es/noticias"
+        },
+        {
+          "href": "http://localhost/es/NOTICIAS",
+          "token": "he-de",
+          "destination": "http://localhost/he-de"
+        },
+        {
+          "href": "http://localhost/news/archive/2024?page=3",
+          "token": "en",
+          "destination": "http://localhost/news/archive/2024?page=3"
+        },
+        {
+          "href": "http://localhost/news/archive/2024?page=3",
+          "token": "he",
+          "destination": "http://localhost/he/about"
+        },
+        {
+          "href": "http://localhost/news/archive/2024?page=3",
+          "token": "es",
+          "destination": "http://localhost/es/noticias/archivo/2024?page=3"
+        },
+        {
+          "href": "http://localhost/news/archive/2024?page=3",
+          "token": "he-de",
+          "destination": "http://localhost/he-de/about"
+        },
+        {
+          "href": "http://localhost/newsletter",
+          "token": "en",
+          "destination": "http://localhost/newsletter"
+        },
+        {
+          "href": "http://localhost/newsletter",
+          "token": "he",
+          "destination": "http://localhost/he/newsletter"
+        },
+        {
+          "href": "http://localhost/newsletter",
+          "token": "es",
+          "destination": "http://localhost/es/newsletter"
+        },
+        {
+          "href": "http://localhost/newsletter",
+          "token": "he-de",
+          "destination": "http://localhost/he-de/newsletter"
         }
       ],
       "tokens": [
@@ -275,7 +394,26 @@
         "switchTimeout": "00:00:12",
         "root": "/app/",
         "cookieName": "forma-culture-route%2Fapp",
-        "cookiePath": "/app"
+        "cookiePath": "/app",
+        "pages": [
+          {
+            "name": "news",
+            "paths": {
+              "en": "news",
+              "he": "חדשות",
+              "es": "noticias"
+            },
+            "fallback": null
+          },
+          {
+            "name": "archive",
+            "paths": {
+              "en": "news/archive",
+              "es": "noticias/archivo"
+            },
+            "fallback": "about"
+          }
+        ]
       },
       "destinations": [
         {
@@ -437,6 +575,106 @@
           "href": "http://localhost/app/he-de/about?q=a%20b",
           "token": "he-de",
           "destination": "http://localhost/app/he-de/about?q=a%20b"
+        },
+        {
+          "href": "http://localhost/app/news/the-final?page=2",
+          "token": "en",
+          "destination": "http://localhost/app/news/the-final?page=2"
+        },
+        {
+          "href": "http://localhost/app/news/the-final?page=2",
+          "token": "he",
+          "destination": "http://localhost/app/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/the-final?page=2"
+        },
+        {
+          "href": "http://localhost/app/news/the-final?page=2",
+          "token": "es",
+          "destination": "http://localhost/app/es/noticias/the-final?page=2"
+        },
+        {
+          "href": "http://localhost/app/news/the-final?page=2",
+          "token": "he-de",
+          "destination": "http://localhost/app/he-de"
+        },
+        {
+          "href": "http://localhost/app/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/x",
+          "token": "en",
+          "destination": "http://localhost/app/news/x"
+        },
+        {
+          "href": "http://localhost/app/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/x",
+          "token": "he",
+          "destination": "http://localhost/app/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/x"
+        },
+        {
+          "href": "http://localhost/app/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/x",
+          "token": "es",
+          "destination": "http://localhost/app/es/noticias/x"
+        },
+        {
+          "href": "http://localhost/app/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/x",
+          "token": "he-de",
+          "destination": "http://localhost/app/he-de"
+        },
+        {
+          "href": "http://localhost/app/es/NOTICIAS",
+          "token": "en",
+          "destination": "http://localhost/app/news"
+        },
+        {
+          "href": "http://localhost/app/es/NOTICIAS",
+          "token": "he",
+          "destination": "http://localhost/app/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA"
+        },
+        {
+          "href": "http://localhost/app/es/NOTICIAS",
+          "token": "es",
+          "destination": "http://localhost/app/es/noticias"
+        },
+        {
+          "href": "http://localhost/app/es/NOTICIAS",
+          "token": "he-de",
+          "destination": "http://localhost/app/he-de"
+        },
+        {
+          "href": "http://localhost/app/news/archive/2024?page=3",
+          "token": "en",
+          "destination": "http://localhost/app/news/archive/2024?page=3"
+        },
+        {
+          "href": "http://localhost/app/news/archive/2024?page=3",
+          "token": "he",
+          "destination": "http://localhost/app/he/about"
+        },
+        {
+          "href": "http://localhost/app/news/archive/2024?page=3",
+          "token": "es",
+          "destination": "http://localhost/app/es/noticias/archivo/2024?page=3"
+        },
+        {
+          "href": "http://localhost/app/news/archive/2024?page=3",
+          "token": "he-de",
+          "destination": "http://localhost/app/he-de/about"
+        },
+        {
+          "href": "http://localhost/app/newsletter",
+          "token": "en",
+          "destination": "http://localhost/app/newsletter"
+        },
+        {
+          "href": "http://localhost/app/newsletter",
+          "token": "he",
+          "destination": "http://localhost/app/he/newsletter"
+        },
+        {
+          "href": "http://localhost/app/newsletter",
+          "token": "es",
+          "destination": "http://localhost/app/es/newsletter"
+        },
+        {
+          "href": "http://localhost/app/newsletter",
+          "token": "he-de",
+          "destination": "http://localhost/app/he-de/newsletter"
         }
       ],
       "tokens": [
@@ -508,7 +746,26 @@
         "switchTimeout": "00:00:12",
         "root": "/",
         "cookieName": "forma-culture-route",
-        "cookiePath": "/"
+        "cookiePath": "/",
+        "pages": [
+          {
+            "name": "news",
+            "paths": {
+              "en": "news",
+              "he": "חדשות",
+              "es": "noticias"
+            },
+            "fallback": null
+          },
+          {
+            "name": "archive",
+            "paths": {
+              "en": "news/archive",
+              "es": "noticias/archivo"
+            },
+            "fallback": "about"
+          }
+        ]
       },
       "destinations": [
         {
@@ -670,6 +927,106 @@
           "href": "http://localhost/he-de/about?q=a%20b",
           "token": "he-de",
           "destination": "http://localhost/he-de/about?q=a%20b"
+        },
+        {
+          "href": "http://localhost/news/the-final?page=2",
+          "token": "en",
+          "destination": "http://localhost/en/news/the-final?page=2"
+        },
+        {
+          "href": "http://localhost/news/the-final?page=2",
+          "token": "he",
+          "destination": "http://localhost/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/the-final?page=2"
+        },
+        {
+          "href": "http://localhost/news/the-final?page=2",
+          "token": "es",
+          "destination": "http://localhost/es/noticias/the-final?page=2"
+        },
+        {
+          "href": "http://localhost/news/the-final?page=2",
+          "token": "he-de",
+          "destination": "http://localhost/he-de"
+        },
+        {
+          "href": "http://localhost/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/x",
+          "token": "en",
+          "destination": "http://localhost/en/news/x"
+        },
+        {
+          "href": "http://localhost/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/x",
+          "token": "he",
+          "destination": "http://localhost/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/x"
+        },
+        {
+          "href": "http://localhost/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/x",
+          "token": "es",
+          "destination": "http://localhost/es/noticias/x"
+        },
+        {
+          "href": "http://localhost/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/x",
+          "token": "he-de",
+          "destination": "http://localhost/he-de"
+        },
+        {
+          "href": "http://localhost/es/NOTICIAS",
+          "token": "en",
+          "destination": "http://localhost/en/news"
+        },
+        {
+          "href": "http://localhost/es/NOTICIAS",
+          "token": "he",
+          "destination": "http://localhost/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA"
+        },
+        {
+          "href": "http://localhost/es/NOTICIAS",
+          "token": "es",
+          "destination": "http://localhost/es/noticias"
+        },
+        {
+          "href": "http://localhost/es/NOTICIAS",
+          "token": "he-de",
+          "destination": "http://localhost/he-de"
+        },
+        {
+          "href": "http://localhost/news/archive/2024?page=3",
+          "token": "en",
+          "destination": "http://localhost/en/news/archive/2024?page=3"
+        },
+        {
+          "href": "http://localhost/news/archive/2024?page=3",
+          "token": "he",
+          "destination": "http://localhost/he/about"
+        },
+        {
+          "href": "http://localhost/news/archive/2024?page=3",
+          "token": "es",
+          "destination": "http://localhost/es/noticias/archivo/2024?page=3"
+        },
+        {
+          "href": "http://localhost/news/archive/2024?page=3",
+          "token": "he-de",
+          "destination": "http://localhost/he-de/about"
+        },
+        {
+          "href": "http://localhost/newsletter",
+          "token": "en",
+          "destination": "http://localhost/en/newsletter"
+        },
+        {
+          "href": "http://localhost/newsletter",
+          "token": "he",
+          "destination": "http://localhost/he/newsletter"
+        },
+        {
+          "href": "http://localhost/newsletter",
+          "token": "es",
+          "destination": "http://localhost/es/newsletter"
+        },
+        {
+          "href": "http://localhost/newsletter",
+          "token": "he-de",
+          "destination": "http://localhost/he-de/newsletter"
         }
       ],
       "tokens": [
@@ -741,7 +1098,26 @@
         "switchTimeout": "00:00:12",
         "root": "/app/",
         "cookieName": "forma-culture-route%2Fapp",
-        "cookiePath": "/app"
+        "cookiePath": "/app",
+        "pages": [
+          {
+            "name": "news",
+            "paths": {
+              "en": "news",
+              "he": "חדשות",
+              "es": "noticias"
+            },
+            "fallback": null
+          },
+          {
+            "name": "archive",
+            "paths": {
+              "en": "news/archive",
+              "es": "noticias/archivo"
+            },
+            "fallback": "about"
+          }
+        ]
       },
       "destinations": [
         {
@@ -903,6 +1279,106 @@
           "href": "http://localhost/app/he-de/about?q=a%20b",
           "token": "he-de",
           "destination": "http://localhost/app/he-de/about?q=a%20b"
+        },
+        {
+          "href": "http://localhost/app/news/the-final?page=2",
+          "token": "en",
+          "destination": "http://localhost/app/en/news/the-final?page=2"
+        },
+        {
+          "href": "http://localhost/app/news/the-final?page=2",
+          "token": "he",
+          "destination": "http://localhost/app/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/the-final?page=2"
+        },
+        {
+          "href": "http://localhost/app/news/the-final?page=2",
+          "token": "es",
+          "destination": "http://localhost/app/es/noticias/the-final?page=2"
+        },
+        {
+          "href": "http://localhost/app/news/the-final?page=2",
+          "token": "he-de",
+          "destination": "http://localhost/app/he-de"
+        },
+        {
+          "href": "http://localhost/app/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/x",
+          "token": "en",
+          "destination": "http://localhost/app/en/news/x"
+        },
+        {
+          "href": "http://localhost/app/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/x",
+          "token": "he",
+          "destination": "http://localhost/app/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/x"
+        },
+        {
+          "href": "http://localhost/app/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/x",
+          "token": "es",
+          "destination": "http://localhost/app/es/noticias/x"
+        },
+        {
+          "href": "http://localhost/app/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA/x",
+          "token": "he-de",
+          "destination": "http://localhost/app/he-de"
+        },
+        {
+          "href": "http://localhost/app/es/NOTICIAS",
+          "token": "en",
+          "destination": "http://localhost/app/en/news"
+        },
+        {
+          "href": "http://localhost/app/es/NOTICIAS",
+          "token": "he",
+          "destination": "http://localhost/app/he/%D7%97%D7%93%D7%A9%D7%95%D7%AA"
+        },
+        {
+          "href": "http://localhost/app/es/NOTICIAS",
+          "token": "es",
+          "destination": "http://localhost/app/es/noticias"
+        },
+        {
+          "href": "http://localhost/app/es/NOTICIAS",
+          "token": "he-de",
+          "destination": "http://localhost/app/he-de"
+        },
+        {
+          "href": "http://localhost/app/news/archive/2024?page=3",
+          "token": "en",
+          "destination": "http://localhost/app/en/news/archive/2024?page=3"
+        },
+        {
+          "href": "http://localhost/app/news/archive/2024?page=3",
+          "token": "he",
+          "destination": "http://localhost/app/he/about"
+        },
+        {
+          "href": "http://localhost/app/news/archive/2024?page=3",
+          "token": "es",
+          "destination": "http://localhost/app/es/noticias/archivo/2024?page=3"
+        },
+        {
+          "href": "http://localhost/app/news/archive/2024?page=3",
+          "token": "he-de",
+          "destination": "http://localhost/app/he-de/about"
+        },
+        {
+          "href": "http://localhost/app/newsletter",
+          "token": "en",
+          "destination": "http://localhost/app/en/newsletter"
+        },
+        {
+          "href": "http://localhost/app/newsletter",
+          "token": "he",
+          "destination": "http://localhost/app/he/newsletter"
+        },
+        {
+          "href": "http://localhost/app/newsletter",
+          "token": "es",
+          "destination": "http://localhost/app/es/newsletter"
+        },
+        {
+          "href": "http://localhost/app/newsletter",
+          "token": "he-de",
+          "destination": "http://localhost/app/he-de/newsletter"
         }
       ],
       "tokens": [
