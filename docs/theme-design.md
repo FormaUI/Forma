@@ -560,7 +560,8 @@ The theme system's assemblies follow the culture's, a contract assembly and a ha
 
 - **The switch coordinator,** the ordering the culture's and the theme's coordinators share, in the browser
   and in the .NET registration each runtime makes, is an interop assembly of its own,
-  `Forma.Framework.Coordination.Browser.Interop`.
+  `Forma.Framework.Coordination.Browser.Interop`. A Blazor Hybrid application's coordinators, the culture's and
+  the theme's, share theirs in `Forma.Framework.Coordination.Blazor.WebView`.
 - **The theme contracts,** `ThemeDefinition`, `ThemeChoice`, `ThemePreference`, `IThemeState`,
   `IThemeSwitch`, `IThemePreferenceStore` and the registrar, `AddFormaThemes`, live in a Framework assembly
   of their own, `Forma.Framework.Themes`.
@@ -571,7 +572,12 @@ The theme system's assemblies follow the culture's, a contract assembly and a ha
 - **The WebAssembly half,** registering the runtime's state and its store's writes with the coordinator, is
   `Forma.Framework.Themes.Blazor.WebAssembly`.
 - **The Blazor Hybrid half,** the application's coordinator, its startup read of the store and the
-  document-start script, is `Forma.Framework.Themes.Blazor.WebView`.
+  document-start script, is `Forma.Framework.Themes.Blazor.WebView`. Each platform's web view takes the script
+  through an assembly of its own, since each reaches it through its platform's own API:
+  - `Forma.Framework.Themes.Blazor.WebView.WebView2`, for the web views of WPF and Windows Forms, which the host
+    hands its web view as the web view initializes;
+  - `Forma.Framework.Themes.Blazor.WebView.Maui`, for MAUI's web view on each of its platforms, which it reaches
+    itself.
 - **The contrast check** is `Forma.Framework.Themes.Testing`, for a host's tests.
 - **The picker and the scope** are components of the component library.
 - **Forma's themes** are static assets of the component library, Forma's own in the token stylesheet.

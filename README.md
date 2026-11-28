@@ -748,7 +748,7 @@ shows.
 A WPF, Windows Forms or MAUI application on Windows, or a MAUI application on Android, iOS or Mac Catalyst, renders
 the components in a `BlazorWebView` in each of its native windows. Every web view shows the one culture the
 application holds, unless each is given a culture of its own, as [a culture per web view](#a-culture-per-web-view)
-sets out.
+sets out, and draws the one theme choice it holds.
 
 Each host below is an [example host](https://github.com/FormaUI/Forma/blob/main/examples/README.md) that the gate
 builds from Forma's packages and drives through WebView2. `MyApp` stands for the example's name.
@@ -827,6 +827,11 @@ every web view's document.
 - Culture routing registers as in a Web App, before or after, under `CultureSwitchMode.InPlace`, as
   [the culture design](https://github.com/FormaUI/Forma/blob/main/docs/culture-design.md#blazor-hybrid) sets out.
 
+It registers the theme's half too: one theme choice and one switch, `IThemeSwitch`, for the application, which every
+web view draws, as [the theme design](https://github.com/FormaUI/Forma/blob/main/docs/theme-design.md#blazor-hybrid)
+sets out. An application that keeps the reader's choice registers its `IThemePreferenceStore` once, as a singleton,
+and the choice is read from it as the first web view attaches.
+
 ### 2. Write the page
 
 The page is the application's `wwwroot/index.html`, which the web view serves itself. It links Forma's stylesheets
@@ -834,7 +839,8 @@ and the application's scoped styles, and loads the web view's script:
 
 <!-- example: examples/Forma.Examples.Wpf/wwwroot/index.html -->
 ```html
-<link rel="stylesheet" href="_content/Forma.Blazor/forma-tokens.css" />
+<link rel="stylesheet" href="_content/Forma.Blazor/forma-tokens.css" data-forma-theme-stylesheet="forma" />
+<link rel="stylesheet" href="_content/Forma.Blazor/forma-high-contrast.css" data-forma-theme-stylesheet="forma-high-contrast" />
 <link rel="stylesheet" href="_content/Forma.Blazor/forma-reset.css" />
 <link rel="stylesheet" href="_content/Forma.Blazor/forma-base.css" />
 <link rel="stylesheet" href="_content/Forma.Blazor/forma-input.css" />
@@ -855,7 +861,33 @@ application is in place:
 <script src="_framework/blazor.webview.js" autostart="false"></script>
 ```
 
-### 3. Dispose a WPF web view as its native window closes
+Each theme's stylesheet names its theme, Forma's own theme the token stylesheet, so a picker in the web view offers the
+themes whose stylesheets loaded.
+
+### 3. Attach each web view to the application's theme
+
+A WPF or Windows Forms web view attaches as it initializes, before its first navigation, through
+[`formaui-net.Framework.Themes.Blazor.WebView.WebView2`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.Blazor.WebView.WebView2/README.md),
+so every document it creates draws the application's choice from its first paint, and the document it shows follows
+each switch:
+
+```pwsh
+dotnet add package formaui-net.Framework.Themes.Blazor.WebView.WebView2 --prerelease
+```
+
+<!-- example: examples/Forma.Examples.Wpf/MainWindow.xaml.cs -->
+```csharp
+WebView.BlazorWebViewInitialized += (_, e) => services.GetRequiredService<WebViewThemes>().Attach(e.WebView.CoreWebView2);
+```
+
+A Windows Forms application attaches the web view it creates the same way, before adding it to its form:
+
+<!-- example: examples/Forma.Examples.WinForms/MainForm.cs -->
+```csharp
+webView.BlazorWebViewInitialized += (_, e) => services.GetRequiredService<WebViewThemes>().Attach(e.WebView.CoreWebView2);
+```
+
+### 4. Dispose a WPF web view as its native window closes
 
 WPF disposes no control on its own, and disposing the web view releases its scope and every subscription its
 components made. The WebView2 control's own disposal can throw an `InvalidCastException` moments after a keyboard
@@ -879,7 +911,7 @@ private async void OnClosed(object? sender, EventArgs e)
 
 Windows Forms disposes a web view with its form, and MAUI with its native window.
 
-### 4. Refresh what the application draws natively
+### 5. Refresh what the application draws natively
 
 Forma updates every component, every web view's document and the threads the web views run on. The application
 refreshes its native user interface, a native window's title among it, as the culture state notifies, on the thread
@@ -906,7 +938,7 @@ A MAUI application on Windows keeps a native window's caption, which the taskbar
 page. A character the code page lacks shows there as a question mark, while the title bar MAUI draws shows the title
 whole.
 
-### 5. Keep the reader's culture
+### 6. Keep the reader's culture
 
 Keep the culture in the application's settings. Apply it before the first web view opens, since the culture state
 starts from the culture in force as it is first resolved:

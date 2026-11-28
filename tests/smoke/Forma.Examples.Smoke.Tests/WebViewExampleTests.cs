@@ -8,6 +8,9 @@ public sealed class WebViewExampleTests(ExampleHosts hosts)
     /// <summary>The example hosts, by name.</summary>
     public static TheoryData<string> Examples { get; } = ["Wpf", "WinForms", "Maui"];
 
+    /// <summary>The example hosts whose web views are WebView2's own controls, which the host attaches to the application's theme.</summary>
+    public static TheoryData<string> WebView2Examples { get; } = ["Wpf", "WinForms"];
+
     [Theory]
     [MemberData(nameof(Examples))]
     public async Task Should_load_the_library_s_stylesheets_from_its_published_assets(string example)
@@ -24,6 +27,21 @@ public sealed class WebViewExampleTests(ExampleHosts hosts)
         Assert.Multiple(
             () => Assert.True(empty.Length == 0, $"The page linked stylesheets that loaded no rules:{Environment.NewLine}{string.Join(Environment.NewLine, empty)}"),
             () => Assert.NotEmpty(primary));
+    }
+
+    [Theory]
+    [MemberData(nameof(WebView2Examples))]
+    public async Task Should_draw_the_application_s_theme_in_its_web_view_s_document(string example)
+    {
+        // Arrange
+        await using var application = await hosts.StartApplicationAsync(example);
+
+        // Act
+        var page = await application.GetOtherWebViewAsync([], Runtime);
+
+        // Assert
+        await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-forma-theme", "forma");
+        await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-forma-scheme", "system");
     }
 
     [Theory]

@@ -29,9 +29,11 @@ export function initialize(head = document.head) {
 
     const marker = readMarker(head);
 
+    // A web view's page carries no marker, since its application draws the choice in it; its themes still say which it can draw.
     if (marker === null) {
         initialization = {
             error: new Error('The page carries no valid theme marker. A server-rendered page places FormaPageHead in its head, which publishes the theme choice the server resolved.'),
+            themes: readThemes(head),
         };
 
         return;

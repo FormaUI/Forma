@@ -4,6 +4,8 @@ using System.Windows;
 
 using Forma.Framework.Culture;
 using Forma.Framework.Localization;
+using Forma.Framework.Themes.Blazor.WebView;
+using Forma.Framework.Themes.Blazor.WebView.WebView2;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -19,6 +21,9 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         WebView.Services = services;
+
+        // The web view draws the application's theme from its first paint, attached before its first navigation.
+        WebView.BlazorWebViewInitialized += (_, e) => services.GetRequiredService<WebViewThemes>().Attach(e.WebView.CoreWebView2);
         _cultureState = services.GetRequiredService<ICultureState>();
         _locale = services.GetRequiredService<IStringLocale<MainWindow>>();
         ShowTitle();

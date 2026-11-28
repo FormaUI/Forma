@@ -258,10 +258,38 @@ make it, and adds each term it introduces to [the vocabulary](repository-vocabul
       written and compiles. It adds the script as a `WKUserScript` and replaces it by removing every user script and
       adding back the ones it keeps, since a user content controller can't remove a single script, so the reloaded
       document is also checked to run Blazor.
-13. **The Blazor Hybrid half.** `Forma.Framework.Themes.Blazor.WebView`:
-    - the application's coordinator, ordering its switches by the switch coordinator's rules, with the
-      application's culture coordinator moved onto the same ordering;
-    - the store read once at startup;
-    - the document-start script replaced with each accepted choice;
-    - every web view following the application's choice.
+13. **The Blazor Hybrid half,** in the assemblies [the design names](theme-design.md#assemblies-and-registration):
+    - the application's ordering, `Forma.Framework.Coordination.Blazor.WebView`, which the application's
+      culture coordinator moves onto and the theme's is built on;
+    - `Forma.Framework.Themes.Blazor.WebView`: the application's coordinator and switch, the store read once at
+      startup and written in the order of the choices accepted, the document-start script replaced with each
+      accepted choice, and every open document following it;
+    - `Forma.Framework.Themes.Blazor.WebView.WebView2`, for the web views of WPF and Windows Forms;
+    - `Forma.Framework.Themes.Blazor.WebView.Maui`, for MAUI's web view on Windows and Android, and on iOS and
+      Mac Catalyst once step 12's probe there has landed.
     - Gate: the design's Hybrid cases on WPF, Windows Forms and MAUI on Windows, and on Android's emulator.
+    - Landed: the application's ordering, `Forma.Framework.Coordination.Blazor.WebView`. The culture's application
+      coordinator accepts its switches through it, and each web view's culture registration follows it, every culture
+      check passing unchanged.
+    - Landed: `Forma.Framework.Themes.Blazor.WebView`, which `AddFormaWebViewIntegration()` registers. Each web view's
+      open document follows a switch through its platform's own call, the script run in the document it shows, so no
+      web view's scope registers with a theme coordinator in its page. The coordinator script reads the themes of a page
+      without a theme marker, a web view's, so a picker there lists those whose stylesheets loaded.
+    - Landed: `Forma.Framework.Themes.Blazor.WebView.WebView2`, which WPF's check host and the WPF and Windows Forms
+      examples attach each web view to. Checked in WPF's web views: a first paint in the application's choice, the
+      store's choice at startup, a switch from a web view and from native code reaching every web view, a web view
+      opened after a switch and a reloaded document drawing it from their first paint, and switching on once a web view
+      was disposed; and each example's web view drawing the application's theme.
+    - Departure: the store is read as the first web view attaches, where the design reads it before any opens, since a
+      WPF or Windows Forms application has no start the library takes part in. A store that answers as it's asked, as a
+      native application's settings do, still starts the first web view in its choice.
+    - Departure: a web view without document-start scripts draws the host page's default until the application's next
+      switch, where the design has it take the choice as its document's coordinator starts, since no coordinator starts
+      in a web view's page. Step 12's probes found no web view able to run Blazor without the scripts.
+    - Departure: the application's switch refuses a theme that isn't registered, where the design refuses one that isn't
+      selectable, since each web view loads its stylesheets for itself; a picker in a web view lists those its page
+      loaded.
+    - Open: `Forma.Framework.Themes.Blazor.WebView.Maui` reaches each platform's web view through the platform's own
+      types, so it targets each platform, which the solution's build on Linux can't. It builds outside the solution, as
+      the MAUI example and the Android check host do, and a job of its own on a Windows machine with the MAUI workloads
+      packs it beside the candidate's other packages.

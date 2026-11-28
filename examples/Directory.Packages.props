@@ -30,6 +30,7 @@
         <PackageVersion Include="formaui-net.Framework.Browser.Maui" Version="$(FormaVersion)" />
         <PackageVersion Include="formaui-net.Blazor.Locales.Hebrew" Version="$(FormaVersion)" />
         <PackageVersion Include="formaui-net.Framework.Localization.Json" Version="$(FormaVersion)" />
+        <PackageVersion Include="formaui-net.Framework.Themes.Blazor.WebView.WebView2" Version="$(FormaVersion)" />
     </ItemGroup>
 
 </Project>

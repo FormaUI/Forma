@@ -3,6 +3,8 @@ namespace Forma.Examples.WinForms;
 using Forma.Examples.WinForms.Components;
 using Forma.Framework.Culture;
 using Forma.Framework.Localization;
+using Forma.Framework.Themes.Blazor.WebView;
+using Forma.Framework.Themes.Blazor.WebView.WebView2;
 
 using Microsoft.AspNetCore.Components.WebView.WindowsForms;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,6 +28,9 @@ public sealed class MainForm : Form
             Services = services,
         };
         webView.RootComponents.Add<Home>("#app");
+
+        // The web view draws the application's theme from its first paint, attached before its first navigation.
+        webView.BlazorWebViewInitialized += (_, e) => services.GetRequiredService<WebViewThemes>().Attach(e.WebView.CoreWebView2);
         Controls.Add(webView);
 
         _cultureState = services.GetRequiredService<ICultureState>();

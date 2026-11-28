@@ -2,8 +2,8 @@
 
 The WebView half of Forma's component library: the registration a Blazor Hybrid application makes, in
 WPF, Windows Forms or MAUI on Windows, or MAUI on Android, iOS or Mac Catalyst, which registers what the
-components need in a web view and the culture its web views keep, one for the whole application by default,
-or one for each web view.
+components need in a web view, the culture its web views keep, one for the whole application by default,
+or one for each web view, and the theme every web view draws, the application's.
 
 ## Install
 
@@ -28,8 +28,11 @@ services.AddFormaWebViewIntegration();
 `AddFormaWebViewIntegration()` registers what `AddFormaUIServices()` registers for every render mode, each only where
 nothing is registered for it yet, and the culture's WebView half,
 [`Forma.Framework.Culture.Blazor.WebView`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Culture.Blazor.WebView/README.md):
-by default, one culture state and one switch for the application, which every web view follows.
-`WebViewIntegrationOptions.InputRouting` sets the application's input policy:
+by default, one culture state and one switch for the application, which every web view follows. It registers the
+theme's WebView half too,
+[`Forma.Framework.Themes.Blazor.WebView`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.Blazor.WebView/README.md):
+one theme choice and one switch for the application, read from and kept in the application's store where it registers
+one. `WebViewIntegrationOptions.InputRouting` sets the application's input policy:
 
 ```csharp
 services.AddFormaWebViewIntegration(options => options.InputRouting = new InputRouterOptions { ... });
@@ -49,12 +52,19 @@ The application's `wwwroot/index.html` links Forma's stylesheets, in the order a
 its own scoped styles and `_framework/blazor.webview.js`, as a standalone WebAssembly app's page does:
 
 ```html
-<link rel="stylesheet" href="_content/Forma.Blazor/forma-tokens.css" />
+<link rel="stylesheet" href="_content/Forma.Blazor/forma-tokens.css" data-forma-theme-stylesheet="forma" />
+<link rel="stylesheet" href="_content/Forma.Blazor/forma-high-contrast.css" data-forma-theme-stylesheet="forma-high-contrast" />
 <link rel="stylesheet" href="_content/Forma.Blazor/forma-reset.css" />
 <link rel="stylesheet" href="_content/Forma.Blazor/forma-base.css" />
 <link rel="stylesheet" href="_content/Forma.Blazor/forma-input.css" />
 <link rel="stylesheet" href="MyApp.styles.css" />
 ```
+
+Each theme's stylesheet names its theme, Forma's own theme the token stylesheet, as
+[the theme's WebView half](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.Blazor.WebView/README.md#the-host-page)
+sets out, and a WPF or Windows Forms application attaches each web view to the application's theme as it initializes,
+through [`formaui-net.Framework.Themes.Blazor.WebView.WebView2`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.Blazor.WebView.WebView2/README.md),
+so every document it creates draws the choice in force from its first paint.
 
 A MAUI application's page loads the script with `autostart="false"`, leaving Blazor's start to MAUI, which
 starts it once the web view's channel to the application is in place.

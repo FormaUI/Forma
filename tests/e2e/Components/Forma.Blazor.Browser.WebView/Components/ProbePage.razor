@@ -8,11 +8,13 @@
 @inject NavigationManager Navigation
 @inject ICultureState CultureState
 @inject ICultureSwitch CultureSwitch
+@inject IThemeState ThemeState
+@inject IThemeSwitch ThemeSwitch
 @inject IStringLocaleFactory LocaleFactory
 
 @* One web view's page, a culture route page: the culture it renders in, a string of the host's own, a select reaching its script,
    an event, a binding, work begun before a switch, the ways a culture is applied, the application's switch from a component and from
-   native code, the web views it opens, under the name a check gives or the next in order, and closes, its own or another by name, the
+   native code, the application's theme and its switch from a component and from native code, the web views it opens, under the name a check gives or the next in order, and closes, its own or another by name, the
    web views whose scopes were released, the guards a navigation handler keeps, and what its navigation saw. *@
 <output id="segment">@Culture</output>
 <output id="instance">@_instance</output>
@@ -45,6 +47,10 @@
 <button id="switch" @onclick="SwitchAsync">Switch</button>
 <button id="switch-native" @onclick="SwitchFromNativeCodeAsync">Switch from native code</button>
 <output id="switched">@_switched</output>
+<button id="switch-theme" @onclick="SwitchThemeAsync">Switch the theme</button>
+<button id="switch-theme-native" @onclick="SwitchThemeFromNativeCodeAsync">Switch the theme from native code</button>
+<output id="theme">@ThemeState.Choice.Theme @ThemeAttributes.GetSchemeValue(ThemeState.Choice.Scheme)</output>
+<output id="theme-switched">@_themeSwitched</output>
 
 <label>Start path <input id="start-path" @bind="_startPath" /></label>
 <label>Open as <input id="open-as" @bind="_openAs" /></label>
@@ -83,6 +89,7 @@
     private string? _work;
     private string _culture = "es-ES";
     private string? _switched;
+    private string? _themeSwitched;
     private string? _applied;
     private string _startPath = "/en/probe";
     private string _openAs = string.Empty;
@@ -104,6 +111,7 @@
         _locationChanging = Navigation.RegisterLocationChangingHandler(OnLocationChangingAsync);
         Navigation.LocationChanged += OnLocationChanged;
         Shell.ScopeReleased += OnScopeReleased;
+        ThemeState.Subscribe(OnThemeChangedAsync);
     }
 
     public void Dispose()
@@ -111,6 +119,7 @@
         _locationChanging?.Dispose();
         Navigation.LocationChanged -= OnLocationChanged;
         Shell.ScopeReleased -= OnScopeReleased;
+        ThemeState.Unsubscribe(OnThemeChangedAsync);
     }
 
     private static string Ambient()
@@ -163,6 +172,22 @@
         await Shell.SwitchFromNativeCodeAsync(CultureInfo.GetCultureInfo(_culture));
         _switched = "switched from native code";
     }
+
+    private async Task SwitchThemeAsync()
+    {
+        await ThemeSwitch.SwitchAsync(new ThemeChoice("check", ColorSchemePreference.Dark));
+        _themeSwitched = "switched";
+    }
+
+    private async Task SwitchThemeFromNativeCodeAsync()
+    {
+        await Shell.SwitchThemeFromNativeCodeAsync(new ThemeChoice("check", ColorSchemePreference.Light));
+        _themeSwitched = "switched from native code";
+    }
+
+    // A switch another web view or native code made reaches this page through the application's one theme state.
+    private Task OnThemeChangedAsync()
+        => InvokeAsync(StateHasChanged);
 
     private void Open()
         => _opened = Shell.Open(_startPath, string.IsNullOrEmpty(_openAs) ? null : _openAs);

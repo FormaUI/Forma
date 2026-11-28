@@ -7,6 +7,7 @@ using Forma.Blazor.Browser.Components.Checks;
 using Forma.Framework.Culture;
 using Forma.Framework.Culture.Router;
 using Forma.Framework.Localization.Json;
+using Forma.Framework.Themes;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -62,6 +63,11 @@ internal static class Program
             .SetMinimumLevel(LogLevel.Debug)
             .AddFilter("Microsoft.AspNetCore.Components.RenderTree", LogLevel.Information));
         services.AddSingleton(shell);
+
+        if (Environment.GetEnvironmentVariable("FORMA_WEBVIEW_THEME_STORE") is { Length: > 0 } stored)
+        {
+            services.AddSingleton<IThemePreferenceStore>(new ProbeThemeStore(stored));
+        }
         services.AddScoped(provider => new ProbeScope(provider.GetRequiredService<ProbeShell>()));
         shell.Services = services.BuildServiceProvider();
 

@@ -1,6 +1,7 @@
 namespace Forma.Blazor;
 
 using Forma.Framework.Culture.Blazor.WebView;
+using Forma.Framework.Themes.Blazor.WebView;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -8,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 public static class WebViewServiceCollectionExtensions
 {
     /// <summary>Registers Forma UI services and integrates them with the Blazor Hybrid host.</summary>
-    /// <remarks>Whatever the application registered first stays in place. It registers the culture's WebView half.</remarks>
+    /// <remarks>Whatever the application registered first stays in place. It registers the culture's and the theme's WebView halves.</remarks>
     /// <param name="services">The collection to register into.</param>
     /// <param name="configure">Sets the WebView integration's options.</param>
     /// <returns>The same collection, for chaining.</returns>
@@ -19,8 +20,9 @@ public static class WebViewServiceCollectionExtensions
         var options = new WebViewIntegrationOptions();
         configure?.Invoke(options);
 
-        // Ahead of the neutral registration, so the culture state and the switch are the application's.
+        // Ahead of the neutral registration, so the culture's and the theme's states and switches are the application's.
         services.AddFormaCultureWebViewIntegration(options.CultureArrangement);
+        services.AddFormaThemeWebViewIntegration();
 
         return services.AddFormaUIServices(options.InputRouting);
     }

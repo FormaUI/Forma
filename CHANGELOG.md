@@ -35,6 +35,14 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - Forma High Contrast, `forma-high-contrast.css` beside the tokens, is a theme of its own, `forma-high-contrast`, in a
   light and a dark scheme: every text, each role's ink and each role's fg past 7:1, every border and the focus ring
   past 3:1, and every state shown by a solid fill.
+- A Blazor Hybrid application holds one theme choice across its web views, as
+  [the theme design](docs/theme-design.md#blazor-hybrid) sets out. `AddFormaWebViewIntegration()` registers the
+  application's theme state and switch through `formaui-net.Framework.Themes.Blazor.WebView`, which reads a host's
+  `IThemePreferenceStore` as the first web view attaches and keeps each switch there. A WPF or Windows Forms web view
+  attached through `formaui-net.Framework.Themes.Blazor.WebView.WebView2`, with
+  `WebViewThemes.Attach(e.WebView.CoreWebView2)` in its `BlazorWebViewInitialized` handler, draws every document it
+  creates in the choice in force from its first paint, and the document it shows follows each switch. The host page
+  links each theme's stylesheet, naming its theme, as a standalone app's does.
 - A standalone WebAssembly app's page draws the reader's theme choice from its first paint: `ThemeBootstrap.js`, at
   `_content/forma/themes/scripts/ThemeBootstrap.js`, a classic script the host page loads after its themes' stylesheets,
   draws the choice its record in local storage names, or the default it names, as

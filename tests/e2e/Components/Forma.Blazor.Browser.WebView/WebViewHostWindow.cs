@@ -3,8 +3,11 @@ namespace Forma.Blazor.Browser.WebView;
 using System.Windows;
 
 using Forma.Blazor.Browser.WebView.Components;
+using Forma.Framework.Themes.Blazor.WebView;
+using Forma.Framework.Themes.Blazor.WebView.WebView2;
 
 using Microsoft.AspNetCore.Components.WebView.Wpf;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Web.WebView2.Core;
 
 /// <summary>A native window of the check host: one web view rendering the check host's router, at the address it starts at, with the web view's name.</summary>
@@ -51,7 +54,11 @@ internal sealed class WebViewHostWindow : Window
                 args.UserDataFolder = folder;
             }
         };
-        _webView.BlazorWebViewInitialized += (_, _) => Console.WriteLine($"Web view {name} initialized");
+        _webView.BlazorWebViewInitialized += (_, args) =>
+        {
+            shell.Services.GetRequiredService<WebViewThemes>().Attach(args.WebView.CoreWebView2);
+            Console.WriteLine($"Web view {name} initialized");
+        };
         _webView.RootComponents.Add(new RootComponent
         {
             Selector = "#app",

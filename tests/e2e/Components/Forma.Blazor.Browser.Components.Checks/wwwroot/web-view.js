@@ -1,7 +1,9 @@
 // What a check host's web view page records for the checks, run ahead of Blazor by the page of each check host with a web view.
 
-// What the document saw of its history, for the check to tell a traversal from a navigation the web view makes.
-window.formaProbe = { history: [] };
+// What the document saw of its history, for the check to tell a traversal from a navigation the web view makes, and the theme
+// and the scheme its root named as the page's first script ran, which its first paint draws.
+const root = document.documentElement;
+window.formaProbe = { history: [], firstPaint: `${root.getAttribute('data-forma-theme')} ${root.getAttribute('data-forma-scheme')}` };
 addEventListener('popstate', () => formaProbe.history.push('popstate'));
 if (window.navigation) {
     navigation.addEventListener('navigate', event => formaProbe.history.push(`navigate ${event.navigationType}`));

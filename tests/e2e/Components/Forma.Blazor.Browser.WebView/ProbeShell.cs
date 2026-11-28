@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Windows;
 
 using Forma.Framework.Culture;
+using Forma.Framework.Themes;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -130,6 +131,12 @@ internal sealed class ProbeShell
     /// <returns>A task that completes once the switch completed.</returns>
     public Task SwitchFromNativeCodeAsync(CultureInfo culture)
         => Task.Run(() => Services.GetRequiredService<ICultureSwitch>().SwitchAsync(culture));
+
+    /// <summary>Switches the application's theme from native code, off the UI thread, as a native application's own code switches.</summary>
+    /// <param name="choice">The choice to switch to.</param>
+    /// <returns>A task that completes once the switch has.</returns>
+    public Task SwitchThemeFromNativeCodeAsync(ThemeChoice choice)
+        => Task.Run(() => Services.GetRequiredService<IThemeSwitch>().SwitchAsync(choice));
 
     // The letters a spreadsheet names its columns by: 1 is A, 26 is Z and 27 is AA.
     private static string GetName(int number)

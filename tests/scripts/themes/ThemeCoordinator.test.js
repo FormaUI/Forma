@@ -313,6 +313,17 @@ describe('ThemeCoordinator', () => {
         expect(unmarked.getSelectableThemes()).toEqual([]);
     });
 
+    it("lists the themes whose stylesheets loaded on a web view's page, which carries no theme marker", async () => {
+        document.head.innerHTML = '';
+        document.head.append(linkThemeStylesheet('forma', 'light dark'), linkThemeStylesheet('harbor', 'light dark', 'failed'), linkThemeStylesheet('paper', 'light'));
+        vi.resetModules();
+        const coordinator = await import('#themes/ThemeCoordinator.js');
+        coordinator.initialize();
+
+        expect(coordinator.getSelectableThemes()).toEqual(['forma', 'paper']);
+        expect([coordinator.isSelectable('forma'), coordinator.isSelectable('harbor')]).toEqual([true, false]);
+    });
+
     it('refuses a registration on a page without a theme marker', async () => {
         document.head.innerHTML = '';
         vi.resetModules();
