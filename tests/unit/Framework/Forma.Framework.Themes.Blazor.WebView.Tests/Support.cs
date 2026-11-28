@@ -41,10 +41,21 @@ internal sealed class ThemeApplication : IDisposable
         => new(name, LocalizableText.For<ThemeApplication>(name), schemes, $"css/{name}.css");
 
     /// <summary>Opens a web view, attaching its documents as its platform does before its first navigation.</summary>
+    /// <remarks>The web view attaches on no synchronization context, as a web view with no UI thread of its own, so it follows each choice on the thread that accepts it, as the switch is accepted.</remarks>
     public FakeWebViewDocuments OpenWebView(bool hasDocumentStartScripts = true)
     {
         var documents = new FakeWebViewDocuments(hasDocumentStartScripts);
-        _provider.GetRequiredService<WebViewThemes>().Attach(documents);
+        var context = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(null);
+
+        try
+        {
+            _provider.GetRequiredService<WebViewThemes>().Attach(documents);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(context);
+        }
 
         return documents;
     }
@@ -57,6 +68,7 @@ internal sealed class ThemeApplication : IDisposable
 internal sealed partial class FakeWebViewDocuments(bool hasDocumentStartScripts) : IWebViewDocuments
 {
     private readonly List<string> _scripts = [];
+    private readonly TaskCompletionSource _ran = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public bool HasDocumentStartScripts
         => hasDocumentStartScripts;
@@ -72,6 +84,10 @@ internal sealed partial class FakeWebViewDocuments(bool hasDocumentStartScripts)
 
     /// <summary>The choices the scripts run in the open document drew, in the order they ran.</summary>
     public List<string> OpenDocumentChoices { get; } = [];
+
+    /// <summary>Completes once a script has run in the open document, the web view having followed a choice.</summary>
+    public Task Ran
+        => _ran.Task;
 
     public static string ReadChoice(string script)
     {
@@ -104,6 +120,7 @@ internal sealed partial class FakeWebViewDocuments(bool hasDocumentStartScripts)
         }
 
         OpenDocumentChoices.Add(ReadChoice(script));
+        _ran.TrySetResult();
 
         return Task.CompletedTask;
     }

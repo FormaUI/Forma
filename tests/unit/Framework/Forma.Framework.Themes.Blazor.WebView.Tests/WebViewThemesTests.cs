@@ -209,17 +209,10 @@ public sealed class WebViewThemesTests
             var read = new TaskCompletionSource<ThemePreference?>(TaskCreationOptions.RunContinuationsAsynchronously);
             using var application = new ThemeApplication(new FakeThemeStore { HeldRead = read });
             var webView = application.OpenWebView();
-            var changed = new TaskCompletionSource();
-            application.State.Subscribe(() =>
-            {
-                changed.TrySetResult();
 
-                return Task.CompletedTask;
-            });
-
-            // Act
+            // Act — the web view follows the store's choice once the application applied it to the state
             read.SetResult(new ThemePreference(HarborDark, 3));
-            await changed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            await webView.Ran.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
             // Assert
             Assert.Multiple(
