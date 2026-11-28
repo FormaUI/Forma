@@ -87,6 +87,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `formaui-net.Framework.Coordination.Browser.Interop`, the core every setting the whole page shares is ordered by, which
   comes with `formaui-net.Framework.Culture.Browser.Interop`. `CultureCoordinatorRegistration` derives from its
   `SwitchCoordinatorRegistration`, and a culture's switches keep every rule they follow.
+- A Blazor Hybrid application's culture coordinator accepts its switches through
+  `formaui-net.Framework.Coordination.Blazor.WebView`, the order every setting an application's web views share is
+  accepted in, which comes with `formaui-net.Framework.Culture.Blazor.WebView`, and a culture's switches keep every rule
+  they follow.
 - [`FormaTooltip`](docs/tooltip-design.md)'s script has loaded by the time Blazor starts, since Blazor's start waits for
   it to load or fail, so a tap as soon as a page turns interactive shows a control's tooltip. A control the pointer
   already rests on when the script arrives shows its tooltip after the same short delay, where it showed nothing until

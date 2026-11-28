@@ -2,6 +2,7 @@ namespace Forma.Framework.Culture.Blazor.WebView;
 
 using System.Globalization;
 
+using Forma.Framework.Coordination.Blazor.WebView;
 using Forma.Framework.Culture.Browser.Interop;
 
 /// <summary>The application's culture coordinator under Blazor Hybrid, which orders every switch across the application's web views and applies each pair it accepts to the application's culture state, the process's default cultures and every web view.</summary>
@@ -13,11 +14,7 @@ using Forma.Framework.Culture.Browser.Interop;
 /// </remarks>
 internal sealed class ApplicationCultureCoordinator : ICultureStateIntegration
 {
-    private readonly Lock _lock = new();
     private readonly ICultureStateIntegration _integration;
-    private readonly List<WebViewCultureRegistration> _webViews = [];
-    private readonly string _documentKey = $"application-{Guid.CreateVersion7()}";
-    private int _number;
 
     /// <summary>Creates the coordinator over the application's culture state, checking that the switch's policy and the culture addresses suit a web view.</summary>
     /// <param name="cultureState">The application's culture state, which is its own integration.</param>
@@ -36,10 +33,14 @@ internal sealed class ApplicationCultureCoordinator : ICultureStateIntegration
         _integration = cultureState as ICultureStateIntegration
             ?? throw new InvalidOperationException($"The registered {nameof(ICultureState)}, {cultureState.GetType().Name}, doesn't implement {nameof(ICultureStateIntegration)}.");
         DocumentIntegration = new DocumentPairIntegration(this);
+        Sequence = new ApplicationSwitchSequence<CulturePair>(() => new CulturePair(CultureState.Culture, CultureState.UICulture));
     }
 
     /// <summary>The application's culture state.</summary>
     public ICultureState CultureState { get; }
+
+    /// <summary>The order the application accepts its switches in, which every web view follows.</summary>
+    public ApplicationSwitchSequence<CulturePair> Sequence { get; }
 
     /// <summary>The integration a web view's document applies a pair it accepted through, a landing at another culture's address, which the coordinator takes as a switch.</summary>
     public ICultureStateIntegration DocumentIntegration { get; }
@@ -80,60 +81,28 @@ internal sealed class ApplicationCultureCoordinator : ICultureStateIntegration
     /// <summary>Accepts the pair of <paramref name="culture"/> and <paramref name="uiCulture"/> as the application's next switch.</summary>
     /// <returns>A task that completes once every subscriber of the state has been notified.</returns>
     public Task SwitchAsync(CultureInfo culture, CultureInfo uiCulture)
-    {
-        lock (_lock)
-        {
-            var revision = CultureState.Revision;
-            var notification = _integration.ApplyAsync(new AcceptedCulture(culture, uiCulture, new CultureVersion(_documentKey, ++_number)));
+        => Sequence.Accept<Task>(number => Apply(culture, uiCulture, number));
 
-            if (CultureState.Revision == revision)
-            {
-                return notification;
-            }
-
-            CultureInfo.DefaultThreadCurrentCulture = CultureState.Culture;
-            CultureInfo.DefaultThreadCurrentUICulture = CultureState.UICulture;
-
-            foreach (var webView in _webViews.ToArray())
-            {
-                webView.Follow(CultureState.Culture, CultureState.UICulture);
-            }
-
-            return notification;
-        }
-    }
-
-    /// <summary>Registers <paramref name="webView"/>, whose UI thread takes the accepted pair at once and every pair accepted after it.</summary>
-    /// <returns>The accepted pair the web view's document starts from.</returns>
-    public (CultureInfo Culture, CultureInfo UICulture) Register(WebViewCultureRegistration webView)
-    {
-        lock (_lock)
-        {
-            _webViews.Add(webView);
-            webView.ApplyToThread(CultureState.Culture, CultureState.UICulture);
-
-            return (CultureState.Culture, CultureState.UICulture);
-        }
-    }
-
-    /// <summary>Releases <paramref name="webView"/>, leaving the culture state and the accepted pair to the application.</summary>
-    public void Release(WebViewCultureRegistration webView)
-    {
-        lock (_lock)
-        {
-            _webViews.Remove(webView);
-        }
-    }
-
-    // A document names its pair alone, so a pair the state holds by name, with formats of its own, stays.
+    // The state holds a pair by name with formats of its own, so a pair a document names alone, which it holds already, switches nothing.
     private Task AcceptDocumentPairAsync(CultureInfo culture, CultureInfo uiCulture)
+        => Sequence.Accept<Task>(number => culture.Name == CultureState.Culture.Name && uiCulture.Name == CultureState.UICulture.Name
+            ? (Task.CompletedTask, null)
+            : Apply(culture, uiCulture, number));
+
+    private (Task Notification, CulturePair? Followed) Apply(CultureInfo culture, CultureInfo uiCulture, int number)
     {
-        lock (_lock)
+        var revision = CultureState.Revision;
+        var notification = _integration.ApplyAsync(new AcceptedCulture(culture, uiCulture, new CultureVersion(Sequence.DocumentKey, number)));
+
+        if (CultureState.Revision == revision)
         {
-            return culture.Name == CultureState.Culture.Name && uiCulture.Name == CultureState.UICulture.Name
-                ? Task.CompletedTask
-                : SwitchAsync(culture, uiCulture);
+            return (notification, null);
         }
+
+        CultureInfo.DefaultThreadCurrentCulture = CultureState.Culture;
+        CultureInfo.DefaultThreadCurrentUICulture = CultureState.UICulture;
+
+        return (notification, new CulturePair(CultureState.Culture, CultureState.UICulture));
     }
 
     /// <summary>Takes a pair a web view's document accepted as the application's next switch.</summary>

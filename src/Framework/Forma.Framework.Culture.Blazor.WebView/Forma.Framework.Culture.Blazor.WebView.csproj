@@ -11,6 +11,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\Forma.Framework.Coordination.Blazor.WebView\Forma.Framework.Coordination.Blazor.WebView.csproj" />
         <ProjectReference Include="..\Forma.Framework.Culture\Forma.Framework.Culture.csproj" />
         <ProjectReference Include="..\Forma.Framework.Culture.Browser.Interop\Forma.Framework.Culture.Browser.Interop.csproj" />
         <ProjectReference Include="..\Forma.Framework.JavaScript.Interop\Forma.Framework.JavaScript.Interop.csproj" />
