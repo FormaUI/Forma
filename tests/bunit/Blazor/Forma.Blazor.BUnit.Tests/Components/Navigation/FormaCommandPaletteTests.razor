@@ -242,6 +242,45 @@
         }
 
         [Fact]
+        public async Task Should_move_through_the_results_of_the_query_typed_ahead_of_the_arrow_once_it_arrives()
+        {
+            // Arrange — the query still on its way as the reader presses the arrow
+            using var ctx = new FormaCommandPaletteTests();
+            var fields = new TextFieldProbe(ctx);
+            var router = new InputRouterProbe(ctx);
+            var cut = ctx.Render(@<FormaCommandPalette Commands="CreateCommands()" Open="true" />);
+            var typing = fields.CommitHeld(cut.Find("input[role=combobox]"), "settings");
+            var moving = router.RouteAsync("command-palette.next", "ArrowDown");
+
+            // Act
+            await typing.ReleaseAsync();
+            await moving;
+
+            // Assert — the arrow rests on the second of the query's results
+            Assert.Multiple(
+                () => Assert.Equal(["Settings (Store)", "Settings (Account)", "Reset password (Account › Settings)"], GetResults(cut)),
+                () => Assert.Equal(cut.FindAll("[role=option]")[1].Id, cut.Find("input[role=combobox]").GetAttribute("aria-activedescendant")));
+        }
+
+        [Fact]
+        public async Task Should_run_nothing_on_an_enter_arriving_once_a_command_has_closed_it()
+        {
+            // Arrange
+            using var ctx = new FormaCommandPaletteTests();
+            var router = new InputRouterProbe(ctx);
+            var steps = new List<string>();
+            IReadOnlyList<PaletteCommand> commands = [new("Refresh") { Run = () => { steps.Add("ran"); return Task.CompletedTask; } }];
+            ctx.Render(@<FormaCommandPalette Commands="commands" Open="true" OpenChanged="@((bool open) => steps.Add($"open {open}"))" />);
+            await router.RouteAsync("command-palette.run", "Enter");
+
+            // Act
+            await router.RouteAsync("command-palette.run", "Enter");
+
+            // Assert
+            Assert.Equal(["open False", "ran"], steps);
+        }
+
+        [Fact]
         public async Task Should_go_to_the_address_of_a_command_pressed()
         {
             // Arrange

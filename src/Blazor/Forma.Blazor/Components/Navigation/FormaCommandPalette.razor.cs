@@ -170,14 +170,22 @@ public sealed partial class FormaCommandPalette : FormaElementBase
         }
     }
 
-    private Task HandleActionAsync(string action, InputInfo input)
-        => action switch
+    private async Task HandleActionAsync(string action, InputInfo input)
+    {
+        // A key acts on the results of the query the reader typed, every edit sent ahead of it applied, while the palette is still open.
+        if (!await _edits.SettleAsync() || !_isOpen)
+        {
+            return;
+        }
+
+        await (action switch
         {
             NextAction => MoveAsync(1),
             PreviousAction => MoveAsync(-1),
             RunAction when _activeIndex < _results.Count => RunAsync(_results[_activeIndex].Command),
             _ => Task.CompletedTask,
-        };
+        });
+    }
 
     // The arrows go round the results, from the last to the first and back.
     private async Task MoveAsync(int step)
