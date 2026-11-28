@@ -17,6 +17,15 @@ public sealed class FakeNavigationManager : NavigationManager
     /// <summary>The navigations asked of the navigation manager, in order, each with its address and options.</summary>
     public List<(string Uri, NavigationOptions Options)> Navigations { get; } = [];
 
+    /// <summary>Moves the navigation manager to <paramref name="uri"/>, as a router's navigation does, notifying its location change.</summary>
+    public void MoveTo(Uri uri)
+    {
+        ArgumentNullException.ThrowIfNull(uri);
+
+        Uri = uri.AbsoluteUri;
+        NotifyLocationChanged(isInterceptedLink: true);
+    }
+
     /// <inheritdoc />
     protected override void NavigateToCore(string uri, NavigationOptions options)
         => Navigations.Add((uri, options));

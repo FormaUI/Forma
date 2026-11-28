@@ -158,7 +158,8 @@ culture state follows the page it routes to. Three things make it so:
 - a segment that isn't a route's token renders the `Router`'s `NotFoundPage`, and a full request answers
   `404 Not Found` with it;
 - an alias, a token in another case, the default route's token under `ExceptDefault`, or a plain address
-  under `Always` is replaced by the canonical address;
+  under `Always` is replaced by the canonical address, as another culture's path of a declared page is, where
+  the page then renders at once, since its segment is the same;
 - otherwise, where an interactive router renders the page within `CultureRouteScope`, the page reports its
   landing to the page's coordinator, which accepts the route's pair and writes the `forma-culture-route`
   cookie from the browser, since no request carries it, and the page's `OnInitialized` and
@@ -166,6 +167,9 @@ culture state follows the page it routes to. Three things make it so:
   The layout and other components render again as each is notified; a notification that fails is
   logged at `Error` under `CultureCoordinatorRegistration`, and a landing the coordinator couldn't take
   under `CultureSwitcher`, the page rendering in the culture state as it stands.
+
+Where the router moves a page it keeps to another culture's path of it, as the page's own link there does,
+`CultureRouteScope` replaces that address too, since the router hands the page no parameters to act on.
 
 A page that is an island of its own never receives `CultureRouteScope`, and its circuit follows the
 address an enhanced navigation lands at instead, as it does without `InPlace`. Nothing reports a missing

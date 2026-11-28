@@ -8,7 +8,9 @@ using Microsoft.AspNetCore.Components;
 /// segment that isn't a culture's token stops the page with the router's not-found outcome, and a page an interactive
 /// router renders within <see cref="CultureRouteScope"/> under <see cref="CultureSwitchMode.InPlace"/> reports its landing to
 /// the page's culture coordinator and runs its initialization and parameter callbacks once its culture state has applied
-/// the route's pair, or, at an address that isn't its route's canonical one, replaces the address and stops there.
+/// the route's pair, or, at an address that isn't its route's canonical one, replaces the address and stops there. At
+/// another culture's path of a declared page in its own culture, the page replaces the address and goes on, since the
+/// router renders the canonical address with the same page and parameters, which it doesn't set again.
 /// </remarks>
 public abstract class CultureRoutePage : ComponentBase
 {

@@ -576,7 +576,9 @@ the same for a page an interactive router rendered and for a page that is an isl
 routing component can match an address without its culture segment in the router's place, since Blazor
 offers no public way from an address to its route data, so the page's own culture route carries the
 segment. The scope's absence raises nothing, since an island never receives it, so in-place following rests on the host
-placing the scope: without it no page follows, and a navigation within one culture conceals that.
+placing the scope: without it no page follows, and a navigation within one culture conceals that. The scope also follows
+each location an interactive router moves to, after the router renders it, for the page the router keeps there, which
+it hands no parameters that would have the page follow its route itself.
 
 The page reports the address it was routed to, never the navigation manager's latest address, so a delivery
 for another reason changes nothing, and a reused page routed through its plain route reports its plain
@@ -673,7 +675,10 @@ Pages =
   decides where it names nothing.
 - **An address in its own culture is the canonical one.** A request for another culture's path, `/es/news`, is
   redirected to the page's path in its own culture, `/es/noticias`, or to its fallback where the culture lacks the
-  page, and an interactive landing there replaces its address the same way, as an alias is replaced.
+  page, and an interactive landing there replaces its address the same way, as an alias is replaced. A router moving
+  a page it keeps to another culture's path of it, as a page's own link there does, hands the page no parameters, so
+  `CultureRouteScope` follows each location the router renders and replaces that address too, once between the scope
+  and the page.
 - **Each path is a route the host's page declares,** `@page "/{culture}/news"` and `@page "/{culture}/noticias"`
   beside the plain ones, since the router reads and builds addresses and Blazor's router finds the page.
 

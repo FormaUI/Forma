@@ -294,6 +294,77 @@ public sealed class CultureRoutePageTests
         }
     }
 
+    public sealed class Location
+    {
+        [Fact]
+        public async Task Should_replace_another_culture_s_path_of_a_declared_page_the_router_moves_a_page_it_keeps_to_by_the_page_s_own()
+        {
+            // Arrange — the page rendered at its own path, which the router keeps where it moves to the page's Hebrew path
+            using var fixture = new CultureFixture("he");
+            var browser = new FakeCultureCoordinatorBrowser("he");
+            var navigationManager = new FakeNavigationManager(new Uri("http://localhost/"), new Uri("http://localhost/news"));
+            await using var provider = CreateServices(navigationManager, browser);
+            using var scope = await CreateScopeAsync(provider);
+            await using var renderer = new FakeRenderer(scope.ServiceProvider, InteractiveServer);
+            await renderer.RenderAsync(CreatePage(null, []));
+
+            // Act
+            await renderer.Dispatcher.InvokeAsync(() => navigationManager.MoveTo(new Uri("http://localhost/hadashot?page=3")));
+            await renderer.Dispatcher.InvokeAsync(() => { });
+
+            // Assert
+            var navigation = Assert.Single(navigationManager.Navigations);
+            Assert.Multiple(
+                () => Assert.Equal("http://localhost/news?page=3", navigation.Uri),
+                () => Assert.True(navigation.Options.ReplaceHistoryEntry),
+                () => Assert.Empty(renderer.Exceptions));
+        }
+
+        [Fact]
+        public async Task Should_replace_an_address_once_where_the_page_the_router_renders_there_replaced_it()
+        {
+            // Arrange
+            using var fixture = new CultureFixture("he");
+            var browser = new FakeCultureCoordinatorBrowser("he");
+            var navigationManager = new FakeNavigationManager(new Uri("http://localhost/"), new Uri("http://localhost/news"));
+            await using var provider = CreateServices(navigationManager, browser);
+            using var scope = await CreateScopeAsync(provider);
+            await using var renderer = new FakeRenderer(scope.ServiceProvider, InteractiveServer);
+            await renderer.RenderAsync(CreatePage(null, []));
+
+            // Act — the router moves to the page's Hebrew path and renders a page there, which follows its route
+            await renderer.Dispatcher.InvokeAsync(async () =>
+            {
+                navigationManager.MoveTo(new Uri("http://localhost/hadashot"));
+                await renderer.RenderAsync(CreatePage(null, []));
+            });
+            await renderer.Dispatcher.InvokeAsync(() => { });
+
+            // Assert
+            Assert.Equal("http://localhost/news", Assert.Single(navigationManager.Navigations).Uri);
+        }
+
+        [Fact]
+        public async Task Should_leave_an_address_that_changes_culture_segment_to_the_page_the_router_hands_it()
+        {
+            // Arrange
+            using var fixture = new CultureFixture("he");
+            var browser = new FakeCultureCoordinatorBrowser("he");
+            var navigationManager = new FakeNavigationManager(new Uri("http://localhost/"), new Uri("http://localhost/news"));
+            await using var provider = CreateServices(navigationManager, browser);
+            using var scope = await CreateScopeAsync(provider);
+            await using var renderer = new FakeRenderer(scope.ServiceProvider, InteractiveServer);
+            await renderer.RenderAsync(CreatePage(null, []));
+
+            // Act — an alias's address, which hands the page its segment
+            await renderer.Dispatcher.InvokeAsync(() => navigationManager.MoveTo(new Uri("http://localhost/iw/news")));
+            await renderer.Dispatcher.InvokeAsync(() => { });
+
+            // Assert
+            Assert.Empty(navigationManager.Navigations);
+        }
+    }
+
     public sealed class Eligibility
     {
         [Fact]
@@ -397,8 +468,8 @@ public sealed class CultureRoutePageTests
         [InlineData(CulturePrefix.ExceptDefault, "http://localhost/HE/about", "HE", "http://localhost/he/about")]
         [InlineData(CulturePrefix.ExceptDefault, "http://localhost/en/about", "en", "http://localhost/about")]
         [InlineData(CulturePrefix.Always, "http://localhost/about", null, "http://localhost/en/about")]
-        [InlineData(CulturePrefix.ExceptDefault, "http://localhost/he/news/the-final?page=2", "he", "http://localhost/he/hadashot/the-final?page=2")]
-        [InlineData(CulturePrefix.ExceptDefault, "http://localhost/hadashot", null, "http://localhost/news")]
+        [InlineData(CulturePrefix.ExceptDefault, "http://localhost/iw/news", "iw", "http://localhost/he/hadashot")]
+        [InlineData(CulturePrefix.Always, "http://localhost/hadashot", null, "http://localhost/en/news")]
         [InlineData(CulturePrefix.ExceptDefault, "http://localhost/he/events/spring?page=2", "he", "http://localhost/he/about")]
         public async Task Should_replace_an_address_that_isnt_its_cultures_canonical_one_before_its_lifecycle(CulturePrefix prefix, string address, string? culture, string canonical)
         {
@@ -424,6 +495,34 @@ public sealed class CultureRoutePageTests
                 () => Assert.Empty(lifecycle),
                 () => Assert.Equal(0, scope.ServiceProvider.GetRequiredService<ICultureState>().Revision),
                 () => Assert.Empty(GetLandings(browser)));
+        }
+
+        [Theory]
+        [InlineData("http://localhost/he/news/the-final?page=2", "he", "http://localhost/he/hadashot/the-final?page=2", "he")]
+        [InlineData("http://localhost/hadashot", null, "http://localhost/news", "en")]
+        public async Task Should_replace_another_culture_s_path_of_a_declared_page_in_its_own_culture_and_land_there_at_once(string address, string? culture, string canonical, string uiCulture)
+        {
+            // Arrange — the router renders the canonical address with this page and the parameters it holds, which it doesn't set again
+            using var fixture = new CultureFixture("he");
+            var browser = new FakeCultureCoordinatorBrowser("he");
+            var navigationManager = new FakeNavigationManager(new Uri("http://localhost/"), new Uri(address));
+            await using var provider = CreateServices(navigationManager, browser);
+            using var scope = await CreateScopeAsync(provider);
+            await using var renderer = new FakeRenderer(scope.ServiceProvider, InteractiveServer);
+            var lifecycle = new List<string>();
+
+            // Act
+            await renderer.RenderAsync(CreatePage(culture, lifecycle));
+
+            // Assert
+            var navigation = Assert.Single(navigationManager.Navigations);
+
+            Assert.Multiple(
+                () => Assert.Equal(canonical, navigation.Uri),
+                () => Assert.True(navigation.Options.ReplaceHistoryEntry),
+                () => Assert.Equal([$"initialized {culture ?? "-"} {uiCulture} {uiCulture}", $"parameters set {culture ?? "-"} {uiCulture} {uiCulture}"], lifecycle),
+                () => Assert.Single(GetLandings(browser)),
+                () => Assert.Empty(renderer.Exceptions));
         }
     }
 }

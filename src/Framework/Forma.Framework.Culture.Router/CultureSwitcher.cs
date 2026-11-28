@@ -25,6 +25,8 @@ public sealed class CultureSwitcher
     private readonly ILogger<CultureSwitcher> _logger;
     private readonly ICultureScopeInitializer? _cultureScopeInitializer;
     private readonly ICultureDestinationResolver? _destinationResolver;
+    private int _locationChangeCount;
+    private int? _replacedAtLocationChange;
 
     /// <summary>Creates the switcher over the application's routes and the user scope's culture state, culture switch, navigation, registration with the page's culture coordinator, its culture initializer where its render mode does not initialize the culture itself, and the host's destinations where pages have addresses of their own in each culture.</summary>
     public CultureSwitcher(CultureRouter cultureRouter, ICultureState cultureState, ICultureSwitch cultureSwitch, NavigationManager navigationManager, CultureCoordinatorRegistration registration, ILogger<CultureSwitcher> logger, ICultureScopeInitializer? cultureScopeInitializer = null, ICultureDestinationResolver? destinationResolver = null)
@@ -108,7 +110,10 @@ public sealed class CultureSwitcher
     /// within <see cref="CultureRouteScope"/> under <see cref="CultureSwitchMode.InPlace"/> follows its route: an address that isn't
     /// its route's canonical one, an alias's or another culture's path of a declared page, is replaced by the canonical one,
     /// and otherwise the page reports its landing to the page's coordinator and goes on once its culture state has applied the
-    /// route's pair, initializing the user scope's culture support first where its render mode does not.
+    /// route's pair, initializing the user scope's culture support first where its render mode does not. A canonical address
+    /// keeping the culture segment the page was routed with, another culture's path of a declared page in its own, routes to
+    /// the same page with the parameters it holds, which the router doesn't set again, so that page lands there at once. The
+    /// address is replaced once for each location, whether the page or the scope following the location replaces it.
     /// </remarks>
     /// <param name="token">The culture segment the page was routed with, <see langword="null"/> for its plain route.</param>
     /// <param name="isRoutedInPlace">Whether an interactive router rendered the page within <see cref="CultureRouteScope"/>.</param>
@@ -130,9 +135,12 @@ public sealed class CultureSwitcher
 
         if (!match.IsCanonical)
         {
-            _navigationManager.NavigateTo(GetUri(match.Route).AbsoluteUri, replace: true);
+            ReplaceAddress(match.Route);
 
-            return false;
+            if (match.IsFallback || !string.Equals(ReadCultureSegment(match), token, StringComparison.Ordinal))
+            {
+                return false;
+            }
         }
 
         _cultureScopeInitializer?.Initialize();
@@ -147,6 +155,34 @@ public sealed class CultureSwitcher
         }
 
         return true;
+    }
+
+    /// <summary>Notes that the router moves to another location, before it renders there.</summary>
+    internal void NoteLocationChange()
+        => _locationChangeCount++;
+
+    /// <summary>Follows the location an interactive router has rendered, replacing another culture's path of a declared page in the culture it's in by the page's own.</summary>
+    /// <remarks>
+    /// The router renders such a location with the page it already renders and the parameters that page holds, which it
+    /// doesn't set again, so the page's own follow never runs there. An address that changes culture segment hands the page
+    /// a new one, and a fallback leads to another page, so both are left to the page they're rendered with.
+    /// </remarks>
+    internal void FollowLocation()
+    {
+        var path = ReadRoutedPath();
+
+        if (_cultureRouter.Switch is not CultureSwitchMode.InPlace || _cultureRouter.HasConsecutiveCultures(path))
+        {
+            return;
+        }
+
+        var match = _cultureRouter.Match(path);
+        var segment = path.TrimStart('/').Split('/', 2)[0];
+
+        if (!match.IsCanonical && !match.IsFallback && string.Equals(ReadCultureSegment(match), _cultureRouter.IsToken(segment) ? segment : null, StringComparison.Ordinal))
+        {
+            ReplaceAddress(match.Route);
+        }
     }
 
     /// <summary>Puts the culture state's cultures on the calling flow, where a page's lifecycle runs.</summary>
@@ -180,6 +216,27 @@ public sealed class CultureSwitcher
         return pathQueryAndFragment.StartsWith(rootAddress, StringComparison.OrdinalIgnoreCase) && (pathQueryAndFragment.Length == rootAddress.Length || pathQueryAndFragment[rootAddress.Length] is '?' or '#')
             ? pathQueryAndFragment[rootAddress.Length..]
             : null;
+    }
+
+    // Replaces the address by the current page's canonical one in `route`, once for each location the router moves to, so a
+    // page that replaced it and the scope following the location replace it once between them.
+    private void ReplaceAddress(CultureRoute route)
+    {
+        if (_replacedAtLocationChange == _locationChangeCount)
+        {
+            return;
+        }
+
+        _replacedAtLocationChange = _locationChangeCount;
+        _navigationManager.NavigateTo(GetUri(route).AbsoluteUri, replace: true);
+    }
+
+    // The culture segment the canonical path of `match` opens with, null where its route's addresses carry none.
+    private static string? ReadCultureSegment(CultureMatch match)
+    {
+        var segment = match.CanonicalPath.TrimStart('/').Split('/', 2)[0];
+
+        return string.Equals(segment, match.Route.Token, StringComparison.Ordinal) ? segment : null;
     }
 
     // The path the page was routed at, unescaped and relative to the application's root, its culture segment included.
