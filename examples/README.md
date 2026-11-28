@@ -30,16 +30,19 @@ packed. Their build properties restore them into a packages folder of their own,
 a machine's `NUGET_PACKAGES`, so the machine's package cache never holds what the repository packed. Their build
 makes that folder an `.editorconfig` root, so a package's own sources compiled into an example, as the MAUI
 example's are on Windows, take none of the repository's analyzer rules. The gate's browser step packs the solution
-into `artifacts/browser/packages` at the version the root properties file declares, which the examples read from it,
+into `artifacts/browser/packages` at the version the root properties file declares, beside the theme's MAUI part,
+which stands outside the solution, packed for Windows, which the examples read from it,
 clears that version from the examples' packages folder, publishes each example and drives it, the applications on
 Windows alone and through WebView2: its smoke checks start each example and turn a page of the library's pagination,
 and the browser check drives each one's culture. The gate's unit tests hold the README's setup to the examples' own
 files. The MAUI example builds against the `maui-windows` workload. `scripts/build/mobile.ps1 -Platform` builds it
 for Android, iOS or Mac Catalyst instead, setting `FormaExamplePlatform` to `android`, `ios` or `maccatalyst`,
-against that platform's MAUI workload; Apple's platforms build on a Mac alone. By hand:
+against that platform's MAUI workload, packing the theme's MAUI part for Android there; Apple's platforms build on a
+Mac alone. By hand:
 
 ```pwsh
 dotnet pack Forma.slnx -c Release -o artifacts/browser/packages
+dotnet pack src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui -c Release -o artifacts/browser/packages -p:FormaMauiPlatforms=windows
 Remove-Item artifacts/browser/restored/formaui-net.* -Recurse -Force -ErrorAction Ignore
 dotnet publish examples/Forma.Examples.Coordinated -c Release -o artifacts/browser/examples/Coordinated
 ```

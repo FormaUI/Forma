@@ -199,13 +199,69 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      # The packages the candidate's gate packed, built the examples from and checked, kept for its release.
-      - name: Keep the candidate's packages
+      # The packages the candidate's gate packed, built the examples from and checked, which the candidate's packages are made of.
+      - name: Keep the gate's packages
         if: github.event_name == 'push' && runner.os == 'Linux' && matrix.attempt == 1
         uses: actions/upload-artifact@v7
         with:
-          name: packages
+          name: packages-gate
           path: artifacts/browser/packages
+          if-no-files-found: error
+          retention-days: 90
+
+  # The theme's MAUI part targets each platform it reaches, Android and Windows, which the gate's Linux pack can't build, so a Windows
+  # machine with both MAUI workloads packs it, at the version the gate packs the solution at.
+  maui-package:
+    name: package (MAUI)
+    needs: commit
+    if: github.event_name == 'push'
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.commit.outputs.sha }}
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Install the MAUI workloads
+        run: dotnet workload install maui-android maui-windows
+
+      - name: Pack the theme's MAUI part
+        shell: pwsh
+        run: dotnet pack src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/Forma.Framework.Themes.Blazor.WebView.Maui.csproj -c Release -o artifacts/maui-packages '-p:FormaMauiPlatforms=android;windows' --nologo
+
+      - name: Keep the MAUI part's package
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages-maui
+          path: artifacts/maui-packages
+          if-no-files-found: error
+          retention-days: 90
+
+  # The candidate's packages, the gate's and the MAUI part's, kept as one for its release.
+  packages:
+    name: packages
+    needs: [gate, maui-package]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Gather the packages
+        uses: actions/download-artifact@v8
+        with:
+          pattern: packages-*
+          path: packages
+          merge-multiple: true
+
+      - name: Keep the candidate's packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: packages
           if-no-files-found: error
           retention-days: 90
 

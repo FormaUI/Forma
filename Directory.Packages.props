@@ -58,6 +58,8 @@
     <ItemGroup Condition="'$(UseMaui)' == 'true'">
         <PackageVersion Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
         <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
+        <!-- Android's document-start scripts, which a system web view runs as each document is created. -->
+        <PackageVersion Include="Xamarin.AndroidX.WebKit" Version="1.18.0" />
     </ItemGroup>
 
 </Project>

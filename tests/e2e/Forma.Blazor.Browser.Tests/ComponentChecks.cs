@@ -18,6 +18,9 @@ public static partial class ComponentChecks
     /// <summary>The runtimes a check of what the browser's engine alone decides runs in: the Server in Chromium and in WebKit.</summary>
     public static TheoryData<string> EngineRuntimes { get; } = [.. ((string[])["server", "webkit"]).Select(runtime => new TheoryDataRow<string>(runtime).WithTrait("Runtime", runtime))];
 
+    /// <summary>The runtimes of Blazor Hybrid's web views, WebView2's and Android's, whose application draws its theme choice in their documents.</summary>
+    public static TheoryData<string> HybridRuntimes { get; } = [.. ((string[])["webview", "android"]).Select(runtime => new TheoryDataRow<string>(runtime).WithTrait("Runtime", runtime))];
+
     /// <summary>The runtimes in which a route the page passes its requests through reaches the files it loads: every runtime but a web view's, whose application serves the page's files itself.</summary>
     public static TheoryData<string> RoutedRuntimes { get; } = [.. ((string[])["server", "webassembly", "auto-server", "auto-webassembly", "webkit"]).Select(runtime => new TheoryDataRow<string>(runtime).WithTrait("Runtime", runtime))];
 

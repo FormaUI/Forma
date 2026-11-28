@@ -3,6 +3,9 @@ namespace Forma.Examples.Maui;
 using Forma.Blazor;
 using Forma.Framework.Browser.Maui;
 using Forma.Framework.Localization.Json;
+#if ANDROID || WINDOWS
+using Forma.Framework.Themes.Blazor.WebView.Maui;
+#endif
 
 /// <summary>Builds the application: one set of services every native window's web view resolves from, so every web view shares its culture.</summary>
 public static class MauiProgram
@@ -19,6 +22,9 @@ public static class MauiProgram
         builder.Services.AddFormaWebViewIntegration();
         builder.Services.AddFormaBrowserMauiIntegration();
         builder.Services.AddJsonLocalization();
+#if ANDROID || WINDOWS
+        builder.Services.AddFormaThemeMauiIntegration();
+#endif
         builder.Services.AddSingleton<NativeWindows>();
         var app = builder.Build();
 

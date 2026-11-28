@@ -13,6 +13,7 @@ The package comes with `formaui-net.Blazor.WebView`, and `AddFormaWebViewIntegra
 | Platform | Package |
 | --- | --- |
 | WPF and Windows Forms | [`formaui-net.Framework.Themes.Blazor.WebView.WebView2`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.Blazor.WebView.WebView2/README.md) |
+| MAUI on Android and Windows | [`formaui-net.Framework.Themes.Blazor.WebView.Maui`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/README.md) |
 
 ## What it registers
 

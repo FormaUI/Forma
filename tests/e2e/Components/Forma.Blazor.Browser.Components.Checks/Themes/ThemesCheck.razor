@@ -52,6 +52,7 @@
 <output id="theme-choice">@ThemeState.Choice.Theme @ThemeAttributes.GetSchemeValue(ThemeState.Choice.Scheme)</output>
 <output id="theme-outcome">@_outcome</output>
 <button id="switch-check-dark" type="button" data-check-scaffold @onclick="@(() => SwitchAsync(new ThemeChoice("check", ColorSchemePreference.Dark)))">Switch to Check, Dark</button>
+<button id="switch-forma-system" type="button" data-check-scaffold @onclick="@(() => SwitchAsync(new ThemeChoice("forma", ColorSchemePreference.System)))">Switch to Forma, System</button>
 
 @* The reader's choice: a switch at each change where the page is interactive, a form posted back to this page where it is static. *@
 <FormaThemePicker id="theme-picker" />

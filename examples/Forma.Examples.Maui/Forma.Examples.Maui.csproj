@@ -51,4 +51,9 @@
         <PackageReference Include="formaui-net.Framework.Localization.Json" />
     </ItemGroup>
 
+    <!-- The theme's MAUI part targets Android and Windows. -->
+    <ItemGroup Condition="'$(FormaExamplePlatform)' == 'android' Or '$(FormaExamplePlatform)' == 'windows'">
+        <PackageReference Include="formaui-net.Framework.Themes.Blazor.WebView.Maui" />
+    </ItemGroup>
+
 </Project>

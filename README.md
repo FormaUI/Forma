@@ -887,6 +887,15 @@ A Windows Forms application attaches the web view it creates the same way, befor
 webView.BlazorWebViewInitialized += (_, e) => services.GetRequiredService<WebViewThemes>().Attach(e.WebView.CoreWebView2);
 ```
 
+A MAUI application on Android or Windows registers
+[`formaui-net.Framework.Themes.Blazor.WebView.Maui`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/README.md)
+on its builder, referenced for those two platforms, and each web view attaches itself as it starts:
+
+<!-- example: examples/Forma.Examples.Maui/MauiProgram.cs -->
+```csharp
+builder.Services.AddFormaThemeMauiIntegration();
+```
+
 ### 4. Dispose a WPF web view as its native window closes
 
 WPF disposes no control on its own, and disposing the web view releases its scope and every subscription its

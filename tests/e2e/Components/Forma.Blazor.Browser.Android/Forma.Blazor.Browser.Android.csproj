@@ -27,6 +27,7 @@
         <ProjectReference Include="..\Forma.Blazor.Browser.Components.Checks\Forma.Blazor.Browser.Components.Checks.csproj" />
         <ProjectReference Include="..\..\..\..\src\Blazor\Forma.Blazor.WebView\Forma.Blazor.WebView.csproj" />
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Localization.Json\Forma.Framework.Localization.Json.csproj" />
+        <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Themes.Blazor.WebView.Maui\Forma.Framework.Themes.Blazor.WebView.Maui.csproj" />
     </ItemGroup>
 
 </Project>

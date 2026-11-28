@@ -64,7 +64,9 @@ Each theme's stylesheet names its theme, Forma's own theme the token stylesheet,
 [the theme's WebView half](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.Blazor.WebView/README.md#the-host-page)
 sets out, and a WPF or Windows Forms application attaches each web view to the application's theme as it initializes,
 through [`formaui-net.Framework.Themes.Blazor.WebView.WebView2`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.Blazor.WebView.WebView2/README.md),
-so every document it creates draws the choice in force from its first paint.
+so every document it creates draws the choice in force from its first paint; a MAUI application on Android or Windows
+registers [`formaui-net.Framework.Themes.Blazor.WebView.Maui`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/README.md),
+whose web views attach themselves.
 
 A MAUI application's page loads the script with `autostart="false"`, leaving Blazor's start to MAUI, which
 starts it once the web view's channel to the application is in place.

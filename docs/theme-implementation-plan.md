@@ -289,7 +289,12 @@ make it, and adds each term it introduces to [the vocabulary](repository-vocabul
     - Departure: the application's switch refuses a theme that isn't registered, where the design refuses one that isn't
       selectable, since each web view loads its stylesheets for itself; a picker in a web view lists those its page
       loaded.
-    - Open: `Forma.Framework.Themes.Blazor.WebView.Maui` reaches each platform's web view through the platform's own
-      types, so it targets each platform, which the solution's build on Linux can't. It builds outside the solution, as
-      the MAUI example and the Android check host do, and a job of its own on a Windows machine with the MAUI workloads
-      packs it beside the candidate's other packages.
+    - Landed: `Forma.Framework.Themes.Blazor.WebView.Maui`, for Android and Windows, which `AddFormaThemeMauiIntegration()`
+      registers: it attaches each web view ahead of the handler's host page and root components mappings, from which
+      MAUI starts it. It reaches each platform's web view through the platform's own types, so it targets each platform
+      and builds outside the solution, as the MAUI example and the Android check host do; the browser step and the
+      mobile step pack it for the platform they build on, and the candidate's full run packs it for both on a Windows
+      machine of its own, beside the gate's packages. Checked in the Android check host's web view and the WPF check
+      host's: the application's choice drawn and switched through the picker; and in the MAUI example's web view on
+      Windows.
+    - Open: iOS and Mac Catalyst, once step 12's probe there has landed.

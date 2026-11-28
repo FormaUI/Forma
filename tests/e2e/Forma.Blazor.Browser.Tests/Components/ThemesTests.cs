@@ -523,6 +523,43 @@ public sealed class ThemesTests
         }
     }
 
+    /// <summary>A Blazor Hybrid web view, whose application draws its one choice in every document and which the picker switches; the application is every check's in the runtime, so a check leaves it in the default choice.</summary>
+    public sealed class Hybrid(BrowserHost host)
+    {
+        [Theory]
+        [MemberData(nameof(HybridRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_draw_the_application_s_choice_in_a_web_view_s_document_and_switch_it_through_the_picker(string runtime)
+        {
+            // Arrange
+            var (context, page) = await OpenAsync(host, runtime, "themes");
+            await using var _ = context;
+            var picker = page.Locator("#theme-picker");
+            await WaitForInputScopeAsync(page, "#theme-picker button[aria-haspopup=listbox]");
+            var html = page.Locator("html");
+            await Assertions.Expect(html).ToHaveAttributeAsync("data-forma-theme", "forma");
+            await Assertions.Expect(html).ToHaveAttributeAsync("data-forma-scheme", "system");
+
+            try
+            {
+                // Act
+                await picker.GetByRole(AriaRole.Button, new() { Name = "Theme", Exact = true }).ClickAsync();
+                await page.GetByRole(AriaRole.Option, new() { Name = "Check", Exact = true }).ClickAsync();
+                await Assertions.Expect(html).ToHaveAttributeAsync("data-forma-theme", "check");
+                await picker.GetByRole(AriaRole.Button, new() { Name = "Color Scheme", Exact = true }).ClickAsync();
+                await page.GetByRole(AriaRole.Option, new() { Name = "Dark", Exact = true }).ClickAsync();
+
+                // Assert
+                await Assertions.Expect(html).ToHaveAttributeAsync("data-forma-scheme", "dark");
+                await Assertions.Expect(page.Locator("#theme-choice")).ToHaveTextAsync("check dark");
+            }
+            finally
+            {
+                await page.Locator("#switch-forma-system").ClickAsync();
+                await Assertions.Expect(page.Locator("#theme-choice")).ToHaveTextAsync("forma system");
+            }
+        }
+    }
+
     public sealed class StandaloneFirstPaint(BrowserHost host)
     {
         // The two attributes the bootstrap set on <html> before the body was parsed.

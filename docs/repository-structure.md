@@ -838,7 +838,9 @@ candidate's final run, and the examples read it from that file.
 A release takes these steps:
 
 1. **`candidate` fast-forwards to the candidate**, whose push runs the full workflow. Its Linux gate keeps the
-   packages the browser step packed at that version, built the examples from and checked, as the artifact `packages`.
+   packages the browser step packed at that version, built the examples from and checked, and a Windows job packs the
+   theme's MAUI part, which targets each platform it reaches, for Android and Windows; the run keeps both as the artifact
+   `packages`.
 2. **A pull request from `candidate` into `main`** carries the required `promotion` check, which `promotion.yml` runs
    through Versioning's promotion check.
 3. **The maintainer's release command promotes and tags the candidate.** Versioning's

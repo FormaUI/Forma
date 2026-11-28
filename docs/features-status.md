@@ -292,10 +292,11 @@ every runtime on the page, and `FormaThemePicker` offers the reader the choice, 
 Step 12's probes show a document-start script drawing the choice before the first paint on WebView2, under WPF, Windows
 Forms and MAUI on Windows, and on Android's web view from 109 on; the older Android web views probed lack such scripts
 and can't run Blazor at all. WKWebView on iOS and Mac Catalyst is queued for a Mac. Step 13's Blazor Hybrid half has
-landed for WPF and Windows Forms: one choice for the application, read from and kept in its store, which every web view
-draws from its first paint and follows as it switches, on the ordering the culture's application coordinator now runs
-on too. MAUI's part, `Forma.Framework.Themes.Blazor.WebView.Maui`, builds outside the solution, since it targets each
-platform, and a job of its own on a Windows machine packs it beside the candidate's other packages.
+landed for WPF, Windows Forms and MAUI on Android and Windows: one choice for the application, read from and kept in its
+store, which every web view draws from its first paint and follows as it switches, on the ordering the culture's
+application coordinator now runs on too. MAUI's part builds outside the solution, since it targets each platform, and a
+job of its own on a Windows machine packs it beside the candidate's other packages; iOS and Mac Catalyst wait on the Mac
+probe.
 
 <a id="the-showcases-review-modes"></a>
 

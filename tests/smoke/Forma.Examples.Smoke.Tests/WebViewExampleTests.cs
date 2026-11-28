@@ -8,8 +8,6 @@ public sealed class WebViewExampleTests(ExampleHosts hosts)
     /// <summary>The example hosts, by name.</summary>
     public static TheoryData<string> Examples { get; } = ["Wpf", "WinForms", "Maui"];
 
-    /// <summary>The example hosts whose web views are WebView2's own controls, which the host attaches to the application's theme.</summary>
-    public static TheoryData<string> WebView2Examples { get; } = ["Wpf", "WinForms"];
 
     [Theory]
     [MemberData(nameof(Examples))]
@@ -30,7 +28,7 @@ public sealed class WebViewExampleTests(ExampleHosts hosts)
     }
 
     [Theory]
-    [MemberData(nameof(WebView2Examples))]
+    [MemberData(nameof(Examples))]
     public async Task Should_draw_the_application_s_theme_in_its_web_view_s_document(string example)
     {
         // Arrange

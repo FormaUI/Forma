@@ -93,6 +93,7 @@ function Initialize-BuildContext {
         AndroidChecks  = Join-Path $RepositoryRoot 'tests' 'smoke' 'Forma.Examples.Maui.Smoke.Tests' 'Forma.Examples.Maui.Smoke.Tests.csproj'
         ExampleChecks  = Join-Path $RepositoryRoot 'tests' 'smoke' 'Forma.Examples.Smoke.Tests' 'Forma.Examples.Smoke.Tests.csproj'
         BrowserExamples = Join-Path $RepositoryRoot 'examples'
+        ThemesMaui     = Join-Path $RepositoryRoot 'src' 'Framework' 'Forma.Framework.Themes.Blazor.WebView.Maui' 'Forma.Framework.Themes.Blazor.WebView.Maui.csproj'
         BrowserOutput  = Join-Path $RepositoryRoot 'artifacts' 'browser'
         FastSelection  = Join-Path $RepositoryRoot 'artifacts' 'fast' 'Forma.Fast.slnf'
         Timings        = Join-Path $RepositoryRoot 'artifacts' 'build' 'timings.json'
@@ -1737,6 +1738,7 @@ function Test-BrowserCheck {
     $startAndroidEmulator = ${function:Start-AndroidEmulator}
     $examples = $Context.BrowserExamples
     $exampleSolution = Join-Path $examples 'Forma.Examples.slnx'
+    $themesMaui = $Context.ThemesMaui
     $lintsExamples = $isWebViewPublished -and -not $Filter
     $root = $Context.RepositoryRoot
     $packagesOutput = Join-Path $Context.BrowserOutput 'packages'
@@ -1943,6 +1945,16 @@ function Test-BrowserCheck {
 
             if ($differences.Count -gt 0) {
                 throw "The packages' files differ from eng/package-files.txt, and what the pack made is in $($foundPackageFiles):`n   $($differences -join "`n   ")"
+            }
+
+            # The MAUI example on Windows takes the theme's MAUI part, which stands outside the solution and targets each platform, packed
+            # for the platform it builds on here.
+            if ($isWebViewPublished) {
+                dotnet pack $themesMaui -c Release -o $packagesOutput -p:FormaMauiPlatforms=windows --nologo -v:q
+
+                if ($LASTEXITCODE -ne 0) {
+                    return
+                }
             }
 
             & $clearExamplePackage -Examples $examples -Version $version
@@ -2162,6 +2174,7 @@ function Test-MobileExample {
     $solution = $Context.Solution
     $examples = $Context.BrowserExamples
     $example = Join-Path $examples 'Forma.Examples.Maui'
+    $themesMaui = $Context.ThemesMaui
     $checks = $Context.AndroidChecks
     $packagesOutput = Join-Path $Context.BrowserOutput 'packages'
     $resultsOutput = Join-Path $Context.BrowserOutput 'mobile-results'
@@ -2198,6 +2211,21 @@ function Test-MobileExample {
 
         if ($LASTEXITCODE -ne 0) {
             return
+        }
+
+        # The theme's MAUI part stands outside the solution and targets each platform; Android's example takes it, packed for Android.
+        if ($platformName -eq 'android') {
+            $themesArguments = @($themesMaui, '-c', 'Release', '-o', $packagesOutput, '-p:FormaMauiPlatforms=android', '--nologo', '-v:q')
+
+            if ($androidEnvironment.IsReady) {
+                $themesArguments += "-p:JavaSdkDirectory=$($androidEnvironment.JavaHome)", "-p:AndroidSdkDirectory=$($androidEnvironment.Sdk)"
+            }
+
+            dotnet pack @themesArguments
+
+            if ($LASTEXITCODE -ne 0) {
+                return
+            }
         }
 
         & $clearExamplePackage -Examples $examples -Version $version

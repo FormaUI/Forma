@@ -2,7 +2,7 @@ namespace Forma.Examples.Maui.Smoke.Tests;
 
 using Forma.Tests.Hosts;
 
-/// <summary>The MAUI example host on Android, built from Forma's packages as the library's README sets an application up: its strings switching with the culture, its stylesheets loading from the application's package, and its sharing and printing reaching the platform's share sheet.</summary>
+/// <summary>The MAUI example host on Android, built from Forma's packages as the library's README sets an application up: its strings switching with the culture, its theme drawn in its web view, its stylesheets loading from the application's package, and its sharing and printing reaching the platform's share sheet.</summary>
 public sealed class AndroidExampleTests
 {
     private const string Welcome = "ברוכים הבאים";
@@ -37,6 +37,20 @@ public sealed class AndroidExampleTests
         await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("dir", "rtl");
         await Assertions.Expect(page.Locator(".welcome")).ToHaveTextAsync(Welcome);
         await Assertions.Expect(page.Locator("nav")).ToHaveAttributeAsync("aria-label", PaginationLabel);
+    }
+
+    [Fact]
+    public async Task Should_draw_the_application_s_theme_in_its_web_view_s_document()
+    {
+        // Arrange
+        await using var application = await AndroidApplication.StartAsync();
+
+        // Act
+        var html = application.Page.Locator("html");
+
+        // Assert
+        await Assertions.Expect(html).ToHaveAttributeAsync("data-forma-theme", "forma");
+        await Assertions.Expect(html).ToHaveAttributeAsync("data-forma-scheme", "system");
     }
 
     [Fact]

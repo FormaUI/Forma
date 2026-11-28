@@ -41,8 +41,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `IThemePreferenceStore` as the first web view attaches and keeps each switch there. A WPF or Windows Forms web view
   attached through `formaui-net.Framework.Themes.Blazor.WebView.WebView2`, with
   `WebViewThemes.Attach(e.WebView.CoreWebView2)` in its `BlazorWebViewInitialized` handler, draws every document it
-  creates in the choice in force from its first paint, and the document it shows follows each switch. The host page
-  links each theme's stylesheet, naming its theme, as a standalone app's does.
+  creates in the choice in force from its first paint, and the document it shows follows each switch, as a MAUI web
+  view on Android or Windows does once the application registers `formaui-net.Framework.Themes.Blazor.WebView.Maui`
+  through `AddFormaThemeMauiIntegration()`. The host page links each theme's stylesheet, naming its theme, as a
+  standalone app's does.
 - A standalone WebAssembly app's page draws the reader's theme choice from its first paint: `ThemeBootstrap.js`, at
   `_content/forma/themes/scripts/ThemeBootstrap.js`, a classic script the host page loads after its themes' stylesheets,
   draws the choice its record in local storage names, or the default it names, as
