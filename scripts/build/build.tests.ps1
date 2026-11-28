@@ -634,10 +634,11 @@ finally {
 }
 
 # The browser check's outcome is read for real off results made for the purpose: two runs, the second of which
-# wrote no checks, a check failing in one run and another in both, and one an unreachable device interrupted; and a
-# run in which every check was skipped, which is refused, unless a result is missing.
+# wrote no checks, a check failing in one run and another in both, and one an unreachable device interrupted; ten
+# runs, a check failing in the second and the tenth, which a listing by name reads first; and a run in which every
+# check was skipped, which is refused, unless a result is missing.
 $outcomeFolder = Join-Path $temporaryFolder "forma-outcome-$([guid]::NewGuid().ToString('N'))"
-$outcomeName = "the browser check's runs are read together, a missing result named, and a step that ran no check refused"
+$outcomeName = "the browser check's runs are read together in the order they ran, a missing result named, and a step that ran no check refused"
 
 try {
     $runFolders = @('mixed/run-1', 'mixed/run-2', 'skipped/run-1', 'unwritten/run-1') | ForEach-Object { Join-Path $outcomeFolder $_ }
@@ -663,10 +664,18 @@ try {
 '@
     Set-Content -LiteralPath (Join-Path $runFolders[2] 'checks.json') -Value '{ "results": { "tests": [ { "name": "Checks.A", "status": "skipped" } ] } }'
 
+    foreach ($run in 1..10) {
+        $folder = Join-Path $outcomeFolder 'ordered' "run-$run"
+        $null = New-Item -ItemType Directory -Path $folder
+        $status = if ($run -in 2, 10) { "`"status`": `"failed`", `"message`": `"B failed in run $run`"" } else { '"status": "passed"' }
+        Set-Content -LiteralPath (Join-Path $folder 'checks.json') -Value "{ `"results`": { `"tests`": [ { `"name`": `"Checks.B`", $status } ] } }"
+    }
+
     $module = Get-Module Forma.Build
     $readOutcome = { param($Path, $RunCount, $ExpectedResult, $Filter) Get-BrowserCheckOutcome -Path $Path -RunCount $RunCount -ExpectedResult $ExpectedResult -Filter $Filter }
     $mixed = & $module $readOutcome (Join-Path $outcomeFolder 'mixed') 2 @('examples.json', 'checks.json') $null
     $unwritten = & $module $readOutcome (Join-Path $outcomeFolder 'unwritten') 1 @('checks.json') $null
+    $ordered = & $module $readOutcome (Join-Path $outcomeFolder 'ordered') 10 @('checks.json') $null
     $refusal = $null
 
     try {
@@ -682,6 +691,7 @@ try {
         if ((@($mixed.MissingResults) -join '|') -ne 'run 2 wrote no checks.json') { "the missing results read as '$(@($mixed.MissingResults) -join '|')' rather than run 2's checks" }
         if (($failingNames -join '|') -ne 'Checks.B|Checks.A') { "the failing checks read as '$($failingNames -join '|')' rather than the one failing twice ahead of the one failing once" }
         if ($mixed.FailingChecks.Count -gt 0 -and $mixed.FailingChecks[0].Error -ne 'B failed first') { "a check failing twice kept '$($mixed.FailingChecks[0].Error)' rather than its first error" }
+        if (@($ordered.FailingChecks).Count -ne 1 -or $ordered.FailingChecks[0].Error -ne 'B failed in run 2') { "a check failing in the second and the tenth of ten runs kept '$(@($ordered.FailingChecks | ForEach-Object { $_.Error }) -join '|')' rather than the second's error" }
         if ((@($mixed.InterruptedChecks | ForEach-Object { $_.Name }) -join '|') -ne 'Checks.D') { 'the check an unreachable device interrupted was not read apart' }
         if ($mixed.ExecutionCount -ne 6) { "the runs read as $($mixed.ExecutionCount) executions rather than 6" }
         if ((@($unwritten.MissingResults) -join '|') -ne 'run 1 wrote no checks.json' -or $unwritten.ExecutionCount -ne 0) { 'a run that wrote nothing was refused or read as having run' }

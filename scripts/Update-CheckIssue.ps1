@@ -84,14 +84,14 @@ function Format-Cell {
     if ($line.Length -gt $Length) { "$($line.Substring(0, $Length))…" } else { $line }
 }
 
-# Each job's runs, read machine by machine: the folders are checks-<job>-<os>-<attempt>.
-$folders = @(if (Test-Path -LiteralPath $Results) { Get-ChildItem -LiteralPath $Results -Directory | Where-Object { $_.Name -match '^checks-(?<job>[a-z]+)-(?<os>[a-z]+)-\d+$' } })
+# Each job's runs, read machine by machine and by name: the folders are checks-<job>-<os>-<attempt>.
+$folders = @(if (Test-Path -LiteralPath $Results) { Get-ChildItem -LiteralPath $Results -Directory | Where-Object { $_.Name -match '^checks-(?<job>[a-z]+)-(?<os>[a-z]+)-\d+$' } | Sort-Object -Property Name })
 $byMachine = $folders | Group-Object { ($_.Name -split '-')[2] }
 $findings = [System.Collections.Generic.List[psobject]]::new()
 $interruptedChecks = [System.Collections.Generic.List[psobject]]::new()
 
 foreach ($machine in $byMachine) {
-    $files = @($machine.Group | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Recurse -Filter '*.json' | ForEach-Object { $_.FullName } })
+    $files = @($machine.Group | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Recurse -Filter '*.json' | Sort-Object -Property FullName | ForEach-Object { $_.FullName } })
 
     foreach ($rate in @(Get-CheckRate -Path $files)) {
         if ($rate.Failed -gt 0) {

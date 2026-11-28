@@ -1590,7 +1590,8 @@ Reads the results every run of the browser check wrote, together.
 
 .DESCRIPTION
 A check that failed in some runs and passed in others reads as the share of the runs that ran it, and a check this
-machine skips counts in none. Each results file a run was expected to write and didn't is named. A step in
+machine skips counts in none. The runs are read in the order they ran, so a check that failed in several keeps the
+error of the first. Each results file a run was expected to write and didn't is named. A step in
 which no check ran, none was interrupted and no result is missing is refused, since every check it holds is then
 one this machine skips.
 
@@ -1625,8 +1626,16 @@ function Get-BrowserCheckOutcome {
                 if (-not (Test-Path -LiteralPath (Join-Path $Path "run-$run" $name))) { "run $run wrote no $name" }
             }
         })
-    $rates = @(Get-CheckRate -Path @(Get-ChildItem -LiteralPath $Path -Recurse -Filter '*.json' | ForEach-Object { $_.FullName }))
-    $failingChecks = @($rates | Where-Object { $_.Failed -gt 0 } | Sort-Object -Property @{ Expression = 'Failed'; Descending = $true }, 'Name')
+    # The runs are read in the order they ran, since a check failing in several keeps the first one's error.
+    $resultPaths = @(for ($run = 1; $run -le $RunCount; $run++) {
+            $runFolder = Join-Path $Path "run-$run"
+
+            if (Test-Path -LiteralPath $runFolder) {
+                Get-ChildItem -LiteralPath $runFolder -Recurse -Filter '*.json' | Sort-Object -Property FullName | ForEach-Object { $_.FullName }
+            }
+        })
+    $rates = @(Get-CheckRate -Path $resultPaths)
+    $failingChecks =@($rates | Where-Object { $_.Failed -gt 0 } | Sort-Object -Property @{ Expression = 'Failed'; Descending = $true }, 'Name')
     $interruptedChecks = @($rates | Where-Object { $_.Interrupted -gt 0 } | Sort-Object -Property 'Name')
     $executionCount = 0
 
