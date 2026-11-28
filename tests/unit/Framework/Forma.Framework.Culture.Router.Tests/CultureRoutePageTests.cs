@@ -47,7 +47,12 @@ public sealed class CultureRoutePageTests
                 [
                     new() { Token = "en", UICulture = new("en") },
                     new() { Token = "he", UICulture = new("he"), Aliases = ["iw"] }
-                ]
+                ],
+                Pages =
+                [
+                    new() { Name = "news", Paths = new Dictionary<string, string> { ["en"] = "news", ["he"] = "hadashot" } },
+                    new() { Name = "events", Paths = new Dictionary<string, string> { ["en"] = "events" }, Fallback = "about" },
+                ],
             })
             .AddFormaCultureCoordination()
             .BuildServiceProvider();
@@ -392,6 +397,9 @@ public sealed class CultureRoutePageTests
         [InlineData(CulturePrefix.ExceptDefault, "http://localhost/HE/about", "HE", "http://localhost/he/about")]
         [InlineData(CulturePrefix.ExceptDefault, "http://localhost/en/about", "en", "http://localhost/about")]
         [InlineData(CulturePrefix.Always, "http://localhost/about", null, "http://localhost/en/about")]
+        [InlineData(CulturePrefix.ExceptDefault, "http://localhost/he/news/the-final?page=2", "he", "http://localhost/he/hadashot/the-final?page=2")]
+        [InlineData(CulturePrefix.ExceptDefault, "http://localhost/hadashot", null, "http://localhost/news")]
+        [InlineData(CulturePrefix.ExceptDefault, "http://localhost/he/events/spring?page=2", "he", "http://localhost/he/about")]
         public async Task Should_replace_an_address_that_isnt_its_cultures_canonical_one_before_its_lifecycle(CulturePrefix prefix, string address, string? culture, string canonical)
         {
             // Arrange

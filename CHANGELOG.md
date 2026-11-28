@@ -58,7 +58,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   unnamed is the declared page's, and the routing middleware redirects a request at another culture's path to the
   page's own, `CultureMatch.IsFallback` telling a fallback, which leaves the query behind. The mapping a page publishes
   carries the declared pages, `CultureRouteMap.Pages`, from which its coordinator builds a switch's destination and a
-  web view's.
+  web view's, and a culture route page an interactive router lands at another culture's path replaces the address with
+  its own, as it replaces an alias.
 - `ICultureAddressing.GetAddress` gives a page's address in a culture pair under the application's root, which
   `CultureRouter` answers in the route carrying the pair, so a component writes the page's own address in the reader's
   culture where switching in place leaves the document's base at the root. An `ICultureAddressing` of a host's own

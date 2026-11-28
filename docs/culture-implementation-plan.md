@@ -30,9 +30,12 @@ and adds each term it introduces to [the vocabulary](repository-vocabulary.md) a
    - Landed: `CultureRouteMap.Pages`, published as `data-pages` where the router declares any, and the script's
      destination taking a declared page's path by the router's rule, held to the router's own destinations by the
      shared cases, each declared page's path among them, escaped and in another case.
-4. **An interactive landing replaces another culture's path.** A culture route page routed in place to another
+4. **An interactive landing replaces another culture's path.** ✅ A culture route page routed in place to another
    culture's path replaces its address with the canonical one before its lifecycle, as it replaces an alias.
    - Gate: the switcher's and the culture route page's tests.
+   - Landed: the switcher matches the whole path the page was routed at, its culture segment and the rest, so another
+     culture's path of a declared page is replaced as an alias is, and a page's address in a culture that lacks it by
+     the page's fallback, which leaves the rest of the address and the query behind.
 5. **The hosts declare their pages.** The check hosts and the Showcase declare their pages with a path in each
    culture, and the Showcase writes its alternate addresses from `GetAlternates`.
    - Gate: the culture's browser checks of a link, a switch and a request at another culture's path, interactive and

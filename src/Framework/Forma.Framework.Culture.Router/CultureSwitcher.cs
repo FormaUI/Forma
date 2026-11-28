@@ -106,9 +106,9 @@ public sealed class CultureSwitcher
     /// <remarks>
     /// A segment that isn't a culture's token is not found wherever the page renders. A page an interactive router rendered
     /// within <see cref="CultureRouteScope"/> under <see cref="CultureSwitchMode.InPlace"/> follows its route: an address that isn't
-    /// its route's canonical one is replaced by the canonical one, and otherwise the page reports its landing to the page's
-    /// coordinator and goes on once its culture state has applied the route's pair, initializing the user scope's culture
-    /// support first where its render mode does not.
+    /// its route's canonical one, an alias's or another culture's path of a declared page, is replaced by the canonical one,
+    /// and otherwise the page reports its landing to the page's coordinator and goes on once its culture state has applied the
+    /// route's pair, initializing the user scope's culture support first where its render mode does not.
     /// </remarks>
     /// <param name="token">The culture segment the page was routed with, <see langword="null"/> for its plain route.</param>
     /// <param name="isRoutedInPlace">Whether an interactive router rendered the page within <see cref="CultureRouteScope"/>.</param>
@@ -126,7 +126,7 @@ public sealed class CultureSwitcher
             return true;
         }
 
-        var match = _cultureRouter.Match("/" + token);
+        var match = _cultureRouter.Match(ReadRoutedPath());
 
         if (!match.IsCanonical)
         {
@@ -180,6 +180,15 @@ public sealed class CultureSwitcher
         return pathQueryAndFragment.StartsWith(rootAddress, StringComparison.OrdinalIgnoreCase) && (pathQueryAndFragment.Length == rootAddress.Length || pathQueryAndFragment[rootAddress.Length] is '?' or '#')
             ? pathQueryAndFragment[rootAddress.Length..]
             : null;
+    }
+
+    // The path the page was routed at, unescaped and relative to the application's root, its culture segment included.
+    private string ReadRoutedPath()
+    {
+        var address = ReadAddress().Address;
+        var end = address.IndexOfAny(['?', '#']);
+
+        return "/" + Uri.UnescapeDataString(end < 0 ? address : address[..end]);
     }
 
     // The application's root and the current address relative to it.
