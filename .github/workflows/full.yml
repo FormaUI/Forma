@@ -232,7 +232,7 @@ jobs:
 
       - name: Pack the theme's MAUI part
         shell: pwsh
-        run: dotnet pack src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/Forma.Framework.Themes.Blazor.WebView.Maui.csproj -c Release -o artifacts/maui-packages '-p:FormaMauiPlatforms=android;windows' --nologo
+        run: dotnet pack src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/Forma.Framework.Themes.Blazor.WebView.Maui.csproj -c Release -o artifacts/maui-packages -p:FormaMauiPlatforms=android%3Bwindows --nologo
 
       - name: Keep the MAUI part's package
         uses: actions/upload-artifact@v7
