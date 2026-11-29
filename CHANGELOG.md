@@ -16,6 +16,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaCommandPalette`'s arrows and Enter act on the results of every letter typed ahead of them, where a slow
   connection could leave them acting on an earlier query's, Enter running a command other than the one shown, and an
   Enter arriving once a command has closed the palette runs nothing.
+- An action reading a form, its submit or a `FormaButton` that reads it, acts on the text as the reader left it when
+  they pressed it, as [the edit boundary](docs/browser-transfer-design.md#the-edit-boundary) sets out. An edit the
+  reader makes in the form while the action waits for its fields ends the action, as one made while the browser holds
+  the form's submission does, where the action ran with the newer text; pressing it again acts on that text.
 - A Forma field whose text didn't arrive in full asks for it again only as the reader edits it or as the connection
   comes back, so an action reading its form, its submit or a `FormaButton` that reads it, pressed before then doesn't
   run, as [the edit boundary](docs/browser-transfer-design.md#the-edit-boundary) sets out. The field asked again as it

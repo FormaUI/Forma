@@ -24,6 +24,8 @@ export class TextEdits {
     #revision;
     /** Whether the field has committed every edit it sent. */
     #isCommitted = true;
+    /** The edits of the reader's the field has sent that changed its text. */
+    #editCount = 0;
     /** @type {CharacterCount | null} */
     #count = null;
     /** The sends the owner has yet to take. */
@@ -123,6 +125,11 @@ export class TextEdits {
         return this.#pendingSends.size > 0;
     }
 
+    /** How many edits of the reader's the field has sent that changed its text; a text of the owner's own written into it counts none. */
+    get editCount() {
+        return this.#editCount;
+    }
+
     /** Settles once every edit on its way when this is read has reached the owner, or failed on its way. */
     get deliveryCompletion() {
         return Promise.allSettled([...this.#pendingSends]);
@@ -179,6 +186,11 @@ export class TextEdits {
         }
 
         const { startIndex, removedLength, insertedText } = TextEdits.diff(this.#text, text);
+
+        if (text !== this.#text) {
+            this.#editCount++;
+        }
+
         this.#text = text;
         this.#isCommitted = isCommit;
 

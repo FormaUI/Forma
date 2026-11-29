@@ -19,7 +19,8 @@ using Microsoft.AspNetCore.Components;
 /// handler in turn, the next edit applied once the handler has finished with the last, so a change's work is done before the next arrives.
 /// The browser sends a field's edits in the order they happen and ahead of any action raised after them, so an action that settles the edits
 /// before it reads the text sees every edit made before it; a field whose edits were attaching as the action began commits what it holds once
-/// they land, since what the reader typed before they listened went unsent.
+/// they land, since what the reader typed before they listened went unsent. An edit received after the action began, which a whole text asked
+/// for meanwhile carries too, ends the action unsettled, since the text it would read is no longer the one the reader acted on.
 /// </remarks>
 public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEditOptions>
 {
@@ -36,6 +37,7 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
     private TextEditOptions _options = new();
     private string _text;
     private int _revision;
+    private int _receivedRevision;
     private string? _shownText;
     private string? _pendingText;
     private bool _isApplying;
@@ -126,10 +128,12 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
         await WriteAsync();
     }
 
-    /// <summary>Waits until the text holds every edit the field sent before the call, an attach under way having landed first; a field whose edits were attaching commits what it holds.</summary>
-    /// <returns>Whether the text holds them, which it doesn't where it can't follow the field's edits.</returns>
+    /// <summary>Waits until the text holds every edit the field sent before the call, and none it sent after, an attach under way having landed first; a field whose edits were attaching commits what it holds.</summary>
+    /// <returns>Whether the text holds them, which it doesn't where it can't follow the field's edits or the reader edited the field meanwhile.</returns>
     public async Task<bool> SettleAsync()
     {
+        // Every edit the field sent before the call has been received, by the browser's own order, so the text stands at this revision as the call is made.
+        var target = Math.Max(_revision, _receivedRevision);
         var wasAttached = _registration.IsActive;
         await _sync;
 
@@ -137,8 +141,6 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
         {
             return !IsFaulted;
         }
-
-        var target = _revision;
 
         // What the reader typed before the edits listened went unsent, so the field commits it, ahead of answering the revision it stands at.
         if (!wasAttached && await _registration.TryInvokeAsync("invoke", DomJsonContext.Default.NullableInt32, createsState: false, _session.RuntimeKey, _registration.Token, _registration.Generation, "flush") is { } flushedRevision)
@@ -148,6 +150,12 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
 
         while (!IsDisposed)
         {
+            // An edit the reader made after the call ends it, since the text it would read is no longer the one the reader acted on.
+            if (_receivedRevision > target)
+            {
+                return false;
+            }
+
             if (_pendingText is not null && !_isWriting)
             {
                 await WriteAsync();
@@ -165,6 +173,9 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
 
             if (IsSettled && _revision >= target)
             {
+                // A form's other fields may still be settling, and the reader can edit this one meanwhile.
+                TextEditScope.JoinSettle(() => _receivedRevision <= target);
+
                 return true;
             }
 
@@ -252,6 +263,9 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
             await ApplyAsync();
             return;
         }
+
+        // Taken before anything is awaited, so an action raised after the arrival finds the field at its revision.
+        _receivedRevision = Math.Max(_receivedRevision, arrival.Revision);
 
         if (IsDisposed || isPassed || (!arrival.IsReplacement && !_arrivals.TryAdd(arrival.Revision, arrival)))
         {

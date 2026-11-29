@@ -35,8 +35,8 @@ action that reads a field's text waits until the text it reads is the one the re
   presses and keys reach it through the input router, or through its own script where it only observes a press
   its content owns, and focus and a field's selection through the DOM watcher.
 - **The edit boundary.** When a user invokes a participating action, validation and the action handler see
-  every edit made in that form before the action. If Forma cannot apply an earlier edit, it reports the failure
-  and stops the action before it saves stale data.
+  every edit made in that form before the action, and none made after it. If Forma cannot apply an earlier edit,
+  it reports the failure and stops the action before it saves stale data.
 - **Participation.** Forma's buttons, its input router's actions and every form's submit and validation
   participate, an ordinary Blazor form among them, with nothing for its host to add.
 
@@ -119,8 +119,8 @@ edits nothing.
 ## The edit boundary
 
 When a user invokes a participating action, validation and the action handler see every edit made in that form
-before the action. If Forma cannot apply an earlier edit, it reports the failure and stops the action before it
-saves stale data.
+before the action, and none made after it. If Forma cannot apply an earlier edit, it reports the failure and stops
+the action before it saves stale data.
 
 - **The boundary is the browser's own order.** The browser sends a field's edits, and the commit a field makes
   as the reader leaves it or as the input router routes an action from it, ahead of the action's own message, so
@@ -131,6 +131,12 @@ saves stale data.
   went unsent, and a pause a component keeps of its own, as a commit's debounce, is cut short by its action and
   by its form's.
   Later typing, or an upload in another form, never keeps the action waiting.
+- **An edit made while the action waits ends it.** The action is of the text as the reader left it when they
+  invoked it. An edit the reader makes in the form before every field holds the edits made ahead of the action
+  ends it, whether the edited field was still waiting or had settled while another waited, and so does a whole
+  text a field sends that carries such an edit. Invoking the action again reads the newer text. A submission the
+  browser holds ends the same way, where the reader edits a field of the form before the edits it waits for land.
+  A text .NET writes into a field meanwhile ends nothing, since the reader didn't make it.
 - **The wait comes before validation.** A form's submission waits in the browser while an edit of a field in
   it is still on its way, a large paste streaming among them, and is made again, by the same submitter, once the
   edit is applied, so the form's own validators read what the reader typed and clicking Save and pressing Enter
@@ -139,7 +145,7 @@ saves stale data.
   running while the action waits.
 - **A failure stops the action.** An edit that can't be applied, a transfer refused or broken among them, is
   reported on its field and fails the form's validation, and the action it held back never runs: a valid submit
-  isn't called, an invalid one is.
+  isn't called, an invalid one is. An edit made while the action waits fails it the same way.
 
 A form's submit, by a submit button or by Enter, which clicks the form's submit button, any asynchronous
 validation of the form, and a button or input scope declaring that it reads the form wait for the form's fields; any

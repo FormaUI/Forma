@@ -8,14 +8,15 @@ using Microsoft.AspNetCore.Components.Forms;
 /// <remarks>
 /// The form's fields join one scope on its <see cref="EditContext"/>, which takes part in every asynchronous validation of the form, as
 /// <c>EditForm</c>'s submit and <see cref="EditContext.ValidateAsync(CancellationToken)"/> run it: the validation waits until every field
-/// holds the reader's edits, and fails where a field's text can't follow them. A synchronous validation reads the form as it stands.
+/// holds the reader's edits, and fails where a field's text can't follow them or the reader edits a field while it waits. A synchronous
+/// validation reads the form as it stands.
 /// </remarks>
 public static class EditContextExtensions
 {
     private static readonly object TextEditScopeKey = new();
 
-    /// <summary>Waits until every Forma text field bound in the form holds every edit the reader made before the call.</summary>
-    /// <returns>Whether every field holds them; a field that doesn't says so, and the action reading the form doesn't run.</returns>
+    /// <summary>Waits until every Forma text field bound in the form holds every edit the reader made before the call, and none made after.</summary>
+    /// <returns>Whether every field holds them; a field that can't follow its edits says so, and the action reading the form doesn't run.</returns>
     public static Task<bool> SettleEditsAsync(this EditContext editContext)
     {
         ArgumentNullException.ThrowIfNull(editContext);
@@ -50,7 +51,7 @@ public static class EditContextExtensions
     {
         if (!await scope.SettleAsync())
         {
-            throw new InvalidOperationException("A Forma field's text didn't arrive in full.");
+            throw new InvalidOperationException("A Forma field's text can't follow the reader's edits, or the reader edited it while the form was validated.");
         }
     }
 }

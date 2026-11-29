@@ -99,4 +99,47 @@ describe('SubmissionHold', () => {
         expect(heldBack).toBe(0);
         expect(submissions).toHaveLength(1);
     });
+
+    // A field's edits, the owner taking each send only once the returned function is called.
+    const editsTakenLater = field => {
+        const takes = [];
+        const report = vi.fn(() => new Promise(resolve => takes.push(resolve)));
+        const edits = new TextEdits(field, { sendsOnInput: true, text: '', revision: 0 }, { name: 'owner o, registration 1.1', report, predecessor: null });
+        handles.push(edits);
+
+        return { edits, takeAll: () => takes.splice(0).forEach(take => take()) };
+    };
+
+    const type = (field, text) => {
+        field.value = text;
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+
+    it('ends a held submission where the reader edits a field of the form while it waits', async () => {
+        const field = document.querySelector('#field');
+        const { takeAll } = editsTakenLater(field);
+        type(field, 'Ada');
+
+        form.requestSubmit();
+        type(field, 'Ada!');
+        takeAll();
+        await settle();
+        takeAll();
+        await settle();
+
+        expect(submissions).toHaveLength(0);
+    });
+
+    it('makes a held submission again where the owner writes a text of its own into a field meanwhile', async () => {
+        const field = document.querySelector('#field');
+        const { edits, takeAll } = editsTakenLater(field);
+        type(field, 'ada');
+
+        form.requestSubmit();
+        edits.write('Ada');
+        takeAll();
+        await settle();
+
+        expect(submissions).toHaveLength(1);
+    });
 });

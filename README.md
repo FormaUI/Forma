@@ -161,13 +161,14 @@ wraps in one.
 
 **A form's submit waits for the form's fields.** A submit `FormaButton`, and a `FormaButton` or `FormaInputScope` set
 to `ReadsForm`, as an action previewing the whole form is, waits before it acts until every Forma field in the form
-holds what the reader typed, a `FormaComposer` among them. It doesn't act where a field's text didn't arrive, and that
-field says so. Any other action in the form acts at once, so a step, a Cancel or a composer's command stays usable
-beside a field whose text didn't arrive.
+holds what the reader typed, a `FormaComposer` among them. It acts on the text as the reader left it when they pressed
+it, so it doesn't act where the reader edits a field while it waits, and pressing it again acts on the newer text. It
+doesn't act where a field's text didn't arrive either, and that field says so. Any other action in the form acts at
+once, so a step, a Cancel or a composer's command stays usable beside a field whose text didn't arrive.
 
 **A form of the host's own waits the same way, with nothing added.** Its submit, by Enter or a plain submit button,
-waits for its Forma fields before it validates. A field whose text didn't arrive fails the validation, so
-`OnValidSubmit` sees what the reader typed or isn't called:
+waits for its Forma fields before it validates. A field whose text didn't arrive, or that the reader edits while the
+submit waits, fails the validation, so `OnValidSubmit` sees what the reader submitted or isn't called:
 
 ```razor
 <EditForm Model="Model" OnValidSubmit="SaveAsync">

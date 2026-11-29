@@ -40,16 +40,17 @@ public sealed class DomTextEditsTests
         return edits;
     }
 
-    private static (DomReceiver Receiver, string Token) GetReceiver(FakeDomBrowser browser)
+    // The receiver and token of the field attached last, or of the one attached at the position given.
+    private static (DomReceiver Receiver, string Token) GetReceiver(FakeDomBrowser browser, Index? attachIndex = null)
     {
-        var attach = browser.Engine.Recorder.GetCalls("attach")[^1];
+        var attach = browser.Engine.Recorder.GetCalls("attach")[attachIndex ?? ^1];
 
         return (((DotNetObjectReference<DomReceiver>)attach.Arguments[1]!).Value, (string)FakeDomBrowser.GetRequestField(attach, "token")!);
     }
 
-    private static Task EditAsync(FakeDomBrowser browser, int revision, int start, int removed, string inserted, bool isCommit = false)
+    private static Task EditAsync(FakeDomBrowser browser, int revision, int start, int removed, string inserted, bool isCommit = false, Index? attachIndex = null)
     {
-        var (receiver, token) = GetReceiver(browser);
+        var (receiver, token) = GetReceiver(browser, attachIndex);
 
         return receiver.EditAsync(token, revision, start, removed, InlineTransfer.Of(inserted), isCommit);
     }
@@ -980,6 +981,90 @@ public sealed class DomTextEditsTests
                 () => Assert.False(isSettled),
                 () => Assert.True(edits.IsFaulted),
                 () => Assert.Equal("Ada", Assert.Single(changes, change => change.IsFaulted).Text));
+        }
+
+        [Fact]
+        public async Task Should_end_an_action_waiting_for_an_edit_where_the_reader_edits_the_field_after_it()
+        {
+            // Arrange — the handler still working on the edit made before the action
+            using var loggerFactory = new FakeLoggerFactory();
+            var browser = CreateBrowser();
+            await using var watcher = new DomWatcher(browser.CreateEnvironment(loggerFactory));
+            await using var engine = new DomEngine(watcher);
+            var working = new TaskCompletionSource();
+            await using var edits = await FollowAsync(engine, "Ada", Live, _ => working.Task);
+            var editing = EditAsync(browser, 1, 3, 0, "!");
+
+            // Act — the action, then a letter the reader types after it
+            var settling = edits.SettleAsync();
+            var typing = EditAsync(browser, 2, 4, 0, "?");
+            working.SetResult();
+            await editing;
+            await typing;
+
+            var isSettled = await settling;
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.False(isSettled),
+                () => Assert.Equal("Ada!?", edits.Text));
+        }
+
+        [Fact]
+        public async Task Should_end_a_form_s_action_where_the_reader_edits_a_field_that_settled_while_another_waited()
+        {
+            // Arrange — two fields of a form, the handler of one still working on the edit made before the action
+            using var loggerFactory = new FakeLoggerFactory();
+            var browser = CreateBrowser();
+            await using var watcher = new DomWatcher(browser.CreateEnvironment(loggerFactory));
+            await using var engine = new DomEngine(watcher);
+            var working = new TaskCompletionSource();
+            await using var notes = await FollowAsync(engine, "Notes", Live, _ => working.Task);
+            await using var name = await FollowAsync(engine, "Ada", Live, _ => Task.CompletedTask);
+            var form = new TextEditScope();
+            form.Add(notes.SettleAsync);
+            form.Add(name.SettleAsync);
+            var editing = EditAsync(browser, 1, 5, 0, "!", attachIndex: 0);
+
+            // Act — the action, then a letter the reader types after it in the field that had nothing to wait for
+            var settling = form.SettleAsync();
+            await EditAsync(browser, 1, 3, 0, "?", attachIndex: 1);
+            working.SetResult();
+            await editing;
+
+            var isSettled = await settling;
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.False(isSettled),
+                () => Assert.Equal("Ada?", name.Text));
+        }
+
+        [Fact]
+        public async Task Should_settle_a_form_whose_fields_the_reader_left_as_they_stood()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            var browser = CreateBrowser();
+            await using var watcher = new DomWatcher(browser.CreateEnvironment(loggerFactory));
+            await using var engine = new DomEngine(watcher);
+            var working = new TaskCompletionSource();
+            await using var notes = await FollowAsync(engine, "Notes", Live, _ => working.Task);
+            await using var name = await FollowAsync(engine, "Ada", Live, _ => Task.CompletedTask);
+            var form = new TextEditScope();
+            form.Add(notes.SettleAsync);
+            form.Add(name.SettleAsync);
+            var editing = EditAsync(browser, 1, 5, 0, "!", attachIndex: 0);
+
+            // Act
+            var settling = form.SettleAsync();
+            working.SetResult();
+            await editing;
+
+            var isSettled = await settling;
+
+            // Assert
+            Assert.True(isSettled);
         }
 
         [Fact]

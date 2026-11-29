@@ -122,7 +122,7 @@ public sealed partial class FormaButton : FormaElementBase, IDisableable
     }
 
     // A click that reads its form, a submit button's among them, waits for the form's text fields to hold the reader's edits, and does
-    // nothing where one can't; any other click acts at once, whatever a field of the form holds.
+    // nothing where one can't or the reader edits one meanwhile; any other click acts at once, whatever a field of the form holds.
     private async Task HandleClickAsync(MouseEventArgs args)
     {
         if (Busy || ShowsDisabledReason || ((ReadsForm || Type == ButtonType.Submit) && CascadedEditContext is { } form && !await form.SettleEditsAsync()))
