@@ -30,9 +30,10 @@ nothing is registered for it yet, and the culture's WebView half,
 [`Forma.Framework.Culture.Blazor.WebView`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Culture.Blazor.WebView/README.md):
 by default, one culture state and one switch for the application, which every web view follows. It registers the
 theme's WebView half too,
-[`Forma.Framework.Themes.Blazor.WebView`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.Blazor.WebView/README.md):
+[`Forma.Framework.Themes.WebView`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.WebView/README.md):
 one theme choice and one switch for the application, read from and kept in the application's store where it registers
-one. `WebViewIntegrationOptions.InputRouting` sets the application's input policy:
+one, and then the theme picker's registration in each web view's scope, `AddFormaThemeCoordination()`, which leaves
+the application's switch in place. `WebViewIntegrationOptions.InputRouting` sets the application's input policy:
 
 ```csharp
 services.AddFormaWebViewIntegration(options => options.InputRouting = new InputRouterOptions { ... });
@@ -61,9 +62,9 @@ its own scoped styles and `_framework/blazor.webview.js`, as a standalone WebAss
 ```
 
 Each theme's stylesheet names its theme, Forma's own theme the token stylesheet, as
-[the theme's WebView half](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.Blazor.WebView/README.md#the-host-page)
+[the theme's WebView half](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.WebView/README.md#the-host-page)
 sets out, and a WPF or Windows Forms application attaches each web view to the application's theme as it initializes,
-through [`formaui-net.Framework.Themes.Blazor.WebView.WebView2`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.Blazor.WebView.WebView2/README.md),
+through [`formaui-net.Framework.Themes.WebView2`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.WebView2/README.md),
 so every document it creates draws the choice in force from its first paint; a MAUI application on Android or Windows
 registers [`formaui-net.Framework.Themes.Blazor.WebView.Maui`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/README.md),
 whose web views attach themselves.

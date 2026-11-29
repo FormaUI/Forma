@@ -1,8 +1,8 @@
-namespace Forma.Framework.Themes.Blazor.WebView;
+namespace Forma.Framework.Themes.WebView;
 
 using Microsoft.Extensions.Logging;
 
-/// <summary>The messages the Blazor Hybrid half of the theme system writes for what it absorbs.</summary>
+/// <summary>The messages the web view half of the theme system writes for what it absorbs.</summary>
 internal static partial class ThemesWebViewLog
 {
     [LoggerMessage(Level = LogLevel.Debug, Message = "The application's theme store failed to read, so the application starts in the default choice.")]

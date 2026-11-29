@@ -571,13 +571,15 @@ The theme system's assemblies follow the culture's, a contract assembly and a ha
   the marker, the endpoint and the output cache variation, is `Forma.Framework.Themes.Blazor.Server`.
 - **The WebAssembly half,** registering the runtime's state and its store's writes with the coordinator, is
   `Forma.Framework.Themes.Blazor.WebAssembly`.
-- **The Blazor Hybrid half,** the application's coordinator, its startup read of the store and the
-  document-start script, is `Forma.Framework.Themes.Blazor.WebView`. Each platform's web view takes the script
-  through an assembly of its own, since each reaches it through its platform's own API:
-  - `Forma.Framework.Themes.Blazor.WebView.WebView2`, for the web views of WPF and Windows Forms, which the host
-    hands its web view as the web view initializes;
-  - `Forma.Framework.Themes.Blazor.WebView.Maui`, for MAUI's web view on each of its platforms, which it reaches
-    itself.
+- **The web view half,** the application's coordinator, its startup read of the store and the
+  document-start script, is `Forma.Framework.Themes.WebView`. It works with any web view that implements
+  `IWebViewDocuments`, installing a script as each document is created and running one in the document it
+  shows. Each platform's web view takes the script through an assembly of its own, since each reaches it
+  through its platform's own API:
+  - `Forma.Framework.Themes.WebView2`, for a `CoreWebView2`, the web view of WPF and Windows Forms, which the
+    host hands its initialized control;
+  - `Forma.Framework.Themes.Blazor.WebView.Maui`, for MAUI's `BlazorWebView`, which it reaches itself through
+    the control's handler and its initialization, so it attaches before the first navigation.
 - **The contrast check** is `Forma.Framework.Themes.Testing`, for a host's tests.
 - **The picker and the scope** are components of the component library.
 - **Forma's themes** are static assets of the component library, Forma's own in the token stylesheet.
@@ -586,3 +588,8 @@ Each half is registered by the aggregate registrar of its render-mode half, so a
 each side it makes today, and adds its themes with `AddFormaThemes`, before or after that call alike:
 `AddFormaThemes` registers the themes alone, and each half the theme state its runtime holds, one for each request or
 circuit on the server and one for the whole runtime in WebAssembly.
+
+The web view half registers the application's state, coordinator, switch and web views' themes, and leaves the theme
+picker's registration in each web view's scope to the browser half, which `AddFormaWebViewIntegration()` registers
+right after it through `AddFormaThemeCoordination()`. That registrar adds its switch with `TryAdd`, so the
+application's switch stays the one every switch goes through.

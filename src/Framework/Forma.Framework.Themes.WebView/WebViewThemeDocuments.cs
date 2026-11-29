@@ -1,4 +1,4 @@
-namespace Forma.Framework.Themes.Blazor.WebView;
+namespace Forma.Framework.Themes.WebView;
 
 using Forma.Framework.State.WebView;
 

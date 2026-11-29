@@ -12,7 +12,8 @@
         <ProjectReference Include="..\..\Framework\Forma.Framework.Culture\Forma.Framework.Culture.csproj" />
         <ProjectReference Include="..\..\Framework\Forma.Framework.Culture.Blazor.WebView\Forma.Framework.Culture.Blazor.WebView.csproj" />
         <ProjectReference Include="..\..\Framework\Forma.Framework.Input\Forma.Framework.Input.csproj" />
-        <ProjectReference Include="..\..\Framework\Forma.Framework.Themes.Blazor.WebView\Forma.Framework.Themes.Blazor.WebView.csproj" />
+        <ProjectReference Include="..\..\Framework\Forma.Framework.Themes.Browser.Interop\Forma.Framework.Themes.Browser.Interop.csproj" />
+        <ProjectReference Include="..\..\Framework\Forma.Framework.Themes.WebView\Forma.Framework.Themes.WebView.csproj" />
     </ItemGroup>
 
 </Project>

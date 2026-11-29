@@ -2,6 +2,8 @@ namespace Forma.Framework.Themes.Blazor.WebView.Maui;
 
 using System.Runtime.CompilerServices;
 
+using Forma.Framework.Themes.WebView;
+
 using Microsoft.AspNetCore.Components.WebView.Maui;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui;

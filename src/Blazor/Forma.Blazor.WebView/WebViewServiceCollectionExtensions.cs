@@ -1,7 +1,8 @@
 namespace Forma.Blazor;
 
 using Forma.Framework.Culture.Blazor.WebView;
-using Forma.Framework.Themes.Blazor.WebView;
+using Forma.Framework.Themes.Browser.Interop;
+using Forma.Framework.Themes.WebView;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -23,6 +24,9 @@ public static class WebViewServiceCollectionExtensions
         // Ahead of the neutral registration, so the culture's and the theme's states and switches are the application's.
         services.AddFormaCultureWebViewIntegration(options.CultureArrangement);
         services.AddFormaThemeWebViewIntegration();
+
+        // The theme picker's registration in each web view's scope, which leaves the application's switch in place.
+        services.AddFormaThemeCoordination();
 
         return services.AddFormaUIServices(options.InputRouting);
     }

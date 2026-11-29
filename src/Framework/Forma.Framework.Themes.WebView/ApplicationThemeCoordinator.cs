@@ -1,10 +1,10 @@
-namespace Forma.Framework.Themes.Blazor.WebView;
+namespace Forma.Framework.Themes.WebView;
 
 using Forma.Framework.State.WebView;
 
 using Microsoft.Extensions.Logging;
 
-/// <summary>The application's theme coordinator under Blazor Hybrid, which orders every switch across the application's web views and its native code, applies each choice it accepts to the application's theme state, has every web view follow it, and keeps it in the application's store.</summary>
+/// <summary>The application's theme coordinator, which orders every switch across the application's web views and its native code, applies each choice it accepts to the application's theme state, has every web view follow it, and keeps it in the application's store.</summary>
 /// <remarks>
 /// Switches are accepted one at a time by the application's state synchronizer, and every web view follows the choice the state then holds, on its
 /// own UI thread, in the order they were accepted. The store is read once, as the coordinator is created, and the choice it holds is applied as

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>One theme choice for a whole application, across every web view in every native window: read from the application's store as it starts, kept there as it changes, and drawn from its first paint in every document a web view that implements IWebViewDocuments creates.</Description>
+        <IsPackable>true</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Forma.Framework.Themes.WebView.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.Logging" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Forma.Framework.State.WebView\Forma.Framework.State.WebView.csproj" />
+        <ProjectReference Include="..\Forma.Framework.Themes\Forma.Framework.Themes.csproj" />
+    </ItemGroup>
+
+</Project>

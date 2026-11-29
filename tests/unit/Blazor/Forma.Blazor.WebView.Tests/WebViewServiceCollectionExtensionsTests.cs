@@ -2,6 +2,8 @@ namespace Forma.Blazor.WebView.Tests;
 
 using Forma.Framework.Culture;
 using Forma.Framework.Input;
+using Forma.Framework.Themes;
+using Forma.Framework.Themes.Browser.Interop;
 using Forma.Tests.Culture;
 using Forma.Tests.Shared;
 
@@ -30,6 +32,18 @@ public sealed class WebViewServiceCollectionExtensionsTests
             () => Assert.Equal(ServiceLifetime.Singleton, Assert.Single(services, descriptor => descriptor.ServiceType == typeof(ICultureState)).Lifetime),
             () => Assert.Equal(ServiceLifetime.Singleton, Assert.Single(services, descriptor => descriptor.ServiceType == typeof(ICultureSwitch)).Lifetime),
             () => Assert.Equal(ServiceLifetime.Scoped, Assert.Single(services, descriptor => descriptor.ServiceType == typeof(ICultureScopeInitializer)).Lifetime));
+    }
+
+    [Fact]
+    public void Should_register_the_theme_picker_s_registration_for_each_web_view_beside_the_application_s_one_theme_switch()
+    {
+        // Act
+        var services = new ServiceCollection().AddFormaWebViewIntegration();
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(ServiceLifetime.Singleton, Assert.Single(services, descriptor => descriptor.ServiceType == typeof(IThemeSwitch)).Lifetime),
+            () => Assert.Equal(ServiceLifetime.Scoped, Assert.Single(services, descriptor => descriptor.ServiceType == typeof(ThemeCoordinatorRegistration)).Lifetime));
     }
 
     [Theory]

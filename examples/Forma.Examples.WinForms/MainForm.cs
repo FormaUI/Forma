@@ -3,8 +3,8 @@ namespace Forma.Examples.WinForms;
 using Forma.Examples.WinForms.Components;
 using Forma.Framework.Culture;
 using Forma.Framework.Localization;
-using Forma.Framework.Themes.Blazor.WebView;
-using Forma.Framework.Themes.Blazor.WebView.WebView2;
+using Forma.Framework.Themes.WebView;
+using Forma.Framework.Themes.WebView2;
 
 using Microsoft.AspNetCore.Components.WebView.WindowsForms;
 using Microsoft.Extensions.DependencyInjection;

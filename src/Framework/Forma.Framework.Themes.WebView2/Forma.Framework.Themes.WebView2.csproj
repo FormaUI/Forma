@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <Description>The application's theme choice in the web views of WPF and Windows Forms: every document a WebView2 creates draws it from its first paint, and the document it shows follows each choice the application accepts.</Description>
+        <Description>The application's theme choice in a WebView2, the web view of WPF and Windows Forms, attached to the initialized control the host supplies: every document a WebView2 creates draws it from its first paint, and the document it shows follows each choice the application accepts.</Description>
         <IsPackable>true</IsPackable>
         <!-- WebView2 runs on Windows alone; the build runs on every platform the gate runs on. -->
         <TargetFramework>net11.0-windows</TargetFramework>
@@ -13,7 +13,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Forma.Framework.Themes.Blazor.WebView\Forma.Framework.Themes.Blazor.WebView.csproj" />
+        <ProjectReference Include="..\Forma.Framework.Themes.WebView\Forma.Framework.Themes.WebView.csproj" />
     </ItemGroup>
 
     <!-- The package references its WPF and Windows Forms controls beside the core it builds on, which need a desktop framework this

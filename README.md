@@ -870,12 +870,12 @@ themes whose stylesheets loaded.
 ### 3. Attach each web view to the application's theme
 
 A WPF or Windows Forms web view attaches as it initializes, before its first navigation, through
-[`formaui-net.Framework.Themes.Blazor.WebView.WebView2`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.Blazor.WebView.WebView2/README.md),
+[`formaui-net.Framework.Themes.WebView2`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.WebView2/README.md),
 so every document it creates draws the application's choice from its first paint, and the document it shows follows
 each switch:
 
 ```pwsh
-dotnet add package formaui-net.Framework.Themes.Blazor.WebView.WebView2 --prerelease
+dotnet add package formaui-net.Framework.Themes.WebView2 --prerelease
 ```
 
 <!-- example: examples/Forma.Examples.Wpf/MainWindow.xaml.cs -->

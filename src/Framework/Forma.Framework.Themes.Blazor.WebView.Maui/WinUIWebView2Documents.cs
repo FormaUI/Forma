@@ -3,6 +3,8 @@ namespace Forma.Framework.Themes.Blazor.WebView.Maui;
 
 using System.Runtime.InteropServices;
 
+using Forma.Framework.Themes.WebView;
+
 using Microsoft.Web.WebView2.Core;
 
 /// <summary>A WinUI WebView2's documents, as MAUI's web view on Windows holds one: the scripts it runs as each document is created, and the document it shows.</summary>

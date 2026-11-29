@@ -1,4 +1,4 @@
-namespace Forma.Framework.Themes.Blazor.WebView;
+namespace Forma.Framework.Themes.WebView;
 
 /// <summary>A web view's documents as its platform reaches them: the scripts the web view runs as each document is created, and the document it shows now.</summary>
 /// <remarks>Each member is called on the web view's UI thread, and starts the platform's call before it returns, so a script added before the web view's first navigation runs in its first document. A platform's failure, the web view gone among them, is reported as <see cref="InvalidOperationException"/>.</remarks>

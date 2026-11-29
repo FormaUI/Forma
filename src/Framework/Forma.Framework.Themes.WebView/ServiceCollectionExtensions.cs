@@ -1,12 +1,10 @@
-namespace Forma.Framework.Themes.Blazor.WebView;
-
-using Forma.Framework.Themes.Browser.Interop;
+namespace Forma.Framework.Themes.WebView;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 
-/// <summary>Registers the theme services a Blazor Hybrid application needs.</summary>
+/// <summary>Registers the theme services an application's web views share.</summary>
 public static class ServiceCollectionExtensions
 {
     /// <summary>Registers the application's theme state, its theme coordinator, which orders every switch across the web views and keeps each accepted choice in the application's store, the application's switch, and the web views' themes, which each platform's web view attaches to.</summary>
@@ -31,7 +29,6 @@ public static class ServiceCollectionExtensions
             provider.GetRequiredService<ApplicationThemeCoordinator>(),
             provider.GetService<TimeProvider>() ?? TimeProvider.System,
             provider.GetRequiredService<ILogger<WebViewThemes>>()));
-        services.AddFormaThemeCoordination();
 
         return services;
     }

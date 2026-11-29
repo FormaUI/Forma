@@ -3,6 +3,8 @@ namespace Forma.Framework.Themes.Blazor.WebView.Maui;
 
 using System.Collections.Concurrent;
 
+using Forma.Framework.Themes.WebView;
+
 using AndroidX.WebKit;
 
 using WebView = Android.Webkit.WebView;

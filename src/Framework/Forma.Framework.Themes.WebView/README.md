@@ -1,9 +1,11 @@
-# Forma.Framework.Themes.Blazor.WebView
+# Forma.Framework.Themes.WebView
 
-What the theme state needs from a Blazor Hybrid application: one theme choice for the whole application, across every web
-view in every native window. The application reads its store once as it starts, keeps each choice there as it changes,
-and every document a web view creates draws the choice in force from its first paint, as
-[the theme design](https://github.com/FormaUI/Forma/blob/main/docs/theme-design.md#a-blazor-hybrid-web-view) sets out.
+One theme choice for a whole application, across every web view in every native window. The application reads its store
+once as it starts, keeps each choice there as it changes, and every document a web view creates draws the choice in
+force from its first paint, as
+[the theme design](https://github.com/FormaUI/Forma/blob/main/docs/theme-design.md#a-blazor-hybrid-web-view) sets out. It
+works with any web view that implements `IWebViewDocuments`: one that installs a script to run as each document is
+created, and runs a script in the document it shows.
 
 ## Install
 
@@ -12,7 +14,7 @@ The package comes with `formaui-net.Blazor.WebView`, and `AddFormaWebViewIntegra
 
 | Platform | Package |
 | --- | --- |
-| WPF and Windows Forms | [`formaui-net.Framework.Themes.Blazor.WebView.WebView2`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.Blazor.WebView.WebView2/README.md) |
+| WPF and Windows Forms | [`formaui-net.Framework.Themes.WebView2`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.WebView2/README.md) |
 | MAUI on Android and Windows | [`formaui-net.Framework.Themes.Blazor.WebView.Maui`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/README.md) |
 
 ## What it registers
@@ -25,6 +27,19 @@ The package comes with `formaui-net.Blazor.WebView`, and `AddFormaWebViewIntegra
 
 Each is added with `TryAdd`, so a host's own registration made first is the one used, and the themes a host registers
 with `AddFormaThemes`, before or after, are the ones every web view offers.
+
+## The theme picker
+
+A `FormaThemePicker` in a web view needs the registration each web view's scope keeps with its page, which
+`AddFormaThemeCoordination()` of `formaui-net.Framework.Themes.Browser.Interop` registers. `AddFormaWebViewIntegration()`
+registers it right after `AddFormaThemeWebViewIntegration()`, and since it adds its switch with `TryAdd`, the
+application's switch stays the one every switch goes through. A host registering this package alone, without the
+aggregate, calls it after this package's registrar to offer the picker:
+
+```csharp
+services.AddFormaThemeWebViewIntegration();
+services.AddFormaThemeCoordination();
+```
 
 ## Switching
 

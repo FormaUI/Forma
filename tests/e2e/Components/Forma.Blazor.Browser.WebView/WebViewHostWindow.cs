@@ -3,8 +3,8 @@ namespace Forma.Blazor.Browser.WebView;
 using System.Windows;
 
 using Forma.Blazor.Browser.WebView.Components;
-using Forma.Framework.Themes.Blazor.WebView;
-using Forma.Framework.Themes.Blazor.WebView.WebView2;
+using Forma.Framework.Themes.WebView;
+using Forma.Framework.Themes.WebView2;
 
 using Microsoft.AspNetCore.Components.WebView.Wpf;
 using Microsoft.Extensions.DependencyInjection;

@@ -1,4 +1,4 @@
-namespace Forma.Framework.Themes.Blazor.WebView.Tests;
+namespace Forma.Framework.Themes.WebView.Tests;
 
 using Xunit;
 

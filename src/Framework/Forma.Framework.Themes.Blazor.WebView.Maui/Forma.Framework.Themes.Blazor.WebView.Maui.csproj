@@ -34,7 +34,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Forma.Framework.Themes.Blazor.WebView\Forma.Framework.Themes.Blazor.WebView.csproj" />
+        <ProjectReference Include="..\Forma.Framework.Themes.WebView\Forma.Framework.Themes.WebView.csproj" />
     </ItemGroup>
 
     <!-- A MAUI project's default items leave its README out, which every package ships. -->

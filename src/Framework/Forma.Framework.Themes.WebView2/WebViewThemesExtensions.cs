@@ -1,4 +1,6 @@
-namespace Forma.Framework.Themes.Blazor.WebView.WebView2;
+namespace Forma.Framework.Themes.WebView2;
+
+using Forma.Framework.Themes.WebView;
 
 using Microsoft.Web.WebView2.Core;
 

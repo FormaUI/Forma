@@ -1,6 +1,6 @@
-namespace Forma.Framework.Themes.Blazor.WebView;
+namespace Forma.Framework.Themes.WebView;
 
-/// <summary>The application's switch under Blazor Hybrid, which requests each change of the application's theme coordinator, so a component in any web view and the host's native code switch through one entry point.</summary>
+/// <summary>The application's switch, which requests each change of the application's theme coordinator, so a component in any web view and the host's native code switch through one entry point.</summary>
 /// <param name="coordinator">The application's theme coordinator.</param>
 internal sealed class ApplicationThemeSwitch(ApplicationThemeCoordinator coordinator) : IThemeSwitch
 {

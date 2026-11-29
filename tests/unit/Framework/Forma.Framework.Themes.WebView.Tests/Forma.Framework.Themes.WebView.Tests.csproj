@@ -11,7 +11,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Localization\Forma.Framework.Localization.csproj" />
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Themes\Forma.Framework.Themes.csproj" />
-        <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Themes.Blazor.WebView\Forma.Framework.Themes.Blazor.WebView.csproj" />
+        <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Themes.WebView\Forma.Framework.Themes.WebView.csproj" />
     </ItemGroup>
 
 </Project>

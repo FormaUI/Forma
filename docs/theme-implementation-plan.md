@@ -261,21 +261,21 @@ make it, and adds each term it introduces to [the vocabulary](repository-vocabul
 13. **The Blazor Hybrid half,** in the assemblies [the design names](theme-design.md#assemblies-and-registration):
     - the application's ordering, `Forma.Framework.State.WebView`, which the application's
       culture coordinator moves onto and the theme's is built on;
-    - `Forma.Framework.Themes.Blazor.WebView`: the application's coordinator and switch, the store read once at
+    - `Forma.Framework.Themes.WebView`: the application's coordinator and switch, the store read once at
       startup and written in the order of the choices accepted, the document-start script replaced with each
       accepted choice, and every open document following it;
-    - `Forma.Framework.Themes.Blazor.WebView.WebView2`, for the web views of WPF and Windows Forms;
+    - `Forma.Framework.Themes.WebView2`, for the web views of WPF and Windows Forms;
     - `Forma.Framework.Themes.Blazor.WebView.Maui`, for MAUI's web view on Windows and Android, and on iOS and
       Mac Catalyst once step 12's probe there has landed.
     - Gate: the design's Hybrid cases on WPF, Windows Forms and MAUI on Windows, and on Android's emulator.
     - Landed: the application's ordering, `Forma.Framework.State.WebView`. The culture's application
       coordinator accepts its switches through it, and each web view's culture registration follows it, every culture
       check passing unchanged.
-    - Landed: `Forma.Framework.Themes.Blazor.WebView`, which `AddFormaWebViewIntegration()` registers. Each web view's
+    - Landed: `Forma.Framework.Themes.WebView`, which `AddFormaWebViewIntegration()` registers. Each web view's
       open document follows a switch through its platform's own call, the script run in the document it shows, so no
       web view's scope registers with a theme coordinator in its page. The coordinator script reads the themes of a page
       without a theme marker, a web view's, so a picker there lists those whose stylesheets loaded.
-    - Landed: `Forma.Framework.Themes.Blazor.WebView.WebView2`, which WPF's check host and the WPF and Windows Forms
+    - Landed: `Forma.Framework.Themes.WebView2`, which WPF's check host and the WPF and Windows Forms
       examples attach each web view to. Checked in WPF's web views: a first paint in the application's choice, the
       store's choice at startup, a switch from a web view and from native code reaching every web view, a web view
       opened after a switch and a reloaded document drawing it from their first paint, and switching on once a web view

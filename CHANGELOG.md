@@ -64,9 +64,11 @@ set out. What Forma gained before its first release, month by month, is in [the 
   past 3:1, and every state shown by a solid fill.
 - A Blazor Hybrid application holds one theme choice across its web views, as
   [the theme design](docs/theme-design.md#blazor-hybrid) sets out. `AddFormaWebViewIntegration()` registers the
-  application's theme state and switch through `formaui-net.Framework.Themes.Blazor.WebView`, which reads a host's
-  `IThemePreferenceStore` as the first web view attaches and keeps each switch there. A WPF or Windows Forms web view
-  attached through `formaui-net.Framework.Themes.Blazor.WebView.WebView2`, with
+  application's theme state and switch through `formaui-net.Framework.Themes.WebView`, which works with any web view
+  that implements `IWebViewDocuments`, reads a host's `IThemePreferenceStore` as the first web view attaches and keeps
+  each switch there, and a `FormaThemePicker`'s registration in each web view's scope through
+  `AddFormaThemeCoordination()`, which a host registering `AddFormaThemeWebViewIntegration()` alone calls after it. A
+  WPF or Windows Forms web view attached through `formaui-net.Framework.Themes.WebView2`, with
   `WebViewThemes.Attach(e.WebView.CoreWebView2)` in its `BlazorWebViewInitialized` handler, draws every document it
   creates in the choice in force from its first paint, and the document it shows follows each switch, as a MAUI web
   view on Android or Windows does once the application registers `formaui-net.Framework.Themes.Blazor.WebView.Maui`

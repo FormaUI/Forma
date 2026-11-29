@@ -38,8 +38,8 @@
     <Project Path="src\Framework\Forma.Framework.Themes\Forma.Framework.Themes.csproj" />
     <Project Path="src\Framework\Forma.Framework.Themes.Blazor.Server\Forma.Framework.Themes.Blazor.Server.csproj" />
     <Project Path="src\Framework\Forma.Framework.Themes.Blazor.WebAssembly\Forma.Framework.Themes.Blazor.WebAssembly.csproj" />
-    <Project Path="src\Framework\Forma.Framework.Themes.Blazor.WebView\Forma.Framework.Themes.Blazor.WebView.csproj" />
-    <Project Path="src\Framework\Forma.Framework.Themes.Blazor.WebView.WebView2\Forma.Framework.Themes.Blazor.WebView.WebView2.csproj" />
+    <Project Path="src\Framework\Forma.Framework.Themes.WebView\Forma.Framework.Themes.WebView.csproj" />
+    <Project Path="src\Framework\Forma.Framework.Themes.WebView2\Forma.Framework.Themes.WebView2.csproj" />
     <Project Path="src\Framework\Forma.Framework.Themes.Browser.Interop\Forma.Framework.Themes.Browser.Interop.csproj" />
     <Project Path="src\Framework\Forma.Framework.Themes.Testing\Forma.Framework.Themes.Testing.csproj" />
     <Project Path="src\Framework\Forma.Framework.Windows\Forma.Framework.Windows.csproj" />
@@ -98,7 +98,7 @@
     <Project Path="tests\unit\Framework\Forma.Framework.Themes.Blazor.Server.Tests\Forma.Framework.Themes.Blazor.Server.Tests.csproj" />
     <Project Path="tests\unit\Framework\Forma.Framework.Themes.Browser.Interop.Tests\Forma.Framework.Themes.Browser.Interop.Tests.csproj" />
     <Project Path="tests\unit\Framework\Forma.Framework.Themes.Tests\Forma.Framework.Themes.Tests.csproj" />
-    <Project Path="tests\unit\Framework\Forma.Framework.Themes.Blazor.WebView.Tests\Forma.Framework.Themes.Blazor.WebView.Tests.csproj" />
+    <Project Path="tests\unit\Framework\Forma.Framework.Themes.WebView.Tests\Forma.Framework.Themes.WebView.Tests.csproj" />
     <Project Path="tests\unit\Framework\Forma.Framework.Currencies.Tests\Forma.Framework.Currencies.Tests.csproj" />
     <Project Path="tests\unit\Framework\Forma.Framework.Events.Tests\Forma.Framework.Events.Tests.csproj" />
     <Project Path="tests\unit\Framework\Forma.Framework.Input.Tests\Forma.Framework.Input.Tests.csproj" />
