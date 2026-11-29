@@ -163,8 +163,10 @@ wraps in one.
 to `ReadsForm`, as an action previewing the whole form is, waits before it acts until every Forma field in the form
 holds what the reader typed, a `FormaComposer` among them. It acts on the text as the reader left it when they pressed
 it, so it doesn't act where the reader edits a field while it waits, and pressing it again acts on the newer text. It
-doesn't act where a field's text didn't arrive either, and that field says so. Any other action in the form acts at
-once, so a step, a Cancel or a composer's command stays usable beside a field whose text didn't arrive.
+doesn't act where a field's text didn't arrive either, and that field says why: a text longer than the field accepts
+waits for the reader to shorten it, and a text lost on its way is asked for once more as the action is pressed again.
+Any other action in the form acts at once, so a step, a Cancel or a composer's command stays usable beside a field
+whose text didn't arrive.
 
 **A form of the host's own waits the same way, with nothing added.** Its submit, by Enter or a plain submit button,
 waits for its Forma fields before it validates. A field whose text didn't arrive, or that the reader edits while the

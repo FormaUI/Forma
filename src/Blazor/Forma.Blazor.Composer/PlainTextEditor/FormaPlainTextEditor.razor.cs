@@ -180,7 +180,7 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase
         }
         finally
         {
-            Interaction?.ReportTextFault(change.IsFaulted);
+            Interaction?.ReportTextFault(change.IsFaulted, change.IsRefused);
         }
     }
 

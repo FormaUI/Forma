@@ -180,10 +180,10 @@
             // Act
             await fields.ChangeAsync(cut.Find("textarea"), new string('a', length));
 
-            // Assert — the field says its text didn't arrive, as for any text it can't follow
+            // Assert — the field says its text is longer than it accepts
             Assert.Multiple(
                 () => Assert.Equal("Notes", model.Text),
-                () => Assert.Equal("Your text didn't arrive in full. Edit it to try again.", cut.Find(".forma-field-message").TextContent),
+                () => Assert.Equal("Your text is longer than this field accepts. Shorten it to try again.", cut.Find(".forma-field-message").TextContent),
                 () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted));
         }
 

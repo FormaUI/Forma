@@ -250,7 +250,7 @@ public sealed partial class FormaNumberInput<TValue> : FormaInputBase<TValue>, I
 
     private Task HandleTextChangedAsync(TextChange change)
     {
-        ReportTextFault(change.IsFaulted, L["Your text didn't arrive in full. Edit it to try again."]);
+        ReportTextFault(change.IsFaulted, change.IsRefused ? L["Your text is longer than this field accepts. Shorten it to try again."] : L["Your text couldn't be confirmed. Try again to send it as it is."]);
 
         if (change.IsCommit)
         {

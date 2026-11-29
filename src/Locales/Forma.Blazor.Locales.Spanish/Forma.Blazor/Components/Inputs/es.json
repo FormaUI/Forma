@@ -1,7 +1,8 @@
 {
   "$localization": "SchemaVersion: 1.0.0; Culture: es;",
   "$shared": {
-    "Your text didn't arrive in full. Edit it to try again.": "Tu texto no llegó completo. Edítalo para intentarlo de nuevo.",
+    "Your text is longer than this field accepts. Shorten it to try again.": "Tu texto es más largo de lo que admite este campo. Acórtalo para intentarlo de nuevo.",
+    "Your text couldn't be confirmed. Try again to send it as it is.": "No se pudo confirmar tu texto. Inténtalo de nuevo para enviarlo tal como está.",
     "Clear": "Borrar",
     "No options available yet": "Aún no hay opciones disponibles"
   },

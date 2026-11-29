@@ -1,7 +1,8 @@
 {
   "$localization": "SchemaVersion: 1.0.0; Culture: he;",
   "$shared": {
-    "Your text didn't arrive in full. Edit it to try again.": "הטקסט שלך לא הגיע במלואו. ערוך אותו כדי לנסות שוב.",
+    "Your text is longer than this field accepts. Shorten it to try again.": "הטקסט שלך ארוך יותר ממה שהשדה הזה מקבל. קצר אותו כדי לנסות שוב.",
+    "Your text couldn't be confirmed. Try again to send it as it is.": "לא ניתן היה לאשר את הטקסט שלך. נסה שוב כדי לשלוח אותו כפי שהוא.",
     "Clear": "נקה"
   },
   "FormaCalendar": {

@@ -20,10 +20,15 @@ set out. What Forma gained before its first release, month by month, is in [the 
   they pressed it, as [the edit boundary](docs/browser-transfer-design.md#the-edit-boundary) sets out. An edit the
   reader makes in the form while the action waits for its fields ends the action, as one made while the browser holds
   the form's submission does, where the action ran with the newer text; pressing it again acts on that text.
-- A Forma field whose text didn't arrive in full asks for it again only as the reader edits it or as the connection
-  comes back, so an action reading its form, its submit or a `FormaButton` that reads it, pressed before then doesn't
-  run, as [the edit boundary](docs/browser-transfer-design.md#the-edit-boundary) sets out. The field asked again as it
-  rendered, and a press made before the answer waited for it and ran with what the reader typed after the press.
+- A Forma field whose text can't follow the reader's edits says why. A text longer than the field accepts says so,
+  and keeps saying so while the reader's next edit is checked, until a text the field accepts arrives. A text lost on
+  its way says it couldn't be confirmed, and the next action reading the field asks for it once more as it stands, so
+  pressing the action again retries it unchanged, where only the reader's next edit asked for it. `TextChange.IsRefused`
+  tells the two apart. To migrate, an editor calling `IComposerInteraction.ReportTextFault` passes the change's
+  `IsRefused` beside `IsFaulted`, a handler of `FormaTimeBox.OnTextFaultChanged` takes the `TextChange`, and a language
+  pack of a host's own translates "Your text is longer than this field accepts. Shorten it to try again." and "Your
+  text couldn't be confirmed. Try again to send it as it is." in place of "Your text didn't arrive in full. Edit it to
+  try again."
 - A toast can offer an action: `IToastService.ShowAsync` takes a `ToastAction`, a label with the `Url` it goes to or
   the `Run` callback it runs, which `FormaToastContainer` draws as a button beside the message, within the toast's live
   region, as [the feedback services' README](src/Framework/Forma.Framework.Feedback/README.md#a-toasts-action) sets

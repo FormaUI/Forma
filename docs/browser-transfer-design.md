@@ -146,6 +146,13 @@ the action before it saves stale data.
 - **A failure stops the action.** An edit that can't be applied, a transfer refused or broken among them, is
   reported on its field and fails the form's validation, and the action it held back never runs: a valid submit
   isn't called, an invalid one is. An edit made while the action waits fails it the same way.
+- **The field says which failure it met.** A field whose whole text was refused, for its length or because it
+  can't be read, says the text is longer than it accepts, and keeps saying so, while its next edit asks for the
+  text again, until a text it accepts arrives; an action finds it failed at once, since only the reader's edit can
+  change the text. A field whose whole text was lost on its way, or couldn't be asked for, keeps the reader's text
+  as it stands and says it couldn't be confirmed, and the next action that settles the field asks for its whole
+  text once more, so the reader retries the text unchanged by invoking the action again; the reader's next edit
+  and the connection coming back ask for it too.
 
 A form's submit, by a submit button or by Enter, which clicks the form's submit button, any asynchronous
 validation of the form, and a button or input scope declaring that it reads the form wait for the form's fields; any

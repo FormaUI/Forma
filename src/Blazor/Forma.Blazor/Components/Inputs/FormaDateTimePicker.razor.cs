@@ -360,8 +360,8 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
     private Task<bool> SettleEditsAsync()
         => TimeBox?.SettleEditsAsync() ?? Task.FromResult(true);
 
-    private void HandleTextFaultChanged(bool isFaulted)
-        => ReportTextFault(isFaulted, L["Your text didn't arrive in full. Edit it to try again."]);
+    private void HandleTextFaultChanged(TextChange change)
+        => ReportTextFault(change.IsFaulted, change.IsRefused ? L["Your text is longer than this field accepts. Shorten it to try again."] : L["Your text couldn't be confirmed. Try again to send it as it is."]);
 
     private void HandleInputTime(string? text)
         => _timeDraft.Edit(text, Context.CultureState.Culture);

@@ -510,8 +510,8 @@ public sealed partial class FormaComposer(
         return new FocusRegistration(this, focusAsync);
     }
 
-    void IComposerInteraction.ReportTextFault(bool isFaulted)
-        => ReportTextFault(isFaulted, L["Your text didn't arrive in full. Edit it to try again."]);
+    void IComposerInteraction.ReportTextFault(bool isFaulted, bool isRefused)
+        => ReportTextFault(isFaulted, isRefused ? L["Your text is longer than this field accepts. Shorten it to try again."] : L["Your text couldn't be confirmed. Try again to send it as it is."]);
 
     ValueTask<bool> IComposerInteraction.TryInsertAsync(ComposerInsertion insertion)
     {

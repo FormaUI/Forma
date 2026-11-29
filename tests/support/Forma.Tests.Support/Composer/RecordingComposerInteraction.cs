@@ -34,12 +34,12 @@ public sealed class RecordingComposerInteraction : IComposerInteraction
     /// <summary>The focus joined through <see cref="JoinFocus"/>, while joined.</summary>
     public Func<bool, ValueTask<bool>>? JoinedFocus { get; private set; }
 
-    /// <summary>Whether each report the editor made said its text can't follow the reader's edits, in order.</summary>
-    public List<bool> TextFaults { get; } = [];
+    /// <summary>Each report the editor made, in order: whether its text can't follow the reader's edits, and whether its whole text was refused.</summary>
+    public List<(bool IsFaulted, bool IsRefused)> TextFaults { get; } = [];
 
     /// <inheritdoc />
-    public void ReportTextFault(bool isFaulted)
-        => TextFaults.Add(isFaulted);
+    public void ReportTextFault(bool isFaulted, bool isRefused)
+        => TextFaults.Add((isFaulted, isRefused));
 
     /// <inheritdoc />
     public Task ChangeDocumentAsync(ComposerDocument document)

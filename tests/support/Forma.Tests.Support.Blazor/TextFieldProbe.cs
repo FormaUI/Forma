@@ -88,7 +88,7 @@ public sealed class TextFieldProbe
         return new HeldEdit(stream, delivery);
     }
 
-    /// <summary>Leaves <paramref name="text"/> in <paramref name="fieldElement"/> and commits it as the browser sends a text too long for one message, its stream breaking on its way, and the whole text the browser then sends in its place breaking too, so the field's edits can't follow it until the reader's next edit.</summary>
+    /// <summary>Leaves <paramref name="text"/> in <paramref name="fieldElement"/> and commits it as the browser sends a text too long for one message, its stream breaking on its way, and the whole text the browser then sends in its place breaking too, so the field's edits can't follow it until the reader's next edit or an action asks for it again.</summary>
     /// <returns>A task that completes once the field's edits have lost the replacement.</returns>
     public Task CommitBrokenAsync(IElement fieldElement, string text)
     {

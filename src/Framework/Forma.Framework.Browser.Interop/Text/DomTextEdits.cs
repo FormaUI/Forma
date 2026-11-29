@@ -20,7 +20,9 @@ using Microsoft.AspNetCore.Components;
 /// The browser sends a field's edits in the order they happen and ahead of any action raised after them, so an action that settles the edits
 /// before it reads the text sees every edit made before it; a field whose edits were attaching as the action began commits what it holds once
 /// they land, since what the reader typed before they listened went unsent. An edit received after the action began, which a whole text asked
-/// for meanwhile carries too, ends the action unsettled, since the text it would read is no longer the one the reader acted on.
+/// for meanwhile carries too, ends the action unsettled, since the text it would read is no longer the one the reader acted on. A whole text
+/// lost on its way, or that could not be asked for, is asked for once more by an action settling the field; one refused waits for the reader's
+/// next edit.
 /// </remarks>
 public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEditOptions>
 {
@@ -45,7 +47,10 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
     private bool _needsReplacement;
     private bool _isReplacementRequested;
     private bool _hasLostCommit;
+    private bool _isFaulted;
+    private bool _isRefused;
     private bool _isFaultReported;
+    private bool _isRefusalReported;
     private Task _sync = Task.CompletedTask;
     private TaskCompletionSource? _changeSignal;
 
@@ -71,9 +76,13 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
     public bool IsDisposed
         => _registration.IsDisposed;
 
-    /// <summary>Whether the text can't follow the field's edits: an edit was lost on its way or fell outside the text, and the field's whole text, which replaces it, was refused, broke on its way, or could not be asked for.</summary>
+    /// <summary>Whether the text can't follow the field's edits: an edit was lost on its way or fell outside the text, and the field's whole text, which replaces it, was refused, broke on its way, or could not be asked for, until a whole text or a write of .NET's own takes its place.</summary>
     public bool IsFaulted
-        => _needsReplacement && !_isReplacementRequested && !_isApplying;
+        => _isFaulted;
+
+    /// <summary>Whether the text can't follow the field's edits because the field's whole text was refused, for its length or because it can't be read, rather than lost on its way.</summary>
+    public bool IsRefused
+        => _isFaulted && _isRefused;
 
     // Every edit received is applied, and nothing of .NET's own waits to be written.
     private bool IsSettled
@@ -148,6 +157,8 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
             target = flushedRevision;
         }
 
+        var hasAskedAgain = false;
+
         while (!IsDisposed)
         {
             // An edit the reader made after the call ends it, since the text it would read is no longer the one the reader acted on.
@@ -166,9 +177,18 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
                 }
             }
 
-            if (IsFaulted)
+            // A whole text lost on its way is asked for once more, as the reader left it; one refused waits for the reader to change it, and a
+            // write of .NET's own under way takes the place of either.
+            if (IsFaulted && !_isReplacementRequested && !_isApplying && !_isWriting)
             {
-                return false;
+                if (_isRefused || hasAskedAgain)
+                {
+                    return false;
+                }
+
+                hasAskedAgain = true;
+                await ApplyAsync();
+                continue;
             }
 
             if (IsSettled && _revision >= target)
@@ -221,6 +241,9 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
         {
             await RequestReplacementAsync();
         }
+
+        await ReportFaultAsync();
+        SignalChange();
     }
 
     /// <inheritdoc />
@@ -329,6 +352,7 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
 
                 // The field holds .NET's text in place of every edit made before the write, those lost and what they committed among them.
                 _needsReplacement = false;
+                _isFaulted = false;
                 _hasLostCommit = false;
                 hasWritten = true;
             }
@@ -357,6 +381,12 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
         if (!isSent)
         {
             _isReplacementRequested = false;
+
+            // A whole text that could not be asked for may be the reader's as it stands, so it is lost rather than refused.
+            if (_needsReplacement)
+            {
+                MarkFaulted(isRefused: false);
+            }
         }
     }
 
@@ -414,10 +444,11 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
         SignalChange();
     }
 
-    // The handler hears as the text starts or stops being unable to follow the field, the text being the last it held.
+    // The handler hears as the text starts or stops being unable to follow the field, or its whole text goes from refused to lost or back,
+    // the text being the last it held.
     private async Task ReportFaultAsync()
     {
-        if (IsFaulted != _isFaultReported && !IsDisposed)
+        if ((IsFaulted != _isFaultReported || IsRefused != _isRefusalReported) && !IsDisposed)
         {
             await NotifyAsync(isCommit: false);
         }
@@ -489,6 +520,7 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
         }
 
         string? text;
+        var isRefused = false;
 
         try
         {
@@ -498,6 +530,7 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
         {
             DomLog.EditLost(_session.Logger, ex, _registration.Token, replacement.Revision, _session.RuntimeId);
             text = null;
+            isRefused = ex.IsRefused;
         }
 
         // A field's whole text is no longer than its maximum length allows, or than a longer text of .NET's own the reader shortens.
@@ -505,12 +538,19 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
         {
             DomLog.ReplacementTooLong(_session.Logger, _registration.Token, replacement.Revision, _session.RuntimeId);
             text = null;
+            isRefused = true;
         }
 
         // A text lost at a revision .NET holds, as a write of its own that landed while the text was read leaves it, needs no replacing.
         if (text is null)
         {
             _needsReplacement |= replacement.Revision > _revision;
+
+            if (_needsReplacement)
+            {
+                MarkFaulted(isRefused);
+            }
+
             return;
         }
 
@@ -521,6 +561,7 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
         }
 
         _needsReplacement = false;
+        _isFaulted = false;
         await AdoptAsync(text, replacement.Revision);
 
         var isCommit = _hasLostCommit;
@@ -556,13 +597,20 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
         _hasLostCommit |= edit.IsCommit;
     }
 
+    private void MarkFaulted(bool isRefused)
+    {
+        _isFaulted = true;
+        _isRefused = isRefused;
+    }
+
     [SuppressMessage("Design", "CA1031", Justification = "A handler's failure is the owner's, logged under it, and leaves later edits to be applied.")]
     private async Task NotifyAsync(bool isCommit)
     {
         try
         {
             _isFaultReported = IsFaulted;
-            await _handler(new TextChange { Text = _text, IsCommit = isCommit, IsFaulted = _isFaultReported });
+            _isRefusalReported = IsRefused;
+            await _handler(new TextChange { Text = _text, IsCommit = isCommit, IsFaulted = _isFaultReported, IsRefused = _isRefusalReported });
         }
         catch (Exception ex)
         {

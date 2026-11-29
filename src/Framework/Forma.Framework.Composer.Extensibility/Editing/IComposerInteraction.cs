@@ -32,6 +32,6 @@ public interface IComposerInteraction
     /// <returns>The registration, which takes the focus out as it is disposed.</returns>
     IDisposable JoinFocus(Func<bool, ValueTask<bool>> focusAsync);
 
-    /// <summary>Shows on the composer's field that the text of the editor in the surface can't follow the reader's edits while <paramref name="isFaulted"/>, and takes it off once it can.</summary>
-    void ReportTextFault(bool isFaulted);
+    /// <summary>Shows on the composer's field that the text of the editor in the surface can't follow the reader's edits while <paramref name="isFaulted"/>, the editor's whole text refused while <paramref name="isRefused"/> and lost on its way otherwise, and takes it off once it can.</summary>
+    void ReportTextFault(bool isFaulted, bool isRefused);
 }

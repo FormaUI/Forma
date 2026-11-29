@@ -11,4 +11,7 @@ public sealed record TextChange
 
     /// <summary>Whether the text can't follow the field's edits, an edit having been lost on its way or refused with the field's whole text, the text being the last it held.</summary>
     public bool IsFaulted { get; init; }
+
+    /// <summary>Whether the text can't follow the field's edits because the field's whole text was refused, for its length or because it can't be read, rather than lost on its way.</summary>
+    public bool IsRefused { get; init; }
 }

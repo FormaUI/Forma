@@ -251,7 +251,7 @@
 
             // Assert
             Assert.Multiple(
-                () => Assert.Equal(["Your text didn't arrive in full. Edit it to try again."], whileLost),
+                () => Assert.Equal(["Your text is longer than this field accepts. Shorten it to try again."], whileLost),
                 () => Assert.Empty(cut.FindAll(".forma-field-message")),
                 () => Assert.Equal("Al", model.Text));
         }
@@ -276,7 +276,7 @@
 
             // Assert
             Assert.Multiple(
-                () => Assert.Equal(["Your text didn't arrive in full. Edit it to try again."], whileLost),
+                () => Assert.Equal(["Your text is longer than this field accepts. Shorten it to try again."], whileLost),
                 () => Assert.Empty(form.GetValidationMessages()));
         }
 

@@ -3,6 +3,7 @@ namespace Forma.Blazor.Components.Inputs;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
+using Forma.Framework.Browser;
 using Forma.Framework.Css;
 
 using Microsoft.AspNetCore.Components;
@@ -160,8 +161,8 @@ public sealed partial class FormaTimePicker<TValue> : FormaInputBase<TValue>, ID
     private Task<bool> SettleEditsAsync()
         => Box?.SettleEditsAsync() ?? Task.FromResult(true);
 
-    private void HandleTextFaultChanged(bool isFaulted)
-        => ReportTextFault(isFaulted, L["Your text didn't arrive in full. Edit it to try again."]);
+    private void HandleTextFaultChanged(TextChange change)
+        => ReportTextFault(change.IsFaulted, change.IsRefused ? L["Your text is longer than this field accepts. Shorten it to try again."] : L["Your text couldn't be confirmed. Try again to send it as it is."]);
 
     // Takes the text the reader typed into the edit in progress, which begins over the value bound to the field.
     private void Draft(string? text)

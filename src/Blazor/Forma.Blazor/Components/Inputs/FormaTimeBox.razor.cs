@@ -70,8 +70,8 @@ public sealed partial class FormaTimeBox : FormaComponentBase, IDisableable
     /// <summary>Raised with the suggested time the reader chose.</summary>
     [Parameter] public EventCallback<TimeOnly> OnChoose { get; set; }
 
-    /// <summary>Raised with whether the field's text can't follow the reader's edits, as that changes.</summary>
-    [Parameter] public EventCallback<bool> OnTextFaultChanged { get; set; }
+    /// <summary>Raised with the change by which the field's text starts or stops being unable to follow the reader's edits, or its whole text goes from refused to lost or back.</summary>
+    [Parameter] public EventCallback<TextChange> OnTextFaultChanged { get; set; }
 
     /// <summary>The placeholder text shown when the field is empty.</summary>
     [Parameter] public string? Placeholder { get; set; }
@@ -112,6 +112,7 @@ public sealed partial class FormaTimeBox : FormaComponentBase, IDisableable
     private IDomObservation<FocusWatchOptions, FocusState>? _focusState;
     private bool _isWithin;
     private bool _isTextFaulted;
+    private bool _isTextRefused;
     private ElementReference _anchorElement;
     private IReadOnlyList<TimeOnly>? _optionsSource;
     private TimeOption[] _options = [];
@@ -240,10 +241,11 @@ public sealed partial class FormaTimeBox : FormaComponentBase, IDisableable
             await OnChange.InvokeAsync(change.Text);
         }
 
-        if (change.IsFaulted != _isTextFaulted)
+        if (change.IsFaulted != _isTextFaulted || change.IsRefused != _isTextRefused)
         {
             _isTextFaulted = change.IsFaulted;
-            await OnTextFaultChanged.InvokeAsync(change.IsFaulted);
+            _isTextRefused = change.IsRefused;
+            await OnTextFaultChanged.InvokeAsync(change);
         }
     }
 

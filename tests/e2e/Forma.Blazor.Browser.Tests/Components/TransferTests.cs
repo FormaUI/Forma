@@ -121,7 +121,7 @@ public sealed class TransferTests
             await WaitForInputScopeAsync(page, "#forma-body .forma-composer-rich-text-canvas");
             await WaitForInteractionAsync(page, "#forma-code", "edits");
             await code.EvaluateAsync("code => { code.focus(); code.value = 'x'.repeat(100); code.dispatchEvent(new Event('input', { bubbles: true })); code.dispatchEvent(new Event('change', { bubbles: true })); }");
-            await Assertions.Expect(message).ToHaveTextAsync("Your text didn't arrive in full. Edit it to try again.");
+            await Assertions.Expect(message).ToHaveTextAsync("Your text is longer than this field accepts. Shorten it to try again.");
 
             // Act — Save pressed while the text can't follow, and again once the box holds a text it accepts; the message leaves as the
             // text arrives, which the page sent after the first press, and a round trip after it, so the first press has been answered

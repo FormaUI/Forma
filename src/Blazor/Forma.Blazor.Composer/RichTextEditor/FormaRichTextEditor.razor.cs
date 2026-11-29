@@ -188,7 +188,7 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
         }
         finally
         {
-            Interaction?.ReportTextFault(change.IsFaulted);
+            Interaction?.ReportTextFault(change.IsFaulted, change.IsRefused);
         }
     }
 

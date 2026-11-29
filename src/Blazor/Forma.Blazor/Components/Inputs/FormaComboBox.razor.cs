@@ -110,7 +110,6 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
     private ElementReference _anchorElement;
     private bool _isWithin;
     private bool _isOutside;
-    private bool _isTextFaulted;
 
     // The edit in progress: the text typed, the value it began over, which a different value bound from outside replaces.
     private bool _isEdited;
@@ -358,11 +357,7 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
 
     private async Task HandleTextChangedAsync(TextChange change)
     {
-        if (change.IsFaulted != _isTextFaulted)
-        {
-            _isTextFaulted = change.IsFaulted;
-            ReportTextFault(change.IsFaulted, L["Your text didn't arrive in full. Edit it to try again."]);
-        }
+        ReportTextFault(change.IsFaulted, change.IsRefused ? L["Your text is longer than this field accepts. Shorten it to try again."] : L["Your text couldn't be confirmed. Try again to send it as it is."]);
 
         if (ReadOnly || IsFieldDisabled)
         {

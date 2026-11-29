@@ -255,7 +255,7 @@
 
             // Assert
             Assert.Multiple(
-                () => Assert.Equal([["Your text didn't arrive in full. Edit it to try again."], []], states),
+                () => Assert.Equal([["Your text couldn't be confirmed. Try again to send it as it is."], []], states),
                 () => Assert.Empty(cut.FindAll(".forma-field-message")),
                 () => Assert.Equal(new TimeOnly(17, 15), model.End));
         }
