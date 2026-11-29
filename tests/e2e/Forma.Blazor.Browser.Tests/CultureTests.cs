@@ -1,5 +1,7 @@
 namespace Forma.Blazor.Browser.Tests;
 
+using System.Text.RegularExpressions;
+
 using static Forma.Blazor.Browser.Tests.CulturePages;
 
 /// <summary>The culture's behavior on the Server: a switch, the document following it through navigations and updates, and the culture in the address.</summary>
@@ -140,7 +142,7 @@ public sealed class CultureTests(BrowserHost host)
 
         // Assert
         await Assertions.Expect(page.Locator("#page")).ToHaveTextAsync("news");
-        await page.WaitForURLAsync(url => new Uri(url).PathAndQuery == "/culture/news?page=2");
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex(@"^[^/]+//[^/]+/culture/news\?page=2$"), new() { Timeout = 30000 });
         await WaitForPanelAsync(page);
         Assert.Equal("en/ltr", await GetDocumentAsync(page));
     }
@@ -159,7 +161,7 @@ public sealed class CultureTests(BrowserHost host)
         await page.Locator("#news-at-hebrew-path").ClickAsync();
 
         // Assert
-        await page.WaitForURLAsync(url => new Uri(url).PathAndQuery == "/culture/news?page=3");
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex(@"^[^/]+//[^/]+/culture/news\?page=3$"), new() { Timeout = 30000 });
         await WaitForPanelAsync(page);
         Assert.Equal("en/ltr", await GetDocumentAsync(page));
     }
