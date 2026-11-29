@@ -293,6 +293,7 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
         }
 
         _isWriting = true;
+        var hasWritten = false;
 
         try
         {
@@ -315,6 +316,7 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
                 // The field holds .NET's text in place of every edit made before the write, those lost and what they committed among them.
                 _needsReplacement = false;
                 _hasLostCommit = false;
+                hasWritten = true;
             }
         }
         finally
@@ -322,7 +324,12 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
             _isWriting = false;
         }
 
-        await ApplyAsync();
+        // A pass follows a write alone, so a sync with nothing to write leaves a field whose whole text was refused to its next arrival.
+        if (hasWritten)
+        {
+            await ApplyAsync();
+        }
+
         SignalChange();
     }
 

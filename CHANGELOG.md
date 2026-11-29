@@ -16,6 +16,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaCommandPalette`'s arrows and Enter act on the results of every letter typed ahead of them, where a slow
   connection could leave them acting on an earlier query's, Enter running a command other than the one shown, and an
   Enter arriving once a command has closed the palette runs nothing.
+- A Forma field whose text didn't arrive in full asks for it again only as the reader edits it or as the connection
+  comes back, so an action reading its form, its submit or a `FormaButton` that reads it, pressed before then doesn't
+  run, as [the edit boundary](docs/browser-transfer-design.md#the-edit-boundary) sets out. The field asked again as it
+  rendered, and a press made before the answer waited for it and ran with what the reader typed after the press.
 - A toast can offer an action: `IToastService.ShowAsync` takes a `ToastAction`, a label with the `Url` it goes to or
   the `Run` callback it runs, which `FormaToastContainer` draws as a button beside the message, within the toast's live
   region, as [the feedback services' README](src/Framework/Forma.Framework.Feedback/README.md#a-toasts-action) sets

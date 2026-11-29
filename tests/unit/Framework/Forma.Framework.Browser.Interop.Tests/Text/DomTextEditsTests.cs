@@ -556,6 +556,28 @@ public sealed class DomTextEditsTests
                 () => Assert.Equal(2, GetCommands(browser, "resend").Count),
                 () => Assert.Equal("Ada", edits.Text));
         }
+
+        [Fact]
+        public async Task Should_ask_for_nothing_as_a_field_whose_whole_text_was_refused_is_synced_again()
+        {
+            // Arrange — the field's whole text refused
+            using var loggerFactory = new FakeLoggerFactory();
+            var browser = CreateBrowser((command, _) => command == "resend");
+            await using var watcher = new DomWatcher(browser.CreateEnvironment(loggerFactory));
+            await using var engine = new DomEngine(watcher);
+            var options = Live with { MaxLength = 3 };
+            await using var edits = await FollowAsync(engine, "Ada", options, _ => Task.CompletedTask);
+            await EditAsync(browser, 1, 3, 0, " Lovelace");
+            await ReplaceAsync(browser, 1, "Ada Lovelace");
+
+            // Act — the field rendered again, as showing its fault renders it
+            await edits.SyncAsync(Field, "Ada", options);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Single(GetCommands(browser, "resend")),
+                () => Assert.True(edits.IsFaulted));
+        }
     }
 
     public sealed class Writing
@@ -958,6 +980,38 @@ public sealed class DomTextEditsTests
                 () => Assert.False(isSettled),
                 () => Assert.True(edits.IsFaulted),
                 () => Assert.Equal("Ada", Assert.Single(changes, change => change.IsFaulted).Text));
+        }
+
+        [Fact]
+        public async Task Should_fail_to_settle_a_field_rendered_again_since_its_whole_text_was_refused_whatever_the_reader_types_after()
+        {
+            // Arrange — the field's whole text refused, and the field rendered again as its fault is shown
+            using var loggerFactory = new FakeLoggerFactory();
+            var browser = CreateBrowser((command, _) => command == "resend");
+            await using var watcher = new DomWatcher(browser.CreateEnvironment(loggerFactory));
+            await using var engine = new DomEngine(watcher);
+            var options = Live with { MaxLength = 3 };
+            await using var edits = await FollowAsync(engine, "Ada", options, _ => Task.CompletedTask);
+            await EditAsync(browser, 1, 3, 0, " Lovelace");
+            await ReplaceAsync(browser, 1, "Ada Lovelace");
+            browser.Engine.Recorder.Hold("invoke");
+            var syncing = edits.SyncAsync(Field, "Ada", options);
+
+            // Act — the action, then the reader's text typed after it, which the field sends whole where its whole text is asked for
+            var settling = edits.SettleAsync();
+            var typing = EditAsync(browser, 2, 0, 12, "Al");
+            var resend = await browser.Engine.Recorder.WaitForCallAsync("invoke", call => (string?)call.Arguments[3] == "resend" && call.IsHeld);
+            await ReplaceAsync(browser, 2, "Al");
+            resend.Complete(true);
+            await typing;
+            await syncing;
+
+            var isSettled = await settling;
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.False(isSettled),
+                () => Assert.Equal("Al", edits.Text));
         }
 
         [Fact]
