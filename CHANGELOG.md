@@ -7,7 +7,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 ## `1.0.0-preview.21`
 
-*Unreleased*
+*November 30, 2026*
 
 - `AllowlistHtmlSanitizer` writes a `<` that opens no complete tag as `&lt;`, so a tag left open at the end of the
   content, or one whose quoted value never closes, stays text, where it reached the page as typed and took the page's
