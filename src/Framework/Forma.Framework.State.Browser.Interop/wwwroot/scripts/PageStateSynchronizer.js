@@ -1,10 +1,10 @@
-// The switch coordinator: the core every coordinator of a setting the whole page shares is built on, the culture's and the
-// theme's among them. It holds the setting's accepted value with its number in the document's sequence, every runtime's
-// registration, which receives each value accepted, and the order switches are accepted in, holding them through an
-// enhanced navigation and setting the accepted value again after any other page update.
+// The page state synchronizer: one shared state value synchronized across the runtimes on one Blazor page, the culture's
+// and the theme's among them. It holds the accepted value with its number in the document's sequence, every
+// runtime state's registration, which receives each value accepted, and the order changes are accepted in, holding them
+// through an enhanced navigation and setting the accepted value again after any other page update.
 
-/** One setting's coordinator in the document. */
-export class SwitchCoordinator {
+/** One shared state value's synchronizer in the document. */
+export class PageStateSynchronizer {
     #write;
     #toArguments;
     #registrations = new Map();
@@ -13,17 +13,17 @@ export class SwitchCoordinator {
     #isTracking = false;
     #isNavigationPending = false;
 
-    /** The document's identity, which a version carries beside its number, once the coordinator has started. */
+    /** The document's identity, which a version carries beside its number, once the synchronizer has started. */
     documentKey = null;
 
     /** The value accepted last, with its number in the document's sequence: the page's own, number zero, until a switch. */
     accepted = null;
 
-    /** Blazor's API, once the coordinator follows the page's updates. */
+    /** Blazor's API, once the synchronizer follows the page's updates. */
     blazor = null;
 
     /**
-     * A coordinator that sets the document's attributes for an accepted value through `write`, and hands each registration's
+     * A synchronizer that sets the document's attributes for an accepted value through `write`, and hands each registration's
      * receiver the arguments `toArguments` makes of a value, before the document's identity and the value's number.
      */
     constructor({ write, toArguments }) {
@@ -182,17 +182,17 @@ export class SwitchCoordinator {
     }
 }
 
-/** A runtime state's registration with a coordinator: its receiver, and the place of each request and landing it reports. */
-export class SwitchRegistration {
-    #coordinator;
+/** A runtime state's registration with a synchronizer: its receiver, and the place of each request and landing it reports. */
+export class PageStateRegistration {
+    #synchronizer;
     #identity;
     #runtime;
     #lastRequest = 0;
     #lastLanding = 0;
     receiver = null;
 
-    constructor(coordinator, identity, runtime) {
-        this.#coordinator = coordinator;
+    constructor(synchronizer, identity, runtime) {
+        this.#synchronizer = synchronizer;
         this.#identity = identity;
         this.#runtime = runtime;
     }
@@ -204,7 +204,7 @@ export class SwitchRegistration {
 
     /** Whether this is its state's live registration. */
     get isLive() {
-        return this.#coordinator.isLive(this.#identity, this);
+        return this.#synchronizer.isLive(this.#identity, this);
     }
 
     /** Takes the request at place `order` among this registration's, refusing one made before one already taken. */
@@ -231,12 +231,12 @@ export class SwitchRegistration {
 
     /** Delivers an accepted value to this registration's state, completing once the state has applied it. */
     deliver(value) {
-        return this.#coordinator.deliver(this, value);
+        return this.#synchronizer.deliver(this, value);
     }
 
     /** Releases the registration, leaving the document on the accepted value. */
     dispose() {
-        this.#coordinator.release(this.#identity, this);
+        this.#synchronizer.release(this.#identity, this);
     }
 }
 

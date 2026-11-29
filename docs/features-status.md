@@ -280,13 +280,13 @@ carries it out in seven steps:
 [The theme implementation plan](theme-implementation-plan.md) carries out [the theme design](theme-design.md) in
 thirteen steps and four parts:
 
-- the switch coordinator, taken out of the culture coordinator;
+- the page state synchronizer, taken out of the culture coordinator;
 - the themes, which a host draws by writing the two attributes itself;
 - the reader's choice, kept, resolved, painted first and switched in place, with the picker;
 - Blazor Hybrid, once each platform's document-start script is proven.
 
 The first two parts are independent of each other. Steps 1 to 11 have landed: the culture coordinator runs on the
-switch coordinator the theme's is to be built on, the tokens draw the theme and the scheme the nearest element naming
+page state synchronizer the theme's is to be built on, the tokens draw the theme and the scheme the nearest element naming
 them carries, so a host draws a theme of its own by writing the two attributes, `Forma.Framework.Themes.Testing` holds a
 theme to the contrast targets, Forma's theme meets them in both its schemes, as Forma High Contrast, a stylesheet
 beside the tokens, meets its own in both of its, `FormaThemeScope` draws a part of a page in a theme or a scheme of its

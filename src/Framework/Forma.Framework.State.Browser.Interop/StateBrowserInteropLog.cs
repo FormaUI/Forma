@@ -1,9 +1,9 @@
-namespace Forma.Framework.Coordination.Browser.Interop;
+namespace Forma.Framework.State.Browser.Interop;
 
 using Microsoft.Extensions.Logging;
 
-/// <summary>The messages a switch coordinator registration writes for the failures it absorbs, each naming its setting.</summary>
-internal static partial class CoordinationBrowserInteropLog
+/// <summary>The messages a page state registration writes for the failures it absorbs, each naming its setting.</summary>
+internal static partial class StateBrowserInteropLog
 {
     [LoggerMessage(Level = LogLevel.Debug, Message = "The circuit dropped while calling {Identifier} on the {Setting} coordinator registration of {RuntimeId}.")]
     public static partial void CircuitDroppedWhileCalling(ILogger logger, string identifier, string setting, Guid runtimeId);

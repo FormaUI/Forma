@@ -3,8 +3,8 @@ namespace Forma.Framework.Culture.Browser.Interop;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
-using Forma.Framework.Coordination.Browser.Interop;
 using Forma.Framework.JavaScript.Interop;
+using Forma.Framework.State.Browser.Interop;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -17,7 +17,7 @@ using Microsoft.JSInterop;
 /// versions. The registration is registering while an attempt is under way, registered once it completed, and unavailable after it failed
 /// or the connection to the browser went down, until the next attempt.
 /// </remarks>
-public sealed class CultureCoordinatorRegistration : SwitchCoordinatorRegistration
+public sealed class CultureCoordinatorRegistration : PageStateRegistration
 {
     private const string ModulePath = "./_content/forma/culture/scripts/CultureCoordinator.js";
 

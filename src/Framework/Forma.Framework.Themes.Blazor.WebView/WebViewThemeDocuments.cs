@@ -1,12 +1,12 @@
 namespace Forma.Framework.Themes.Blazor.WebView;
 
-using Forma.Framework.Coordination.Blazor.WebView;
+using Forma.Framework.State.WebView;
 
 using Microsoft.Extensions.Logging;
 
 /// <summary>A web view following the application's theme choice: its document-start script names the choice in force, replaced with each choice the application accepts, and the document it shows follows each one.</summary>
 /// <remarks>
-/// The web view joins the application's switch sequence on its UI thread before its first navigation and adds the script for the choice the
+/// The web view joins the application's state synchronizer on its UI thread before its first navigation and adds the script for the choice the
 /// application holds there, so its first document draws it from its first paint. Each choice accepted after it replaces the script, the
 /// previous one removed once it was added, and runs in the document the web view shows, in the order the choices were accepted. A web view
 /// without document-start scripts draws the host page's default until the application's next switch.
@@ -16,11 +16,11 @@ using Microsoft.Extensions.Logging;
 /// <param name="timeProvider">The clock a follow left unanswered is measured by.</param>
 /// <param name="logger">The logger the web view writes what it absorbs to.</param>
 internal sealed class WebViewThemeDocuments(ApplicationThemeCoordinator coordinator, IWebViewDocuments documents, TimeProvider timeProvider, ILogger logger)
-    : WebViewFollower<ThemeChoice>(coordinator.Sequence, timeProvider, logger)
+    : WebViewStateFollower<ThemeChoice>(coordinator.Synchronizer, timeProvider, logger)
 {
     private Task<IDisposable?> _script = Task.FromResult<IDisposable?>(null);
 
-    /// <summary>Joins the application's switch sequence from the web view's UI thread and adds the script for the choice it holds.</summary>
+    /// <summary>Joins the application's state synchronizer from the web view's UI thread and adds the script for the choice it holds.</summary>
     public void Attach()
     {
         var choice = Join();

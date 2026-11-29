@@ -1,8 +1,8 @@
-// The document's culture coordinator, on the switch coordinator: the pair the page accepted last with its version, every
+// The document's culture coordinator, on the page state synchronizer: the pair the page accepted last with its version, every
 // runtime's registration, which receives each pair accepted, and the document's language and direction, which follow the
 // accepted pair.
 
-import { SwitchCoordinator, SwitchRegistration } from '../../coordination/scripts/SwitchCoordinator.js';
+import { PageStateSynchronizer, PageStateRegistration } from '../../state-sync/scripts/PageStateSynchronizer.js';
 
 const root = document.documentElement;
 
@@ -14,7 +14,7 @@ let initialization = null;
 
 // The pairs the page accepts, in the order of its sequence, the marker's pair number zero until a switch, and every runtime's
 // registration.
-const coordinator = new SwitchCoordinator({ write: writePair, toArguments: pair => [pair.culture, pair.uiCulture] });
+const synchronizer = new PageStateSynchronizer({ write: writePair, toArguments: pair => [pair.culture, pair.uiCulture] });
 
 // What the server last served to the document's attributes.
 let servedPair = readPair();
@@ -56,7 +56,7 @@ export function initialize(head = document.head) {
     }
 
     initialization = { policy: readPolicy(head) };
-    coordinator.start({ ...marker, direction: servedPair.direction });
+    synchronizer.start({ ...marker, direction: servedPair.direction });
 
     // A traversal is told by the document's own history, since the location's change reports one as any other; a landing
     // is the traversal's only where it lands at the address the traversal arrived at, which a refused one never leaves.
@@ -78,24 +78,24 @@ export async function register(identity, receiver, runtime = 'server', start = n
         throw error;
     }
 
-    const registration = coordinator.register(identity, () => new CultureCoordinatorRegistration(identity, runtime));
+    const registration = synchronizer.register(identity, () => new CultureCoordinatorRegistration(identity, runtime));
     registration.receiver = receiver;
     registration.resolvesDestinations = resolvesDestinations;
-    await registration.deliver(coordinator.accepted);
+    await registration.deliver(synchronizer.accepted);
 
     return registration;
 }
 
 /** Releases the registrations of the circuit the client closed, leaving the document on the accepted pair. */
 export function releaseCircuit() {
-    coordinator.releaseRuntime('server');
+    synchronizer.releaseRuntime('server');
 }
 
 /** Follows the document's enhanced page updates: each navigation holds the document until it lands, its landing is accepted from its response's marker, and the accepted pair is set again after each update. */
 export function track(blazor) {
     // A landing is read from its response's marker; a navigation that ends without landing leaves the accepted pair, and
     // leaves a switch waiting on it canceled.
-    coordinator.track(blazor, {
+    synchronizer.track(blazor, {
         land: () => {
             servedPair = readPair();
             land(readMarker(document.head));
@@ -105,12 +105,12 @@ export function track(blazor) {
 }
 
 // A culture state's registration with the coordinator.
-class CultureCoordinatorRegistration extends SwitchRegistration {
+class CultureCoordinatorRegistration extends PageStateRegistration {
     #lastFollow = 0;
     resolvesDestinations = false;
 
     constructor(identity, runtime) {
-        super(coordinator, identity, runtime);
+        super(synchronizer, identity, runtime);
     }
 
     /**
@@ -131,7 +131,7 @@ class CultureCoordinatorRegistration extends SwitchRegistration {
             return Promise.reject(new Error(`No configured culture route represents the culture ${culture} with the UI culture ${uiCulture}, so the switch can't be made by address.`));
         }
 
-        const pendingWork = coordinator.enqueue(async () => {
+        const pendingWork = synchronizer.enqueue(async () => {
             if (!this.isLive) {
                 throw new Error('The culture state requesting the switch is no longer registered with the page.');
             }
@@ -145,7 +145,7 @@ class CultureCoordinatorRegistration extends SwitchRegistration {
             }
 
             persist(culture, uiCulture);
-            await this.deliver(coordinator.accept({ culture, uiCulture, direction }, [this]));
+            await this.deliver(synchronizer.accept({ culture, uiCulture, direction }, [this]));
 
             return { landing: Promise.resolve('accepted') };
         });
@@ -201,12 +201,12 @@ class CultureCoordinatorRegistration extends SwitchRegistration {
         hasLanded = true;
         unmarkHistoryEntry();
 
-        if (replacementIndex >= 0 || isSamePair(coordinator.accepted, pair)) {
+        if (replacementIndex >= 0 || isSamePair(synchronizer.accepted, pair)) {
             return;
         }
 
         if (isAdopting) {
-            readdress(policy, coordinator.accepted, this);
+            readdress(policy, synchronizer.accepted, this);
 
             return;
         }
@@ -229,8 +229,8 @@ class CultureCoordinatorRegistration extends SwitchRegistration {
         const policy = getInitialization().policy;
         const pair = { culture, uiCulture, direction };
 
-        if (!isSamePair(coordinator.accepted, pair)) {
-            coordinator.accept(pair, [this]);
+        if (!isSamePair(synchronizer.accepted, pair)) {
+            synchronizer.accept(pair, [this]);
         }
 
         if (policy?.kind === 'address') {
@@ -306,7 +306,7 @@ function createMeta(name, attributes) {
 // A server-rendered landing takes its pair from its own response's marker; a response without a valid marker leaves the
 // accepted pair.
 function land(marker) {
-    if (marker !== null && coordinator.accepted !== null) {
+    if (marker !== null && synchronizer.accepted !== null) {
         acceptLanding({ ...marker, direction: servedPair.direction }).then(() => {}, () => {});
     } else {
         cancelPendingSwitch();
@@ -333,8 +333,8 @@ async function acceptLanding(pair, reporter = null) {
     }
 
     const awaitedRegistrations = [reporter, waitingSwitch?.requester].filter(registration => registration != null);
-    const isNew = pair.culture !== coordinator.accepted.culture || pair.uiCulture !== coordinator.accepted.uiCulture;
-    const currentPair = isNew ? coordinator.accept(pair, awaitedRegistrations) : coordinator.accepted;
+    const isNew = pair.culture !== synchronizer.accepted.culture || pair.uiCulture !== synchronizer.accepted.uiCulture;
+    const currentPair = isNew ? synchronizer.accept(pair, awaitedRegistrations) : synchronizer.accepted;
     const deliveries = isNew ? new Map([...new Set(awaitedRegistrations)].map(registration => [registration, registration.deliver(currentPair)])) : new Map();
 
     if (waitingSwitch !== null) {
@@ -355,7 +355,7 @@ async function acceptLanding(pair, reporter = null) {
 // the policy's timeout, as one a navigation handler refused doesn't; a newer switch supersedes it, which completes it as
 // canceled.
 function navigate(policy, route, requester, destination) {
-    if (isSamePair(coordinator.accepted, route) && isSameAddress(destination, location.href)) {
+    if (isSamePair(synchronizer.accepted, route) && isSameAddress(destination, location.href)) {
         return Promise.resolve('accepted');
     }
 
@@ -376,7 +376,7 @@ function navigate(policy, route, requester, destination) {
         const attempt = { route, requester, resolve, reject, timeout: 0 };
         attempt.timeout = setTimeout(() => timeOut(attempt), policy.switchTimeout);
         pendingSwitch = attempt;
-        (coordinator.blazor ?? window.Blazor).navigateTo(destination);
+        (synchronizer.blazor ?? window.Blazor).navigateTo(destination);
     });
 }
 
@@ -435,7 +435,7 @@ function replaceAddress(destination) {
     }
 
     replacements.push(destination);
-    (coordinator.blazor ?? window.Blazor).navigateTo(`${destination}${location.hash}`, { replaceHistoryEntry: true, historyEntryState: FollowMark });
+    (synchronizer.blazor ?? window.Blazor).navigateTo(`${destination}${location.hash}`, { replaceHistoryEntry: true, historyEntryState: FollowMark });
 }
 
 // The entry a replacement landed at keeps its page, so a traversal back to it is an ordinary one, which a navigation

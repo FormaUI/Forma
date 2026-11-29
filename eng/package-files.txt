@@ -310,24 +310,6 @@ formaui-net.Framework.Composer.Extensibility
     NOTICE
     README.md
 
-formaui-net.Framework.Coordination.Blazor.WebView
-    lib/net11.0/Forma.Framework.Coordination.Blazor.WebView.dll
-    LICENSE
-    NOTICE
-    README.md
-
-formaui-net.Framework.Coordination.Browser.Interop
-    build/formaui-net.Framework.Coordination.Browser.Interop.PackageAssets.json
-    build/formaui-net.Framework.Coordination.Browser.Interop.targets
-    build/Microsoft.AspNetCore.StaticWebAssets.targets
-    buildMultiTargeting/formaui-net.Framework.Coordination.Browser.Interop.targets
-    buildTransitive/formaui-net.Framework.Coordination.Browser.Interop.targets
-    lib/net11.0/Forma.Framework.Coordination.Browser.Interop.dll
-    LICENSE
-    NOTICE
-    README.md
-    staticwebassets/scripts/SwitchCoordinator.js
-
 formaui-net.Framework.Css
     lib/net11.0/Forma.Framework.Css.dll
     LICENSE
@@ -524,6 +506,24 @@ formaui-net.Framework.Sanitization
 
 formaui-net.Framework.Share
     lib/net11.0/Forma.Framework.Share.dll
+    LICENSE
+    NOTICE
+    README.md
+
+formaui-net.Framework.State.Browser.Interop
+    build/formaui-net.Framework.State.Browser.Interop.PackageAssets.json
+    build/formaui-net.Framework.State.Browser.Interop.targets
+    build/Microsoft.AspNetCore.StaticWebAssets.targets
+    buildMultiTargeting/formaui-net.Framework.State.Browser.Interop.targets
+    buildTransitive/formaui-net.Framework.State.Browser.Interop.targets
+    lib/net11.0/Forma.Framework.State.Browser.Interop.dll
+    LICENSE
+    NOTICE
+    README.md
+    staticwebassets/scripts/PageStateSynchronizer.js
+
+formaui-net.Framework.State.WebView
+    lib/net11.0/Forma.Framework.State.WebView.dll
     LICENSE
     NOTICE
     README.md

@@ -2,8 +2,8 @@ namespace Forma.Framework.Culture.Blazor.WebView;
 
 using System.Globalization;
 
-using Forma.Framework.Coordination.Blazor.WebView;
 using Forma.Framework.Culture.Browser.Interop;
+using Forma.Framework.State.WebView;
 
 /// <summary>The application's culture coordinator under Blazor Hybrid, which orders every switch across the application's web views and applies each pair it accepts to the application's culture state, the process's default cultures and every web view.</summary>
 /// <remarks>
@@ -33,14 +33,14 @@ internal sealed class ApplicationCultureCoordinator : ICultureStateIntegration
         _integration = cultureState as ICultureStateIntegration
             ?? throw new InvalidOperationException($"The registered {nameof(ICultureState)}, {cultureState.GetType().Name}, doesn't implement {nameof(ICultureStateIntegration)}.");
         DocumentIntegration = new DocumentPairIntegration(this);
-        Sequence = new ApplicationSwitchSequence<CulturePair>(() => new CulturePair(CultureState.Culture, CultureState.UICulture));
+        Synchronizer = new ApplicationStateSynchronizer<CulturePair>(() => new CulturePair(CultureState.Culture, CultureState.UICulture));
     }
 
     /// <summary>The application's culture state.</summary>
     public ICultureState CultureState { get; }
 
-    /// <summary>The order the application accepts its switches in, which every web view follows.</summary>
-    public ApplicationSwitchSequence<CulturePair> Sequence { get; }
+    /// <summary>The application's state synchronizer of the culture, which accepts its switches in order and every web view follows.</summary>
+    public ApplicationStateSynchronizer<CulturePair> Synchronizer { get; }
 
     /// <summary>The integration a web view's document applies a pair it accepted through, a landing at another culture's address, which the coordinator takes as a switch.</summary>
     public ICultureStateIntegration DocumentIntegration { get; }
@@ -81,18 +81,18 @@ internal sealed class ApplicationCultureCoordinator : ICultureStateIntegration
     /// <summary>Accepts the pair of <paramref name="culture"/> and <paramref name="uiCulture"/> as the application's next switch.</summary>
     /// <returns>A task that completes once every subscriber of the state has been notified.</returns>
     public Task SwitchAsync(CultureInfo culture, CultureInfo uiCulture)
-        => Sequence.Accept<Task>(number => Apply(culture, uiCulture, number));
+        => Synchronizer.Accept<Task>(number => Apply(culture, uiCulture, number));
 
     // The state holds a pair by name with formats of its own, so a pair a document names alone, which it holds already, switches nothing.
     private Task AcceptDocumentPairAsync(CultureInfo culture, CultureInfo uiCulture)
-        => Sequence.Accept<Task>(number => culture.Name == CultureState.Culture.Name && uiCulture.Name == CultureState.UICulture.Name
+        => Synchronizer.Accept<Task>(number => culture.Name == CultureState.Culture.Name && uiCulture.Name == CultureState.UICulture.Name
             ? (Task.CompletedTask, null)
             : Apply(culture, uiCulture, number));
 
     private (Task Notification, CulturePair? Followed) Apply(CultureInfo culture, CultureInfo uiCulture, int number)
     {
         var revision = CultureState.Revision;
-        var notification = _integration.ApplyAsync(new AcceptedCulture(culture, uiCulture, new CultureVersion(Sequence.DocumentKey, number)));
+        var notification = _integration.ApplyAsync(new AcceptedCulture(culture, uiCulture, new CultureVersion(Synchronizer.SequenceKey, number)));
 
         if (CultureState.Revision == revision)
         {

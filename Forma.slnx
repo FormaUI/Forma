@@ -7,8 +7,8 @@
     <Project Path="src\Framework\Forma.Framework.Browser.Blazor.Server\Forma.Framework.Browser.Blazor.Server.csproj" />
     <Project Path="src\Framework\Forma.Framework.Browser.Maui\Forma.Framework.Browser.Maui.csproj" />
     <Project Path="src\Framework\Forma.Framework.JavaScript.Interop\Forma.Framework.JavaScript.Interop.csproj" />
-    <Project Path="src\Framework\Forma.Framework.Coordination.Blazor.WebView\Forma.Framework.Coordination.Blazor.WebView.csproj" />
-    <Project Path="src\Framework\Forma.Framework.Coordination.Browser.Interop\Forma.Framework.Coordination.Browser.Interop.csproj" />
+    <Project Path="src\Framework\Forma.Framework.State.WebView\Forma.Framework.State.WebView.csproj" />
+    <Project Path="src\Framework\Forma.Framework.State.Browser.Interop\Forma.Framework.State.Browser.Interop.csproj" />
     <Project Path="src\Framework\Forma.Framework.Css\Forma.Framework.Css.csproj" />
     <Project Path="src\Framework\Forma.Framework.Emojis.Unicode\Forma.Framework.Emojis.Unicode.csproj" />
     <Project Path="src\Framework\Forma.Framework.Emojis\Forma.Framework.Emojis.csproj" />
@@ -117,7 +117,7 @@
     <Project Path="tests\unit\Framework\Forma.Framework.Culture.Router.Tests\Forma.Framework.Culture.Router.Tests.csproj" />
     <Project Path="tests\unit\Framework\Forma.Framework.Culture.Blazor.WebAssembly.Tests\Forma.Framework.Culture.Blazor.WebAssembly.Tests.csproj" />
     <Project Path="tests\unit\Framework\Forma.Framework.Culture.Blazor.WebView.Tests\Forma.Framework.Culture.Blazor.WebView.Tests.csproj" />
-    <Project Path="tests\unit\Framework\Forma.Framework.Coordination.Blazor.WebView.Tests\Forma.Framework.Coordination.Blazor.WebView.Tests.csproj" />
+    <Project Path="tests\unit\Framework\Forma.Framework.State.WebView.Tests\Forma.Framework.State.WebView.Tests.csproj" />
     <Project Path="tests\unit\Framework\Forma.Framework.Culture.Browser.Interop.Tests\Forma.Framework.Culture.Browser.Interop.Tests.csproj" />
     <Project Path="tests\unit\Framework\Forma.Framework.Culture.Blazor.Server.Tests\Forma.Framework.Culture.Blazor.Server.Tests.csproj" />
     <Project Path="tests\unit\Framework\Forma.Framework.Resources.Tests\Forma.Framework.Resources.Tests.csproj" />

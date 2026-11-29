@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Synchronizes a shared state value across an application's web views. A joining web view receives the value the application currently holds. Each participating web view follows subsequent accepted values on its own UI thread. If several values arrive before its document starts following, the document applies the latest pending value when following begins.</Description>
+        <IsPackable>true</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.Logging" />
+    </ItemGroup>
+
+</Project>

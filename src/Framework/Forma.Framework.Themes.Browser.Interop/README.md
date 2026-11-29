@@ -4,7 +4,7 @@ The page's theme coordinator. One per document, it orders every theme switch on 
 the browser's record and in a host's store in order, and delivers it to the theme state of every runtime on the page,
 each Interactive Server circuit and WebAssembly runtime, so they converge on one choice, as the
 [theme design](https://github.com/FormaUI/Forma/blob/main/docs/theme-design.md#switching-in-place) sets out. It is built
-on the switch coordinator the culture coordinator shares.
+on the page state synchronizer the culture coordinator shares.
 
 ## Install
 

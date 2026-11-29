@@ -14,7 +14,7 @@ const scripts = {
     browser: getInteropScriptsPath('Browser'),
     input: getInteropScriptsPath('Input'),
     culture: getInteropScriptsPath('Culture.Browser'),
-    coordination: getInteropScriptsPath('Coordination.Browser'),
+    'state-sync': getInteropScriptsPath('State.Browser'),
     themes: getInteropScriptsPath('Themes.Browser'),
     composer: getProductScriptsPath('Composer'),
     dataview: getProductScriptsPath('DataView'),

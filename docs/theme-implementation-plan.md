@@ -3,7 +3,7 @@
 The steps that carry out [the theme design](theme-design.md), in order, each landing with its tests and its gate.
 They fall in four parts, and each part is of use as it lands:
 
-1. **The switch coordinator**, the core the theme coordinator is built on, taken out of the culture coordinator.
+1. **The page state synchronizer**, the core the theme coordinator is built on, taken out of the culture coordinator.
 2. **The themes**, which a host draws by writing the two attributes itself, as
    [the design](theme-design.md#how-the-tokens-are-scoped) allows, before anything below them exists.
 3. **The reader's choice**: keeping it, resolving it, painting it first, switching it and the picker.
@@ -14,10 +14,10 @@ Part 2 doesn't depend on part 1, so the two can be built side by side; part 3 ne
 Each step changes the READMEs, the features status and the changelog its change reaches in the commits that
 make it, and adds each term it introduces to [the vocabulary](repository-vocabulary.md) as its type lands.
 
-## The switch coordinator
+## The page state synchronizer
 
 1. **The culture coordinator's ordering, made a core of its own.** ✅ What the culture coordinator holds that any
-   page-wide setting needs moves into the switch coordinator, `Forma.Framework.Coordination.Browser.Interop`, in
+   page-wide setting needs moves into the page state synchronizer, `Forma.Framework.State.Browser.Interop`, in
    the browser and in the .NET registration each runtime makes, and the culture coordinator runs on it:
    - requests accepted one at a time, in each runtime's order, and a version for each;
    - registrations, their recovery and their release, and the accepted value they adopt;
@@ -28,11 +28,11 @@ make it, and adds each term it introduces to [the vocabulary](repository-vocabul
    - Gate: the culture's script tests and browser checks pass unchanged, in every runtime and in Chromium and
      WebKit, since the culture's behavior doesn't change; the culture design's coordinator section names the
      core.
-   - Landed: in the browser, `SwitchCoordinator` holds a setting's accepted value and sequence, its registrations,
-     the one-at-a-time queue, the hold and the page updates, and `SwitchRegistration` each registration's runtime,
-     receiver and order; the culture coordinator makes one of each. In .NET, `SwitchCoordinatorRegistration` holds
+   - Landed: in the browser, `PageStateSynchronizer` holds a setting's accepted value and sequence, its registrations,
+     the one-at-a-time queue, the hold and the page updates, and `PageStateRegistration` each registration's runtime,
+     receiver and order; the culture coordinator makes one of each. In .NET, `PageStateRegistration` holds
      each runtime's attempts, availability, disposal and module, and `CultureCoordinatorRegistration` derives from
-     it. The switch coordinator's own script tests pin its rules beside the culture's, which pass unchanged.
+     it. The page state synchronizer's own script tests pin its rules beside the culture's, which pass unchanged.
 
 ## The themes
 
@@ -172,7 +172,7 @@ make it, and adds each term it introduces to [the vocabulary](repository-vocabul
    - Departure: over plain HTTP the record is `forma-theme`, without the `__Host-` prefix a browser refuses there,
      which the design now states. A store that fails to read leaves the request in the record or the default with a
      warning. A circuit's `IThemeSwitch` comes with the coordinator, in step 9.
-9. **The theme coordinator.** ✅ `Forma.Framework.Themes.Browser.Interop`, on the switch coordinator: a switch
+9. **The theme coordinator.** ✅ `Forma.Framework.Themes.Browser.Interop`, on the page state synchronizer: a switch
    accepted through the browser's record, the store's writes in version order, landings and other page
    updates, a page that keeps nothing accepting each switch at once, and every registered theme's stylesheet
    confirmed as the coordinator starts. The WebAssembly half, `Forma.Framework.Themes.Blazor.WebAssembly`,
@@ -259,7 +259,7 @@ make it, and adds each term it introduces to [the vocabulary](repository-vocabul
       adding back the ones it keeps, since a user content controller can't remove a single script, so the reloaded
       document is also checked to run Blazor.
 13. **The Blazor Hybrid half,** in the assemblies [the design names](theme-design.md#assemblies-and-registration):
-    - the application's ordering, `Forma.Framework.Coordination.Blazor.WebView`, which the application's
+    - the application's ordering, `Forma.Framework.State.WebView`, which the application's
       culture coordinator moves onto and the theme's is built on;
     - `Forma.Framework.Themes.Blazor.WebView`: the application's coordinator and switch, the store read once at
       startup and written in the order of the choices accepted, the document-start script replaced with each
@@ -268,7 +268,7 @@ make it, and adds each term it introduces to [the vocabulary](repository-vocabul
     - `Forma.Framework.Themes.Blazor.WebView.Maui`, for MAUI's web view on Windows and Android, and on iOS and
       Mac Catalyst once step 12's probe there has landed.
     - Gate: the design's Hybrid cases on WPF, Windows Forms and MAUI on Windows, and on Android's emulator.
-    - Landed: the application's ordering, `Forma.Framework.Coordination.Blazor.WebView`. The culture's application
+    - Landed: the application's ordering, `Forma.Framework.State.WebView`. The culture's application
       coordinator accepts its switches through it, and each web view's culture registration follows it, every culture
       check passing unchanged.
     - Landed: `Forma.Framework.Themes.Blazor.WebView`, which `AddFormaWebViewIntegration()` registers. Each web view's

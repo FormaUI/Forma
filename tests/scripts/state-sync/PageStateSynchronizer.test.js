@@ -1,17 +1,17 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { SwitchCoordinator, SwitchRegistration } from '#coordination/SwitchCoordinator.js';
+import { PageStateSynchronizer, PageStateRegistration } from '#state-sync/PageStateSynchronizer.js';
 
-// A coordinator writing each value the document takes into `written`, its registrations' receivers recording each delivery.
-function createCoordinator() {
+// A synchronizer writing each value the document takes into `written`, its registrations' receivers recording each delivery.
+function createSynchronizer() {
     const written = [];
-    const coordinator = new SwitchCoordinator({ write: value => written.push(value.name), toArguments: value => [value.name] });
-    coordinator.start({ name: 'first' });
+    const synchronizer = new PageStateSynchronizer({ write: value => written.push(value.name), toArguments: value => [value.name] });
+    synchronizer.start({ name: 'first' });
 
-    return { coordinator, written };
+    return { synchronizer, written };
 }
 
-function createRegistration(coordinator, identity = 'state', runtime = 'server') {
-    const registration = coordinator.register(identity, () => new SwitchRegistration(coordinator, identity, runtime));
+function createRegistration(synchronizer, identity = 'state', runtime = 'server') {
+    const registration = synchronizer.register(identity, () => new PageStateRegistration(synchronizer, identity, runtime));
     const deliveries = [];
     registration.receiver = { invokeMethodAsync: (method, ...args) => { deliveries.push([method, ...args]); return Promise.resolve(); } };
 
@@ -25,23 +25,23 @@ class FakeBlazor extends EventTarget {
     }
 }
 
-describe('SwitchCoordinator', () => {
-    let coordinator;
+describe('PageStateSynchronizer', () => {
+    let synchronizer;
     let written;
 
     beforeEach(() => {
-        ({ coordinator, written } = createCoordinator());
+        ({ synchronizer, written } = createSynchronizer());
     });
 
     describe('finding', () => {
         it('should find the first registration a test accepts, and none where it accepts none', () => {
             // Arrange
-            createRegistration(coordinator, 'circuit', 'server');
-            const { registration } = createRegistration(coordinator, 'client', 'webassembly');
+            createRegistration(synchronizer, 'circuit', 'server');
+            const { registration } = createRegistration(synchronizer, 'client', 'webassembly');
 
             // Act
-            const found = coordinator.findRegistration(candidate => candidate.runtime === 'webassembly');
-            const missing = coordinator.findRegistration(candidate => candidate.runtime === 'webview');
+            const found = synchronizer.findRegistration(candidate => candidate.runtime === 'webassembly');
+            const missing = synchronizer.findRegistration(candidate => candidate.runtime === 'webview');
 
             // Assert
             expect(found).toBe(registration);
@@ -52,8 +52,8 @@ describe('SwitchCoordinator', () => {
     describe('accepting', () => {
         it('should number each accepted value after the page own, number zero', () => {
             // Act
-            coordinator.accept({ name: 'second' });
-            const accepted = coordinator.accept({ name: 'third' });
+            synchronizer.accept({ name: 'second' });
+            const accepted = synchronizer.accept({ name: 'third' });
 
             // Assert
             expect(accepted).toEqual({ name: 'third', number: 2 });
@@ -62,14 +62,14 @@ describe('SwitchCoordinator', () => {
 
         it('should deliver each accepted value with the document and its number, but to the registrations awaiting their own', () => {
             // Arrange
-            const { registration: requester, deliveries: requesterDeliveries } = createRegistration(coordinator, 'requester');
-            const { deliveries } = createRegistration(coordinator, 'other');
+            const { registration: requester, deliveries: requesterDeliveries } = createRegistration(synchronizer, 'requester');
+            const { deliveries } = createRegistration(synchronizer, 'other');
 
             // Act
-            coordinator.accept({ name: 'second' }, [requester]);
+            synchronizer.accept({ name: 'second' }, [requester]);
 
             // Assert
-            expect(deliveries).toEqual([['ApplyAsync', 'second', coordinator.documentKey, 1]]);
+            expect(deliveries).toEqual([['ApplyAsync', 'second', synchronizer.documentKey, 1]]);
             expect(requesterDeliveries).toEqual([]);
         });
     });
@@ -79,10 +79,10 @@ describe('SwitchCoordinator', () => {
             // Arrange
             const order = [];
             let failFirst;
-            const first = coordinator.enqueue(() => new Promise((_, reject) => failFirst = reject));
+            const first = synchronizer.enqueue(() => new Promise((_, reject) => failFirst = reject));
 
             // Act — the second waits while the first runs
-            const second = coordinator.enqueue(() => order.push('second'));
+            const second = synchronizer.enqueue(() => order.push('second'));
 
             while (failFirst === undefined) {
                 await Promise.resolve();
@@ -99,7 +99,7 @@ describe('SwitchCoordinator', () => {
 
         it('should refuse a request or a landing made before one its registration already took', () => {
             // Arrange
-            const { registration } = createRegistration(coordinator);
+            const { registration } = createRegistration(synchronizer);
 
             // Act
             const taken = [registration.takeRequest(2), registration.takeRequest(1), registration.takeLanding(1), registration.takeLanding(1)];
@@ -114,12 +114,12 @@ describe('SwitchCoordinator', () => {
             // Arrange
             const blazor = new FakeBlazor();
             const events = [];
-            coordinator.track(blazor, { land: () => events.push(`landed held ${coordinator.isHeld}`), end: () => events.push('ended') });
+            synchronizer.track(blazor, { land: () => events.push(`landed held ${synchronizer.isHeld}`), end: () => events.push('ended') });
             blazor.announce('enhancednavigationstart');
 
             // Act
-            const request = coordinator.enqueue(() => events.push('request ran'));
-            coordinator.accept({ name: 'during' });
+            const request = synchronizer.enqueue(() => events.push('request ran'));
+            synchronizer.accept({ name: 'during' });
             await Promise.resolve();
             const isRequestHeld = events.length === 0;
             blazor.announce('enhancedload');
@@ -134,7 +134,7 @@ describe('SwitchCoordinator', () => {
         it('should set the accepted value again after any other page update', () => {
             // Arrange
             const blazor = new FakeBlazor();
-            coordinator.track(blazor, { land: () => {}, end: () => {} });
+            synchronizer.track(blazor, { land: () => {}, end: () => {} });
 
             // Act
             blazor.announce('enhancedload');
@@ -147,7 +147,7 @@ describe('SwitchCoordinator', () => {
             // Arrange
             const blazor = new FakeBlazor();
             const events = [];
-            coordinator.track(blazor, { land: () => events.push('landed'), end: () => events.push('ended') });
+            synchronizer.track(blazor, { land: () => events.push('landed'), end: () => events.push('ended') });
             blazor.announce('enhancednavigationstart');
 
             // Act
@@ -155,19 +155,19 @@ describe('SwitchCoordinator', () => {
 
             // Assert
             expect(events).toEqual(['ended']);
-            expect(coordinator.isHeld).toBe(false);
+            expect(synchronizer.isHeld).toBe(false);
         });
     });
 
     describe('registrations', () => {
         it('should recover a state live registration and release every registration of a runtime the client closed', () => {
             // Arrange
-            const { registration: circuit } = createRegistration(coordinator, 'circuit', 'server');
-            const { registration: client } = createRegistration(coordinator, 'client', 'webassembly');
+            const { registration: circuit } = createRegistration(synchronizer, 'circuit', 'server');
+            const { registration: client } = createRegistration(synchronizer, 'client', 'webassembly');
 
             // Act
-            const recovered = coordinator.register('circuit', () => { throw new Error('a new registration was made'); });
-            coordinator.releaseRuntime('server');
+            const recovered = synchronizer.register('circuit', () => { throw new Error('a new registration was made'); });
+            synchronizer.releaseRuntime('server');
 
             // Assert
             expect(recovered).toBe(circuit);

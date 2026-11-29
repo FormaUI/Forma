@@ -130,13 +130,16 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `formaui-net.Framework.Themes`.
 - [The charts design](docs/charts-design.md#decision-summary) states the distance its series are validated apart by: 8 in
   protanopia and deuteranopia, and 15 in full color vision.
-- [The culture coordinator](docs/culture-design.md#the-coordinator) runs on the switch coordinator,
-  `formaui-net.Framework.Coordination.Browser.Interop`, the core every setting the whole page shares is ordered by, which
-  comes with `formaui-net.Framework.Culture.Browser.Interop`. `CultureCoordinatorRegistration` derives from its
-  `SwitchCoordinatorRegistration`, and a culture's switches keep every rule they follow.
-- A Blazor Hybrid application's culture coordinator accepts its switches through
-  `formaui-net.Framework.Coordination.Blazor.WebView`, the order every setting an application's web views share is
-  accepted in, which comes with `formaui-net.Framework.Culture.Blazor.WebView`, and a culture's switches keep every rule
+- [The culture coordinator](docs/culture-design.md#the-coordinator) runs on the page state synchronizer,
+  `formaui-net.Framework.State.Browser.Interop`, which synchronizes a shared state value across the runtimes on one Blazor
+  page and comes with `formaui-net.Framework.Culture.Browser.Interop`. Its script, served at
+  `_content/forma/state-sync/scripts/PageStateSynchronizer.js`, exports `PageStateSynchronizer` and
+  `PageStateRegistration`. `CultureCoordinatorRegistration` derives from its `PageStateRegistration`, and a culture's
+  switches keep every rule they follow.
+- A Blazor Hybrid application's culture coordinator accepts its switches through the `ApplicationStateSynchronizer<TValue>`
+  of `formaui-net.Framework.State.WebView`, which synchronizes a shared state value across an application's web views,
+  each following it through a `WebViewStateFollower<TValue>`, and comes with `formaui-net.Framework.Culture.Blazor.WebView`.
+  `ApplicationCultureCoordinator.Synchronizer` is the culture's synchronizer, and a culture's switches keep every rule
   they follow.
 - [`FormaTooltip`](docs/tooltip-design.md)'s script has loaded by the time Blazor starts, since Blazor's start waits for
   it to load or fail, so a tap as soon as a page turns interactive shows a control's tooltip. A control the pointer

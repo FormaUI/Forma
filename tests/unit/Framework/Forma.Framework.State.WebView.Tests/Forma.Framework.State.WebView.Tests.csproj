@@ -9,7 +9,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Coordination.Blazor.WebView\Forma.Framework.Coordination.Blazor.WebView.csproj" />
+        <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.State.WebView\Forma.Framework.State.WebView.csproj" />
     </ItemGroup>
 
 </Project>

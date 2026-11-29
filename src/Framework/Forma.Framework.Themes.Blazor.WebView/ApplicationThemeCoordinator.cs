@@ -1,12 +1,12 @@
 namespace Forma.Framework.Themes.Blazor.WebView;
 
-using Forma.Framework.Coordination.Blazor.WebView;
+using Forma.Framework.State.WebView;
 
 using Microsoft.Extensions.Logging;
 
 /// <summary>The application's theme coordinator under Blazor Hybrid, which orders every switch across the application's web views and its native code, applies each choice it accepts to the application's theme state, has every web view follow it, and keeps it in the application's store.</summary>
 /// <remarks>
-/// Switches are accepted one at a time in the application's switch sequence, and every web view follows the choice the state then holds, on its
+/// Switches are accepted one at a time by the application's state synchronizer, and every web view follows the choice the state then holds, on its
 /// own UI thread, in the order they were accepted. The store is read once, as the coordinator is created, and the choice it holds is applied as
 /// the application's next switch unless one was accepted first; a read that completes as it's asked, as a native application's settings do,
 /// applies it before the coordinator is handed out. The store is written in the order the choices were accepted, one write at a time, each
@@ -43,7 +43,7 @@ internal sealed class ApplicationThemeCoordinator
         _store = store;
         _logger = logger;
         Registry = registry;
-        Sequence = new ApplicationSwitchSequence<ThemeChoice>(() => _state.Choice);
+        Synchronizer = new ApplicationStateSynchronizer<ThemeChoice>(() => _state.Choice);
 
         if (store is not null)
         {
@@ -54,8 +54,8 @@ internal sealed class ApplicationThemeCoordinator
     /// <summary>The themes registered.</summary>
     public ThemeRegistry Registry { get; }
 
-    /// <summary>The order the application accepts its switches in, which every web view follows.</summary>
-    public ApplicationSwitchSequence<ThemeChoice> Sequence { get; }
+    /// <summary>The application's state synchronizer of the theme, which accepts its switches in order and every web view follows.</summary>
+    public ApplicationStateSynchronizer<ThemeChoice> Synchronizer { get; }
 
     /// <summary>Accepts <paramref name="choice"/> as the application's next switch.</summary>
     /// <param name="choice">The choice requested.</param>
@@ -70,7 +70,7 @@ internal sealed class ApplicationThemeCoordinator
             throw new InvalidOperationException($"The theme '{choice.Theme}' isn't selectable: it isn't registered.");
         }
 
-        return Sequence.Accept<Task>(number =>
+        return Synchronizer.Accept<Task>(number =>
         {
             _hasSwitched = true;
             var (notification, followed) = Apply(choice, number);
@@ -83,7 +83,7 @@ internal sealed class ApplicationThemeCoordinator
     private (Task Notification, ThemeChoice? Followed) Apply(ThemeChoice choice, int number)
     {
         var revision = _state.Revision;
-        var notification = _integration.ApplyAsync(new AcceptedTheme(choice, new ThemeVersion(Sequence.DocumentKey, number)));
+        var notification = _integration.ApplyAsync(new AcceptedTheme(choice, new ThemeVersion(Synchronizer.SequenceKey, number)));
 
         return (notification, _state.Revision == revision ? null : _state.Choice);
     }
@@ -109,7 +109,7 @@ internal sealed class ApplicationThemeCoordinator
             return;
         }
 
-        var notification = Sequence.Accept<Task>(number =>
+        var notification = Synchronizer.Accept<Task>(number =>
         {
             if (_hasSwitched)
             {

@@ -32,7 +32,7 @@ The theme system is that machinery, in Forma, so a host writes its themes' value
 | **Color scheme** | Light or dark, the two ways a theme is drawn, named as CSS names them. Every theme has a light scheme; a dark one is its own choice. |
 | **Theme choice** | What the reader chose: a theme, and a scheme preference of System, Light or Dark. System follows the device. |
 | **Theme scope** | An element whose subtree draws in a theme or a scheme of its own, whatever its surroundings'. |
-| **Theme coordinator** | The service of a document, or of a Blazor Hybrid application, that orders every switch and keeps every runtime and every document on the accepted choice, built on the switch coordinator it shares with the culture coordinator. |
+| **Theme coordinator** | The service of a document, or of a Blazor Hybrid application, that orders every switch and keeps every runtime and every document on the accepted choice, built on the page state synchronizer it shares with the culture coordinator. |
 
 A choice is resolved where it's drawn: the theme by the attribute the document or a scope carries, and a
 System preference by the browser itself, from the device's setting, so no server and no script needs to know
@@ -371,7 +371,7 @@ every render mode.
 
 ### The coordinator
 
-The theme coordinator and the culture coordinator are built on one core, the **switch coordinator**, which
+The theme coordinator and the culture coordinator are built on one core, the **page state synchronizer**, which
 orders the switches of a setting the whole page shares. So the two keep one set of rules, the ones
 [the culture design](culture-design.md#the-coordinator) states:
 
@@ -455,7 +455,7 @@ newer switch took the place of completes once the newer write does.
 ### Blazor Hybrid
 
 A Blazor Hybrid application has one theme coordinator, the application's, as it has one culture coordinator,
-and the two order their switches by the switch coordinator's rules:
+and the two order their switches by the page state synchronizer's rules:
 
 - it orders every switch, from any web view or the application's native code, numbers each in the
   application's sequence, applies it to the one state and delivers it to every web view;
@@ -558,10 +558,10 @@ shows which values miss a target.
 
 The theme system's assemblies follow the culture's, a contract assembly and a half for each place it runs:
 
-- **The switch coordinator,** the ordering the culture's and the theme's coordinators share, in the browser
-  and in the .NET registration each runtime makes, is an interop assembly of its own,
-  `Forma.Framework.Coordination.Browser.Interop`. A Blazor Hybrid application's coordinators, the culture's and
-  the theme's, share theirs in `Forma.Framework.Coordination.Blazor.WebView`.
+- **The page state synchronizer,** the ordering the culture's and the theme's coordinators share, in the
+  browser and in the .NET registration each runtime makes, is an interop assembly of its own,
+  `Forma.Framework.State.Browser.Interop`. A Blazor Hybrid application's coordinators, the culture's and
+  the theme's, share theirs, the application state synchronizer, in `Forma.Framework.State.WebView`.
 - **The theme contracts,** `ThemeDefinition`, `ThemeChoice`, `ThemePreference`, `IThemeState`,
   `IThemeSwitch`, `IThemePreferenceStore` and the registrar, `AddFormaThemes`, live in a Framework assembly
   of their own, `Forma.Framework.Themes`.

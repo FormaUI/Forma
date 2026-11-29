@@ -1,8 +1,8 @@
-// The document's theme coordinator, on the switch coordinator: the choice the page accepted last with its version, every
+// The document's theme coordinator, on the page state synchronizer: the choice the page accepted last with its version, every
 // runtime's registration, which receives each choice accepted, the document's two theme attributes, which follow the
 // accepted choice, the browser's record of the choice, and the host's store, written in the order of the choices accepted.
 
-import { SwitchCoordinator, SwitchRegistration } from '../../coordination/scripts/SwitchCoordinator.js';
+import { PageStateSynchronizer, PageStateRegistration } from '../../state-sync/scripts/PageStateSynchronizer.js';
 
 const root = document.documentElement;
 
@@ -15,7 +15,7 @@ let initialization = null;
 
 // The choices the page accepts, in the order of its sequence, the marker's choice number zero until a switch, and every
 // runtime's registration.
-const coordinator = new SwitchCoordinator({ write: writeChoice, toArguments: choice => [choice.theme, choice.scheme] });
+const synchronizer = new PageStateSynchronizer({ write: writeChoice, toArguments: choice => [choice.theme, choice.scheme] });
 
 // The store's writes: the one under way, and the one waiting, which a newer accepted choice takes the place of.
 let storeWrite = null;
@@ -40,7 +40,7 @@ export function initialize(head = document.head) {
     }
 
     initialization = { keepsNothing: marker.keepsNothing, revision: marker.revision, record: marker.record, defaults: marker.defaults, themes: readThemes(head) };
-    coordinator.start({ theme: marker.theme, scheme: marker.scheme });
+    synchronizer.start({ theme: marker.theme, scheme: marker.scheme });
 }
 
 /**
@@ -55,22 +55,22 @@ export async function register(identity, receiver, runtime = 'server', hasStore 
         throw error;
     }
 
-    const registration = coordinator.register(identity, () => new ThemeCoordinatorRegistration(identity, runtime));
+    const registration = synchronizer.register(identity, () => new ThemeCoordinatorRegistration(identity, runtime));
     registration.receiver = receiver;
     registration.hasStore = hasStore;
-    await registration.deliver(coordinator.accepted);
+    await registration.deliver(synchronizer.accepted);
 
     return registration;
 }
 
 /** Releases the registrations of the circuit the client closed, leaving the document on the accepted choice. */
 export function releaseCircuit() {
-    coordinator.releaseRuntime('server');
+    synchronizer.releaseRuntime('server');
 }
 
 /** Follows the document's enhanced page updates: each navigation holds the document until it lands, its landing is accepted from its response's marker, and the accepted choice is set again after each update. */
 export function track(blazor) {
-    coordinator.track(blazor, { land: () => land(readMarker(document.head)), end: () => {} });
+    synchronizer.track(blazor, { land: () => land(readMarker(document.head)), end: () => {} });
 }
 
 /**
@@ -96,11 +96,11 @@ export function isSelectable(name) {
 }
 
 // A theme state's registration with the coordinator.
-class ThemeCoordinatorRegistration extends SwitchRegistration {
+class ThemeCoordinatorRegistration extends PageStateRegistration {
     hasStore = false;
 
     constructor(identity, runtime) {
-        super(coordinator, identity, runtime);
+        super(synchronizer, identity, runtime);
     }
 
     /**
@@ -118,7 +118,7 @@ class ThemeCoordinatorRegistration extends SwitchRegistration {
             return Promise.resolve('unselectable');
         }
 
-        return coordinator.enqueue(async () => {
+        return synchronizer.enqueue(async () => {
             if (!this.isLive) {
                 throw new Error('The theme state requesting the switch is no longer registered with the page.');
             }
@@ -129,7 +129,7 @@ class ThemeCoordinatorRegistration extends SwitchRegistration {
                 persist(choice, initialization.revision);
             }
 
-            const accepted = coordinator.accept(choice, [this]);
+            const accepted = synchronizer.accept(choice, [this]);
             await this.deliver(accepted);
 
             return { written: initialization.keepsNothing ? Promise.resolve() : writeStore(this, accepted) };
@@ -152,15 +152,15 @@ function getInitialization() {
 // A server-rendered landing takes its choice from its own response's marker, and the store's revision it rests on; a
 // response without a valid marker leaves the accepted choice.
 function land(marker) {
-    if (marker === null || coordinator.accepted === null) {
+    if (marker === null || synchronizer.accepted === null) {
         return;
     }
 
     initialization.keepsNothing = marker.keepsNothing;
     initialization.revision = Math.max(initialization.revision, marker.revision);
 
-    if (marker.theme !== coordinator.accepted.theme || marker.scheme !== coordinator.accepted.scheme) {
-        coordinator.accept({ theme: marker.theme, scheme: marker.scheme });
+    if (marker.theme !== synchronizer.accepted.theme || marker.scheme !== synchronizer.accepted.scheme) {
+        synchronizer.accept({ theme: marker.theme, scheme: marker.scheme });
     }
 }
 
@@ -191,7 +191,7 @@ function startWaitingWrite() {
                 const revision = initialization.revision + 1;
                 await writer.receiver.invokeMethodAsync('WriteStoreAsync', write.accepted.theme, write.accepted.scheme, revision);
                 initialization.revision = revision;
-                persist(coordinator.accepted, revision);
+                persist(synchronizer.accepted, revision);
             }
 
             write.waiters.forEach(waiter => waiter.resolve());
@@ -211,7 +211,7 @@ function findWriter(requester) {
         return requester;
     }
 
-    return coordinator.findRegistration(registration => registration.isLive && registration.hasStore) ?? null;
+    return synchronizer.findRegistration(registration => registration.isLive && registration.hasStore) ?? null;
 }
 
 // The browser's record is written and read back before the switch is accepted, so it holds the last choice accepted: the

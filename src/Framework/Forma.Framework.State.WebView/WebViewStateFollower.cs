@@ -1,25 +1,25 @@
-namespace Forma.Framework.Coordination.Blazor.WebView;
+namespace Forma.Framework.State.WebView;
 
 using System.ComponentModel;
 
 using Microsoft.Extensions.Logging;
 
-/// <summary>A web view following the values an application's switch sequence accepts: its UI thread takes each, and its document follows it, in the order the sequence accepted them.</summary>
+/// <summary>A web view following the values an application's state synchronizer accepts: its UI thread takes each, and its document follows it, in the order the synchronizer accepted them.</summary>
 /// <remarks>
 /// The follower holds the synchronization context it joined on, the web view's UI thread, and posts each value to it with the caller's flow
 /// suppressed, so whatever the thread takes stays on it for every event it dispatches after, and the document follows the value from there,
-/// in the order the sequence accepted them; a value accepted before the document started following, which reaches a web view with no context
+/// in the order the synchronizer accepted them; a value accepted before the document started following, which reaches a web view with no context
 /// of its own on the switching thread, is followed once it starts, the latest of any such values alone. A web view whose thread no longer
 /// takes work, or whose document can't follow or leaves a follow unanswered for a minute, the time Blazor Server gives a call into script by
-/// default, leaves the sequence, as one never disposed after its native window closed does, whose document answers nothing.
+/// default, leaves the synchronizer, as one never disposed after its native window closed does, whose document answers nothing.
 /// </remarks>
 /// <typeparam name="TValue">The setting's value.</typeparam>
-public abstract class WebViewFollower<TValue>
+public abstract class WebViewStateFollower<TValue>
     where TValue : class
 {
     private static readonly TimeSpan FollowTimeout = TimeSpan.FromMinutes(1);
 
-    private readonly ApplicationSwitchSequence<TValue> _sequence;
+    private readonly ApplicationStateSynchronizer<TValue> _synchronizer;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger _logger;
     private readonly Lock _documentLock = new();
@@ -28,32 +28,32 @@ public abstract class WebViewFollower<TValue>
     private TValue? _waitingValue;
     private volatile bool _isReleased;
 
-    /// <summary>Creates the follower of the values <paramref name="sequence"/> accepts.</summary>
-    /// <param name="sequence">The application's switch sequence.</param>
+    /// <summary>Creates the follower of the values <paramref name="synchronizer"/> accepts.</summary>
+    /// <param name="synchronizer">The application's state synchronizer.</param>
     /// <param name="timeProvider">The clock a follow left unanswered is measured by.</param>
     /// <param name="logger">The logger the follower writes what it absorbs to.</param>
-    protected WebViewFollower(ApplicationSwitchSequence<TValue> sequence, TimeProvider timeProvider, ILogger logger)
+    protected WebViewStateFollower(ApplicationStateSynchronizer<TValue> synchronizer, TimeProvider timeProvider, ILogger logger)
     {
-        ArgumentNullException.ThrowIfNull(sequence);
+        ArgumentNullException.ThrowIfNull(synchronizer);
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(logger);
 
-        _sequence = sequence;
+        _synchronizer = synchronizer;
         _timeProvider = timeProvider;
         _logger = logger;
     }
 
-    /// <summary>Whether the web view left the sequence.</summary>
+    /// <summary>Whether the web view left the synchronizer.</summary>
     protected bool IsReleased
         => _isReleased;
 
-    /// <summary>Joins the sequence from the web view's UI thread, the thread this is called on, which takes the value the application holds at once and every value accepted after it.</summary>
+    /// <summary>Joins the synchronizer from the web view's UI thread, the thread this is called on, which takes the value the application holds at once and every value accepted after it.</summary>
     /// <returns>The value the application holds, which the web view's document starts from.</returns>
     protected TValue Join()
     {
         _context = SynchronizationContext.Current;
 
-        return _sequence.Register(this);
+        return _synchronizer.Register(this);
     }
 
     /// <summary>Starts having the web view's document follow each value accepted after it joined, the latest of any accepted before this alone.</summary>
@@ -83,11 +83,11 @@ public abstract class WebViewFollower<TValue>
     /// <returns>Whether the document followed it; it can't once the web view is gone, or the token gave up on it.</returns>
     protected abstract Task<bool> FollowDocumentAsync(TValue value, CancellationToken cancellationToken);
 
-    /// <summary>Leaves the sequence, leaving the setting to the application.</summary>
+    /// <summary>Leaves the synchronizer, leaving the setting to the application.</summary>
     protected void Release()
     {
         _isReleased = true;
-        _sequence.Release(this);
+        _synchronizer.Release(this);
     }
 
     /// <summary>Has the web view's UI thread take <paramref name="value"/>, the value the application holds as the web view joins.</summary>
@@ -133,13 +133,13 @@ public abstract class WebViewFollower<TValue>
         }
         catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException or InvalidAsynchronousStateException)
         {
-            CoordinationWebViewLog.ThreadStopped(_logger, exception);
+            StateWebViewLog.ThreadStopped(_logger, exception);
             Release();
         }
     }
 
     // A value handed over before the document started following waits for it, the latest in place of any before it, and each is handed to
-    // the document under the lock, so the document follows them in the order the sequence accepted them.
+    // the document under the lock, so the document follows them in the order the synchronizer accepted them.
     private void FollowDocument(TValue value)
     {
         lock (_documentLock)
@@ -171,7 +171,7 @@ public abstract class WebViewFollower<TValue>
             return;
         }
 
-        CoordinationWebViewLog.DocumentDidNotFollow(_logger, value);
+        StateWebViewLog.DocumentDidNotFollow(_logger, value);
         Release();
     }
 }

@@ -14,7 +14,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Forma.Framework.Coordination.Blazor.WebView\Forma.Framework.Coordination.Blazor.WebView.csproj" />
+        <ProjectReference Include="..\Forma.Framework.State.WebView\Forma.Framework.State.WebView.csproj" />
         <ProjectReference Include="..\Forma.Framework.Themes\Forma.Framework.Themes.csproj" />
         <ProjectReference Include="..\Forma.Framework.Themes.Browser.Interop\Forma.Framework.Themes.Browser.Interop.csproj" />
     </ItemGroup>

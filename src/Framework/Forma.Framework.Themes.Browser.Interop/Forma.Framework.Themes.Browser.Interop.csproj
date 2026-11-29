@@ -16,7 +16,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Forma.Framework.Coordination.Browser.Interop\Forma.Framework.Coordination.Browser.Interop.csproj" />
+        <ProjectReference Include="..\Forma.Framework.State.Browser.Interop\Forma.Framework.State.Browser.Interop.csproj" />
         <ProjectReference Include="..\Forma.Framework.Events\Forma.Framework.Events.csproj" />
         <ProjectReference Include="..\Forma.Framework.JavaScript.Interop\Forma.Framework.JavaScript.Interop.csproj" />
         <ProjectReference Include="..\Forma.Framework.Themes\Forma.Framework.Themes.csproj" />

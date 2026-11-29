@@ -1,17 +1,17 @@
-namespace Forma.Framework.Coordination.Browser.Interop;
+namespace Forma.Framework.State.Browser.Interop;
 
 using Forma.Framework.JavaScript.Interop;
 
 using Microsoft.JSInterop;
 
-/// <summary>A user scope's registration with one of the page's switch coordinators, which keeps the scope's state of a setting on the value the page accepted.</summary>
+/// <summary>A user scope's registration with one of the page's state synchronizers, which keeps the scope's state of a setting on the value the page accepted.</summary>
 /// <remarks>
 /// Each attempt registers the state under the scope's identity, recovering a registration the browser still holds, and the state adopts the
-/// value the coordinator accepted last; the coordinator then delivers each value it accepts. The registration is registering while an attempt
+/// value the synchronizer accepted last; the synchronizer then delivers each value it accepts. The registration is registering while an attempt
 /// is under way, registered once it completed, and unavailable after it failed or the connection to the browser went down, until the next
 /// attempt. A module whose import faulted or was canceled is imported again by the next attempt.
 /// </remarks>
-public abstract class SwitchCoordinatorRegistration : IAsyncDisposable, IDisposable
+public abstract class PageStateRegistration : IAsyncDisposable, IDisposable
 {
     private readonly string _setting;
     private readonly string _modulePath;
@@ -21,11 +21,11 @@ public abstract class SwitchCoordinatorRegistration : IAsyncDisposable, IDisposa
     private volatile bool _isUnavailable;
     private volatile bool _isDisposed;
 
-    /// <summary>Initializes the registration of the setting <paramref name="setting"/> names with the coordinator the module at <paramref name="modulePath"/> holds.</summary>
+    /// <summary>Initializes the registration of the setting <paramref name="setting"/> names with the synchronizer the module at <paramref name="modulePath"/> holds.</summary>
     /// <param name="setting">The setting's name in the messages the registration writes and throws, as <c>culture</c> or <c>theme</c>.</param>
     /// <param name="modulePath">The coordinator's module.</param>
     /// <param name="js">The scope's JS environment, which carries the log and the runtime id the registration writes under.</param>
-    protected SwitchCoordinatorRegistration(string setting, string modulePath, JSEnvironment js)
+    protected PageStateRegistration(string setting, string modulePath, JSEnvironment js)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(setting);
         ArgumentException.ThrowIfNullOrWhiteSpace(modulePath);
@@ -133,15 +133,15 @@ public abstract class SwitchCoordinatorRegistration : IAsyncDisposable, IDisposa
         }
         catch (JSDisconnectedException)
         {
-            CoordinationBrowserInteropLog.CircuitDroppedWhileCalling(JS.Logger, identifier, _setting, JS.RuntimeId);
+            StateBrowserInteropLog.CircuitDroppedWhileCalling(JS.Logger, identifier, _setting, JS.RuntimeId);
         }
         catch (OperationCanceledException)
         {
-            CoordinationBrowserInteropLog.CallCanceled(JS.Logger, identifier, _setting, JS.RuntimeId);
+            StateBrowserInteropLog.CallCanceled(JS.Logger, identifier, _setting, JS.RuntimeId);
         }
         catch (JSException ex)
         {
-            CoordinationBrowserInteropLog.ScriptThrewWhileCalling(JS.Logger, ex, identifier, _setting, JS.RuntimeId);
+            StateBrowserInteropLog.ScriptThrewWhileCalling(JS.Logger, ex, identifier, _setting, JS.RuntimeId);
         }
 
         return false;
@@ -187,7 +187,7 @@ public abstract class SwitchCoordinatorRegistration : IAsyncDisposable, IDisposa
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
         {
             _isUnavailable = true;
-            CoordinationBrowserInteropLog.RegistrationFailed(JS.Logger, ex, _setting, JS.RuntimeId);
+            StateBrowserInteropLog.RegistrationFailed(JS.Logger, ex, _setting, JS.RuntimeId);
 
             throw;
         }
@@ -211,15 +211,15 @@ public abstract class SwitchCoordinatorRegistration : IAsyncDisposable, IDisposa
         }
         catch (JSDisconnectedException)
         {
-            CoordinationBrowserInteropLog.CircuitDroppedWhileCalling(JS.Logger, "release", _setting, JS.RuntimeId);
+            StateBrowserInteropLog.CircuitDroppedWhileCalling(JS.Logger, "release", _setting, JS.RuntimeId);
         }
         catch (OperationCanceledException)
         {
-            CoordinationBrowserInteropLog.CallCanceled(JS.Logger, "release", _setting, JS.RuntimeId);
+            StateBrowserInteropLog.CallCanceled(JS.Logger, "release", _setting, JS.RuntimeId);
         }
         catch (JSException ex)
         {
-            CoordinationBrowserInteropLog.ScriptThrewWhileCalling(JS.Logger, ex, "release", _setting, JS.RuntimeId);
+            StateBrowserInteropLog.ScriptThrewWhileCalling(JS.Logger, ex, "release", _setting, JS.RuntimeId);
         }
     }
 }

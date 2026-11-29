@@ -2,15 +2,15 @@ namespace Forma.Framework.Culture.Blazor.WebView;
 
 using System.Globalization;
 
-using Forma.Framework.Coordination.Blazor.WebView;
 using Forma.Framework.Culture.Browser.Interop;
+using Forma.Framework.State.WebView;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Logging;
 
 /// <summary>A web view's registration with the application's culture coordinator, initialized as the web view's first component initializes: the web view's UI thread takes every pair the coordinator accepts, and its document follows it.</summary>
 /// <remarks>
-/// The registration follows the application's switch sequence from the web view's UI thread, the thread its first component initialized on,
+/// The registration follows the application's state synchronizer from the web view's UI thread, the thread its first component initialized on,
 /// which takes each pair for every event it dispatches after. The document starts from the accepted pair under a policy that follows the
 /// coordinator, as a standalone app's page starts, and follows each pair accepted after it once its registration has started.
 /// </remarks>
@@ -31,7 +31,7 @@ internal sealed class WebViewCultureRegistration(
     NavigationManager navigation,
     TimeProvider timeProvider,
     ILogger<WebViewCultureRegistration> logger)
-    : WebViewFollower<CulturePair>(coordinator.Sequence, timeProvider, logger), ICultureScopeInitializer, IDisposable
+    : WebViewStateFollower<CulturePair>(coordinator.Synchronizer, timeProvider, logger), ICultureScopeInitializer, IDisposable
 {
     private bool _isInitialized;
 

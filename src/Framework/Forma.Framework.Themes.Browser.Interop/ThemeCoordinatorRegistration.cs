@@ -2,8 +2,8 @@ namespace Forma.Framework.Themes.Browser.Interop;
 
 using System.Runtime.ExceptionServices;
 
-using Forma.Framework.Coordination.Browser.Interop;
 using Forma.Framework.JavaScript.Interop;
+using Forma.Framework.State.Browser.Interop;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -15,7 +15,7 @@ using Microsoft.JSInterop;
 /// choice the coordinator accepted last; the coordinator then delivers each choice it accepts, which the state applies in the order of their
 /// versions. A scope with a store writes it for the switches it requested, and for another runtime's where that runtime has gone.
 /// </remarks>
-public sealed class ThemeCoordinatorRegistration : SwitchCoordinatorRegistration
+public sealed class ThemeCoordinatorRegistration : PageStateRegistration
 {
     private const string ModulePath = "./_content/forma/themes/scripts/ThemeCoordinator.js";
 
