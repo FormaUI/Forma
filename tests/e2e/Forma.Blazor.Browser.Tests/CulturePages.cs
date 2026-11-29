@@ -1,8 +1,34 @@
 namespace Forma.Blazor.Browser.Tests;
 
+using System.Text.RegularExpressions;
+
 /// <summary>What the culture checks read off a page: the document's language and direction, and whether a panel turned interactive.</summary>
 public static class CulturePages
 {
+    /// <summary>Clicks <paramref name="link"/> and waits until the page's address matches <paramref name="address"/>, failing with the address the page started at, the one the link leads to, the one it reached and the document it shows there.</summary>
+    /// <param name="page">The page read.</param>
+    /// <param name="link">The link followed.</param>
+    /// <param name="address">The address the page lands at, from its scheme on.</param>
+    /// <returns>A task that completes once the page stands at the address.</returns>
+    public static async Task FollowLinkAsync(IPage page, ILocator link, Regex address)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        ArgumentNullException.ThrowIfNull(link);
+
+        var start = page.Url;
+        var target = await link.EvaluateAsync<string>("link => link.href").ConfigureAwait(false);
+        await link.ClickAsync().ConfigureAwait(false);
+
+        try
+        {
+            await Assertions.Expect(page).ToHaveURLAsync(address, new() { Timeout = 30000 }).ConfigureAwait(false);
+        }
+        catch (PlaywrightException exception)
+        {
+            Assert.Fail($"{exception.Message}{Environment.NewLine}The link from {start} to {target} reached {page.Url}, whose page {await DescribeLandingAsync(page).ConfigureAwait(false)}");
+        }
+    }
+
     /// <summary>The document's language and direction, as <c>he/rtl</c>.</summary>
     /// <param name="page">The page read.</param>
     /// <returns>The language and the direction.</returns>
@@ -11,6 +37,22 @@ public static class CulturePages
         ArgumentNullException.ThrowIfNull(page);
 
         return page.EvaluateAsync<string>("() => `${document.documentElement.lang}/${document.documentElement.dir}`");
+    }
+
+    /// <summary>Expects the document's language and direction to be <paramref name="document"/> as it stands, failing with its address, its heading and its culture marker where they aren't.</summary>
+    /// <param name="page">The page read.</param>
+    /// <param name="document">The language and the direction, as <c>he/rtl</c>.</param>
+    /// <returns>A task that completes once the document is read.</returns>
+    public static async Task ExpectDocumentAsync(IPage page, string document)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        var shown = await GetDocumentAsync(page).ConfigureAwait(false);
+
+        if (shown != document)
+        {
+            Assert.Fail($"The document at {page.Url} reads {shown} where {document} was expected; its page {await DescribeLandingAsync(page).ConfigureAwait(false)}");
+        }
     }
 
     /// <summary>Waits until the document's language and direction are <paramref name="document"/>.</summary>
@@ -43,6 +85,21 @@ public static class CulturePages
         catch (PlaywrightException exception)
         {
             return $"it couldn't be read: {exception.Message}";
+        }
+    }
+
+    // The heading of the check page shown, which names it, beside its document's language, direction and culture marker.
+    private static async Task<string> DescribeLandingAsync(IPage page)
+    {
+        try
+        {
+            var heading = await page.EvaluateAsync<string>("() => document.getElementById('page')?.textContent ?? 'none'").ConfigureAwait(false);
+
+            return $"is headed {heading}; {await DescribeDocumentAsync(page).ConfigureAwait(false)}";
+        }
+        catch (PlaywrightException exception)
+        {
+            return $"couldn't be read: {exception.Message}";
         }
     }
 

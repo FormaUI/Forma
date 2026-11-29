@@ -137,14 +137,13 @@ public sealed class CultureTests(BrowserHost host)
         await page.GotoAsync("culture");
         await WaitForPanelAsync(page);
 
-        // Act — the page's Hebrew path in English
-        await page.Locator("#news-at-hebrew-path").ClickAsync();
+        // Act — the page's Hebrew path in English, which lands at its path in English
+        await FollowLinkAsync(page, page.Locator("#news-at-hebrew-path"), new Regex(@"^[^/]+//[^/]+/culture/news\?page=2$"));
 
         // Assert
         await Assertions.Expect(page.Locator("#page")).ToHaveTextAsync("news");
-        await Assertions.Expect(page).ToHaveURLAsync(new Regex(@"^[^/]+//[^/]+/culture/news\?page=2$"), new() { Timeout = 30000 });
         await WaitForPanelAsync(page);
-        Assert.Equal("en/ltr", await GetDocumentAsync(page));
+        await ExpectDocumentAsync(page, "en/ltr");
     }
 
     [Theory]
@@ -157,13 +156,12 @@ public sealed class CultureTests(BrowserHost host)
         await page.GotoAsync("culture/news");
         await WaitForPanelAsync(page);
 
-        // Act — the page's Hebrew path in English, from the page itself
-        await page.Locator("#news-at-hebrew-path").ClickAsync();
+        // Act — the page's Hebrew path in English, from the page itself, which lands at its path in English
+        await FollowLinkAsync(page, page.Locator("#news-at-hebrew-path"), new Regex(@"^[^/]+//[^/]+/culture/news\?page=3$"));
 
         // Assert
-        await Assertions.Expect(page).ToHaveURLAsync(new Regex(@"^[^/]+//[^/]+/culture/news\?page=3$"), new() { Timeout = 30000 });
         await WaitForPanelAsync(page);
-        Assert.Equal("en/ltr", await GetDocumentAsync(page));
+        await ExpectDocumentAsync(page, "en/ltr");
     }
 
     [Fact]
