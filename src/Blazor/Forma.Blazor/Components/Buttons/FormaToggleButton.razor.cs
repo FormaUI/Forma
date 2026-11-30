@@ -21,6 +21,9 @@ public sealed partial class FormaToggleButton : FormaElementBase, IDisableable
     /// <summary>Whether the toggle is pressed, where null makes the button a plain command.</summary>
     [Parameter] public bool? Pressed { get; set; }
 
+    /// <summary>The behavior the button has inside a form.</summary>
+    [Parameter] public ButtonType Type { get; set; } = ButtonType.Button;
+
     /// <summary>Whether the button is disabled.</summary>
     [Parameter] public bool Disabled { get; set; }
 

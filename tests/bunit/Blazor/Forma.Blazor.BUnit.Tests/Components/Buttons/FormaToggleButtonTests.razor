@@ -16,6 +16,20 @@
         }
 
         [Fact]
+        public void Should_submit_its_form_where_its_type_is_submit()
+        {
+            // Arrange
+            using var ctx = new FormaToggleButtonTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaToggleButton Label="Dark" Type="ButtonType.Submit" Pressed="false" name="scheme" value="dark" />);
+            var button = cut.Find("button");
+
+            // Assert
+            Assert.Equal(("submit", "scheme", "dark"), (button.GetAttribute("type"), button.GetAttribute("name"), button.GetAttribute("value")));
+        }
+
+        [Fact]
         public void Should_name_itself_by_its_label_when_it_shows_only_its_icon()
         {
             // Arrange
