@@ -5,6 +5,9 @@ using System.Text.RegularExpressions;
 /// <summary>What the culture checks read off a page: the document's language and direction, and whether a panel turned interactive.</summary>
 public static class CulturePages
 {
+    // How long a failure's description waits for the page, which answers no script while its main thread is held.
+    private static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(5);
+
     /// <summary>Clicks <paramref name="link"/> and waits until the page's address matches <paramref name="address"/>, failing with the address the page started at, the one the link leads to, the one it reached and the document it shows there.</summary>
     /// <param name="page">The page read.</param>
     /// <param name="link">The link followed.</param>
@@ -80,7 +83,11 @@ public static class CulturePages
     {
         try
         {
-            return await page.EvaluateAsync<string>("() => `it reads ${document.documentElement.lang}/${document.documentElement.dir}, and its culture marker names ${document.head.querySelector('meta[name=\"forma-culture\"]')?.getAttribute('data-ui-culture') ?? 'nothing, since the page carries none'}`").ConfigureAwait(false);
+            return await ReadAsync(page, "() => `it reads ${document.documentElement.lang}/${document.documentElement.dir}, and its culture marker names ${document.head.querySelector('meta[name=\"forma-culture\"]')?.getAttribute('data-ui-culture') ?? 'nothing, since the page carries none'}`").ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            return $"it didn't answer a script within {ReadTimeout.TotalSeconds} s, its main thread held";
         }
         catch (PlaywrightException exception)
         {
@@ -93,15 +100,23 @@ public static class CulturePages
     {
         try
         {
-            var heading = await page.EvaluateAsync<string>("() => document.getElementById('page')?.textContent ?? 'none'").ConfigureAwait(false);
+            var heading = await ReadAsync(page, "() => document.getElementById('page')?.textContent ?? 'none'").ConfigureAwait(false);
 
             return $"is headed {heading}; {await DescribeDocumentAsync(page).ConfigureAwait(false)}";
+        }
+        catch (TimeoutException)
+        {
+            return $"didn't answer a script within {ReadTimeout.TotalSeconds} s, its main thread held";
         }
         catch (PlaywrightException exception)
         {
             return $"couldn't be read: {exception.Message}";
         }
     }
+
+    // What the page's script answers, within the read timeout.
+    private static Task<string> ReadAsync(IPage page, string expression)
+        => page.EvaluateAsync<string>(expression).WaitAsync(ReadTimeout);
 
     /// <summary>Waits until the Server's culture panel on the page is interactive.</summary>
     /// <param name="page">The page read.</param>
