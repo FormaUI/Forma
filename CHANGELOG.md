@@ -7,7 +7,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 ## `1.0.0-preview.22`
 
-*Unreleased*
+*November 30, 2026*
 
 - `FormaThemePicker` takes a `Layout`. Its `ThemePickerLayout.Buttons` offers each theme and each scheme as a button,
   each group under its label, the choice in force pressed and checked, so the picker fits a menu, such as a header's.
