@@ -123,7 +123,7 @@ public sealed class BarsTests
             await editor.PressAsync("Control+i");
             await Assertions.Expect(result).ToHaveTextAsync("bold italic italic");
             await page.Locator("#hide").ClickAsync();
-            await page.WaitForFunctionAsync("() => window.formaInputRouter.describe(document.querySelector('#editor')) === null");
+            await ComponentChecks.WaitForNoInputScopeAsync(page, "#editor");
             await editor.PressAsync("Control+i");
             await ComponentChecks.MakeRoundTripAsync(page);
 

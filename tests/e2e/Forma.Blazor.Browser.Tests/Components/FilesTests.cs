@@ -177,7 +177,7 @@ public sealed partial class FilesTests
             var frame = page.Locator("#image .forma-file-viewer-image-frame");
             await WaitForInputRouteAsync(page, "#image .forma-file-viewer-image-frame", "file-viewer.zoom");
             await page.Locator("#wheel-off").ClickAsync();
-            await page.WaitForFunctionAsync("frame => window.formaInputRouter.describe(frame)?.routes.some(route => route.action === 'file-viewer.zoom') !== true", await frame.ElementHandleAsync());
+            await WaitForNoInputRouteAsync(page, "#image .forma-file-viewer-image-frame", "file-viewer.zoom");
             await frame.HoverAsync();
 
             // Act
