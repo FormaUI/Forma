@@ -200,6 +200,7 @@
             public string Id => "commands";
             public List<string> Executed { get; } = [];
             public List<ComposerSelection> Selections { get; } = [];
+            public List<ComposerDocument> Documents { get; } = [];
             public IReadOnlyList<ComposerToolbarItem> Items =>
                 [new(ComposerRows.Plugins, [new ToolbarCommand { Id = "shout", Title = "Shout", Icon = Glyph.File, Command = "demo.shout" }])];
             public IReadOnlyList<ComposerKeyBinding> KeyBindings =>
@@ -210,6 +211,7 @@
             {
                 Executed.Add(command);
                 Selections.Add(context.Selection);
+                Documents.Add(context.Document);
                 return ValueTask.CompletedTask;
             }
         }
@@ -1502,6 +1504,30 @@
 
             // Assert
             Assert.Equal(new ComposerSelection { Start = 2, End = 5 }, Assert.Single(plugin.Selections));
+        }
+
+        [Fact]
+        public async Task Should_answer_a_command_s_keys_while_the_plain_text_s_edits_attach_and_run_it_on_the_text_typed_before_they_listened()
+        {
+            // Arrange — the textarea's edits still attaching as the reader types and presses the command's keys
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldProbe(ctx);
+            var router = new InputRouterProbe(ctx);
+            var model = new TestModel();
+            var plugin = new CommandPlugin();
+            var plugins = ComposerDefinition.Create(composer => composer.AddEditorPlugin<PlainTextEditorPlugin>(editor => editor.AddFeaturePlugin(_ => plugin)));
+            var attach = fields.HoldAttach();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="plugins" />);
+            await fields.TypeAsync(cut.Find("textarea"), "Typed Content");
+            var textarea = new ElementReference(cut.Find("textarea").GetAttribute("blazor:elementReference")!);
+            var running = router.RouteAsync(textarea, "demo.shout", "K");
+
+            // Act
+            await cut.ReleaseAsync(attach.Release);
+            await running;
+
+            // Assert
+            Assert.Equal("Typed Content", Assert.Single(plugin.Documents).Content);
         }
 
         [Fact]

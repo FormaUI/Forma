@@ -240,13 +240,11 @@ public sealed partial class FormaNumberInput<TValue> : FormaInputBase<TValue>, I
         }
     }
 
+    // The keys answer as soon as the field is drawn, alongside its edits, which may still be attaching; a step pressed before the edits
+    // listen acts once they land, on what the field holds then.
     /// <inheritdoc />
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        await _edits.SyncAsync(RootElement, DisplayText, EditOptions);
-
-        await _inputRegistration.SyncAsync(RootElement, StepProfile);
-    }
+    protected override Task OnAfterRenderAsync(bool firstRender)
+        => Task.WhenAll(_edits.SyncAsync(RootElement, DisplayText, EditOptions), _inputRegistration.SyncAsync(RootElement, StepProfile));
 
     private Task HandleTextChangedAsync(TextChange change)
     {

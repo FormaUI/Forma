@@ -95,18 +95,22 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase
             _selection = await Context.DomWatcher.GetElement(_textareaElement).Text.WatchSelectionAsync(HandleSelectionAsync, shouldObserve: false);
         }
 
-        await _edits.SyncAsync(_textareaElement, Content, EditOptions);
+        var editsSync = _edits.SyncAsync(_textareaElement, Content, EditOptions);
+
+        // The composer's routes are registered on the textarea, ahead of its native shortcuts, alongside its edits, which may still be
+        // attaching; a command pressed before the edits listen settles them once they land.
+        var routesSync = firstRender && Composer is { } context
+            ? _inputRegistration.SyncAsync(_textareaElement, new InputProfile { InputRoutes = context.KeyBindings.ToInputRoutes() })
+            : Task.CompletedTask;
+
+        await editsSync;
 
         if (_selection is { } selection)
         {
             await selection.SyncAsync(_textareaElement, SelectionOptions, !UpdatesOnChange);
         }
 
-        // The composer's routes are registered on the textarea, ahead of its native shortcuts.
-        if (firstRender && Composer is { } context)
-        {
-            await _inputRegistration.SyncAsync(_textareaElement, new InputProfile { InputRoutes = context.KeyBindings.ToInputRoutes() });
-        }
+        await routesSync;
     }
 
     // The composer settles the textarea's edits, which it joined, before the command the router matched reads the document.

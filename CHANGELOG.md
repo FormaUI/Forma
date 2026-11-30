@@ -5,6 +5,17 @@ release is cut, and reads *Unreleased* until then. It lists every change a consu
 breaks what the release before it allowed says how to migrate, as [Versioning's rules](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.5/docs/releases.md#the-release-record)
 set out. What Forma gained before its first release, month by month, is in [the feature history](FEATURE-HISTORY.md).
 
+## `1.0.0-preview.23`
+
+*Unreleased*
+
+- A Forma text field registers its keys alongside its edits, so a key pressed while the edits attach, as on a page
+  that has just become interactive, is answered, where it reached the browser unanswered: `FormaCommandPalette`'s
+  arrows and Enter, `FormaNumberInput`'s steps, `FormaSearchBox`'s Enter, `FormaComboBox`'s and `FormaTimeBox`'s keys,
+  and a `FormaComposer`'s shortcuts in plain text. The palette, the number input and the search box act on the text
+  the field holds once its edits land, so a palette opened as its page became interactive no longer shows a query's
+  results with its arrows unanswered.
+
 ## `1.0.0-preview.22`
 
 *November 30, 2026*

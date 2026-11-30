@@ -263,6 +263,28 @@
         }
 
         [Fact]
+        public async Task Should_answer_the_arrow_while_its_field_s_edits_attach_and_move_through_the_results_of_the_query_typed_before_they_listened()
+        {
+            // Arrange — the palette opens with its field's edits still attaching, and the reader types and presses the arrow before they listen
+            using var ctx = new FormaCommandPaletteTests();
+            var fields = new TextFieldProbe(ctx);
+            var router = new InputRouterProbe(ctx);
+            var attach = fields.HoldAttach();
+            var cut = ctx.Render(@<FormaCommandPalette Commands="CreateCommands()" Open="true" />);
+            await fields.TypeAsync(cut.Find("input[role=combobox]"), "settings");
+            var moving = router.RouteAsync("command-palette.next", "ArrowDown");
+
+            // Act
+            await cut.ReleaseAsync(attach.Release);
+            await moving;
+
+            // Assert — the arrow rests on the second of the query's results
+            Assert.Multiple(
+                () => Assert.Equal(["Settings (Store)", "Settings (Account)", "Reset password (Account › Settings)"], GetResults(cut)),
+                () => Assert.Equal(cut.FindAll("[role=option]")[1].Id, cut.Find("input[role=combobox]").GetAttribute("aria-activedescendant")));
+        }
+
+        [Fact]
         public async Task Should_run_nothing_on_an_enter_arriving_once_a_command_has_closed_it()
         {
             // Arrange

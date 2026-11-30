@@ -64,4 +64,24 @@
             Assert.Equal("1:30 PM", cut.Find("input").GetAttribute("value"));
         }
     }
+
+    public sealed class Keys
+    {
+        [Fact]
+        public async Task Should_open_its_suggestions_on_an_arrow_pressed_while_its_edits_attach()
+        {
+            // Arrange — the field's edits still attaching as the reader presses ArrowDown
+            using var ctx = new FormaTimeBoxTests();
+            var fields = new TextFieldProbe(ctx);
+            var router = new InputRouterProbe(ctx);
+            _ = fields.HoldAttach();
+            var cut = ctx.Render(@<FormaTimeBox ElementId="start" Text="9:00 AM" Time="new TimeOnly(9, 0)" Suggestions="[new TimeOnly(9, 0), new TimeOnly(9, 30)]" FormatTime="@(time => time.ToString("t", CultureInfo.InvariantCulture))" ListLabel="Times" />);
+
+            // Act
+            await router.RouteAsync("time-box.next", "ArrowDown");
+
+            // Assert
+            Assert.Equal("true", cut.Find("input").GetAttribute("aria-expanded"));
+        }
+    }
 }

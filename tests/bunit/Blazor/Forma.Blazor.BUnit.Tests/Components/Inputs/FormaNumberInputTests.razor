@@ -520,6 +520,30 @@
         }
 
         [Fact]
+        public async Task Should_answer_a_step_while_its_edits_attach_and_step_from_the_number_typed_before_they_listened()
+        {
+            // Arrange — the field's edits still attaching as the reader types a number and presses ArrowUp
+            using var ctx = new FormaNumberInputTests();
+            using var culture = new CultureFixture("en-US");
+            var fields = new TextFieldProbe(ctx);
+            var router = new InputRouterProbe(ctx);
+            var model = new Stock { Count = 2 };
+            var attach = fields.HoldAttach();
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaNumberInput @bind-Value="model.Count" Label="In stock" />
+            </FakeFormHost>);
+            await fields.TypeAsync(cut.Find("input"), "41");
+            var stepping = router.RouteAsync("number-input.increase", "ArrowUp");
+
+            // Act
+            await cut.ReleaseAsync(attach.Release);
+            await stepping;
+
+            // Assert
+            Assert.Equal(42, model.Count);
+        }
+
+        [Fact]
         public async Task Should_show_a_stepped_number_without_the_zeros_a_sum_keeps()
         {
             // Arrange

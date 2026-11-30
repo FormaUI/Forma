@@ -187,9 +187,12 @@ public sealed partial class FormaTimeBox : FormaComponentBase, IDisableable
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        await _edits.SyncAsync(InputElement, _text, EditOptions);
+        // The keys answer as soon as the field is drawn, alongside its edits, which may still be attaching, before its focus is watched.
+        await Task.WhenAll(
+            _edits.SyncAsync(InputElement, _text, EditOptions),
+            _inputRegistration.SyncAsync(InputElement, IsOpen ? OpenProfile : ClosedProfile));
 
-        // Taken away while its text synced, it has no context left to watch the field through.
+        // Taken away while its text synced or its keys registered, it has no context left to watch the field through.
         if (IsDisposed)
         {
             return;
@@ -204,8 +207,6 @@ public sealed partial class FormaTimeBox : FormaComponentBase, IDisableable
         {
             await focusState.SyncAsync(InputElement, FocusOptions);
         }
-
-        await _inputRegistration.SyncAsync(InputElement, IsOpen ? OpenProfile : ClosedProfile);
     }
 
     /// <summary>Waits until the field's text holds every edit the reader made before the call.</summary>

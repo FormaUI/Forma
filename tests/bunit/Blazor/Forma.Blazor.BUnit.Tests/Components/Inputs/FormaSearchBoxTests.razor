@@ -165,6 +165,28 @@
         }
 
         [Fact]
+        public async Task Should_answer_enter_while_its_edits_attach_and_search_the_text_typed_before_they_listened()
+        {
+            // Arrange — the field's edits still attaching as the reader types and presses Enter, its own search waiting out its delay
+            using var ctx = new FormaSearchBoxTests();
+            var fields = new TextFieldProbe(ctx);
+            var router = new InputRouterProbe(ctx);
+            ctx.Services.AddSingleton<IDebounceable>(new Debouncer(new FakeTimeProvider()));
+            var searched = new List<string>();
+            var attach = fields.HoldAttach();
+            var cut = ctx.Render(@<FormaSearchBox Options="@(new SearchBoxOptions { DebounceDelay = TimeSpan.FromSeconds(30) })" OnSearch="v => searched.Add(v)" />);
+            await fields.TypeAsync(cut.Find("input"), "cover");
+            var searching = router.RouteAsync("search-box.search", "Enter");
+
+            // Act
+            await cut.ReleaseAsync(attach.Release);
+            await searching;
+
+            // Assert
+            Assert.Equal(["cover"], searched);
+        }
+
+        [Fact]
         public async Task Should_search_at_once_without_a_debounce()
         {
             // Arrange

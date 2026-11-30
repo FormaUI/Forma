@@ -143,12 +143,11 @@ public sealed partial class FormaCommandPalette : FormaElementBase
         base.OnParametersSet();
     }
 
+    // The keys register as the palette opens, alongside the field's edits, which may still be attaching; a key pressed before the edits
+    // listen acts once they land, on what the field holds then.
     /// <inheritdoc />
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        await _edits.SyncAsync(_search, _query, EditOptions);
-        await _inputRegistration.SyncAsync(_search, SearchProfile, Open);
-    }
+    protected override Task OnAfterRenderAsync(bool firstRender)
+        => Task.WhenAll(_edits.SyncAsync(_search, _query, EditOptions), _inputRegistration.SyncAsync(_search, SearchProfile, Open));
 
     private async Task HandleQueryChangedAsync(TextChange change)
     {

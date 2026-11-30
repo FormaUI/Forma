@@ -242,10 +242,10 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
             return;
         }
 
-        await _edits.SyncAsync(RootElement, FieldText, EditOptions);
-
-        // The keys answer as soon as the field is drawn, before its focus is watched.
-        await _inputRegistration.SyncAsync(RootElement, IsOpen ? OpenProfile : _isEdited ? EditedClosedProfile : ClosedProfile);
+        // The keys answer as soon as the field is drawn, alongside its edits, which may still be attaching, before its focus is watched.
+        await Task.WhenAll(
+            _edits.SyncAsync(RootElement, FieldText, EditOptions),
+            _inputRegistration.SyncAsync(RootElement, IsOpen ? OpenProfile : _isEdited ? EditedClosedProfile : ClosedProfile));
 
         // Taken away while its text synced or its keys registered, it has no context left to watch the field through.
         if (IsDisposed)
