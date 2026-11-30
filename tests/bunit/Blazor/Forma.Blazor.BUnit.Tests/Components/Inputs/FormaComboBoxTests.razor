@@ -243,6 +243,30 @@
         }
 
         [Fact]
+        public async Task Should_open_on_the_list_of_the_text_typed_before_its_edits_listened()
+        {
+            // Arrange — the field's edits still attaching as the reader types, and no key pressed after
+            using var ctx = new FormaComboBoxTests();
+            var probe = new DomProbe<FocusState>(ctx);
+            var fields = new TextFieldProbe(ctx, probe.Engine);
+            _ = new InputRouterProbe(ctx);
+            var model = new FakeModel { Status = 1 };
+            var attach = fields.HoldAttach();
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaComboBox TValue="int?" Id="zone" @bind-Value="model.Status" Options="Zones" Label="Time zone" />
+            </FakeFormHost>);
+            await fields.TypeAsync(cut.Find("input"), "(utc+01");
+
+            // Act
+            await cut.ReleaseAsync(attach.Release);
+
+            // Assert — the list opens on the text's options, as it would had the edits listened
+            Assert.Multiple(
+                () => Assert.Equal(["(UTC+01:00) Madrid", "(UTC+01:00) Berlin"], GetEntries(cut)),
+                () => Assert.Equal("true", cut.Find("input").GetAttribute("aria-expanded")));
+        }
+
+        [Fact]
         public async Task Should_move_through_the_list_of_the_text_typed_ahead_of_the_arrow_once_it_arrives()
         {
             // Arrange — the list open on what the reader typed first, and the text that narrows it still on its way as they press ArrowDown
