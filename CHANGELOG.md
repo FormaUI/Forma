@@ -7,7 +7,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 ## `1.0.0-preview.23`
 
-*Unreleased*
+*November 30, 2026*
 
 - A Forma text field registers its keys alongside its edits, so a key pressed while the edits attach, as on a page
   that has just become interactive, is answered, where it reached the browser unanswered: `FormaCommandPalette`'s
