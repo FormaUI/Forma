@@ -324,6 +324,13 @@ plan](verification-implementation-plan.md) carries them out in three steps: the 
 fixing every component they fail; and the early runs required. No release is cut until the sweep is done, unless a host
 is blocked on a fix. The early runs have landed, reported by a job of the full gate that holds nothing.
 
+The first sweep failed 107 of 520 early checks, and two decisions are open before it goes on:
+
+| Decision | Proposal |
+| --- | --- |
+| Where an input taken before a component's script registers is answered | The input router, which loads before Blazor starts, holds a key or a press it takes inside a component whose scope hasn't registered and routes it to the scope that registers for that element within a second, since the component's own script didn't exist when the reader acted |
+| Whether a gesture begun before the script listens is adopted | A drag, a drop or a wheel turn begun before the script listens isn't adopted, and its checks skip their early runs, since a gesture's movement can't be replayed once it's over |
+
 <a id="deferred"></a>
 
 ## Deferred

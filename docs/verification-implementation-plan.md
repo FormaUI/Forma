@@ -13,6 +13,11 @@ did before its script listened, in the gate rather than one instance at a time a
 2. **The sweep.** Every component's early runs, each failure fixed in its component as the design says, with a component
    test holding the same script, one commit for each fix. No release is cut until the sweep is done, unless a host is
    blocked on a fix.
+   - The first sweep ran 520 early checks and failed 107. Most are a key or a press a component took before its script
+     registered with the input router: the data view's selection and focus, the tree's keys, the sortable list's arrow
+     key and the toolbar's shortcuts. The rest are the composer's typing, dialogs and transfers, and gestures begun
+     before the script listened: drags, drops and wheel turns.
+   - Two checks read the input router through a wait an early run skips. They now wait through helpers that load it.
 3. **The early runs required.** Once a candidate's full run passes them clean, the full gate's early job is required, so
    promotion waits for it as for every other required job, and the nightly report files its failures as it files the
    other jobs'.
