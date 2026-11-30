@@ -536,6 +536,7 @@ public sealed partial class InputsTests
     // A headless browser fills no field, so the check starts the animations the stylesheet runs as one is filled and cleared.
     private static async Task ExpectAutofillAsync(IPage page, string selector)
     {
+        Assert.SkipWhen(ScriptHold.IsInstalled(page), "A fill is stood in for by its animation's event, which only an observer listening hears; a fill the browser made earlier is read from the field's :autofill state.");
         var input = page.Locator(selector);
 
         // The stylesheet names its animations as the field's script reads them.

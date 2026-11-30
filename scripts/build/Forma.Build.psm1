@@ -1703,6 +1703,10 @@ Also checks every component in the Android check host's web view, on the Android
 .PARAMETER Visible
 Opens a visible browser window rather than a headless one.
 
+.PARAMETER Early
+Also runs the component checks' early runs, server-early and webassembly-early, which hold back the Forma scripts a
+component imports as it attaches while the check acts.
+
 .PARAMETER Filter
 Narrows the examples' smoke checks and the browser checks, as dotnet test takes a filter, Runtime=server among its
 terms narrowing them to one runtime. A filter that selects no check is refused before anything is published, and a
@@ -1725,6 +1729,7 @@ function Test-BrowserCheck {
         [Parameter(Mandatory)] [psobject] $Context,
         [switch] $Android,
         [switch] $Visible,
+        [switch] $Early,
         [string] $Filter,
         [ValidateRange(1, 10000)] [int] $Times = 1,
         [string[]] $LoadWith
@@ -1759,6 +1764,7 @@ function Test-BrowserCheck {
     $version = $Context.Version
     $solution = $Context.Solution
     $isVisible = $Visible.IsPresent
+    $isEarly = $Early.IsPresent
     $resultsOutput = Join-Path $Context.BrowserOutput 'results'
     $load = @(foreach ($name in $LoadWith) { Resolve-TestProject -Context $Context -Name $name })
     $confirmTestLoad = ${function:Confirm-TestLoad}
@@ -1789,6 +1795,10 @@ function Test-BrowserCheck {
     }
 
     $description += ', then run the examples'' smoke checks and drive them in a browser, the components in Playwright''s WebKit as well'
+
+    if ($isEarly) {
+        $description += ", with the component checks' early runs"
+    }
 
     if ($isVisible) {
         $description += ', in a visible browser window'
@@ -2001,7 +2011,7 @@ function Test-BrowserCheck {
             }
         }
 
-        $previousEnvironment = @{ Host = $env:FORMA_BROWSER_HOST; Full = $env:FORMA_BROWSER_FULL; Components = $env:FORMA_BROWSER_COMPONENTS; WebView = $env:FORMA_BROWSER_WEBVIEW; Android = $env:FORMA_BROWSER_ANDROID_CHECKS; Examples = $env:FORMA_BROWSER_EXAMPLES; Visible = $env:FORMA_BROWSER_VISIBLE; AndroidHome = $env:ANDROID_HOME; AndroidSerial = $env:ANDROID_SERIAL }
+        $previousEnvironment = @{ Host = $env:FORMA_BROWSER_HOST; Full = $env:FORMA_BROWSER_FULL; Components = $env:FORMA_BROWSER_COMPONENTS; WebView = $env:FORMA_BROWSER_WEBVIEW; Android = $env:FORMA_BROWSER_ANDROID_CHECKS; Examples = $env:FORMA_BROWSER_EXAMPLES; Visible = $env:FORMA_BROWSER_VISIBLE; Early = $env:FORMA_BROWSER_EARLY; AndroidHome = $env:ANDROID_HOME; AndroidSerial = $env:ANDROID_SERIAL }
 
         # The Android checks reach the environment's emulator alone, through the adb of its SDK, whatever else is attached.
         if ($isAndroid) {
@@ -2047,6 +2057,7 @@ function Test-BrowserCheck {
             $env:FORMA_BROWSER_WEBVIEW = if ($isWebViewPublished) { $webViewOutput } else { $null }
             $env:FORMA_BROWSER_EXAMPLES = $examplesOutput
             $env:FORMA_BROWSER_VISIBLE = if ($isVisible) { '1' } else { $null }
+            $env:FORMA_BROWSER_EARLY = if ($isEarly) { '1' } else { $null }
 
             if ($isAndroid) {
                 $env:ANDROID_HOME = $androidEnvironment.Sdk
@@ -2100,6 +2111,7 @@ function Test-BrowserCheck {
             $env:FORMA_BROWSER_ANDROID_CHECKS = $previousEnvironment.Android
             $env:FORMA_BROWSER_EXAMPLES = $previousEnvironment.Examples
             $env:FORMA_BROWSER_VISIBLE = $previousEnvironment.Visible
+            $env:FORMA_BROWSER_EARLY = $previousEnvironment.Early
             $env:ANDROID_HOME = $previousEnvironment.AndroidHome
             $env:ANDROID_SERIAL = $previousEnvironment.AndroidSerial
             $loadFailed = -not (& $stopTestLoad -Loader $loaders -Source $stopLoad)

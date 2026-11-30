@@ -32,6 +32,8 @@ beside it, as the repository's build documentation sets out with every command a
 - Do verify a change by its affected set, as the repository's verification design sets out: the checks of what it
   changed and of everything depending on it, transitively, a shared foundation reaching every component resting on
   it; widen the set wherever its reach can't be determined reliably.
+- Do run the early runs of the components in a change's affected set, `browser.ps1 -Early` with the set's filter, in its
+  development gate; the full gate runs every component's.
 - Do run a change's checks in stages the work chooses and orders, each only once the one before it passes, and
   short-circuit at the first failure: fix it, pass that stage, and go on from there.
 - Do order the stages by priority, the cheapest and nearest to the work first: unit tests, a component's bUnit

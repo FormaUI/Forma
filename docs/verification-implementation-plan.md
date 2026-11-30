@@ -6,7 +6,7 @@ did before its script listened, in the gate rather than one instance at a time a
 
 ## Steps
 
-1. **The early runs.** The `server-early` and `webassembly-early` runtimes beside the component checks' others, the
+1. ✅ **The early runs.** The `server-early` and `webassembly-early` runtimes beside the component checks' others, the
    scripts held and released as the design sets out, the waits for a component's script returning at once while they're
    held, `browser.ps1 -Early` running them, and a job of the full gate running them for every component. The job is
    reported and holds nothing until step 3.
@@ -14,4 +14,5 @@ did before its script listened, in the gate rather than one instance at a time a
    test holding the same script, one commit for each fix. No release is cut until the sweep is done, unless a host is
    blocked on a fix.
 3. **The early runs required.** Once a candidate's full run passes them clean, the full gate's early job is required, so
-   promotion waits for it as for every other required job.
+   promotion waits for it as for every other required job, and the nightly report files its failures as it files the
+   other jobs'.

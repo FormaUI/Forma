@@ -178,8 +178,8 @@ expects what its plain run expects. A press, a key or a text the page took befor
 be answered once it listens.
 
 - **What is held.** Every request for a Forma script made once the runtime starts connecting, the Server's circuit or
-  WebAssembly's runtime. The scripts Forma's JavaScript initializers import are fetched before then and pass, since
-  Blazor starts only once they have loaded.
+  WebAssembly's runtime, but for Forma's JavaScript initializers and the scripts they import, directly or through
+  another. Those pass, since Blazor starts only once they have loaded, WebAssembly's as its runtime loads.
 - **When it's released.** Half a second after the page takes its first press, key or input, so a word typed and the key
   after it land while the scripts are held. A check that presses nothing gets them two seconds after the page becomes
   interactive.
@@ -192,6 +192,9 @@ be answered once it listens.
 - **What a failure means.** A check failing in its early run alone is a component losing or misreading what the reader
   did before its script listened. It's fixed in the component, with a component test holding the same script, never
   with a wait in the check.
+- **What can't run early.** A check standing in for the browser with an event only a listener hears, as an autofill's
+  animation, skips its early runs, since what the browser did earlier reaches the script through the element's own
+  state, such as `:autofill`.
 
 ## Branches and promotion
 

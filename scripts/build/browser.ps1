@@ -16,6 +16,10 @@ Also checks every component in the Android check host's web view, on the attache
 .PARAMETER Visible
 Opens a visible browser window rather than a headless one.
 
+.PARAMETER Early
+Also runs the component checks' early runs, server-early and webassembly-early, which hold back the Forma scripts a
+component imports as it attaches while the check acts.
+
 .PARAMETER Filter
 Narrows the examples' smoke checks and the browser checks, as dotnet test takes a filter, Runtime=server among its
 terms narrowing them to one runtime. A filter that selects no check is refused before anything is published, and a
@@ -44,6 +48,8 @@ that isn't built is refused before anything is built for the checks.
 .EXAMPLE
 ./scripts/build/browser.ps1 -Filter 'FullyQualifiedName~ComposerTests&Runtime=server'
 .EXAMPLE
+./scripts/build/browser.ps1 -Early -Filter 'FullyQualifiedName~InputsTests'
+.EXAMPLE
 ./scripts/build/browser.ps1 -Filter 'FullyQualifiedName~ComposerTests' -Times 5
 .EXAMPLE
 ./scripts/build/browser.ps1 -Filter 'FullyQualifiedName~WindowsTests' -Times 10 -LoadWith Forma.Blazor.BUnit.Tests
@@ -53,6 +59,7 @@ that isn't built is refused before anything is built for the checks.
 param(
     [switch] $Android,
     [switch] $Visible,
+    [switch] $Early,
     [string] $Filter,
     [ValidateRange(1, 10000)] [int] $Times = 1,
     [string[]] $LoadWith
@@ -65,4 +72,4 @@ Import-Module (Join-Path $PSScriptRoot 'Forma.Build.psd1') -Force
 
 $context = Initialize-BuildContext -RepositoryRoot (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 
-exit (Write-BuildSummary -Result @(Test-BrowserCheck -Context $context -Android:$Android -Visible:$Visible -Filter $Filter -Times $Times -LoadWith $LoadWith -WhatIf:$WhatIfPreference))
+exit (Write-BuildSummary -Result @(Test-BrowserCheck -Context $context -Android:$Android -Visible:$Visible -Early:$Early -Filter $Filter -Times $Times -LoadWith $LoadWith -WhatIf:$WhatIfPreference))

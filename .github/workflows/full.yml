@@ -417,6 +417,38 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # Every component's early runs, its Forma scripts held while the check acts. The job is reported: a failure holds
+  # nothing, and its results are kept under a name the nightly report doesn't file.
+  early:
+    name: components early
+    needs: commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    continue-on-error: true
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.commit.outputs.sha }}
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # The gate's jobs check the components in every other runtime, so this one runs their early runs alone.
+      - name: Check the components' early runs
+        run: pwsh ./scripts/build/browser.ps1 -Early -Filter 'Runtime=server-early|Runtime=webassembly-early'
+
+      - name: Keep the checks' results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: early-checks-linux-1
+          path: artifacts/browser/results
+          if-no-files-found: ignore
+          retention-days: 14
+
   # The nightly run's report, made whatever the jobs before it did: every run's results read together, each failing check
   # filed as an issue, an unreachable device as one, and a job that failed outside its checks as one of its own.
   report:

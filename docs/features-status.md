@@ -31,7 +31,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [A security check](#a-security-check) | Every step in place |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
 | [The Showcase's review modes](#the-showcases-review-modes) | Planned, nine steps open, the pointer emulation's prototype and the preview first |
-| [Early runs](#early-runs) | Planned, three steps, the early runs first |
+| [Early runs](#early-runs) | The early runs reported, the sweep next |
 
 - **One component at a time,** built, reviewed and approved before the next starts, as the working rules in `CLAUDE.md` set out.
 - **A change is a commit,** each passing its own checks, and the full gate runs at integration and release, as [the verification design](verification-design.md#gates) sets out.
@@ -322,7 +322,7 @@ steps has landed.
 a page still loading, its scripts held back while the check presses and types. [The verification implementation
 plan](verification-implementation-plan.md) carries them out in three steps: the early runs, reported at first; a sweep
 fixing every component they fail; and the early runs required. No release is cut until the sweep is done, unless a host
-is blocked on a fix. None of the steps has landed.
+is blocked on a fix. The early runs have landed, reported by a job of the full gate that holds nothing.
 
 <a id="deferred"></a>
 

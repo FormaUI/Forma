@@ -11,9 +11,9 @@ public static partial class ComponentChecks
     // The time from one key's press to the next one's, a quick typist's.
     private static readonly TimeSpan KeyInterval = TimeSpan.FromMilliseconds(40);
 
-    /// <summary>The runtimes every component is checked in: the Server, WebAssembly, Auto on a first visit, which runs on the Server, and once WebAssembly has downloaded, which runs there, the Server in WebKit, the engine of Safari and of Apple's web views, and Blazor Hybrid's web view, WebView2's and Android's.</summary>
-    /// <remarks>Each row carries its runtime as the <c>Runtime</c> trait, which a run that enumerates theories selects or leaves out by the runner's trait filters.</remarks>
-    public static TheoryData<string> Runtimes { get; } = [.. ((string[])["server", "webassembly", "auto-server", "auto-webassembly", "webkit", "webview", "android"]).Select(runtime => new TheoryDataRow<string>(runtime).WithTrait("Runtime", runtime))];
+    /// <summary>The runtimes every component is checked in: the Server, WebAssembly, Auto on a first visit, which runs on the Server, and once WebAssembly has downloaded, which runs there, the Server in WebKit, the engine of Safari and of Apple's web views, Blazor Hybrid's web view, WebView2's and Android's, and the early runs of the Server and WebAssembly.</summary>
+    /// <remarks>Each row carries its runtime as the <c>Runtime</c> trait, which a run that enumerates theories selects or leaves out by the runner's trait filters. An early run, <c>server-early</c> or <c>webassembly-early</c>, holds the Forma scripts a component imports as it attaches while the check acts, as <see cref="ScriptHold"/> sets out, and runs where <c>FORMA_BROWSER_EARLY</c> asks for it.</remarks>
+    public static TheoryData<string> Runtimes { get; } = [.. ((string[])["server", "webassembly", "auto-server", "auto-webassembly", "webkit", "webview", "android", "server-early", "webassembly-early"]).Select(runtime => new TheoryDataRow<string>(runtime).WithTrait("Runtime", runtime))];
 
     /// <summary>The runtimes a check of what the browser's engine alone decides runs in: the Server in Chromium and in WebKit.</summary>
     public static TheoryData<string> EngineRuntimes { get; } = [.. ((string[])["server", "webkit"]).Select(runtime => new TheoryDataRow<string>(runtime).WithTrait("Runtime", runtime))];
@@ -24,8 +24,8 @@ public static partial class ComponentChecks
     /// <summary>The runtimes in which a route the page passes its requests through reaches the files it loads: every runtime but a web view's, whose application serves the page's files itself.</summary>
     public static TheoryData<string> RoutedRuntimes { get; } = [.. ((string[])["server", "webassembly", "auto-server", "auto-webassembly", "webkit"]).Select(runtime => new TheoryDataRow<string>(runtime).WithTrait("Runtime", runtime))];
 
-    /// <summary>The runtimes <see cref="TypeAsync"/> types into with each key stamped as it was pressed, however late the page takes it: every runtime but WebKit.</summary>
-    public static TheoryData<string> StampedTypingRuntimes { get; } = [.. ((string[])["server", "webassembly", "auto-server", "auto-webassembly", "webview", "android"]).Select(runtime => new TheoryDataRow<string>(runtime).WithTrait("Runtime", runtime))];
+    /// <summary>The runtimes <see cref="TypeAsync"/> types into with each key stamped as it was pressed, however late the page takes it: every runtime but WebKit, the early runs among them.</summary>
+    public static TheoryData<string> StampedTypingRuntimes { get; } = [.. ((string[])["server", "webassembly", "auto-server", "auto-webassembly", "webview", "android", "server-early", "webassembly-early"]).Select(runtime => new TheoryDataRow<string>(runtime).WithTrait("Runtime", runtime))];
 
     /// <summary>Every check page's address after its runtime segment, read from the pages' own routes.</summary>
     /// <returns>The addresses, in order.</returns>
@@ -36,7 +36,7 @@ public static partial class ComponentChecks
 
     /// <summary>Opens the check page at <paramref name="path"/> in <paramref name="runtime"/> and waits until it is interactive in the runtime the case names.</summary>
     /// <param name="host">The published hosts.</param>
-    /// <param name="runtime">The runtime, <c>server</c>, <c>webassembly</c>, <c>auto-server</c>, <c>auto-webassembly</c>, <c>webkit</c>, <c>webview</c> or <c>android</c>.</param>
+    /// <param name="runtime">The runtime, <c>server</c>, <c>webassembly</c>, <c>auto-server</c>, <c>auto-webassembly</c>, <c>webkit</c>, <c>webview</c>, <c>android</c>, <c>server-early</c> or <c>webassembly-early</c>.</param>
     /// <param name="path">The component's check page, after the runtime.</param>
     /// <param name="prepare">Prepares the page before it opens the check: a script standing in for what a headless browser lacks, or a route its connections pass through.</param>
     /// <returns>The page and the context that owns it.</returns>
@@ -61,14 +61,19 @@ public static partial class ComponentChecks
             "auto-server" => ("auto", "Server"),
             "auto-webassembly" => ("auto", "WebAssembly"),
             "webkit" => ("server", "Server"),
-            _ => throw new ArgumentOutOfRangeException(nameof(runtime), runtime, "The runtime is server, webassembly, auto-server, auto-webassembly, webkit, webview or android."),
+            "server-early" => ("server", "Server"),
+            "webassembly-early" => ("webassembly", "WebAssembly"),
+            _ => throw new ArgumentOutOfRangeException(nameof(runtime), runtime, "The runtime is server, webassembly, auto-server, auto-webassembly, webkit, webview, android, server-early or webassembly-early."),
         };
+        var isEarly = runtime.EndsWith("-early", StringComparison.Ordinal);
+        Assert.SkipWhen(isEarly && Environment.GetEnvironmentVariable("FORMA_BROWSER_EARLY") is null, "The early runs run where FORMA_BROWSER_EARLY asks for them, as browser.ps1 -Early does.");
 
         var address = await host.GetComponentsAddressAsync().ConfigureAwait(false);
         var (context, page) = runtime == "webkit"
             ? await host.OpenWebKitPageAsync(address).ConfigureAwait(false)
             : await host.OpenPageAsync(address).ConfigureAwait(false);
         var problems = WatchProblems(page);
+        var hold = isEarly ? await ScriptHold.InstallAsync(page).ConfigureAwait(false) : null;
 
         if (prepare is not null)
         {
@@ -88,6 +93,7 @@ public static partial class ComponentChecks
         // the wait for its renderer following either way.
         await page.GotoAsync($"{mode}/{path}", new() { WaitUntil = runtime == "webkit" ? WaitUntilState.DOMContentLoaded : WaitUntilState.Load }).ConfigureAwait(false);
         await WaitForRendererAsync(page, renderer, problems).ConfigureAwait(false);
+        hold?.ReleaseWhenIdle();
 
         return (context, page);
     }
@@ -177,9 +183,15 @@ public static partial class ComponentChecks
     /// <param name="page">The page read.</param>
     /// <param name="selector">The element's selector.</param>
     /// <returns>A task that completes once the router describes the element.</returns>
+    /// <remarks>In an early run it returns at once while the page's scripts are held, since a reader doesn't wait for them either.</remarks>
     public static async Task WaitForInputScopeAsync(IPage page, string selector)
     {
         ArgumentNullException.ThrowIfNull(page);
+
+        if (ScriptHold.IsHolding(page))
+        {
+            return;
+        }
 
         await page.EvaluateAsync("async () => { window.formaInputRouter ??= await import(new URL('_content/forma/input/scripts/InputRouter.js', document.baseURI).href); }").ConfigureAwait(false);
         await page.WaitForFunctionAsync("selector => window.formaInputRouter.describe(document.querySelector(selector)) !== null", selector).ConfigureAwait(false);
@@ -190,9 +202,15 @@ public static partial class ComponentChecks
     /// <param name="selector">The element's selector.</param>
     /// <param name="action">The action's name.</param>
     /// <returns>A task that completes once the router describes the route.</returns>
+    /// <remarks>In an early run it returns at once while the page's scripts are held, since a reader doesn't wait for them either.</remarks>
     public static async Task WaitForInputRouteAsync(IPage page, string selector, string action)
     {
         ArgumentNullException.ThrowIfNull(page);
+
+        if (ScriptHold.IsHolding(page))
+        {
+            return;
+        }
 
         await page.EvaluateAsync("async () => { window.formaInputRouter ??= await import(new URL('_content/forma/input/scripts/InputRouter.js', document.baseURI).href); }").ConfigureAwait(false);
         await page.WaitForFunctionAsync("([selector, action]) => window.formaInputRouter.describe(document.querySelector(selector))?.routes.some(route => route.action === action) === true", new[] { selector, action }).ConfigureAwait(false);
@@ -203,9 +221,15 @@ public static partial class ComponentChecks
     /// <param name="selector">The element's selector.</param>
     /// <param name="capability">The capability, such as <c>edits</c>.</param>
     /// <returns>A task that completes once the interaction listens.</returns>
+    /// <remarks>In an early run it returns at once while the page's scripts are held, since a reader doesn't wait for them either.</remarks>
     public static async Task WaitForInteractionAsync(IPage page, string selector, string capability)
     {
         ArgumentNullException.ThrowIfNull(page);
+
+        if (ScriptHold.IsHolding(page))
+        {
+            return;
+        }
 
         await page.EvaluateAsync("async () => { window.formaDomEngine ??= await import(new URL('_content/forma/browser/scripts/DomEngine.js', document.baseURI).href); }").ConfigureAwait(false);
         await page.WaitForFunctionAsync("([selector, capability]) => window.formaDomEngine.describe(document.querySelector(selector)).capabilities.includes(capability)", new[] { selector, capability }).ConfigureAwait(false);
@@ -216,9 +240,15 @@ public static partial class ComponentChecks
     /// <param name="selector">The element's selector.</param>
     /// <param name="capability">The capability, such as <c>focus</c>.</param>
     /// <returns>A task that completes once the observation delivers.</returns>
+    /// <remarks>In an early run it returns at once while the page's scripts are held, since a reader doesn't wait for them either.</remarks>
     public static async Task WaitForObservationAsync(IPage page, string selector, string capability)
     {
         ArgumentNullException.ThrowIfNull(page);
+
+        if (ScriptHold.IsHolding(page))
+        {
+            return;
+        }
 
         await page.EvaluateAsync("async () => { window.formaDomWatcher ??= await import(new URL('_content/forma/browser/scripts/DomWatcher.js', document.baseURI).href); }").ConfigureAwait(false);
         await page.WaitForFunctionAsync("([selector, capability]) => window.formaDomWatcher.describe(document.querySelector(selector)).capabilities.includes(capability)", new[] { selector, capability }).ConfigureAwait(false);
