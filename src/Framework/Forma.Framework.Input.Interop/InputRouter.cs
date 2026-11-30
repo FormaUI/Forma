@@ -35,23 +35,34 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
     }
 
     /// <summary>Registers <paramref name="profile"/> on <paramref name="element"/>'s scope, inside <paramref name="parent"/> and with the <paramref name="within"/> elements counted as inside it, for <paramref name="owner"/> to receive actions through <c>HandleInputActionAsync</c> and dismissals through <c>HandleDismissAsync</c>.</summary>
+    /// <remarks>The registration is sent behind the host's policy and routes, without waiting for the script to answer them, so a scope registered as its page first becomes interactive answers its keys as soon as the script has it. A scope that landed where the policy and routes didn't is released, and the registration answers null.</remarks>
     public async ValueTask<InputScope?> RegisterAsync<TOwner>(ElementReference element, InputProfile profile, DotNetObjectReference<TOwner>? owner = null, ElementReference? parent = null, IReadOnlyList<ElementReference>? within = null)
         where TOwner : class
     {
         ArgumentNullException.ThrowIfNull(profile);
 
-        if (!await ConfigureAsync())
+        var configuration = ConfigureAsync();
+        var handle = await _module.TryInvokeReferenceAsync("register", element, profile, owner, new ScopePlacement { Parent = parent, Within = within ?? [] });
+        var scope = handle is null ? null : new InputScope(handle, _environment);
+        var isConfigured = false;
+
+        try
         {
-            return null;
+            isConfigured = await configuration;
+        }
+        finally
+        {
+            if (!isConfigured && scope is not null)
+            {
+                await scope.DisposeAsync();
+            }
         }
 
-        var handle = await _module.TryInvokeReferenceAsync("register", element, profile, owner, new ScopePlacement { Parent = parent, Within = within ?? [] });
-
-        return handle is null ? null : new InputScope(handle, _environment);
+        return isConfigured ? scope : null;
     }
 
     /// <summary>Carries the host's policy and routes to the script, returning whether the script has them.</summary>
-    /// <remarks>One push is held for the circuit, so concurrent callers share it; a push that failed is dropped and made again by the next call.</remarks>
+    /// <remarks>One push is held for the circuit, so concurrent callers share it; a push that failed is dropped and made again by the next call. The routes are sent behind the policy, without waiting for the script to answer it.</remarks>
     public async Task<bool> ConfigureAsync()
     {
         var configuration = _configuration ??= PushAsync();
@@ -120,23 +131,36 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
 
     private async Task<bool> PushAsync()
     {
-        if (!await _module.TryInvokeVoidAsync("configure", _options))
-        {
-            return false;
-        }
+        var hasHostRoutes = _options.Routes.Count > 0 || _options.PreemptiveRoutes.Count > 0;
 
-        if (_options.Routes.Count == 0 && _options.PreemptiveRoutes.Count == 0)
-        {
-            return true;
-        }
-
-        if (_hostHandler is null)
+        if (hasHostRoutes && _hostHandler is null)
         {
             throw new InvalidOperationException($"{nameof(InputRouterOptions)} declares host routes, but no {nameof(IInputActionHandler)} is registered to perform them.");
         }
 
+        var configuring = _module.TryInvokeVoidAsync("configure", _options);
+
+        if (!hasHostRoutes)
+        {
+            return await configuring;
+        }
+
         _selfReference ??= DotNetObjectReference.Create(this);
-        var handle = await _module.TryInvokeReferenceAsync("registerHost", new HostProfile { Routes = _options.Routes, PreemptiveRoutes = _options.PreemptiveRoutes }, _selfReference);
+        var hostRegistration = _module.TryInvokeReferenceAsync("registerHost", new HostProfile { Routes = _options.Routes, PreemptiveRoutes = _options.PreemptiveRoutes }, _selfReference);
+        var isConfigured = await configuring;
+        var handle = await hostRegistration;
+
+        // Routes that landed where the policy didn't are released, since the push is made again in full.
+        if (!isConfigured)
+        {
+            if (handle is not null)
+            {
+                await new InputScope(handle, _environment).DisposeAsync();
+            }
+
+            return false;
+        }
+
         _hostScope = handle is null ? null : new InputScope(handle, _environment);
 
         return handle is not null;
