@@ -263,9 +263,10 @@ public sealed partial class FormaTimeBox : FormaComponentBase, IDisableable
             }
         });
 
+    // A key acts once every edit sent ahead of it is applied, so the list opens near the time the owner reads from the reader's text.
     private async Task HandleActionAsync(string action, InputInfo input)
     {
-        if (Disabled || ReadOnly || _options.Length == 0)
+        if (Disabled || ReadOnly || _options.Length == 0 || !await _edits.SettleAsync() || IsDisposed)
         {
             return;
         }

@@ -468,6 +468,33 @@
         }
 
         [Fact]
+        public async Task Should_open_on_the_suggestion_nearest_the_time_typed_before_its_edits_listened()
+        {
+            // Arrange — the field's edits still attaching as the reader types a time and presses ArrowDown
+            using var ctx = new FormaTimePickerTests();
+            using var culture = new CultureFixture("en-US");
+            var fields = new TextFieldProbe(ctx);
+            var router = new InputRouterProbe(ctx);
+            var model = new Shift { End = new TimeOnly(9, 40) };
+            var attach = fields.HoldAttach();
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTimePicker @bind-Value="model.End" Label="Ends" />
+            </FakeFormHost>);
+            await fields.TypeAsync(cut.Find("input"), "4:40 PM");
+            var opening = router.RouteAsync("time-box.next", "ArrowDown");
+
+            // Act
+            await cut.ReleaseAsync(attach.Release);
+            await opening;
+
+            // Assert — 4:30 PM is the nearest half hour to the time typed, where 9:30 AM is to the time held before
+            Assert.Multiple(
+                () => Assert.Equal(new TimeOnly(16, 40), model.End),
+                () => Assert.Equal("true", cut.Find("input").GetAttribute("aria-expanded")),
+                () => Assert.Equal(FormatInEnglish("4:30 PM"), cut.Find(".forma-time-box-option-active").TextContent.Trim()));
+        }
+
+        [Fact]
         public async Task Should_place_each_suggestion_drawn_among_every_suggestion_the_list_holds()
         {
             // Arrange

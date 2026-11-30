@@ -74,11 +74,13 @@
             using var ctx = new FormaTimeBoxTests();
             var fields = new TextFieldProbe(ctx);
             var router = new InputRouterProbe(ctx);
-            _ = fields.HoldAttach();
+            var attach = fields.HoldAttach();
             var cut = ctx.Render(@<FormaTimeBox ElementId="start" Text="9:00 AM" Time="new TimeOnly(9, 0)" Suggestions="[new TimeOnly(9, 0), new TimeOnly(9, 30)]" FormatTime="@(time => time.ToString("t", CultureInfo.InvariantCulture))" ListLabel="Times" />);
+            var opening = router.RouteAsync("time-box.next", "ArrowDown");
 
             // Act
-            await router.RouteAsync("time-box.next", "ArrowDown");
+            await cut.ReleaseAsync(attach.Release);
+            await opening;
 
             // Assert
             Assert.Equal("true", cut.Find("input").GetAttribute("aria-expanded"));

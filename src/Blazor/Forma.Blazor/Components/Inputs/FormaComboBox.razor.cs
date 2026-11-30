@@ -479,9 +479,10 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
             ? L["[$ plural; one: # option; other: # options; $]", count]
             : L["No matches"];
 
+    // A key acts on the list of the text the reader typed, every edit sent ahead of it applied.
     private async Task HandleActionAsync(string action, InputInfo input)
     {
-        if (IsFieldDisabled || ReadOnly)
+        if (IsFieldDisabled || ReadOnly || !await _edits.SettleAsync() || IsDisposed)
         {
             return;
         }

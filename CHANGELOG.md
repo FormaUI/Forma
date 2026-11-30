@@ -15,6 +15,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   and a `FormaComposer`'s shortcuts in plain text. The palette, the number input and the search box act on the text
   the field holds once its edits land, so a palette opened as its page became interactive no longer shows a query's
   results with its arrows unanswered.
+- `FormaComboBox`'s and `FormaTimeBox`'s keys act on the text the reader typed before them, as the palette's do. An
+  arrow pressed while an edit was on its way, or before the field's edits listened, moved through the list of the
+  text before it, and the time box opened its list near the time held before.
 - A component registering with the input router as its page first becomes interactive answers its keys as soon as
   the page holds its registration, where the registration waited for the router to answer the host's policy and
   routes, and a key pressed meanwhile went unanswered.

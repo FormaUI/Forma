@@ -216,26 +216,57 @@
         }
 
         [Fact]
-        public async Task Should_open_the_list_on_an_arrow_pressed_while_its_edits_attach()
+        public async Task Should_answer_an_arrow_pressed_while_its_edits_attach_moving_through_the_list_of_the_text_typed_before_they_listened()
         {
-            // Arrange — the field's edits still attaching as the reader presses ArrowDown
+            // Arrange — the field's edits still attaching as the reader types and presses ArrowDown
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
             var fields = new TextFieldProbe(ctx, probe.Engine);
             var router = new InputRouterProbe(ctx);
             var model = new FakeModel { Status = 1 };
-            _ = fields.HoldAttach();
+            var attach = fields.HoldAttach();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaComboBox TValue="int?" Id="zone" @bind-Value="model.Status" Options="Zones" Label="Time zone" />
             </FakeFormHost>);
+            await fields.TypeAsync(cut.Find("input"), "(utc+01");
+            var moving = PressAsync(router, cut, "combobox.next", "ArrowDown");
 
             // Act
-            await PressAsync(router, cut, "combobox.next", "ArrowDown");
+            await cut.ReleaseAsync(attach.Release);
+            await moving;
 
-            // Assert
+            // Assert — the arrow moves from the first of the text's options to the second, as it would had the edits listened
             Assert.Multiple(
+                () => Assert.Equal(["(UTC+01:00) Madrid", "(UTC+01:00) Berlin"], GetEntries(cut)),
                 () => Assert.Equal("true", cut.Find("input").GetAttribute("aria-expanded")),
-                () => Assert.Equal("(UTC−03:00) Buenos Aires", GetActiveEntry(cut)));
+                () => Assert.Equal("(UTC+01:00) Berlin", GetActiveEntry(cut)));
+        }
+
+        [Fact]
+        public async Task Should_move_through_the_list_of_the_text_typed_ahead_of_the_arrow_once_it_arrives()
+        {
+            // Arrange — the list open on what the reader typed first, and the text that narrows it still on its way as they press ArrowDown
+            using var ctx = new FormaComboBoxTests();
+            var probe = new DomProbe<FocusState>(ctx);
+            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var router = new InputRouterProbe(ctx);
+            var model = new FakeModel { Status = 1 };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaComboBox TValue="int?" Id="zone" @bind-Value="model.Status" Options="Zones" Label="Time zone" />
+            </FakeFormHost>);
+            await fields.TypeAsync(cut.Find("input"), "(utc");
+            var typing = fields.CommitHeld(cut.Find("input"), "(utc+01");
+            var moving = PressAsync(router, cut, "combobox.next", "ArrowDown");
+
+            // Act
+            await typing.ReleaseAsync();
+            await moving;
+
+            // Assert — the arrow rests on the second of the narrowed list's options
+            Assert.Multiple(
+                () => Assert.Equal(["(UTC+01:00) Madrid", "(UTC+01:00) Berlin"], GetEntries(cut)),
+                () => Assert.Equal("(UTC+01:00) Berlin", GetActiveEntry(cut)),
+                () => Assert.Equal(1, model.Status));
         }
 
         [Fact]
