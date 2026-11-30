@@ -9,6 +9,11 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 *Unreleased*
 
+- `FormaThemePicker` takes a `Layout`. Its `ThemePickerLayout.Buttons` offers each theme and each scheme as a button,
+  each group under its label, the choice in force pressed and checked, so the picker fits a menu, such as a header's.
+  A button applies its choice as it's pressed: interactive, it switches the page in place, and rendered statically, it
+  posts its choice to `MapFormaThemes()` beside the other in force, as [the theme design](docs/theme-design.md#the-picker)
+  sets out. `ThemePickerLayout.Lists`, the lists with their Apply button, stays the default.
 - `FormaToggleButton` takes a `Type`, so a toggle can submit the form it stands in.
 
 ## `1.0.0-preview.21`

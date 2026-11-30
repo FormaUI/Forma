@@ -1,7 +1,8 @@
 /* ============================================================
    FormaThemePicker — CSS isolation
    The theme and the scheme side by side, wrapping to a stack where
-   the width it is given holds one.
+   the width it is given holds one; or a column of each group's
+   buttons under its label, the choice in force checked.
    ============================================================ */
 
 .forma-theme-picker {
@@ -14,4 +15,41 @@
 
 .forma-theme-picker > ::deep * {
     min-inline-size: 0;
+}
+
+/* ---------- buttons ---------- */
+.forma-theme-picker.forma-theme-picker-buttons {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+}
+
+.forma-theme-picker-group,
+.forma-theme-picker-group > form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    margin: 0;
+}
+
+/* The label's text starts where the buttons' labels do. */
+.forma-theme-picker-group-label {
+    padding-inline: var(--space-3);
+    color: var(--text-secondary-color);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    line-height: var(--line-height-target);
+}
+
+.forma-theme-picker-group ::deep .forma-toggle-button {
+    justify-content: flex-start;
+    inline-size: 100%;
+}
+
+/* The choice in force carries a check mark at its end, beside its fill, so it shows without its color. */
+.forma-theme-picker-group ::deep .forma-toggle-button-pressed::after {
+    content: "\2713" / "";
+    margin-inline-start: auto;
+    padding-inline-start: var(--space-4);
 }

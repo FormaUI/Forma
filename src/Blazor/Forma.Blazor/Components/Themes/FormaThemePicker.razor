@@ -3,31 +3,91 @@
 @using Forma.Blazor.Components.Inputs
 @inherits FormaElementBase
 
-@* Rendered statically, a plain form posting the choice to the theme system's endpoint; interactive, a switch at each change. *@
-<form id="@Id"
-      data-rid="@Context.RuntimeId"
-      class="@RootClass"
-      style="@RootStyle"
-      @attributes="AdditionalAttributes"
-      @ref="RootElement"
-      method="post"
-      action="@SwitchAddress">
-    @if (!RendererInfo.IsInteractive)
-    {
-        <AntiforgeryToken />
-        <input type="hidden" name="returnUrl" value="@ReturnAddress" />
-    }
-    @if (ThemeOptions.Count > 1)
-    {
-        <FormaSelect TValue="string" Label="@L["Theme"]" Options="ThemeOptions" Value="@Choice.Theme" ValueChanged="ChangeThemeAsync" ValueExpression="() => Choice.Theme" name="theme" />
-    }
-    else if (!RendererInfo.IsInteractive)
-    {
-        <input type="hidden" name="theme" value="@Choice.Theme" />
-    }
-    <FormaSelect TValue="string" Label="@L["Color Scheme"]" Options="SchemeOptions" Value="@SchemeValue" ValueChanged="ChangeSchemeAsync" ValueExpression="() => SchemeValue" name="scheme" />
-    @if (!RendererInfo.IsInteractive)
-    {
-        <FormaButton Type="ButtonType.Submit" Variant="ButtonVariant.Secondary">@L["Apply"]</FormaButton>
-    }
-</form>
+@if (Layout == ThemePickerLayout.Buttons)
+{
+    @* A group of buttons for the themes and one for the schemes; rendered statically, each group a form posting the choice its
+       button names beside the other in force, and interactive, a switch at each press. *@
+    <div id="@Id"
+         data-rid="@Context.RuntimeId"
+         class="@RootClass"
+         style="@RootStyle"
+         @attributes="AdditionalAttributes"
+         @ref="RootElement">
+        @if (ThemeOptions.Count > 1)
+        {
+            <div class="forma-theme-picker-group" role="group" aria-labelledby="@ThemeLabelId">
+                <span class="forma-theme-picker-group-label" id="@ThemeLabelId">@L["Theme"]</span>
+                <form method="post" action="@SwitchAddress">
+                    @if (!RendererInfo.IsInteractive)
+                    {
+                        <AntiforgeryToken />
+                        <input type="hidden" name="returnUrl" value="@ReturnAddress" />
+                        <input type="hidden" name="scheme" value="@SchemeValue" />
+                    }
+                    @foreach (var option in ThemeOptions)
+                    {
+                        <FormaToggleButton Label="@option.Label"
+                                           Pressed="@(option.Value == Choice.Theme)"
+                                           Type="ChoiceButtonType"
+                                           OnClick="@CreateSwitchCallback(() => ChangeThemeAsync(option.Value))"
+                                           name="theme"
+                                           value="@option.Value"
+                                           @key="option.Value" />
+                    }
+                </form>
+            </div>
+        }
+        <div class="forma-theme-picker-group" role="group" aria-labelledby="@SchemeLabelId">
+            <span class="forma-theme-picker-group-label" id="@SchemeLabelId">@L["Color Scheme"]</span>
+            <form method="post" action="@SwitchAddress">
+                @if (!RendererInfo.IsInteractive)
+                {
+                    <AntiforgeryToken />
+                    <input type="hidden" name="returnUrl" value="@ReturnAddress" />
+                    <input type="hidden" name="theme" value="@Choice.Theme" />
+                }
+                @foreach (var option in SchemeOptions)
+                {
+                    <FormaToggleButton Label="@option.Label"
+                                       Pressed="@(option.Value == SchemeValue)"
+                                       Type="ChoiceButtonType"
+                                       OnClick="@CreateSwitchCallback(() => ChangeSchemeAsync(option.Value))"
+                                       name="scheme"
+                                       value="@option.Value"
+                                       @key="option.Value" />
+                }
+            </form>
+        </div>
+    </div>
+}
+else
+{
+    @* Rendered statically, a plain form posting the choice to the theme system's endpoint; interactive, a switch at each change. *@
+    <form id="@Id"
+          data-rid="@Context.RuntimeId"
+          class="@RootClass"
+          style="@RootStyle"
+          @attributes="AdditionalAttributes"
+          @ref="RootElement"
+          method="post"
+          action="@SwitchAddress">
+        @if (!RendererInfo.IsInteractive)
+        {
+            <AntiforgeryToken />
+            <input type="hidden" name="returnUrl" value="@ReturnAddress" />
+        }
+        @if (ThemeOptions.Count > 1)
+        {
+            <FormaSelect TValue="string" Label="@L["Theme"]" Options="ThemeOptions" Value="@Choice.Theme" ValueChanged="ChangeThemeAsync" ValueExpression="() => Choice.Theme" name="theme" />
+        }
+        else if (!RendererInfo.IsInteractive)
+        {
+            <input type="hidden" name="theme" value="@Choice.Theme" />
+        }
+        <FormaSelect TValue="string" Label="@L["Color Scheme"]" Options="SchemeOptions" Value="@SchemeValue" ValueChanged="ChangeSchemeAsync" ValueExpression="() => SchemeValue" name="scheme" />
+        @if (!RendererInfo.IsInteractive)
+        {
+            <FormaButton Type="ButtonType.Submit" Variant="ButtonVariant.Secondary">@L["Apply"]</FormaButton>
+        }
+    </form>
+}

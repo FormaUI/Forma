@@ -1,5 +1,6 @@
 namespace Forma.Blazor.Components.Themes;
 
+using Forma.Blazor.Components.Buttons;
 using Forma.Blazor.Components.Inputs;
 using Forma.Framework.Css;
 using Forma.Framework.Culture.Browser.Interop;
@@ -8,20 +9,23 @@ using Forma.Framework.Themes;
 using Forma.Framework.Themes.Browser.Interop;
 
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 
 /// <summary>The reader's choice of theme and color scheme: the registered themes the page can draw, and the System, Light and Dark preferences.</summary>
 /// <remarks>
-/// Interactive, it switches the page through the theme system's switch at each change, in place; statically rendered, it is a
-/// plain form that posts the choice to the endpoint <c>MapFormaThemes()</c> maps, with an Apply button. It leaves the theme list out
-/// where the host registered one theme, and, interactive, leaves out a theme whose stylesheet didn't load on the page.
+/// Interactive, it switches the page through the theme system's switch at each change, in place. Statically rendered, it posts the
+/// choice to the endpoint <c>MapFormaThemes()</c> maps: its lists from a form with an Apply button, and each of its buttons from its
+/// group's form, which carries the other choice in force. It leaves the themes out where the host registered one theme, and,
+/// interactive, leaves out a theme whose stylesheet didn't load on the page.
 /// </remarks>
 public sealed partial class FormaThemePicker : FormaElementBase
 {
     // The address the theme system's endpoint takes a switch at, relative to the document's base.
     private const string SwitchAddress = "_forma/themes";
 
-    private IReadOnlyList<string>? _selectableThemes;
+    /// <summary>How the picker offers its choices.</summary>
+    [Parameter] public ThemePickerLayout Layout { get; set; } = ThemePickerLayout.Lists;
 
     [Inject] private ThemeRegistry Registry { get; set; } = default!;
 
@@ -31,11 +35,23 @@ public sealed partial class FormaThemePicker : FormaElementBase
 
     [Inject] private IServiceProvider Services { get; set; } = default!;
 
+    private IReadOnlyList<string>? _selectableThemes;
+
     private ThemeChoice Choice
         => ThemeState.Choice;
 
     private string SchemeValue
         => ThemeAttributes.GetSchemeValue(Choice.Scheme);
+
+    private string ThemeLabelId
+        => $"{ElementId}-theme-label";
+
+    private string SchemeLabelId
+        => $"{ElementId}-scheme-label";
+
+    // A choice's button submits its group's form where the page is rendered statically.
+    private ButtonType ChoiceButtonType
+        => RendererInfo.IsInteractive ? ButtonType.Button : ButtonType.Submit;
 
     // The page's own address in the reader's culture, which the endpoint sends the reader back to.
     private string ReturnAddress
@@ -82,7 +98,9 @@ public sealed partial class FormaThemePicker : FormaElementBase
 
     /// <inheritdoc />
     protected override void BuildRootClass(CssClassBuilder builder)
-        => builder.Add("forma-theme-picker");
+        => builder
+            .Add("forma-theme-picker")
+            .Add("forma-theme-picker-buttons", Layout == ThemePickerLayout.Buttons);
 
     /// <inheritdoc />
     protected override ValueTask DisposeAsyncCore()
@@ -91,6 +109,10 @@ public sealed partial class FormaThemePicker : FormaElementBase
 
         return base.DisposeAsyncCore();
     }
+
+    // A press switches the page where it's interactive, and submits the button's form where it's rendered statically.
+    private EventCallback<MouseEventArgs> CreateSwitchCallback(Func<Task> switching)
+        => RendererInfo.IsInteractive ? EventCallback.Factory.Create<MouseEventArgs>(this, switching) : default;
 
     private Task ChangeThemeAsync(string theme)
         => SwitchAsync(new ThemeChoice(theme, Choice.Scheme));

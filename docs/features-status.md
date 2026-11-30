@@ -27,7 +27,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own and the examples' locale lint; the affected-checks command next |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
-| [A host's requests](#a-hosts-requests) | Four components implemented and one on the roadmap, and twenty-nine changes, all fixed |
+| [A host's requests](#a-hosts-requests) | Four components implemented and one on the roadmap, and thirty changes, all fixed |
 | [A security check](#a-security-check) | Every step in place |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
 | [The Showcase's review modes](#the-showcases-review-modes) | Planned, nine steps open, the pointer emulation's prototype and the preview first |
@@ -221,7 +221,7 @@ Reviewing a host's integration against Forma's source turned up fifteen findings
 A host's list of what it needs from Forma named five components Forma lacked: `FormaComboBox`, `FormaLinkTabs`,
 `FormaLineChart` and `FormaBarChart`, all now implemented, as [the catalog](component-catalog.md) lists them, and
 `FormaRadioGroup`, which [the roadmap](component-roadmap.md) builds first. It named a search of its commands too, which
-`FormaCommandPalette` is, and twenty-nine changes to components that exist, listed here in the order they are taken,
+`FormaCommandPalette` is, and thirty changes to components that exist, listed here in the order they are taken,
 each with what the code does and its state.
 
 | Request | What the code does | State |
@@ -255,6 +255,7 @@ each with what the code does and its state.
 | The data view's Load More | `FormaDataViewMore`'s Load More was a ghost button, which read as text. Now it is a secondary button, drawn as one | Fixed |
 | A toast's action | `IToastService.ShowAsync` took a message, a type and a duration, so a toast couldn't lead to what it announces, such as the request it says was sent. It takes a `ToastAction` now, a label with an address or a callback, drawn as a button within the toast's live region, and a toast with one stays until it's dismissed or its action is used | Fixed |
 | A tag left open in sanitized markup | `AllowlistHtmlSanitizer` copied a `<` that opened no complete tag as typed, so a rich text ending in a tag never closed, such as a `meta` refresh, reached the page whole and took the page's own markup after it as its end, keeping every attribute the policy refuses. It writes such a `<` as `&lt;` now, so the tag stays text | Fixed |
+| A theme picker at one press | `FormaThemePicker` drawn statically was a form of lists with an Apply button, so in a header's menu a reader chose and then applied. Its `ThemePickerLayout.Buttons` offers each theme and each scheme as a button that applies its choice as it's pressed, posted from a static page and switched in place on an interactive one, the choice in force pressed and checked | Fixed |
 
 <a id="a-security-check"></a>
 

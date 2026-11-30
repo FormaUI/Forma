@@ -762,12 +762,12 @@ A single-line text input, bare or in a field with a floating label.
 
 ### `FormaThemePicker`
 
-The reader's choice of theme and color scheme, switching the page in place or posted from a static page, as [the theme design](theme-design.md#the-picker) sets out.
+The reader's choice of theme and color scheme, in lists or as buttons, switching the page in place or posted from a static page, as [the theme design](theme-design.md#the-picker) sets out.
 
 | | |
 |---|---|
 | **Old pattern** | None |
-| **Used in** | A site's settings or footer, where a reader chooses the theme and the scheme the site draws, and the Showcase's theme picker page |
+| **Used in** | A site's settings, footer or header menu, where a reader chooses the theme and the scheme the site draws, and the Showcase's theme picker page |
 
 ### `FormaThemeScope`
 

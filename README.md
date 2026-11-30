@@ -406,12 +406,16 @@ shows.
 
 `FormaThemePicker` gives the reader that choice: the registered themes and the System, Light and Dark preferences.
 Interactive, it switches the page at each change; rendered statically, it is a form whose Apply button posts the choice
-to `MapFormaThemes()`, so a reader with no script running still switches.
+to `MapFormaThemes()`, so a reader with no script running still switches. For a menu, such as a header's, its `Layout`
+of `ThemePickerLayout.Buttons` offers each theme and each scheme as a button that applies its choice as it's pressed,
+statically too, the choice in force pressed.
 
 ```razor
 @using Forma.Blazor.Components.Themes
 
 <FormaThemePicker />
+
+<FormaThemePicker Layout="ThemePickerLayout.Buttons" />
 ```
 
 A theme sets every base token, since a part of the page in the theme takes what the theme leaves unset from the theme

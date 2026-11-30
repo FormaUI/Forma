@@ -31,6 +31,9 @@
     "Choosing the Page's Theme": "Elegir el Tema de la Página",
     "On an interactive page each change redraws the whole page in place, with nothing reloaded. The Showcase offers Forma, Forma High Contrast and Harbor, a theme of its own.": "En una página interactiva cada cambio vuelve a dibujar toda la página en su sitio, sin recargar nada. El Showcase ofrece Forma, Forma Alto Contraste y Harbor, un tema propio.",
     "On a Statically Rendered Page": "En una Página Renderizada Estáticamente",
-    "Rendered statically, the picker is a form: the reader chooses in the browser's own lists and applies the choice, which the server keeps and draws this page in again.": "Renderizado estáticamente, el selector es un formulario: el lector elige en las listas del propio navegador y aplica la elección, que el servidor guarda y en la que vuelve a dibujar esta página."
+    "Rendered statically, the picker is a form: the reader chooses in the browser's own lists and applies the choice, which the server keeps and draws this page in again.": "Renderizado estáticamente, el selector es un formulario: el lector elige en las listas del propio navegador y aplica la elección, que el servidor guarda y en la que vuelve a dibujar esta página.",
+    "Buttons for a Menu": "Botones para un Menú",
+    "With its layout set to buttons, the picker offers each theme and each scheme as a button that applies its choice as it's pressed, the one in force checked, as a header's menu offers them.": "Con su disposición en botones, el selector ofrece cada tema y cada esquema como un botón que aplica su elección al pulsarlo, con la vigente marcada, como los ofrece el menú de una cabecera.",
+    "Rendered statically, each button posts its choice as it's pressed, which the server keeps and draws this page in again.": "Renderizado estáticamente, cada botón envía su elección al pulsarlo, que el servidor guarda y en la que vuelve a dibujar esta página."
   }
 }

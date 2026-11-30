@@ -54,8 +54,11 @@
 <button id="switch-check-dark" type="button" data-check-scaffold @onclick="@(() => SwitchAsync(new ThemeChoice("check", ColorSchemePreference.Dark)))">Switch to Check, Dark</button>
 <button id="switch-forma-system" type="button" data-check-scaffold @onclick="@(() => SwitchAsync(new ThemeChoice("forma", ColorSchemePreference.System)))">Switch to Forma, System</button>
 
-@* The reader's choice: a switch at each change where the page is interactive, a form posted back to this page where it is static. *@
+@* The reader's choice: a switch at each change where the page is interactive, a form posted back to this page where it is static;
+   and the same choice offered as buttons, a switch at each press where the page is interactive, each posted as it's pressed where it is
+   static. *@
 <FormaThemePicker id="theme-picker" />
+<FormaThemePicker id="theme-buttons" Layout="ThemePickerLayout.Buttons" />
 
 @code {
     private ColorSchemePreference _switchedScheme = ColorSchemePreference.Light;

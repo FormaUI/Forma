@@ -157,4 +157,137 @@
             });
         }
     }
+
+    public sealed class ButtonLayout
+    {
+        [Fact]
+        public void Should_post_each_button_s_choice_beside_the_other_in_force_when_rendered_statically()
+        {
+            // Arrange
+            using var ctx = new FormaThemePickerTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+
+            // Act
+            var cut = ctx.Render(@<FormaThemePicker Layout="ThemePickerLayout.Buttons" />);
+            var forms = cut.FindAll("form");
+            var (themes, schemes) = (forms.Single(form => form.QuerySelector("button[name=theme]") is not null), forms.Single(form => form.QuerySelector("button[name=scheme]") is not null));
+
+            // Assert
+            Assert.Multiple(() =>
+            {
+                Assert.Equal(2, cut.FindAll("form[method=post][action='_forma/themes']").Count);
+                Assert.Equal(["forma", "forma-high-contrast"], themes.QuerySelectorAll("button[type=submit][name=theme]").Select(button => button.GetAttribute("value")));
+                Assert.Equal("system", themes.QuerySelector("input[type=hidden][name=scheme]")?.GetAttribute("value"));
+                Assert.Equal(["system", "light", "dark"], schemes.QuerySelectorAll("button[type=submit][name=scheme]").Select(button => button.GetAttribute("value")));
+                Assert.Equal("forma", schemes.QuerySelector("input[type=hidden][name=theme]")?.GetAttribute("value"));
+                Assert.All([themes, schemes], form => Assert.Equal("/", form.QuerySelector("input[name=returnUrl]")?.GetAttribute("value")));
+                Assert.Empty(cut.FindAll("button[disabled]"));
+            });
+        }
+
+        [Fact]
+        public void Should_mark_the_choice_in_force_pressed()
+        {
+            // Arrange
+            using var ctx = new FormaThemePickerTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+
+            // Act
+            var cut = ctx.Render(@<FormaThemePicker Layout="ThemePickerLayout.Buttons" />);
+
+            // Assert
+            Assert.Multiple(() =>
+            {
+                Assert.Equal(["true", "false"], cut.FindAll("button[name=theme]").Select(button => button.GetAttribute("aria-pressed")));
+                Assert.Equal(["true", "false", "false"], cut.FindAll("button[name=scheme]").Select(button => button.GetAttribute("aria-pressed")));
+            });
+        }
+
+        [Fact]
+        public void Should_name_each_group_by_its_label()
+        {
+            // Arrange
+            using var ctx = new FormaThemePickerTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaThemePicker Id="site-themes" Layout="ThemePickerLayout.Buttons" />);
+
+            // Assert
+            Assert.Equal(["Theme", "Color Scheme"], cut.FindAll("[role=group]").Select(group => cut.Find($"#{group.GetAttribute("aria-labelledby")}").TextContent));
+        }
+
+        [Fact]
+        public void Should_leave_the_themes_out_where_the_host_registered_one_theme()
+        {
+            // Arrange
+            using var ctx = new FormaThemePickerTests();
+            ctx.Services.AddFormaThemes(themes => themes.Remove(FormaThemes.HighContrast.Name));
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+
+            // Act
+            var cut = ctx.Render(@<FormaThemePicker Layout="ThemePickerLayout.Buttons" />);
+
+            // Assert
+            Assert.Multiple(() =>
+            {
+                Assert.Empty(cut.FindAll("button[name=theme]"));
+                Assert.Equal("forma", Assert.Single(cut.FindAll("form")).QuerySelector("input[type=hidden][name=theme]")?.GetAttribute("value"));
+            });
+        }
+
+        [Fact]
+        public async Task Should_switch_the_page_at_each_press_when_interactive()
+        {
+            // Arrange
+            using var ctx = new FormaThemePickerTests();
+            var themeSwitch = new RecordingThemeSwitch();
+            ctx.Services.AddSingleton<IThemeSwitch>(themeSwitch);
+            var cut = ctx.Render(@<FormaThemePicker Layout="ThemePickerLayout.Buttons" />);
+
+            // Act
+            await cut.Find("button[name=scheme][value=dark]").ClickAsync(new());
+            await cut.Find("button[name=theme][value=forma-high-contrast]").ClickAsync(new());
+
+            // Assert
+            Assert.Multiple(() =>
+            {
+                Assert.Equal([new ThemeChoice("forma", ColorSchemePreference.Dark), new ThemeChoice("forma-high-contrast", ColorSchemePreference.System)], themeSwitch.Choices);
+                Assert.Empty(cut.FindAll("button[type=submit]"));
+                Assert.Empty(cut.FindAll("input[type=hidden]"));
+            });
+        }
+
+        [Fact]
+        public async Task Should_keep_the_choice_in_force_pressed_where_the_page_refuses_a_switch()
+        {
+            // Arrange
+            using var ctx = new FormaThemePickerTests();
+            ctx.Services.AddSingleton<IThemeSwitch>(new RecordingThemeSwitch { Refuses = true });
+            var cut = ctx.Render(@<FormaThemePicker Layout="ThemePickerLayout.Buttons" />);
+
+            // Act
+            await cut.Find("button[name=scheme][value=dark]").ClickAsync(new());
+
+            // Assert
+            Assert.Equal(["true", "false", "false"], cut.FindAll("button[name=scheme]").Select(button => button.GetAttribute("aria-pressed")));
+        }
+
+        [Fact]
+        public void Should_merge_the_host_class_and_pass_attributes_through()
+        {
+            // Arrange
+            using var ctx = new FormaThemePickerTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaThemePicker Layout="ThemePickerLayout.Buttons" class="site-themes" data-region="header" />);
+            var root = cut.Find("div.forma-theme-picker.forma-theme-picker-buttons");
+
+            // Assert
+            Assert.Multiple(() =>
+            {
+                Assert.Contains("site-themes", root.ClassList);
+                Assert.Equal("header", root.GetAttribute("data-region"));
+            });
+        }
+    }
 }

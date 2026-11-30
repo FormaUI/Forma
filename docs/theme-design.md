@@ -468,15 +468,23 @@ and the two order their switches by the page state synchronizer's rules:
 ## The picker
 
 `FormaThemePicker` offers the reader the registered themes that are selectable and the three scheme
-preferences. It lists a theme's name in the reader's culture, and leaves the theme list out where the host
-registered one theme.
+preferences. It names a theme in the reader's culture, and leaves the themes out where the host registered one
+theme. It offers them in one of two layouts:
+
+- **Lists,** a list of the themes beside a list of the schemes, for a settings page.
+- **Buttons,** a group of buttons for the themes over a group for the schemes, each group under its label and
+  each button applying its choice as it's pressed, for a menu, such as a header's. The choice in force is
+  pressed and carries a check mark, so it shows without its color.
+
+Either way, the picker switches the page however the page is rendered:
 
 - **Interactive,** it calls the switch, and the page changes in place.
-- **Statically rendered,** it is a plain form that posts the choice to an endpoint the server maps,
-  `MapFormaThemes()`. The endpoint writes the store first, one revision past the latest it knows of, then the
-  cookie with that revision, and redirects back to the page, so a reader with no script running still
-  switches. A store that fails leaves the cookie holding the choice beside the earlier revision, so the
-  browser draws the new choice and the store keeps its earlier one.
+- **Statically rendered,** it posts the choice to an endpoint the server maps, `MapFormaThemes()`. The lists
+  post from a form with an Apply button. Each group of buttons is a form of its own, which carries the other
+  choice in force, so a button posts its own choice beside it. The endpoint writes the store first, one revision
+  past the latest it knows of, then the cookie with that revision, and redirects back to the page, so a reader
+  with no script running still switches. A store that fails leaves the cookie holding the choice beside the
+  earlier revision, so the browser draws the new choice and the store keeps its earlier one.
 
 ## A part in a theme of its own
 

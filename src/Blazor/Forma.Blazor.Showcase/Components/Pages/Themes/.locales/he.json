@@ -31,6 +31,9 @@
     "Choosing the Page's Theme": "בחירת ערכת הנושא של העמוד",
     "On an interactive page each change redraws the whole page in place, with nothing reloaded. The Showcase offers Forma, Forma High Contrast and Harbor, a theme of its own.": "בעמוד אינטראקטיבי כל שינוי מצייר מחדש את כל העמוד במקומו, בלי לטעון דבר מחדש. ה-Showcase מציע את Forma, את Forma ניגודיות גבוהה ואת Harbor, ערכת נושא משלו.",
     "On a Statically Rendered Page": "בעמוד שמעובד באופן סטטי",
-    "Rendered statically, the picker is a form: the reader chooses in the browser's own lists and applies the choice, which the server keeps and draws this page in again.": "כשהוא מעובד באופן סטטי, הבורר הוא טופס: הקורא בוחר ברשימות של הדפדפן עצמו ומחיל את הבחירה, שהשרת שומר ומצייר בה את העמוד הזה מחדש."
+    "Rendered statically, the picker is a form: the reader chooses in the browser's own lists and applies the choice, which the server keeps and draws this page in again.": "כשהוא מעובד באופן סטטי, הבורר הוא טופס: הקורא בוחר ברשימות של הדפדפן עצמו ומחיל את הבחירה, שהשרת שומר ומצייר בה את העמוד הזה מחדש.",
+    "Buttons for a Menu": "כפתורים לתפריט",
+    "With its layout set to buttons, the picker offers each theme and each scheme as a button that applies its choice as it's pressed, the one in force checked, as a header's menu offers them.": "כשהפריסה שלו היא כפתורים, הבורר מציע כל ערכת נושא וכל סכמה ככפתור שמחיל את הבחירה שלו ברגע שלוחצים עליו, והבחירה שבתוקף מסומנת, כפי שתפריט בכותרת מציע אותן.",
+    "Rendered statically, each button posts its choice as it's pressed, which the server keeps and draws this page in again.": "כשהוא מעובד באופן סטטי, כל כפתור שולח את הבחירה שלו ברגע שלוחצים עליו, והשרת שומר אותה ומצייר בה את העמוד הזה מחדש."
   }
 }

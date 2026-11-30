@@ -390,6 +390,32 @@ public sealed class ThemesTests
                 () => Assert.Equal("theme=check&scheme=light&revision=1", Uri.UnescapeDataString(Assert.Single(cookies, cookie => cookie.Name == "forma-theme").Value)));
         }
 
+        [Theory]
+        [MemberData(nameof(Engines))]
+        public async Task Should_keep_each_choice_a_statically_rendered_picker_s_button_posts_as_it_s_pressed(string engine)
+        {
+            // Arrange
+            var (context, page, address) = await OpenAsync(engine);
+            await using var _ = context;
+            await page.GotoAsync("static/themes");
+            var picker = page.Locator("#theme-buttons");
+
+            // Act
+            await picker.GetByRole(AriaRole.Button, new() { Name = "Dark", Exact = true }).ClickAsync();
+            await page.WaitForFunctionAsync("() => document.documentElement?.dataset.formaScheme === 'dark'");
+            await picker.GetByRole(AriaRole.Button, new() { Name = "Check", Exact = true }).ClickAsync();
+            await page.WaitForFunctionAsync("() => document.documentElement?.dataset.formaTheme === 'check'");
+            var (theme, scheme, marker) = await ReadDocumentAsync(page);
+            var cookies = await context.CookiesAsync([address.ToString()]);
+
+            // Assert — no store is registered, so each post advances the record's revision past the one before it
+            Assert.Multiple(
+                () => Assert.EndsWith("/static/themes", page.Url, StringComparison.Ordinal),
+                () => Assert.Equal(("check", "dark", "2"), (theme, scheme, marker["data-revision"])),
+                () => Assert.Equal("theme=check&scheme=dark&revision=2", Uri.UnescapeDataString(Assert.Single(cookies, cookie => cookie.Name == "forma-theme").Value)));
+            await Assertions.Expect(picker.Locator("button[aria-pressed=true]")).ToHaveTextAsync(["Check", "Dark"]);
+        }
+
         private async Task<(IBrowserContext Context, IPage Page, Uri Address)> OpenAsync(string engine)
         {
             var address = await host.GetComponentsAddressAsync();
@@ -439,6 +465,26 @@ public sealed class ThemesTests
             await Assertions.Expect(page.Locator("#theme-choice")).ToHaveTextAsync("check dark");
             await Assertions.Expect(theme).ToHaveTextAsync("Check");
             await Assertions.Expect(scheme).ToHaveTextAsync("Dark");
+        }
+
+        [Theory]
+        [MemberData(nameof(RoutedRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_switch_the_page_at_each_press_of_the_picker_s_buttons(string runtime)
+        {
+            // Arrange
+            var (context, page) = await OpenAsync(host, runtime, "themes");
+            await using var _ = context;
+            var picker = page.Locator("#theme-buttons");
+
+            // Act
+            await picker.GetByRole(AriaRole.Button, new() { Name = "Check", Exact = true }).ClickAsync();
+            await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-forma-theme", "check");
+            await picker.GetByRole(AriaRole.Button, new() { Name = "Dark", Exact = true }).ClickAsync();
+
+            // Assert
+            await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-forma-scheme", "dark");
+            await Assertions.Expect(page.Locator("#theme-choice")).ToHaveTextAsync("check dark");
+            await Assertions.Expect(picker.Locator("button[aria-pressed=true]")).ToHaveTextAsync(["Check", "Dark"]);
         }
 
         [Theory]
