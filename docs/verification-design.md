@@ -2,7 +2,8 @@
 
 Forma's code is checked by tests of five kinds, run by two gates. This design states what each kind proves,
 where its suites live and what they are named, where the helpers they share live, which gate runs what and
-when, and how a commit is promoted from the integrated work to a release.
+when, and how a commit is promoted from the integrated work to a release. [The implementation
+plan](verification-implementation-plan.md) holds the steps that carry out its early runs.
 
 ## Kinds of test
 
@@ -166,6 +167,31 @@ A change with no UI, a service's or a script's that nothing renders, runs no bro
 platform is checked when `dev` is merged into `candidate` and again before a release, where it's mandatory, as well as
 nightly on `dev` and locally where a failure CI found is being reproduced. The nightly run files what fails, so an
 intermittent failure or a regression a narrower run missed comes back as an issue before a candidate is selected.
+
+### Early runs
+
+**An early run checks a component as a reader meets it on a page still loading.** A component's checks run a second
+time in the Server's and WebAssembly's runtimes, as `server-early` and `webassembly-early`, in Chromium. The page becomes
+interactive as in any run, but the Forma scripts a component imports as it attaches are held back: the input router's,
+the DOM watcher's and engine's, and each component's own. The check acts as soon as its control can be pressed and
+expects what its plain run expects. A press, a key or a text the page took before a component's script listened must
+be answered once it listens.
+
+- **What is held.** Every request for a Forma script made once the runtime starts connecting, the Server's circuit or
+  WebAssembly's runtime. The scripts Forma's JavaScript initializers import are fetched before then and pass, since
+  Blazor starts only once they have loaded.
+- **When it's released.** Half a second after the page takes its first press, key or input, so a word typed and the key
+  after it land while the scripts are held. A check that presses nothing gets them two seconds after the page becomes
+  interactive.
+- **What a check waits for.** While the scripts are held, a wait for a component's script to answer input returns at
+  once, since a reader doesn't wait for it either: a scope or a route the input router registers, an interaction the
+  DOM engine installs, an observation the DOM watcher delivers. A wait for what a reader sees, such as a surface's layer
+  or an item in view, waits as in a plain run.
+- **Where it runs.** A change's development gate runs the early runs of the components in its affected set, and the full
+  gate runs every component's.
+- **What a failure means.** A check failing in its early run alone is a component losing or misreading what the reader
+  did before its script listened. It's fixed in the component, with a component test holding the same script, never
+  with a wait in the check.
 
 ## Branches and promotion
 
