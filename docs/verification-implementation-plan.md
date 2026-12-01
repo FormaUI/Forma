@@ -10,7 +10,7 @@ did before its script listened, in the gate rather than one instance at a time a
    scripts held and released as the design sets out, the waits for a component's script returning at once while they're
    held, `browser.ps1 -Early` running them, and a job of the full gate running them for every component. The job is
    reported and holds nothing until step 3.
-2. **The sweep.** Every component's early runs, each failure fixed in its component as the design says, with a component
+2. ✅ **The sweep.** Every component's early runs, each failure fixed in its component as the design says, with a component
    test holding the same script, one commit for each fix. No release is cut until the sweep is done, unless a host is
    blocked on a fix.
    - The first sweep ran 520 early checks and failed 107. Most are a key or a press a component took before its script
@@ -25,6 +25,7 @@ did before its script listened, in the gate rather than one instance at a time a
      and a check of a drag, a drop or a wheel turn skips its early runs.
    - The hold stops routing a page's scripts once it releases them. Routed through the check, a released page's modules
      loaded one import after another seconds late under a full run's load, past a check's own waits.
+   - The last sweep ran the 520 early checks clean, the 24 a gesture or an autofill's stand-in drives skipping.
 3. **The early runs required.** Once a candidate's full run passes them clean, the full gate's early job is required, so
    promotion waits for it as for every other required job, and the nightly report files its failures as it files the
    other jobs'.

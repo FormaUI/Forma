@@ -31,7 +31,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [A security check](#a-security-check) | Every step in place |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
 | [The Showcase's review modes](#the-showcases-review-modes) | Planned, nine steps open, the pointer emulation's prototype and the preview first |
-| [Early runs](#early-runs) | The early runs reported, the sweep under way |
+| [Early runs](#early-runs) | The early runs reported and passing, required once a candidate passes them |
 
 - **One component at a time,** built, reviewed and approved before the next starts, as the working rules in `CLAUDE.md` set out.
 - **A change is a commit,** each passing its own checks, and the full gate runs at integration and release, as [the verification design](verification-design.md#gates) sets out.
@@ -323,8 +323,9 @@ a page still loading, its scripts held back while the check presses and types. [
 plan](verification-implementation-plan.md) carries them out in three steps: the early runs, reported at first; a sweep
 fixing every component they fail; and the early runs required. No release is cut until the sweep is done, unless a host
 is blocked on a fix. The early runs have landed, reported by a job of the full gate that holds nothing, and the sweep is
-under way: a component draws a control whose script hasn't attached as a static render draws it, as [render
-modes](component-foundations-design.md#render-modes) sets out, and a check of a gesture skips its early runs.
+done: every component's early runs pass, a component drawing a control whose script hasn't attached as a static render
+draws it, as [render modes](component-foundations-design.md#render-modes) sets out, and a check of a gesture skipping
+its early runs. The early runs become required once a candidate's full run passes them clean.
 
 <a id="deferred"></a>
 
