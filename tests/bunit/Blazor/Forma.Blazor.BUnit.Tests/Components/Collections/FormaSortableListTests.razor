@@ -26,6 +26,28 @@
         }
 
         [Fact]
+        public async Task Should_keep_its_handles_disabled_until_the_reordering_has_attached()
+        {
+            // Arrange — the input router's configuration, which the reordering attaches after, held in the browser
+            using var ctx = new FormaSortableListTests();
+            var configure = ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js").SetupVoid("configure", _ => true);
+            var items = CreateItems(2);
+            var cut = ctx.Render(
+                @<FormaSortableList Items="items" ItemKey="@(i => i.Id)">
+                    <ItemTemplate Context="item">@item.Title</ItemTemplate>
+                </FormaSortableList>);
+            var whileAttaching = cut.FindAll(".forma-sortable-list-handle").Select(handle => handle.HasAttribute("disabled")).ToList();
+
+            // Act
+            await cut.ReleaseAsync(() => configure.SetVoidResult());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal([true, true], whileAttaching),
+                () => Assert.All(cut.FindAll(".forma-sortable-list-handle"), handle => Assert.False(handle.HasAttribute("disabled"))));
+        }
+
+        [Fact]
         public void Should_push_the_host_s_input_policy_before_attaching_the_reordering()
         {
             // Arrange

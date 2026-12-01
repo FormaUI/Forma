@@ -15,6 +15,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `FormaDataView` stays busy, its region `aria-busy`, until the script acting on its items' presses and keys has
   attached, and a `FormaDataTree` is `aria-disabled` until then and until its own keys and presses are routed, where
   an item or a node pressed before then went unanswered.
+- `FormaSortableList`'s handles stay disabled until its reordering has attached, where a handle took the focus and
+  ignored its arrow keys.
 
 ## `1.0.0-preview.23`
 

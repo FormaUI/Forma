@@ -39,6 +39,7 @@ public sealed partial class FormaSortableList<TItem> : FormaElementBase, IDisabl
     private ReorderInteraction _reorderInteraction = default!;
     private DotNetObjectReference<FormaSortableList<TItem>>? _selfReference;
     private bool _isAttached;
+    private bool _hasAttachAnswered;
     private SortableDragFrom _attachedDragFrom;
     private string? _announcement;
     private bool _padsAnnouncement;
@@ -83,6 +84,13 @@ public sealed partial class FormaSortableList<TItem> : FormaElementBase, IDisabl
         // The host's policy reaches the router before the keys the script declares as routes.
         await InputRouter.ConfigureAsync();
         _isAttached = await _reorderInteraction.AttachAsync(RootElement, _selfReference, DragFrom == SortableDragFrom.Item);
+
+        // The handles stay as a static render draws them until the reordering's first attach has answered.
+        if (!_hasAttachAnswered)
+        {
+            _hasAttachAnswered = true;
+            StateHasChanged();
+        }
     }
 
     /// <summary>Moves focus to the first item's handle.</summary>

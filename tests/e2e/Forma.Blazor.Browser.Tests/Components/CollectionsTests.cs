@@ -16,10 +16,13 @@ public sealed class CollectionsTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "sortable-list");
             await using var _ = context;
-            await WaitForInputScopeAsync(page, "#check");
+            var handle = page.Locator("#check .forma-sortable-list-handle").First;
+
+            // The handle takes its keys once it is enabled, as the reordering's script has attached.
+            await Assertions.Expect(handle).ToBeEnabledAsync();
 
             // Act
-            await page.Locator("#check .forma-sortable-list-handle").First.PressAsync("ArrowDown");
+            await handle.PressAsync("ArrowDown");
 
             // Assert
             await Assertions.Expect(page.Locator("#check .forma-sortable-list-content")).ToHaveTextAsync(ReorderedItems);

@@ -21,7 +21,7 @@
                              Size="ButtonSize.Mini"
                              IconOnly="true"
                              class="forma-sortable-list-handle"
-                             Disabled="@(Disabled || !RendererInfo.IsInteractive)"
+                             Disabled="@(Disabled || !RendererInfo.IsInteractive || !_hasAttachAnswered)"
                              DisabledReason="@(Disabled ? DisabledReason : null)"
                              aria-label="@HandleLabel(index)">
                     <FormaIcon Icon="Glyph.DragHandle" />
