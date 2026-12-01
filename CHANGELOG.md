@@ -22,6 +22,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaToolbar` draws an action whose shortcut the input router doesn't carry yet disabled until the registration
   carrying the shortcut has answered, as the toolbar first registers and once the host adds the action, where the
   shortcut pressed meanwhile went unanswered.
+- `FormaDateTimePicker` reports a half left missing as the reader leaves the field after changing it before the
+  field's scripts attached, where the report waited for the next leave or the form's submission.
 
 ## `1.0.0-preview.23`
 

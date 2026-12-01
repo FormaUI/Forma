@@ -307,9 +307,9 @@
         }
 
         [Fact]
-        public async Task Should_take_a_first_state_outside_the_field_as_no_leave()
+        public async Task Should_report_a_half_changed_before_the_focus_was_first_measured_once_it_finds_the_reader_outside()
         {
-            // Arrange
+            // Arrange — the time changed before the field knew where the focus was, as one typed before the field's scripts attached
             using var ctx = new FormaDateTimePickerTests();
             using var culture = new CultureFixture("en-US");
             var probe = new DomProbe<FocusState>(ctx);
@@ -324,7 +324,49 @@
             await ReportFocusAsync(probe, cut, isWithin: false);
 
             // Assert
+            Assert.Equal("The Starts field needs a date.", cut.Find(".forma-field-message").TextContent);
+        }
+
+        [Fact]
+        public async Task Should_hold_a_half_changed_before_the_focus_was_first_measured_while_it_finds_the_reader_within()
+        {
+            // Arrange — the time changed before the field knew where the focus was
+            using var ctx = new FormaDateTimePickerTests();
+            using var culture = new CultureFixture("en-US");
+            var probe = new DomProbe<FocusState>(ctx);
+            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var model = new Booking();
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaDateTimePicker @bind-Value="model.Starts" Label="Starts" />
+            </FakeFormHost>);
+            await fields.ChangeAsync(GetTime(cut), "2:30 PM");
+
+            // Act
+            await ReportFocusAsync(probe, cut, isWithin: true);
+
+            // Assert
             Assert.Empty(cut.FindAll(".forma-field-message"));
+        }
+
+        [Fact]
+        public async Task Should_report_a_half_whose_change_arrives_once_the_reader_is_outside()
+        {
+            // Arrange — the focus measured outside the field
+            using var ctx = new FormaDateTimePickerTests();
+            using var culture = new CultureFixture("en-US");
+            var probe = new DomProbe<FocusState>(ctx);
+            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var model = new Booking();
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaDateTimePicker @bind-Value="model.Starts" Label="Starts" />
+            </FakeFormHost>);
+            await ReportFocusAsync(probe, cut, isWithin: false);
+
+            // Act — the time's change arriving once the reader has left, as one typed before the field's scripts attached does
+            await fields.ChangeAsync(GetTime(cut), "2:30 PM");
+
+            // Assert
+            Assert.Equal("The Starts field needs a date.", cut.Find(".forma-field-message").TextContent);
         }
 
         [Fact]

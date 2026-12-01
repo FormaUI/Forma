@@ -65,6 +65,8 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
 
     private IDomObservation<FocusWatchOptions, FocusState>? _focusState;
     private bool _isWithin;
+    private bool _isFocusMeasured;
+    private bool _hasEnteredUnmeasured;
 
     // What the reader has entered, each half held apart until both are there; the time as read, and the edit of its text in progress
     // until the whole field commits.
@@ -267,11 +269,14 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
         }
     }
 
-    // A first state is no leave, so a half the reader left missing is reported once the reader leaves the field after being within it.
+    // A first state is no leave, so a half the reader left missing is reported once the reader leaves the field after being within it,
+    // which a reader who changed the entry before the first state was.
     private Task HandleFocusStateAsync(FocusState state)
     {
-        var hasLeft = _isWithin && !state.IsWithin;
+        var hasLeft = (_isWithin || _hasEnteredUnmeasured) && !state.IsWithin;
         _isWithin = state.IsWithin;
+        _isFocusMeasured = true;
+        _hasEnteredUnmeasured = false;
 
         return hasLeft ? InvokeAsync(CommitHalfEntry) : Task.CompletedTask;
     }
@@ -390,13 +395,19 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
         }
     }
 
+    // The reader changes the entry from within the field, so a change arriving once they are outside, as a half typed before the field's
+    // scripts attached does, ends as a leave does, and one made before the focus is first measured is a leave once it finds them outside.
     private void Enter()
     {
         UpdateSuggestions();
 
-        if (!IsHalfEntered)
+        if (!IsHalfEntered || (_isFocusMeasured && !_isWithin))
         {
             Commit();
+        }
+        else if (!_isFocusMeasured)
+        {
+            _hasEnteredUnmeasured = true;
         }
     }
 

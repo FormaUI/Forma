@@ -55,7 +55,10 @@ half hours never makes a quarter hour invalid.
   together. With both empty, the value is empty where it can be, and the field reports it
   required where it cannot. With one entered and the other not, what was entered stays as
   it is, nothing is written, and the missing half is reported once the focus leaves the
-  field or the form submits, never while the reader is between the two. Clearing one half
+  field or the form submits, never while the reader is between the two. A half the reader
+  changed before the field first knew where the focus was, or whose change arrives once the
+  reader is outside, as a half typed before the field's scripts attached does, was changed
+  from within, so finding the reader outside then is a leave. Clearing one half
   of a value keeps the edit on show, reported as incomplete; the value bound before stays
   bound, and the report blocks a valid submission. With both entered, they are written
   together as one value, which the bounds then judge.
