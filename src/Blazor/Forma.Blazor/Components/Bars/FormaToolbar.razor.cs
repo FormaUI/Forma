@@ -24,6 +24,7 @@ public sealed partial class FormaToolbar : FormaElementBase, IDisableable
 
     private InputRegistration _inputRegistration = default!;
     private IReadOnlyList<(string Command, string Shortcut)> _shortcuts = [];
+    private IReadOnlyList<(string Command, string Shortcut)> _answeredShortcuts = [];
     private InputProfile? _shortcutProfile;
     private static readonly FocusInteractionOptions RovingOptions = new() { RovingOrientation = FocusOrientation.Horizontal };
 
@@ -123,7 +124,14 @@ public sealed partial class FormaToolbar : FormaElementBase, IDisableable
         }
 
         // Target lies outside the toolbar, so hiding the toolbar releases its shortcuts here.
+        var syncedShortcuts = _shortcuts;
         await _inputRegistration.SyncAsync(Target ?? default, _shortcutProfile, shouldRegister: !Hidden);
+
+        if (!ReferenceEquals(_answeredShortcuts, syncedShortcuts) && ReferenceEquals(_shortcuts, syncedShortcuts))
+        {
+            _answeredShortcuts = syncedShortcuts;
+            StateHasChanged();
+        }
     }
 
     // Runs the command of the action whose shortcut the router matched.
@@ -252,6 +260,11 @@ public sealed partial class FormaToolbar : FormaElementBase, IDisableable
     /// <summary>Whether an action cannot be run, because it is disabled outright or the state it needs is absent.</summary>
     private bool IsUnavailable(ToolbarAction action)
         => action.IsDisabled || (action.RequiresState is { } state && !ActiveStates.Contains(state));
+
+    // An action's shortcut is a key the router carries, so its button stays as a static render draws it until the registration carrying
+    // the shortcut has answered, an action the host adds later among them.
+    private bool IsShortcutAttaching(ToolbarAction action)
+        => action.ShortcutAriaKeys is { } shortcut && RendererInfo.IsInteractive && Target is not null && !Hidden && !_answeredShortcuts.Contains((action.Command, shortcut));
 
     private string GetTooltip(ToolbarItem item)
     {

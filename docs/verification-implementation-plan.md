@@ -18,6 +18,11 @@ did before its script listened, in the gate rather than one instance at a time a
      key and the toolbar's shortcuts. The rest are the composer's typing, dialogs and transfers, and gestures begun
      before the script listened: drags, drops and wheel turns.
    - Two checks read the input router through a wait an early run skips. They now wait through helpers that load it.
+   - A component draws a control whose script hasn't attached as a static render draws it, as [render
+     modes](component-foundations-design.md#render-modes) sets out, in place of an input router holding what the reader
+     did for a scope still to register: the sortable list's handles, the data view's busy region, the tree, the rich
+     text canvas and a toolbar action whose shortcut isn't registered yet. Their checks wait for what a reader sees,
+     and a check of a drag, a drop or a wheel turn skips its early runs.
    - The hold stops routing a page's scripts once it releases them. Routed through the check, a released page's modules
      loaded one import after another seconds late under a full run's load, past a check's own waits.
 3. **The early runs required.** Once a candidate's full run passes them clean, the full gate's early job is required, so

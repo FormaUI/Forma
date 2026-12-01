@@ -111,11 +111,15 @@ public sealed class BarsTests
             await using var _ = context;
             var editor = page.Locator("#editor");
             var result = page.Locator("#shortcut-result");
-            await ComponentChecks.WaitForInputRouteAsync(page, "#editor", "toolbar.bold");
+            var shortcuts = page.GetByRole(AriaRole.Toolbar, new() { Name = "Shortcuts", Exact = true });
+
+            // A shortcut answers once its button is enabled, as the registration carrying it has answered, waited for as long as a page's
+            // own waits.
+            await Assertions.Expect(shortcuts.GetByRole(AriaRole.Button, new() { Name = "Bold", Exact = true })).ToBeEnabledAsync(new() { Timeout = 30000 });
             await editor.PressAsync("Control+b");
             await Assertions.Expect(result).ToHaveTextAsync("bold");
             await page.Locator("#swap").ClickAsync();
-            await ComponentChecks.WaitForInputRouteAsync(page, "#editor", "toolbar.italic");
+            await Assertions.Expect(shortcuts.GetByRole(AriaRole.Button, new() { Name = "Italic", Exact = true })).ToBeEnabledAsync();
 
             // Act — Bold's shortcut pressed between two of Italic's, so the commands read in full only once every press was answered
             await editor.PressAsync("Control+i");

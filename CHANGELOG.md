@@ -19,6 +19,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   ignored its arrow keys.
 - `FormaComposer`'s rich text canvas takes no edit until its edits have attached, where text typed into it before
   then was overwritten as they did.
+- `FormaToolbar` draws an action whose shortcut the input router doesn't carry yet disabled until the registration
+  carrying the shortcut has answered, as the toolbar first registers and once the host adds the action, where the
+  shortcut pressed meanwhile went unanswered.
 
 ## `1.0.0-preview.23`
 

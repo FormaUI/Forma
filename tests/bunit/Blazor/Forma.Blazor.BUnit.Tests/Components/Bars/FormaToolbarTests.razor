@@ -838,6 +838,28 @@
         }
 
         [Fact]
+        public async Task Should_keep_an_action_with_a_shortcut_unavailable_until_the_shortcut_has_registered()
+        {
+            // Arrange — the input router's configuration, which the shortcuts' registration waits for, held in the browser
+            using var ctx = new FormaToolbarTests();
+            var configure = ctx.Router.SetupVoid("configure", _ => true);
+            var groups = Group(
+                new ToolbarCommand { Id = "bold", Title = "Bold", Command = "bold", ShortcutAriaKeys = "Control+B" },
+                new ToolbarCommand { Id = "italic", Title = "Italic", Command = "italic" });
+            var target = new ElementReference("toolbar-target");
+            var cut = ctx.Render(@<FormaToolbar Label="Formatting" Items="groups" Target="target" />);
+            var whileRegistering = cut.FindAll("button").Select(button => (button.TextContent.Trim(), button.HasAttribute("disabled"))).ToList();
+
+            // Act
+            await cut.ReleaseAsync(() => configure.SetVoidResult());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal([("Bold", true), ("Italic", false)], whileRegistering),
+                () => Assert.All(cut.FindAll("button"), button => Assert.False(button.HasAttribute("disabled"))));
+        }
+
+        [Fact]
         public void Should_not_attach_shortcuts_to_a_target_that_has_not_rendered()
         {
             // Arrange

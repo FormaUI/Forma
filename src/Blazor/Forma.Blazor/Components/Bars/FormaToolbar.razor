@@ -85,8 +85,8 @@
                                             Label="@GetEffectiveTitle(action)"
                                             ShowLabel="ShowLabels"
                                             Pressed="@(action is ToolbarToggle ? isToggleActive : null)"
-                                            Disabled="@(Disabled || IsUnavailable(action))"
-                                            DisabledReason="@GetDisabledReason(action)"
+                                            Disabled="@(Disabled || IsUnavailable(action) || IsShortcutAttaching(action))"
+                                            DisabledReason="@(Disabled || IsUnavailable(action) ? GetDisabledReason(action) : null)"
                                             aria-keyshortcuts="@action.ShortcutAriaKeys"
                                             title="@GetActionTitle(action, showsLabel)"
                                             OnClick="() => OnCommand.InvokeAsync(action.Command)" />
