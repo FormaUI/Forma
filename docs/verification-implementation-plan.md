@@ -30,6 +30,9 @@ did before its script listened, in the gate rather than one instance at a time a
    promotion waits for it as for every other required job, and the nightly report files its failures as it files the
    other jobs'.
    - The candidate of `1.0.0-preview.24` failed one early check once on Linux, `Should_save_a_text_of_megabytes_through_a_form_of_forma_own`
-     in the Server's: a form saving two megabytes typed before its field's edits attached saved nothing within half a
-     minute, where the like checks took four seconds. No local run reproduces it, alone or under load, so the job stays
-     reported until it's found and a candidate passes clean.
+     in the Server's: a form saving two megabytes typed before its field's edits attached never ran its save within half
+     a minute, where the like checks took four seconds, and the page reported nothing going wrong. No local run
+     reproduces it, alone or under load, so the job stays reported until it's found and a candidate passes clean.
+   - The hold now lets every script it held go on before it takes its route away, which its release didn't wait for, so
+     a held script could be left unanswered. A form's save that fails now says what each field holds in the browser and
+     whether its edits listen, and every early run writes the hold's timeline, so the next failure says where it stopped.

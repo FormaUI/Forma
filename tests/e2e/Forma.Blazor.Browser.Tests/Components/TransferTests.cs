@@ -24,9 +24,51 @@ public sealed class TransferTests
     private static string Describe(string value)
         => $"{value.Length}:{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)))[..16]}";
 
+    // Each field of the page's two forms, how many characters the browser holds in it and whether its edits listen, and how many saves ran.
+    private const string DescribeFields = """
+        async () => {
+            window.formaDomEngine ??= await import(new URL('_content/forma/browser/scripts/DomEngine.js', document.baseURI).href);
+            const fields = ['#forma-notes', '#forma-code', '#forma-body .forma-composer-rich-text-canvas', '#host-name', '#host-notes'].map(selector => {
+                const field = document.querySelector(selector);
+                if (!field) {
+                    return `${selector} isn't drawn`;
+                }
+
+                const length = 'value' in field ? field.value.length : field.innerHTML.length;
+                const listens = window.formaDomEngine.describe(field).capabilities.includes('edits');
+                return `${selector} holds ${length} characters, its edits ${listens ? 'listening' : 'not listening'}`;
+            });
+            return [...fields, `${document.getElementById('saves')?.textContent} saves ran`].join('; ');
+        }
+        """;
+
     // The document of two megabytes, every word of it the one given.
     private static string CreateDocument(string word)
         => string.Concat(Enumerable.Repeat($"<p>{string.Join(' ', Enumerable.Repeat(word, ParagraphWords))}</p>", Paragraphs));
+
+    // Waits for what a save leaves on the page, failing with what each field holds in the browser and whether its edits listen.
+    private static async Task ExpectSavedAsync(IPage page, Func<Task> expectation)
+    {
+        try
+        {
+            await expectation();
+        }
+        catch (PlaywrightException exception)
+        {
+            string fields;
+
+            try
+            {
+                fields = await page.EvaluateAsync<string>(DescribeFields).WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            catch (TimeoutException)
+            {
+                fields = "the page didn't answer a script within five seconds, its main thread held";
+            }
+
+            Assert.Fail($"{exception.Message}{Environment.NewLine}The forms' fields: {fields}");
+        }
+    }
 
     public sealed class Forms(BrowserHost host)
     {
@@ -46,7 +88,7 @@ public sealed class TransferTests
             await page.Locator("#forma-save").ClickAsync();
 
             // Assert
-            await Assertions.Expect(page.Locator("#forma-notes-saved")).ToHaveTextAsync(Describe(notes), Reached);
+            await ExpectSavedAsync(page, () => Assertions.Expect(page.Locator("#forma-notes-saved")).ToHaveTextAsync(Describe(notes), Reached));
             await Assertions.Expect(page.Locator("#saves")).ToHaveTextAsync("1");
         }
 
@@ -65,7 +107,7 @@ public sealed class TransferTests
             await page.Locator("#forma-save").ClickAsync();
 
             // Assert
-            await Assertions.Expect(page.Locator("#forma-body-end")).ToContainTextAsync("Hello world");
+            await ExpectSavedAsync(page, () => Assertions.Expect(page.Locator("#forma-body-end")).ToContainTextAsync("Hello world"));
         }
 
         [Theory]
@@ -84,7 +126,7 @@ public sealed class TransferTests
             await page.Locator("#forma-save").ClickAsync();
 
             // Assert
-            await Assertions.Expect(page.Locator("#forma-body-saved")).ToHaveTextAsync(Describe(document), Reached);
+            await ExpectSavedAsync(page, () => Assertions.Expect(page.Locator("#forma-body-saved")).ToHaveTextAsync(Describe(document), Reached));
         }
 
         [Theory]
@@ -105,7 +147,7 @@ public sealed class TransferTests
             await page.Locator("#host-name").PressAsync("Enter");
 
             // Assert
-            await Assertions.Expect(page.Locator("#host-saved")).ToHaveTextAsync($"Ada {Describe(notes)}", Reached);
+            await ExpectSavedAsync(page, () => Assertions.Expect(page.Locator("#host-saved")).ToHaveTextAsync($"Ada {Describe(notes)}", Reached));
             await Assertions.Expect(page.Locator("#saves")).ToHaveTextAsync("1");
         }
 
@@ -133,7 +175,7 @@ public sealed class TransferTests
             await page.Locator("#forma-save").ClickAsync();
 
             // Assert
-            await Assertions.Expect(page.Locator("#saves")).ToHaveTextAsync("1");
+            await ExpectSavedAsync(page, () => Assertions.Expect(page.Locator("#saves")).ToHaveTextAsync("1"));
         }
     }
 
