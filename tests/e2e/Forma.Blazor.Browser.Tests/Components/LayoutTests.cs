@@ -285,6 +285,7 @@ public sealed class LayoutTests
             // Arrange — the drag's script routes the press once it has attached
             var (context, page) = await OpenAsync(host, runtime, "splitter");
             await using var _ = context;
+            SkipGestureInEarlyRun(page);
             var splitter = page.Locator("#splitter");
             await WaitForInputRouteAsync(page, "#splitter", "splitter.resize");
             var bar = (await splitter.BoundingBoxAsync())!;
@@ -311,6 +312,7 @@ public sealed class LayoutTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "splitter");
             await using var _ = context;
+            SkipGestureInEarlyRun(page);
             var splitter = page.Locator("#rows-splitter");
             await WaitForInputRouteAsync(page, "#rows-splitter", "splitter.resize");
             var bar = (await splitter.BoundingBoxAsync())!;
@@ -336,6 +338,7 @@ public sealed class LayoutTests
             // Arrange — a drag of four units under way
             var (context, page) = await OpenAsync(host, runtime, "splitter");
             await using var _ = context;
+            SkipGestureInEarlyRun(page);
             var splitter = page.Locator("#splitter");
             await WaitForInputRouteAsync(page, "#splitter", "splitter.resize");
             var bar = (await splitter.BoundingBoxAsync())!;

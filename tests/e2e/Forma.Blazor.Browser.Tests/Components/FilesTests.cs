@@ -34,6 +34,7 @@ public sealed partial class FilesTests
             // Arrange — a file held over the drop zone once its script routes the drop
             var (context, page) = await OpenAsync(host, runtime, "file-picker");
             await using var _ = context;
+            SkipGestureInEarlyRun(page);
             var zone = page.Locator("#check .forma-file-picker-drop-zone");
             await WaitForInputRouteAsync(page, "#check .forma-file-picker-drop-zone", "file-picker.drop");
             var transfer = await page.EvaluateHandleAsync("() => { const transfer = new DataTransfer(); transfer.items.add(new File(['Hello'], 'notes.txt', { type: 'text/plain' })); return transfer; }");
@@ -126,6 +127,7 @@ public sealed partial class FilesTests
             // Arrange — the pointer over the image once its wheel script routes the turn
             var (context, page) = await OpenImageAsync(host, runtime);
             await using var _ = context;
+            SkipGestureInEarlyRun(page);
             var frame = page.Locator("#image .forma-file-viewer-image-frame");
             await WaitForInputRouteAsync(page, "#image .forma-file-viewer-image-frame", "file-viewer.zoom");
             await frame.HoverAsync();
@@ -174,6 +176,7 @@ public sealed partial class FilesTests
             // Arrange — wheel zoom turned off once its script routes the turn, which takes the route away
             var (context, page) = await OpenImageAsync(host, runtime);
             await using var _ = context;
+            SkipGestureInEarlyRun(page);
             var frame = page.Locator("#image .forma-file-viewer-image-frame");
             await WaitForInputRouteAsync(page, "#image .forma-file-viewer-image-frame", "file-viewer.zoom");
             await page.Locator("#wheel-off").ClickAsync();

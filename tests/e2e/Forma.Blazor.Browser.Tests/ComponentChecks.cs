@@ -286,6 +286,12 @@ public static partial class ComponentChecks
         await page.WaitForFunctionAsync("([selector, capability]) => window.formaDomWatcher.describe(document.querySelector(selector)).capabilities.includes(capability)", new[] { selector, capability }).ConfigureAwait(false);
     }
 
+    /// <summary>Skips a check of a gesture in an early run.</summary>
+    /// <param name="page">The page the gesture is made on.</param>
+    /// <remarks>A gesture goes to the script listening as it begins, and an early run begins it while that script is held.</remarks>
+    public static void SkipGestureInEarlyRun(IPage page)
+        => Assert.SkipWhen(ScriptHold.IsInstalled(page), "A gesture goes to the script listening as it begins, and an early run begins it while that script is held.");
+
     /// <summary>Waits until <paramref name="element"/> holds the focus, failing with what holds it instead.</summary>
     /// <param name="page">The page.</param>
     /// <param name="element">The element expected to hold the focus.</param>

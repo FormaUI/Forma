@@ -342,6 +342,7 @@ public sealed partial class NavigationTests
             // Arrange — the pointer over the pagination, whose wheel script routes a turn as a page
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "pagination");
             await using var _ = context;
+            ComponentChecks.SkipGestureInEarlyRun(page);
             var result = page.Locator("#result");
             await ComponentChecks.WaitForInputRouteAsync(page, "#pagination", "pagination.page");
             await page.Locator("#pagination").HoverAsync();

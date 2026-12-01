@@ -34,6 +34,7 @@ public sealed class CollectionsTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "sortable-list");
             await using var _ = context;
+            SkipGestureInEarlyRun(page);
             await WaitForInputScopeAsync(page, "#check");
             var items = page.Locator("#check .forma-sortable-list-item");
 
@@ -52,6 +53,7 @@ public sealed class CollectionsTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "sortable-list");
             await using var _ = context;
+            SkipGestureInEarlyRun(page);
             await WaitForInputScopeAsync(page, "#rows");
             var rows = page.Locator("#rows .forma-sortable-list-item");
 

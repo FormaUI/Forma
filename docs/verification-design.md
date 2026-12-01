@@ -193,9 +193,10 @@ be answered once it listens.
 - **What a failure means.** A check failing in its early run alone is a component losing or misreading what the reader
   did before its script listened. It's fixed in the component, with a component test holding the same script, never
   with a wait in the check.
-- **What can't run early.** A check standing in for the browser with an event only a listener hears, as an autofill's
-  animation, skips its early runs, since what the browser did earlier reaches the script through the element's own
-  state, such as `:autofill`.
+- **What can't run early.** A gesture, a drag, a drop or a wheel turn, goes to the script listening as it begins, so a
+  check of one skips its early runs. So does a check standing in for the browser with an event only a listener hears,
+  as an autofill's animation, since what the browser did earlier reaches the script through the element's own state,
+  such as `:autofill`.
 
 ## Branches and promotion
 

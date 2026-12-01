@@ -115,6 +115,7 @@ public sealed class ExplorerTests
             // Arrange — the folder tree taking drops once its script routes them
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "explorer");
             await using var _ = context;
+            ComponentChecks.SkipGestureInEarlyRun(page);
             await ComponentChecks.WaitForInputRouteAsync(page, "#check .forma-explorer-folder-tree", "explorer.drop");
             var file = page.Locator("#check .forma-data-card", new() { HasText = "cover.txt" });
 
