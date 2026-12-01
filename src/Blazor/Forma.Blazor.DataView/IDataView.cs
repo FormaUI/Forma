@@ -81,6 +81,9 @@ public interface IDataView<TItem> : INotifyStateChanged
     /// <summary>Whether the source is being asked and has not answered yet.</summary>
     bool IsBusy { get; }
 
+    /// <summary>Whether the view is interactive while the script acting on its items' presses and keys is still attaching.</summary>
+    bool IsAttaching { get; }
+
     /// <summary>How many items the whole set holds, where null means the source has not said.</summary>
     int? TotalItemCount { get; }
 

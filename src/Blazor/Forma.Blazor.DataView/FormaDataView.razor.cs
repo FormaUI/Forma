@@ -94,6 +94,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     private HeightReservation _heightReservation = default!;
     private DotNetObjectReference<FormaDataView<TItem>>? _selfReference;
     private bool _isSelectionAttached;
+    private bool _hasSelectionAnswered;
     private bool _isAttachedToSelect;
     private bool _isAttachedToMove;
     private bool _isAttachedToSeek;
@@ -418,6 +419,10 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     /// <inheritdoc />
     public bool IsBusy
         => _isBusy;
+
+    /// <inheritdoc />
+    public bool IsAttaching
+        => RendererInfo.IsInteractive && !_hasSelectionAnswered;
 
     /// <inheritdoc />
     public int? TotalItemCount
@@ -862,6 +867,13 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
             // The keys are routes the script declares itself, so the host's policy reaches the router before they do.
             await InputRouter.ConfigureAsync();
             _isSelectionAttached = await _selectionInteraction.AttachAsync(_regionElement, _selfReference, ItemSelector, ItemAttribute, ControlSelector, _isAttachedToSelect, _isAttachedToMove, PositionAttribute, _isAttachedToSeek, ItemRootSelector, ItemActionsSelector, _isAttachedToGather, _isAttachedToCheckOnPress, EmptyStateSelector, _isAttachedToCheckOnHold, SwipedAttribute);
+
+            // The region stays busy until the behavior's first attach has answered, and the views are told, a tree's disabled meanwhile.
+            if (!_hasSelectionAnswered)
+            {
+                _hasSelectionAnswered = true;
+                await NotifyStateAsync(isItemStateOnly: true);
+            }
         }
 
         if (HoldsPageHeight)
@@ -1878,7 +1890,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
 
         builder
             .Add("forma-data-view")
-            .Add("forma-data-view-busy", _isBusy)
+            .Add("forma-data-view-busy", _isBusy || IsAttaching)
             .Add("forma-data-view-selecting", IsSelecting);
     }
 

@@ -75,6 +75,7 @@ public sealed partial class FormaDataTree<TItem> : FormaElementBase, IDataViewVi
     private InputProfile? _inputProfile;
     private bool _profileKeepsFocus;
     private bool _profileIsRightToLeft;
+    private bool _hasKeysAnswered;
     private TItem? _focusedNode;
 
     // The nodes the tree has moved the focus to, in order, whose arrival the browser has yet to report.
@@ -112,6 +113,11 @@ public sealed partial class FormaDataTree<TItem> : FormaElementBase, IDataViewVi
 
     private bool IsActive
         => _isCompanion || View.ActiveViewKey == ViewKey;
+
+    // The tree is disabled, every node in it, while the keys and presses it routes, or the data view's script acting on its nodes, are still
+    // attaching in an interactive render.
+    private bool IsAttaching
+        => RendererInfo.IsInteractive && (!_hasKeysAnswered || View.IsAttaching);
 
     // A sidebar's choice is the current node, so its rows carry no marker of the data view's selection.
     internal bool HasSelection
@@ -248,6 +254,14 @@ public sealed partial class FormaDataTree<TItem> : FormaElementBase, IDataViewVi
         if (_focusState is not null)
         {
             await _inputRegistration.SyncAsync(RootElement, GetInputProfile(), shouldRegister: IsActive);
+
+            // Nodes the data view loaded before the tree's keys and presses are routed, as an explorer's sidebar draws its folders, stay
+            // disabled until then.
+            if (IsActive && !_hasKeysAnswered)
+            {
+                _hasKeysAnswered = true;
+                StateHasChanged();
+            }
         }
 
         // Taken away while its focus and keys were set up, it has no context left to attach the hand-off through.

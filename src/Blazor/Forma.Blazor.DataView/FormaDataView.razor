@@ -16,7 +16,7 @@
             <CascadingValue TValue="IDataViewSwitcher" Value="this" IsFixed="true">
                 <CascadingValue TValue="IDataViewSorter<TItem>" Value="this" IsFixed="true">
                     <CascadingValue TValue="IDataViewFooter" Value="this">
-                        <div class="@RegionClass" aria-busy="@(_isBusy ? "true" : null)" @ref="_regionElement">
+                        <div class="@RegionClass" aria-busy="@(_isBusy || IsAttaching ? "true" : null)" @ref="_regionElement">
                             @ChildContent
                         </div>
 

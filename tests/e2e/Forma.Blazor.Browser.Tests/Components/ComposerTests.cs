@@ -451,7 +451,7 @@ public sealed class ComposerTests
                 await GetCommand(page, "Browse Files").ClickAsync();
                 var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Browse Files" });
                 await Assertions.Expect(dialog.Locator(".forma-data-card-name")).ToHaveTextAsync(TopLevelNames);
-                await WaitForInputScopeAsync(page, "dialog[open] .forma-data-view-region");
+                await WaitForDataViewAsync(page, "dialog[open]");
 
                 return (context, page, dialog);
             }

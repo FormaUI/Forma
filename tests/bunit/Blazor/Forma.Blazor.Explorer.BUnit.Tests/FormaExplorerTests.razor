@@ -2720,6 +2720,28 @@
     public sealed class Sidebar
     {
         [Fact]
+        public async Task Should_keep_its_folders_disabled_until_its_keys_and_presses_are_routed()
+        {
+            // Arrange — the focus watch, which the sidebar's routes wait for, held in the browser while the folders are drawn
+            using var ctx = new FormaExplorerTests();
+            var watcher = ctx.JSInterop.SetupModule(Forma.Tests.Browser.FakeDomBrowser.WatcherPath);
+            watcher.Mode = JSRuntimeMode.Loose;
+            var attach = watcher.Setup<System.Text.Json.JsonElement>("attach", _ => true);
+            IReadOnlyList<FolderResourceInfo> folders = [new FolderResourceInfo("races") { Name = "Races" }];
+            var cut = ctx.Render(@<FormaExplorer Items="[]" Folders="@(CatalogItem.ForAll(folders))" />);
+            cut.WaitForState(() => GetFolderRows(cut).Count == 2);
+            var whileRouting = cut.Find(".forma-explorer-sidebar [role=tree]").GetAttribute("aria-disabled");
+
+            // Act
+            await cut.ReleaseAsync(() => attach.SetResult(InteropAnswer.Of(new FocusState(IsWithin: false))));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("true", whileRouting),
+                () => Assert.Null(cut.Find(".forma-explorer-sidebar [role=tree]").GetAttribute("aria-disabled")));
+        }
+
+        [Fact]
         public void Should_open_breadcrumb_menu_listing_child_folders()
         {
             // Arrange

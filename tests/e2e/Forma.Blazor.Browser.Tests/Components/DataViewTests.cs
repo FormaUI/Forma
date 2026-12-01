@@ -34,7 +34,7 @@ public sealed class DataViewTests
             await using var _ = context;
             var header = page.GetByRole(AriaRole.Columnheader, new() { Name = "Name", Exact = true });
             var rows = page.Locator("#check tbody tr");
-            await WaitForInputScopeAsync(page, "#check .forma-data-view-region");
+            await WaitForDataViewAsync(page, "#check");
             await Assertions.Expect(header).ToHaveAttributeAsync("aria-sort", "none");
 
             // Act — the rows settle in their sorted order before one is pressed
@@ -231,7 +231,7 @@ public sealed class DataViewTests
         {
             var rows = page.Locator("#selecting-grid td.forma-data-grid-narrow-cell");
             await Assertions.Expect(rows).ToHaveCountAsync(3, new() { Timeout = 30_000 });
-            await WaitForInputScopeAsync(page, "#selecting-grid .forma-data-view-region");
+            await WaitForDataViewAsync(page, "#selecting-grid");
 
             return rows;
         }
@@ -318,7 +318,7 @@ public sealed class DataViewTests
             var (context, page) = await OpenAsync(host, runtime, "data-list");
             await using var _ = context;
             var item = page.Locator("#check [role=listitem]", new() { HasText = "Beta" });
-            await WaitForInputScopeAsync(page, "#check .forma-data-view-region");
+            await WaitForDataViewAsync(page, "#check");
 
             // Act
             await item.Locator(".forma-data-list-item-name").ClickAsync();
@@ -337,7 +337,7 @@ public sealed class DataViewTests
             var (context, page) = await OpenAsync(host, runtime, "data-list");
             await using var _ = context;
             var result = page.Locator("#result");
-            await WaitForInputScopeAsync(page, "#check .forma-data-view-region");
+            await WaitForDataViewAsync(page, "#check");
             await GetName(page, "Alpha").ClickAsync();
             await GetName(page, "Gamma").ClickAsync(new() { Modifiers = [KeyboardModifier.ControlOrMeta] });
             await Assertions.Expect(page.Locator("#check [role=listitem][aria-selected=true]")).ToHaveCountAsync(2);
@@ -359,7 +359,7 @@ public sealed class DataViewTests
             // Arrange — Alpha pressed, which focuses its marker; the items stand side by side on a wide page
             var (context, page) = await OpenAsync(host, runtime, "data-list");
             await using var _ = context;
-            await WaitForInputScopeAsync(page, "#check .forma-data-view-region");
+            await WaitForDataViewAsync(page, "#check");
             await GetName(page, "Alpha").ClickAsync();
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("Alpha");
             await Assertions.Expect(page.Locator("#check [role=listitem]", new() { HasText = "Alpha" }).Locator("[data-row-key]")).ToBeFocusedAsync();
@@ -382,7 +382,7 @@ public sealed class DataViewTests
             var (context, page) = await OpenAsync(host, runtime, "data-list-long");
             await using var _ = context;
             var count = page.Locator("#count");
-            await WaitForInputScopeAsync(page, "#check .forma-data-view-region");
+            await WaitForDataViewAsync(page, "#check");
             await GetName(page, "Item 0").ClickAsync();
             await page.Keyboard.PressAsync("Shift+ArrowDown");
             await page.Keyboard.PressAsync("Shift+ArrowDown");
@@ -406,7 +406,7 @@ public sealed class DataViewTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "data-list-long");
             await using var _ = context;
-            await WaitForInputScopeAsync(page, "#check .forma-data-view-region");
+            await WaitForDataViewAsync(page, "#check");
             var grid = page.Locator("#switch").GetByRole(AriaRole.Button, new() { Name = "Grid", Exact = true });
 
             // Act
@@ -436,7 +436,7 @@ public sealed class DataViewTests
             var (context, page) = await OpenAsync(host, runtime, "data-cards");
             await using var _ = context;
             var card = page.Locator("#check [role=listitem]", new() { HasText = "Beta" });
-            await WaitForInputScopeAsync(page, "#check .forma-data-view-region");
+            await WaitForDataViewAsync(page, "#check");
 
             // Act
             await card.Locator(".forma-data-card-name").ClickAsync();
@@ -499,7 +499,7 @@ public sealed class DataViewTests
             var (context, page) = await OpenAsync(host, runtime, "data-tree");
             await using var _ = context;
             var folder = page.GetByRole(AriaRole.Treeitem, new() { Name = "Documents", Exact = true });
-            await WaitForInputScopeAsync(page, "#check .forma-data-tree");
+            await WaitForTreeAsync(page, "#check");
             await folder.FocusAsync();
 
             // Act
@@ -546,7 +546,7 @@ public sealed class DataViewTests
             await using var _ = context;
             var after = page.Locator("#after");
             var reports = page.GetByRole(AriaRole.Treeitem, new() { Name = "Reports", Exact = true });
-            await WaitForObservationAsync(page, "#check .forma-data-tree", "focus");
+            await WaitForTreeAsync(page, "#check");
 
             // Act — entered from the button after it
             await after.FocusAsync();
@@ -576,7 +576,7 @@ public sealed class DataViewTests
             await using var _ = context;
             var remove = page.Locator("#remove-contracts");
             var contracts = page.GetByRole(AriaRole.Treeitem, new() { Name = "Contracts", Exact = true });
-            await WaitForObservationAsync(page, "#check .forma-data-tree", "focus");
+            await WaitForTreeAsync(page, "#check");
             await page.GetByRole(AriaRole.Button, new() { Name = "Open Documents", Exact = true }).ClickAsync();
             await contracts.FocusAsync();
             await Assertions.Expect(contracts).ToHaveAttributeAsync("tabindex", "0", new() { Timeout = 30000 });
@@ -603,7 +603,7 @@ public sealed class DataViewTests
             await using var _ = context;
             var after = page.Locator("#after");
             var reports = page.GetByRole(AriaRole.Treeitem, new() { Name = "Reports", Exact = true });
-            await WaitForObservationAsync(page, "#check .forma-data-tree", "focus");
+            await WaitForTreeAsync(page, "#check");
             await page.GetByRole(AriaRole.Button, new() { Name = "Open Documents", Exact = true }).ClickAsync();
             await reports.FocusAsync();
             await Assertions.Expect(reports).ToHaveAttributeAsync("tabindex", "0", new() { Timeout = 30000 });
@@ -630,7 +630,7 @@ public sealed class DataViewTests
             var (context, page) = await OpenAsync(host, runtime, "data-tree-sidebar");
             await using var _ = context;
             var after = page.Locator("#after");
-            await WaitForObservationAsync(page, "#check .forma-data-tree", "focus");
+            await WaitForTreeAsync(page, "#check");
             await page.GetByRole(AriaRole.Treeitem, new() { Name = "Readme.txt", Exact = true }).FocusAsync();
             await MakeRoundTripAsync(page);
             await after.FocusAsync();
@@ -679,8 +679,8 @@ public sealed class DataViewTests
             // Arrange — Documents opened and Reports chosen in the sidebar, the list shown and Q1.pdf selected in it
             var (context, page) = await OpenAsync(host, runtime, "data-tree-host");
             await using var _ = context;
-            await WaitForInputScopeAsync(page, "#check .forma-data-view-region");
-            await WaitForInputRouteAsync(page, "#check .forma-data-tree", "tree.choose");
+            await WaitForDataViewAsync(page, "#check");
+            await WaitForTreeAsync(page, "#check");
             await page.GetByRole(AriaRole.Button, new() { Name = "Open Documents", Exact = true }).ClickAsync();
             await page.GetByRole(AriaRole.Treeitem, new() { Name = "Reports", Exact = true }).Locator(".forma-data-tree-node-name").ClickAsync();
             await Assertions.Expect(page.Locator("#current")).ToHaveTextAsync("Reports");
@@ -736,11 +736,11 @@ public sealed class DataViewTests
             await using var _ = context;
             var items = page.Locator($"#{view} [data-item-root]");
             await WaitForItemCountAsync(page, $"#{view} [data-item-root]", 200);
-            await WaitForInputScopeAsync(page, $"#{view} .forma-data-view-region");
+            await WaitForDataViewAsync(page, $"#{view}");
 
             if (view == "tree")
             {
-                await WaitForInputRouteAsync(page, "#tree .forma-data-tree", "tree.next");
+                await WaitForTreeAsync(page, "#tree");
             }
 
             await page.Locator($"#before-{view}").FocusAsync();
@@ -821,7 +821,7 @@ public sealed class DataViewTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "data-view-removal");
             await using var _ = context;
-            await WaitForInputScopeAsync(page, "#grid .forma-data-view-region");
+            await WaitForDataViewAsync(page, "#grid");
             var actions = page.GetByRole(AriaRole.Button, new() { Name = "Actions for Item 3", Exact = true });
             await actions.FocusAsync();
             await actions.PressAsync("Enter");
@@ -884,7 +884,7 @@ public sealed class DataViewTests
             var opened = page.Locator($"#opened-{view}");
             var selected = page.Locator($"#selected-{view}");
             await Assertions.Expect(items).ToHaveCountAsync(20);
-            await WaitForInputScopeAsync(page, $"#{view} .forma-data-view-region");
+            await WaitForDataViewAsync(page, $"#{view}");
             await page.Locator($"#before-{view}").FocusAsync();
 
             // Act — in past whatever a view draws before its items, then out

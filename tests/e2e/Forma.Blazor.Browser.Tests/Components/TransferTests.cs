@@ -154,7 +154,7 @@ public sealed class TransferTests
             // Arrange — the first item pressed
             var (context, page) = await OpenAsync(host, runtime, "transfer-range");
             await using var _ = context;
-            await WaitForInputScopeAsync(page, "#list .forma-data-view-region");
+            await WaitForDataViewAsync(page, "#list");
             await GetName(page, "Item 1").ClickAsync();
             await Assertions.Expect(page.Locator("#selected")).ToHaveTextAsync("1");
 

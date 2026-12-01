@@ -31,7 +31,7 @@
         else if (IsVirtualizing)
         {
             @* Virtualizing, the visible nodes stand in one run, each carrying its level and its place among its siblings. *@
-            <div class="forma-data-tree-level" role="tree" aria-label="@_collectionName.Label" aria-labelledby="@_collectionName.LabelledBy">
+            <div class="forma-data-tree-level" role="tree" aria-label="@_collectionName.Label" aria-labelledby="@_collectionName.LabelledBy" aria-disabled="@(IsAttaching ? "true" : null)">
                 <FormaVirtualize @ref="_virtualizer" TItem="VisibleNode" Items="_visibleRows" ItemKey="GetRowKey" ItemSize="View.ItemHeight" OverscanCount="View.OverscanCount" PinnedKeys="GetPinnedKeys()">
                     <ItemContent Context="row">
                         <div class="forma-data-tree-item" role="none">
@@ -43,7 +43,7 @@
         }
         else
         {
-            <ul class="forma-data-tree-level" role="tree" aria-label="@_collectionName.Label" aria-labelledby="@_collectionName.LabelledBy">
+            <ul class="forma-data-tree-level" role="tree" aria-label="@_collectionName.Label" aria-labelledby="@_collectionName.LabelledBy" aria-disabled="@(IsAttaching ? "true" : null)">
                 @RenderLevel(GetRoots(), 1)
             </ul>
         }

@@ -5,6 +5,17 @@ release is cut, and reads *Unreleased* until then. It lists every change a consu
 breaks what the release before it allowed says how to migrate, as [Versioning's rules](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.5/docs/releases.md#the-release-record)
 set out. What Forma gained before its first release, month by month, is in [the feature history](FEATURE-HISTORY.md).
 
+## `1.0.0-preview.24`
+
+*Unreleased*
+
+- A control whose press, key or edit a script carries is drawn as a static render draws it until that script has
+  attached, as [render modes](docs/component-foundations-design.md#render-modes) sets out, so a reader never meets a
+  control that looks ready and ignores them, on a page just turned interactive or once the control is added.
+  `FormaDataView` stays busy, its region `aria-busy`, until the script acting on its items' presses and keys has
+  attached, and a `FormaDataTree` is `aria-disabled` until then and until its own keys and presses are routed, where
+  an item or a node pressed before then went unanswered.
+
 ## `1.0.0-preview.23`
 
 *November 30, 2026*

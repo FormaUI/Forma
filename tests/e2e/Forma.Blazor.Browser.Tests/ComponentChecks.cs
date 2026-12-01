@@ -286,6 +286,30 @@ public static partial class ComponentChecks
         await page.WaitForFunctionAsync("([selector, capability]) => window.formaDomWatcher.describe(document.querySelector(selector)).capabilities.includes(capability)", new[] { selector, capability }).ConfigureAwait(false);
     }
 
+    /// <summary>Waits until the data view <paramref name="selector"/> names stands ready for the reader, its region no longer busy: its source has answered and its script has attached.</summary>
+    /// <param name="page">The page read.</param>
+    /// <param name="selector">The data view's selector.</param>
+    /// <returns>A task that completes once the region is no longer busy.</returns>
+    /// <remarks>It waits as long as a wait for a script's first answer does.</remarks>
+    public static Task WaitForDataViewAsync(IPage page, string selector)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return Assertions.Expect(page.Locator(selector).Locator(".forma-data-view-region").First).Not.ToHaveAttributeAsync("aria-busy", "true", new() { Timeout = 30000 });
+    }
+
+    /// <summary>Waits until the first node of the tree <paramref name="selector"/> names is enabled, which its nodes are once the tree's keys and its data view's script have attached.</summary>
+    /// <param name="page">The page read.</param>
+    /// <param name="selector">The tree's selector.</param>
+    /// <returns>A task that completes once the tree's first node is enabled.</returns>
+    /// <remarks>It waits as long as a wait for a script's first answer does.</remarks>
+    public static Task WaitForTreeAsync(IPage page, string selector)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return Assertions.Expect(page.Locator(selector).GetByRole(AriaRole.Treeitem).First).ToBeEnabledAsync(new() { Timeout = 30000 });
+    }
+
     /// <summary>Skips a check of a gesture in an early run.</summary>
     /// <param name="page">The page the gesture is made on.</param>
     /// <remarks>A gesture goes to the script listening as it begins, and an early run begins it while that script is held.</remarks>

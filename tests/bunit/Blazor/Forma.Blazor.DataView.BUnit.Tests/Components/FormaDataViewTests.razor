@@ -835,6 +835,29 @@
     public sealed class Selection
     {
         [Fact]
+        public async Task Should_stay_busy_until_its_script_has_attached()
+        {
+            // Arrange — the input router's configuration, which the script acting on the items' presses and keys attaches after, held in the browser
+            using var ctx = new FormaDataViewTests();
+            var configure = ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js").SetupVoid("configure", _ => true);
+            var products = new[] { new Product(1, "Hammer"), new Product(2, "Atlas") };
+            var cut = ctx.Render(
+                @<FormaDataView Items="products.AsQueryable()" EnablePagination="false" EnableCheckedSelection="true" ItemName="@(product => product.Name)">
+                    <FormaDataList TItem="Product" />
+                </FormaDataView>);
+            cut.WaitForState(() => cut.FindAll("[role=listitem]").Count == 2);
+            var busyWhileAttaching = cut.Find(".forma-data-view-region").GetAttribute("aria-busy");
+
+            // Act
+            await cut.ReleaseAsync(() => configure.SetVoidResult());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("true", busyWhileAttaching),
+                () => Assert.Null(cut.Find(".forma-data-view-region").GetAttribute("aria-busy")));
+        }
+
+        [Fact]
         public async Task Should_keep_a_selection_the_host_does_not_bind_when_the_host_renders_again()
         {
             // Arrange — the host passes no selection, and a press selects the second item

@@ -174,7 +174,11 @@ and asking again for every page appended would be a request as large as all the 
 scrolled through.
 
 While a provider is answering the engine is busy: the items it had stay in place under a
-busy state, and a data view that has never had items shows its loading content instead. A
+busy state, and a data view that has never had items shows its loading content instead. An
+interactive data view is busy too until the script acting on its items' presses and keys has
+first attached, and a tree in it is `aria-disabled` until then and until its own keys and
+presses are routed, which a tree whose nodes the data view loaded, as a sidebar's, draws
+before them. A
 source that answers with no items shows the empty content, the caller's fragment or the
 library's default sentence.
 
@@ -407,7 +411,7 @@ paginator alone hides while everything fits on one page. The status region is a 
 region, so a count written into it is announced. The empty state and the loading state
 fill the region the items would, the empty one showing the caller's `EmptyContent` or the
 library's sentence, the loading one the library's busy indicator, and the region is
-`aria-busy` while a provider answers.
+`aria-busy` while a provider answers and while the view's script attaches.
 
 The engine speaks for itself through a live region of its own beside the footer, present
 from the first render. A source still answering after a moment is announced as loading,

@@ -32,7 +32,7 @@ public sealed class ExplorerTests
             var races = sidebar.Locator("[role=treeitem]", new() { HasText = "Races" });
             await Assertions.Expect(names).ToHaveTextAsync(RootItemNames);
             await Assertions.Expect(races).ToHaveAttributeAsync("aria-selected", "false");
-            await ComponentChecks.WaitForInputRouteAsync(page, "#check .forma-data-tree", "tree.choose");
+            await ComponentChecks.WaitForTreeAsync(page, "#check");
 
             // Act
             await races.Locator(".forma-data-tree-node-name").ClickAsync();
@@ -57,8 +57,8 @@ public sealed class ExplorerTests
             var chosen = page.Locator("#chosen");
             var review = picker.Locator(".forma-explorer-review-button");
             await Assertions.Expect(names).ToHaveTextAsync(RootItemNames);
-            await ComponentChecks.WaitForInputRouteAsync(page, "#picker .forma-data-tree", "tree.choose");
-            await ComponentChecks.WaitForInputScopeAsync(page, "#picker .forma-data-view-region");
+            await ComponentChecks.WaitForTreeAsync(page, "#picker");
+            await ComponentChecks.WaitForDataViewAsync(page, "#picker");
             await sidebar.Locator("[role=treeitem]", new() { HasText = "Covers" }).Locator(".forma-data-tree-node-name").ClickAsync();
             await Assertions.Expect(names).ToHaveTextAsync(CoversItemNames);
             await names.GetByText("cover.txt", new() { Exact = true }).ClickAsync();
@@ -95,7 +95,7 @@ public sealed class ExplorerTests
             var names = page.Locator("#check .forma-data-card-name");
             var sidebar = page.Locator("#check .forma-explorer-sidebar");
             var allMedia = sidebar.Locator("[role=treeitem]", new() { HasText = "All Media" });
-            await ComponentChecks.WaitForInputRouteAsync(page, "#check .forma-data-tree", "tree.choose");
+            await ComponentChecks.WaitForTreeAsync(page, "#check");
             await sidebar.Locator("[role=treeitem]", new() { HasText = "Races" }).Locator(".forma-data-tree-node-name").ClickAsync();
             await Assertions.Expect(names).ToHaveTextAsync(RacesItemNames);
 
@@ -137,7 +137,7 @@ public sealed class ExplorerTests
             var boxes = cards.Locator("input[type=checkbox]");
             var select = page.Locator("#check .forma-explorer-header-wide").GetByRole(AriaRole.Button, new() { Name = "Select" });
             await Assertions.Expect(cards).ToHaveCountAsync(RootItemNames.Length);
-            await ComponentChecks.WaitForInputScopeAsync(page, "#check .forma-data-view-region");
+            await ComponentChecks.WaitForDataViewAsync(page, "#check");
             await Assertions.Expect(cards.Nth(0)).ToHaveAttributeAsync("tabindex", "0");
             await Assertions.Expect(page.Locator("#check .forma-data-card[tabindex='0']")).ToHaveCountAsync(1);
             await cards.Nth(0).FocusAsync();
@@ -247,7 +247,7 @@ public sealed class ExplorerTests
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "explorer");
             await using var _ = context;
             var items = page.Locator("#check .forma-explorer-content-backdrop [data-item-root]");
-            await ComponentChecks.WaitForInputScopeAsync(page, "#check .forma-data-view-region");
+            await ComponentChecks.WaitForDataViewAsync(page, "#check");
             var viewButton = page.Locator("#check .forma-explorer-header-wide").GetByRole(AriaRole.Button, new() { Name = view, Exact = true });
             await viewButton.ClickAsync();
             await Assertions.Expect(viewButton).ToHaveAttributeAsync("aria-pressed", "true");
@@ -365,7 +365,7 @@ public sealed class ExplorerTests
             var nameHeader = page.Locator("#check th.forma-explorer-column-name");
             var sizeHeader = page.Locator("#check th.forma-explorer-column-size");
             var sortLabel = page.Locator("#check .forma-explorer-header-wide .forma-explorer-sort-trigger-text");
-            await ComponentChecks.WaitForInputScopeAsync(page, "#check .forma-data-view-region");
+            await ComponentChecks.WaitForDataViewAsync(page, "#check");
             await Assertions.Expect(names).ToHaveTextAsync(ByName);
             await Assertions.Expect(nameHeader).ToHaveAttributeAsync("aria-sort", "ascending");
 
