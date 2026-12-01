@@ -17,6 +17,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   an item or a node pressed before then went unanswered.
 - `FormaSortableList`'s handles stay disabled until its reordering has attached, where a handle took the focus and
   ignored its arrow keys.
+- `FormaComposer`'s rich text canvas takes no edit until its edits have attached, where text typed into it before
+  then was overwritten as they did.
 
 ## `1.0.0-preview.23`
 

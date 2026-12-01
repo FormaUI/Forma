@@ -569,7 +569,7 @@ public sealed class ComposerTests
             foreach (var preset in new[] { "standard", "compact" })
             {
                 var canvas = page.Locator($"#{preset} .forma-composer-rich-text-canvas");
-                await WaitForInputScopeAsync(page, $"#{preset} .forma-composer-rich-text-canvas");
+                await WaitForCanvasAsync(page, $"#{preset}");
 
                 // Act — the whole text selected before Bold is pressed
                 await SelectTypedAsync(page, canvas, "Hello");
@@ -682,7 +682,7 @@ public sealed class ComposerTests
 
         try
         {
-            await WaitForInputScopeAsync(page, "#check .forma-composer-rich-text-canvas");
+            await WaitForCanvasAsync(page, "#check");
         }
         catch
         {

@@ -58,7 +58,7 @@ public sealed class TransferTests
             var (context, page) = await OpenAsync(host, runtime, "transfer");
             await using var _ = context;
             var canvas = page.Locator("#forma-body .forma-composer-rich-text-canvas");
-            await WaitForInputScopeAsync(page, "#forma-body .forma-composer-rich-text-canvas");
+            await WaitForCanvasAsync(page, "#forma-body");
             await canvas.PressSequentiallyAsync("Hello world");
 
             // Act — Save pressed inside the canvas's pause
@@ -76,7 +76,7 @@ public sealed class TransferTests
             var (context, page) = await OpenAsync(host, runtime, "transfer");
             await using var _ = context;
             var canvas = page.Locator("#forma-body .forma-composer-rich-text-canvas");
-            await WaitForInputScopeAsync(page, "#forma-body .forma-composer-rich-text-canvas");
+            await WaitForCanvasAsync(page, "#forma-body");
             var document = CreateDocument("xxxxxxxxx");
             await canvas.EvaluateAsync("(canvas, html) => { canvas.focus(); canvas.innerHTML = html; canvas.dispatchEvent(new Event('input', { bubbles: true })); }", document);
 
@@ -118,7 +118,7 @@ public sealed class TransferTests
             await using var _ = context;
             var code = page.Locator("#forma-code");
             var message = page.Locator("#forma-form .forma-field-message");
-            await WaitForInputScopeAsync(page, "#forma-body .forma-composer-rich-text-canvas");
+            await WaitForCanvasAsync(page, "#forma-body");
             await WaitForInteractionAsync(page, "#forma-code", "edits");
             await code.EvaluateAsync("code => { code.focus(); code.value = 'x'.repeat(100); code.dispatchEvent(new Event('input', { bubbles: true })); code.dispatchEvent(new Event('change', { bubbles: true })); }");
             await Assertions.Expect(message).ToHaveTextAsync("Your text is longer than this field accepts. Shorten it to try again.");
@@ -194,7 +194,7 @@ public sealed class TransferTests
             var (context, page) = await OpenAsync(host, runtime, "transfer");
             await using var _ = context;
             var canvas = page.Locator("#forma-body .forma-composer-rich-text-canvas");
-            await WaitForInputScopeAsync(page, "#forma-body .forma-composer-rich-text-canvas");
+            await WaitForCanvasAsync(page, "#forma-body");
             var source = "data:image/png;base64," + new string('A', 100_000);
             await canvas.EvaluateAsync("(canvas, source) => { canvas.innerHTML = '<figure class=\"forma-composer-image\"><img src=\"' + source + '\" alt=\"Large\" width=\"64\" height=\"64\" /></figure>'; canvas.dispatchEvent(new Event('input', { bubbles: true })); }", source);
 
@@ -215,7 +215,7 @@ public sealed class TransferTests
             var (context, page) = await OpenAsync(host, runtime, "transfer");
             await using var _ = context;
             var canvas = page.Locator("#forma-body .forma-composer-rich-text-canvas");
-            await WaitForInputScopeAsync(page, "#forma-body .forma-composer-rich-text-canvas");
+            await WaitForCanvasAsync(page, "#forma-body");
             var text = string.Join(' ', Enumerable.Repeat("yyyyyyyyy", 10_000));
             await canvas.EvaluateAsync("(canvas, text) => { canvas.focus(); canvas.innerHTML = '<p>' + text + '</p>'; canvas.dispatchEvent(new Event('input', { bubbles: true })); }", text);
             await canvas.PressAsync("ControlOrMeta+A");
@@ -236,7 +236,7 @@ public sealed class TransferTests
             var (context, page) = await OpenAsync(host, runtime, "transfer");
             await using var _ = context;
             var canvas = page.Locator("#forma-body .forma-composer-rich-text-canvas");
-            await WaitForInputScopeAsync(page, "#forma-body .forma-composer-rich-text-canvas");
+            await WaitForCanvasAsync(page, "#forma-body");
             var document = CreateDocument("zzzzzzzzz");
             await canvas.EvaluateAsync("(canvas, html) => { canvas.focus(); canvas.innerHTML = html; canvas.dispatchEvent(new Event('input', { bubbles: true })); }", document);
             await Assertions.Expect(page.Locator("#forma-body-length")).ToHaveTextAsync(document.Length.ToString(CultureInfo.InvariantCulture), Reached);

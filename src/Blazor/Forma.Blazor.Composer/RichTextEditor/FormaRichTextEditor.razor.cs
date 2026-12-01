@@ -61,6 +61,7 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
     private string? _announcedBlockType;
     private IReadOnlySet<string> _activeStyles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private bool _isAttached;
+    private bool _hasEditsAnswered;
 
     private RichTextDialogState _dialog = RichTextDialogState.None;
     private bool _isLinkAnchorMode;
@@ -73,9 +74,10 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
     private bool IsReadOnly
         => Composer?.IsReadOnly ?? false;
 
-    // A static render shows the document and takes no edit, since the canvas's script never runs there.
+    // A static render shows the document and takes no edit, since the canvas's script never runs there, and an interactive one takes
+    // none until the canvas's edits have first attached, which write the document into it.
     private bool IsCanvasDisabled
-        => IsDisabled || !RendererInfo.IsInteractive;
+        => IsDisabled || !RendererInfo.IsInteractive || !_hasEditsAnswered;
 
     private bool ContentEditable
         => !IsCanvasDisabled && !IsReadOnly;
@@ -157,6 +159,12 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
         if (_isAttached)
         {
             await _edits.SyncAsync(_editorElement, _canvasText, EditOptions);
+
+            if (!_hasEditsAnswered)
+            {
+                _hasEditsAnswered = true;
+                StateHasChanged();
+            }
         }
     }
 

@@ -391,6 +391,29 @@
         }
 
         [Fact]
+        public async Task Should_take_no_edit_in_its_canvas_until_the_canvas_s_edits_have_attached()
+        {
+            // Arrange — the canvas attached, its edits' attach held in the browser
+            using var ctx = new FormaRichTextEditorTests();
+            ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
+            var engine = ctx.JSInterop.SetupModule(Forma.Tests.Browser.FakeDomBrowser.EnginePath);
+            engine.Mode = JSRuntimeMode.Loose;
+            var attach = engine.Setup<JsonElement>("attach", _ => true);
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichText" />);
+            var whileAttaching = (GetCanvas(cut).GetAttribute("contenteditable"), GetCanvas(cut).GetAttribute("aria-disabled"));
+
+            // Act
+            await cut.ReleaseAsync(() => attach.SetResult(InteropAnswer.Of(true)));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(("false", "true"), whileAttaching),
+                () => Assert.Equal("true", GetCanvas(cut).GetAttribute("contenteditable")),
+                () => Assert.Null(GetCanvas(cut).GetAttribute("aria-disabled")));
+        }
+
+        [Fact]
         public void Should_write_the_document_into_its_canvas_once_the_canvas_attaches()
         {
             // Arrange

@@ -310,6 +310,18 @@ public static partial class ComponentChecks
         return Assertions.Expect(page.Locator(selector).GetByRole(AriaRole.Treeitem).First).ToBeEnabledAsync(new() { Timeout = 30000 });
     }
 
+    /// <summary>Waits until the rich text canvas inside the element <paramref name="selector"/> names is enabled, which it is once its edits have attached.</summary>
+    /// <param name="page">The page read.</param>
+    /// <param name="selector">The selector of the element holding the canvas.</param>
+    /// <returns>A task that completes once the canvas is enabled.</returns>
+    /// <remarks>It waits as long as a wait for a script's first answer does.</remarks>
+    public static Task WaitForCanvasAsync(IPage page, string selector)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return Assertions.Expect(page.Locator(selector).Locator(".forma-composer-rich-text-canvas").First).ToBeEnabledAsync(new() { Timeout = 30000 });
+    }
+
     /// <summary>Skips a check of a gesture in an early run.</summary>
     /// <param name="page">The page the gesture is made on.</param>
     /// <remarks>A gesture goes to the script listening as it begins, and an early run begins it while that script is held.</remarks>
