@@ -173,9 +173,10 @@ intermittent failure or a regression a narrower run missed comes back as an issu
 **An early run checks a component as a reader meets it on a page still loading.** A component's checks run a second
 time in the Server's and WebAssembly's runtimes, as `server-early` and `webassembly-early`, in Chromium. The page becomes
 interactive as in any run, but the Forma scripts a component imports as it attaches are held back: the input router's,
-the DOM watcher's and engine's, and each component's own. The check acts as soon as its control can be pressed and
-expects what its plain run expects. A press, a key or a text the page took before a component's script listened must
-be answered once it listens.
+the DOM watcher's and engine's, and each component's own. The check acts as a reader does, on a control as soon as it
+shows it can act, and expects what its plain run expects. A component shows a control it can't act on yet as a static
+render draws it until its script has attached, as [render modes](component-foundations-design.md#render-modes) sets
+out, and a text a field took before its edits listened reaches the component once they do.
 
 - **What is held.** Every request for a Forma script made once the runtime starts connecting, the Server's circuit or
   WebAssembly's runtime, but for Forma's JavaScript initializers and the scripts they import, directly or through
@@ -183,16 +184,16 @@ be answered once it listens.
 - **When it's released.** Half a second after the page takes its first press, key or input, so a word typed and the key
   after it land while the scripts are held. A check that presses nothing gets them two seconds after the page becomes
   interactive. From then on the page's scripts load as in a plain run.
-- **What a check waits for.** While the scripts are held, a wait for a component's script to answer input returns at
-  once, since a reader doesn't wait for it either: a scope or a route the input router registers, an interaction the
-  DOM engine installs, an observation the DOM watcher delivers. A wait for what a reader sees, such as a surface's layer
-  or an item in view, waits as in a plain run. Since the page's scripts start as the check acts, what a check expects is
-  waited for as long as a script's first answer is.
+- **What a check waits for.** What a reader sees: a control enabled, a data view no longer busy, a surface's layer, an
+  item in view. A wait for a component's script itself, a scope or a route the input router registers, an interaction
+  the DOM engine installs, an observation the DOM watcher delivers, returns at once while the scripts are held, since a
+  reader can't see it. Since the page's scripts start as the check acts, what a check expects is waited for as long as
+  a script's first answer is.
 - **Where it runs.** A change's development gate runs the early runs of the components in its affected set, and the full
   gate runs every component's.
-- **What a failure means.** A check failing in its early run alone is a component losing or misreading what the reader
-  did before its script listened. It's fixed in the component, with a component test holding the same script, never
-  with a wait in the check.
+- **What a failure means.** A check failing in its early run alone is a component that showed a control as ready
+  before its script could answer it, or lost or misread a text the reader typed before its edits listened. It's fixed
+  in the component, with a component test holding the same script, never with a wait for the script in the check.
 - **What can't run early.** A gesture, a drag, a drop or a wheel turn, goes to the script listening as it begins, so a
   check of one skips its early runs. So does a check standing in for the browser with an event only a listener hears,
   as an autofill's animation, since what the browser did earlier reaches the script through the element's own state,

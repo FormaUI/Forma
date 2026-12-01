@@ -304,6 +304,16 @@ click handler, keeping the look that carries its state, while a link, a native f
 a form's submit keep what the browser gives them. A component reads the render it is in from the framework's `RendererInfo`, and
 nothing it starts in a static render waits on the browser.
 
+An interactive render reaches the browser before the scripts a component attaches after it, so a component draws a
+control whose press, key or edit a script carries as a static render draws it until the attach carrying it has first
+answered, and then draws it again as interactive: a sortable list's handles stay disabled, a toolbar action's button
+stays disabled until its shortcut is registered, a rich text canvas takes no edit, and a data view stays busy and a
+tree in it `aria-disabled`. A reader never meets a control that looks ready and ignores
+them, whether the page has just become interactive or the control was added to a page already running. A control the
+framework alone carries, as a button's click, is ready as the render is interactive, and a text field, which a static
+render leaves to the browser, takes what the reader types from the start and hands it on once its edits attach, as
+[the transfer design](browser-transfer-design.md#edits) sets out.
+
 A field posts from a plain form under the name Blazor's own inputs write for its bound value, and
 in the form Blazor's form binding reads, which is the invariant culture's alone. A field whose
 control a script draws, a number, a date, a time or a choice, draws the browser's own control
