@@ -182,7 +182,7 @@ be answered once it listens.
   another. Those pass, since Blazor starts only once they have loaded, WebAssembly's as its runtime loads.
 - **When it's released.** Half a second after the page takes its first press, key or input, so a word typed and the key
   after it land while the scripts are held. A check that presses nothing gets them two seconds after the page becomes
-  interactive.
+  interactive. From then on the page's scripts load as in a plain run.
 - **What a check waits for.** While the scripts are held, a wait for a component's script to answer input returns at
   once, since a reader doesn't wait for it either: a scope or a route the input router registers, an interaction the
   DOM engine installs, an observation the DOM watcher delivers. A wait for what a reader sees, such as a surface's layer

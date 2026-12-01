@@ -5,7 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 
 /// <summary>The hold an early run keeps on a page's Forma scripts: each one the page requests once its runtime starts connecting waits until half a second after the page takes its first press, key or input, or two seconds after the page becomes interactive where it takes none.</summary>
-/// <remarks>Blazor starts only once Forma's JavaScript initializers and what they import have loaded, the Server's before its circuit connects and WebAssembly's as its runtime loads, so an initializer passes, and so does each script it imports, directly or through the scripts it imports, read from each one's text as it passes. What's held is what a component imports as it attaches, the input router's, the DOM watcher's and engine's and its own. The page reports its first input from the capture phase of the window's listeners, ahead of any of its own.</remarks>
+/// <remarks>Blazor starts only once Forma's JavaScript initializers and what they import have loaded, the Server's before its circuit connects and WebAssembly's as its runtime loads, so an initializer passes, and so does each script it imports, directly or through the scripts it imports, read from each one's text as it passes. What's held is what a component imports as it attaches, the input router's, the DOM watcher's and engine's and its own. The page reports its first input from the capture phase of the window's listeners, ahead of any of its own. Once released, the page's scripts go unrouted, so the modules they import load as in a plain run.</remarks>
 public sealed partial class ScriptHold
 {
     // Reports the page's first press, key or input to the hold, ahead of every listener of the page's own.
@@ -23,10 +23,16 @@ public sealed partial class ScriptHold
 
     private static readonly ConditionalWeakTable<IPage, ScriptHold> Holds = [];
 
+    private readonly IPage _page;
     private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly ConcurrentDictionary<string, bool> _startScripts = new(StringComparer.Ordinal);
     private int _isConnecting;
     private int _hasTakenInput;
+
+    private ScriptHold(IPage page)
+    {
+        _page = page;
+    }
 
     /// <summary>Whether <paramref name="page"/> is an early run's, its Forma scripts held as its runtime connects.</summary>
     /// <param name="page">The page.</param>
@@ -55,7 +61,7 @@ public sealed partial class ScriptHold
     {
         ArgumentNullException.ThrowIfNull(page);
 
-        var hold = new ScriptHold();
+        var hold = new ScriptHold(page);
         Holds.Add(page, hold);
         page.Request += (_, request) =>
         {
@@ -66,7 +72,7 @@ public sealed partial class ScriptHold
         };
         await page.ExposeFunctionAsync("formaTookInput", hold.TakeInput).ConfigureAwait(false);
         await page.AddInitScriptAsync(ReportFirstInput).ConfigureAwait(false);
-        await page.RouteAsync(IsFormaScript, hold.RouteAsync).ConfigureAwait(false);
+        await page.RouteAsync(FormaScript(), hold.RouteAsync).ConfigureAwait(false);
 
         return hold;
     }
@@ -78,15 +84,6 @@ public sealed partial class ScriptHold
     // Whether an address is the Server's circuit negotiating or WebAssembly's runtime loading, the runtime starting to connect.
     private static bool IsRuntimeConnecting(string address)
         => address.Contains("/_blazor/negotiate", StringComparison.Ordinal) || address.Contains("/_framework/dotnet.", StringComparison.Ordinal);
-
-    // Whether an address is a script of Forma's, served under _content/forma/ or under its assembly's name.
-    private static bool IsFormaScript(string address)
-    {
-        var path = new Uri(address).AbsolutePath;
-        var isForma = path.Contains("/_content/forma/", StringComparison.Ordinal) || path.Contains("/_content/Forma.", StringComparison.Ordinal);
-
-        return isForma && (path.EndsWith(".js", StringComparison.Ordinal) || path.EndsWith(".mjs", StringComparison.Ordinal));
-    }
 
     // A script's address without its query or the fingerprint a published host's import map adds to its name, as Tooltip.sb76ur18xe.js.
     private static string GetScriptAddress(string address)
@@ -135,15 +132,37 @@ public sealed partial class ScriptHold
 
         if (Volatile.Read(ref _hasTakenInput) == 0)
         {
-            _released.TrySetResult();
+            await ReleaseAsync().ConfigureAwait(false);
         }
     }
 
     private async Task ReleaseAfterAsync(TimeSpan delay)
     {
         await Task.Delay(delay).ConfigureAwait(false);
-        _released.TrySetResult();
+        await ReleaseAsync().ConfigureAwait(false);
     }
+
+    // The scripts held go on, and every script requested after them goes unrouted, the page closing meanwhile ending nothing.
+    private async Task ReleaseAsync()
+    {
+        if (!_released.TrySetResult())
+        {
+            return;
+        }
+
+        try
+        {
+            await _page.UnrouteAsync(FormaScript()).ConfigureAwait(false);
+        }
+        catch (PlaywrightException) when (_page.IsClosed)
+        {
+        }
+    }
+
+    // A script of Forma's, served under _content/forma/ or under its assembly's name, which the browser matches without asking the
+    // check, so every other request the page makes goes on unrouted.
+    [GeneratedRegex(@"/_content/(?:forma/|Forma\.)[^?#]*\.m?js(?:[?#]|$)")]
+    private static partial Regex FormaScript();
 
     // The fingerprint a published host's import map adds to a script's name, ahead of its extension.
     [GeneratedRegex(@"\.[0-9a-z]{10}(?=\.m?js$)")]
