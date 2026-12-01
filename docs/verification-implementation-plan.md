@@ -29,3 +29,7 @@ did before its script listened, in the gate rather than one instance at a time a
 3. **The early runs required.** Once a candidate's full run passes them clean, the full gate's early job is required, so
    promotion waits for it as for every other required job, and the nightly report files its failures as it files the
    other jobs'.
+   - The candidate of `1.0.0-preview.24` failed one early check once on Linux, `Should_save_a_text_of_megabytes_through_a_form_of_forma_own`
+     in the Server's: a form saving two megabytes typed before its field's edits attached saved nothing within half a
+     minute, where the like checks took four seconds. No local run reproduces it, alone or under load, so the job stays
+     reported until it's found and a candidate passes clean.
