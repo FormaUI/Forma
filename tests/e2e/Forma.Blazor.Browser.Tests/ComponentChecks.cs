@@ -68,6 +68,13 @@ public static partial class ComponentChecks
         var isEarly = runtime.EndsWith("-early", StringComparison.Ordinal);
         Assert.SkipWhen(isEarly && Environment.GetEnvironmentVariable("FORMA_BROWSER_EARLY") is null, "The early runs run where FORMA_BROWSER_EARLY asks for them, as browser.ps1 -Early does.");
 
+        // An early run starts the page's scripts as the check acts, so what a check expects is waited for as long as a script's first answer
+        // is, for every check the run holds, which the full gate's early job keeps to early runs.
+        if (isEarly)
+        {
+            Assertions.SetDefaultExpectTimeout(30000);
+        }
+
         var address = await host.GetComponentsAddressAsync().ConfigureAwait(false);
         var (context, page) = runtime == "webkit"
             ? await host.OpenWebKitPageAsync(address).ConfigureAwait(false)

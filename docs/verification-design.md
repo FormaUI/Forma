@@ -186,7 +186,8 @@ be answered once it listens.
 - **What a check waits for.** While the scripts are held, a wait for a component's script to answer input returns at
   once, since a reader doesn't wait for it either: a scope or a route the input router registers, an interaction the
   DOM engine installs, an observation the DOM watcher delivers. A wait for what a reader sees, such as a surface's layer
-  or an item in view, waits as in a plain run.
+  or an item in view, waits as in a plain run. Since the page's scripts start as the check acts, what a check expects is
+  waited for as long as a script's first answer is.
 - **Where it runs.** A change's development gate runs the early runs of the components in its affected set, and the full
   gate runs every component's.
 - **What a failure means.** A check failing in its early run alone is a component losing or misreading what the reader
