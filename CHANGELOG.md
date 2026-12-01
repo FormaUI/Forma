@@ -7,7 +7,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 ## `1.0.0-preview.24`
 
-*Unreleased*
+*December 1, 2026*
 
 - A control whose press, key or edit a script carries is drawn as a static render draws it until that script has
   attached, as [render modes](docs/component-foundations-design.md#render-modes) sets out, so a reader never meets a
