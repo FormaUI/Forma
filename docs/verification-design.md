@@ -194,6 +194,8 @@ out, and a text a field took before its edits listened reaches the component onc
 - **What a failure means.** A check failing in its early run alone is a component that showed a control as ready
   before its script could answer it, or lost or misread a text the reader typed before its edits listened. It's fixed
   in the component, with a component test holding the same script, never with a wait for the script in the check.
+  Every early run writes to its check's output when the page took its first input, when its scripts were released and
+  which were still loading as the page closed, so a failure shows where the page stood.
 - **What can't run early.** A gesture, a drag, a drop or a wheel turn, goes to the script listening as it begins, so a
   check of one skips its early runs. So does a check standing in for the browser with an event only a listener hears,
   as an autofill's animation, since what the browser did earlier reaches the script through the element's own state,
