@@ -31,7 +31,6 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [A security check](#a-security-check) | Every step in place |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
 | [The Showcase's review modes](#the-showcases-review-modes) | Planned, nine steps open, the pointer emulation's prototype and the preview first |
-| [Early runs](#early-runs) | The early runs reported and passing, required once a candidate passes them |
 
 - **One component at a time,** built, reviewed and approved before the next starts, as the working rules in `CLAUDE.md` set out.
 - **A change is a commit,** each passing its own checks, and the full gate runs at integration and release, as [the verification design](verification-design.md#gates) sets out.
@@ -118,6 +117,7 @@ Each feature, the document that states it, its state, and the month it first lan
 | --- | --- | --- | --- |
 | The gate and CI on Linux and Windows | [Build and verification](repository-structure.md#build-and-verification) | Implemented, Android's checks in [the environment the repository declares](repository-structure.md#the-android-environment), its JDK and its emulator, on every machine and in CI alike | [September 2026](../FEATURE-HISTORY.md#2026-09) |
 | The browser check | [Tests](repository-structure.md#tests) | Implemented | [October 2026](../FEATURE-HISTORY.md#2026-10) |
+| The early runs: every component checked as a reader meets it on a page still loading, its scripts held back | [Verification design](verification-design.md#early-runs) | Implemented, required of every full run in CI | [`1.0.0-preview.24`](../CHANGELOG.md#100-preview24) |
 | The Showcase's review modes: a page in each device, pointer, theme, scheme and direction, and side by side | [Showcase design](showcase-design.md) | [Planned](#the-showcases-review-modes) | — |
 | The screen reader check | [Screen reader checks design](screen-reader-checks-design.md) | Implemented | [October 2026](../FEATURE-HISTORY.md#2026-10) |
 | Releases | [Build and verification](repository-structure.md#build-and-verification) | Implemented: each release published from its signed tag on `main` to nuget.org and the organization's GitHub feed, and proven against what it published: a consumer outside the repository reading a locale pack it restored from a feed into an empty cache, and a project outside it declaring `IsLocalePack` packing as a pack | [September 2026](../FEATURE-HISTORY.md#2026-09) |
@@ -313,19 +313,6 @@ in nine steps. A prototype proving the pointer emulation and a preview that keep
 review bar, the device view, the pointer emulation, and direction and comparison. The themes in a view, the
 window's theme picker and the Themes page follow, each waiting on the theme plan's steps it names. None of the
 steps has landed.
-
-<a id="early-runs"></a>
-
-## Early runs
-
-[The verification design's early runs](verification-design.md#early-runs) check each component as a reader meets it on
-a page still loading, its scripts held back while the check presses and types. [The verification implementation
-plan](verification-implementation-plan.md) carries them out in three steps: the early runs, reported at first; a sweep
-fixing every component they fail; and the early runs required. No release is cut until the sweep is done, unless a host
-is blocked on a fix. The early runs have landed, reported by a job of the full gate that holds nothing, and the sweep is
-done: every component's early runs pass, a component drawing a control whose script hasn't attached as a static render
-draws it, as [render modes](component-foundations-design.md#render-modes) sets out, and a check of a gesture skipping
-its early runs. The early runs become required once a candidate's full run passes them clean.
 
 <a id="deferred"></a>
 

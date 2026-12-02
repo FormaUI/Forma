@@ -1,5 +1,6 @@
 # Runs the full gate on every platform a release is held to: Linux's and Windows' gates,
-# WebView2 among Windows', and Android's checks on an emulator, the components in its web view and the MAUI example;
+# WebView2 among Windows', Android's checks on an emulator, the components in its web view and the MAUI example, and
+# every component's early runs on Linux;
 # it builds the MAUI example for iOS and Mac Catalyst as well, and reports those builds without holding a release to them,
 # and it checks every package the repository depends on against the advisories as they stand when it runs.
 # A push to candidate runs it on the candidate, whose run a promotion to main and a release require to have passed for
@@ -417,14 +418,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # Every component's early runs, its Forma scripts held while the check acts. The job is reported: a failure holds
-  # nothing, and its results are kept under a name the nightly report doesn't file.
+  # Every component's early runs, its Forma scripts held while the check acts.
   early:
     name: components early
     needs: commit
     runs-on: ubuntu-latest
     timeout-minutes: 150
-    continue-on-error: true
 
     steps:
       - uses: actions/checkout@v7
@@ -440,11 +439,16 @@ jobs:
       - name: Check the components' early runs
         run: pwsh ./scripts/build/browser.ps1 -Early -Filter 'Runtime=server-early|Runtime=webassembly-early'
 
+      - name: Note the job's failure
+        if: failure() || cancelled()
+        shell: pwsh
+        run: New-Item -ItemType File -Force -Path 'artifacts/browser/results/job-failed' | Out-Null
+
       - name: Keep the checks' results
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: early-checks-linux-1
+          name: checks-early-linux-1
           path: artifacts/browser/results
           if-no-files-found: ignore
           retention-days: 14
@@ -453,7 +457,7 @@ jobs:
   # filed as an issue, an unreachable device as one, and a job that failed outside its checks as one of its own.
   report:
     name: report
-    needs: [commit, dependencies, gate, mobile, android]
+    needs: [commit, dependencies, gate, mobile, android, early]
     # A run cancelled as a whole files nothing; a job of it that ran out of time is reported as failed.
     if: always() && !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest

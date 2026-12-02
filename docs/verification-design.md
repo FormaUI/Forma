@@ -2,8 +2,7 @@
 
 Forma's code is checked by tests of five kinds, run by two gates. This design states what each kind proves,
 where its suites live and what they are named, where the helpers they share live, which gate runs what and
-when, and how a commit is promoted from the integrated work to a release. [The implementation
-plan](verification-implementation-plan.md) holds the steps that carry out its early runs.
+when, and how a commit is promoted from the integrated work to a release.
 
 ## Kinds of test
 
@@ -105,10 +104,11 @@ failed, so a fix to a host's startup reaches both.
   among it. It runs every check the machine it runs on can execute, naming each platform check it couldn't, as
   WebView2's away from Windows or Android's where the Android environment the repository declares isn't installed.
   Android's checks run in that environment alone, its JDK and its emulator, on every machine and in CI alike. A full
-  run in CI passes only once every required platform job has passed for the same SHA: Linux's, Windows' with
-  WebView2, and Android's E2E. The MAUI example's builds for iOS and Mac Catalyst, on a hosted Mac, are reported
-  beside them and hold nothing. A local full run leaves each required platform it names as one it couldn't run to CI's
-  full run of the same SHA, which promotion waits for. The nightly run on `dev` holds the same coverage as a candidate's.
+  run in CI passes only once every required job has passed for the same SHA: Linux's, Windows' with WebView2,
+  Android's E2E, and the components' early runs on Linux. The MAUI example's builds for iOS and Mac Catalyst, on a
+  hosted Mac, are reported beside them and hold nothing. A local full run leaves each required platform it names as one
+  it couldn't run to CI's full run of the same SHA, which promotion waits for. The nightly run on `dev` holds the same
+  coverage as a candidate's.
 
 ### What a change runs
 
@@ -190,7 +190,8 @@ out, and a text a field took before its edits listened reaches the component onc
   reader can't see it. Since the page's scripts start as the check acts, what a check expects is waited for as long as
   a script's first answer is.
 - **Where it runs.** A change's development gate runs the early runs of the components in its affected set, and the full
-  gate runs every component's.
+  gate runs every component's, in a job a full run in CI requires as it requires each platform's. A component losing
+  what a reader did before its script listened is caught in the gate, before a release, rather than by a host after one.
 - **What a failure means.** A check failing in its early run alone is a component that showed a control as ready
   before its script could answer it, or lost or misread a text the reader typed before its edits listened. It's fixed
   in the component, with a component test holding the same script, never with a wait for the script in the check.
