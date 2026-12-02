@@ -182,10 +182,9 @@
     }
 }
 
-/* Floating and Pinned: the label lies over the whole box and either rests over the value's row, its last line where the
-   value's line stands and the lines before it wrapping up into the room above, or floats into that room, lying exactly
-   over its copy. The room either side of its text moves it between the two, and a resting label too tall for the box
-   runs out at its top, never past its end. It lies beneath the element and what stands over it, which its text shows
+/* Floating and Pinned: the label lies over the whole box and either rests centered on it, or floats into the room above
+   the value, lying exactly over its copy. The room either side of its text moves it between the two, and a resting label
+   too tall for the box runs out at its top, never past its end. It lies beneath the element and what stands over it, which its text shows
    through, so a press the element or a button doesn't take, in the room above the value among it, is the label's, and
    reaches the element as a label's does. */
 .forma-field-box-floating-label {
@@ -199,8 +198,7 @@
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    /* A resting line centered on the value's row, which ends the box, and clear of a button at its end. */
-    padding-block-end: calc((var(--forma-field-value-block-size) - 1lh) / 2);
+    /* A resting label clear of a button at the value's end. */
     padding-inline-end: var(--forma-field-label-end-room);
     font-size: var(--font-size-sm);
     font-weight: inherit;
@@ -229,17 +227,12 @@
     transition: flex-grow 0.1s ease-in-out;
 }
 
-.forma-field-box-floating-label > .forma-field-label::after {
-    flex-grow: 0;
-}
-
 .forma-field-box-floating-label > .forma-field-label > .forma-field-label-text {
-    padding-block-start: var(--forma-field-label-offset);
     padding-inline: var(--space-3);
     transition: padding-block-start 0.1s ease-in-out;
 }
 
-/* An element taller than one line holds the resting label over its first line, a step beneath the label's room. */
+/* An element taller than one line holds the resting label centered on the field's step, where a one-line field's rests. */
 .forma-field-multiline > .forma-field-box-floating-label > .forma-field-label::before {
     flex-grow: 0;
 }
@@ -249,7 +242,7 @@
 }
 
 .forma-field-multiline > .forma-field-box-floating-label > .forma-field-label > .forma-field-label-text {
-    padding-block-start: calc(var(--forma-field-label-room-block-size) + var(--space-1) + (var(--font-size-sm) * var(--line-height-prose) - 1lh) / 2);
+    padding-block-start: calc((var(--forma-field-label-room-block-size) + var(--forma-field-value-block-size) - 1lh) / 2);
 }
 
 /* Floated: the element focused, holding a value (its placeholder not shown, or has-value), or the label pinned. */

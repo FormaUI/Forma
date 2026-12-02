@@ -41,6 +41,22 @@ public sealed class RootTests
 
     private const string ReadBoxHeight = "id => document.getElementById(id).closest('.forma-field-box').getBoundingClientRect().height";
 
+    // How far the resting label's text of the field around the input id names stands from where it rests: centered on the box,
+    // or, over an element taller than one line, centered on the field's step, where a one-line field's label rests.
+    private const string ReadRestingLabelOffset = """
+        id => {
+            const box = document.getElementById(id).closest('.forma-field-box');
+            const range = document.createRange();
+            range.selectNodeContents(box.querySelector(':scope > .forma-field-label .forma-field-label-text'));
+            const text = range.getBoundingClientRect();
+            const bounds = box.getBoundingClientRect();
+            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+            const step = parseFloat(getComputedStyle(box).getPropertyValue('--target-size-xl')) * rem;
+            const center = box.closest('.forma-field-multiline') ? bounds.top + step / 2 : bounds.top + bounds.height / 2;
+            return (text.top + text.bottom) / 2 - center;
+        }
+        """;
+
     // What keeps the password box id names from standing at the field's step with its toggle at the value's end: its box's height,
     // its toggle's target smaller than a target takes under the page's pointer, a finger's where the pointer is coarse, or a line of
     // its label over that target.
@@ -100,6 +116,30 @@ public sealed class RootTests
                 () => Assert.Empty(floatedProblems),
                 () => Assert.Equal(restingHeights["ltr"], floatedHeights["ltr"], 0.5),
                 () => Assert.Equal(restingHeights["rtl"], floatedHeights["rtl"], 0.5));
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_rest_its_label_centered_on_its_box_or_over_a_taller_element_on_the_field_s_step(string runtime)
+        {
+            // Arrange — every field resting: a label on one line and on several, a toggle at the value's end, and a text area
+            var (context, page) = await OpenAsync(host, runtime, "field-label");
+            await using var _ = context;
+            var offsets = new List<string>();
+
+            // Act
+            foreach (var id in (string[])["ltr", "rtl", "ltr-password", "rtl-password", "title", "notes"])
+            {
+                var offset = await page.EvaluateAsync<double>(ReadRestingLabelOffset, id);
+
+                if (Math.Abs(offset) > 1)
+                {
+                    offsets.Add($"{id}'s resting label stands {offset:0.0}px off its center");
+                }
+            }
+
+            // Assert
+            Assert.Empty(offsets);
         }
 
         [Theory]

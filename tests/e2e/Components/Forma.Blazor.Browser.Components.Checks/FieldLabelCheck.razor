@@ -1,7 +1,8 @@
 @page "/{Runtime}/field-label"
 
 @* A number input in each direction, each labeled at more length than a phone's width holds on one line, its label resting
-   until the input takes the focus, and a password box in each direction labeled in one line, its toggle at the value's end. *@
+   until the input takes the focus, a password box in each direction labeled in one line, its toggle at the value's end, and
+   a text box and a text area labeled in one line. *@
 <div dir="ltr">
     <FormaNumberInput TValue="decimal?" Id="ltr" Label="Selling price to the public, value added tax, delivery and every other charge the store collects included" @bind-Value="_ltrPrice" />
 </div>
@@ -14,10 +15,18 @@
 <div dir="rtl">
     <FormaPasswordBox Id="rtl-password" Label="סיסמה" @bind-Value="_rtlPassword" />
 </div>
+<div dir="ltr">
+    <FormaTextBox Id="title" Label="Title" @bind-Value="_title" />
+</div>
+<div dir="ltr">
+    <FormaTextArea Id="notes" Label="Notes" @bind-Value="_notes" />
+</div>
 
 @code {
     private decimal? _ltrPrice;
     private decimal? _rtlPrice;
     private string? _ltrPassword;
     private string? _rtlPassword;
+    private string? _title;
+    private string? _notes;
 }

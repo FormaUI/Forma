@@ -5,6 +5,14 @@ release is cut, and reads *Unreleased* until then. It lists every change a consu
 breaks what the release before it allowed says how to migrate, as [Versioning's rules](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.5/docs/releases.md#the-release-record)
 set out. What Forma gained before its first release, month by month, is in [the feature history](FEATURE-HISTORY.md).
 
+## `1.0.0-preview.26`
+
+*Unreleased*
+
+- A [labeled field](docs/component-catalog.md#formafield)'s resting label stands centered on its box again, and over
+  a `FormaTextArea` level with where a one-line field's rests, where it sat on the value's line at the box's lower edge
+  and over the text area's first line.
+
 ## `1.0.0-preview.25`
 
 *December 2, 2026*
