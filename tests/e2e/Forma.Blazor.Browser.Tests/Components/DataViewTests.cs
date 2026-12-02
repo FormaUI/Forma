@@ -704,6 +704,26 @@ public sealed class DataViewTests
         }
     }
 
+    public sealed class DataViewPage(BrowserHost host)
+    {
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_let_the_wheel_over_its_rows_scroll_the_page_it_grows_with(string runtime)
+        {
+            // Arrange — the pointer over a row of a view as tall as its rows
+            var (context, page) = await OpenAsync(host, runtime, "data-view-page");
+            await using var _ = context;
+            await WaitForDataViewAsync(page, "#check");
+            await page.Locator("#check tbody tr").Nth(2).HoverAsync();
+
+            // Act
+            await page.Mouse.WheelAsync(0, 300);
+
+            // Assert
+            await page.WaitForFunctionAsync("() => window.scrollY > 0");
+        }
+    }
+
     public sealed class DataViewTabOrder(BrowserHost host)
     {
         [Theory]

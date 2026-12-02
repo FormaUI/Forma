@@ -1,0 +1,17 @@
+@page "/{Runtime}/data-view-page"
+@using Forma.Blazor.Components.DataView
+
+@* Sixty rows in a grid no ancestor bounds, so the view takes the height of its rows and the page scrolls them. *@
+<FormaDataView Id="check" TItem="Row" Items="Rows" ItemKey="@(row => row.Name)" ItemName="@(row => row.Name)" EnablePagination="false">
+    <FormaDataGrid TItem="Row">
+        <Columns>
+            <FormaPropertyColumn Property="@(row => row.Name)" Title="Name" />
+        </Columns>
+    </FormaDataGrid>
+</FormaDataView>
+
+@code {
+    private static readonly IQueryable<Row> Rows = Enumerable.Range(1, 60).Select(index => new Row($"Row {index}")).ToArray().AsQueryable();
+
+    internal sealed record Row(string Name);
+}

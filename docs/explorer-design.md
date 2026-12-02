@@ -148,7 +148,7 @@ activated, and in the selection mode a press or Space checks its box while Enter
 opens it, the focus staying on its item as the mode changes.
 
 On a phone the explorer has no height of its own, so its items are the page's own list rather
-than a box that scrolls inside the page. A phone is a viewport under 40rem wide, or under
+than a box that scrolls inside the page, a swipe over them scrolling the page. A phone is a viewport under 40rem wide, or under
 40rem tall beneath a coarse pointer, too short for a box of 40rem beside the page around it.
 An infinite scroll appends each page as the page nears the list's end, and its header stays at
 the top of what scrolls them, `--forma-explorer-header-inset-block-start` below a host's own

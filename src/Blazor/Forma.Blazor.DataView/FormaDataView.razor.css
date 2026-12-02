@@ -21,7 +21,6 @@
     flex: 1 1 auto;
     min-block-size: 0;
     overflow: auto;
-    overscroll-behavior: contain;
 }
 
 /* A companion view stands at the inline start with the active view beside it. */

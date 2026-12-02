@@ -5,6 +5,14 @@ release is cut, and reads *Unreleased* until then. It lists every change a consu
 breaks what the release before it allowed says how to migrate, as [Versioning's rules](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.5/docs/releases.md#the-release-record)
 set out. What Forma gained before its first release, month by month, is in [the feature history](FEATURE-HISTORY.md).
 
+## `1.0.0-preview.25`
+
+*Unreleased*
+
+- A wheel turned or a swipe made over a `FormaDataView` that grows with its page scrolls the page, and so does one
+  over a `FormaExplorer` flowing in a phone's page, where in Chromium the page stayed put. Over a view or an explorer
+  that scrolls within a height of its own, a turn or a swipe past the end of its items goes on to the page.
+
 ## `1.0.0-preview.24`
 
 *December 1, 2026*

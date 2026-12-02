@@ -573,5 +573,23 @@ public sealed class ExplorerTests
                 () => Assert.True(overHeader.Length == 0, $"Standing over the header's bottom edge: {string.Join(", ", overHeader)}"));
             await Assertions.Expect(page.Locator("#check .forma-data-card-name")).ToHaveCountAsync(200);
         }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_let_the_wheel_over_its_items_scroll_the_page_on_a_phone(string runtime)
+        {
+            // Arrange — the pointer over an item of the explorer flowing in a phone's page
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "explorer-page");
+            await using var _ = context;
+            await page.SetViewportSizeAsync(360, 640);
+            await ComponentChecks.WaitForDataViewAsync(page, "#check");
+            await page.Locator("#check .forma-data-card-name").First.HoverAsync();
+
+            // Act
+            await page.Mouse.WheelAsync(0, 300);
+
+            // Assert
+            await page.WaitForFunctionAsync("() => window.scrollY > 0");
+        }
     }
 }

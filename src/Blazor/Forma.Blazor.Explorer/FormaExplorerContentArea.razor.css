@@ -19,7 +19,6 @@
     flex: 1;
     min-block-size: 0;
     overflow: auto;
-    overscroll-behavior: contain;
     scrollbar-width: thin;
 }
 

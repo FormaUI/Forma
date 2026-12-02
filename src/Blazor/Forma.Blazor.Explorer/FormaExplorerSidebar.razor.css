@@ -24,7 +24,6 @@
     max-block-size: 30rem;
     overflow-y: auto;
     overflow-x: hidden;
-    overscroll-behavior: contain;
     scrollbar-width: thin;
     border-block-end: 1px solid var(--border-color);
 }
