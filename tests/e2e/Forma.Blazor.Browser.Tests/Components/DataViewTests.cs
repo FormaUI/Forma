@@ -704,6 +704,52 @@ public sealed class DataViewTests
         }
     }
 
+    public sealed class DataViewReturn(BrowserHost host)
+    {
+        // The name of the row holding the focus, and whether it stands wholly inside what shows of the box id names, the page where null.
+        private const string ReadFocusedRow = """
+            id => {
+                const row = document.activeElement;
+                const bounds = id ? document.getElementById(id).getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+                const box = row.getBoundingClientRect();
+                const isInView = box.top >= bounds.top - 0.5 && box.bottom <= bounds.bottom + 0.5;
+                return `${row.getAttribute('data-name') ?? row.tagName}, ${isInView ? 'in view' : 'out of view'}`;
+            }
+            """;
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_give_the_focus_to_the_row_a_reader_comes_back_to_on_its_page(string runtime)
+        {
+            // Arrange — the page asks for the fifteenth row, on the second page, as it opens
+            var (context, page) = await OpenAsync(host, runtime, "data-view-return");
+            await using var _ = context;
+
+            // Act
+            await Assertions.Expect(page.Locator("#paged-result")).ToHaveTextAsync("True");
+
+            // Assert
+            Assert.Equal("Row 15, in view", await page.EvaluateAsync<string>(ReadFocusedRow, null));
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_give_the_focus_to_a_row_scrolled_to_in_a_virtualizing_view(string runtime)
+        {
+            // Arrange
+            var (context, page) = await OpenAsync(host, runtime, "data-view-return");
+            await using var _ = context;
+            await Assertions.Expect(page.Locator("#paged-result")).ToHaveTextAsync("True");
+
+            // Act — the hundred and fiftieth row, far below what the box shows
+            await page.Locator("#return").ClickAsync();
+            await Assertions.Expect(page.Locator("#scrolled-result")).ToHaveTextAsync("True");
+
+            // Assert
+            Assert.Equal("Row 150, in view", await page.EvaluateAsync<string>(ReadFocusedRow, "box"));
+        }
+    }
+
     public sealed class DataViewPage(BrowserHost host)
     {
         [Theory]

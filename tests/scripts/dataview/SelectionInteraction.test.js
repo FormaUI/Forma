@@ -621,6 +621,80 @@ describe('SelectionInteraction', () => {
         });
     });
 
+    describe('revealing an item the owner names', () => {
+        /** @type {HTMLElement} */
+        let list;
+        const itemOf = key => document.querySelector(`[data-item="${key}"]`);
+        const options = extra => ({ owner, itemSelector: '[data-item]', itemKeyAttribute: 'data-item', selects: false, moves: true, ...extra });
+
+        beforeEach(() => {
+            document.body.insertAdjacentHTML('beforeend', `
+                <div id="list">
+                    <div data-item="1" data-row-key="1">One</div>
+                    <div data-item="2" data-row-key="2">Two</div>
+                    <div data-item="3" data-row-key="3">Three</div>
+                </div>`);
+            list = document.querySelector('#list');
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('lands the focus on a drawn item and makes it the tab stop', async () => {
+            const handle = attachSelection(list, options());
+
+            const isFocused = await handle.revealItem(3);
+
+            expect(isFocused).toBe(true);
+            expect(document.activeElement).toBe(itemOf(3));
+            expect([1, 2, 3].map(key => itemOf(key).tabIndex)).toEqual([-1, -1, 0]);
+        });
+
+        it('lands the focus on an item once it is drawn', async () => {
+            const handle = attachSelection(list, options());
+
+            const revealed = handle.revealItem(9);
+            list.insertAdjacentHTML('beforeend', '<div data-item="9" data-row-key="9">Nine</div>');
+
+            expect(await revealed).toBe(true);
+            expect(document.activeElement).toBe(itemOf(9));
+        });
+
+        it('scrolls to an item drawn with no marker, answering that it took no focus', async () => {
+            list.insertAdjacentHTML('beforeend', '<div data-item="5">Five</div>');
+            const handle = attachSelection(list, options());
+            itemOf(5).scrollIntoView = vi.fn();
+
+            const isFocused = await handle.revealItem(5);
+
+            expect(isFocused).toBe(false);
+            expect(itemOf(5).scrollIntoView).toHaveBeenCalledOnce();
+            expect(document.activeElement).not.toBe(itemOf(5));
+        });
+
+        it('answers that an item never drawn took no focus once it stops waiting', async () => {
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+            const handle = attachSelection(list, options());
+
+            const revealed = handle.revealItem(42);
+            vi.advanceTimersByTime(3000);
+
+            expect(await revealed).toBe(false);
+        });
+
+        it('answers that a reveal a newer one replaced took no focus', async () => {
+            const handle = attachSelection(list, options());
+
+            const replaced = handle.revealItem(42);
+            const isFocused = await handle.revealItem(2);
+
+            expect(await replaced).toBe(false);
+            expect(isFocused).toBe(true);
+            expect(document.activeElement).toBe(itemOf(2));
+        });
+    });
+
     describe('holding an item', () => {
         /** @type {HTMLElement} */
         let list;

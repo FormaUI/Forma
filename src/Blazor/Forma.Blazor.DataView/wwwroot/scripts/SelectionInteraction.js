@@ -512,6 +512,28 @@ class SelectionInteraction {
         });
     }
 
+    /**
+     * Brings the item a token names on screen once it is drawn and lands the focus on its marker, letting go of a move asked of the owner;
+     * an item drawn with no marker, its view taking no focus on its items, is scrolled to alone.
+     * @param {number} token The item's token.
+     * @returns {Promise<boolean>} Whether the focus landed on the item, false where it wasn't drawn in time or a newer wait replaced this one.
+     */
+    revealItem(token) {
+        this.#cancelSeek();
+
+        return new Promise(resolve => this.#whenDrawn(() => this.#itemWithToken(token), item => {
+            const marker = this.#ownMarker(item);
+
+            if (marker) {
+                this.#focusMarker(marker, this.#markers());
+            } else {
+                item.scrollIntoView({ block: 'nearest' });
+            }
+
+            resolve(marker !== null);
+        }, () => resolve(false)));
+    }
+
     /** Lets go of a move asked of the owner, which the owner can no longer answer. */
     cancelSeek() {
         this.#cancelSeek();
@@ -1166,40 +1188,48 @@ class SelectionInteraction {
         this.#stopWaiting = null;
     }
 
-    // Hands over the marker the finder names once it is drawn, giving up after a while or when the reader moves on; a newer wait
-    // replaces this one, and this one's own end stops it alone.
-    #whenDrawn(find, land) {
+    // Hands over what the finder names once it is drawn, giving up after a while or when the reader moves on, which it tells the abandon
+    // callback; a newer wait replaces this one, and this one's own end stops it alone.
+    #whenDrawn(find, land, abandon = () => {}) {
         this.#stopWaiting?.();
         this.#stopWaiting = null;
-        const marker = find();
+        const found = find();
 
-        if (marker) {
-            land(marker);
+        if (found) {
+            land(found);
             return;
         }
 
         const observer = new MutationObserver(() => {
-            const drawnMarker = find();
+            const drawn = find();
 
-            if (drawnMarker) {
+            if (drawn) {
                 stop();
-                land(drawnMarker);
+                land(drawn);
             }
         });
-        const timer = setTimeout(() => stop(), SeekPatience);
+        const timer = setTimeout(() => giveUp(), SeekPatience);
         const stop = () => {
             observer.disconnect();
             clearTimeout(timer);
 
-            if (this.#stopWaiting === stop) {
+            if (this.#stopWaiting === giveUp) {
                 this.#stopWaiting = null;
             }
         };
+        const giveUp = () => {
+            stop();
+            abandon();
+        };
 
-        observer.observe(this.#target, this.#positionAttribute
-            ? { childList: true, subtree: true, attributes: true, attributeFilter: [this.#positionAttribute] }
-            : { childList: true, subtree: true });
-        this.#stopWaiting = stop;
+        // An element a view draws again in place takes its new item's token and position as attributes.
+        const attributeFilter = [this.#positionAttribute, this.#itemKeyAttribute, this.#keyAttribute].filter(name => name !== null);
+        observer.observe(this.#target, { childList: true, subtree: true, attributes: true, attributeFilter });
+        this.#stopWaiting = giveUp;
+    }
+
+    #itemWithToken(token) {
+        return this.#itemKeyAttribute === null ? this.#markerWithToken(token) : this.#target.querySelector(`[${this.#itemKeyAttribute}="${token}"]`);
     }
 
     /** The items and the place the key would move the focused one to, the list's end to ask the owner for, or null where there is nowhere to go. */

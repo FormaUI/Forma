@@ -125,6 +125,11 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     private bool _isLoadingMore;
     private bool _isAppendFailed;
 
+    // Completed once the items are in, none is on its way and the selection behavior has attached, which a host's focus waits for; a load
+    // or an append starting replaces a completed one.
+    private TaskCompletionSource _settledSignal = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private int _focusRequest;
+
     /// <summary>The items to show, sorted, counted and paged by the data view itself.</summary>
     /// <remarks>A new queryable is a new set, which the data view reads again.</remarks>
     [Parameter] public IQueryable<TItem>? Items { get; set; }
@@ -892,6 +897,11 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
             _isPageHeightHeld = false;
             await _heightReservation.ReleaseAsync();
         }
+
+        if (_hasLoaded && !_isBusy && !_isLoadingMore && _hasSelectionAnswered)
+        {
+            _settledSignal.TrySetResult();
+        }
     }
 
     /// <summary>Reads the items being shown again.</summary>
@@ -927,6 +937,71 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         }
     }
 
+    /// <summary>Brings the item keyed <paramref name="key"/> on screen and gives it the focus, once the items on their way have arrived.</summary>
+    /// <remarks>
+    /// The item is looked for on the page shown, among the pages appended, or among the items a virtualizing view draws, which an item scrolled
+    /// to by <see cref="ScrollToItemAsync"/> becomes; an item drawn without a marker, where the items take no focus, is scrolled to alone. A
+    /// newer call replaces one still waiting.
+    /// </remarks>
+    /// <param name="key">The item's key, as <see cref="ItemKey"/> gives it.</param>
+    /// <param name="cancellationToken">Canceled when the focus is no longer wanted.</param>
+    /// <returns>Whether the item took the focus.</returns>
+    public async Task<bool> FocusItemAsync(object key, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+
+        var request = ++_focusRequest;
+
+        if (!RendererInfo.IsInteractive)
+        {
+            return false;
+        }
+
+        await _settledSignal.Task.WaitAsync(cancellationToken);
+
+        if (IsDisposed || request != _focusRequest)
+        {
+            return false;
+        }
+
+        var index = IndexOfKey(key);
+
+        // A view drawing the items the data view holds draws every one of them, so a key among neither names nothing on screen.
+        if (index < 0 && !IsVirtualizing && !_itemTokens.TryGetToken(key, out _))
+        {
+            return false;
+        }
+
+        if (index >= 0 && ActivePositions is { } positions)
+        {
+            await positions.ScrollToPositionAsync(index, cancellationToken);
+        }
+
+        return request == _focusRequest && await _selectionInteraction.RevealItemAsync(_itemTokens.GetToken(key));
+    }
+
+    private int IndexOfKey(object key)
+    {
+        for (var index = 0; index < _items.Count; index++)
+        {
+            if (Equals(ItemKey(_items[index]), key))
+            {
+                return index;
+            }
+        }
+
+        return -1;
+    }
+
+    // A load or an append starting holds a host's focus until the items it brings arrive.
+    private void HoldFocusRequests()
+    {
+        if (_settledSignal.Task.IsCompleted)
+        {
+            _settledSignal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+    }
+
     /// <inheritdoc />
     /// <remarks>While the data view appends, a slice is read from the items loaded.</remarks>
     public ValueTask<DataViewPage<TItem>> LoadSliceAsync(int startIndex, int count, CancellationToken cancellationToken)
@@ -959,6 +1034,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         var token = run?.Token ?? CancellationToken.None;
         _isAppendFailed = false;
         _isLoadingMore = true;
+        HoldFocusRequests();
         await NotifyStateAsync();
 
         try
@@ -1906,6 +1982,9 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         await _selectionInteraction.DisposeAsync();
         await _heightReservation.DisposeAsync();
         _selfReference?.Dispose();
+
+        // A host's focus still waiting for the items ends with nothing to focus.
+        _settledSignal.TrySetResult();
         await base.DisposeAsyncCore();
     }
 
@@ -2189,6 +2268,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         var cancellation = _loadCancellation = new CancellationTokenSource();
         var source = (object?)Items ?? ItemsProvider;
         _isBusy = true;
+        HoldFocusRequests();
         _ = AnnounceLoadingAsync(cancellation);
         _loadedPage = _page;
         _loadedPageSize = PageSize;

@@ -451,6 +451,98 @@
         private sealed record Product(int Id, string Name);
     }
 
+    public sealed class FocusingAnItem
+    {
+        private static IQueryable<Product> CreateProducts(int count)
+            => Enumerable.Range(1, count).Select(id => new Product(id, $"Product {id}")).AsQueryable();
+
+        // The selection behavior, whose reveal answers that the focus landed.
+        private static BunitJSModuleInterop SetUpSelection(FormaDataViewTests ctx)
+        {
+            var behavior = ctx.JSInterop.SetupModule("./_content/Forma.Blazor.DataView/scripts/SelectionInteraction.js").SetupModule("attach", _ => true);
+            behavior.Setup<System.Text.Json.JsonElement>("revealItem", _ => true).SetResult(InteropAnswer.Of(true));
+
+            return behavior;
+        }
+
+        private static string? TokenOf(IRenderedComponent<IComponent> cut, string name)
+            => cut.FindAll("[data-item]").Single(item => item.TextContent.Contains(name, StringComparison.Ordinal)).GetAttribute("data-item");
+
+        [Fact]
+        public async Task Should_land_the_focus_on_the_item_keyed_on_the_page_shown()
+        {
+            // Arrange — the second page of thirty products, ten to a page
+            using var ctx = new FormaDataViewTests();
+            var behavior = SetUpSelection(ctx);
+            var cut = ctx.Render(
+                @<FormaDataView Items="CreateProducts(30)" ItemKey="@(product => product.Id)" PageSize="10" Page="2" EnableItemFocus="true" ItemName="@(product => product.Name)">
+                    <FormaDataList TItem="Product" />
+                </FormaDataView>);
+            cut.WaitForState(() => cut.Markup.Contains("Product 15", StringComparison.Ordinal));
+            var engine = cut.FindComponent<FormaDataView<Product>>();
+
+            // Act
+            var isFocused = await engine.InvokeAsync(() => engine.Instance.FocusItemAsync(15));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.True(isFocused),
+                () => Assert.Equal(int.Parse(TokenOf(cut, "Product 15")!, CultureInfo.InvariantCulture), Assert.Single(behavior.Invocations["revealItem"]).Arguments[0]));
+        }
+
+        [Fact]
+        public async Task Should_answer_that_an_item_off_the_page_shown_took_no_focus()
+        {
+            // Arrange — the first page of thirty products, the twenty-fifth on the third
+            using var ctx = new FormaDataViewTests();
+            var behavior = SetUpSelection(ctx);
+            var cut = ctx.Render(
+                @<FormaDataView Items="CreateProducts(30)" ItemKey="@(product => product.Id)" PageSize="10" EnableItemFocus="true" ItemName="@(product => product.Name)">
+                    <FormaDataList TItem="Product" />
+                </FormaDataView>);
+            cut.WaitForState(() => cut.Markup.Contains("Product 10", StringComparison.Ordinal));
+            var engine = cut.FindComponent<FormaDataView<Product>>();
+
+            // Act
+            var isFocused = await engine.InvokeAsync(() => engine.Instance.FocusItemAsync(25));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.False(isFocused),
+                () => Assert.Empty(behavior.Invocations["revealItem"]));
+        }
+
+        [Fact]
+        public async Task Should_wait_for_the_items_on_their_way_before_looking_for_the_item()
+        {
+            // Arrange — a source whose answer the test holds
+            using var ctx = new FormaDataViewTests();
+            var behavior = SetUpSelection(ctx);
+            var held = new TaskCompletionSource<DataViewPage<Product>>();
+            DataViewItemsProvider<Product> provider = _ => new ValueTask<DataViewPage<Product>>(held.Task);
+            var cut = ctx.Render(
+                @<FormaDataView ItemsProvider="provider" ItemKey="@(product => product.Id)" EnablePagination="false" EnableItemFocus="true" ItemName="@(product => product.Name)">
+                    <FormaDataList TItem="Product" />
+                </FormaDataView>);
+            var engine = cut.FindComponent<FormaDataView<Product>>();
+
+            // Act — asked while the source answers, then the answer arrives
+            Task<bool> focusing = null!;
+            await engine.InvokeAsync(() => { focusing = engine.Instance.FocusItemAsync(2); });
+            var wasWaiting = !focusing.IsCompleted;
+            await cut.ReleaseAsync(() => held.SetResult(new DataViewPage<Product>([.. CreateProducts(3)], 3)));
+            var isFocused = await focusing;
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.True(wasWaiting),
+                () => Assert.True(isFocused),
+                () => Assert.Equal(int.Parse(TokenOf(cut, "Product 2")!, CultureInfo.InvariantCulture), Assert.Single(behavior.Invocations["revealItem"]).Arguments[0]));
+        }
+
+        private sealed record Product(int Id, string Name);
+    }
+
     public sealed class Seeking
     {
         private static IQueryable<Product> CreateProducts() => new[]

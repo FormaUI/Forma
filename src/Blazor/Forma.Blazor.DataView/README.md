@@ -311,6 +311,29 @@ item that cannot be selected activating it, and the switch keeps the focus on th
 </FormaDataView>
 ```
 
+`FocusItemAsync` brings the item a key names back on screen with the focus once the items on their
+way have arrived, so a reader coming back to a list lands on the item they opened. It looks on the
+page shown, among the pages appended, or among the items a virtualizing view draws, which
+`ScrollToItemAsync` reaches first where the host knows the index, and answers whether the item took
+the focus:
+
+```razor
+<FormaDataView @ref="_list" Items="_issues" ItemKey="@(issue => issue.Id)" EnableItemFocus="true"
+               @bind-Page="_page" OnItemClick="Open">
+    <FormaDataList />
+</FormaDataView>
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && _openedIssueId is { } id)
+        {
+            await _list!.FocusItemAsync(id);
+        }
+    }
+}
+```
+
 Four rules, each a function of the item, say what an item may do. `IsItemDisabled` mutes an item and
 takes it out of every selection and activation, `CanSelectItem` keeps an item from being selected
 while it still activates, `CanActivateItem` keeps it from activating or becoming the current node,

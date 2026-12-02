@@ -1,0 +1,59 @@
+@page "/{Runtime}/data-view-return"
+@using Forma.Blazor.Components.DataView
+
+@* Thirty rows in a grid, ten to a page, opened on the second with its fifteenth row given the focus, as a reader coming back to the
+   list finds it, and two hundred rows in a virtualizing grid a box's height, its hundred and fiftieth scrolled to and given the focus
+   at a press; each writes whether its row took the focus where the check reads it. *@
+<FormaDataView @ref="Paged" Id="paged" TItem="Row" Items="PagedRows" ItemKey="@(row => row.Id)" ItemName="@(row => row.Name)" ItemAttributes="NameOf" PageSize="10" Page="2" EnableItemFocus="true">
+    <FormaDataGrid TItem="Row">
+        <Columns>
+            <FormaPropertyColumn TItem="Row" TValue="string" Property="@(row => row.Name)" Title="Name" />
+        </Columns>
+    </FormaDataGrid>
+</FormaDataView>
+<output id="paged-result">@_pagedResult</output>
+<button id="return" type="button" data-check-scaffold @onclick="ReturnAsync">Return to row 150</button>
+<div id="box" style="block-size: 300px; overflow-y: auto">
+    <FormaDataView @ref="Scrolled" Id="scrolled" TItem="Row" Items="ScrolledRows" ItemKey="@(row => row.Id)" ItemName="@(row => row.Name)" ItemAttributes="NameOf" EnablePagination="false" Virtualize="true" EnableItemFocus="true">
+        <FormaDataGrid TItem="Row">
+            <Columns>
+                <FormaPropertyColumn TItem="Row" TValue="string" Property="@(row => row.Name)" Title="Name" />
+            </Columns>
+        </FormaDataGrid>
+    </FormaDataView>
+</div>
+<output id="scrolled-result">@_scrolledResult</output>
+
+@code {
+    private static readonly IQueryable<Row> PagedRows = Enumerable.Range(1, 30).Select(id => new Row(id, $"Row {id}")).ToArray().AsQueryable();
+
+    private static readonly IQueryable<Row> ScrolledRows = Enumerable.Range(1, 200).Select(id => new Row(id, $"Row {id}")).ToArray().AsQueryable();
+
+    private FormaDataView<Row> Paged { get; set; } = default!;
+
+    private FormaDataView<Row> Scrolled { get; set; } = default!;
+
+    private bool? _pagedResult;
+    private bool? _scrolledResult;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _pagedResult = await Paged.FocusItemAsync(15);
+            StateHasChanged();
+        }
+    }
+
+    private async Task ReturnAsync()
+    {
+        await Scrolled.ScrollToItemAsync(149);
+        _scrolledResult = await Scrolled.FocusItemAsync(150);
+    }
+
+    // The name each row's element carries, which the check reads the focused row by.
+    private static IReadOnlyDictionary<string, object>? NameOf(Row row)
+        => new Dictionary<string, object> { ["data-name"] = row.Name };
+
+    internal sealed record Row(int Id, string Name);
+}

@@ -14,6 +14,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   and over the text area's first line.
 - A `FormaSortableList` nested in another's item takes a press and a drag of its own handles, by mouse, pen or touch,
   as it takes their keys, where the press lifted the item of the list around it and the nested list kept its order.
+- `FormaDataView` takes `FocusItemAsync`, which brings the item a key names back on screen with the focus once the
+  items on their way have arrived, so a reader coming back to a list lands on the item they opened, as
+  [the data view design](docs/data-view-design.md#virtualization-and-the-scroll-region) sets out.
 
 ## `1.0.0-preview.25`
 

@@ -27,7 +27,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own and the examples' locale lint; the affected-checks command next |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
-| [A host's requests](#a-hosts-requests) | Four components implemented and one on the roadmap, thirty-two changes fixed, and one already met |
+| [A host's requests](#a-hosts-requests) | Four components implemented and one on the roadmap, thirty-three changes fixed, and one already met |
 | [A security check](#a-security-check) | Every step in place |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
 | [The Showcase's review modes](#the-showcases-review-modes) | Planned, nine steps open, the pointer emulation's prototype and the preview first |
@@ -222,7 +222,7 @@ Reviewing a host's integration against Forma's source turned up fifteen findings
 A host's list of what it needs from Forma named five components Forma lacked: `FormaComboBox`, `FormaLinkTabs`,
 `FormaLineChart` and `FormaBarChart`, all now implemented, as [the catalog](component-catalog.md) lists them, and
 `FormaRadioGroup`, which [the roadmap](component-roadmap.md) builds first. It named a search of its commands too, which
-`FormaCommandPalette` is, and thirty-three changes to components that exist, listed here in the order they are taken,
+`FormaCommandPalette` is, and thirty-four changes to components that exist, listed here in the order they are taken,
 each with what the code does and its state.
 
 | Request | What the code does | State |
@@ -260,6 +260,7 @@ each with what the code does and its state.
 | A theme picker on a page kept for every reader | `FormaThemePicker` drawn statically writes into each form the antiforgery token its request generates, and ASP.NET Core generates one only where the application calls `UseAntiforgery()`. In an application relying on its check of where a post comes from, by the Fetch Metadata a browser sends, the forms carry no token, so a page carrying the picker sets no cookie and can be kept for every reader, and `MapFormaThemes()` takes their posts from the application's own pages and refuses another site's. [The theme design](theme-design.md#a-statically-rendered-pickers-posts) and the server half's README say so, and the picker's and the endpoint's tests hold them to it | Already met |
 | The page's scroll over a data view | `FormaDataView`'s region, and the explorer's media and folder tree, contained their overscroll, which in Chromium ends a wheel's or a swipe's scroll at the box whether or not it has anything to scroll, so over a view growing with its page, or an explorer flowing in a phone's, the page didn't scroll. None contains it now, so a turn or a swipe the box can't take goes on to the page, as it does over the rest of the page | Fixed |
 | A sortable list in another's item | Every `FormaSortableList` on the path of a press on a handle took it, so a press on the handle of a list nested in another's item lifted the outer list's item, and the inner list kept its order. The press is a route on the input router, as the handle's keys are, so the innermost list whose handle it is takes it alone | Fixed |
+| A row brought back by its key | `FormaDataView`'s `ScrollToItemAsync` moved a paged view to an index's page and no further, and nothing brought a row on screen with the focus by its key, so a reader coming back to a list landed at its top. `FocusItemAsync` gives the item a key names the focus once the items on their way have arrived, on the page shown, among the pages appended or among the items a virtualizing view draws, and answers whether it took it | Fixed |
 
 <a id="a-security-check"></a>
 

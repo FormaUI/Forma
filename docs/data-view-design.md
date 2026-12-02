@@ -391,6 +391,15 @@ items on screen stay put, `InitialItemIndex` opens the data view on an item, and
 `ScrollToItemAsync` scrolls to one later, and moves a paged data view to the item's page. The region announces its real item count, so
 assistive technology knows how many items exist rather than how many are drawn.
 
+`FocusItemAsync` gives the focus to the item a key names, as a host bringing a reader back to
+the item they opened does. It waits for the items on their way, a page loading or one
+appending, and for the behavior that lands the focus to attach. It then looks for the item
+on the page shown, among the pages appended, scrolling a virtualizing view to it, or among
+the items a virtualizing view draws, which `ScrollToItemAsync` reaches first where the host
+knows the index. The item takes the focus and the collection's tab stop where its view gives
+the items the focus, and is scrolled into view alone where it doesn't. The call answers
+whether the item took the focus, and a newer call replaces one still waiting.
+
 A view whose markers carry the focus pins the focused item with the items either side of
 it, so the item an arrow reaches is drawn beside the focused one however far the view has
 scrolled; the cards keep those neighbors as rows, so a focus moving along a row of cards or

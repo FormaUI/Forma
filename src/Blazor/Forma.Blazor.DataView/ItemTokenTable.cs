@@ -75,6 +75,27 @@ internal sealed class ItemTokenTable<TItem>
         return token;
     }
 
+    /// <summary>The token for <paramref name="key"/>, held while the table lasts, which the item takes once a view draws it.</summary>
+    /// <param name="key">The item's key.</param>
+    public int GetToken(object key)
+    {
+        if (!_tokensByKey.TryGetValue(key, out var token))
+        {
+            token = _nextToken++;
+            _tokensByKey[key] = token;
+        }
+
+        _heldKeys.Add(key);
+
+        return token;
+    }
+
+    /// <summary>Finds the token of a key a view drew.</summary>
+    /// <param name="key">The item's key.</param>
+    /// <param name="token">The token the key's item is drawn with.</param>
+    public bool TryGetToken(object key, out int token)
+        => _tokensByKey.TryGetValue(key, out token);
+
     /// <summary>How many items the table holds a token for.</summary>
     public int Count
         => _itemsByToken.Count;
