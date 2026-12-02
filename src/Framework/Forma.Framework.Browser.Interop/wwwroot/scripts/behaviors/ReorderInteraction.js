@@ -2,8 +2,9 @@
  * ReorderInteraction — dragging or keying an item into a new position in its list
  *
  * Built on DragGesture: a pointer drag finds the item under the pointer and the side of it
- * the dragged item lands on, and the keys on a handle are routes on the input router. The
- * owner is told the resulting position once per completed move.
+ * the dragged item lands on. The press that starts a drag and the keys on a handle are
+ * routes on the input router, so a list nested in another's item takes its own handles'
+ * presses and keys. The owner is told the resulting position once per completed move.
  */
 
 import { attach as attachDragGesture } from './DragGesture.js';
@@ -79,6 +80,7 @@ class ReorderInteraction {
         this.#afterClass = afterClass;
 
         this.#gesture = attachDragGesture(list, {
+            action: 'sortable-list.drag',
             // A handle carries touch-action: none, so only whole-item dragging needs the hold.
             holdDelay: dragFromItem ? TouchHold : 0,
             findSubject: event => this.#findSubject(event),

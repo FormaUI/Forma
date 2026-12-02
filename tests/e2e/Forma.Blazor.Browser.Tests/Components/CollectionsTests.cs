@@ -67,6 +67,26 @@ public sealed class CollectionsTests
             await Assertions.Expect(page.Locator("#rows-result")).ToHaveTextAsync("Green, Red, Blue");
         }
 
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_move_only_a_nested_list_s_item_by_a_drag_of_its_handle(string runtime)
+        {
+            // Arrange — a list nested in the first section's item
+            var (context, page) = await OpenAsync(host, runtime, "sortable-list");
+            await using var _ = context;
+            SkipGestureInEarlyRun(page);
+            await WaitForInputScopeAsync(page, "#sections");
+            await WaitForInputScopeAsync(page, "#fruit");
+            var fruit = page.Locator("#fruit .forma-sortable-list-item");
+
+            // Act
+            await DragAsync(page, page.Locator("#fruit .forma-sortable-list-handle").First, fruit.Nth(1));
+
+            // Assert
+            await Assertions.Expect(page.Locator("#fruit-result")).ToHaveTextAsync("Pear, Apple");
+            await Assertions.Expect(page.Locator("#sections-result")).ToHaveTextAsync("Fruit, Vegetables");
+        }
+
         // A drag from the middle of what is held to the lower half of the item it lands after.
         private static async Task DragAsync(IPage page, ILocator held, ILocator target)
         {

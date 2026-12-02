@@ -296,6 +296,27 @@ describe('ReorderInteraction', () => {
             reordered().not.toHaveBeenCalled();
         });
 
+        it('drags a nested list\'s item alone when its handle is pressed', () => {
+            labelOf(0).insertAdjacentHTML('afterend', `<ul id="inner">${row('Inner one')}${row('Inner two')}</ul>`);
+            const inner = document.querySelector('#inner');
+            const innerItems = [...inner.querySelectorAll(':scope > .forma-sortable-list-item')];
+            const innerOwner = fakeOwner();
+            stubPointerCapture(inner);
+            stackRows(innerItems);
+            attachList({ owner });
+            handles.push(attach(inner, { owner: innerOwner }));
+
+            press(innerItems[0].querySelector('.forma-sortable-list-handle'), rowOf(0).middle);
+            inner.dispatchEvent(pointerEvent('pointermove', { clientY: rowOf(1).middle + 10 }));
+            const isOuterDragging = list.classList.contains(ACTIVE) || items().some(item => item.parentElement === list && item.classList.contains(DRAGGING));
+            const isInnerDragging = inner.classList.contains(ACTIVE) && innerItems[0].classList.contains(DRAGGING);
+            inner.dispatchEvent(pointerEvent('pointerup', { clientY: rowOf(1).middle + 10 }));
+
+            expect({ isOuterDragging, isInnerDragging }).toEqual({ isOuterDragging: false, isInnerDragging: true });
+            expect(innerOwner.invokeMethodAsync).toHaveBeenCalledExactlyOnceWith('HandleReorderAsync', 0, 1, true);
+            reordered().not.toHaveBeenCalled();
+        });
+
         it('clears every mark once the item lands', () => {
             attachList({ owner });
 

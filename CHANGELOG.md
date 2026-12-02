@@ -12,6 +12,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A [labeled field](docs/component-catalog.md#formafield)'s resting label stands centered on its box again, and over
   a `FormaTextArea` level with where a one-line field's rests, where it sat on the value's line at the box's lower edge
   and over the text area's first line.
+- A `FormaSortableList` nested in another's item takes a press and a drag of its own handles, by mouse, pen or touch,
+  as it takes their keys, where the press lifted the item of the list around it and the nested list kept its order.
 
 ## `1.0.0-preview.25`
 

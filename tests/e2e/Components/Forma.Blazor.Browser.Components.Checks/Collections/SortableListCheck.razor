@@ -1,6 +1,7 @@
 @page "/{Runtime}/sortable-list"
 
-@* Three items reordered by their handles, and three more dragged by their rows, each in the order the check reads. *@
+@* Three items reordered by their handles, three more dragged by their rows, and two sections whose first holds a list of
+   its own in its item, each list in the order the check reads. *@
 <FormaSortableList Id="check" TItem="string" @bind-Items="_items">
     <ItemTemplate Context="item">@item</ItemTemplate>
 </FormaSortableList>
@@ -9,8 +10,23 @@
     <ItemTemplate Context="item">@item</ItemTemplate>
 </FormaSortableList>
 <output id="rows-result">@string.Join(", ", _rows)</output>
+<FormaSortableList Id="sections" TItem="string" @bind-Items="_sections">
+    <ItemTemplate Context="section">
+        @section
+        @if (section == "Fruit")
+        {
+            <FormaSortableList Id="fruit" TItem="string" @bind-Items="_fruit">
+                <ItemTemplate Context="fruit">@fruit</ItemTemplate>
+            </FormaSortableList>
+        }
+    </ItemTemplate>
+</FormaSortableList>
+<output id="sections-result">@string.Join(", ", _sections)</output>
+<output id="fruit-result">@string.Join(", ", _fruit)</output>
 
 @code {
     private IReadOnlyList<string> _items = ["Alpha", "Beta", "Gamma"];
     private IReadOnlyList<string> _rows = ["Red", "Green", "Blue"];
+    private IReadOnlyList<string> _sections = ["Fruit", "Vegetables"];
+    private IReadOnlyList<string> _fruit = ["Apple", "Pear"];
 }
