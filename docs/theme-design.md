@@ -486,6 +486,19 @@ Either way, the picker switches the page however the page is rendered:
   with no script running still switches. A store that fails leaves the cookie holding the choice beside the
   earlier revision, so the browser draws the new choice and the store keeps its earlier one.
 
+### A statically rendered picker's posts
+
+The endpoint takes a post as the application checks every form it reads, and the picker's forms carry what that
+check reads. An application checks a form in one of two ways:
+
+- **By where it comes from.** ASP.NET Core reads the Fetch Metadata a browser sends in an application that validates
+  no antiforgery tokens. The application generates no token, so the picker's forms carry none, and the endpoint takes a
+  post from the application's own pages and refuses one from another site. The picker sets no cookie, so a host can
+  keep a page carrying it and serve it to every reader, once for each choice.
+- **By an antiforgery token.** An application validating tokens generates one for each request, and each of the
+  picker's forms carries it. A token is one reader's, so there a page carrying the picker is never kept for every
+  reader.
+
 ## A part in a theme of its own
 
 `FormaThemeScope` draws its content in a theme, a scheme, or both, of its own, whatever its surroundings':

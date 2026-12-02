@@ -25,7 +25,6 @@ var app = builder.Build();
 
 app.UseFormaThemes();
 app.UseRouting();
-app.UseAntiforgery();
 
 app.MapStaticAssets();
 app.MapFormaThemes();
@@ -81,12 +80,20 @@ record and reads no store, and its theme marker says so.
 
 `MapFormaThemes()` takes a switch at `/_forma/themes`, which `FormaThemePicker` posts where it is rendered statically,
 and any form of the application's own can post too. The form posts `theme`, a registered theme's name, `scheme`,
-`system`, `light` or `dark`, and `returnUrl`, an address of the application's own, with the antiforgery token the
-application validates. The endpoint keeps the choice in the store first, one revision past the latest it knows of, then
-in the record with that revision, and sends the reader back. A store that fails leaves the record holding the choice
-beside the earlier revision, so the browser draws the new choice and the store keeps its earlier one. A form naming no
-registered theme or no scheme preference is refused with 400, and a return address that isn't the application's own
-sends the reader to its root.
+`system`, `light` or `dark`, and `returnUrl`, an address of the application's own. The endpoint keeps the choice in the
+store first, one revision past the latest it knows of, then in the record with that revision, and sends the reader
+back. A store that fails leaves the record holding the choice beside the earlier revision, so the browser draws the new
+choice and the store keeps its earlier one. A form naming no registered theme or no scheme preference is refused with
+400, and a return address that isn't the application's own sends the reader to its root.
+
+The endpoint takes a post as ASP.NET Core checks every form an application reads, in one of two ways:
+
+- **By where the post comes from,** in an application built with `WebApplication` that doesn't call
+  `UseAntiforgery()`. ASP.NET Core reads the Fetch Metadata the browser sends, so the endpoint takes a post from the
+  application's own pages and refuses one another site sends with 400. The application generates no antiforgery token,
+  so the picker's forms carry none.
+- **By an antiforgery token,** in an application that calls `UseAntiforgery()`. Each of the picker's forms carries the
+  token its request generates, and the endpoint refuses a post without a valid one with 400.
 
 ## Caching pages
 
@@ -96,6 +103,10 @@ page:
 ```csharp
 builder.Services.AddOutputCache(options => options.AddBasePolicy(policy => policy.VaryByFormaTheme()));
 ```
+
+A page carrying a statically rendered picker is cached only where the application checks a post by where it comes
+from. An antiforgery token is one reader's: generating it sets the antiforgery cookie and marks the response not to be
+kept, so a page carrying one isn't cached.
 
 ## License
 

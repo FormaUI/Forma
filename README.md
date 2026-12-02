@@ -408,7 +408,11 @@ shows.
 Interactive, it switches the page at each change; rendered statically, it is a form whose Apply button posts the choice
 to `MapFormaThemes()`, so a reader with no script running still switches. For a menu, such as a header's, its `Layout`
 of `ThemePickerLayout.Buttons` offers each theme and each scheme as a button that applies its choice as it's pressed,
-statically too, the choice in force pressed.
+statically too, the choice in force pressed. A statically rendered picker's forms carry an antiforgery token only where
+the application validates tokens, so where it checks a post by where it comes from instead, a page carrying the picker
+can be kept for every reader, as [the server half's
+README](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.Blazor.Server/README.md#caching-pages)
+sets out.
 
 ```razor
 @using Forma.Blazor.Components.Themes

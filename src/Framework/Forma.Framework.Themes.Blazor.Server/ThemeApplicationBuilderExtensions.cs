@@ -31,7 +31,8 @@ public static class ThemeApplicationBuilderExtensions
     /// <summary>Maps the endpoint a statically rendered theme picker posts a switch to: it keeps the choice in the host's store, then in the browser's record, and sends the reader back to the page.</summary>
     /// <remarks>
     /// The form carries <c>theme</c>, a registered theme's name, <c>scheme</c>, <c>system</c>, <c>light</c> or <c>dark</c>, and
-    /// <c>returnUrl</c>, an address of the application's own, along with the antiforgery token the application validates. The
+    /// <c>returnUrl</c>, an address of the application's own, and is checked as the application checks every form it reads: by its
+    /// antiforgery token where the application validates tokens, and otherwise by where the browser says it came from. The
     /// store is written first, one revision past the latest the request knows of, and the record with that revision; a store
     /// that fails leaves the record holding the choice beside the earlier revision, so the browser draws the new choice and the
     /// store keeps its earlier one.
