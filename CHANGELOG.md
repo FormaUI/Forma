@@ -7,7 +7,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 ## `1.0.0-preview.25`
 
-*Unreleased*
+*December 2, 2026*
 
 - A wheel turned or a swipe made over a `FormaDataView` that grows with its page scrolls the page, and so does one
   over a `FormaExplorer` flowing in a phone's page, where in Chromium the page stayed put. Over a view or an explorer
