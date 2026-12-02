@@ -290,24 +290,30 @@ public static partial class ComponentChecks
     /// <param name="page">The page read.</param>
     /// <param name="selector">The data view's selector.</param>
     /// <returns>A task that completes once the region is no longer busy.</returns>
-    /// <remarks>It waits as long as a wait for a script's first answer does.</remarks>
-    public static Task WaitForDataViewAsync(IPage page, string selector)
+    /// <remarks>
+    /// It waits as long as a wait for a script's first answer does, reading the region in the page, since an assertion that finds
+    /// it still busy describes the whole view, hundreds of items on some pages, and holds the page from drawing the answer it waits for.
+    /// </remarks>
+    public static async Task WaitForDataViewAsync(IPage page, string selector)
     {
         ArgumentNullException.ThrowIfNull(page);
 
-        return Assertions.Expect(page.Locator(selector).Locator(".forma-data-view-region").First).Not.ToHaveAttributeAsync("aria-busy", "true", new() { Timeout = 30000 });
+        await page.WaitForFunctionAsync("selector => { const region = document.querySelector(selector)?.querySelector('.forma-data-view-region'); return region != null && region.getAttribute('aria-busy') !== 'true'; }", selector, new() { Timeout = 30000 }).ConfigureAwait(false);
     }
 
     /// <summary>Waits until the first node of the tree <paramref name="selector"/> names is enabled, which its nodes are once the tree's keys and its data view's script have attached.</summary>
     /// <param name="page">The page read.</param>
     /// <param name="selector">The tree's selector.</param>
     /// <returns>A task that completes once the tree's first node is enabled.</returns>
-    /// <remarks>It waits as long as a wait for a script's first answer does.</remarks>
-    public static Task WaitForTreeAsync(IPage page, string selector)
+    /// <remarks>
+    /// It waits as long as a wait for a script's first answer does, reading the node in the page, as
+    /// <see cref="WaitForDataViewAsync"/> reads its region, a node disabled by itself or by any element holding it.
+    /// </remarks>
+    public static async Task WaitForTreeAsync(IPage page, string selector)
     {
         ArgumentNullException.ThrowIfNull(page);
 
-        return Assertions.Expect(page.Locator(selector).GetByRole(AriaRole.Treeitem).First).ToBeEnabledAsync(new() { Timeout = 30000 });
+        await page.WaitForFunctionAsync("selector => { const node = document.querySelector(selector)?.querySelector('[role=treeitem]'); return node != null && node.closest('[aria-disabled=true]') === null; }", selector, new() { Timeout = 30000 }).ConfigureAwait(false);
     }
 
     /// <summary>Waits until the rich text canvas inside the element <paramref name="selector"/> names is enabled, which it is once its edits have attached.</summary>
