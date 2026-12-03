@@ -4,6 +4,9 @@ namespace Forma.Blazor.Browser.Tests;
 /// <remarks>A request is pending until it finishes with a successful response or fails, and a failure is kept apart. Once none is pending and the ICU data downloaded, a request that starts is recorded as late rather than reopening the wait, until tracking stops.</remarks>
 public sealed class FrameworkDownloads
 {
+    // How long the downloads can go with no request starting or settling before the wait counts them stopped.
+    private static readonly TimeSpan StallTimeout = TimeSpan.FromMinutes(1);
+
     private readonly IPage _page;
     private readonly Lock _gate = new();
     private readonly HashSet<IRequest> _pending = new(ReferenceEqualityComparer.Instance);
@@ -63,12 +66,11 @@ public sealed class FrameworkDownloads
         }
     }
 
-    /// <summary>Waits until no request is pending and the ICU data downloaded, or a request failed.</summary>
+    /// <summary>Waits until no request is pending and the ICU data downloaded, or a request failed, failing once a minute passes with no request starting or settling.</summary>
     /// <returns>A task that completes once the page is ready.</returns>
+    /// <remarks>How long the framework takes to download grows with the pages downloading it beside this one on a busy machine, so the wait bounds how long the downloads go without moving rather than how long they take.</remarks>
     public async Task WaitAsync()
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(1));
-
         while (true)
         {
             lock (_gate)
@@ -81,7 +83,17 @@ public sealed class FrameworkDownloads
                 }
             }
 
-            await _changed.WaitAsync(timeout.Token).ConfigureAwait(false);
+            if (!await _changed.WaitAsync(StallTimeout).ConfigureAwait(false))
+            {
+                string pending;
+
+                lock (_gate)
+                {
+                    pending = _pending.Count == 0 ? "nothing pending and the ICU data not downloaded" : $"{string.Join(", ", _pending.Select(GetName))} pending";
+                }
+
+                Assert.Fail($"The page's framework stopped downloading: no request started or settled for a minute, with {pending}.");
+            }
         }
     }
 
