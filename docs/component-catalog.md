@@ -2,7 +2,7 @@
 
 The components Forma ships and those in progress, each with what it is, the pattern it replaces in the legacy application, and where it is used. The components still to build, and the order they are built in, are in [the component roadmap](component-roadmap.md).
 
-**83 components implemented, two in progress.** In the structure, ✅ marks an implemented component and ◐ one in progress.
+**84 components implemented, one in progress.** In the structure, ✅ marks an implemented component and ◐ one in progress.
 
 ## Components Structure
 
@@ -49,7 +49,7 @@ Forma.Blazor/Components/
 │   ├── ✅ FormaMultiSelect
 │   ├── ✅ FormaNumberInput
 │   ├── ✅ FormaPasswordBox
-│   ├── ◐ FormaRadioGroup
+│   ├── ✅ FormaRadioGroup
 │   ├── ✅ FormaSearchBox
 │   ├── ✅ FormaSelect
 │   ├── ✅ FormaSlider
@@ -598,6 +598,15 @@ A panel in the top layer anchored to its trigger, for every dropdown, menu and p
 |---|---|
 | **Old pattern** | Each dropdown, menu and picker positioning a hidden `<div>` of its own below its button |
 | **Used in** | Every anchored panel in the library: the select and multi-select lists, the date picker's calendar, the drop-down menu and the composer's emoji picker, and any panel a host hangs from a control |
+
+### `FormaRadioGroup`
+
+A form input choosing one of a few mutually exclusive options, each named and all shown at once, in a row that wraps or a column.
+
+| | |
+|---|---|
+| **Old pattern** | None |
+| **Used in** | A choice of two or three, such as whether a report is a public issue or a private request for help, and a filter among a few states |
 
 ### `FormaRestArea`
 
