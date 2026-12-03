@@ -27,6 +27,27 @@ public sealed class InteractionTests
             // Assert
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("check.next check.next check.end");
         }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_route_the_keys_pressed_before_its_registration_answered_once_it_has(string runtime)
+        {
+            // Arrange — the scope's registration held in the page, as a busy page answers it late
+            var (context, page) = await OpenAsync(host, runtime, "input-scope", page => InteropHold.InstallAsync(page, InteropHold.ScopeRegistration));
+            await using var _ = context;
+            var inside = page.Locator("#inside");
+            var result = page.Locator("#result");
+
+            // Act — two keys while the registration waits, which the router holds, then the registration's release
+            await inside.PressAsync("ArrowDown");
+            await inside.PressAsync("Enter");
+            await MakeRoundTripAsync(page);
+            await Assertions.Expect(result).ToHaveTextAsync(string.Empty);
+            await InteropHold.ReleaseAsync(page);
+
+            // Assert — both keys routed, in their order
+            await Assertions.Expect(result).ToHaveTextAsync("check.next check.end");
+        }
     }
 
     public sealed class HostRoute(BrowserHost host)

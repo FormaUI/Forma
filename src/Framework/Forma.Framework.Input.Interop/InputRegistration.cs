@@ -45,13 +45,13 @@ public sealed class InputRegistration : IAsyncDisposable
     public bool IsActive
         => _scope is { IsActive: true };
 
-    /// <summary>The keys <paramref name="profile"/>'s routes take in, as a text field names them in its <c>data-forma-route-keys</c> attribute.</summary>
+    /// <summary>The keys <paramref name="profile"/>'s routes take in, as a text field or an input scope names them in its <c>data-forma-route-keys</c> attribute.</summary>
     /// <remarks>
-    /// A text field takes what the reader types from the start, so the router holds each key the field names, pressed before the
-    /// field's registration answers, and raises it on the field once it has. A key bound with a modifier other than Shift is left
-    /// to the field, and so is a key bound as it is released.
+    /// A text field takes what the reader types from the start, and an input scope's content looks ready from the start, so the
+    /// router holds each key the element names, pressed before its registration answers, and raises it on its target once it has.
+    /// A key bound with a modifier other than Shift is left to the target, and so is a key bound as it is released.
     /// </remarks>
-    /// <param name="profile">The profile the field registers with first.</param>
+    /// <param name="profile">The profile the field or the scope registers with first.</param>
     public static string? GetRouteKeys(InputProfile profile)
     {
         ArgumentNullException.ThrowIfNull(profile);

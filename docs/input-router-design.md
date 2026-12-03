@@ -243,19 +243,23 @@ action reads the text as it stands. The change the browser raises for that edit 
 loses the focus is held back, so an edit reports its change once. A field whose last edit already
 reported its change is left as it is, and a key the field consumes commits nothing.
 
-### A key before a field's scope registers
+### A key before a scope registers
 
 A text field takes what the reader types from the start, before its scope registers, and so does a key its routes take
-in, such as a number field's arrows or a search field's Enter. The field names those keys in its
-`data-forma-route-keys` attribute while it is drawn interactive, and the router, installed as the page starts, holds
-each such key pressed in the field while the field has no scope: it prevents the key's default and keeps it from every
-other listener. Once the field's scope registers, the router raises the keys it held on the field again, in the order
-they were pressed, as keydowns of their own, so each resolves as it would have, the host's bindings included.
+in, such as a number field's arrows or a search field's Enter. An input scope routes keys pressed on content the host
+draws, which it can't keep from looking ready until its registration answers, so its keys are held as a field's are. Each
+names those keys in its `data-forma-route-keys` attribute while it is drawn interactive, and the router,
+installed as the page starts, holds each such key pressed within it while it has no scope: it prevents the key's default
+and keeps it from every other listener. Once its scope registers, the router raises the keys it held on their targets
+again, in the order they were pressed, as keydowns of their own, so each resolves as it would have, the host's bindings
+included.
 
-- A key pressed with a modifier other than Shift is the field's own, held or not.
-- A key held for a field taken from the page before its scope registers is dropped.
-- The keys are those of the routes the field registers with first; a key the host binds to an action in their place
-  goes to the field until the scope registers.
+- A key pressed with a modifier other than Shift is the target's own, held or not.
+- A key a native control or a registered scope between the target and the element naming it takes is theirs, as it
+  would be once that element's scope registers.
+- A key held for an element taken from the page before its scope registers is dropped.
+- The keys are those of the routes the element registers with first; a key the host binds to an action in their place
+  goes to the target until the scope registers.
 
 ## Structural routing
 

@@ -27,10 +27,13 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A key a text field's routes take in, pressed before the field's registration answers, reaches the route once it has,
   where it was lost: `FormaNumberInput`'s and `FormaTimeBox`'s arrows, `FormaSearchBox`'s Enter, `FormaComboBox`'s,
   `FormaCommandPalette`'s and `FormaPagination`'s page entry's keys. The field names them in its `data-forma-route-keys`
-  attribute, which the input router reads to hold them, as [the input router design](docs/input-router-design.md#a-key-before-a-fields-scope-registers)
+  attribute, which the input router reads to hold them, as [the input router design](docs/input-router-design.md#a-key-before-a-scope-registers)
   sets out, and `InputRegistration.GetRouteKeys` gives them for a profile.
 - Removing one of `FormaMultiSelect`'s tags hands the focus to the tag that takes its place, else the one before it, else
   the trigger, where it fell to the page's body.
+- A key a `FormaInputScope`'s routes take in, pressed on its content before its registration answers, reaches the route
+  once it has, where it was lost: the scope names its keys in `data-forma-route-keys` as a text field does, and a key a
+  native control or a registered scope inside it takes stays theirs.
 - A text a web view or WebAssembly sends .NET past the transfer's budget, a field's, an edit's or a composer document's,
   is read in pieces of 64 KB, where .NET pulled it a kilobyte at a time, so a web view saving a document of two megabytes
   made some two thousand round trips through its runtime, one after another, where it now makes 32.

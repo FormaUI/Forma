@@ -13,6 +13,11 @@ public sealed partial class FormaInputScope : FormaElementBase
 {
     private InputRegistration _inputRegistration = default!;
 
+    // The keys the scope's routes take in, which the router holds from the page's start until the scope's registration answers, and the
+    // profile they were read from.
+    private string? _routeKeys;
+    private InputProfile? _routeKeysProfile;
+
     /// <summary>The routes the scope answers and how it treats ambient input while foremost.</summary>
     [Parameter] public InputProfile Profile { get; set; } = InputProfile.Default;
 
@@ -51,7 +56,15 @@ public sealed partial class FormaInputScope : FormaElementBase
 
     /// <inheritdoc />
     protected override void OnParametersSet()
-        => ArgumentNullException.ThrowIfNull(Profile);
+    {
+        ArgumentNullException.ThrowIfNull(Profile);
+
+        if (!ReferenceEquals(Profile, _routeKeysProfile))
+        {
+            _routeKeysProfile = Profile;
+            _routeKeys = InputRegistration.GetRouteKeys(Profile);
+        }
+    }
 
     /// <inheritdoc />
     protected override Task OnAfterRenderAsync(bool firstRender)

@@ -12,8 +12,8 @@
  * each input class needs and no more. Before it routes an action or a dismissal, it commits the
  * edit of the text field holding the focus, which a field that updates on change has not yet
  * reported, so whatever the action does reads the text as it stands. From the page's start it
- * holds each key a text field names for its routes until the field's scope registers, and raises
- * it on the field once it does.
+ * holds each key a text field or a scope names for its routes until its scope registers, and
+ * raises it on its target once it does.
  */
 
 import { Controls } from '../../core/scripts/Controls.js';
@@ -136,13 +136,8 @@ const replayedKeys = new WeakSet();
 let holdingListener = null;
 
 /**
- * Sets the host's policy: the ambient defaults a scope inherits, and the bindings that replace,
- * extend, or remove an action's defaults, keyed by action. A `bindings` given replaces the whole
- * set, so an action left out of it returns to its defaults.
- */
-/**
- * Holds, from the page's start, each key a text field names for its routes while the field's scope has yet to register,
- * and raises it again on the field once the scope registers, so a key pressed as the page becomes interactive reaches the
+ * Holds, from the page's start, each key a text field or a scope names for its routes while its scope has yet to register,
+ * and raises it again on its target once the scope registers, so a key pressed as the page becomes interactive reaches the
  * route it was meant for.
  */
 export function install() {
@@ -154,6 +149,11 @@ export function install() {
     document.addEventListener('keydown', event => holdKey(event), { signal: holdingListener.signal, capture: true });
 }
 
+/**
+ * Sets the host's policy: the ambient defaults a scope inherits, and the bindings that replace,
+ * extend, or remove an action's defaults, keyed by action. A `bindings` given replaces the whole
+ * set, so an action left out of it returns to its defaults.
+ */
 export function configure(options = {}) {
     policy = {
         escape: options.escape ?? policy.escape,
@@ -743,8 +743,9 @@ function sameBinding(left, right) {
         && [...ModifierFields, 'primary'].every(field => (left.modifiers?.[field] ?? null) === (right.modifiers?.[field] ?? null));
 }
 
-// A key a field names for its routes, pressed before the field's scope registers, is kept from the field and every listener
-// until it does; one pressed with a modifier other than Shift is the field's own.
+// A key a field or a scope names for its routes, pressed before its scope registers, is kept from the target and every listener
+// until it does; one pressed with a modifier other than Shift is the target's own, and so is one that a native control or a
+// registered scope between the target and the element naming the key takes, as it would once that element's scope registers.
 function holdKey(event) {
     if (replayedKeys.has(event) || event.ctrlKey || event.metaKey || event.altKey || !(event.target instanceof Element)) {
         return;
@@ -752,13 +753,35 @@ function holdKey(event) {
 
     const field = event.target.closest(`[${RouteKeysAttribute}]`);
 
-    if (!field || scopes.has(field) || !field.getAttribute(RouteKeysAttribute).split(' ').includes(event.key)) {
+    if (!field || scopes.has(field) || !field.getAttribute(RouteKeysAttribute).split(' ').includes(event.key) || isResolvedWithin(field, event)) {
         return;
     }
 
     event.preventDefault();
     event.stopImmediatePropagation();
     heldKeys.push({ field, target: event.target, init: { key: event.key, code: event.code, location: event.location, shiftKey: event.shiftKey, repeat: event.repeat } });
+}
+
+// Whether the key's resolution ends before it reaches the element: at a scope that routes it or bounds it, or at a native
+// control that takes it, between the target and the element.
+function isResolvedWithin(element, event) {
+    for (const node of event.composedPath()) {
+        if (node === element) {
+            return false;
+        }
+
+        if (!(node instanceof Element)) {
+            continue;
+        }
+
+        const scope = scopes.get(node);
+
+        if (scope?.match(event) || nativeClaims(node, event) || scope?.isActive || scope?.isModal || scope?.boundary.has(event.type)) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 // Raises again, in the order they were pressed, the keys held for a field whose scope has just registered, once the

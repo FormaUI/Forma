@@ -136,4 +136,45 @@
             Assert.Equal("list.next", received?.Action);
         }
     }
+
+    public sealed class RouteKeys
+    {
+        // A scope routing two keys alone and a shortcut, which the content the key is pressed in keeps as its own.
+        private static readonly InputProfile Routes = new()
+        {
+            InputRoutes =
+            [
+                new InputRoute("list.next", new KeyBinding("ArrowDown")),
+                new InputRoute("list.open", new KeyBinding("Enter")),
+                new InputRoute("list.all", KeyBinding.Shortcut("a")),
+            ],
+        };
+
+        [Fact]
+        public void Should_name_the_keys_its_routes_take_in_for_the_router_to_hold_until_it_registers()
+        {
+            // Arrange
+            using var ctx = new FormaInputScopeTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaInputScope Profile="Routes"><p>Content</p></FormaInputScope>);
+
+            // Assert
+            Assert.Equal("ArrowDown Enter", cut.Find(".forma-input-scope").GetAttribute("data-forma-route-keys"));
+        }
+
+        [Fact]
+        public void Should_name_no_keys_before_the_renderer_is_interactive()
+        {
+            // Arrange
+            using var ctx = new FormaInputScopeTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+
+            // Act
+            var cut = ctx.Render(@<FormaInputScope Profile="Routes"><p>Content</p></FormaInputScope>);
+
+            // Assert
+            Assert.False(cut.Find(".forma-input-scope").HasAttribute("data-forma-route-keys"));
+        }
+    }
 }

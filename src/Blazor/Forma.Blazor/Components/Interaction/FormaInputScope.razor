@@ -6,6 +6,7 @@
      class="@RootClass"
      style="@RootStyle"
      @attributes="AdditionalAttributes"
-     @ref="RootElement">
+     @ref="RootElement"
+     data-forma-route-keys="@(RendererInfo.IsInteractive ? _routeKeys : null)">
     @ChildContent
 </div>

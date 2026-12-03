@@ -1696,3 +1696,40 @@ describe('InputRouter keys held until a text field registers', () => {
         expect(handle).not.toHaveBeenCalled();
     });
 });
+
+describe('InputRouter keys held until a scope registers', () => {
+    // The scope names the keys its routes take in, as a Forma input scope does while its registration is on its way.
+    beforeEach(() => {
+        install();
+        grid().setAttribute('data-forma-route-keys', 'ArrowDown Enter');
+    });
+
+    it('holds a key pressed on its content until it registers, then raises it there', async () => {
+        const handle = vi.fn();
+        const held = key(cell(), 'ArrowDown');
+
+        scope(grid(), { routes: [route('test.next', handle, keyBinding('ArrowDown'))] });
+        await Promise.resolve();
+
+        expect(held.defaultPrevented).toBe(true);
+        expect(handle).toHaveBeenCalledWith(expect.objectContaining({ target: cell() }), expect.objectContaining({ action: 'test.next', owner: grid() }));
+    });
+
+    it('leaves to a native control inside it a key the control takes', () => {
+        const heard = vi.fn();
+        option().addEventListener('keydown', heard);
+
+        const pressed = key(option(), 'Enter');
+
+        expect([pressed.defaultPrevented, heard.mock.calls.length]).toEqual([false, 1]);
+    });
+
+    it('leaves to a scope registered inside it, at once, a key that scope routes', () => {
+        const listMoves = vi.fn();
+        scope(list(), { routes: arrowsTo(listMoves) });
+
+        key(option(), 'ArrowDown');
+
+        expect(listMoves).toHaveBeenCalledTimes(1);
+    });
+});
