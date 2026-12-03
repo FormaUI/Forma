@@ -20,6 +20,8 @@ describe('DomEngine', () => {
     const runtimeKey = 'owner-1';
 
     beforeEach(() => {
+        // An observation opens its delivery in the task after it attaches, which these tests leave unopened.
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         frames = stubAnimationFrames();
         resizes = stubResizeObserver();
         mutations = stubMutationObserver();
@@ -35,6 +37,7 @@ describe('DomEngine', () => {
         frames.restore();
         resizes.restore();
         mutations.restore();
+        vi.useRealTimers();
     });
 
     const buttons = () => ({ container: pane, backButtonSelector: '.back', forwardButtonSelector: '.forward', backAction: 'pane.scroll-back', forwardAction: 'pane.scroll-forward' });
