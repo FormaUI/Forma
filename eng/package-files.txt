@@ -437,6 +437,7 @@ formaui-net.Framework.Input.Interop
     LICENSE
     NOTICE
     README.md
+    staticwebassets/formaui-net.Framework.Input.Interop.{fingerprint}.lib.module.js
     staticwebassets/scripts/InputInspector.js
     staticwebassets/scripts/InputRouter.js
 
