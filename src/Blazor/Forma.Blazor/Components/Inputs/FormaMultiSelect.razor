@@ -112,8 +112,10 @@
                 @if (SelectedValues.Count > 0)
                 {
                     <div class="forma-multi-select-tags">
-                        @foreach (var value in SelectedValues)
+                        @for (var i = 0; i < SelectedValues.Count; i++)
                         {
+                            var index = i;
+                            var value = SelectedValues[index];
                             var chosenOption = FindOption(value);
                             var text = GetValueText(value);
                             <span class="forma-multi-select-tag">
@@ -122,13 +124,14 @@
                                     <FormaIcon Icon="chosenIcon" Size="IconSize.Small" />
                                 }
                                 @text
-                                <FormaButton Variant="ButtonVariant.Ghost"
+                                <FormaButton @ref="_tagRemoveButtons[index]"
+                                             Variant="ButtonVariant.Ghost"
                                              Size="ButtonSize.Mini"
                                              IconOnly="true"
                                              class="forma-multi-select-tag-remove"
                                              Disabled="@Disabled"
                                              aria-label="@L["Remove {Text}", text]"
-                                             OnClick="() => RemoveValue(value)">
+                                             OnClick="() => RemoveValue(index, value)">
                                     <FormaIcon Icon="Glyph.Cross" />
                                 </FormaButton>
                             </span>

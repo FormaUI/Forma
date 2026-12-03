@@ -29,6 +29,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `FormaCommandPalette`'s and `FormaPagination`'s page entry's keys. The field names them in its `data-forma-route-keys`
   attribute, which the input router reads to hold them, as [the input router design](docs/input-router-design.md#a-key-before-a-fields-scope-registers)
   sets out, and `InputRegistration.GetRouteKeys` gives them for a profile.
+- Removing one of `FormaMultiSelect`'s tags hands the focus to the tag that takes its place, else the one before it, else
+  the trigger, where it fell to the page's body.
 
 ## `1.0.0-preview.27`
 

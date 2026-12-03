@@ -27,7 +27,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own and the examples' locale lint; the affected-checks command next |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
-| [A host's requests](#a-hosts-requests) | Four components implemented and one on the roadmap, thirty-eight changes fixed, and one already met |
+| [A host's requests](#a-hosts-requests) | Four components implemented and one on the roadmap, thirty-nine changes fixed, and one already met |
 | [A security check](#a-security-check) | Every step in place |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
 | [The Showcase's review modes](#the-showcases-review-modes) | Planned, nine steps open, the pointer emulation's prototype and the preview first |
@@ -222,7 +222,7 @@ Reviewing a host's integration against Forma's source turned up fifteen findings
 A host's list of what it needs from Forma named five components Forma lacked: `FormaComboBox`, `FormaLinkTabs`,
 `FormaLineChart` and `FormaBarChart`, all now implemented, as [the catalog](component-catalog.md) lists them, and
 `FormaRadioGroup`, in progress as [the roadmap](component-roadmap.md) builds it first. It named a search of its commands too, which
-`FormaCommandPalette` is, and thirty-nine changes to components that exist, listed here in the order they are taken,
+`FormaCommandPalette` is, and forty changes to components that exist, listed here in the order they are taken,
 each with what the code does and its state.
 
 | Request | What the code does | State |
@@ -266,6 +266,7 @@ each with what the code does and its state.
 | A count on a link tab | A `LinkTab` carried a title, an address and an icon, with nothing to draw a count beside its title. It takes a `Count` now, drawn after the title, and a `CountLabel`, which a screen reader reads as the link's description | Fixed |
 | A time zone's offset on each day | `FormaDateTimePicker` gave every day it can pick the one `Offset` it takes, so in a zone that changes its clocks a day picked across the change was kept an hour off. It takes a `TimeZone` now, whose offset on the day and at the hour entered the value takes, an hour the zone skips moving past the skip and an hour it tells twice keeping the offset of a value entered in it | Fixed |
 | Options a host finds from the typed text | `FormaComboBox`, `FormaSelect` and `FormaMultiSelect` took their options as one list and filtered it in memory, the typed text kept to themselves, so a choice among thousands had the host hand over every one. `FormaComboBox` and `FormaMultiSelect`, which a reader types in, take an `OptionSearch` now, asked once typing pauses, saying while it searches and where more match than it answered, an option chosen from it shown for its value and the text offered to add only where none it found is named by it; all three take a `ValueLabel` naming a value no option holds | Fixed |
+| A multi-select's chosen values in view | The host asked for `FormaMultiSelect`'s chosen values shown by their labels, each with a button removing it. The multi-select drew them so already, as tags beneath its trigger, each with a remove button named for its label, but removing one left the focus on the page's body. It hands the focus to the tag that takes the removed one's place now, else the one before it, else the trigger | Fixed |
 
 <a id="a-security-check"></a>
 

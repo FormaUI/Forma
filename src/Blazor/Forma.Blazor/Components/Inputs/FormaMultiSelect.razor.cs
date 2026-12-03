@@ -2,11 +2,13 @@ namespace Forma.Blazor.Components.Inputs;
 
 using System.Diagnostics.CodeAnalysis;
 
+using Forma.Blazor.Components.Buttons;
 using Forma.Blazor.Components.Feedback;
 using Forma.Blazor.Components.Interaction;
 using Forma.Framework.Css;
 
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 /// <summary>A field for picking several values from a searchable checkbox list, showing the chosen values as removable tags under it.</summary>
 public sealed partial class FormaMultiSelect<TValue> : FormaInputBase<List<TValue>>, IDisableable
@@ -64,6 +66,11 @@ public sealed partial class FormaMultiSelect<TValue> : FormaInputBase<List<TValu
 
     // The options chosen from a search, shown for the values they carry.
     private readonly Dictionary<TValue, SelectOption<TValue>> _heldOptions = [];
+
+    // Each tag's remove button by the tag's position, and the position of the tag a reader removed, whose heir takes the focus once the
+    // tags are drawn again.
+    private readonly Dictionary<int, FormaButton> _tagRemoveButtons = [];
+    private int? _removedTagIndex;
 
     // The field an option checkbox names to the input base, bound to nothing.
     private bool OptionSelection { get; }
@@ -141,6 +148,16 @@ public sealed partial class FormaMultiSelect<TValue> : FormaInputBase<List<TValu
         ArgumentNullException.ThrowIfNull(Options);
     }
 
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_removedTagIndex is { } removedIndex)
+        {
+            _removedTagIndex = null;
+            await FocusRemovedTagHeirAsync(removedIndex);
+        }
+    }
+
     private string MoreMatchesText
         => L["Showing {Shown} of {Total} matches. Type more to narrow them.", FormatCount(_matches?.Options.Count ?? 0), FormatCount(_matches?.TotalCount ?? 0)];
 
@@ -184,8 +201,36 @@ public sealed partial class FormaMultiSelect<TValue> : FormaInputBase<List<TValu
             : [.. currentValues, option.Value];
     }
 
-    private void RemoveValue(TValue value)
-        => CurrentValue = [.. SelectedValues.Where(v => !EqualityComparer<TValue>.Default.Equals(v, value))];
+    private void RemoveValue(int index, TValue value)
+    {
+        _removedTagIndex = index;
+        CurrentValue = [.. SelectedValues.Where(v => !EqualityComparer<TValue>.Default.Equals(v, value))];
+    }
+
+    // A removed tag hands the focus to the tag that took its place, else the one before it, else the trigger, as the data view hands a
+    // removed item's focus on.
+    private async Task FocusRemovedTagHeirAsync(int removedIndex)
+    {
+        var count = SelectedValues.Count;
+
+        if (count == 0)
+        {
+            await FocusAsync();
+            return;
+        }
+
+        if (_tagRemoveButtons.TryGetValue(Math.Min(removedIndex, count - 1), out var heir) && heir.RootElement.Id is not null)
+        {
+            try
+            {
+                await heir.RootElement.FocusAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // A circuit gone with the page has no focus to hand on.
+            }
+        }
+    }
 
     private async Task ToggleAsync()
     {

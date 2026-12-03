@@ -139,6 +139,39 @@ public sealed class PickersTests
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("red, blue");
             await Assertions.Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
         }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_hand_the_focus_on_from_each_tag_the_keyboard_removes(string runtime)
+        {
+            // Arrange — two colors chosen and the list closed, their tags beneath the trigger
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "multi-select");
+            await using var _ = context;
+            var trigger = page.Locator("#check");
+            await trigger.ClickAsync();
+            await page.GetByRole(AriaRole.Checkbox, new() { Name = "Red", Exact = true }).ClickAsync();
+            await page.GetByRole(AriaRole.Checkbox, new() { Name = "Blue", Exact = true }).ClickAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("red, blue");
+            await page.Keyboard.PressAsync("Escape");
+            await Assertions.Expect(page.GetByRole(AriaRole.Dialog)).ToBeHiddenAsync();
+            var removeBlue = page.GetByRole(AriaRole.Button, new() { Name = "Remove Blue", Exact = true });
+            var removeRed = page.GetByRole(AriaRole.Button, new() { Name = "Remove Red", Exact = true });
+
+            // Act — the last tag removed
+            await removeBlue.FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+
+            // Assert — the focus on the tag before it
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("red");
+            await Assertions.Expect(removeRed).ToBeFocusedAsync();
+
+            // Act — the only tag left removed
+            await page.Keyboard.PressAsync("Enter");
+
+            // Assert — the focus on the trigger
+            await Assertions.Expect(page.Locator("#result")).ToBeEmptyAsync();
+            await Assertions.Expect(trigger).ToBeFocusedAsync();
+        }
     }
 
     public sealed class Calendar(BrowserHost host)
