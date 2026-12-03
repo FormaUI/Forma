@@ -1916,6 +1916,7 @@ function Test-BrowserCheck {
             }
 
             $noBuild = @(if ($publish.IsBuilt) { '--no-build' })
+            Write-Host ("   publishing {0}" -f [System.IO.Path]::GetFileNameWithoutExtension($publish.Project))
             dotnet publish $publish.Project -c Release -o $publish.Output @noBuild --nologo -v:q
 
             if ($LASTEXITCODE -ne 0) {
@@ -1954,6 +1955,7 @@ function Test-BrowserCheck {
 
             # The packages are packed at the version a release would carry, so the examples are built from the packages a
             # release publishes.
+            Write-Host '   packing the packages the examples are built from'
             dotnet pack $solution -c Release -o $packagesOutput --nologo -v:q
 
             if ($LASTEXITCODE -ne 0) {
@@ -1985,6 +1987,7 @@ function Test-BrowserCheck {
             }
 
             foreach ($example in $exampleNames) {
+                Write-Host ("   publishing the {0} example" -f $example)
                 dotnet publish (Join-Path $examples "Forma.Examples.$example") -c Release -o (Join-Path $examplesOutput $example) "-p:FormaVersion=$version" --force --nologo -v:q
 
                 if ($LASTEXITCODE -ne 0) {
@@ -2081,12 +2084,14 @@ function Test-BrowserCheck {
                 # The examples' smoke checks run first, since a host that doesn't start fails every check after it; every
                 # run reports, and any one failing fails the step.
                 if ($runsSmokeChecks) {
-                    dotnet run --project $exampleChecks -c Release @build -- @smokeArguments -result-ctrf (Join-Path $runResults 'examples.json')
+                    Write-Host "   the examples' smoke checks"
+                    dotnet run --project $exampleChecks -c Release @build -- @smokeArguments -reporter verbose -result-ctrf (Join-Path $runResults 'examples.json')
                     $isFailed = $LASTEXITCODE -ne 0
                 }
 
                 if ($runsChecks) {
-                    dotnet run --project $checks -c Release @build -- @checkArguments -result-ctrf (Join-Path $runResults 'checks.json')
+                    Write-Host '   the component checks'
+                    dotnet run --project $checks -c Release @build -- @checkArguments -reporter verbose -result-ctrf (Join-Path $runResults 'checks.json')
                     $isFailed = $isFailed -or $LASTEXITCODE -ne 0
                 }
 
@@ -2094,7 +2099,8 @@ function Test-BrowserCheck {
                 # with the other checks falls behind the waits of its own.
                 if ($isAndroid) {
                     $env:FORMA_BROWSER_ANDROID_CHECKS = $androidBuild
-                    dotnet run --project $checks -c Release --no-build -- @androidArguments -result-ctrf (Join-Path $runResults 'android.json')
+                    Write-Host '   the Android checks'
+                    dotnet run --project $checks -c Release --no-build -- @androidArguments -reporter verbose -result-ctrf (Join-Path $runResults 'android.json')
                     $isFailed = $isFailed -or $LASTEXITCODE -ne 0
                 }
 
