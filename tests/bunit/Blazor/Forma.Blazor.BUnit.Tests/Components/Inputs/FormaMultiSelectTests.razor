@@ -1,6 +1,7 @@
 @inherits FormaBunitContext
 @using System.Globalization
 @using Forma.Framework.Browser
+@using Microsoft.Extensions.DependencyInjection
 @code {
     public sealed class Component
     {
@@ -518,6 +519,188 @@
                 () => Assert.Equal("Categories", list.GetAttribute("name")),
                 () => Assert.Equal([.. Options.Select(option => option.Value.ToString(CultureInfo.InvariantCulture)), "42"], cut.FindAll("option").Select(option => option.GetAttribute("value"))),
                 () => Assert.Equal([Options[1].Value.ToString(CultureInfo.InvariantCulture), "42"], cut.FindAll("option[selected]").Select(option => option.GetAttribute("value"))));
+        }
+    }
+
+    public sealed class Search
+    {
+        private static readonly List<SelectOption<int>> Recent = [new(1, "Ana")];
+
+        private static List<string> GetOptionLabels<TComponent>(IRenderedComponent<TComponent> cut)
+            where TComponent : IComponent
+            => [.. cut.FindAll(".forma-multi-select-options .forma-checkbox-label").Select(label => label.TextContent.Trim())];
+
+        [Fact]
+        public async Task Should_list_the_options_the_search_finds_for_the_text_once_typing_pauses()
+        {
+            // Arrange
+            using var ctx = new FormaMultiSelectTests();
+            var debouncer = new RecordingDebounceable();
+            ctx.Services.AddSingleton<IDebounceable>(debouncer);
+            var fields = new TextFieldProbe(ctx);
+            var model = new FakeModel();
+            var asked = new List<string>();
+            Func<string, CancellationToken, Task<SelectOptionMatches<int>>> search = (text, _) =>
+            {
+                asked.Add(text);
+                return Task.FromResult(new SelectOptionMatches<int>([new(7, "Mateo"), new(8, "Martina")]));
+            };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaMultiSelect TValue="int" @bind-Value="model.Categories" Options="Recent" Label="Riders" OptionSearch="search" />
+            </FakeFormHost>);
+            cut.Find(".forma-multi-select-trigger").Click();
+
+            // Act
+            await fields.TypeAsync(cut.Find(".forma-multi-select-search"), "ma");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["ma"], asked),
+                () => Assert.Equal([TimeSpan.FromMilliseconds(300)], debouncer.Delays),
+                () => Assert.Equal(["Mateo", "Martina"], GetOptionLabels(cut)));
+        }
+
+        [Fact]
+        public async Task Should_say_it_is_searching_until_the_search_answers()
+        {
+            // Arrange
+            using var ctx = new FormaMultiSelectTests();
+            ctx.Services.AddSingleton<IDebounceable>(new RecordingDebounceable());
+            var fields = new TextFieldProbe(ctx);
+            var model = new FakeModel();
+            var answer = new TaskCompletionSource<SelectOptionMatches<int>>();
+            Func<string, CancellationToken, Task<SelectOptionMatches<int>>> search = (_, _) => answer.Task;
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaMultiSelect TValue="int" @bind-Value="model.Categories" Options="Recent" Label="Riders" OptionSearch="search" />
+            </FakeFormHost>);
+            cut.Find(".forma-multi-select-trigger").Click();
+            await fields.TypeAsync(cut.Find(".forma-multi-select-search"), "ma");
+            var entriesWhileSearching = GetOptionLabels(cut);
+            var searching = (Empty: cut.Find(".forma-multi-select-empty").TextContent, Busy: cut.Find(".forma-multi-select-options").GetAttribute("aria-busy"));
+
+            // Act
+            await cut.ReleaseAsync(() => answer.SetResult(new SelectOptionMatches<int>([new(7, "Mateo")])));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(entriesWhileSearching),
+                () => Assert.Equal(("Searching…", "true"), searching),
+                () => Assert.Equal(["Mateo"], GetOptionLabels(cut)),
+                () => Assert.Null(cut.Find(".forma-multi-select-options").GetAttribute("aria-busy")));
+        }
+
+        [Fact]
+        public async Task Should_say_where_more_options_match_than_the_search_answered()
+        {
+            // Arrange
+            using var ctx = new FormaMultiSelectTests();
+            ctx.Services.AddSingleton<IDebounceable>(new RecordingDebounceable());
+            var fields = new TextFieldProbe(ctx);
+            var model = new FakeModel();
+            Func<string, CancellationToken, Task<SelectOptionMatches<int>>> search = (_, _) =>
+                Task.FromResult(new SelectOptionMatches<int>([new(7, "Mateo"), new(8, "Martina")]) { TotalCount = 340 });
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaMultiSelect TValue="int" @bind-Value="model.Categories" Options="Recent" Label="Riders" OptionSearch="search" />
+            </FakeFormHost>);
+            cut.Find(".forma-multi-select-trigger").Click();
+
+            // Act
+            await fields.TypeAsync(cut.Find(".forma-multi-select-search"), "ma");
+
+            // Assert
+            Assert.Equal("Showing 2 of 340 matches. Type more to narrow them.", cut.Find(".forma-multi-select-more").TextContent);
+        }
+
+        [Fact]
+        public async Task Should_tag_an_option_the_search_found_by_its_label_once_chosen()
+        {
+            // Arrange
+            using var ctx = new FormaMultiSelectTests();
+            ctx.Services.AddSingleton<IDebounceable>(new RecordingDebounceable());
+            var fields = new TextFieldProbe(ctx);
+            var model = new FakeModel();
+            Func<string, CancellationToken, Task<SelectOptionMatches<int>>> search = (_, _) =>
+                Task.FromResult(new SelectOptionMatches<int>([new(7, "Mateo")]));
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaMultiSelect TValue="int" @bind-Value="model.Categories" Options="Recent" Label="Riders" OptionSearch="search" />
+            </FakeFormHost>);
+            cut.Find(".forma-multi-select-trigger").Click();
+            await fields.TypeAsync(cut.Find(".forma-multi-select-search"), "ma");
+
+            // Act
+            cut.Find(".forma-multi-select-options .forma-checkbox").Change(true);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal([7], model.Categories),
+                () => Assert.Equal("Mateo", cut.Find(".forma-multi-select-tag").TextContent.Trim()));
+        }
+
+        [Fact]
+        public async Task Should_offer_to_add_text_only_where_the_search_found_no_option_named_by_it()
+        {
+            // Arrange
+            using var ctx = new FormaMultiSelectTests();
+            ctx.Services.AddSingleton<IDebounceable>(new RecordingDebounceable());
+            var fields = new TextFieldProbe(ctx);
+            var model = new FakeModel();
+            Func<string, CancellationToken, Task<SelectOptionMatches<int>>> search = (text, _) =>
+                Task.FromResult(new SelectOptionMatches<int>(text == "mateo" ? [new(7, "Mateo")] : [new(8, "Mateo Ruiz")]));
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaMultiSelect TValue="int" @bind-Value="model.Categories" Options="Recent" Label="Riders" OptionSearch="search" AllowAdd="true" OnAddNew="@(_ => { })" />
+            </FakeFormHost>);
+            cut.Find(".forma-multi-select-trigger").Click();
+
+            // Act
+            await fields.TypeAsync(cut.Find(".forma-multi-select-search"), "Mateo R");
+            var offered = cut.FindAll(".forma-multi-select-add").Count;
+            await fields.TypeAsync(cut.Find(".forma-multi-select-search"), "mateo");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(1, offered),
+                () => Assert.Empty(cut.FindAll(".forma-multi-select-add")));
+        }
+    }
+
+    public sealed class ValueLabels
+    {
+        [Fact]
+        public void Should_tag_a_value_no_option_holds_by_its_value_label()
+        {
+            // Arrange
+            using var ctx = new FormaMultiSelectTests();
+            var model = new FakeModel { Categories = [42] };
+            Func<int, string> valueLabel = value => $"Rider {value}";
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaMultiSelect TValue="int" @bind-Value="model.Categories" Options="[]" Label="Riders" ValueLabel="valueLabel" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("Rider 42", cut.Find(".forma-multi-select-tag").TextContent.Trim()),
+                () => Assert.Equal("Remove Rider 42", cut.Find(".forma-multi-select-tag-remove").GetAttribute("aria-label")));
+        }
+
+        [Fact]
+        public void Should_post_a_value_no_option_holds_under_its_value_label_from_a_static_page()
+        {
+            // Arrange
+            using var ctx = new FormaMultiSelectTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+            var model = new FakeModel { Categories = [42] };
+            Func<int, string> valueLabel = value => $"Rider {value}";
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaMultiSelect TValue="int" @bind-Value="model.Categories" Options="[]" Label="Riders" ValueLabel="valueLabel" name="Riders" />
+            </FakeFormHost>);
+
+            // Assert
+            var option = cut.Find("option[selected]");
+            Assert.Equal(("42", "Rider 42"), (option.GetAttribute("value"), option.TextContent));
         }
     }
 }

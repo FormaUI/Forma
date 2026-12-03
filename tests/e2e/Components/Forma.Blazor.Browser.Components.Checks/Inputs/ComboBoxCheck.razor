@@ -1,13 +1,15 @@
 @page "/{Runtime}/combo-box"
 
-@* A combo box of time zones bound in a form to Madrid, and one of teams that adds the name typed where the list lacks it, each value
-   bound shown where the check reads it. *@
+@* A combo box of time zones bound in a form to Madrid, one of teams that adds the name typed where the list lacks it, and one of members
+   its search finds, each value bound shown where the check reads it. *@
 <EditForm Model="_model">
     <FormaComboBox TValue="int?" Id="check" @bind-Value="_model.Zone" Options="Zones" Label="Time zone" />
     <FormaComboBox TValue="int?" Id="team" @bind-Value="_model.Team" Options="_teams" Label="Team" OptionFactory="AddTeamAsync" />
+    <FormaComboBox TValue="int?" Id="member" @bind-Value="_model.Member" Options="NoMembers" Label="Member" OptionSearch="SearchMembersAsync" />
 </EditForm>
 <output id="result">@_model.Zone</output>
 <output id="team-result">@_model.Team</output>
+<output id="member-result">@_model.Member</output>
 
 @code {
     private static readonly IReadOnlyList<SelectOption<int?>> Zones =
@@ -16,6 +18,16 @@
         new(2, "(UTC+01:00) Madrid"),
         new(3, "(UTC−05:00) Bogotá"),
         new(4, "(UTC+01:00) Berlin"),
+    ];
+
+    private static readonly IReadOnlyList<SelectOption<int?>> NoMembers = [];
+
+    private static readonly IReadOnlyList<SelectOption<int?>> Members =
+    [
+        new(1, "Marta López"),
+        new(2, "Mario Rossi"),
+        new(3, "Ana Martín"),
+        new(4, "Pedro Gómez"),
     ];
 
     private readonly Entry _model = new();
@@ -30,10 +42,20 @@
         return Task.FromResult<SelectOption<int?>?>(team);
     }
 
+    // The members whose name holds the text, two at most, and how many hold it.
+    private static Task<SelectOptionMatches<int?>> SearchMembersAsync(string text, CancellationToken cancellationToken)
+    {
+        var matching = Members.Where(member => member.Label.Contains(text.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+
+        return Task.FromResult(new SelectOptionMatches<int?>([.. matching.Take(2)]) { TotalCount = matching.Count });
+    }
+
     private sealed class Entry
     {
         public int? Zone { get; set; } = 2;
 
         public int? Team { get; set; }
+
+        public int? Member { get; set; }
     }
 }

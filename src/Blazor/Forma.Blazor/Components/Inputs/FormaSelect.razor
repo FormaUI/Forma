@@ -7,7 +7,8 @@
     <ChildContent>
         @if (IsNative)
         {
-            @* A statically rendered page chooses in the browser's own list, each option posting its value in the invariant form the server binds. *@
+            @* A statically rendered page chooses in the browser's own list, each option posting its value in the invariant form the server binds, a
+               value no option holds among them. *@
             var chosenOption = FindSelectedOption();
             <select id="@ElementId"
                     data-rid="@Context.RuntimeId"
@@ -19,7 +20,11 @@
                     name="@ControlName"
                     disabled="@Disabled"
                     required="@Required">
-                @if (chosenOption is null)
+                @if (IsValueUnnamed)
+                {
+                    <option value="@FormValue.Format(Value)" selected>@TriggerText</option>
+                }
+                else if (chosenOption is null)
                 {
                     <option value="" selected>@TriggerText</option>
                 }
@@ -52,7 +57,7 @@
                     {
                         <FormaIcon Icon="selectedIcon" Size="IconSize.Small" />
                     }
-                    <span class="forma-select-trigger-text@(selectedOption is null ? " placeholder" : "")">@TriggerText</span>
+                    <span class="forma-select-trigger-text@(selectedOption is null && !IsValueUnnamed ? " placeholder" : "")">@TriggerText</span>
                     @if (selectedOption?.IconLabel is { } selectedIconLabel)
                     {
                         <span id="@SelectedIconLabelId" hidden>@selectedIconLabel</span>

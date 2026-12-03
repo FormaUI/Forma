@@ -3,7 +3,9 @@
   "$shared": {
     "Your text is longer than this field accepts. Shorten it to try again.": "הטקסט שלך ארוך יותר ממה שהשדה הזה מקבל. קצר אותו כדי לנסות שוב.",
     "Your text couldn't be confirmed. Try again to send it as it is.": "לא ניתן היה לאשר את הטקסט שלך. נסה שוב כדי לשלוח אותו כפי שהוא.",
-    "Clear": "נקה"
+    "Clear": "נקה",
+    "Searching…": "מחפש…",
+    "Showing {Shown} of {Total} matches. Type more to narrow them.": "מוצגות {Shown} מתוך {Total} תוצאות. הקלד עוד כדי לצמצם אותן."
   },
   "FormaCalendar": {
     "Previous Month": "החודש הקודם",

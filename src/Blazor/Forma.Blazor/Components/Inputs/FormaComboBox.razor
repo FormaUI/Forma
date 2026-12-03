@@ -53,7 +53,7 @@
                        aria-controls="@(IsOpen ? ListId : null)"
                        aria-activedescendant="@ActiveEntryId"
                        aria-required="@(Required ? "true" : null)"
-                       aria-busy="@(_isAdding ? "true" : null)"
+                       aria-busy="@(_isAdding || IsSearching ? "true" : null)"
                        aria-describedby="@DescribedBy"
                        autocomplete="off"
                        placeholder="@Placeholder"
@@ -78,49 +78,55 @@
                     </FormaButton>
                 </span>
                 <FormaPopover @ref="Popover" Anchor="_anchorElement" Alignment="PopoverAlignment.Start" OnOpenChanged="HandleOpenChanged">
-                    @* A press on the list keeps the focus in the field, so choosing an option never takes it away. *@
-                    <div id="@ListId" class="forma-combo-box-list" role="listbox" aria-label="@Label" @onpointerdown:preventDefault @onmousedown:preventDefault>
-                        @if (Entries.Count == 0)
+                    @* A press on the panel keeps the focus in the field, so choosing an option never takes it away. *@
+                    <div class="forma-combo-box-panel" @onpointerdown:preventDefault @onmousedown:preventDefault>
+                        <div id="@ListId" class="forma-combo-box-list" role="listbox" aria-label="@Label">
+                            @if (Entries.Count == 0)
+                            {
+                                <div class="forma-combo-box-empty">@(IsSearching ? L["Searching…"] : L["No matches"])</div>
+                            }
+                            else
+                            {
+                                <FormaVirtualize TItem="ListEntry" @ref="Virtualizer" Items="Entries" ItemKey="@(entry => entry.Key)" ItemSize="40" PinnedKeys="PinnedKeys" InitialItemIndex="@Math.Max(_activeIndex, 0)">
+                                    <ItemContent Context="entry">
+                                        <div id="@GetEntryId(entry.Index)"
+                                             class="@GetEntryClass(entry)"
+                                             role="option"
+                                             aria-setsize="@Entries.Count"
+                                             aria-posinset="@(entry.Index + 1)"
+                                             aria-selected="@(entry.Index == _activeIndex ? "true" : "false")"
+                                             aria-disabled="@(entry.Option is { IsDisabled: true } || (entry.AddsText is not null && _isAdding) ? "true" : null)"
+                                             aria-describedby="@GetEntryDescribedBy(entry)"
+                                             @onclick="() => TakeEntryAsync(entry)">
+                                            @if (entry.Option is { } option)
+                                            {
+                                                @if (option.Icon is { } icon)
+                                                {
+                                                    <FormaIcon Icon="icon" Size="IconSize.Small" />
+                                                }
+                                                <span class="forma-combo-box-option-label">@option.Label</span>
+                                                @if (option.IconLabel is { } iconLabel)
+                                                {
+                                                    <span id="@GetEntryIconLabelId(entry.Index)" hidden>@iconLabel</span>
+                                                }
+                                                @if (IsCommitted(option))
+                                                {
+                                                    <FormaIcon Icon="Glyph.Check" Size="IconSize.Small" Class="forma-combo-box-option-check" />
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <FormaIcon Icon="Glyph.Plus" Size="IconSize.Small" />
+                                                <span class="forma-combo-box-option-label">@L["Add \"{Text}\"", entry.AddsText!]</span>
+                                            }
+                                        </div>
+                                    </ItemContent>
+                                </FormaVirtualize>
+                            }
+                        </div>
+                        @if (HasMoreMatches)
                         {
-                            <div class="forma-combo-box-empty">@L["No matches"]</div>
-                        }
-                        else
-                        {
-                            <FormaVirtualize TItem="ListEntry" @ref="Virtualizer" Items="Entries" ItemKey="@(entry => entry.Key)" ItemSize="40" PinnedKeys="PinnedKeys" InitialItemIndex="@Math.Max(_activeIndex, 0)">
-                                <ItemContent Context="entry">
-                                    <div id="@GetEntryId(entry.Index)"
-                                         class="@GetEntryClass(entry)"
-                                         role="option"
-                                         aria-setsize="@Entries.Count"
-                                         aria-posinset="@(entry.Index + 1)"
-                                         aria-selected="@(entry.Index == _activeIndex ? "true" : "false")"
-                                         aria-disabled="@(entry.Option is { IsDisabled: true } || (entry.AddsText is not null && _isAdding) ? "true" : null)"
-                                         aria-describedby="@GetEntryDescribedBy(entry)"
-                                         @onclick="() => TakeEntryAsync(entry)">
-                                        @if (entry.Option is { } option)
-                                        {
-                                            @if (option.Icon is { } icon)
-                                            {
-                                                <FormaIcon Icon="icon" Size="IconSize.Small" />
-                                            }
-                                            <span class="forma-combo-box-option-label">@option.Label</span>
-                                            @if (option.IconLabel is { } iconLabel)
-                                            {
-                                                <span id="@GetEntryIconLabelId(entry.Index)" hidden>@iconLabel</span>
-                                            }
-                                            @if (IsCommitted(option))
-                                            {
-                                                <FormaIcon Icon="Glyph.Check" Size="IconSize.Small" Class="forma-combo-box-option-check" />
-                                            }
-                                        }
-                                        else
-                                        {
-                                            <FormaIcon Icon="Glyph.Plus" Size="IconSize.Small" />
-                                            <span class="forma-combo-box-option-label">@L["Add \"{Text}\"", entry.AddsText!]</span>
-                                        }
-                                    </div>
-                                </ItemContent>
-                            </FormaVirtualize>
+                            <div class="forma-combo-box-more">@MoreMatchesText</div>
                         }
                     </div>
                     @foreach (var entry in Entries)

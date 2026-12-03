@@ -670,4 +670,66 @@
 
         private sealed record Sport(string Name);
     }
+
+    public sealed class ValueLabels
+    {
+        private static readonly List<SelectOption<int?>> Teams = [new(1, "Real Madrid")];
+
+        [Fact]
+        public void Should_show_a_value_no_option_holds_by_its_value_label()
+        {
+            // Arrange
+            using var ctx = new FormaSelectTests();
+            var model = new FakeModel { Status = 42 };
+            Func<int?, string> valueLabel = value => $"Team {value}";
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaSelect TValue="int?" @bind-Value="model.Status" Options="Teams" Label="Team" ValueLabel="valueLabel" />
+            </FakeFormHost>);
+
+            // Assert
+            var text = cut.Find(".forma-select-trigger-text");
+            Assert.Multiple(
+                () => Assert.Equal("Team 42", text.TextContent),
+                () => Assert.DoesNotContain("placeholder", text.ClassList));
+        }
+
+        [Fact]
+        public void Should_show_a_value_no_option_holds_by_its_own_text_where_no_value_label_is_given()
+        {
+            // Arrange
+            using var ctx = new FormaSelectTests();
+            var model = new FakeModel { Status = 42 };
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaSelect TValue="int?" @bind-Value="model.Status" Options="Teams" Label="Team" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Equal("42", cut.Find(".forma-select-trigger-text").TextContent);
+        }
+
+        [Fact]
+        public void Should_post_a_value_no_option_holds_under_its_value_label_from_a_static_page()
+        {
+            // Arrange
+            using var ctx = new FormaSelectTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+            var model = new FakeModel { Status = 42 };
+            Func<int?, string> valueLabel = value => $"Team {value}";
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaSelect TValue="int?" @bind-Value="model.Status" Options="Teams" Label="Team" ValueLabel="valueLabel" name="Team" />
+            </FakeFormHost>);
+
+            // Assert
+            var option = cut.Find("option[selected]");
+            Assert.Multiple(
+                () => Assert.Equal(("42", "Team 42"), (option.GetAttribute("value"), option.TextContent)),
+                () => Assert.Equal(["42", "1"], cut.FindAll("option").Select(each => each.GetAttribute("value"))));
+        }
+    }
 }

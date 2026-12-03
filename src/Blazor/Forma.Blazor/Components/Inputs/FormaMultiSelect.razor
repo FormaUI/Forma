@@ -25,7 +25,7 @@
                 }
                 @foreach (var value in SelectedValues.Where(selected => FindOption(selected) is null))
                 {
-                    <option value="@FormValue.Format(value)" selected>@value</option>
+                    <option value="@FormValue.Format(value)" selected>@GetValueText(value)</option>
                 }
             </select>
         }
@@ -63,11 +63,12 @@
                         <FormaSearchBox @ref="SearchBox"
                                         Class="forma-multi-select-search"
                                         Value="@_searchText"
-                                        ValueChanged="value => _searchText = value"
+                                        ValueChanged="HandleSearchTextChanged"
+                                        OnSearch="HandleSearchAsync"
                                         Options="SearchOptions"
                                         aria-label="@L["Search"]" />
                         @{ var filteredOptions = FilteredOptions; }
-                        <div class="forma-multi-select-options">
+                        <div class="forma-multi-select-options" aria-busy="@(IsSearching ? "true" : null)">
                             @for (var i = 0; i < filteredOptions.Count; i++)
                             {
                                 var option = filteredOptions[i];
@@ -91,9 +92,13 @@
                             }
                             @if (filteredOptions.Count == 0)
                             {
-                                <div class="forma-multi-select-empty">@(Options.Count == 0 ? L["No options available yet"] : L["No matches"])</div>
+                                <div class="forma-multi-select-empty">@(IsSearching ? L["Searching…"] : Options.Count == 0 && !IsSearched ? L["No options available yet"] : L["No matches"])</div>
                             }
                         </div>
+                        @if (HasMoreMatches)
+                        {
+                            <div class="forma-multi-select-more">@MoreMatchesText</div>
+                        }
                         @if (CanAddSearchText)
                         {
                             <FormaButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Mini" class="forma-multi-select-add" OnClick="HandleAddNewAsync">
@@ -110,7 +115,7 @@
                         @foreach (var value in SelectedValues)
                         {
                             var chosenOption = FindOption(value);
-                            var text = chosenOption?.Label ?? value.ToString() ?? string.Empty;
+                            var text = GetValueText(value);
                             <span class="forma-multi-select-tag">
                                 @if (chosenOption?.Icon is { } chosenIcon)
                                 {

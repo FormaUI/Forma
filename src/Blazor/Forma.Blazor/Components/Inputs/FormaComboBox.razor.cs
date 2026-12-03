@@ -10,6 +10,7 @@ using Forma.Framework.Browser;
 using Forma.Framework.Browser.Interop;
 using Forma.Framework.Browser.Interop.Text;
 using Forma.Framework.Css;
+using Forma.Framework.Events;
 using Forma.Framework.Input;
 using Forma.Framework.Input.Interop;
 using Forma.Framework.Input.Keyboard;
@@ -66,6 +67,9 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
     // Each edit reaches the component as it's typed, so the list narrows with every key.
     private static readonly TextEditOptions EditOptions = new() { SendsOnInput = true };
 
+    // How long typing pauses before the host is asked for the options matching it.
+    private static readonly TimeSpan SearchDelay = TimeSpan.FromMilliseconds(300);
+
     private static readonly FocusWatchOptions FocusOptions = new();
 
     // Whether a value can be empty, which leaving the field on no text makes it.
@@ -102,7 +106,17 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
     /// <remarks>The list offers to add typed text only where the factory is set. The field commits the option it answers and shows its label for as long as it holds the option's value, whether or not <see cref="Options"/> comes to hold the option.</remarks>
     [Parameter] public Func<string, Task<SelectOption<TValue>?>>? OptionFactory { get; set; }
 
+    /// <summary>Finds the options matching the text the reader typed.</summary>
+    /// <remarks>
+    /// Asked once typing pauses, with a token a later edit cancels. While text is typed, the list shows the options the search answers
+    /// in place of those of <see cref="Options"/>, which it shows while nothing is, says where more match than it answered, and offers to
+    /// add the text only where none of them is named by it. An option chosen from them is shown for the value it carries.
+    /// </remarks>
+    [Parameter] public Func<string, CancellationToken, Task<SelectOptionMatches<TValue>>>? OptionSearch { get; set; }
+
     [Inject] private InputRouter InputRouter { get; set; } = default!;
+
+    [Inject] private IDebounceable Debouncer { get; set; } = default!;
 
     private InputRegistration _inputRegistration = default!;
     private DomTextEdits _edits = default!;
@@ -120,10 +134,14 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
     // they were ranked for.
     private int _activeIndex = -1;
     private IReadOnlyList<ListEntry> _entries = [];
-    private (string? Text, bool IsEdited, IReadOnlyList<SelectOption<TValue>>? Options, CultureInfo? Culture, bool CanAdd) _entriesSource;
+    private (string? Text, bool IsEdited, IReadOnlyList<SelectOption<TValue>>? Options, CultureInfo? Culture, bool CanAdd, SelectOptionMatches<TValue>? Matches) _entriesSource;
 
-    // The option a factory answered, shown for the value it carries until the host's options hold it.
-    private SelectOption<TValue>? _addedOption;
+    // The options the search answered for the text it was asked about, which the list shows while the field holds that text.
+    private string? _searchedText;
+    private SelectOptionMatches<TValue>? _matches;
+
+    // The option a search found or a factory answered, shown for the value it carries until the host's options hold it.
+    private SelectOption<TValue>? _heldOption;
     private bool _isAdding;
     private string? _announcement;
 
@@ -187,7 +205,7 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
     {
         get
         {
-            var source = (FieldText, _isEdited, Options, Context.CultureState.UICulture, OptionFactory is not null);
+            var source = (FieldText, _isEdited, Options, Context.CultureState.UICulture, OptionFactory is not null, _matches);
 
             if (source != _entriesSource)
             {
@@ -198,6 +216,17 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
             return _entries;
         }
     }
+
+    // The search's answer for the text the field holds is on its way.
+    private bool IsSearching
+        => IsSearched(FieldText) && (_matches is null || _searchedText != FieldText);
+
+    // More options match the text the field holds than the search answered.
+    private bool HasMoreMatches
+        => IsSearched(FieldText) && !IsSearching && _matches is { HasMore: true };
+
+    private string MoreMatchesText
+        => L["Showing {Shown} of {Total} matches. Type more to narrow them.", FormatCount(_matches?.Options.Count ?? 0), FormatCount(_matches?.TotalCount ?? 0)];
 
     /// <inheritdoc />
     protected override bool CanFocus
@@ -222,10 +251,10 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
         ArgumentNullException.ThrowIfNull(Options);
         ArgumentException.ThrowIfNullOrWhiteSpace(Label);
 
-        // The options now hold the one added, which they carry from here on.
-        if (_addedOption is { } addedOption && Options.Any(option => EqualityComparer<TValue>.Default.Equals(option.Value, addedOption.Value)))
+        // The options now hold the one held, which they carry from here on.
+        if (_heldOption is { } heldOption && Options.Any(option => EqualityComparer<TValue>.Default.Equals(option.Value, heldOption.Value)))
         {
-            _addedOption = null;
+            _heldOption = null;
         }
 
         if (_isEdited && !EqualityComparer<TValue>.Default.Equals(Value, _valueWhenEdited))
@@ -279,18 +308,42 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
 
     private SelectOption<TValue>? FindCommittedOption()
         => Options.FirstOrDefault(IsCommitted)
-            ?? (_addedOption is { } addedOption && IsCommitted(addedOption) ? addedOption : null);
+            ?? (_heldOption is { } heldOption && IsCommitted(heldOption) ? heldOption : null);
 
     private bool IsCommitted(SelectOption<TValue> option)
         => EqualityComparer<TValue>.Default.Equals(option.Value, Value);
 
-    // The options whose label is the text, ignoring case, accents and width and the spaces around it; the ranking's order plays no part.
-    private List<SelectOption<TValue>> FindExactOptions(string text)
-        => [.. Options.Where(option => QueryRanking.IsSameName(option.Label, text, Context.CultureState.UICulture))];
+    // Whether the text is one the search is asked about, which typed text is while the field has a search.
+    private bool IsSearched(string text)
+        => OptionSearch is not null && _isEdited && !string.IsNullOrWhiteSpace(text);
 
-    // The options the text ranks, all of them where nothing is typed, then the offer to add the text where no option is named by it exactly.
+    // The options the search answered for the text, none while its answer is on its way.
+    private IReadOnlyList<SelectOption<TValue>> GetFoundOptions(string text)
+        => _matches is { } matches && _searchedText == text ? matches.Options : [];
+
+    // The options whose label is the text, ignoring case, accents and width and the spaces around it, among the host's options and
+    // those the search found for it; the ranking's order plays no part.
+    private List<SelectOption<TValue>> FindExactOptions(string text)
+        => [.. Options.Concat(IsSearched(text) ? GetFoundOptions(text) : [])
+            .Where(option => QueryRanking.IsSameName(option.Label, text, Context.CultureState.UICulture))
+            .DistinctBy(option => option.Value)];
+
+    // The options the text ranks, all of them where nothing is typed, or those the search found for it, then the offer to add the text
+    // where no option is named by it exactly.
     private List<ListEntry> CreateEntries(string text)
     {
+        if (IsSearched(text))
+        {
+            var foundEntries = GetFoundOptions(text).Select((option, index) => new ListEntry(index, index, option, null)).ToList();
+
+            if (_matches is not null && _searchedText == text && OptionFactory is not null && FindExactOptions(text).Count == 0)
+            {
+                foundEntries.Add(new ListEntry(foundEntries.Count, -1, null, text.Trim()));
+            }
+
+            return foundEntries;
+        }
+
         var isQuery = _isEdited && !string.IsNullOrWhiteSpace(text);
         var indexed = Options.Select((option, index) => (Option: option, Index: index)).ToList();
         var ranked = isQuery
@@ -305,6 +358,9 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
 
         return entries;
     }
+
+    private string FormatCount(int count)
+        => count.ToString("N0", Context.CultureState.Culture);
 
     private string GetEntryId(int index)
         => $"{ElementId}-option-{index}";
@@ -373,6 +429,7 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
             }
 
             _text = change.Text;
+            RequestSearch(change.Text);
             _activeIndex = FindTakeableIndex(0, 1);
             Announce();
 
@@ -395,6 +452,61 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
         }
 
         await InvokeAsync(StateHasChanged);
+    }
+
+    // A search for the text supersedes the one before it, and waits for typing to pause.
+    private void RequestSearch(string text)
+    {
+        if (OptionSearch is null)
+        {
+            return;
+        }
+
+        Debouncer.Cancel();
+        _searchedText = null;
+        _matches = null;
+
+        if (IsSearched(text))
+        {
+            _ = SearchAfterDelayAsync(text);
+        }
+    }
+
+    [SuppressMessage("Design", "CA1031", Justification = "The host's search failing is the component's own failure, handed to the renderer as it would be from an event.")]
+    private async Task SearchAfterDelayAsync(string text)
+    {
+        try
+        {
+            // The delay elapses on the clock's thread, so the search goes back to the renderer to run.
+            await Debouncer.DebounceAsync(token => InvokeAsync(() => SearchAsync(text, token)), SearchDelay);
+        }
+        catch (Exception ex)
+        {
+            await DispatchExceptionAsync(ex);
+        }
+    }
+
+    // The answer stands for the text it was asked about, so one arriving once the reader typed on is dropped.
+    private async Task SearchAsync(string text, CancellationToken cancellationToken)
+    {
+        if (IsDisposed || OptionSearch is not { } optionSearch || _text != text)
+        {
+            return;
+        }
+
+        var matches = await optionSearch(text, cancellationToken)
+            ?? throw new InvalidOperationException($"{nameof(OptionSearch)} answered no {nameof(SelectOptionMatches<TValue>)} for \"{text}\".");
+
+        if (IsDisposed || cancellationToken.IsCancellationRequested || _text != text)
+        {
+            return;
+        }
+
+        _searchedText = text;
+        _matches = matches;
+        _activeIndex = FindTakeableIndex(0, 1);
+        Announce();
+        StateHasChanged();
     }
 
     // Leaving the field closes the list and resolves the text once every edit the field sent before has arrived; a press on the list or
@@ -453,11 +565,21 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
 
         if (exactOptions is [{ IsDisabled: false } exactOption])
         {
+            Hold(exactOption);
             Commit(exactOption.Value);
             return;
         }
 
         EndEdit();
+    }
+
+    // An option the host's options don't hold is kept, so the field goes on showing it for the value it carries.
+    private void Hold(SelectOption<TValue> option)
+    {
+        if (!Options.Any(known => EqualityComparer<TValue>.Default.Equals(known.Value, option.Value)))
+        {
+            _heldOption = option;
+        }
     }
 
     private void Commit(TValue value)
@@ -472,12 +594,23 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
         _text = null;
         _activeIndex = -1;
         _announcement = null;
+
+        if (OptionSearch is not null)
+        {
+            Debouncer.Cancel();
+            _searchedText = null;
+            _matches = null;
+        }
     }
 
     private void Announce()
-        => _announcement = Entries.Count(entry => entry.Option is not null) is var count and > 0
-            ? L["[$ plural; one: # option; other: # options; $]", count]
-            : L["No matches"];
+        => _announcement = IsSearching
+            ? L["Searching…"]
+            : HasMoreMatches
+                ? MoreMatchesText
+                : Entries.Count(entry => entry.Option is not null) is var count and > 0
+                    ? L["[$ plural; one: # option; other: # options; $]", count]
+                    : L["No matches"];
 
     // A key acts on the list of the text the reader typed, every edit sent ahead of it applied.
     private async Task HandleActionAsync(string action, InputInfo input)
@@ -551,6 +684,7 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
     {
         if (entry.Option is { IsDisabled: false } option)
         {
+            Hold(option);
             Commit(option.Value);
             await Popover.CloseAsync();
         }
@@ -586,7 +720,7 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
             }
             else
             {
-                _addedOption = option;
+                _heldOption = option;
                 Commit(option.Value);
                 _announcement = L["\"{Text}\" was added.", option.Label];
                 await Popover.CloseAsync();
@@ -629,6 +763,7 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
     /// <inheritdoc />
     protected override async ValueTask DisposeAsyncCore()
     {
+        Debouncer.Cancel();
         await _edits.DisposeAsync();
 
         if (_focusState is { } focusState)

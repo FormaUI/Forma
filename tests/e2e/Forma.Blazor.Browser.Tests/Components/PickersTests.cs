@@ -239,9 +239,9 @@ public sealed class PickersTests
             await Assertions.Expect(page.Locator("#check-list [role=option]")).ToHaveCountAsync(1);
             await Assertions.Expect(page.Locator("#check-list")).ToBeVisibleAsync();
 
-            // Assert — the list reads as the field's own, at least the field's width
+            // Assert — the panel the list stands in reads as the field's own, at least the field's width
             var fieldWidth = await field.EvaluateAsync<double>("field => field.closest('.forma-combo-box').getBoundingClientRect().width");
-            var listWidth = await page.Locator("#check-list").EvaluateAsync<double>("list => list.getBoundingClientRect().width");
+            var listWidth = await page.Locator("#check-list").EvaluateAsync<double>("list => list.closest('.forma-combo-box-panel').getBoundingClientRect().width");
             Assert.True(listWidth >= fieldWidth - 1, $"The list is {listWidth}px wide under a field {fieldWidth}px wide.");
         }
         [Theory]
@@ -309,6 +309,29 @@ public sealed class PickersTests
             // Assert
             await Assertions.Expect(page.Locator("#team-result")).ToHaveTextAsync("3");
             await Assertions.Expect(field).ToHaveValueAsync("Getafe");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_list_the_options_its_search_finds_and_commit_one_its_own_options_lack(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "combo-box");
+            await using var _ = context;
+            var field = page.Locator("#member");
+            await ComponentChecks.WaitForInteractionAsync(page, "#member", "edits");
+            await ComponentChecks.WaitForObservationAsync(page, "#member", "focus");
+
+            // Act — once typing pauses, the search answers two of the three members whose name holds "mar", which Enter takes the first of
+            await field.FillAsync("mar");
+            await Assertions.Expect(page.Locator("#member-list [role=option]")).ToHaveTextAsync(["Marta López", "Mario Rossi"]);
+            await Assertions.Expect(page.Locator("#member-list + .forma-combo-box-more")).ToHaveTextAsync("Showing 2 of 3 matches. Type more to narrow them.");
+            await ComponentChecks.WaitForInputRouteAsync(page, "#member", "combobox.choose");
+            await field.PressAsync("Enter");
+
+            // Assert — the field shows the member it holds though its own options never held one
+            await Assertions.Expect(page.Locator("#member-result")).ToHaveTextAsync("1");
+            await Assertions.Expect(field).ToHaveValueAsync("Marta López");
         }
 
         [Theory]

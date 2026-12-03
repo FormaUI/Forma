@@ -2,7 +2,16 @@
 @using System.Text.Json
 @using Forma.Framework.Browser
 @using Forma.Tests.Browser
+@using Microsoft.Extensions.DependencyInjection
 @code {
+    private static List<string> GetEntries<TComponent>(IRenderedComponent<TComponent> cut)
+        where TComponent : IComponent
+        => [.. cut.FindAll("[role=option]").Select(option => option.TextContent.Trim())];
+
+    private static Task PressAsync<TComponent>(InputRouterProbe router, IRenderedComponent<TComponent> cut, string action, string key)
+        where TComponent : class, IComponent
+        => router.RouteAsync(((IRenderedComponent<IComponent>)cut).FindComponent<FormaComboBox<int?>>().Instance.RootElement, action, key);
+
     public sealed class Component
     {
         private static readonly List<SelectOption<int?>> Zones =
@@ -16,17 +25,9 @@
         private static string FormatZone(int? zone)
             => "Zone " + zone;
 
-        private static List<string> GetEntries<TComponent>(IRenderedComponent<TComponent> cut)
-            where TComponent : IComponent
-            => [.. cut.FindAll("[role=option]").Select(option => option.TextContent.Trim())];
-
         private static string? GetActiveEntry<TComponent>(IRenderedComponent<TComponent> cut)
             where TComponent : IComponent
             => cut.Find("input").GetAttribute("aria-activedescendant") is { } id ? cut.Find($"#{id}").TextContent.Trim() : null;
-
-        private static Task PressAsync<TComponent>(InputRouterProbe router, IRenderedComponent<TComponent> cut, string action, string key)
-            where TComponent : class, IComponent
-            => router.RouteAsync(((IRenderedComponent<IComponent>)cut).FindComponent<FormaComboBox<int?>>().Instance.RootElement, action, key);
 
         [Fact]
         public void Should_show_the_committed_option_s_label_in_a_combobox_field()
@@ -921,6 +922,213 @@
 
             // Assert
             Assert.Equal([string.Empty], cut.FindAll("option").Select(option => option.GetAttribute("value")));
+        }
+    }
+
+    public sealed class Search
+    {
+        private static readonly List<SelectOption<int?>> Recent = [new(1, "Real Madrid")];
+
+        [Fact]
+        public async Task Should_list_the_options_the_search_finds_for_the_text_once_typing_pauses()
+        {
+            // Arrange
+            using var ctx = new FormaComboBoxTests();
+            var debouncer = new RecordingDebounceable();
+            ctx.Services.AddSingleton<IDebounceable>(debouncer);
+            var probe = new DomProbe<FocusState>(ctx);
+            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var model = new FakeModel();
+            var asked = new List<string>();
+            Func<string, CancellationToken, Task<SelectOptionMatches<int?>>> search = (text, _) =>
+            {
+                asked.Add(text);
+                return Task.FromResult(new SelectOptionMatches<int?>([new(7, "Atlético Madrid"), new(8, "Rayo Vallecano")]));
+            };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaComboBox TValue="int?" Id="team" @bind-Value="model.Status" Options="Recent" Label="Team" OptionSearch="search" />
+            </FakeFormHost>);
+
+            // Act
+            await fields.TypeAsync(cut.Find("input"), "mad");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["mad"], asked),
+                () => Assert.Equal([TimeSpan.FromMilliseconds(300)], debouncer.Delays),
+                () => Assert.Equal(["Atlético Madrid", "Rayo Vallecano"], GetEntries(cut)),
+                () => Assert.Equal("2 options", cut.Find("[role=status]").TextContent.Trim()));
+        }
+
+        [Fact]
+        public async Task Should_say_it_is_searching_until_the_search_answers()
+        {
+            // Arrange
+            using var ctx = new FormaComboBoxTests();
+            ctx.Services.AddSingleton<IDebounceable>(new RecordingDebounceable());
+            var probe = new DomProbe<FocusState>(ctx);
+            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var model = new FakeModel();
+            var answer = new TaskCompletionSource<SelectOptionMatches<int?>>();
+            Func<string, CancellationToken, Task<SelectOptionMatches<int?>>> search = (_, _) => answer.Task;
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaComboBox TValue="int?" Id="team" @bind-Value="model.Status" Options="Recent" Label="Team" OptionSearch="search" />
+            </FakeFormHost>);
+            await fields.TypeAsync(cut.Find("input"), "mad");
+            var entriesWhileSearching = GetEntries(cut);
+            var searching = (Empty: cut.Find(".forma-combo-box-empty").TextContent, Busy: cut.Find("input").GetAttribute("aria-busy"), Status: cut.Find("[role=status]").TextContent.Trim());
+
+            // Act
+            await cut.ReleaseAsync(() => answer.SetResult(new SelectOptionMatches<int?>([new(7, "Atlético Madrid")])));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(entriesWhileSearching),
+                () => Assert.Equal(("Searching…", "true", "Searching…"), searching),
+                () => Assert.Equal(["Atlético Madrid"], GetEntries(cut)),
+                () => Assert.Null(cut.Find("input").GetAttribute("aria-busy")));
+        }
+
+        [Fact]
+        public async Task Should_say_where_more_options_match_than_the_search_answered()
+        {
+            // Arrange
+            using var ctx = new FormaComboBoxTests();
+            using var culture = new CultureFixture("en-US");
+            ctx.Services.AddSingleton<IDebounceable>(new RecordingDebounceable());
+            var probe = new DomProbe<FocusState>(ctx);
+            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var model = new FakeModel();
+            Func<string, CancellationToken, Task<SelectOptionMatches<int?>>> search = (_, _) =>
+                Task.FromResult(new SelectOptionMatches<int?>([new(7, "Ana"), new(8, "Andrés")]) { TotalCount = 1250 });
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaComboBox TValue="int?" Id="rider" @bind-Value="model.Status" Options="Recent" Label="Rider" OptionSearch="search" />
+            </FakeFormHost>);
+
+            // Act
+            await fields.TypeAsync(cut.Find("input"), "an");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("Showing 2 of 1,250 matches. Type more to narrow them.", cut.Find(".forma-combo-box-more").TextContent),
+                () => Assert.Equal("Showing 2 of 1,250 matches. Type more to narrow them.", cut.Find("[role=status]").TextContent.Trim()),
+                () => Assert.Empty(cut.FindAll("[role=listbox] .forma-combo-box-more")));
+        }
+
+        [Fact]
+        public async Task Should_commit_an_option_the_search_found_and_show_it_for_the_value_it_carries()
+        {
+            // Arrange
+            using var ctx = new FormaComboBoxTests();
+            ctx.Services.AddSingleton<IDebounceable>(new RecordingDebounceable());
+            var probe = new DomProbe<FocusState>(ctx);
+            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var router = new InputRouterProbe(ctx);
+            var model = new FakeModel();
+            Func<string, CancellationToken, Task<SelectOptionMatches<int?>>> search = (_, _) => Task.FromResult(new SelectOptionMatches<int?>([new(7, "Atlético Madrid")]));
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaComboBox TValue="int?" Id="team" @bind-Value="model.Status" Options="Recent" Label="Team" OptionSearch="search" />
+            </FakeFormHost>);
+            await fields.TypeAsync(cut.Find("input"), "atl");
+
+            // Act
+            await PressAsync(router, cut, "combobox.choose", "Enter");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(7, model.Status),
+                () => Assert.Equal("Atlético Madrid", cut.Find("input").GetAttribute("value")));
+        }
+
+        [Fact]
+        public async Task Should_offer_to_add_text_only_where_the_search_found_no_option_named_by_it()
+        {
+            // Arrange
+            using var ctx = new FormaComboBoxTests();
+            ctx.Services.AddSingleton<IDebounceable>(new RecordingDebounceable());
+            var probe = new DomProbe<FocusState>(ctx);
+            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var model = new FakeModel();
+            Func<string, Task<SelectOption<int?>?>> factory = text => Task.FromResult<SelectOption<int?>?>(new(9, text));
+            Func<string, CancellationToken, Task<SelectOptionMatches<int?>>> search = (text, _) =>
+                Task.FromResult(new SelectOptionMatches<int?>(text == "getafe" ? [new(5, "Getafe")] : [new(6, "Getafe CF")]));
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaComboBox TValue="int?" Id="team" @bind-Value="model.Status" Options="Recent" Label="Team" OptionSearch="search" OptionFactory="factory" />
+            </FakeFormHost>);
+
+            // Act
+            await fields.TypeAsync(cut.Find("input"), "Getafe B");
+            var offered = GetEntries(cut);
+            await fields.TypeAsync(cut.Find("input"), "getafe");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["Getafe CF", "Add \"Getafe B\""], offered),
+                () => Assert.Equal(["Getafe"], GetEntries(cut)));
+        }
+
+        [Fact]
+        public async Task Should_drop_an_answer_for_text_the_reader_has_typed_on_from()
+        {
+            // Arrange
+            using var ctx = new FormaComboBoxTests();
+            ctx.Services.AddSingleton<IDebounceable>(new RecordingDebounceable());
+            var probe = new DomProbe<FocusState>(ctx);
+            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var model = new FakeModel();
+            var firstAnswer = new TaskCompletionSource<SelectOptionMatches<int?>>();
+            Func<string, CancellationToken, Task<SelectOptionMatches<int?>>> search = (text, _) =>
+                text == "ma" ? firstAnswer.Task : Task.FromResult(new SelectOptionMatches<int?>([new(7, "Mallorca")]));
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaComboBox TValue="int?" Id="team" @bind-Value="model.Status" Options="Recent" Label="Team" OptionSearch="search" />
+            </FakeFormHost>);
+            await fields.TypeAsync(cut.Find("input"), "ma");
+            await fields.TypeAsync(cut.Find("input"), "mal");
+
+            // Act
+            await cut.ReleaseAsync(() => firstAnswer.SetResult(new SelectOptionMatches<int?>([new(8, "Málaga")])));
+
+            // Assert
+            Assert.Equal(["Mallorca"], GetEntries(cut));
+        }
+
+        [Fact]
+        public async Task Should_list_its_own_options_while_nothing_is_typed()
+        {
+            // Arrange
+            using var ctx = new FormaComboBoxTests();
+            ctx.Services.AddSingleton<IDebounceable>(new RecordingDebounceable());
+            var probe = new DomProbe<FocusState>(ctx);
+            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var model = new FakeModel();
+            var asked = new List<string>();
+            Func<string, CancellationToken, Task<SelectOptionMatches<int?>>> search = (text, _) =>
+            {
+                asked.Add(text);
+                return Task.FromResult(new SelectOptionMatches<int?>([]));
+            };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaComboBox TValue="int?" Id="team" @bind-Value="model.Status" Options="Recent" Label="Team" OptionSearch="search" />
+            </FakeFormHost>);
+            await fields.TypeAsync(cut.Find("input"), "zz");
+
+            // Act
+            await fields.TypeAsync(cut.Find("input"), "  ");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["zz"], asked),
+                () => Assert.Equal(["Real Madrid"], GetEntries(cut)));
+        }
+
+        [Fact]
+        public void Should_refuse_a_negative_count_of_matches()
+        {
+            // Act
+            var exception = Record.Exception(() => new SelectOptionMatches<int?>([]) { TotalCount = -1 });
+
+            // Assert
+            Assert.IsType<ArgumentOutOfRangeException>(exception);
         }
     }
 }

@@ -21,6 +21,14 @@ set out. What Forma gained before its first release, month by month, is in [the 
   zone has on the day and at the hour entered, and a bound value is entered as the zone's clock reads it. An hour the
   zone skips moves past the skip, and an hour it tells twice keeps the offset of a value entered in that hour, the
   earlier otherwise.
+- `FormaComboBox` and `FormaMultiSelect` take an `OptionSearch`, which finds the options matching the text the reader
+  typed once typing pauses, so a choice among thousands no longer hands the field every option. While the answer is on
+  its way the list says it's searching, where more options match than it answers the list says how many, an option
+  chosen from it stays shown for the value it carries, and the list offers to add the text only where none of the
+  options it answers is named by it. `SelectOptionMatches` carries the options found and how many match in all.
+- `FormaSelect` and `FormaMultiSelect` take a `ValueLabel`, as `FormaComboBox` does, naming a value no option holds,
+  where `FormaSelect` showed its placeholder for one and posted no value from a static page, and `FormaMultiSelect`
+  tagged one with its own text.
 - A `LinkTab` takes a `Count`, which [`FormaLinkTabs`](docs/component-catalog.md#formalinktabs) draws after the tab's
   title, and a `CountLabel`, which a screen reader reads as the link's description, naming what the count counts.
 

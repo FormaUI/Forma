@@ -1,7 +1,7 @@
 /* ============================================================
    FormaComboBox — a text field whose list narrows as it's typed in
-   The field's box comes from forma-input.css; the list is a panel
-   opening beneath it, each option a target.
+   The field's box comes from forma-input.css; the list stands in a
+   panel opening beneath it, each option a target.
    ============================================================ */
 
 .forma-combo-box {
@@ -22,18 +22,24 @@
     display: inline-flex;
 }
 
-.forma-combo-box-list {
-    /* Six options show at once, and the list scrolls through the rest. The list is at least as wide as its field, which its
-       popover's placement publishes, so it reads as the field's own. */
-    max-block-size: calc(var(--target-size-md) * 6);
+/* The panel holds the list and, beneath it, the note of how many more options match. It is at least as wide as its field, which
+   its popover's placement publishes, so it reads as the field's own. */
+.forma-combo-box-panel {
+    display: flex;
+    flex-direction: column;
     min-inline-size: max(min(16rem, calc(100vw - var(--space-4))), var(--forma-popover-anchor-inline-size));
     max-inline-size: calc(100vw - var(--space-4));
-    overflow-y: auto;
-    padding-block: var(--space-1);
     background: var(--popover-bg-color);
     border: 1px solid var(--popover-border-color);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-medium);
+}
+
+/* Six options show at once, and the list scrolls through the rest. */
+.forma-combo-box-list {
+    max-block-size: calc(var(--target-size-md) * 6);
+    overflow-y: auto;
+    padding-block: var(--space-1);
 }
 
 .forma-combo-box-option {
@@ -94,6 +100,14 @@
     padding-block: var(--space-2);
     padding-inline: var(--space-3);
     font-size: var(--font-size-sm);
+    color: var(--text-secondary-color);
+}
+
+/* Beneath the list, where more options match than the search answered. */
+.forma-combo-box-more {
+    padding-block: var(--space-2);
+    padding-inline: var(--space-3);
+    font-size: var(--font-size-xs);
     color: var(--text-secondary-color);
 }
 

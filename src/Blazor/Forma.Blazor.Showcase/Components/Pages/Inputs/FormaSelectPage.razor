@@ -33,6 +33,14 @@
     </div>
 
     <div class="demo-section">
+        <h2>@L["A Value the Options Lack"]</h2>
+        <p class="description">@L["The value is a role the list no longer offers, an auditor's, and the field shows it through its value label rather than as no choice at all, until another role is chosen."]</p>
+        <div class="demo-box">
+            <FormaSelect TValue="int?" @bind-Value="Model.RetiredRole" Options="RoleOptions" Label="@L["Role"]" ValueLabel="GetRoleName" />
+        </div>
+    </div>
+
+    <div class="demo-section">
         <h2>@L["Options with an Icon"]</h2>
         <p class="description">@L["An option can carry an icon ahead of its label, and a screen reader reads what the icon says with the option, so its state never rests on the glyph alone."]</p>
         <div class="demo-box">
@@ -99,6 +107,7 @@
     private SelectDemoModel Model { get; set; } = new()
     {
         PreSelectedRole = 2,
+        RetiredRole = 9,
         EditedLanguage = 2,
     };
 
@@ -110,6 +119,10 @@
         new(3, "Français") { Icon = Glyph.Empty, IconLabel = L["Not written yet"] },
     ];
 
+    // A role the list no longer offers keeps its name.
+    private string GetRoleName(int? role)
+        => role == 9 ? L["Auditor"] : role?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+
     private void HandleSubmit() { }
 
     private sealed class SelectDemoModel
@@ -117,6 +130,7 @@
         public int? Culture { get; set; }
         public int? Status { get; set; }
         public int? PreSelectedRole { get; set; }
+        public int? RetiredRole { get; set; }
         public int? EditedLanguage { get; set; }
         public int? Plan { get; set; }
         public int? DisabledStatus { get; set; }

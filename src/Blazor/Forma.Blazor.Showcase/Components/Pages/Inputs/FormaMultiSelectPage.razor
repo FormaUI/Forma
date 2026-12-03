@@ -3,6 +3,7 @@
 @rendermode InteractiveServer
 @using Microsoft.AspNetCore.Components.Forms
 @using Forma.Blazor.Components.Inputs
+@using Forma.Blazor.Showcase.Features.Members
 
 <h1>FormaMultiSelect</h1>
 <p class="description">@L["A chip-style multi-select with a searchable checkbox-list popover. Selected values render as removable tags; the popover stays anchored to its trigger wherever the page scrolls."]</p>
@@ -43,6 +44,18 @@
                                       Label="@L["Custom Tags"]"
                                       AllowAdd="true"
                                       OnAddNew="HandleAddNewTag" />
+        </div>
+    </div>
+
+    <div class="demo-section">
+        <h2>@L["A List the Host Searches"]</h2>
+        <p class="description">@L["Among {Count} members, too many to hand the field, the list shows the few chosen last until you search. Once typing pauses, the page answers the first members whose name holds the text and how many there are. A member chosen from them, or one chosen before, keeps its tag by its name, though the list never holds it.", ShowcaseMemberDirectory.Count.ToString("N0", CultureState.Culture)]</p>
+        <div class="demo-box">
+            <FormaMultiSelect TValue="int" @bind-Value="Model.Members"
+                                      Options="ShowcaseMemberDirectory.Recent"
+                                      Label="@L["Members"]"
+                                      OptionSearch="ShowcaseMemberDirectory.SearchAsync"
+                                      ValueLabel="ShowcaseMemberDirectory.GetName" />
         </div>
     </div>
 
@@ -100,6 +113,7 @@
     private MultiSelectDemoModel Model { get; set; } = new()
     {
         PreSelectedCategories = [1, 3],
+        Members = [1777],
         DisabledCategories = [2],
     };
 
@@ -123,6 +137,7 @@
         public List<int> Tags { get; set; } = [];
         public List<int> PreSelectedCategories { get; set; } = [];
         public List<int> CustomTags { get; set; } = [];
+        public List<int> Members { get; set; } = [];
         public List<int> EmptyChoices { get; set; } = [];
         public List<int> DisabledCategories { get; set; } = [];
     }

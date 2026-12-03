@@ -3,6 +3,7 @@
 @rendermode InteractiveServer
 @using Microsoft.AspNetCore.Components.Forms
 @using Forma.Blazor.Components.Inputs
+@using Forma.Blazor.Showcase.Features.Members
 
 <h1>FormaComboBox</h1>
 <p class="description">@L["A field whose list narrows as you type: every word typed must start or appear in an option, ignoring case and accents, and an option starting with the text comes first. Typing and the arrows move nothing but the text and the highlighted option; a value is committed only when one is chosen, or when the field is left on text that names exactly one option."]</p>
@@ -14,6 +15,15 @@
         <div class="demo-box">
             <FormaComboBox TValue="string" @bind-Value="Model.TimeZone" Options="TimeZoneOptions" Label="@L["Time zone"]" Placeholder="@L["Type a city"]" />
             <p class="demo-note">@L["Value"]: <code>@(Model.TimeZone ?? "—")</code></p>
+        </div>
+    </div>
+
+    <div class="demo-section">
+        <h2>@L["A List the Host Searches"]</h2>
+        <p class="description">@L["Among {Count} members, too many to hand the field, the list shows the few chosen last until you type. Once typing pauses, the page answers the first members whose name holds the text and how many there are, and a member chosen from them stays shown though the list never holds it.", ShowcaseMemberDirectory.Count.ToString("N0", CultureState.Culture)]</p>
+        <div class="demo-box">
+            <FormaComboBox TValue="int?" @bind-Value="Model.Member" Options="RecentMembers" Label="@L["Member"]" Placeholder="@L["Type a name"]" OptionSearch="SearchMembersAsync" />
+            <p class="demo-note">@L["Value"]: <code>@(Model.Member?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "—")</code></p>
         </div>
     </div>
 
@@ -57,6 +67,8 @@
 @code {
     private static readonly IReadOnlyList<SelectOption<string?>> TimeZoneOptions =
         [.. TimeZoneInfo.GetSystemTimeZones().Select(zone => new SelectOption<string?>(zone.Id, zone.DisplayName))];
+
+    private static readonly IReadOnlyList<SelectOption<int?>> RecentMembers = [.. ShowcaseMemberDirectory.Recent.Select(ToNullable)];
 
     private static readonly IReadOnlyList<SelectOption<int?>> PlanOptions =
     [
@@ -119,6 +131,16 @@
         return team;
     }
 
+    private static async Task<SelectOptionMatches<int?>> SearchMembersAsync(string text, CancellationToken cancellationToken)
+    {
+        var matches = await ShowcaseMemberDirectory.SearchAsync(text, cancellationToken);
+
+        return new([.. matches.Options.Select(ToNullable)]) { TotalCount = matches.TotalCount };
+    }
+
+    private static SelectOption<int?> ToNullable(SelectOption<int> option)
+        => new(option.Value, option.Label);
+
     private void HandleSubmit() { }
 
     // A team the list keeps, by its identifier, or a free name the list doesn't keep.
@@ -127,6 +149,7 @@
     private sealed class ComboBoxDemoModel
     {
         public string? TimeZone { get; set; }
+        public int? Member { get; set; }
         public int? Team { get; set; }
         public TeamChoice? Opponent { get; set; }
         public int? Plan { get; set; }

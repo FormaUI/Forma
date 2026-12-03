@@ -62,6 +62,9 @@ public sealed partial class FormaSelect<TValue> : FormaInputBase<TValue>, IDisab
     /// <summary>Text shown in the trigger when nothing is selected.</summary>
     [Parameter] public string? Placeholder { get; set; }
 
+    /// <summary>The label a value no option holds goes by, where null uses the value's own text in the culture.</summary>
+    [Parameter] public Func<TValue, string>? ValueLabel { get; set; }
+
     /// <summary>Whether the field is disabled.</summary>
     [Parameter] public bool Disabled { get; set; }
 
@@ -99,8 +102,14 @@ public sealed partial class FormaSelect<TValue> : FormaInputBase<TValue>, IDisab
     private bool IsTriggerDisabled
         => Disabled || !RendererInfo.IsInteractive;
 
+    // A value set that no option holds.
+    private bool IsValueUnnamed
+        => FindSelectedOption() is null && !EqualityComparer<TValue>.Default.Equals(Value, default);
+
+    // The selected option's label, the value's own where no option holds it, or the placeholder.
     private string TriggerText
-        => FindSelectedOption()?.Label ?? Placeholder ?? L["Select an Option"];
+        => FindSelectedOption()?.Label
+            ?? (!IsValueUnnamed ? Placeholder ?? L["Select an Option"] : ValueLabel is { } valueLabel ? valueLabel(Value!) : Convert.ToString(Value, Context.CultureState.Culture) ?? string.Empty);
 
     /// <inheritdoc />
     protected override bool CanFocus

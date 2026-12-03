@@ -30,6 +30,17 @@ public sealed partial class FormaMultiSelect<TValue> : FormaInputBase<List<TValu
     /// <summary>Raised with the current search text when the "add new" action is used.</summary>
     [Parameter] public EventCallback<string> OnAddNew { get; set; }
 
+    /// <summary>The label a value no option holds goes by, where null uses the value's own text in the culture.</summary>
+    [Parameter] public Func<TValue, string>? ValueLabel { get; set; }
+
+    /// <summary>Finds the options matching the text the reader typed in the list's search.</summary>
+    /// <remarks>
+    /// Asked once typing pauses, with a token a later edit cancels. While text is typed, the list shows the options the search answers
+    /// in place of those of <see cref="Options"/>, which it shows while nothing is, says where more match than it answered, and offers to
+    /// add the text only where none of them is named by it. An option chosen from them is shown for the value it carries.
+    /// </remarks>
+    [Parameter] public Func<string, CancellationToken, Task<SelectOptionMatches<TValue>>>? OptionSearch { get; set; }
+
     /// <summary>Whether the field is disabled.</summary>
     [Parameter] public bool Disabled { get; set; }
 
@@ -39,8 +50,20 @@ public sealed partial class FormaMultiSelect<TValue> : FormaInputBase<List<TValu
     // Whether a value posts as text the server's form binding reads back, which a statically rendered page's own list needs.
     private static readonly bool IsPostable = FormValue.IsPostable<TValue>();
 
+    // How long typing pauses before the host is asked for the options matching it.
+    private static readonly TimeSpan SearchDelay = TimeSpan.FromMilliseconds(300);
+
     private string _searchText = "";
     private ElementReference _anchorElement;
+
+    // The options the search answered for the text it was asked about, which the list shows while the search holds that text, and the
+    // search under way.
+    private string? _searchedText;
+    private SelectOptionMatches<TValue>? _matches;
+    private CancellationTokenSource? _searchCancellation;
+
+    // The options chosen from a search, shown for the values they carry.
+    private readonly Dictionary<TValue, SelectOption<TValue>> _heldOptions = [];
 
     // The field an option checkbox names to the input base, bound to nothing.
     private bool OptionSelection { get; }
@@ -63,19 +86,37 @@ public sealed partial class FormaMultiSelect<TValue> : FormaInputBase<List<TValu
         => Disabled || !RendererInfo.IsInteractive;
 
     private SearchBoxOptions SearchOptions
-        => new() { Placeholder = L["Search"].Value };
+        => new() { Placeholder = L["Search"].Value, DebounceDelay = OptionSearch is null ? TimeSpan.Zero : SearchDelay };
 
     private List<TValue> SelectedValues
         => Value ?? [];
 
-    // The options every word typed matches, ignoring case and accents, in the order a reader looks for them, as the combo box ranks its own.
+    // Whether the search text is one the search is asked about, which typed text is while the field has a search.
+    private bool IsSearched
+        => OptionSearch is not null && !string.IsNullOrWhiteSpace(_searchText);
+
+    // The search's answer for the text the search holds is on its way.
+    private bool IsSearching
+        => IsSearched && (_matches is null || _searchedText != _searchText);
+
+    // The options the search answered for the text the search holds, none while its answer is on its way.
+    private IReadOnlyList<SelectOption<TValue>> FoundOptions
+        => _matches is { } matches && _searchedText == _searchText ? matches.Options : [];
+
+    // More options match the text the search holds than the search answered.
+    private bool HasMoreMatches
+        => IsSearched && !IsSearching && _matches is { HasMore: true };
+
+    // The options every word typed matches, ignoring case and accents, in the order a reader looks for them, as the combo box ranks its own,
+    // or those the search found for it.
     private IReadOnlyList<SelectOption<TValue>> FilteredOptions
-        => QueryRanking.Rank(Options, option => option.Label, null, _searchText, Context.CultureState.UICulture);
+        => IsSearched ? FoundOptions : QueryRanking.Rank(Options, option => option.Label, null, _searchText, Context.CultureState.UICulture);
 
     private bool CanAddSearchText
         => AllowAdd
         && !string.IsNullOrWhiteSpace(_searchText)
-        && !Options.Any(option => QueryRanking.IsSameName(option.Label, _searchText, Context.CultureState.UICulture));
+        && !IsSearching
+        && !Options.Concat(FoundOptions).Any(option => QueryRanking.IsSameName(option.Label, _searchText, Context.CultureState.UICulture));
 
     private string TriggerText
     {
@@ -100,8 +141,18 @@ public sealed partial class FormaMultiSelect<TValue> : FormaInputBase<List<TValu
         ArgumentNullException.ThrowIfNull(Options);
     }
 
+    private string MoreMatchesText
+        => L["Showing {Shown} of {Total} matches. Type more to narrow them.", FormatCount(_matches?.Options.Count ?? 0), FormatCount(_matches?.TotalCount ?? 0)];
+
+    private string FormatCount(int count)
+        => count.ToString("N0", Context.CultureState.Culture);
+
     private SelectOption<TValue>? FindOption(TValue value)
-        => Options.FirstOrDefault(o => EqualityComparer<TValue>.Default.Equals(o.Value, value));
+        => Options.FirstOrDefault(o => EqualityComparer<TValue>.Default.Equals(o.Value, value)) ?? _heldOptions.GetValueOrDefault(value);
+
+    // A value's option label, or the value's own where no option carries it.
+    private string GetValueText(TValue value)
+        => FindOption(value)?.Label ?? (ValueLabel is { } valueLabel ? valueLabel(value) : Convert.ToString(value, Context.CultureState.Culture) ?? string.Empty);
 
     private bool IsSelected(SelectOption<TValue> option)
         => SelectedValues.Contains(option.Value);
@@ -119,6 +170,12 @@ public sealed partial class FormaMultiSelect<TValue> : FormaInputBase<List<TValu
         if (option.IsDisabled && !IsSelected(option))
         {
             return;
+        }
+
+        // An option the host's options don't hold is kept, so its tag goes on showing it.
+        if (!IsSelected(option) && !Options.Any(known => EqualityComparer<TValue>.Default.Equals(known.Value, option.Value)))
+        {
+            _heldOptions[option.Value] = option;
         }
 
         var currentValues = SelectedValues;
@@ -143,14 +200,58 @@ public sealed partial class FormaMultiSelect<TValue> : FormaInputBase<List<TValu
             return;
         }
 
-        _searchText = "";
+        HandleSearchTextChanged("");
         await Popover.OpenAsync(RootElement);
     }
 
     private async Task HandleAddNewAsync()
     {
         await OnAddNew.InvokeAsync(_searchText.Trim());
-        _searchText = "";
+        HandleSearchTextChanged("");
+    }
+
+    // A search under way is for text the reader has typed on from.
+    private void HandleSearchTextChanged(string text)
+    {
+        _searchText = text;
+        _searchCancellation?.Cancel();
+    }
+
+    // The answer stands for the text it was asked about, so one arriving once the reader typed on is dropped.
+    private async Task HandleSearchAsync(string text)
+    {
+        if (OptionSearch is not { } optionSearch || string.IsNullOrWhiteSpace(text) || (_matches is not null && _searchedText == text))
+        {
+            return;
+        }
+
+        // The search superseded keeps its token, which it may still be listening on.
+        if (_searchCancellation is { } supersededCancellation)
+        {
+            await supersededCancellation.CancelAsync();
+        }
+
+        var searchCancellation = new CancellationTokenSource();
+        _searchCancellation = searchCancellation;
+        SelectOptionMatches<TValue> matches;
+
+        try
+        {
+            matches = await optionSearch(text, searchCancellation.Token)
+                ?? throw new InvalidOperationException($"{nameof(OptionSearch)} answered no {nameof(SelectOptionMatches<TValue>)} for \"{text}\".");
+        }
+        catch (OperationCanceledException) when (searchCancellation.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (IsDisposed || searchCancellation.IsCancellationRequested || _searchText != text)
+        {
+            return;
+        }
+
+        _searchedText = text;
+        _matches = matches;
     }
 
     private Task FocusSearchAsync()
@@ -161,6 +262,19 @@ public sealed partial class FormaMultiSelect<TValue> : FormaInputBase<List<TValu
         => builder
             .Add("forma-field-input")
             .Add("forma-multi-select-trigger");
+
+    /// <inheritdoc />
+    protected override async ValueTask DisposeAsyncCore()
+    {
+        if (_searchCancellation is not null)
+        {
+            await _searchCancellation.CancelAsync();
+        }
+
+        _searchCancellation?.Dispose();
+        _searchCancellation = null;
+        await base.DisposeAsyncCore();
+    }
 
     /// <inheritdoc />
     protected override bool TryParseValueFromString(
