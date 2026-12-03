@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ScrollInteraction } from '#browser/scrolling/ScrollInteraction.js';
 import { configure, describe as describeScope, register, resolve } from '#input/InputRouter.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { sizeScroller, stubMutationObserver, stubResizeObserver } from '#support/platform.js';
 
 describe('ScrollInteraction', () => {
@@ -25,10 +26,10 @@ describe('ScrollInteraction', () => {
         handles = [];
     });
 
-    afterEach(() => {
-        handles.splice(0).forEach(handle => handle.dispose());
-        mutations.restore();
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(handles.splice(0)),
+        () => mutations.restore(),
+    ));
 
     const attachInteraction = options => {
         const handle = new ScrollInteraction(viewport, options);
@@ -96,10 +97,10 @@ describe('ScrollInteraction turned by a wheel', () => {
         track.scrollLeft = 0;
     });
 
-    afterEach(() => {
-        handles.splice(0).forEach(handle => handle.dispose());
-        configure({ bindings: {} });
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(handles.splice(0)),
+        () => configure({ bindings: {} }),
+    ));
 
     /** Makes the track wider than its box. */
     function overflowing({ scrollWidth = 500, clientWidth = 200 } = {}) {
@@ -279,11 +280,11 @@ describe('ScrollInteraction keeping the current element in view', () => {
         handles = [];
     });
 
-    afterEach(() => {
-        handles.splice(0).forEach(handle => handle.dispose());
-        mutations.restore();
-        resizes.restore();
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(handles.splice(0)),
+        () => mutations.restore(),
+        () => resizes.restore(),
+    ));
 
     const attachInteraction = options => {
         const handle = new ScrollInteraction(track, options);

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { attach } from '#browser/components/Frame.js';
+import { disposeEach } from '#support/cleanup.js';
 import { pointerEvent, stubPointerCapture, stubResizeObserver } from '#support/platform.js';
 
 describe('Frame', () => {
@@ -19,7 +20,7 @@ describe('Frame', () => {
         return handle;
     };
 
-    afterEach(() => handles.splice(0).forEach(handle => handle.dispose()));
+    afterEach(() => disposeEach(handles.splice(0)));
 
     // Gives an element the rectangle its inline styles describe, as the frame writes them.
     const measureFromStyles = element => {

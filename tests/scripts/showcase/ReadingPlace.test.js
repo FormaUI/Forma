@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { attach as attachPlace } from '#showcase/ReadingPlace.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { sizeScroller, stubResizeObserver } from '#support/platform.js';
 
 const options = { links: '.culture-switcher a', sections: '.demo-section', currentEntry: ':scope > a.active' };
@@ -47,14 +48,14 @@ describe('ReadingPlace', () => {
         document.addEventListener('click', stayOnPage);
     });
 
-    afterEach(() => {
-        places.forEach(place => place.dispose());
-        delete globalThis.Blazor;
-        delete globalThis.navigation;
-        document.removeEventListener('click', stayOnPage);
-        scrollTo.mockRestore();
-        resizes.restore();
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(places),
+        () => delete globalThis.Blazor,
+        () => delete globalThis.navigation,
+        () => document.removeEventListener('click', stayOnPage),
+        () => scrollTo.mockRestore(),
+        () => resizes.restore(),
+    ));
 
     it('scrolls the list to center its current entry when the entry is out of view', () => {
         placeEntry({ top: 900, bottom: 940, height: 40 });

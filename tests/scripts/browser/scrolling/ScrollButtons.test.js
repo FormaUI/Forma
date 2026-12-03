@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ScrollButtons } from '#browser/scrolling/ScrollButtons.js';
 import { configure, describe as describeScope, resolve } from '#input/InputRouter.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { stubMutationObserver } from '#support/platform.js';
 
 describe('ScrollButtons', () => {
@@ -23,11 +24,11 @@ describe('ScrollButtons', () => {
         handles = [];
     });
 
-    afterEach(() => {
-        handles.splice(0).forEach(handle => handle.dispose());
-        configure({ bindings: {} });
-        mutations.restore();
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(handles.splice(0)),
+        () => configure({ bindings: {} }),
+        () => mutations.restore(),
+    ));
 
     const attachButtons = () => {
         const handle = new ScrollButtons(pane, options, step);

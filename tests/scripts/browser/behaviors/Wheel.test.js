@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { attach } from '#browser/behaviors/Wheel.js';
 import { configure, resolve } from '#input/InputRouter.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 
 describe('Wheel', () => {
     /** @type {HTMLElement} */
@@ -20,10 +21,10 @@ describe('Wheel', () => {
         track = document.querySelector('#track');
     });
 
-    afterEach(() => {
-        handles.splice(0).forEach(handle => handle.dispose());
-        configure({ bindings: {} });
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(handles.splice(0)),
+        () => configure({ bindings: {} }),
+    ));
 
     // A wheel event with any held key, and the moment it was turned, defined on the event: the test DOM drops both from a
     // WheelEvent's init, stamping the event with the page's clock instead.

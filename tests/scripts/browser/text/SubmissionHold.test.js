@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { SubmissionHold } from '#browser/text/SubmissionHold.js';
 import { TextEdits } from '#browser/text/TextEdits.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 
 describe('SubmissionHold', () => {
     /** @type {HTMLFormElement} */
@@ -25,10 +26,10 @@ describe('SubmissionHold', () => {
         document.addEventListener('submit', listener);
     });
 
-    afterEach(() => {
-        document.removeEventListener('submit', listener);
-        handles.forEach(handle => handle.dispose());
-    });
+    afterEach(() => cleanUp(
+        () => document.removeEventListener('submit', listener),
+        () => disposeEach(handles),
+    ));
 
     // A field's edits with one on its way until the returned function delivers it.
     const delivering = element => {
@@ -75,7 +76,7 @@ describe('SubmissionHold', () => {
 
     it('holds nothing once the edits are no longer tracked', () => {
         delivering(document.querySelector('#field'));
-        handles.splice(0).forEach(handle => handle.dispose());
+        disposeEach(handles.splice(0));
 
         form.requestSubmit();
 

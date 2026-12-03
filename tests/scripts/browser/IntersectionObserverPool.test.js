@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { IntersectionObserverPool } from '#browser/IntersectionObserverPool.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { stubIntersectionObserver } from '#support/platform.js';
 
 describe('IntersectionObserverPool', () => {
@@ -23,10 +24,10 @@ describe('IntersectionObserverPool', () => {
         second = document.querySelector('#second');
     });
 
-    afterEach(() => {
-        subscriptions.splice(0).forEach(subscription => subscription.dispose());
-        observers.restore();
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(subscriptions.splice(0)),
+        () => observers.restore(),
+    ));
 
     const observe = (target, options, listener = vi.fn()) => {
         const subscription = IntersectionObserverPool.observe(target, options, listener);

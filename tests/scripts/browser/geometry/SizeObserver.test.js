@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { SizeObserver } from '#browser/geometry/SizeObserver.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { stubResizeObserver } from '#support/platform.js';
 
 describe('SizeObserver', () => {
@@ -30,10 +31,10 @@ describe('SizeObserver', () => {
         sources = [];
     });
 
-    afterEach(() => {
-        sources.forEach(source => source.dispose());
-        resizes.restore();
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(sources),
+        () => resizes.restore(),
+    ));
 
     const watch = () => {
         const source = new SizeObserver(panel, {}, publish);

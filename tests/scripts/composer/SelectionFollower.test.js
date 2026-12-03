@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { attach } from '#composer/SelectionFollower.js';
 import { stack } from '#input/InputRouter.js';
+import { disposeEach } from '#support/cleanup.js';
 import { pointerEvent, stubAnimationFrames, stubPointerCapture, stubResizeObserver } from '#support/platform.js';
 
 // The handles attached in a test, whose drag registrations the input router holds until they are disposed after it.
@@ -12,7 +13,7 @@ const attachFollower = (target, owner, options) => {
     return handle;
 };
 
-afterEach(() => handles.splice(0).forEach(handle => handle.dispose()));
+afterEach(() => disposeEach(handles.splice(0)));
 
 describe('SelectionFollower', () => {
     /** @type {HTMLElement} */

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { AutofillObserver } from '#browser/text/AutofillObserver.js';
+import { disposeEach } from '#support/cleanup.js';
 
 describe('AutofillObserver', () => {
     /** @type {HTMLInputElement} */
@@ -16,9 +17,7 @@ describe('AutofillObserver', () => {
         observers = [];
     });
 
-    afterEach(() => {
-        observers.forEach(observer => observer.dispose());
-    });
+    afterEach(() => disposeEach(observers));
 
     const watch = () => {
         const observer = new AutofillObserver(field, {}, publish);

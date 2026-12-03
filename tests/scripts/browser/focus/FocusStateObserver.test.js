@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { FocusStateObserver } from '#browser/focus/FocusStateObserver.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 
 describe('FocusStateObserver', () => {
     /** @type {HTMLElement} */
@@ -17,11 +18,11 @@ describe('FocusStateObserver', () => {
         observers = [];
     });
 
-    afterEach(() => {
-        observers.forEach(observer => observer.dispose());
-        vi.restoreAllMocks();
-        vi.useRealTimers();
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(observers),
+        () => vi.restoreAllMocks(),
+        () => vi.useRealTimers(),
+    ));
 
     const focus = id => document.querySelector(`#${id}`).focus();
 

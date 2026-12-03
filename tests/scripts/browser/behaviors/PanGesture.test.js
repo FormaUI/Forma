@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { attach } from '#browser/behaviors/PanGesture.js';
 import { register, resolve } from '#input/InputRouter.js';
+import { disposeEach } from '#support/cleanup.js';
 import { pointerEvent, sizeScroller, stubPointerCapture } from '#support/platform.js';
 
 describe('PanGesture', () => {
@@ -25,7 +26,7 @@ describe('PanGesture', () => {
         sizeScroller(frame, { scrollLeft: 100, scrollTop: 50 });
     });
 
-    afterEach(() => handles.splice(0).forEach(handle => handle.dispose()));
+    afterEach(() => disposeEach(handles.splice(0)));
 
     const point = (type, properties = {}) => {
         const event = pointerEvent(type, { clientX: 200, clientY: 200, ...properties });

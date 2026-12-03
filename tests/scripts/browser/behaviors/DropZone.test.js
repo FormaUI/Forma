@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { attach } from '#browser/behaviors/DropZone.js';
 import { configure, register, resolve } from '#input/InputRouter.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { fakeOwner } from '#support/owner.js';
 
 describe('DropZone', () => {
@@ -21,10 +22,10 @@ describe('DropZone', () => {
         zone = document.querySelector('#zone');
     });
 
-    afterEach(() => {
-        handles.splice(0).forEach(handle => handle.dispose());
-        configure({ bindings: {} });
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(handles.splice(0)),
+        () => configure({ bindings: {} }),
+    ));
 
     // The transfer given is the event's own, so a test can read back the effect the zone set on it.
     const dragEvent = (type, dataTransfer = {}) => {

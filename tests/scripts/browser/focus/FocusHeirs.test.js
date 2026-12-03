@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { FocusHeirs } from '#browser/focus/FocusHeirs.js';
+import { disposeEach } from '#support/cleanup.js';
 
 describe('FocusHeirs', () => {
     // The registrations made in a test, disposed after it so the next starts with none.
@@ -15,7 +16,7 @@ describe('FocusHeirs', () => {
         document.body.innerHTML = '<div id="list"><div id="item"><button id="delete">Delete</button></div><button id="next">Next</button></div>';
     });
 
-    afterEach(() => registrations.splice(0).forEach(registration => registration.dispose()));
+    afterEach(() => disposeEach(registrations.splice(0)));
 
     // A surface that took its item away and hands the focus of anything inside it to the next item.
     const registerList = () => {

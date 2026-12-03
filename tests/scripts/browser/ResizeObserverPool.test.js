@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ResizeObserverPool } from '#browser/ResizeObserverPool.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { stubResizeObserver } from '#support/platform.js';
 
 describe('ResizeObserverPool', () => {
@@ -20,10 +21,10 @@ describe('ResizeObserverPool', () => {
         second = document.querySelector('#second');
     });
 
-    afterEach(() => {
-        subscriptions.splice(0).forEach(subscription => subscription.dispose());
-        resizes.restore();
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(subscriptions.splice(0)),
+        () => resizes.restore(),
+    ));
 
     const observe = (target, listener = vi.fn()) => {
         subscriptions.push(ResizeObserverPool.observe(target, listener));

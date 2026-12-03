@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ScrollStateObserver } from '#browser/scrolling/ScrollStateObserver.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { sizeScroller, stubAnimationFrames, stubMutationObserver, stubResizeObserver } from '#support/platform.js';
 
 describe('ScrollStateObserver', () => {
@@ -26,15 +27,12 @@ describe('ScrollStateObserver', () => {
         sources = [];
     });
 
-    afterEach(() => {
-        for (const source of sources) {
-            source.dispose();
-        }
-
-        frames.restore();
-        resizes.restore();
-        mutations.restore();
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(sources),
+        () => frames.restore(),
+        () => resizes.restore(),
+        () => mutations.restore(),
+    ));
 
     const watch = (options = {}) => {
         const source = new ScrollStateObserver(track, options, publish);

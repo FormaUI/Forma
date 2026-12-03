@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { attach } from '#browser/components/Virtualize.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { fakeOwner } from '#support/owner.js';
 import { sizeScroller, stubAnimationFrames, stubMutationObserver, stubResizeObserver } from '#support/platform.js';
 
@@ -56,12 +57,12 @@ describe('Virtualize', () => {
         place(document.querySelector('#third'), 460, 40);
     });
 
-    afterEach(() => {
-        handles.splice(0).forEach(handle => handle.dispose());
-        frames.restore();
-        resizes.restore();
-        drawings.restore();
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(handles.splice(0)),
+        () => frames.restore(),
+        () => resizes.restore(),
+        () => drawings.restore(),
+    ));
 
     it('reports how far the viewport has scrolled into the list, its height and the room an item drawn takes', () => {
         attachList();

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { FocusInteraction } from '#browser/focus/FocusInteraction.js';
 import { FocusSurface } from '#browser/focus/FocusSurface.js';
 import { configure, resolve } from '#input/InputRouter.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 
 function tab(shiftKey = false) {
     const event = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true });
@@ -21,10 +22,10 @@ const attachSurface = (target, options) => {
     return interaction;
 };
 
-afterEach(() => {
-    handles.splice(0).forEach(handle => handle.dispose());
-    configure({ bindings: {} });
-});
+afterEach(() => cleanUp(
+    () => disposeEach(handles.splice(0)),
+    () => configure({ bindings: {} }),
+));
 
 describe('FocusInteraction wrapping inside a surface', () => {
     beforeEach(() => {

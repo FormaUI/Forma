@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { TextEdits } from '#browser/text/TextEdits.js';
 import { TextSources } from '#browser/text/TextSources.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 
 const edits = [];
 
@@ -48,13 +49,10 @@ beforeEach(() => {
     document.body.innerHTML = '<textarea id="field"></textarea><input id="other"><bdi id="count">0</bdi>';
 });
 
-afterEach(() => {
-    while (edits.length > 0) {
-        edits.pop().dispose();
-    }
-
-    vi.restoreAllMocks();
-});
+afterEach(() => cleanUp(
+    () => disposeEach(edits.splice(0).reverse()),
+    () => vi.restoreAllMocks(),
+));
 
 describe('TextEdits', () => {
     describe('diff', () => {

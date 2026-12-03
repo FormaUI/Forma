@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { attach } from '#browser/components/Splitter.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { pointerEvent, stubPointerCapture } from '#support/platform.js';
 
 describe('Splitter', () => {
@@ -28,10 +29,10 @@ describe('Splitter', () => {
         vi.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation(handle => { frames[handle - 1] = null; });
     });
 
-    afterEach(() => {
-        handles.splice(0).forEach(handle => handle.dispose());
-        vi.restoreAllMocks();
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(handles.splice(0)),
+        () => vi.restoreAllMocks(),
+    ));
 
     const point = (type, properties) => bar.dispatchEvent(pointerEvent(type, properties));
     const runFrames = () => frames.splice(0).forEach(frame => frame?.());

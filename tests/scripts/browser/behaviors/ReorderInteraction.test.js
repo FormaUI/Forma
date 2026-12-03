@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { attach } from '#browser/behaviors/ReorderInteraction.js';
 import { configure, resolve } from '#input/InputRouter.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { fakeOwner } from '#support/owner.js';
 import { pointerEvent, stackRows, stubPointerCapture } from '#support/platform.js';
 
@@ -47,11 +48,11 @@ describe('ReorderInteraction', () => {
         return handle;
     };
 
-    afterEach(() => {
-        handles.splice(0).forEach(handle => handle.dispose());
-        configure({ bindings: {} });
-        vi.useRealTimers();
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(handles.splice(0)),
+        () => configure({ bindings: {} }),
+        () => vi.useRealTimers(),
+    ));
 
     const items = () => [...list.querySelectorAll('.forma-sortable-list-item')];
     const handleOf = index => items()[index].querySelector('.forma-sortable-list-handle');

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { TextSelectionObserver } from '#browser/text/TextSelectionObserver.js';
+import { disposeEach } from '#support/cleanup.js';
 
 describe('TextSelectionObserver', () => {
     /** @type {HTMLTextAreaElement} */
@@ -16,9 +17,7 @@ describe('TextSelectionObserver', () => {
         observers = [];
     });
 
-    afterEach(() => {
-        observers.forEach(observer => observer.dispose());
-    });
+    afterEach(() => disposeEach(observers));
 
     const watch = () => {
         const observer = new TextSelectionObserver(field, {}, publish);

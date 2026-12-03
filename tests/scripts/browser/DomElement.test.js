@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { DomElement } from '#browser/DomElement.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { stubAnimationFrames, stubResizeObserver } from '#support/platform.js';
 
 describe('DomElement', () => {
@@ -20,11 +21,11 @@ describe('DomElement', () => {
         elements = [];
     });
 
-    afterEach(() => {
-        elements.forEach(element => element.dispose());
-        frames.restore();
-        resizes.restore();
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(elements),
+        () => frames.restore(),
+        () => resizes.restore(),
+    ));
 
     const createElement = (forget = vi.fn()) => {
         const element = new DomElement(target, forget);

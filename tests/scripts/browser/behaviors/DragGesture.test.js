@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { attach } from '#browser/behaviors/DragGesture.js';
 import { configure, register, requestDismiss, resolve } from '#input/InputRouter.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { pointerEvent, stubPointerCapture } from '#support/platform.js';
 
 describe('DragGesture', () => {
@@ -21,11 +22,11 @@ describe('DragGesture', () => {
     // The handles attached in a test, whose registrations the router holds until they are disposed after it.
     const handles = [];
 
-    afterEach(() => {
-        handles.splice(0).forEach(handle => handle.dispose());
-        configure({ bindings: {} });
-        vi.useRealTimers();
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(handles.splice(0)),
+        () => configure({ bindings: {} }),
+        () => vi.useRealTimers(),
+    ));
 
     const start = (options = {}) => {
         const handle = attach(container, {

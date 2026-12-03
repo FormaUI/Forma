@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { attach } from '#dataview/SelectionInteraction.js';
 import { FocusHeirs } from '#browser/focus/FocusHeirs.js';
 import { configure, register, resolve } from '#input/InputRouter.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { fakeOwner } from '#support/owner.js';
 
 describe('SelectionInteraction', () => {
@@ -34,10 +35,10 @@ describe('SelectionInteraction', () => {
         owner = fakeOwner();
     });
 
-    afterEach(() => {
-        handles.splice(0).forEach(handle => handle.dispose());
-        configure({ bindings: {} });
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(handles.splice(0)),
+        () => configure({ bindings: {} }),
+    ));
 
     const cellOf = key => document.querySelector(`[data-row-key="${key}"]`);
     const selected = () => expect(owner.invokeMethodAsync);

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { register, registerHost, resolve, requestDismiss, owns, ownerOf, describe as describeScope, stack, configure, install } from '#input/InputRouter.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { fakeOwner } from '#support/owner.js';
 import { sizeScroller } from '#support/platform.js';
 
@@ -92,14 +93,11 @@ beforeEach(() => {
     configure({ escape: 'dismiss', pressAway: 'dismiss' });
 });
 
-afterEach(() => {
-    while (handles.length > 0) {
-        handles.pop().dispose();
-    }
-
-    configure({ bindings: {}, closeRequest: null });
-    vi.useRealTimers();
-});
+afterEach(() => cleanUp(
+    () => disposeEach(handles.splice(0).reverse()),
+    () => configure({ bindings: {}, closeRequest: null }),
+    () => vi.useRealTimers(),
+));
 
 // The page's clock standing still until the test moves it, so a click comes within the period that swallows it however
 // long the test takes to raise it.

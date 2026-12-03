@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { CharacterCount } from '#browser/text/CharacterCount.js';
+import { disposeEach } from '#support/cleanup.js';
 
 const counts = [];
 
@@ -21,11 +22,7 @@ beforeEach(() => {
         <bdi id="count">0 / 280</bdi>`;
 });
 
-afterEach(() => {
-    while (counts.length > 0) {
-        counts.pop().dispose();
-    }
-});
+afterEach(() => disposeEach(counts.splice(0).reverse()));
 
 const field = () => document.querySelector('#field');
 const output = () => document.querySelector('#count');

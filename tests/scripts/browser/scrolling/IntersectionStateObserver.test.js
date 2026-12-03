@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { IntersectionStateObserver } from '#browser/scrolling/IntersectionStateObserver.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { stubIntersectionObserver } from '#support/platform.js';
 
 describe('IntersectionStateObserver', () => {
@@ -29,10 +30,10 @@ describe('IntersectionStateObserver', () => {
         sources = [];
     });
 
-    afterEach(() => {
-        sources.forEach(source => source.dispose());
-        observers.restore();
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(sources),
+        () => observers.restore(),
+    ));
 
     const watch = (options = { root: panel }) => {
         const source = new IntersectionStateObserver(sentinel, options, publish);
