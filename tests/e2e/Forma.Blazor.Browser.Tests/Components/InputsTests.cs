@@ -586,6 +586,75 @@ public sealed partial class InputsTests
         }
     }
 
+    public sealed class RadioGroup(BrowserHost host)
+    {
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_choose_by_a_press_and_move_on_by_the_arrow_keys_past_an_option_it_refuses(string runtime)
+        {
+            // Arrange — Open chosen by a press on its name
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "radio-group");
+            await using var _ = context;
+            var result = page.Locator("#result");
+            await page.GetByText("Open", new() { Exact = true }).ClickAsync();
+            await Assertions.Expect(result).ToHaveTextAsync("1");
+
+            // A press focuses no radio in WebKit, as in Safari, so the keys start from the option chosen, as a tab into the group does.
+            await page.Locator("#check-option-0").FocusAsync();
+
+            // Act — on to Closed, then onto Archived, which refuses the key that would choose it, then on to Deleted
+            await page.Keyboard.PressAsync("ArrowRight");
+            await Assertions.Expect(result).ToHaveTextAsync("2");
+            await page.Keyboard.PressAsync("ArrowRight");
+            await Assertions.Expect(page.Locator("#check-option-2")).ToBeFocusedAsync();
+            await Assertions.Expect(page.Locator("#check-option-2")).Not.ToBeCheckedAsync();
+            await Assertions.Expect(result).ToHaveTextAsync("2");
+            await page.Keyboard.PressAsync("ArrowRight");
+
+            // Assert
+            await Assertions.Expect(result).ToHaveTextAsync("4");
+            await Assertions.Expect(page.Locator("#check-option-3")).ToBeCheckedAsync();
+            await Assertions.Expect(page.Locator("#check-option-1")).Not.ToBeCheckedAsync();
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_leave_the_option_chosen_where_a_press_falls_on_an_option_it_refuses(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "radio-group");
+            await using var _ = context;
+
+            // Act — forced, since Playwright presses nothing it reads as disabled, as an option refused with aria-disabled is
+            await page.GetByText("Archived", new() { Exact = true }).ClickAsync(new() { Force = true });
+
+            // Assert — Closed still chosen, and the reason Archived is refused named by its radio
+            await Assertions.Expect(page.Locator("#check-option-1")).ToBeCheckedAsync();
+            await Assertions.Expect(page.Locator("#check-option-2")).Not.ToBeCheckedAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("2");
+            await Assertions.Expect(page.Locator("#check-option-2")).ToHaveAccessibleDescriptionAsync("Only an owner archives a request.");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_show_its_form_s_message_where_it_is_submitted_required_and_unchosen(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "radio-group");
+            await using var _ = context;
+            var priority = page.Locator("#priority");
+
+            // Act
+            await page.Locator("#submit").ClickAsync();
+
+            // Assert — the form's own message, which the browser's check of a required radio would have stopped the form before
+            await Assertions.Expect(priority.Locator(".forma-field-messages")).ToHaveTextAsync("Choose a priority.");
+            await Assertions.Expect(priority).ToHaveAttributeAsync("aria-required", "true");
+            await Assertions.Expect(priority).ToHaveAttributeAsync("aria-invalid", "true");
+            await Assertions.Expect(page.Locator("#priority-option-0")).ToHaveAccessibleDescriptionAsync("Choose a priority.");
+        }
+    }
+
     public sealed class FieldDescription(BrowserHost host)
     {
         [Theory]

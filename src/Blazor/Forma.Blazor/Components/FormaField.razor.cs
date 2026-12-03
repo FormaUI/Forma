@@ -17,6 +17,9 @@ public sealed partial class FormaField : FormaElementBase
     /// <summary>Whether the label names the group of controls the field frames.</summary>
     [Parameter] public bool Grouped { get; set; }
 
+    /// <summary>The role the group of controls takes.</summary>
+    [Parameter] public FieldGroupRole GroupRole { get; set; }
+
     /// <summary>Whether the field is required, marked beside the label.</summary>
     [Parameter] public bool Required { get; set; }
 
@@ -53,8 +56,12 @@ public sealed partial class FormaField : FormaElementBase
     private bool HasDescription
         => !string.IsNullOrWhiteSpace(Description);
 
-    private string? GroupRole
-        => Grouped ? "group" : null;
+    private string? GroupRoleName
+        => !Grouped ? null : GroupRole == FieldGroupRole.RadioGroup ? "radiogroup" : "group";
+
+    // A group of radio buttons says it's required, which none of its buttons can say for it.
+    private string? GroupRequired
+        => Grouped && GroupRole == FieldGroupRole.RadioGroup && Required ? "true" : null;
 
     // A label floating over the element, as the floating and pinned labels do, keeps a room of its own above the value.
     private bool HasLabelRoom
@@ -93,6 +100,11 @@ public sealed partial class FormaField : FormaElementBase
         if (HasLabel && !Grouped)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(TargetId);
+        }
+
+        if (!Enum.IsDefined(GroupRole))
+        {
+            throw new ArgumentOutOfRangeException(nameof(GroupRole), GroupRole, null);
         }
 
         ArgumentNullException.ThrowIfNull(ChildContent);

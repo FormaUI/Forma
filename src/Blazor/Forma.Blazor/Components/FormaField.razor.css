@@ -273,9 +273,11 @@
     color: var(--forma-label-disabled-color, var(--disabled-text-color));
 }
 
-/* The modes whose label stands beside the element hold a bare input of their own. */
-.forma-field-label-above:has(input:is(:disabled, [aria-disabled="true"])) .forma-field-label,
-.forma-field-label-inline:has(input:is(:disabled, [aria-disabled="true"])) .forma-field-label {
+/* The modes whose label stands beside the element hold a bare input of their own, and a group of radio buttons is disabled only
+   where none of its buttons can be chosen. */
+.forma-field-label-above:not([role="radiogroup"]):has(input:is(:disabled, [aria-disabled="true"])) .forma-field-label,
+.forma-field-label-inline:not([role="radiogroup"]):has(input:is(:disabled, [aria-disabled="true"])) .forma-field-label,
+.forma-field[role="radiogroup"]:not(:has(input:not(:disabled, [aria-disabled="true"]))) .forma-field-label {
     color: var(--forma-label-disabled-color, var(--disabled-text-color));
 }
 

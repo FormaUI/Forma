@@ -1,0 +1,34 @@
+@page "/{Runtime}/radio-group"
+@using System.ComponentModel.DataAnnotations
+
+@* A radio group bound in a form to Closed, one of whose options is disabled with a reason, and a required one the form validates,
+   the value chosen shown where the check reads it. *@
+<EditForm Model="_model">
+    <DataAnnotationsValidator />
+    <FormaRadioGroup TValue="int" Id="check" @bind-Value="_model.Status" Options="Statuses" Label="Status" Layout="RadioGroupLayout.Row" />
+    <FormaRadioGroup TValue="int?" Id="priority" @bind-Value="_model.Priority" Options="Priorities" Label="Priority" Layout="RadioGroupLayout.Row" Required="true" />
+    <button id="submit" type="submit">Submit</button>
+</EditForm>
+<output id="result">@_model.Status</output>
+
+@code {
+    private static readonly IReadOnlyList<SelectOption<int>> Statuses =
+    [
+        new(1, "Open"),
+        new(2, "Closed"),
+        new(3, "Archived") { IsDisabled = true, DisabledReason = "Only an owner archives a request." },
+        new(4, "Deleted"),
+    ];
+
+    private static readonly IReadOnlyList<SelectOption<int?>> Priorities = [new(1, "Low"), new(2, "Urgent")];
+
+    private readonly Entry _model = new();
+
+    private sealed class Entry
+    {
+        public int Status { get; set; } = 2;
+
+        [Required(ErrorMessage = "Choose a priority.")]
+        public int? Priority { get; set; }
+    }
+}

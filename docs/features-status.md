@@ -20,7 +20,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 
 | Work | State |
 | --- | --- |
-| [Components to build](#components-to-build) | The roadmap, the radio group first |
+| [Components to build](#components-to-build) | The radio group in progress, then the roadmap |
 | [Blazor Hybrid on phones and Macs](#blazor-hybrid-on-phones-and-macs) | The component suite on iOS and Mac Catalyst |
 | [The DOM watcher and engine](#the-dom-watcher-and-engine) | Steps 5 to 11 open |
 | [The composer's later phases](#the-composers-later-phases) | Planned |
@@ -126,7 +126,7 @@ Each feature, the document that states it, its state, and the month it first lan
 
 ## Components to build
 
-[The roadmap](component-roadmap.md) orders what is built next: the radio group; the notes editor, export button, design picker and font picker; the permission matrix, product options editor and filter editor; the remaining icon buttons; the context menu; the media picker; the launch bar; the gallery; and the image editor.
+[The roadmap](component-roadmap.md) orders what is built next: the radio group, in progress; the notes editor, export button, design picker and font picker; the permission matrix, product options editor and filter editor; the remaining icon buttons; the context menu; the media picker; the launch bar; the gallery; and the image editor.
 
 <a id="blazor-hybrid-on-phones-and-macs"></a>
 
@@ -221,7 +221,7 @@ Reviewing a host's integration against Forma's source turned up fifteen findings
 
 A host's list of what it needs from Forma named five components Forma lacked: `FormaComboBox`, `FormaLinkTabs`,
 `FormaLineChart` and `FormaBarChart`, all now implemented, as [the catalog](component-catalog.md) lists them, and
-`FormaRadioGroup`, which [the roadmap](component-roadmap.md) builds first. It named a search of its commands too, which
+`FormaRadioGroup`, in progress as [the roadmap](component-roadmap.md) builds it first. It named a search of its commands too, which
 `FormaCommandPalette` is, and thirty-nine changes to components that exist, listed here in the order they are taken,
 each with what the code does and its state.
 

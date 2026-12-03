@@ -1,0 +1,349 @@
+@inherits FormaBunitContext
+@using AngleSharp.Dom
+@code {
+    private static readonly List<SelectOption<int?>> Statuses =
+    [
+        new(1, "Open"),
+        new(2, "Closed"),
+        new(3, "Archived"),
+    ];
+
+    private static IReadOnlyList<IElement> GetRadios<TComponent>(IRenderedComponent<TComponent> cut)
+        where TComponent : IComponent
+        => cut.FindAll("input[type=radio]");
+
+    public sealed class Component
+    {
+        [Fact]
+        public void Should_name_a_group_by_its_label_and_hold_a_radio_for_each_option_under_one_name()
+        {
+            // Arrange
+            using var ctx = new FormaRadioGroupTests();
+            var model = new FakeModel { Status = 2 };
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaRadioGroup TValue="int?" Id="status" @bind-Value="model.Status" Options="Statuses" Label="Status" />
+            </FakeFormHost>);
+
+            // Assert
+            var group = cut.Find(".forma-radio-group");
+            var radios = GetRadios(cut);
+            Assert.Multiple(
+                () => Assert.Equal("radiogroup", group.GetAttribute("role")),
+                () => Assert.Equal("Status", cut.Find($"#{group.GetAttribute("aria-labelledby")}").TextContent.Trim()),
+                () => Assert.Equal(["Open", "Closed", "Archived"], cut.FindAll(".forma-radio-group-option").Select(option => option.TextContent.Trim())),
+                () => Assert.Single(radios.Select(radio => radio.GetAttribute("name")).Distinct()),
+                () => Assert.Equal([false, true, false], radios.Select(radio => radio.HasAttribute("checked"))));
+        }
+
+        [Fact]
+        public void Should_choose_the_option_whose_radio_the_reader_checks()
+        {
+            // Arrange
+            using var ctx = new FormaRadioGroupTests();
+            var model = new FakeModel { Status = 1 };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaRadioGroup TValue="int?" @bind-Value="model.Status" Options="Statuses" Label="Status" />
+            </FakeFormHost>);
+
+            // Act
+            GetRadios(cut)[2].Change(true);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(3, model.Status),
+                () => Assert.Equal([false, false, true], GetRadios(cut).Select(radio => radio.HasAttribute("checked"))));
+        }
+
+        [Theory]
+        [InlineData(RadioGroupLayout.Column, false)]
+        [InlineData(RadioGroupLayout.Row, true)]
+        public void Should_lay_its_options_in_a_column_or_in_a_row_that_wraps(RadioGroupLayout layout, bool isRow)
+        {
+            // Arrange
+            using var ctx = new FormaRadioGroupTests();
+            var model = new FakeModel();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaRadioGroup TValue="int?" @bind-Value="model.Status" Options="Statuses" Label="Status" Layout="layout" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Equal(isRow, cut.Find(".forma-radio-group-options").ClassList.Contains("forma-radio-group-options-row"));
+        }
+
+        [Fact]
+        public void Should_disable_an_option_that_cannot_be_chosen_unless_it_is_the_option_chosen()
+        {
+            // Arrange
+            using var ctx = new FormaRadioGroupTests();
+            List<SelectOption<int?>> options = [new(1, "Open"), new(2, "Closed") { IsDisabled = true }, new(3, "Archived") { IsDisabled = true }];
+            var model = new FakeModel { Status = 3 };
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaRadioGroup TValue="int?" @bind-Value="model.Status" Options="options" Label="Status" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Equal([false, true, false], GetRadios(cut).Select(radio => radio.HasAttribute("disabled")));
+        }
+
+        [Fact]
+        public void Should_keep_an_option_disabled_with_a_reason_reachable_and_refuse_choosing_it()
+        {
+            // Arrange
+            using var ctx = new FormaRadioGroupTests();
+            List<SelectOption<int?>> options = [new(1, "Open"), new(2, "Closed") { IsDisabled = true, DisabledReason = "Only an owner closes a request." }];
+            var model = new FakeModel { Status = 1 };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaRadioGroup TValue="int?" Id="status" @bind-Value="model.Status" Options="options" Label="Status" />
+            </FakeFormHost>);
+            var refused = GetRadios(cut)[1];
+
+            // Act
+            refused.Change(true);
+
+            // Assert
+            var reasonId = Assert.Single((refused.GetAttribute("aria-describedby") ?? string.Empty).Split(' '));
+            Assert.Multiple(
+                () => Assert.False(refused.HasAttribute("disabled")),
+                () => Assert.Equal("true", refused.GetAttribute("aria-disabled")),
+                () => Assert.True(refused.HasAttribute("blazor:onclick:preventdefault")),
+                () => Assert.Equal("Only an owner closes a request.", cut.Find($"#{reasonId}").TextContent.Trim()),
+                () => Assert.False(GetRadios(cut)[0].HasAttribute("blazor:onclick:preventdefault")),
+                () => Assert.Equal(1, model.Status));
+        }
+
+        [Fact]
+        public void Should_disable_every_option_of_a_disabled_group()
+        {
+            // Arrange
+            using var ctx = new FormaRadioGroupTests();
+            var model = new FakeModel { Status = 1 };
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaRadioGroup TValue="int?" @bind-Value="model.Status" Options="Statuses" Label="Status" Disabled="true" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.All(GetRadios(cut), radio => Assert.True(radio.HasAttribute("disabled")));
+        }
+
+        [Fact]
+        public void Should_keep_a_group_disabled_with_a_reason_reachable_and_describe_each_radio_by_it()
+        {
+            // Arrange
+            using var ctx = new FormaRadioGroupTests();
+            var model = new FakeModel { Status = 1 };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaRadioGroup TValue="int?" Id="status" @bind-Value="model.Status" Options="Statuses" Label="Status" Disabled="true" DisabledReason="The request is locked." />
+            </FakeFormHost>);
+
+            // Act
+            GetRadios(cut)[1].Change(true);
+
+            // Assert
+            var radios = GetRadios(cut);
+            Assert.Multiple(
+                () => Assert.All(radios, radio => Assert.False(radio.HasAttribute("disabled"))),
+                () => Assert.All(radios, radio => Assert.Equal("true", radio.GetAttribute("aria-disabled"))),
+                () => Assert.Equal("The request is locked.", cut.Find($"#{radios[0].GetAttribute("aria-describedby")}").TextContent.Trim()),
+                () => Assert.Equal(1, model.Status));
+        }
+
+        [Fact]
+        public void Should_mark_its_group_and_its_label_required_leaving_its_radios_to_the_form_s_own_validation()
+        {
+            // Arrange
+            using var ctx = new FormaRadioGroupTests();
+            var model = new FakeModel();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaRadioGroup TValue="int?" @bind-Value="model.Status" Options="Statuses" Label="Status" Required="true" />
+            </FakeFormHost>);
+
+            // Assert — the browser's own check of a required radio would stop the form before its validation runs
+            Assert.Multiple(
+                () => Assert.Equal("true", cut.Find(".forma-radio-group").GetAttribute("aria-required")),
+                () => Assert.All(GetRadios(cut), radio => Assert.False(radio.HasAttribute("required"))),
+                () => Assert.Single(cut.FindAll(".forma-field-required")));
+        }
+
+        [Fact]
+        public void Should_describe_each_radio_by_the_group_s_description()
+        {
+            // Arrange
+            using var ctx = new FormaRadioGroupTests();
+            var model = new FakeModel();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaRadioGroup TValue="int?" Id="status" @bind-Value="model.Status" Options="Statuses" Label="Status" Description="A closed request can be opened again." />
+            </FakeFormHost>);
+
+            // Assert
+            var description = cut.Find(".forma-field-description");
+            Assert.Multiple(
+                () => Assert.Equal("A closed request can be opened again.", description.TextContent.Trim()),
+                () => Assert.All(GetRadios(cut), radio => Assert.Equal(description.Id, radio.GetAttribute("aria-describedby"))));
+        }
+
+        [Fact]
+        public async Task Should_mark_its_radios_invalid_and_be_described_by_the_form_s_message()
+        {
+            // Arrange
+            using var ctx = new FormaRadioGroupTests();
+            var model = new FakeModel();
+            var editContext = new EditContext(model);
+            var cut = ctx.Render(@<FakeFormHost EditContext="@editContext">
+                <FormaRadioGroup TValue="int?" @bind-Value="model.Status" Options="Statuses" Label="Status" />
+            </FakeFormHost>);
+
+            // Act
+            new ValidationMessageStore(editContext).Add(FieldIdentifier.Create(() => model.Status), "Choose a status.");
+            await cut.InvokeAsync(editContext.NotifyValidationStateChanged);
+
+            // Assert
+            var messages = cut.Find(".forma-field-messages");
+            Assert.Multiple(
+                () => Assert.Equal("Choose a status.", messages.TextContent.Trim()),
+                () => Assert.True(cut.Find(".forma-radio-group").ClassList.Contains("invalid")),
+                () => Assert.Equal("true", cut.Find(".forma-radio-group").GetAttribute("aria-invalid")),
+                () => Assert.All(GetRadios(cut), radio => Assert.Equal(messages.Id, radio.GetAttribute("aria-describedby"))));
+        }
+
+        [Fact]
+        public void Should_draw_an_option_s_icon_and_describe_its_radio_by_what_the_icon_says()
+        {
+            // Arrange
+            using var ctx = new FormaRadioGroupTests();
+            List<SelectOption<int?>> options = [new(1, "Public") { Icon = Glyph.Globe, IconLabel = "Anyone can see it" }, new(2, "Private")];
+            var model = new FakeModel();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaRadioGroup TValue="int?" Id="visibility" @bind-Value="model.Status" Options="options" Label="Visibility" />
+            </FakeFormHost>);
+
+            // Assert
+            var radios = GetRadios(cut);
+            var optionLabels = cut.FindAll(".forma-radio-group-option");
+            Assert.Multiple(
+                () => Assert.Single(optionLabels[0].QuerySelectorAll(".forma-icon-sm")),
+                () => Assert.Empty(optionLabels[1].QuerySelectorAll(".forma-icon-sm")),
+                () => Assert.Equal("Anyone can see it", cut.Find($"#{radios[0].GetAttribute("aria-describedby")}").TextContent),
+                () => Assert.Null(radios[1].GetAttribute("aria-describedby")));
+        }
+
+        [Fact]
+        public void Should_refuse_a_label_that_is_blank()
+        {
+            // Arrange
+            using var ctx = new FormaRadioGroupTests();
+            var model = new FakeModel();
+
+            // Act
+            var exception = Record.Exception(() => ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaRadioGroup TValue="int?" @bind-Value="model.Status" Options="Statuses" Label=" " />
+            </FakeFormHost>));
+
+            // Assert
+            Assert.IsType<ArgumentException>(exception);
+        }
+
+        [Fact]
+        public void Should_refuse_a_layout_it_does_not_know()
+        {
+            // Arrange
+            using var ctx = new FormaRadioGroupTests();
+            var model = new FakeModel();
+
+            // Act
+            var exception = Record.Exception(() => ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaRadioGroup TValue="int?" @bind-Value="model.Status" Options="Statuses" Label="Status" Layout="(RadioGroupLayout)9" />
+            </FakeFormHost>));
+
+            // Assert
+            Assert.IsType<ArgumentOutOfRangeException>(exception);
+        }
+    }
+
+    public sealed class StaticRender
+    {
+        [Fact]
+        public void Should_post_each_option_s_value_under_the_group_s_name_before_the_renderer_is_interactive()
+        {
+            // Arrange
+            using var ctx = new FormaRadioGroupTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+            var model = new FakeModel { Status = 2 };
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaRadioGroup TValue="int?" @bind-Value="model.Status" Options="Statuses" Label="Status" Required="true" name="Status" />
+            </FakeFormHost>);
+
+            // Assert
+            var radios = GetRadios(cut);
+            Assert.Multiple(
+                () => Assert.All(radios, radio => Assert.Equal("Status", radio.GetAttribute("name"))),
+                () => Assert.All(radios, radio => Assert.True(radio.HasAttribute("required"))),
+                () => Assert.Equal(["1", "2", "3"], radios.Select(radio => radio.GetAttribute("value"))),
+                () => Assert.Equal([false, true, false], radios.Select(radio => radio.HasAttribute("checked"))),
+                () => Assert.All(radios, radio => Assert.False(radio.HasAttribute("disabled"))));
+        }
+
+        [Fact]
+        public void Should_offer_nothing_to_choose_where_its_values_cannot_post_before_the_renderer_is_interactive()
+        {
+            // Arrange
+            using var ctx = new FormaRadioGroupTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+            List<SelectOption<Plan>> plans = [new(new Plan("Free"), "Free"), new(new Plan("Team"), "Team")];
+            Plan? chosen = null;
+
+            // Act
+            var cut = ctx.Render(@<FormaRadioGroup TValue="Plan" Value="chosen" ValueExpression="() => chosen" Options="plans" Label="Plan" />);
+
+            // Assert
+            Assert.All(GetRadios(cut), radio => Assert.True(radio.HasAttribute("disabled")));
+        }
+
+        private sealed record Plan(string Name);
+    }
+
+    public sealed class Focusing
+    {
+        [Theory]
+        [InlineData(3, 2)]
+        [InlineData(null, 1)]
+        public async Task Should_focus_the_option_chosen_or_where_none_is_the_first_that_can_be_chosen(int? status, int focused)
+        {
+            // Arrange
+            using var ctx = new FormaRadioGroupTests();
+            List<SelectOption<int?>> options = [new(1, "Open") { IsDisabled = true }, new(2, "Closed"), new(3, "Archived")];
+            var model = new FakeModel { Status = status };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaRadioGroup TValue="int?" @bind-Value="model.Status" Options="options" Label="Status" />
+            </FakeFormHost>);
+            var group = cut.FindComponent<FormaRadioGroup<int?>>();
+
+            // Act
+            var asked = await group.InvokeAsync(() => group.Instance.FocusAsync().AsTask());
+
+            // Assert
+            Assert.True(asked);
+            Assert.Equal([GetRadios(cut)[focused].GetAttribute("blazor:elementReference")], GetFocusedIds(ctx.JSInterop));
+        }
+
+        private static List<string?> GetFocusedIds(BunitJSInterop js)
+            => [.. js.Invocations
+                .Where(invocation => invocation.Identifier == "Blazor._internal.domWrapper.focus")
+                .Select(invocation => Assert.IsType<ElementReference>(invocation.Arguments[0]).Id)];
+    }
+}

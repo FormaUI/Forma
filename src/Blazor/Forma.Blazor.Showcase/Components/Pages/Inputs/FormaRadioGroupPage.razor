@@ -1,0 +1,144 @@
+@page "/radio-group"
+@attribute [ShowcasePage("FormaRadioGroup")]
+@rendermode InteractiveServer
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Forms
+@using Forma.Blazor.Components.Buttons
+@using Forma.Blazor.Components.Inputs
+
+<h1>FormaRadioGroup</h1>
+<p class="description">@L["A few options shown at once, of which the reader chooses one. Each option is the browser's own radio button, so the group is one stop in the tab order, the arrow keys move through it choosing as they go, and a statically rendered form posts the option chosen."]</p>
+
+<EditForm Model="Model" FormName="radio-group-demo" OnValidSubmit="HandleSubmit">
+    <DataAnnotationsValidator />
+
+    <div class="demo-section">
+        <h2>@L["Basic"]</h2>
+        <p class="description">@L["A request's status, its options in a column."]</p>
+        <div class="demo-box">
+            <FormaRadioGroup TValue="int?" @bind-Value="Model.Status" Options="StatusOptions" Label="@L["Status"]" />
+            <p class="demo-note">@L["Value"]: <code>@(Model.Status?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "—")</code></p>
+        </div>
+    </div>
+
+    <div class="demo-section">
+        <h2>@L["A Row That Wraps"]</h2>
+        <p class="description">@L["The options stand one beside the next along the reading direction, and wrap onto a further row where the column is too narrow for them all."]</p>
+        <div class="demo-box demo-box-narrow">
+            <FormaRadioGroup TValue="string" @bind-Value="Model.Size" Options="SizeOptions" Label="@L["Size"]" Layout="RadioGroupLayout.Row" />
+        </div>
+    </div>
+
+    <div class="demo-section">
+        <h2>@L["Options with an Icon"]</h2>
+        <p class="description">@L["Each option can draw an icon before its name, and say what the icon means to a screen reader."]</p>
+        <div class="demo-box">
+            <FormaRadioGroup TValue="int?" @bind-Value="Model.Visibility" Options="VisibilityOptions" Label="@L["Visibility"]" Layout="RadioGroupLayout.Row" />
+        </div>
+    </div>
+
+    <div class="demo-section">
+        <h2>@L["Options That Can't Be Chosen"]</h2>
+        <p class="description">@L["An option can be shown but not chosen. One disabled with a reason stays reachable, its reason shown as its tooltip, and refuses the press or the arrow key that would choose it; one without a reason is passed over."]</p>
+        <div class="demo-box">
+            <FormaRadioGroup TValue="int?" @bind-Value="Model.Plan" Options="PlanOptions" Label="@L["Plan"]" />
+        </div>
+    </div>
+
+    <div class="demo-section">
+        <h2>@L["Required in a Form"]</h2>
+        <p class="description">@L["A radio group is a form input: submitting without a choice shows the validation message under it, and each option is described by it."]</p>
+        <div class="demo-box">
+            <FormaRadioGroup TValue="int?" @bind-Value="Model.Priority" Options="PriorityOptions" Label="@L["Priority"]" Description="@L["How soon the request needs an answer."]" Required="true" />
+            <div class="demo-row">
+                <FormaButton Type="ButtonType.Submit" Variant="ButtonVariant.Primary">@L["Submit"]</FormaButton>
+                @if (_isSubmitted)
+                {
+                    <span class="demo-note">@L["Submitted."]</span>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="demo-section">
+        <h2>@L["Disabled"]</h2>
+        <p class="description">@L["A disabled group offers nothing to choose. One disabled with a reason stays reachable, so its reader learns why from its tooltip."]</p>
+        <div class="demo-box">
+            <div class="demo-stack">
+                <FormaRadioGroup TValue="int?" @bind-Value="Model.DisabledStatus" Options="StatusOptions" Label="@L["Status"]" Layout="RadioGroupLayout.Row" Disabled="true" />
+                <FormaRadioGroup TValue="int?" @bind-Value="Model.ExplainedStatus" Options="StatusOptions" Label="@L["Status"]" Layout="RadioGroupLayout.Row" Disabled="true" DisabledReason="@L["Only the request's owner can change its status."]" />
+            </div>
+        </div>
+    </div>
+</EditForm>
+
+@code {
+    private static readonly IReadOnlyList<SelectOption<string>> SizeOptions =
+        [.. new[] { "XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL" }.Select(size => new SelectOption<string>(size, size))];
+
+    private bool _isSubmitted;
+
+    private RadioGroupDemoModel Model { get; set; } = default!;
+
+    private IReadOnlyList<SelectOption<int?>> StatusOptions =>
+    [
+        new(1, L["Open"]),
+        new(2, L["Closed"]),
+        new(3, L["Archived"]),
+    ];
+
+    private IReadOnlyList<SelectOption<int?>> VisibilityOptions =>
+    [
+        new(1, L["Public"]) { Icon = Glyph.Globe, IconLabel = L["Anyone can see it"] },
+        new(2, L["Members"]) { Icon = Glyph.Users, IconLabel = L["The team's members can see it"] },
+        new(3, L["Private"]) { Icon = Glyph.Lock, IconLabel = L["Only you can see it"] },
+    ];
+
+    private IReadOnlyList<SelectOption<int?>> PlanOptions =>
+    [
+        new(1, L["Free"]),
+        new(2, L["Business"]),
+        new(3, L["Enterprise"]) { IsDisabled = true, DisabledReason = L["Ask your administrator to upgrade."] },
+        new(4, L["Legacy"]) { IsDisabled = true },
+    ];
+
+    private IReadOnlyList<SelectOption<int?>> PriorityOptions =>
+    [
+        new(1, L["Low"]),
+        new(2, L["Normal"]),
+        new(3, L["Urgent"]),
+    ];
+
+    protected override void OnInitialized()
+        => Model = new RadioGroupDemoModel(L)
+        {
+            Status = 1,
+            Size = "M",
+            Visibility = 2,
+            Plan = 1,
+            DisabledStatus = 2,
+            ExplainedStatus = 2,
+        };
+
+    private void HandleSubmit()
+        => _isSubmitted = true;
+
+    private sealed class RadioGroupDemoModel(IStringLocale localizer) : IValidatableObject
+    {
+        public int? Status { get; set; }
+        public string Size { get; set; } = string.Empty;
+        public int? Visibility { get; set; }
+        public int? Plan { get; set; }
+        public int? Priority { get; set; }
+        public int? DisabledStatus { get; set; }
+        public int? ExplainedStatus { get; set; }
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (Priority is null)
+            {
+                yield return new ValidationResult(localizer["Choose how soon the request needs an answer."], [nameof(Priority)]);
+            }
+        }
+    }
+}

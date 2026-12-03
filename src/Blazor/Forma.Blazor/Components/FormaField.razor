@@ -7,8 +7,9 @@
      style="@RootStyle"
      @attributes="AdditionalAttributes"
      @ref="RootElement"
-     role="@GroupRole"
-     aria-labelledby="@GroupLabelId">
+     role="@GroupRoleName"
+     aria-labelledby="@GroupLabelId"
+     aria-required="@GroupRequired">
     @* The element's box: the label's room, the element, what overlays it, and its label. *@
     <div class="@BoxClass">
         @if (HasLabelRoom)

@@ -5,6 +5,17 @@ release is cut, and reads *Unreleased* until then. It lists every change a consu
 breaks what the release before it allowed says how to migrate, as [Versioning's rules](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.5/docs/releases.md#the-release-record)
 set out. What Forma gained before its first release, month by month, is in [the feature history](FEATURE-HISTORY.md).
 
+## `1.0.0-preview.28`
+
+*Unreleased*
+
+- `FormaRadioGroup` chooses one of a few options shown at once, in a column or in a row that wraps, under a label that
+  names the group, with its description and its form's messages as the other inputs carry them. Each option is the
+  browser's own radio button, so the group is one stop in the tab order, the arrow keys move through it choosing as they
+  go, and a statically rendered form posts the option chosen; an option disabled with a reason stays reachable and
+  refuses the press or the key that would choose it. `FormaField` takes a `GroupRole`, `FieldGroupRole.RadioGroup`
+  naming its group a radio group, which carries the field's required state.
+
 ## `1.0.0-preview.27`
 
 *December 3, 2026*

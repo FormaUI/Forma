@@ -1,0 +1,119 @@
+/* ============================================================
+   FormaRadioGroup — CSS isolation
+   The browser's own radio buttons drawn by the library: each keeps
+   its semantics, its keyboard and its part in a form, and its
+   circle, fill and dot come from the design tokens. The options
+   stand in a column, or in a row that wraps.
+   ============================================================ */
+
+.forma-radio-group-options {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    row-gap: var(--space-1);
+}
+
+.forma-radio-group-options-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    column-gap: var(--space-4);
+}
+
+/* The option's text is part of its target, so a press on the text chooses it too. */
+.forma-radio-group-option {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--target-size-sm);
+    color: var(--text-primary-color);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.forma-radio-group-option-disabled {
+    color: var(--disabled-text-color);
+    cursor: not-allowed;
+}
+
+.forma-radio-group-radio {
+    appearance: none;
+    position: relative;
+    box-sizing: border-box;
+    inline-size: 1rem;
+    block-size: 1rem;
+    flex-shrink: 0;
+    margin: 0;
+    background-color: var(--forma-radio-group-bg-color, var(--input-bg-color));
+    border: 1px solid var(--forma-radio-group-border-color, var(--gray-500));
+    border-radius: 50%;
+    /* The fill is the chosen state, so it is printed even where a page's backgrounds are left out. */
+    print-color-adjust: exact;
+}
+
+/* The dot marks the option chosen, alongside the fill, so the state reads without its color. */
+.forma-radio-group-radio::after {
+    content: "";
+    position: absolute;
+    inset: 25%;
+    border-radius: 50%;
+    visibility: hidden;
+    background-color: var(--forma-radio-group-mark-color, var(--primary-fg-color));
+}
+
+.forma-radio-group-radio:checked {
+    background-color: var(--forma-radio-group-checked-bg-color, var(--primary-color));
+    border-color: var(--forma-radio-group-checked-bg-color, var(--primary-color));
+}
+
+.forma-radio-group-radio:checked::after {
+    visibility: visible;
+}
+
+.forma-radio-group.invalid .forma-radio-group-radio:not(:checked) {
+    border-color: var(--forma-invalid-color, var(--danger-ink-color));
+}
+
+@media (hover: hover) {
+    .forma-radio-group-radio:not(:disabled, [aria-disabled="true"], :checked):hover {
+        border-color: var(--forma-radio-group-checked-bg-color, var(--primary-color));
+    }
+}
+
+/* The ring is an outline, which follows the circle, and the gap before it is whatever the circle stands on. */
+.forma-radio-group-radio:focus-visible {
+    box-shadow: none;
+    outline: var(--focus-ring-width) solid var(--focus-color);
+    outline-offset: var(--focus-ring-gap);
+}
+
+.forma-radio-group-radio:is(:disabled, [aria-disabled="true"]) {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Under forced colors the system draws the circle in its own colors, and the ring is in the system highlight, as every other
+   control's is. */
+@media (forced-colors: active) {
+    .forma-radio-group-radio {
+        appearance: auto;
+    }
+
+    .forma-radio-group-radio::after {
+        content: none;
+    }
+
+    .forma-radio-group-radio:focus-visible {
+        outline-color: Highlight;
+    }
+}
+
+@media (pointer: coarse) {
+    .forma-radio-group-option {
+        min-block-size: var(--target-size-touch);
+    }
+
+    .forma-radio-group-radio {
+        inline-size: 1.5rem;
+        block-size: 1.5rem;
+    }
+}
