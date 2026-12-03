@@ -44,7 +44,13 @@ bUnit renders markup and drives its own synchronous JS interop, so a green suite
 
 ## Time and completion
 
-A test that passes alone and fails under load is broken, not unlucky: its assertion depends on how quickly a continuation is scheduled. Load only exposes the race.
+A test fails only for a bug or a change, as the verification design's determinism sets out. A test that passes alone and fails under load is broken, not unlucky: its assertion depends on how quickly a continuation is scheduled. Load only exposes the race, so a failure is never called intermittent and closed because a later run passed.
+
+- Do act only once what the test acts on can take it, and assert only once what it asserts about has happened, each through a signal: a fake held and released, a promise the code returns, a hook a module exposes, a state the page shows. In a browser check that signal is one a reader could see or the product exposes for it, a control enabled or a route in place, never Playwright's actionability alone where a control shows before its script attached.
+- Do check an ordering the product must survive by holding the event that comes second, through the browser checks' `InteropHold` or an early run's script hold the check releases, so the losing order happens on every run; never leave it to scheduling or repeat a check to sample it.
+- Don't read that something didn't happen until everything that could make it happen has settled: a round trip orders Blazor's own events, and what a script sends .NET can still be on its way after it.
+- Do wait on each step a check of several steps depends on, so its failure names the step that didn't happen and what the page held, rather than one timeout at the end.
+- Do put every cleanup a test needs in a `finally`, its fixture's disposal or `afterEach`, never after the assertion, and restore whatever it changed that outlives it — a culture, a static, an environment variable, a global, a spy, a file, the clipboard — so a test that fails leaves nothing for the next.
 
 - Do hold a component's asynchronous work in a fake the test controls, or a script's answer in the bUnit support project's `HeldCallHandler<TResult>` or `HeldVoidCallHandler`, and let it go through `cut.ReleaseAsync(...)` from the same project, which runs the release on the renderer and then takes a second turn there, so the component has acted once it returns and the test asserts directly after.
 - Don't hold a script's answer in a handler bUnit sets up, `Setup` or `SetupVoid` left without a result: bUnit fails each call such a handler holds once `BunitContext.DefaultWaitTimeout`, a second, has passed, so on a loaded machine the component meets a failed call where the test meant a held one.
@@ -54,7 +60,7 @@ A test that passes alone and fails under load is broken, not unlucky: its assert
 - Do give a component a contract to inject, as `IEmojiSpriteLoader` beside `EmojiSpriteLoader`, when a test needs to hold its work and the only way in was a pending script call.
 - Don't wait on the clock for a completion the test controls: no `WaitForAssertion` or `WaitForState` after completing a gate, no `Task.Delay`, and never a widened timeout or a retry, which hide the race rather than remove it.
 - Do wait in the page, with `WaitForFunctionAsync` reading the DOM, for a state a browser check's page of hundreds of items has yet to reach, and assert once it has. An assertion that finds its state not yet reached describes the element it reads on every poll, the whole view on such a page, which holds the page from drawing the answer it waits for, for seconds in WebKit under load.
-- Do prove a fix under the conditions that failed, repeating the project while something else loads the machine, before calling the test stable.
+- Do prove a fix by the failure it removes: a test made to meet the losing order, a forced delay or the state left behind fails before the fix and passes after. Then repeat the project while something else loads the machine, as confirmation, never as the proof.
 
 ## JavaScript tests
 

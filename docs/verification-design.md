@@ -90,6 +90,30 @@ Smoke and E2E keep fixture lifetimes and assertions of their own and share the o
 needs: publishing it, launching it, waiting until it is ready, stopping it and cleaning up after a start that
 failed, so a fix to a host's startup reaches both.
 
+## Determinism
+
+**A test fails only for a bug or a change.** Its outcome doesn't depend on how fast the machine is, what else runs on
+it, or which tests ran before it, so a failure is investigated as a defect, and a test passing on a second run says
+nothing about why it failed on the first.
+
+- **Order, not time.** A test acts once what it acts on can take it, and asserts once what it asserts about has
+  happened, each through a signal: a fake the test holds and releases, a promise the code returns, a hook a module
+  exposes, a state the page shows. It never waits a duration, counts turns or frames, or retries.
+- **A race is forced, never sampled.** An ordering the product must survive, such as an input before a script
+  listens or a key before a registration, is checked by holding the event that comes second, so the losing order
+  happens on every run.
+- **A deadline guards against a stall.** A browser check's expectations wait 30 seconds, one deadline set once for
+  the run, for a page that has stopped, so a correct page slowed by load still passes. Speed is checked where it is
+  the subject, by a budget such as a client's download.
+- **A failure says what was lost.** A check of several steps waits on each step it depends on, so a failure names
+  the step that didn't happen and what the page held.
+- **A test leaves nothing behind.** Its cleanup runs whether it passed or failed, in a `finally` or its fixture's
+  disposal, and a cleanup that fails is reported beside the test's own failure, never in its place. What tests share
+  for speed, a host, a browser, an application, is checked before each use and restarted where it isn't healthy, and
+  a check that hangs fails with what it waited for and frees what it holds.
+- **A fix is proven by the failure it removes.** A test made to meet the losing order, the forced delay or the state
+  left behind fails before the fix and passes after. Repetition under load confirms a fix, and never proves one.
+
 ## Gates
 
 - **Fast,** `./build.ps1 Fast`: every unit and bUnit test, the JavaScript unit tests and the task programs'
@@ -181,14 +205,16 @@ out, and a text a field took before its edits listened reaches the component onc
 - **What is held.** Every request for a Forma script made once the runtime starts connecting, the Server's circuit or
   WebAssembly's runtime, but for Forma's JavaScript initializers and the scripts they import, directly or through
   another. Those pass, since Blazor starts only once they have loaded, WebAssembly's as its runtime loads.
-- **When it's released.** Half a second after the page takes its first press, key or input, so a word typed and the key
-  after it land while the scripts are held. A check that presses nothing gets them two seconds after the page becomes
-  interactive. From then on the page's scripts load as in a plain run.
+- **When it's released.** The check releases them: it acts while they're held, releases them, then expects what its
+  plain run expects, so what a reader did before the scripts listened is done before they do on every run. By default
+  the scripts are released once the check's first action has landed. A check whose word typed and key after it must
+  both land while the scripts are held says where it releases them, and a check that acts on nothing releases them as
+  it opens. From then on the page's scripts load as in a plain run.
 - **What a check waits for.** What a reader sees: a control enabled, a data view no longer busy, a surface's layer, an
   item in view. A wait for a component's script itself, a scope or a route the input router registers, an interaction
   the DOM engine installs, an observation the DOM watcher delivers, returns at once while the scripts are held, since a
-  reader can't see it. Since the page's scripts start as the check acts, what a check expects is waited for as long as
-  a script's first answer is.
+  reader can't see it. Since the page's scripts load once the check releases them, what a check expects is waited for
+  as long as a script's first answer is.
 - **Where it runs.** A change's development gate runs the early runs of the components in its affected set, and the full
   gate runs every component's, in a job a full run in CI requires as it requires each platform's. A component losing
   what a reader did before its script listened is caught in the gate, before a release, rather than by a host after one.

@@ -25,6 +25,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [The DOM watcher and engine](#the-dom-watcher-and-engine) | Steps 5 to 11 open |
 | [The composer's later phases](#the-composers-later-phases) | Planned |
 | [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own and the examples' locale lint; the affected-checks command next |
+| [Deterministic checks](#deterministic-checks) | Planned in eight steps, the first four under way |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
 | [A host's requests](#a-hosts-requests) | Four components implemented and one on the roadmap, thirty-nine changes fixed, and one already met |
@@ -181,6 +182,21 @@ DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has
   and classes and the browser check pages each changed path reaches, transitively, with the render modes, engines and
   platforms its reach adds, each check named with why it was chosen, and the set widened where a path's reach isn't
   mapped. Until then, the set is worked out by hand from the same rules.
+
+<a id="deterministic-checks"></a>
+
+## Deterministic checks
+
+Every test is to fail only for a bug or a change, as [the verification design's determinism](verification-design.md#determinism)
+sets out: never for how fast the machine is, what else runs on it or which tests ran before it, and never leaving
+anything behind for the next. An audit of the browser checks, the script tests and the component and unit tests found
+where each depends on timing, on load or on the tests before it, and
+[the verification implementation plan](verification-implementation-plan.md) takes what it found in eight steps.
+
+- **Under way.** The two checks the last full browser run failed, one failure reaching no other check, the early runs
+  released by the check, and the script tests isolated and off real time: steps 1 to 4.
+- **Next.** The component and unit tests off the clock, the checks waiting on signals the product shows, the
+  remaining script-test waits, and a guard against the patterns coming back: steps 5 to 8.
 
 <a id="the-input-routers-host-routes"></a>
 

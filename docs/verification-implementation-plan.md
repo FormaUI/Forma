@@ -1,0 +1,36 @@
+# Forma Verification Implementation Plan
+
+The steps that bring every test to [the verification design's determinism](verification-design.md#determinism), in
+order. An audit of the checks, the script tests and the component and unit tests found where each depends on timing,
+on load or on the tests before it, and each step below takes a part of what it found.
+
+## Steps
+
+1. **The two checks the browser suite failed.** The host route's check in `server-early`, a key pressed before a
+   plain input scope or its host routes are in place, and the paste of megabytes into the rich-text editor in the web
+   view. Each is fixed at the ordering that lost its input, with a check forcing that ordering, and the same mechanism
+   fixed in the input scope's and the debugging inspector's checks.
+2. **One failure reaching no other check.** The browser checks' harness closes a page whose opening failed, checks
+   its hosts, browsers and applications before each use and restarts one that isn't healthy, fails a check that hangs
+   and frees the turn it holds, reports a cleanup that fails beside the check's own failure, and gives the checks no
+   shared clipboard, culture or port. Every run's expectations wait one deadline, 30 seconds, set once for the run.
+3. **The early runs released by the check.** The scripts an early run holds are released by the check once it has
+   acted, in place of a timer, so the ordering an early run exists for happens on every run.
+4. **The script tests isolated, and off real time.** Every test's state reset after it, mocks and globals restored,
+   handles disposed whether it passed or failed, an install a test can undo, and the waits on elapsed time replaced by
+   fake timers or the promise the code returns.
+5. **The component and unit tests off the clock.** Each wait on the clock for work the test controls replaced by a
+   hold the test releases, a `TimeProvider` for the code under test that waits on time, and every state a test changes
+   restored whatever its outcome.
+6. **The checks waiting on signals.** Each check acting before what it acts on can take it waits for a signal the
+   product shows: an input scope's routes in place rather than the scope registered, a settled router, DOM engine and
+   DOM watcher before a check reads that something didn't happen, a component's attach for the virtualizer, the radio
+   group's keys, a frame's keys and a window's focus trap, a popover's and a tooltip's placement, a static page's
+   enhancements, the culture and theme coordinators settled, and the clocks a check page runs on, its toast's and its
+   search's, under the check's control. A check of several steps waits on each, failing with what the page held.
+7. **The remaining script-test waits.** The waits on a turn, a frame or a count of microtasks, which the event loop
+   orders but a change in a module's depth of awaits breaks, replaced by what the test asserts about, the input
+   router's held keys among them.
+8. **A guard against the patterns coming back.** The script tests and the browser checks refuse a wait on elapsed
+   time where one is written, and a run in a shuffled order within each file proves no test depends on the one
+   before it.
