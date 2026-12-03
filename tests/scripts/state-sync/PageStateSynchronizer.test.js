@@ -79,14 +79,16 @@ describe('PageStateSynchronizer', () => {
             // Arrange
             const order = [];
             let failFirst;
-            const first = synchronizer.enqueue(() => new Promise((_, reject) => failFirst = reject));
+            let reportStarted;
+            const started = new Promise(resolve => reportStarted = resolve);
+            const first = synchronizer.enqueue(() => {
+                reportStarted();
+                return new Promise((_, reject) => failFirst = reject);
+            });
 
             // Act — the second waits while the first runs
             const second = synchronizer.enqueue(() => order.push('second'));
-
-            while (failFirst === undefined) {
-                await Promise.resolve();
-            }
+            await started;
 
             order.push('first fails');
             failFirst(new Error('refused'));
