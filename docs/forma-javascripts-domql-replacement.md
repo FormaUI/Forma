@@ -51,7 +51,7 @@ In this document:
 
 ## The verdict
 
-DOMQL's model fits Forma, and nothing in DOMQL blocks Forma's plan any longer. DOMQL.NET, through which Forma's C# reaches it, has four of Forma's needs to meet and its first release to make before step 5 builds on it.
+DOMQL's model fits Forma. One gap in DOMQL's connection remains for step 11: a subscription's event crosses without its reactions' results. DOMQL.NET, through which Forma's C# reaches DOMQL, has four of Forma's needs to meet and its first release to make before step 5 builds on it.
 
 - **Every capability the survey asked of DOMQL is settled.** Each V, E, O, X, C, T and A item is implemented, or declined with an alternative Forma uses, by a decision of DOMQL's. [What Forma uses of DOMQL](#what-forma-uses-of-domql) gives each one's decision and the scripts that use it.
 - **The two gaps the recheck found are closed:**
@@ -140,7 +140,7 @@ DOMQL settled every capability the survey asked of it. Each table gives, for eac
 - **Used by:** the Forma scripts that use it, in the form this document chooses for them;
 - **Also:** the scripts another form would use it for, an improvement on today's behavior, or a cost it saves.
 
-No capability blocks a step. Each is defined in DOMQL's [specification](https://github.com/FormaUI/DOMQL/blob/main/spec/README.md), which its decision links to, and summarized here in a few words.
+No capability blocks a step but A7's results, which DOMQL's connection doesn't carry to a host yet, as [the order of the work](#the-order-of-the-work) sets out. Each is defined in DOMQL's [specification](https://github.com/FormaUI/DOMQL/blob/main/spec/README.md), which its decision links to, and summarized here in a few words.
 
 ### The language
 
@@ -249,7 +249,7 @@ DOMQL's [API and host](https://github.com/FormaUI/DOMQL/blob/main/docs/features-
 | A4 | Modules loaded on request, `domql.registerModuleLoader` and `domql.loadModulesAsync` | [D68]. Nothing loads a module implicitly: a request importing a module whose loader hasn't run yet is refused with `DOMQL3007`. The connection loads one through its `load` request | Every Forma module, through the loaders Forma's host layer registers and the loads it asks for before a query (F1) | — |
 | A5 | Ordered occurrence delivery to C# | The JavaScript side ([D69]): what DOMQL delivers reaches its handlers in the order it happens, across handles and owners. DOMQL.NET takes each delivery in the order it crossed, an event never waiting for a watch's acknowledgment or a handler ([D119]), and a host that leaves 4,096 deliveries unacknowledged has its connection closed with `DOMQL5026`. In a Blazor Web App of its own, a queue that sent each only once .NET had completed the one before let a button's click overtake an editor's flush on blur in every run, Server and WebAssembly | `InputRouter.js`, `DropZone.js`, `ReorderInteraction.js`, `Wheel.js`, `Splitter.js`, `SelectionInteraction.js`, `RichTextEditor.js`, `CultureCoordinator.js`; `Owner.js`'s reports | — |
 | A6 | An execution's lifetime anchored to its element | Declined ([D74]): the caller watches `attached` and disposes the execution once it reads false | `DomElement.js`, `DomElements.js`, `OwnerEngine.js`, retiring into Forma's host layer, which ends an execution through a watch of `it.attached` | — |
-| A7 | Reactions: once executions a subscription carries out inside each event's delivery, `event` bound, before its handler, so they keep the user's activation | [D71] | `Clipboard.js` and `Share.js`: the copy and the share inside the press that asks for them. `RichTextEditor.js`: its editor commands inside the key's dispatch, through a dictionary from the router's action to the editor's command, and a paste from a menu inside its press | `Dialog.js`'s scrim close, which a reaction doesn't fit, since it runs for every click its subscription hears. `TextEntry.js`'s selection after Go, which waits for C#'s render of the entry |
+| A7 | Reactions: once executions a subscription carries out inside each event's delivery, `event` bound, before its handler, so they keep the user's activation | [D71] | `Clipboard.js` and `Share.js`: the copy and the share inside the press that asks for them, their results reaching C# once DOMQL's connection carries them with the event. `RichTextEditor.js`: its editor commands inside the key's dispatch, through a dictionary from the router's action to the editor's command, and a paste from a menu inside its press | `Dialog.js`'s scrim close, which a reaction doesn't fit, since it runs for every click its subscription hears. `TextEntry.js`'s selection after Go, which waits for C#'s render of the entry |
 | A8 | The element a watch's list item came from, `watch.sourceOf(...path)` | [D72] | — | `BlockAlignment.js` as a watch |
 | A9 | A delayed schedule, which a refresh flushes; reporting on parts; a subscription's throttle. Delivery by frame is declined, since a throttle paces events and what a frame renders reads the latest itself | [D73] | `InputInspector.js`: a throttle keeping the latest wheel decision, on a subscription to wheels of its own. `TextEntry.js`: the plain text editor's selection watched under a delay | — |
 | A10 | Ownership of writes against Blazor's render: each target the framework's or an owned write's, `ownText` for a rendered text, a kept value yielding to another holder, and only to one restoring its own value; isolated layers declined | [D70], [D83] | `AnchoredPopover.js` (inline `left` and `top`), `Frame.js` (its geometry and `is-dragging`), `FileDropZone.js`, `ReorderInteraction.js`, `AutofillTracker.js`, `SelectionFollower.js` (classes), `BlockAlignment.js` (a row's `hidden`), `CharacterCount.js` (a rendered text node); `RovingFocus.js`, latent (`tabindex`) | — |
@@ -324,7 +324,7 @@ A Blazor Web App of its own showed why the boundary is needed, Server and WebAss
 
 ## The scripts, one by one
 
-Each row says who uses the script, what it becomes, what of DOMQL it rests on, and the step that converts it. Nothing a row rests on is missing from DOMQL:
+Each row says who uses the script, what it becomes, what of DOMQL it rests on, and the step that converts it. Nothing a row rests on is missing from DOMQL but the results of `Clipboard.js`' and `Share.js`' reactions, which DOMQL's connection doesn't carry to a host yet:
 
 - **The C# half** is DOMQL.NET (A1, [D119]), which carries every snapshot, occurrence and execution answer to C#, under Forma's host layer (F1).
 - **Every Forma module** is loaded through the loader the host layer registers for it, before a query that imports it (A4, [D68]), so no row lists A4.
@@ -389,7 +389,7 @@ DOMQL.NET carries everything to C# ([D119]), and Forma's host layer adds what is
 - **Each watch's snapshots,** one change in flight, those arising meanwhile joined. Focus's watch waits for no acknowledgment, so each of its states crosses in order with the press or the key after it ([D121]).
 - **Each behavior's occurrences,** in order, never joined, each handed to its handler as it is taken, whatever handler before it still awaits. DOMQL hands them over in the order they happen, across handles and owners ([D69]), and DOMQL.NET takes them in the order they cross.
 - **Each execution's answer.** A command that finds nothing running fails with `DOMQL5016`, which the host layer answers as today's "the call didn't run".
-- **Each Forma module, loaded first.** The host layer registers each module's loader with `domql.registerModuleLoader` in the browser, and asks DOMQL.NET to load a query's modules before carrying out a query that imports one ([D68]). A query it forgot to load for is refused with `DOMQL3007`. A module from outside `Forma.Framework.Browser.Interop`, as `FormaDataView`, `FormaRichText` or the Showcase's, reaches it with a loader by the module's name, where each C# wrapper names its script's path today; how a package or an app registers that loader is the host layer's to settle.
+- **Each Forma module, loaded first.** The host layer registers each module's loader with `domql.registerModuleLoader` in the browser, and has DOMQL.NET load a query's modules, awaiting the load, before carrying out a query that imports one ([D68]), since the browser carries out a batch's requests before a load in it completes. A query it forgot to load for is refused with `DOMQL3007`. A module from outside `Forma.Framework.Browser.Interop`, as `FormaDataView`, `FormaRichText` or the Showcase's, reaches it with a loader by the module's name, where each C# wrapper names its script's path today; how a package or an app registers that loader is the host layer's to settle.
 - **Reconnection.** A Server circuit's restored connection starts DOMQL.NET's refresh of every watch, and never awaits it, since a circuit handles one call from the browser at a time.
 
 ### Text
@@ -646,7 +646,9 @@ Selecting the item rows by their class leaves out the loading, empty and group-h
 
 ## The order of the work
 
-Nothing in DOMQL blocks a step of Forma's. DOMQL.NET, the C# half, has four of Forma's needs to meet before step 5 builds on it, the last three carried by DOMQL's connection already:
+DOMQL's connection has one gap left for Forma: a subscription's event crosses as its projected value alone, so the results of its reactions never reach the host. The copy and the share need them, since C# answers how the browser took each, so step 11 waits for an event delivery that carries them.
+
+DOMQL.NET, the C# half, has four of Forma's needs to meet before step 5 builds on it, the last three carried by DOMQL's connection already:
 
 | DOMQL.NET's work | Forma needs it for |
 | --- | --- |
