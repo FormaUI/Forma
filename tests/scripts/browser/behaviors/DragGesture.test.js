@@ -89,6 +89,9 @@ describe('DragGesture', () => {
         });
 
         it('swallows the click a drag ends in, and leaves the click of a press that never travelled', () => {
+            // The page's clock stands still, so the click comes within the period the router swallows it in however long
+            // the test takes to raise it.
+            vi.useFakeTimers({ toFake: ['performance'] });
             start();
             const clicked = vi.fn();
             container.addEventListener('click', clicked);

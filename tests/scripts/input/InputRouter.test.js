@@ -98,7 +98,12 @@ afterEach(() => {
     }
 
     configure({ bindings: {}, closeRequest: null });
+    vi.useRealTimers();
 });
+
+// The page's clock standing still until the test moves it, so a click comes within the period that swallows it however
+// long the test takes to raise it.
+const stopClock = () => vi.useFakeTimers({ toFake: ['performance'] });
 
 const grid = () => document.querySelector('#grid');
 const popup = () => document.querySelector('#popup');
@@ -490,6 +495,7 @@ describe('InputRouter clicks', () => {
     });
 
     it('swallows the click a claimed gesture ends in, on what captured it as on what was pressed, and routes the next', () => {
+        stopClock();
         const chosen = vi.fn();
         const gesture = scope(grid(), { routes: [route('test.choose', chosen, clickBinding())] });
 
@@ -505,6 +511,7 @@ describe('InputRouter clicks', () => {
     });
 
     it('never swallows a click raised from the keyboard, and keeps the claim for the pointer\'s own click', () => {
+        stopClock();
         const chosen = vi.fn();
         const gesture = scope(grid(), { routes: [route('test.choose', chosen, clickBinding())] });
 
@@ -1221,6 +1228,7 @@ describe('InputRouter active routing', () => {
     });
 
     it('dismisses on a press outside the foremost registration and swallows the click on what was pressed', () => {
+        stopClock();
         const dismissed = vi.fn();
         scope(popup(), { onDismiss: dismissed, within: [trigger()] }).activate();
         const clicked = vi.fn();

@@ -25,12 +25,17 @@ describe('Wheel', () => {
         configure({ bindings: {} });
     });
 
-    // A wheel event with any held key defined on the event, which the test DOM drops from a WheelEvent's init.
-    function wheel({ ctrlKey, ...properties }, target = track) {
+    // A wheel event with any held key, and the moment it was turned, defined on the event: the test DOM drops both from a
+    // WheelEvent's init, stamping the event with the page's clock instead.
+    function wheel({ ctrlKey, timeStamp, ...properties }, target = track) {
         const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, ...properties });
 
         if (ctrlKey !== undefined) {
             Object.defineProperty(event, 'ctrlKey', { value: ctrlKey });
+        }
+
+        if (timeStamp !== undefined) {
+            Object.defineProperty(event, 'timeStamp', { value: timeStamp });
         }
 
         target.dispatchEvent(event);
@@ -69,9 +74,9 @@ describe('Wheel', () => {
             const target = owner();
             attachWheel(track, { owner: target });
 
-            const event = wheel({ deltaY: 100 });
+            const event = wheel({ deltaY: 100, timeStamp: 0 });
             wheel({ deltaY: 100, timeStamp: 50 });
-            wheel({ deltaY: -100 });
+            wheel({ deltaY: -100, timeStamp: 100 });
 
             expect(target.directions).toEqual([1, 1, -1]);
             expect(event.defaultPrevented).toBe(true);
@@ -91,8 +96,9 @@ describe('Wheel', () => {
             const target = owner();
             attachWheel(track, { owner: target });
 
+            // A frame apart, each well within the gap that ends a gesture.
             for (let i = 0; i < 12; i++) {
-                wheel({ deltaY: 8 });
+                wheel({ deltaY: 8, timeStamp: i * 16 });
             }
 
             expect(target.directions).toEqual([1]);
