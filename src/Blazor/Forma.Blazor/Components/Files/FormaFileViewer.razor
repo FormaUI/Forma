@@ -8,7 +8,7 @@
      style="@RootStyle"
      @attributes="AdditionalAttributes"
      @ref="RootElement"
-     tabindex="@(IsNavigable ? "0" : null)"
+     tabindex="@(IsNavigable && _hasNavigationAnswered ? "0" : null)"
      role="@(IsNavigable ? "group" : null)"
      aria-label="@(IsNavigable ? DisplayName : null)">
     <div class="forma-file-viewer-content">

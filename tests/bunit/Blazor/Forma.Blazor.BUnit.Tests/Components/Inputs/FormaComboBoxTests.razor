@@ -142,6 +142,39 @@
                 () => Assert.Equal(2, model.Status));
         }
 
+        [Fact]
+        public async Task Should_open_its_list_only_once_the_field_takes_the_list_s_keys()
+        {
+            // Arrange — the field's registration, which carries the open list's keys once typing opens it, held in the browser
+            using var ctx = new FormaComboBoxTests();
+            var probe = new DomProbe<FocusState>(ctx);
+            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var register = new HeldObjectReferenceHandler("register");
+            ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js").AddInvocationHandler(register);
+            var model = new FakeModel { Status = 2 };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaComboBox TValue="int?" Id="zone" @bind-Value="model.Status" Options="Zones" Label="Time zone" />
+            </FakeFormHost>);
+            var typing = fields.TypeAsync(cut.Find("input"), "BOGOTA");
+            await cut.InvokeAsync(() => { });
+            var whileRegistering = cut.Find("input").GetAttribute("aria-expanded");
+
+            // Act
+            await cut.ReleaseAsync(() =>
+            {
+                foreach (var call in register.HeldCalls)
+                {
+                    register.Answer(call, new FakeJSObjectReference((_, _) => null));
+                }
+            });
+            await typing;
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("false", whileRegistering),
+                () => Assert.Equal("true", cut.Find("input").GetAttribute("aria-expanded")));
+        }
+
         [Theory]
         [InlineData("Ma\0drid")]
         [InlineData("Madrid" + LoneSurrogate.Placeholder)]

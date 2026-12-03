@@ -35,7 +35,9 @@ public sealed class PickersTests
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "select");
             await using var _ = context;
             var trigger = page.Locator("#check");
-            await ComponentChecks.WaitForInputScopeAsync(page, "#check");
+
+            // The trigger takes its keys once it is enabled, as the registration carrying them has answered.
+            await Assertions.Expect(trigger).ToBeEnabledAsync();
             await trigger.FocusAsync();
 
             // Act — "c" opens the list on Closed, and "ca" moves on to Cancelled
@@ -58,7 +60,9 @@ public sealed class PickersTests
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "select");
             await using var _ = context;
             var trigger = page.Locator("#check");
-            await ComponentChecks.WaitForInputScopeAsync(page, "#check");
+
+            // The trigger takes its keys once it is enabled, as the registration carrying them has answered.
+            await Assertions.Expect(trigger).ToBeEnabledAsync();
             await trigger.FocusAsync();
 
             // Act — "on" names Online, and the space typed after it moves on to On Hold rather than choosing Online
@@ -80,7 +84,9 @@ public sealed class PickersTests
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "select", page => page.AddInitScriptAsync(HoldingFirstKey));
             await using var _ = context;
             var trigger = page.Locator("#check");
-            await ComponentChecks.WaitForInputScopeAsync(page, "#check");
+
+            // The trigger takes its keys once it is enabled, as the registration carrying them has answered.
+            await Assertions.Expect(trigger).ToBeEnabledAsync();
             await trigger.FocusAsync();
 
             // Act — "on h" typed at a typist's pace, the keys after the "o" reaching the page only once the hold ends
@@ -92,6 +98,25 @@ public sealed class PickersTests
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("1");
             await page.Keyboard.PressAsync("Enter");
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("6");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_keep_its_trigger_disabled_until_its_keys_are_registered_and_answer_them_once_they_are(string runtime)
+        {
+            // Arrange — the input router's registrations held in the page, as a busy page answers them late
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "select", page => InteropHold.InstallAsync(page, InteropHold.ScopeRegistration));
+            await using var _ = context;
+            var trigger = page.Locator("#check");
+            await Assertions.Expect(trigger).ToBeDisabledAsync();
+
+            // Act
+            await InteropHold.ReleaseAsync(page);
+            await Assertions.Expect(trigger).ToBeEnabledAsync();
+            await trigger.PressAsync("ArrowDown");
+
+            // Assert — the list open on the option chosen
+            await Assertions.Expect(page.GetByRole(AriaRole.Option, new() { Name = "Open", Exact = true })).ToBeFocusedAsync();
         }
     }
 
@@ -354,6 +379,30 @@ public sealed class PickersTests
             await ComponentChecks.MakeRoundTripAsync(page);
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("2");
             await Assertions.Expect(page.Locator("#check-list")).ToBeVisibleAsync();
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_open_its_list_once_the_field_takes_the_list_s_keys_and_take_the_offer_on_enter(string runtime)
+        {
+            // Arrange — the input router's updates of a scope's keys held in the page, as a busy page answers them late, and a name typed
+            // that the list offers to add
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "combo-box", page => InteropHold.InstallAsync(page, InteropHold.ScopeUpdate));
+            await using var _ = context;
+            var field = page.Locator("#team");
+            await ComponentChecks.WaitForInteractionAsync(page, "#team", "edits");
+            await ComponentChecks.WaitForObservationAsync(page, "#team", "focus");
+            await field.FillAsync("Getafe");
+            await ComponentChecks.MakeRoundTripAsync(page);
+            await Assertions.Expect(field).ToHaveAttributeAsync("aria-expanded", "false");
+
+            // Act
+            await InteropHold.ReleaseAsync(page);
+            await Assertions.Expect(page.Locator("#team-list [role=option]")).ToHaveTextAsync("Add \"Getafe\"");
+            await field.PressAsync("Enter");
+
+            // Assert
+            await Assertions.Expect(page.Locator("#team-result")).ToHaveTextAsync("3");
         }
     }
 

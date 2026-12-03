@@ -133,6 +133,7 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
     // The entry the list holds active, by its place in the list, and the entries as last ranked, for the text, options and culture
     // they were ranked for.
     private int _activeIndex = -1;
+    private bool _isOpening;
     private IReadOnlyList<ListEntry> _entries = [];
     private (string? Text, bool IsEdited, IReadOnlyList<SelectOption<TValue>>? Options, CultureInfo? Culture, bool CanAdd, SelectOptionMatches<TValue>? Matches) _entriesSource;
 
@@ -274,7 +275,7 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
         // The keys answer as soon as the field is drawn, alongside its edits, which may still be attaching, before its focus is watched.
         await Task.WhenAll(
             _edits.SyncAsync(RootElement, FieldText, EditOptions),
-            _inputRegistration.SyncAsync(RootElement, IsOpen ? OpenProfile : _isEdited ? EditedClosedProfile : ClosedProfile));
+            _inputRegistration.SyncAsync(RootElement, IsOpen || _isOpening ? OpenProfile : _isEdited ? EditedClosedProfile : ClosedProfile));
 
         // Taken away while its text synced or its keys registered, it has no context left to watch the field through.
         if (IsDisposed)
@@ -435,7 +436,7 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
 
             if (!IsOpen && !change.IsCommit && !_isOutside)
             {
-                await Popover.OpenAsync(RootElement);
+                await ShowListAsync();
             }
         }
 
@@ -658,7 +659,27 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
             ? committedIndex
             : isForward ? FindTakeableIndex(0, 1) : FindTakeableIndex(entries.Count - 1, -1);
 
-        return Popover.OpenAsync(RootElement);
+        return ShowListAsync();
+    }
+
+    // The field takes the open list's keys before the list shows, so Enter on the option the reader sees active takes it.
+    private async Task ShowListAsync()
+    {
+        _isOpening = true;
+
+        try
+        {
+            await _inputRegistration.SyncAsync(RootElement, OpenProfile);
+        }
+        finally
+        {
+            _isOpening = false;
+        }
+
+        if (!IsDisposed && !IsOpen)
+        {
+            await Popover.OpenAsync(RootElement);
+        }
     }
 
     // Moves past the entries that can't be taken, staying at either end.

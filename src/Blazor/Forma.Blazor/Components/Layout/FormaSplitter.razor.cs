@@ -63,6 +63,9 @@ public sealed partial class FormaSplitter : FormaElementBase
     private DotNetObjectReference<FormaSplitter>? _selfReference;
     private InputRegistration _inputRegistration = default!;
     private bool? _attachedInline;
+
+    // The bar's keys and its drag are scripts', so it stays as a static render draws it, out of the tab order, until both have first answered.
+    private bool _hasBarAnswered;
     private double _dragStartValue;
     private bool _isResizing;
 
@@ -116,6 +119,12 @@ public sealed partial class FormaSplitter : FormaElementBase
         if (!await _splitter.AttachAsync(RootElement, _selfReference!, isInline, ResizeAction) && _attachedInline == isInline)
         {
             _attachedInline = null;
+        }
+
+        if (!_hasBarAnswered)
+        {
+            _hasBarAnswered = true;
+            StateHasChanged();
         }
     }
 

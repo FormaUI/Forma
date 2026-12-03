@@ -194,6 +194,26 @@ public sealed partial class FilesTests
             await Assertions.Expect(frame).Not.ToContainClassAsync("zoomed");
         }
 
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_stay_out_of_the_tab_order_until_its_arrows_are_registered_and_step_by_them_once_they_are(string runtime)
+        {
+            // Arrange — the input router's registrations held in the page, as a busy page answers them late
+            var (context, page) = await OpenAsync(host, runtime, "file-viewer", page => InteropHold.InstallAsync(page, InteropHold.ScopeRegistration));
+            await using var _ = context;
+            var viewer = page.Locator("#check");
+            await Assertions.Expect(viewer.GetByRole(AriaRole.Heading, new() { Name = "Notes", Exact = true })).ToBeVisibleAsync();
+            await Assertions.Expect(viewer).Not.ToHaveAttributeAsync("tabindex", "0");
+
+            // Act
+            await InteropHold.ReleaseAsync(page);
+            await Assertions.Expect(viewer).ToHaveAttributeAsync("tabindex", "0");
+            await viewer.PressAsync("ArrowRight");
+
+            // Assert — the next document shown
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("check:todo.md");
+        }
+
         // Whether the frame's view sits at the middle of what it can scroll across.
         private const string IsCentred = "frame => frame.scrollWidth > frame.clientWidth && Math.abs(frame.scrollLeft - (frame.scrollWidth - frame.clientWidth) / 2) <= 1";
 

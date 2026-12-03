@@ -9,6 +9,29 @@
     public sealed class Component
     {
         [Fact]
+        public async Task Should_keep_its_trigger_disabled_until_its_arrows_have_registered()
+        {
+            // Arrange — the input router's configuration, which the trigger's registration waits for, held in the browser
+            using var ctx = new FormaDropDownMenuTests();
+            var configure = new HeldVoidCallHandler("configure");
+            ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js").AddInvocationHandler(configure);
+            var cut = ctx.Render(
+                @<FormaDropDownMenu>
+                    <Trigger>Options</Trigger>
+                    <ChildContent><FormaDropDownMenuItem>Print</FormaDropDownMenuItem></ChildContent>
+                </FormaDropDownMenu>);
+            var whileRegistering = cut.Find(".forma-dropdown-menu-trigger").HasAttribute("disabled");
+
+            // Act
+            await cut.ReleaseAsync(() => configure.SetVoidResult());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.True(whileRegistering),
+                () => Assert.False(cut.Find(".forma-dropdown-menu-trigger").HasAttribute("disabled")));
+        }
+
+        [Fact]
         public void Should_render_the_trigger_content()
         {
             // Arrange

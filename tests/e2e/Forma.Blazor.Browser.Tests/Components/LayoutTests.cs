@@ -261,7 +261,9 @@ public sealed class LayoutTests
             var (context, page) = await OpenAsync(host, runtime, "splitter");
             await using var _ = context;
             var splitter = page.Locator("#splitter");
-            await WaitForInputScopeAsync(page, "#splitter");
+
+            // The bar takes its keys once it is in the tab order, as the registration carrying them has answered.
+            await Assertions.Expect(splitter).ToHaveAttributeAsync("tabindex", "0");
 
             // Act — each press answered before the next, so the last step's answer is the only way to the size expected
             await splitter.PressAsync("ArrowRight");
@@ -357,6 +359,26 @@ public sealed class LayoutTests
             await page.Mouse.UpAsync();
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("12");
         }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_stay_out_of_the_tab_order_until_its_arrows_are_registered_and_resize_by_them_once_they_are(string runtime)
+        {
+            // Arrange — the input router's registrations held in the page, as a busy page answers them late
+            var (context, page) = await OpenAsync(host, runtime, "splitter", page => InteropHold.InstallAsync(page, InteropHold.ScopeRegistration));
+            await using var _ = context;
+            var splitter = page.Locator("#splitter");
+            await Assertions.Expect(splitter).ToHaveAttributeAsync("aria-disabled", "true");
+            await Assertions.Expect(splitter).Not.ToHaveAttributeAsync("tabindex", "0");
+
+            // Act
+            await InteropHold.ReleaseAsync(page);
+            await Assertions.Expect(splitter).ToHaveAttributeAsync("tabindex", "0");
+            await splitter.PressAsync("ArrowRight");
+
+            // Assert — the pane a step wider
+            await Assertions.Expect(splitter).ToHaveAttributeAsync("aria-valuenow", "13");
+        }
     }
 
     public sealed class StackLayout(BrowserHost host)
@@ -437,7 +459,9 @@ public sealed class LayoutTests
             var general = page.Locator("#tab-general");
             var privacy = page.Locator("#tab-privacy");
             var advanced = page.Locator("#tab-advanced");
-            await WaitForInputScopeAsync(page, "#tabs .forma-tab-list");
+
+            // The tabs take their arrows once they are enabled, as the registration carrying them has answered.
+            await Assertions.Expect(privacy).ToBeEnabledAsync();
 
             // Act
             await privacy.ClickAsync();
@@ -456,6 +480,25 @@ public sealed class LayoutTests
             await Assertions.Expect(page.Locator("#panel-general")).ToBeVisibleAsync();
             await Assertions.Expect(page.Locator("#panel-advanced")).ToBeHiddenAsync();
             await Assertions.Expect(page.Locator("#submits")).ToHaveTextAsync("0");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_keep_its_tabs_disabled_until_their_arrows_are_registered_and_move_by_them_once_they_are(string runtime)
+        {
+            // Arrange — the input router's registrations held in the page, as a busy page answers them late
+            var (context, page) = await OpenAsync(host, runtime, "tabs", page => InteropHold.InstallAsync(page, InteropHold.ScopeRegistration));
+            await using var _ = context;
+            var general = page.Locator("#tab-general");
+            await Assertions.Expect(general).ToBeDisabledAsync();
+
+            // Act
+            await InteropHold.ReleaseAsync(page);
+            await Assertions.Expect(general).ToBeEnabledAsync();
+            await general.PressAsync("ArrowRight");
+
+            // Assert — the focus on the next tab
+            await Assertions.Expect(page.Locator("#tab-privacy")).ToBeFocusedAsync();
         }
     }
 }

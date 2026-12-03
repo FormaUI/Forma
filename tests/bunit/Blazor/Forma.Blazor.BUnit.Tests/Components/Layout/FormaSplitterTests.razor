@@ -25,6 +25,27 @@
     public sealed class Attachment
     {
         [Fact]
+        public async Task Should_stay_out_of_the_tab_order_until_its_keys_and_its_drag_have_answered()
+        {
+            // Arrange — the input router's configuration, which the bar's registration and then its drag wait for, held in the browser
+            using var ctx = new FormaSplitterTests();
+            var configure = new HeldVoidCallHandler("configure");
+            ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js").AddInvocationHandler(configure);
+            var cut = ctx.Render(@<FormaSplitter Label="Sidebar" Min="10" Max="40" Value="20" />);
+            var bar = cut.Find("[role=separator]");
+            var whileRegistering = (bar.GetAttribute("tabindex"), bar.GetAttribute("aria-disabled"));
+
+            // Act
+            await cut.ReleaseAsync(() => configure.SetVoidResult());
+
+            // Assert
+            var answered = cut.Find("[role=separator]");
+            Assert.Multiple(
+                () => Assert.Equal((null, "true"), whileRegistering),
+                () => Assert.Equal(("0", null), (answered.GetAttribute("tabindex"), answered.GetAttribute("aria-disabled"))));
+        }
+
+        [Fact]
         public async Task Should_attach_its_drag_once_though_a_render_arrives_while_it_attaches()
         {
             // Arrange — the drag's script still attaching

@@ -20,7 +20,13 @@ public sealed partial class FormaTabs : FormaElementBase
     private ElementReference _tabList;
     private InputRegistration _inputRegistration = default!;
     private FormaTab? _focusedTab;
+    private bool _hasStripAnswered;
     private FormaTab? ActiveTab { get; set; }
+
+    // The arrows between the tabs are the router's, so the tabs stay as a static render draws them until the registration carrying them has
+    // first answered.
+    private bool AreTabsDisabled
+        => !RendererInfo.IsInteractive || !_hasStripAnswered;
 
     /// <summary>The one tab in the tab order: the tab the arrows last moved to, else the active tab, else the first.</summary>
     private FormaTab? FocusableTab
@@ -78,8 +84,16 @@ public sealed partial class FormaTabs : FormaElementBase
 
     // The tab list is the scope, so an arrow inside a panel is the panel's rather than the strip's.
     /// <inheritdoc />
-    protected override Task OnAfterRenderAsync(bool firstRender)
-        => _inputRegistration.SyncAsync(_tabList, Context.CultureState.IsRightToLeft ? RightToLeftProfile : LeftToRightProfile);
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await _inputRegistration.SyncAsync(_tabList, Context.CultureState.IsRightToLeft ? RightToLeftProfile : LeftToRightProfile);
+
+        if (!_hasStripAnswered)
+        {
+            _hasStripAnswered = true;
+            StateHasChanged();
+        }
+    }
 
     // Moves focus to the tab the action names, counted from the focused one, without selecting it.
     private async Task HandleStripActionAsync(string action, InputInfo input)

@@ -70,6 +70,10 @@ public sealed partial class FormaFileViewer : FormaElementBase
 
     private InputRegistration _navigation = default!;
 
+    // The arrows that step to a sibling are the router's, so the viewer stays out of the tab order until the registration carrying them has
+    // first answered.
+    private bool _hasNavigationAnswered;
+
     private ElementReference _imageFrameElement;
 
     private ResolutionRequest? _resolvedRequest;
@@ -241,6 +245,12 @@ public sealed partial class FormaFileViewer : FormaElementBase
         }
 
         await navigation;
+
+        if (IsNavigable && !_hasNavigationAnswered)
+        {
+            _hasNavigationAnswered = true;
+            StateHasChanged();
+        }
 
         // A change of culture renders the viewer again without setting a parameter, so a resolution in the cultures it left starts again here.
         if (_resolvedRequest is { } resolvedRequest && (resolvedRequest.Culture != Context.CultureState.Culture || resolvedRequest.UICulture != Context.CultureState.UICulture))

@@ -6,6 +6,29 @@
     public sealed class Component
     {
         [Fact]
+        public async Task Should_keep_its_tabs_disabled_until_their_arrows_have_registered()
+        {
+            // Arrange — the input router's configuration, which the strip's registration waits for, held in the browser
+            using var ctx = new FormaTabsTests();
+            var configure = new HeldVoidCallHandler("configure");
+            ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js").AddInvocationHandler(configure);
+            var cut = ctx.Render(
+                @<FormaTabs>
+                    <FormaTab Title="Tab 1">Content 1</FormaTab>
+                    <FormaTab Title="Tab 2">Content 2</FormaTab>
+                </FormaTabs>);
+            var whileRegistering = cut.FindAll(".forma-tab-button").Select(tab => tab.HasAttribute("disabled")).ToList();
+
+            // Act
+            await cut.ReleaseAsync(() => configure.SetVoidResult());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal([true, true], whileRegistering),
+                () => Assert.All(cut.FindAll(".forma-tab-button"), tab => Assert.False(tab.HasAttribute("disabled"))));
+        }
+
+        [Fact]
         public void Should_render_tab_list_and_panels()
         {
             // Arrange

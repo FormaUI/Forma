@@ -15,6 +15,12 @@ set out. What Forma gained before its first release, month by month, is in [the 
   go, and a statically rendered form posts the option chosen; an option disabled with a reason stays reachable and
   refuses the press or the key that would choose it. `FormaField` takes a `GroupRole`, `FieldGroupRole.RadioGroup`
   naming its group a radio group, which carries the field's required state.
+- A control whose keys the input router carries no longer looks ready before they reach it: `FormaSelect`'s and
+  `FormaDropDownMenu`'s triggers and `FormaTabs`'s tabs stay disabled, and `FormaSplitter`'s bar and a navigable
+  `FormaFileViewer` stay out of the tab order, until the registration carrying their keys has answered, where one
+  reached as the page became interactive ignored its first keys; `FormaSplitter`'s bar stays out of the tab order under
+  a static render too. `FormaComboBox` shows its list only once its field takes the list's keys, where Enter on the
+  option a list showed as it opened could go unanswered.
 
 ## `1.0.0-preview.27`
 

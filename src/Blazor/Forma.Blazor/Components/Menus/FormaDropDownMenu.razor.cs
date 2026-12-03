@@ -83,10 +83,15 @@ public sealed partial class FormaDropDownMenu : FormaElementBase, IDisableable
         => DisabledReason;
     private FormaPopover Popover { get; set; } = default!;
     private InputRegistration _trigger = default!;
+    private bool _hasTriggerAnswered;
 
     /// <inheritdoc />
     public override ElementReference RootElement
         => TriggerButton is null ? default : TriggerButton.RootElement;
+
+    // The trigger's arrows are the router's, so it stays as a static render draws it until the registration carrying them has first answered.
+    private bool IsTriggerDisabled
+        => Disabled || (RendererInfo.IsInteractive && !_hasTriggerAnswered);
 
     private string PopoverId
         => $"{ElementId}-popover";
@@ -110,8 +115,16 @@ public sealed partial class FormaDropDownMenu : FormaElementBase, IDisableable
 
     // The trigger's keys route on the trigger, and the menu's on the popover.
     /// <inheritdoc />
-    protected override Task OnAfterRenderAsync(bool firstRender)
-        => _trigger.SyncAsync(TriggerButton.RootElement, TriggerProfile);
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await _trigger.SyncAsync(TriggerButton.RootElement, TriggerProfile);
+
+        if (!_hasTriggerAnswered)
+        {
+            _hasTriggerAnswered = true;
+            StateHasChanged();
+        }
+    }
 
     internal void RegisterItem(FormaDropDownMenuItem item)
         => _items.Add(item);

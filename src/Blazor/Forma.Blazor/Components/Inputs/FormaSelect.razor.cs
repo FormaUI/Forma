@@ -78,6 +78,7 @@ public sealed partial class FormaSelect<TValue> : FormaInputBase<TValue>, IDisab
     private ElementReference[] _optionElements = [];
     private FormaPopover Popover { get; set; } = default!;
     private InputRegistration _trigger = default!;
+    private bool _hasTriggerAnswered;
     private readonly TypeAhead _typeAhead = new();
 
     private string PopoverId
@@ -99,8 +100,9 @@ public sealed partial class FormaSelect<TValue> : FormaInputBase<TValue>, IDisab
     private bool IsOpen
         => Popover is { IsOpen: true };
 
+    // The trigger's keys are the router's, so it stays as a static render draws it until the registration carrying them has first answered.
     private bool IsTriggerDisabled
-        => Disabled || !RendererInfo.IsInteractive;
+        => Disabled || !RendererInfo.IsInteractive || !_hasTriggerAnswered;
 
     // A value set that no option holds.
     private bool IsValueUnnamed
@@ -133,8 +135,16 @@ public sealed partial class FormaSelect<TValue> : FormaInputBase<TValue>, IDisab
 
     // The trigger's keys route on the trigger, which is always in the document; the list's keys route on the popover.
     /// <inheritdoc />
-    protected override Task OnAfterRenderAsync(bool firstRender)
-        => _trigger.SyncAsync(RootElement, TriggerProfile);
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await _trigger.SyncAsync(RootElement, TriggerProfile);
+
+        if (!_hasTriggerAnswered)
+        {
+            _hasTriggerAnswered = true;
+            StateHasChanged();
+        }
+    }
 
     private Task HandleActionAsync(string action, InputInfo input)
     {

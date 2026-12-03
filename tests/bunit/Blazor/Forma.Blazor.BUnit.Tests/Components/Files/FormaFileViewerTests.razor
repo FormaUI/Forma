@@ -613,6 +613,26 @@
         }
 
         [Fact]
+        public async Task Should_stay_out_of_the_tab_order_until_its_arrows_have_registered()
+        {
+            // Arrange — the input router's configuration, which the arrows' registration waits for, held in the browser
+            using var ctx = new FormaFileViewerTests();
+            var configure = new HeldVoidCallHandler("configure");
+            ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js").AddInvocationHandler(configure);
+            var siblings = new List<string> { Image, Video };
+            var cut = ctx.Render(@<FormaFileViewer Source="@Image" Siblings="siblings" />);
+            var whileRegistering = cut.Find("div.forma-file-viewer").GetAttribute("tabindex");
+
+            // Act
+            await cut.ReleaseAsync(() => configure.SetVoidResult());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Null(whileRegistering),
+                () => Assert.Equal("0", cut.Find("div.forma-file-viewer").GetAttribute("tabindex")));
+        }
+
+        [Fact]
         public void Should_announce_the_zoom_level()
         {
             // Arrange

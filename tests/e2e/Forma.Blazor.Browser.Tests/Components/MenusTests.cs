@@ -130,6 +130,25 @@ public sealed class MenusTests
             await Assertions.Expect(page.Locator("#delete")).ToBeFocusedAsync();
             await Assertions.Expect(page.Locator("#result")).ToBeEmptyAsync();
         }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_keep_its_trigger_disabled_until_its_arrows_are_registered_and_open_on_them_once_they_are(string runtime)
+        {
+            // Arrange — the input router's registrations held in the page, as a busy page answers them late
+            var (context, page) = await OpenAsync(host, runtime, "drop-down-menu", page => InteropHold.InstallAsync(page, InteropHold.ScopeRegistration));
+            await using var _ = context;
+            var trigger = page.Locator("#menu");
+            await Assertions.Expect(trigger).ToBeDisabledAsync();
+
+            // Act
+            await InteropHold.ReleaseAsync(page);
+            await Assertions.Expect(trigger).ToBeEnabledAsync();
+            await trigger.PressAsync("ArrowDown");
+
+            // Assert — the menu open on its first item
+            await Assertions.Expect(page.Locator("#rename")).ToBeFocusedAsync();
+        }
     }
 
     public sealed class OverflowMenu(BrowserHost host)
