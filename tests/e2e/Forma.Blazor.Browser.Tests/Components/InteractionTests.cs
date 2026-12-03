@@ -59,7 +59,7 @@ public sealed class InteractionTests
             // Arrange — the host's routes configured, as the first scope on the page does
             var (context, page) = await OpenAsync(host, runtime, "host-route");
             await using var _ = context;
-            await WaitForInputScopeAsync(page, "#scope");
+            await WaitForInputRouteAsync(page, "html", "check.host");
             await page.Locator("#inside").FocusAsync();
 
             // Act
