@@ -931,7 +931,8 @@
         {
             // Arrange — the input router's configuration, which the script acting on the items' presses and keys attaches after, held in the browser
             using var ctx = new FormaDataViewTests();
-            var configure = ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js").SetupVoid("configure", _ => true);
+            var configure = new HeldVoidCallHandler("configure");
+            ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js").AddInvocationHandler(configure);
             var products = new[] { new Product(1, "Hammer"), new Product(2, "Atlas") };
             var cut = ctx.Render(
                 @<FormaDataView Items="products.AsQueryable()" EnablePagination="false" EnableCheckedSelection="true" ItemName="@(product => product.Name)">

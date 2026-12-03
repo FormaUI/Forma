@@ -30,7 +30,8 @@
             using var ctx = new FormaTimeBoxTests();
             var engine = ctx.JSInterop.SetupModule(FakeDomBrowser.EnginePath);
             engine.Mode = JSRuntimeMode.Loose;
-            var attach = engine.Setup<JsonElement>("attach", _ => true);
+            var attach = new HeldCallHandler<JsonElement>("attach");
+            engine.AddInvocationHandler(attach);
             var cut = ctx.Render(@<FormaTimeBox ElementId="start" Text="1" Suggestions="[]" FormatTime="@(time => time.ToString("t", CultureInfo.InvariantCulture))" ListLabel="Times" />);
             var field = cut.FindComponent<FormaTimeBox>();
             var disposal = cut.InvokeAsync(() => field.Instance.DisposeAsync().AsTask());

@@ -287,7 +287,8 @@
             using var ctx = new FormaTextBoxTests();
             var engine = ctx.JSInterop.SetupModule(FakeDomBrowser.EnginePath);
             engine.Mode = JSRuntimeMode.Loose;
-            var attach = engine.Setup<JsonElement>("attach", _ => true);
+            var attach = new HeldCallHandler<JsonElement>("attach");
+            engine.AddInvocationHandler(attach);
             var model = new FakeModel();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTextBox @bind-Value="model.Text" Label="Name" />

@@ -2726,7 +2726,8 @@
             using var ctx = new FormaExplorerTests();
             var watcher = ctx.JSInterop.SetupModule(Forma.Tests.Browser.FakeDomBrowser.WatcherPath);
             watcher.Mode = JSRuntimeMode.Loose;
-            var attach = watcher.Setup<System.Text.Json.JsonElement>("attach", _ => true);
+            var attach = new HeldCallHandler<System.Text.Json.JsonElement>("attach");
+            watcher.AddInvocationHandler(attach);
             IReadOnlyList<FolderResourceInfo> folders = [new FolderResourceInfo("races") { Name = "Races" }];
             var cut = ctx.Render(@<FormaExplorer Items="[]" Folders="@(CatalogItem.ForAll(folders))" />);
             cut.WaitForState(() => GetFolderRows(cut).Count == 2);

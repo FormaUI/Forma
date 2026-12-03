@@ -398,7 +398,8 @@
             ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
             var engine = ctx.JSInterop.SetupModule(Forma.Tests.Browser.FakeDomBrowser.EnginePath);
             engine.Mode = JSRuntimeMode.Loose;
-            var attach = engine.Setup<JsonElement>("attach", _ => true);
+            var attach = new HeldCallHandler<JsonElement>("attach");
+            engine.AddInvocationHandler(attach);
             var model = new TestModel();
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichText" />);
             var whileAttaching = (GetCanvas(cut).GetAttribute("contenteditable"), GetCanvas(cut).GetAttribute("aria-disabled"));

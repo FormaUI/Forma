@@ -563,7 +563,8 @@
         {
             // Arrange — the browser's answer of where the items stand held while an item is clicked, which closes the menu
             using var ctx = new FormaDropDownMenuTests();
-            var sort = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/DocumentOrder.js").Setup<JSTransfer>("sort", _ => true);
+            var sort = new HeldCallHandler<JSTransfer>("sort");
+            ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/DocumentOrder.js").AddInvocationHandler(sort);
             var cut = ctx.Render(
                 @<FormaDropDownMenu>
                     <Trigger>Options</Trigger>

@@ -77,7 +77,8 @@
             using var ctx = new FormaComboBoxTests();
             var engine = ctx.JSInterop.SetupModule(FakeDomBrowser.EnginePath);
             engine.Mode = JSRuntimeMode.Loose;
-            var attach = engine.Setup<JsonElement>("attach", _ => true);
+            var attach = new HeldCallHandler<JsonElement>("attach");
+            engine.AddInvocationHandler(attach);
             var model = new FakeModel { Status = 2 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaComboBox TValue="int?" Id="zone" @bind-Value="model.Status" Options="Zones" Label="Time zone" />

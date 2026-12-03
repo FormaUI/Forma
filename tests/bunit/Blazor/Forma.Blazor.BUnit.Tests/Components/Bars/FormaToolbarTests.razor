@@ -842,7 +842,8 @@
         {
             // Arrange — the input router's configuration, which the shortcuts' registration waits for, held in the browser
             using var ctx = new FormaToolbarTests();
-            var configure = ctx.Router.SetupVoid("configure", _ => true);
+            var configure = new HeldVoidCallHandler("configure");
+            ctx.Router.AddInvocationHandler(configure);
             var groups = Group(
                 new ToolbarCommand { Id = "bold", Title = "Bold", Command = "bold", ShortcutAriaKeys = "Control+B" },
                 new ToolbarCommand { Id = "italic", Title = "Italic", Command = "italic" });
