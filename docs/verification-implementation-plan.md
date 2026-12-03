@@ -22,6 +22,17 @@ on load or on the tests before it, and each step below takes a part of what it f
 5. **The component and unit tests off the clock.** Each wait on the clock for work the test controls replaced by a
    hold the test releases, a `TimeProvider` for the code under test that waits on time, and every state a test changes
    restored whatever its outcome.
+   - Of the component tests' 543 waits for a state, 541 found it already drawn under load and alone, so each becomes
+     the assertion it waits for. The two that waited, the composer's slow plugin and the data view's cancelled load,
+     hold their work on a gate the test releases, the explorer's gate made a shared helper beside `ReleaseAsync`.
+   - The two script calls a test meant to leave unanswered, the checkbox's and the window's focus, which bUnit fails
+     after a second, held instead.
+   - A `TimeProvider` for the calendar, the date range picker and the file uploader's batches and progress, which read
+     the day and the elapsed time from the machine, and the clock and the stopwatch refused in components as their
+     other banned members are.
+   - The application theme coordinator's store writes run where a test can complete them, an exception on the web
+     view tests' thread failing its test rather than ending the run, and one guard for a hung test in place of the
+     unbounded waits of the two culture assemblies that run in order.
 6. **The checks waiting on signals.** Each check acting before what it acts on can take it waits for a signal the
    product shows: an input scope's routes in place rather than the scope registered, a settled router, DOM engine and
    DOM watcher before a check reads that something didn't happen, a component's attach for the virtualizer, the radio
