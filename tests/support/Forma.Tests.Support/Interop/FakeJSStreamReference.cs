@@ -9,11 +9,17 @@ using Microsoft.JSInterop;
 /// <param name="length">The length the stream declares, where it declares one other than its bytes'.</param>
 public sealed class FakeJSStreamReference(byte[] bytes, Exception? failure = null, long? length = null) : IJSStreamReference
 {
+    private readonly List<int> _readLengths = [];
+
     /// <summary>The size the last open accepted.</summary>
     public long? OpenedWith { get; private set; }
 
     /// <summary>Whether the reference has been released.</summary>
     public bool IsDisposed { get; private set; }
+
+    /// <summary>The bytes each read of its stream asked for, in order, each pulled through the reference.</summary>
+    public IReadOnlyList<int> ReadLengths
+        => _readLengths;
 
     /// <inheritdoc />
     public long Length
@@ -67,6 +73,7 @@ public sealed class FakeJSStreamReference(byte[] bytes, Exception? failure = nul
         public override int Read(byte[] buffer, int offset, int count)
         {
             ThrowIfUnreadable();
+            reference._readLengths.Add(count);
 
             return _source.Read(buffer, offset, count);
         }
@@ -74,6 +81,7 @@ public sealed class FakeJSStreamReference(byte[] bytes, Exception? failure = nul
         public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
         {
             ThrowIfUnreadable();
+            reference._readLengths.Add(buffer.Length);
 
             return _source.ReadAsync(buffer, cancellationToken);
         }

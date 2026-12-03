@@ -31,6 +31,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   sets out, and `InputRegistration.GetRouteKeys` gives them for a profile.
 - Removing one of `FormaMultiSelect`'s tags hands the focus to the tag that takes its place, else the one before it, else
   the trigger, where it fell to the page's body.
+- A text a web view or WebAssembly sends .NET past the transfer's budget, a field's, an edit's or a composer document's,
+  is read in pieces of 64 KB, where .NET pulled it a kilobyte at a time, so a web view saving a document of two megabytes
+  made some two thousand round trips through its runtime, one after another, where it now makes 32.
 
 ## `1.0.0-preview.27`
 

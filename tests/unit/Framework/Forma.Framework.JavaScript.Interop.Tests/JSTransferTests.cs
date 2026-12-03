@@ -87,6 +87,24 @@ public sealed class JSTransferTests
         }
 
         [Fact]
+        public async Task Should_read_a_streamed_text_of_megabytes_in_pieces_of_64_kilobytes()
+        {
+            // Arrange — two megabytes, which a web view pulls through its runtime one read at a time
+            const int Length = 2 * 1024 * 1024;
+            await using var stream = new FakeJSStreamReference(Encoding.UTF8.GetBytes(new string('x', Length)));
+            var transfer = CreateStreamed(stream, isText: true);
+
+            // Act
+            var text = await transfer.ReadTextAsync(Length, TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(Length, text?.Length),
+                () => Assert.All(stream.ReadLengths, length => Assert.Equal(64 * 1024, length)),
+                () => Assert.Equal((Length / (64 * 1024)) + 1, stream.ReadLengths.Count));
+        }
+
+        [Fact]
         public async Task Should_refuse_an_inline_text_longer_than_its_receiver_accepts()
         {
             // Arrange

@@ -24,6 +24,10 @@ using Microsoft.JSInterop;
 [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties)]
 public sealed class JSTransfer
 {
+    // The bytes a read of a stream asks for at once. A web view and WebAssembly pull each read through the runtime, a web view's
+    // in a round trip of its own, so a text is read in pieces of this size rather than a reader's default kilobyte.
+    private const int PieceLength = 64 * 1024;
+
     // The options of each contract a value is read through, with strict number handling.
     private static readonly ConditionalWeakTable<JsonSerializerOptions, JsonSerializerOptions> StrictOptions = [];
 
@@ -199,7 +203,7 @@ public sealed class JSTransfer
 
     private static async ValueTask<string?> ReadToEndAsync(Stream stream, CancellationToken cancellationToken)
     {
-        using var reader = new StreamReader(stream, Encoding.UTF8);
+        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, PieceLength);
 
         return await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
     }
