@@ -66,10 +66,23 @@ throws only for a failure. A `FileRefusal` carries its `Reason` and the `Limit` 
 | `TooLarge` | Holds more bytes than the store takes in one file. | The most bytes. |
 | `TooWide` | Is an image wider than the store takes. | The most pixels across. |
 | `TooTall` | Is an image taller than the store takes. | The most pixels down. |
+| `Other` | Is refused for a reason of the store's own. | None. |
 
 `FormaFileUploader` shows a refused file as refused, beneath it a sentence in the reader's language
 that names the limit, and a failed file as failed. A store enforces its own limits, whatever a
 picker checked before it.
+
+A refusal's `Message` is the store's own words for it, a `LocalizableText` the uploader shows in place
+of its own sentence, localized in the reader's language as it's shown. A store refusing for a reason
+of its own, such as the reader's access to a folder taken away while they chose the files, answers
+with `Other` and its words for it:
+
+```csharp
+return FileSaveResult.Refused(new FileRefusal(FileRefusalReason.Other)
+{
+    Message = LocalizableText.For<UploadFolderStore>("You can no longer add files to this folder."),
+});
+```
 
 `FormaFileViewer` asks each registered `IResourceProvider` in registration order, and the first
 resource returned decides how the address is shown. `BrowserResourceProvider`, which recognizes

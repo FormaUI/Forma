@@ -6,6 +6,7 @@ using System.Diagnostics.CodeAnalysis;
 using Forma.Framework.Css;
 using Forma.Framework.Files;
 using Forma.Framework.Icons;
+using Forma.Framework.Localization;
 using Forma.Framework.Resources;
 
 using Microsoft.AspNetCore.Components;
@@ -14,7 +15,8 @@ using Microsoft.AspNetCore.Components.Forms;
 /// <summary>An uploader that stores picked files in an <see cref="IFileStore"/>, showing the progress of each.</summary>
 /// <remarks>A <see cref="Files"/> list that is another instance than the last cancels the set in flight and replaces it.</remarks>
 /// <param name="registeredStore">The store the host registered.</param>
-public sealed partial class FormaFileUploader(IFileStore? registeredStore = null) : FormaElementBase
+/// <param name="stringLocaleFactory">The locale factory the host registered.</param>
+public sealed partial class FormaFileUploader(IFileStore? registeredStore = null, IStringLocaleFactory? stringLocaleFactory = null) : FormaElementBase
 {
     // How often the byte count moves between one whole percent and the next.
     private static readonly TimeSpan ProgressInterval = TimeSpan.FromMilliseconds(200);
@@ -42,6 +44,8 @@ public sealed partial class FormaFileUploader(IFileStore? registeredStore = null
     [Inject] private TimeProvider Clock { get; set; } = default!;
 
     private readonly IFileStore? _registeredStore = registeredStore;
+
+    private readonly IStringLocaleFactory? _stringLocaleFactory = stringLocaleFactory;
 
     private IFileStore _activeStore = default!;
 
@@ -398,6 +402,7 @@ public sealed partial class FormaFileUploader(IFileStore? registeredStore = null
     private string GetRefusalText(string name, FileRefusal refusal)
         => refusal switch
         {
+            { Message: { } message } => Localize(message),
             { Reason: FileRefusalReason.DisallowedType } => L["\"{Name}\" isn't an accepted file type.", name],
             { Reason: FileRefusalReason.TooLarge, Limit: { } size } => L["\"{Name}\" is larger than {Size}.", name, ResourceFormatter.FromByteCount(size, Context.CultureState.Culture)],
             { Reason: FileRefusalReason.TooLarge } => L["\"{Name}\" is too large.", name],
@@ -407,6 +412,9 @@ public sealed partial class FormaFileUploader(IFileStore? registeredStore = null
             { Reason: FileRefusalReason.TooTall } => L["\"{Name}\" is too tall.", name],
             _ => L["\"{Name}\" was refused.", name]
         };
+
+    private string Localize(LocalizableText text)
+        => _stringLocaleFactory is { } stringLocaleFactory ? stringLocaleFactory.Localize(text, Context.CultureState) : text.Key;
 
     private void MarkPendingFrom(int startIndex, UploadState state)
     {

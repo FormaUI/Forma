@@ -2,6 +2,7 @@
 @using Forma.Framework.Resources
 @using Forma.Blazor.Components.Files
 @using Forma.Framework.Files
+@using Forma.Framework.Localization
 @using Microsoft.AspNetCore.Components.Forms
 @using Microsoft.Extensions.DependencyInjection
 
@@ -432,6 +433,43 @@
 
             // Assert
             Assert.Equal(expected, cut.Find(".forma-file-uploader-reason").TextContent);
+        }
+
+        [Fact]
+        public void Should_show_the_stores_own_words_for_a_refusal()
+        {
+            // Arrange
+            using var ctx = new FormaFileUploaderTests();
+            var refusal = new FileRefusal(FileRefusalReason.Other) { Message = LocalizableText.For<FormaFileUploaderTests>("You can no longer add files to {Folder}.", "Covers") };
+            var store = new FakeFileStore { Refusals = { ["cover.jpg"] = refusal } };
+            var refusals = new List<UploadRefusal>();
+            IReadOnlyList<IBrowserFile> files = [new FakeBrowserFile("cover.jpg", "bytes")];
+
+            // Act
+            var cut = ctx.Render(@<FormaFileUploader Store="store"
+                                                 Files="files"
+                                                 OnRefused="@(refused => { refusals.Add(refused); return Task.CompletedTask; })" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(new UploadRefusal("cover.jpg", refusal, "You can no longer add files to Covers."), Assert.Single(refusals)),
+                () => Assert.Equal("Refused", cut.Find(".forma-file-uploader-state").TextContent),
+                () => Assert.Equal("You can no longer add files to Covers.", cut.Find(".forma-file-uploader-reason").TextContent));
+        }
+
+        [Fact]
+        public void Should_say_a_file_was_refused_for_a_reason_of_the_stores_own_it_left_unworded()
+        {
+            // Arrange
+            using var ctx = new FormaFileUploaderTests();
+            var store = new FakeFileStore { Refusals = { ["cover.jpg"] = new FileRefusal(FileRefusalReason.Other) } };
+            IReadOnlyList<IBrowserFile> files = [new FakeBrowserFile("cover.jpg", "bytes")];
+
+            // Act
+            var cut = ctx.Render(@<FormaFileUploader Store="store" Files="files" />);
+
+            // Assert
+            Assert.Equal("\"cover.jpg\" was refused.", cut.Find(".forma-file-uploader-reason").TextContent);
         }
 
         [Fact]

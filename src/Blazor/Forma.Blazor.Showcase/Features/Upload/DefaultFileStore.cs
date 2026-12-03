@@ -1,5 +1,6 @@
 namespace Forma.Blazor.Showcase.Features.Upload;
 
+using Forma.Framework.Localization;
 using Forma.Framework.Resources;
 
 /// <summary>A file store for the Showcase that writes accepted files into its sandbox.</summary>
@@ -27,6 +28,9 @@ internal sealed class DefaultFileStore(SandboxAssets sandbox) : IFileStore
 
     /// <summary>The size in bytes past which the store refuses a file, where null is no limit.</summary>
     public long? RefusesOver { get; init; }
+
+    /// <summary>The store's own words for refusing every file.</summary>
+    public LocalizableText? RefusalMessage { get; init; }
 
     /// <inheritdoc />
     public async ValueTask<bool> DeleteAsync(ResourceInfo resource, CancellationToken cancellationToken)
@@ -67,6 +71,11 @@ internal sealed class DefaultFileStore(SandboxAssets sandbox) : IFileStore
             {
                 sandbox.ClearUploads();
                 ClearBeforeSave = false;
+            }
+
+            if (RefusalMessage is { } refusalMessage)
+            {
+                return FileSaveResult.Refused(new FileRefusal(FileRefusalReason.Other) { Message = refusalMessage });
             }
 
             if (RefusesOver is { } ceiling && content.Size > ceiling)

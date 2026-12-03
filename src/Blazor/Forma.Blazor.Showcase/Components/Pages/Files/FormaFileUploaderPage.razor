@@ -63,6 +63,25 @@
 </div>
 
 <div class="demo-section">
+    <h2>@L["A Store Refusing in Its Own Words"]</h2>
+    <p class="description">@L["This store has stopped taking files, as one does once a reader's access to a folder is taken away, and says why in its own words through the refusal's Message, which the uploader shows beneath each file in the reader's language."]</p>
+    <div class="demo-box">
+        <FormaFilePicker OnFilesSelected="@(files => Accept("closed", files))" />
+        <FormaFileUploader Store="@Store("closed")"
+                       Files="@GetSelectedFiles("closed")"
+                       OnCompleted="@(resources => Complete("closed", resources))"
+                       OnFailed="@(failure => Fail("closed", failure))"
+                       OnRefused="@(refusal => Refuse("closed", refusal))" />
+        <ul class="demo-log">
+            @foreach (var line in Log("closed"))
+            {
+                <li>@line</li>
+            }
+        </ul>
+    </div>
+</div>
+
+<div class="demo-section">
     <h2>@L["A Medium Quota, Stopping at the First Failure"]</h2>
     <p class="description">@((MarkupString)L["This store takes up to {MediumMarkup}. With StopOnFailure the set gives up as soon as one file is refused, and everything after it is marked skipped rather than attempted.", MediumMarkup].Value)</p>
     <div class="demo-box">

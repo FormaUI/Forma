@@ -13,6 +13,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `AcceptsAll` answers whether it takes every item of a `CatalogItemKind`, so a provider answering a slice from a
   database turns the filter into its query, as [the catalog's README](src/Framework/Forma.Framework.Catalog/README.md)
   sets out.
+- A store refuses a file for a reason of its own with `FileRefusalReason.Other`, and a `FileRefusal` carries the
+  store's own words for it in `Message`, a `LocalizableText` that `FormaFileUploader` shows beneath the file in place
+  of its own sentence, as [the resources' README](src/Framework/Forma.Framework.Resources/README.md) sets out.
+  `Forma.Framework.Resources` references `Forma.Framework.Localization` for it.
 
 ## `1.0.0-preview.26`
 

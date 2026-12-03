@@ -13,5 +13,8 @@ public enum FileRefusalReason
     TooWide,
 
     /// <summary>The image is taller than the most pixels the store takes down.</summary>
-    TooTall
+    TooTall,
+
+    /// <summary>A reason of the store's own.</summary>
+    Other
 }

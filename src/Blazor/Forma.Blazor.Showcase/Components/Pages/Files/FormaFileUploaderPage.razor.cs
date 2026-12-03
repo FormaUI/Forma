@@ -3,6 +3,7 @@ namespace Forma.Blazor.Showcase.Components.Pages.Files;
 using Forma.Blazor.Components.Files;
 using Forma.Blazor.Showcase.Features.Upload;
 using Forma.Framework.Files;
+using Forma.Framework.Localization;
 using Forma.Framework.Resources;
 
 using Microsoft.AspNetCore.Components;
@@ -42,6 +43,7 @@ public sealed partial class FormaFileUploaderPage
     {
         SetStore("auto");
         SetStore("bare");
+        SetStore("closed", refusalMessage: LocalizableText.For<FormaFileUploaderPage>("You can no longer add files to this folder."));
         SetStore("disk");
         SetStore("manual");
         SetStore("rollback", LargeLimit);
@@ -97,12 +99,13 @@ public sealed partial class FormaFileUploaderPage
     private IReadOnlyList<IBrowserFile>? GetSelectedFiles(string key)
         => _selectedFiles.TryGetValue(key, out var files) ? files : null;
 
-    private void SetStore(string key, long? refusesOver = null, TimeSpan chunkDelay = default)
+    private void SetStore(string key, long? refusesOver = null, TimeSpan chunkDelay = default, LocalizableText? refusalMessage = null)
     {
         _stores[key] = new DefaultFileStore(Sandbox)
         {
             ChunkDelay = chunkDelay,
-            RefusesOver = refusesOver
+            RefusesOver = refusesOver,
+            RefusalMessage = refusalMessage
         };
     }
 
