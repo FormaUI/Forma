@@ -59,6 +59,22 @@
     font-weight: 500;
 }
 
+/* A count beside the title, a pill taking the current tab's color with it. */
+.forma-link-tab-count {
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--hover-bg-color);
+    color: var(--text-primary-color);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-target);
+    font-variant-numeric: tabular-nums;
+}
+
+.forma-link-tab[aria-current="page"] .forma-link-tab-count {
+    background: var(--primary-subtle-color);
+    color: var(--primary-ink-color);
+}
+
 @media (pointer: coarse) {
     .forma-link-tab {
         min-block-size: var(--target-size-touch);

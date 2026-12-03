@@ -17,6 +17,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   store's own words for it in `Message`, a `LocalizableText` that `FormaFileUploader` shows beneath the file in place
   of its own sentence, as [the resources' README](src/Framework/Forma.Framework.Resources/README.md) sets out.
   `Forma.Framework.Resources` references `Forma.Framework.Localization` for it.
+- A `LinkTab` takes a `Count`, which [`FormaLinkTabs`](docs/component-catalog.md#formalinktabs) draws after the tab's
+  title, and a `CountLabel`, which a screen reader reads as the link's description, naming what the count counts.
 
 ## `1.0.0-preview.26`
 

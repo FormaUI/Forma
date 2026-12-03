@@ -14,15 +14,27 @@
             {
                 var tab = Items[index];
                 var isCurrent = index == _currentIndex;
+                var countText = tab.Count is { } count ? FormatCount(count) : null;
 
                 <li class="@GetItemClass(index)">
-                    <a class="forma-link-tab" href="@_tabAddresses[index]" aria-current="@(isCurrent ? "page" : null)">
+                    <a class="forma-link-tab"
+                       href="@_tabAddresses[index]"
+                       aria-current="@(isCurrent ? "page" : null)"
+                       aria-describedby="@(countText is null ? null : GetCountId(index))">
                         @if (tab.Icon is { } icon)
                         {
                             <FormaIcon Icon="icon" Size="IconSize.Small" />
                         }
                         @tab.Title
+                        @if (countText is not null)
+                        {
+                            <span class="forma-link-tab-count" aria-hidden="true">@countText</span>
+                        }
                     </a>
+                    @if (countText is not null)
+                    {
+                        <span id="@GetCountId(index)" hidden>@(tab.CountLabel ?? countText)</span>
+                    }
                 </li>
             }
         </ul>

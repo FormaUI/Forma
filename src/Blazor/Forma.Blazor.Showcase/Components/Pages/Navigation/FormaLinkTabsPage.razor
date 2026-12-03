@@ -27,6 +27,14 @@
 </div>
 
 <div class="demo-section">
+    <h2>@L["Counts"]</h2>
+    <p class="description">@L["A tab can draw a count after its title, such as how many items wait for review on its page, and a screen reader reads the count with what it counts. These counts stand in for such a figure, and the current tab's count takes the tab's color."]</p>
+    <div class="demo-box">
+        <FormaLinkTabs Items="CountTabs" Label="@L["Navigation Components to Review"]" />
+    </div>
+</div>
+
+<div class="demo-section">
     <h2>@L["Past Their Width"]</h2>
     <p class="description">@L["In a narrow column the strip keeps to one line, and scrolls behind an arrow at each end its tabs continue past."]</p>
     <div class="demo-box demo-box-narrow">
@@ -60,6 +68,14 @@
         CreateTab(L["Showcase"], "/") with { Icon = Glyph.Home, Match = NavLinkMatch.All, IsTrailing = true },
     ];
 
+    private LinkTab[] CountTabs =>
+    [
+        CreateCountTab(L["Breadcrumb"], "/breadcrumb", 2),
+        CreateCountTab(L["Command Palette"], "/command-palette", 0),
+        CreateCountTab(L["Link Tabs"], "/link-tabs", 12),
+        CreateCountTab(L["Pagination"], "/pagination", 1250),
+    ];
+
     private LinkTab[] ManyTabs =>
     [
         CreateTab(L["Breadcrumb"], "/breadcrumb"),
@@ -82,4 +98,7 @@
     // A tab goes to the page in the culture the showcase reads in, as its own links do.
     private LinkTab CreateTab(string title, string path)
         => new(title, Router.GetPath(Switcher.CurrentRoute, path));
+
+    private LinkTab CreateCountTab(string title, string path, int count)
+        => CreateTab(title, path) with { Count = count, CountLabel = L["{Count} [$ [Count] plural; one: item; other: items; $] waiting for review", count] };
 }

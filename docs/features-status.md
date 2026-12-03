@@ -27,7 +27,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own and the examples' locale lint; the affected-checks command next |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
-| [A host's requests](#a-hosts-requests) | Four components implemented and one on the roadmap, thirty-five changes fixed, one already met, and three open |
+| [A host's requests](#a-hosts-requests) | Four components implemented and one on the roadmap, thirty-six changes fixed, one already met, and two open |
 | [A security check](#a-security-check) | Every step in place |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
 | [The Showcase's review modes](#the-showcases-review-modes) | Planned, nine steps open, the pointer emulation's prototype and the preview first |
@@ -263,7 +263,7 @@ each with what the code does and its state.
 | A row brought back by its key | `FormaDataView`'s `ScrollToItemAsync` moved a paged view to an index's page and no further, and nothing brought a row on screen with the focus by its key, so a reader coming back to a list landed at its top. `FocusItemAsync` gives the item a key names the focus once the items on their way have arrived, on the page shown, among the pages appended or among the items a virtualizing view draws, and answers whether it took it | Fixed |
 | A catalog filter a provider reads | `CatalogResourceFilter` answered whether it accepted a resource, and kept the globs and content types it was parsed from to itself, so a provider answering a slice from a database couldn't turn it into its query. It gives them in `Globs` and `ContentTypes` now, and `AcceptsAll` answers whether it takes every item of a `CatalogItemKind` | Fixed |
 | A refusal of the host's own | `FileRefusalReason` named a file's type, its size, its width and its height, so a host refusing a file for a reason of its own, such as access taken away while the dialog stood open, threw. A store answers `Other` now, and a refusal's `Message` carries its own words, which `FormaFileUploader` shows beneath the file in the reader's language | Fixed |
-| A count on a link tab | A `LinkTab` carries a title, an address and an icon, with nothing to draw a count beside its title | Open |
+| A count on a link tab | A `LinkTab` carried a title, an address and an icon, with nothing to draw a count beside its title. It takes a `Count` now, drawn after the title, and a `CountLabel`, which a screen reader reads as the link's description | Fixed |
 | A time zone's offset on each day | `FormaDateTimePicker` gives every day it can pick the one `Offset` it takes, so in a zone that changes its clocks a day picked across the change is kept an hour off | Open |
 | Options a host finds from the typed text | `FormaComboBox`, `FormaSelect` and `FormaMultiSelect` take their options as one list and filter it in memory, the typed text kept to themselves, so a choice among thousands has the host hand over every one | Open |
 

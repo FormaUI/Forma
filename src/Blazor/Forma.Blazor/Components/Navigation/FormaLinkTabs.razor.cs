@@ -108,6 +108,12 @@ public sealed partial class FormaLinkTabs : FormaElementBase
                 && pageAddress[tabAddress.Length] == '/'
                 && pageAddress.StartsWith(tabAddress, StringComparison.OrdinalIgnoreCase));
 
+    private string FormatCount(int count)
+        => count.ToString("N0", Context.CultureState.Culture);
+
+    private string GetCountId(int index)
+        => $"{ElementId}-count-{index}";
+
     // The first trailing tab pushes itself and those after it to the strip's far end.
     private string GetItemClass(int index)
         => new CssClassBuilder()

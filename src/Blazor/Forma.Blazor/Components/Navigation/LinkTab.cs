@@ -26,6 +26,24 @@ public sealed record LinkTab
     /// <summary>Whether the tab sits at the far end of the strip, after every leading tab.</summary>
     public bool IsTrailing { get; init; }
 
+    /// <summary>The count drawn beside the title.</summary>
+    public int? Count
+    {
+        get;
+        init
+        {
+            if (value is { } count)
+            {
+                ArgumentOutOfRangeException.ThrowIfNegative(count, nameof(Count));
+            }
+
+            field = value;
+        }
+    }
+
+    /// <summary>The text a screen reader reads for the count, naming what it counts.</summary>
+    public string? CountLabel { get; init; }
+
     /// <summary>Creates a tab from its title and the address it links to.</summary>
     public LinkTab(string title, string url)
     {

@@ -88,6 +88,72 @@
         }
 
         [Fact]
+        public void Should_draw_a_tab_s_count_after_its_title_and_describe_its_link_by_what_the_count_counts()
+        {
+            // Arrange
+            using var ctx = new FormaLinkTabsTests();
+            LinkTab[] tabs = [new("Orders", "store/orders") { Count = 3, CountLabel = "3 waiting to ship" }, new("Products", "store/products")];
+
+            // Act
+            var cut = ctx.Render(@<FormaLinkTabs Id="store" Items="tabs" />);
+
+            // Assert
+            var links = cut.FindAll("a.forma-link-tab");
+            var count = links[0].QuerySelector(".forma-link-tab-count")!;
+            var description = cut.Find("#store-count-0");
+            Assert.Multiple(
+                () => Assert.Equal("3", count.TextContent),
+                () => Assert.Equal("true", count.GetAttribute("aria-hidden")),
+                () => Assert.Same(links[0].LastElementChild, count),
+                () => Assert.Equal("store-count-0", links[0].GetAttribute("aria-describedby")),
+                () => Assert.Equal("3 waiting to ship", description.TextContent),
+                () => Assert.True(description.HasAttribute("hidden")),
+                () => Assert.Empty(links[1].QuerySelectorAll(".forma-link-tab-count")),
+                () => Assert.False(links[1].HasAttribute("aria-describedby")));
+        }
+
+        [Fact]
+        public void Should_describe_a_link_by_its_count_in_the_culture_where_the_tab_says_nothing_of_what_it_counts()
+        {
+            // Arrange
+            using var ctx = new FormaLinkTabsTests();
+            using var culture = new CultureFixture("es");
+            LinkTab[] tabs = [new("Orders", "store/orders") { Count = 1234 }];
+
+            // Act
+            var cut = ctx.Render(@<FormaLinkTabs Id="store" Items="tabs" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("1.234", cut.Find(".forma-link-tab-count").TextContent),
+                () => Assert.Equal("1.234", cut.Find("#store-count-0").TextContent));
+        }
+
+        [Fact]
+        public void Should_draw_a_count_of_none()
+        {
+            // Arrange
+            using var ctx = new FormaLinkTabsTests();
+            LinkTab[] tabs = [new("Orders", "store/orders") { Count = 0 }];
+
+            // Act
+            var cut = ctx.Render(@<FormaLinkTabs Items="tabs" />);
+
+            // Assert
+            Assert.Equal("0", cut.Find(".forma-link-tab-count").TextContent);
+        }
+
+        [Fact]
+        public void Should_refuse_a_negative_count()
+        {
+            // Act
+            var exception = Record.Exception(() => new LinkTab("Orders", "store/orders") { Count = -1 });
+
+            // Assert
+            Assert.IsType<ArgumentOutOfRangeException>(exception);
+        }
+
+        [Fact]
         public void Should_mark_the_first_trailing_tab_so_it_and_those_after_sit_at_the_end()
         {
             // Arrange
