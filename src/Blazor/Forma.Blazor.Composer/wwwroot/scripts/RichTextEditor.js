@@ -53,6 +53,9 @@ class RichTextEditor {
     /** What the owner was last told of the selection: the block, the styles and whether it is a caret. */
     #lastSelectionKey = null;
 
+    /** The paste the last paste command started. */
+    #paste = Promise.resolve();
+
     constructor(target, { owner, debounceDelay = 400 }) {
         this.#canvas = new Canvas(target);
         this.#memory = new SelectionMemory(this.#canvas);
@@ -166,6 +169,15 @@ class RichTextEditor {
     /** Commits what the canvas holds through its edits at once, cutting its pause short. */
     commit() {
         this.#commitNow();
+    }
+
+    /**
+     * Settles once the paste the last paste command started has put what the clipboard held into the canvas, or found
+     * nothing it could put there; the command itself answers as the paste starts, since reading the clipboard may wait for
+     * the reader's permission.
+     */
+    get pasteCompletion() {
+        return this.#paste;
     }
 
     // A document of the owner's own, written through the canvas's edits.
@@ -383,11 +395,11 @@ class RichTextEditor {
                 break;
 
             case 'pasteText':
-                this.#pasteText();
+                this.#paste = this.#pasteText();
                 break;
 
             case 'pasteWord':
-                this.#pasteWord();
+                this.#paste = this.#pasteWord();
                 break;
         }
 
@@ -522,10 +534,10 @@ class RichTextEditor {
 
     #pasteText() {
         if (!navigator.clipboard?.readText) {
-            return;
+            return Promise.resolve();
         }
 
-        navigator.clipboard.readText().then(text => {
+        return navigator.clipboard.readText().then(text => {
             if (text) {
                 this.#writer.insertText(text);
                 this.#flushContent();
@@ -535,11 +547,10 @@ class RichTextEditor {
 
     #pasteWord() {
         if (!navigator.clipboard?.read) {
-            this.#pasteText();
-            return;
+            return this.#pasteText();
         }
 
-        navigator.clipboard.read().then(async items => {
+        return navigator.clipboard.read().then(async items => {
             for (const item of items) {
                 if (item.types.includes('text/html')) {
                     const html = await (await item.getType('text/html')).text();
@@ -549,7 +560,7 @@ class RichTextEditor {
                 }
             }
 
-            this.#pasteText();
+            await this.#pasteText();
         }).catch(() => { });
     }
 }

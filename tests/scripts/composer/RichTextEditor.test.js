@@ -567,8 +567,9 @@ describe('RichTextEditor', () => {
         const handle = attach(editor, { owner });
 
         handle.exec('pasteWord');
-        await vi.waitFor(() => expect(editor.querySelector('b')).not.toBeNull());
+        await handle.pasteCompletion;
 
+        expect(editor.querySelector('b')).not.toBeNull();
         expect(editor.textContent).toContain('Bold bit');
         expect(editor.innerHTML).not.toContain('mso-');
         expect(editor.innerHTML).not.toContain('MsoNormal');
@@ -582,7 +583,10 @@ describe('RichTextEditor', () => {
         const handle = attach(editor, { owner });
 
         handle.exec('pasteWord');
-        await vi.waitFor(() => expect(clipboard.readText).toHaveBeenCalled());
+        await handle.pasteCompletion;
+
+        expect(clipboard.readText).toHaveBeenCalledOnce();
+        expect(editor.textContent).toContain('Plain only');
     });
 
     it('inserts table with rows, columns and header', () => {
