@@ -158,7 +158,10 @@ that holds its items.
 
 `CatalogResourceFilter.Parse` reads an accepted-kinds pattern, `globs:*.jpg;*.pdf` or
 `contentType:image;video`, and its `Accepts` answers for one resource. A glob names files; a content
-type of `folder` names folders, and `AcceptsFolders` says whether a filter takes them.
+type of `folder` names folders, and `AcceptsFolders` says whether a filter takes them. A store applying
+the filter itself reads what it was parsed from in `Globs` and `ContentTypes`, and `AcceptsAll` says
+whether it takes every item of a `CatalogItemKind`, so the store asks its database for that kind whole
+and matches the rest against the globs or the content types.
 
 ## Requests and constraints
 

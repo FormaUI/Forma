@@ -18,23 +18,26 @@ public sealed class CatalogResourceFilter
 
     private const string FolderKind = "folder";
 
-    private readonly string[] _contentTypes;
-
-    private readonly string[] _globs;
+    private const string AnyName = "*";
 
     private CatalogResourceFilter(string[] globs, string[] contentTypes)
     {
-        _globs = globs;
-        _contentTypes = contentTypes;
+        Globs = Array.AsReadOnly(globs);
+        ContentTypes = Array.AsReadOnly(contentTypes);
     }
 
     /// <summary>The pattern the filter was parsed from.</summary>
     public string Pattern { get; private init; } = string.Empty;
 
+    /// <summary>The globs a file's name is matched against.</summary>
+    public IReadOnlyList<string> Globs { get; }
+
+    /// <summary>The content types the filter accepts, each a media type or the kind of type it stands for.</summary>
+    public IReadOnlyList<string> ContentTypes { get; }
+
     /// <summary>Whether the filter accepts folders.</summary>
     public bool AcceptsFolders
-        => (_globs.Length == 0 && _contentTypes.Length == 0)
-            || _contentTypes.Contains(FolderKind, StringComparer.OrdinalIgnoreCase);
+        => AcceptsAll(CatalogItemKind.Folder);
 
     /// <summary>Parses the pattern into a filter.</summary>
     /// <exception cref="ArgumentException">The pattern names neither globs nor content types.</exception>
@@ -60,6 +63,33 @@ public sealed class CatalogResourceFilter
             nameof(pattern));
     }
 
+    /// <summary>Whether the filter accepts every item of the kind.</summary>
+    /// <param name="kind">The kind of item.</param>
+    public bool AcceptsAll(CatalogItemKind kind)
+    {
+        if (!Enum.IsDefined(kind))
+        {
+            throw new ArgumentOutOfRangeException(nameof(kind), kind, null);
+        }
+
+        if (Globs.Count == 0 && ContentTypes.Count == 0)
+        {
+            return true;
+        }
+
+        if (kind == CatalogItemKind.Folder)
+        {
+            return ContentTypes.Contains(FolderKind, StringComparer.OrdinalIgnoreCase);
+        }
+
+        if (Globs.Count > 0)
+        {
+            return Globs.Contains(AnyName, StringComparer.Ordinal);
+        }
+
+        return GetKindName(kind) is { } kindName && ContentTypes.Contains(kindName, StringComparer.OrdinalIgnoreCase);
+    }
+
     /// <summary>Whether the resource is one the catalog accepts.</summary>
     public bool Accepts(ResourceInfo resource)
     {
@@ -77,30 +107,30 @@ public sealed class CatalogResourceFilter
     private static string[] Split(string values)
         => [.. values.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
 
-    private static string? GetKind(ResourceInfo? resource)
-        => resource switch
+    private static string? GetKindName(CatalogItemKind kind)
+        => kind switch
         {
-            ImageResourceInfo => "image",
-            VideoResourceInfo => "video",
-            AudioResourceInfo => "audio",
-            DocumentResourceInfo => "text",
-            ArchiveResourceInfo => "archive",
+            CatalogItemKind.Image => "image",
+            CatalogItemKind.Video => "video",
+            CatalogItemKind.Audio => "audio",
+            CatalogItemKind.Document => "text",
+            CatalogItemKind.Archive => "archive",
             _ => null,
         };
 
     private bool Accepts(string name, string? contentType, ResourceInfo? resource)
     {
-        if (_globs.Length > 0)
+        if (Globs.Count > 0)
         {
-            return _globs.Any(glob => FileSystemName.MatchesSimpleExpression(glob, name));
+            return Globs.Any(glob => FileSystemName.MatchesSimpleExpression(glob, name));
         }
 
-        if (_contentTypes.Length == 0)
+        if (ContentTypes.Count == 0)
         {
             return true;
         }
 
-        foreach (var acceptedContentType in _contentTypes)
+        foreach (var acceptedContentType in ContentTypes)
         {
             if (contentType is not null
                 && (contentType.StartsWith($"{acceptedContentType}/", StringComparison.OrdinalIgnoreCase)
@@ -109,7 +139,9 @@ public sealed class CatalogResourceFilter
                 return true;
             }
 
-            if (GetKind(resource) is { } kind && kind.Equals(acceptedContentType, StringComparison.OrdinalIgnoreCase))
+            if (resource is not null
+                && GetKindName(resource.GetKind()) is { } kindName
+                && kindName.Equals(acceptedContentType, StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }

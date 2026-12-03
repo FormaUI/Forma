@@ -5,6 +5,15 @@ release is cut, and reads *Unreleased* until then. It lists every change a consu
 breaks what the release before it allowed says how to migrate, as [Versioning's rules](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.5/docs/releases.md#the-release-record)
 set out. What Forma gained before its first release, month by month, is in [the feature history](FEATURE-HISTORY.md).
 
+## `1.0.0-preview.27`
+
+*Unreleased*
+
+- `CatalogResourceFilter` gives the globs and the content types it was parsed from in `Globs` and `ContentTypes`, and
+  `AcceptsAll` answers whether it takes every item of a `CatalogItemKind`, so a provider answering a slice from a
+  database turns the filter into its query, as [the catalog's README](src/Framework/Forma.Framework.Catalog/README.md)
+  sets out.
+
 ## `1.0.0-preview.26`
 
 *December 3, 2026*
