@@ -21,6 +21,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   reached as the page became interactive ignored its first keys; `FormaSplitter`'s bar stays out of the tab order under
   a static render too. `FormaComboBox` shows its list only once its field takes the list's keys, where Enter on the
   option a list showed as it opened could go unanswered.
+- `FormaToolbar`'s controls stay disabled until the arrows between them have attached, where the arrows pressed on a
+  control reached as the page became interactive went unanswered; the search and selection toolbars, the status strip,
+  a window's chrome and the composer's command bar, each drawn with one, follow.
 
 ## `1.0.0-preview.27`
 

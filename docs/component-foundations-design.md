@@ -306,13 +306,15 @@ nothing it starts in a static render waits on the browser.
 
 An interactive render reaches the browser before the scripts a component attaches after it, so a component draws a
 control whose press, key or edit a script carries as a static render draws it until the attach carrying it has first
-answered, and then draws it again as interactive: a sortable list's handles stay disabled, a toolbar action's button
-stays disabled until its shortcut is registered, a rich text canvas takes no edit, and a data view stays busy and a
-tree in it `aria-disabled`. A reader never meets a control that looks ready and ignores
-them, whether the page has just become interactive or the control was added to a page already running. A control the
-framework alone carries, as a button's click, is ready as the render is interactive, and a text field, which a static
-render leaves to the browser, takes what the reader types from the start and hands it on once its edits attach, as
-[the transfer design](browser-transfer-design.md#edits) sets out.
+answered, and then draws it again as interactive: a sortable list's handles stay disabled, a toolbar's controls stay
+disabled until the arrows between them have attached and an action's button until its shortcut is registered, a select's
+trigger and a tab list's tabs stay disabled until their keys are registered, a rich text canvas takes no edit, and a data
+view stays busy and a tree in it `aria-disabled`. A control whose keys change as it does shows the change once the
+registration carrying them has answered, as a combo box shows its list once its field takes the list's keys. A reader
+never meets a control that looks ready and ignores them, whether the page has just become interactive or the control was
+added to a page already running. A control the framework alone carries, as a button's click, is ready as the render is
+interactive, and a text field, which a static render leaves to the browser, takes what the reader types from the start
+and hands it on once its edits attach, as [the transfer design](browser-transfer-design.md#edits) sets out.
 
 A field posts from a plain form under the name Blazor's own inputs write for its bound value, and
 in the form Blazor's form binding reads, which is the invariant culture's alone. A field whose

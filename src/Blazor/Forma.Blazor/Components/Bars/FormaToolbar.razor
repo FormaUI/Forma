@@ -21,8 +21,8 @@
                         <FormaDropDownMenu class="forma-toolbar-menu"
                                            @key="menu.Id"
                                            TriggerOptions="MenuTriggerOptions"
-                                           Disabled="@(Disabled || menu.IsDisabled)"
-                                           DisabledReason="@GetDisabledReason(menu)"
+                                           Disabled="@(Disabled || menu.IsDisabled || IsRovingAttaching)"
+                                           DisabledReason="@(Disabled || menu.IsDisabled ? GetDisabledReason(menu) : null)"
                                            aria-label="@menu.Title"
                                            title="@GetTooltip(menu)">
                             <Trigger>
@@ -85,7 +85,7 @@
                                             Label="@GetEffectiveTitle(action)"
                                             ShowLabel="ShowLabels"
                                             Pressed="@(action is ToolbarToggle ? isToggleActive : null)"
-                                            Disabled="@(Disabled || IsUnavailable(action) || IsShortcutAttaching(action))"
+                                            Disabled="@(Disabled || IsUnavailable(action) || IsShortcutAttaching(action) || IsRovingAttaching)"
                                             DisabledReason="@(Disabled || IsUnavailable(action) ? GetDisabledReason(action) : null)"
                                             aria-keyshortcuts="@action.ShortcutAriaKeys"
                                             title="@GetActionTitle(action, showsLabel)"

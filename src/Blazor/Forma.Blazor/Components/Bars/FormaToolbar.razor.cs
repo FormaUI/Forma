@@ -30,6 +30,10 @@ public sealed partial class FormaToolbar : FormaElementBase, IDisableable
 
     private DomInteraction<FocusInteractionOptions>? _rovingFocus;
 
+    // The arrows between the controls are the roving focus's, so the controls stay as a static render draws them until its attach has
+    // first answered.
+    private bool _hasRovingAnswered;
+
     /// <summary>The accessible name of the toolbar.</summary>
     [Parameter, EditorRequired] public string Label { get; set; } = default!;
 
@@ -179,6 +183,8 @@ public sealed partial class FormaToolbar : FormaElementBase, IDisableable
         if (firstRender)
         {
             _rovingFocus = await Context.DomEngine.GetElement(RootElement).Focus.AttachAsync(RovingOptions);
+            _hasRovingAnswered = true;
+            StateHasChanged();
         }
 
         if (_rovingFocus is { } rovingFocus)
@@ -263,6 +269,9 @@ public sealed partial class FormaToolbar : FormaElementBase, IDisableable
 
     // An action's shortcut is a key the router carries, so its button stays as a static render draws it until the registration carrying
     // the shortcut has answered, an action the host adds later among them.
+    private bool IsRovingAttaching
+        => RendererInfo.IsInteractive && !_hasRovingAnswered;
+
     private bool IsShortcutAttaching(ToolbarAction action)
         => action.ShortcutAriaKeys is { } shortcut && RendererInfo.IsInteractive && Target is not null && !Hidden && !_answeredShortcuts.Contains((action.Command, shortcut));
 

@@ -2,6 +2,8 @@
 @using Forma.Framework.Browser
 @using Forma.Framework.Input
 @using Forma.Framework.Input.Keyboard
+@using Forma.Tests.Browser
+@using System.Text.Json
 @code {
     public sealed class Component
     {
@@ -840,10 +842,10 @@
         [Fact]
         public async Task Should_keep_an_action_with_a_shortcut_unavailable_until_the_shortcut_has_registered()
         {
-            // Arrange — the input router's configuration, which the shortcuts' registration waits for, held in the browser
+            // Arrange — the shortcuts' registration held in the browser, once the arrows between the controls have attached
             using var ctx = new FormaToolbarTests();
-            var configure = new HeldVoidCallHandler("configure");
-            ctx.Router.AddInvocationHandler(configure);
+            var register = new HeldObjectReferenceHandler("register");
+            ctx.Router.AddInvocationHandler(register);
             var groups = Group(
                 new ToolbarCommand { Id = "bold", Title = "Bold", Command = "bold", ShortcutAriaKeys = "Control+B" },
                 new ToolbarCommand { Id = "italic", Title = "Italic", Command = "italic" });
@@ -852,12 +854,32 @@
             var whileRegistering = cut.FindAll("button").Select(button => (button.TextContent.Trim(), button.HasAttribute("disabled"))).ToList();
 
             // Act
-            await cut.ReleaseAsync(() => configure.SetVoidResult());
+            await cut.ReleaseAsync(() => register.Answer(Assert.Single(register.HeldCalls), new FakeJSObjectReference((_, _) => null)));
 
             // Assert
             Assert.Multiple(
                 () => Assert.Equal([("Bold", true), ("Italic", false)], whileRegistering),
                 () => Assert.All(cut.FindAll("button"), button => Assert.False(button.HasAttribute("disabled"))));
+        }
+
+        [Fact]
+        public async Task Should_keep_its_controls_unavailable_until_the_arrows_between_them_have_attached()
+        {
+            // Arrange — the roving focus carrying the arrows between the controls, held in the browser
+            using var ctx = new FormaToolbarTests();
+            var attach = new HeldCallHandler<JsonElement>("attach");
+            ctx.JSInterop.SetupModule(FakeDomBrowser.EnginePath).AddInvocationHandler(attach);
+            var groups = Group(new ToolbarCommand { Id = "bold", Title = "Bold", Command = "bold" });
+            var cut = ctx.Render(@<FormaToolbar Label="Formatting" Items="groups" />);
+            var whileAttaching = cut.Find("button").HasAttribute("disabled");
+
+            // Act
+            await cut.ReleaseAsync(() => attach.SetResult(InteropAnswer.Of(true)));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.True(whileAttaching),
+                () => Assert.False(cut.Find("button").HasAttribute("disabled")));
         }
 
         [Fact]
