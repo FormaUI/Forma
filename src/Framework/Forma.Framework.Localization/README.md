@@ -368,7 +368,7 @@ and referencing this package, whose build does the rest:
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="formaui-net.Framework.Localization" Version="1.0.0-preview.26" />
+        <PackageReference Include="formaui-net.Framework.Localization" Version="1.0.0-preview.27" />
     </ItemGroup>
 
 </Project>

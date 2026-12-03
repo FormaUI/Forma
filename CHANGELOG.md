@@ -7,7 +7,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 ## `1.0.0-preview.27`
 
-*Unreleased*
+*December 3, 2026*
 
 - `CatalogResourceFilter` gives the globs and the content types it was parsed from in `Globs` and `ContentTypes`, and
   `AcceptsAll` answers whether it takes every item of a `CatalogItemKind`, so a provider answering a slice from a
