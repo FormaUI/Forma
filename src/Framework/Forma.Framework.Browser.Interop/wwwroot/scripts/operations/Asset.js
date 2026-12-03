@@ -58,12 +58,18 @@ function loadOnce(kind, url, start) {
     return attempt(() => getOrStart(loads, `${kind}:${url}`, start));
 }
 
-export function loadModule(url) {
+/**
+ * Loads the module at `url` once, reporting whether it loaded.
+ * @param {string} url
+ * @param {(address: string) => Promise<unknown>} [importer] What loads the module from its address: the platform's dynamic
+ *   import, unless a caller gives its own.
+ */
+export function loadModule(url, importer = address => import(address)) {
     // A dynamic import resolves a relative address against this script's own, so it's read against the page's base first,
     // as a script element's and a stylesheet link's are.
     const address = new URL(url, document.baseURI).href;
 
-    return loadOnce('module', address, () => import(address));
+    return loadOnce('module', address, () => importer(address));
 }
 
 export function loadScript(url) {
@@ -101,13 +107,8 @@ function getSpriteHost() {
 
 function fetchSheet(url, timeoutMs) {
     return getOrStart(sheets, url, async () => {
-        const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
-
-        if (!response.ok) {
-            throw new Error(`Could not load SVG sprite: ${url}`);
-        }
-
-        const parsedDocument = new DOMParser().parseFromString(await response.text(), 'image/svg+xml');
+        const markup = await fetchText(url, timeoutMs);
+        const parsedDocument = new DOMParser().parseFromString(markup, 'image/svg+xml');
 
         if (parsedDocument.querySelector('parsererror')) {
             throw new Error(`Could not parse SVG sprite: ${url}`);
@@ -115,6 +116,24 @@ function fetchSheet(url, timeoutMs) {
 
         return [...parsedDocument.querySelectorAll('symbol')];
     });
+}
+
+// The sprite's markup, the request abandoned once the timeout passes and its timer cleared as soon as the markup arrives.
+async function fetchText(url, timeoutMs) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(new DOMException(`Loading the SVG sprite ${url} timed out.`, 'TimeoutError')), timeoutMs);
+
+    try {
+        const response = await fetch(url, { signal: controller.signal });
+
+        if (!response.ok) {
+            throw new Error(`Could not load SVG sprite: ${url}`);
+        }
+
+        return await response.text();
+    } finally {
+        clearTimeout(timeout);
+    }
 }
 
 /**

@@ -14,7 +14,10 @@ describe('Asset', () => {
         assets = await import('#browser/operations/Asset.js');
     });
 
-    afterEach(() => head.restore());
+    afterEach(() => {
+        head.restore();
+        vi.useRealTimers();
+    });
 
     const settle = (tag, type, index = 0) => head.of(tag)[index].dispatchEvent(new Event(type));
 
@@ -141,8 +144,18 @@ describe('Asset', () => {
     });
 
     describe('loadModule', () => {
+        it('imports the module at the address read against the page\'s base, reporting success', async () => {
+            const importer = vi.fn().mockResolvedValue({});
+
+            await expect(assets.loadModule('lib/highlight.js', importer)).resolves.toBe(true);
+
+            expect(importer).toHaveBeenCalledExactlyOnceWith(new URL('lib/highlight.js', document.baseURI).href);
+        });
+
         it('reports failure rather than rejecting', async () => {
-            await expect(assets.loadModule('/lib/absent.js')).resolves.toBe(false);
+            const importer = vi.fn().mockRejectedValue(new TypeError('Failed to fetch dynamically imported module'));
+
+            await expect(assets.loadModule('/lib/absent.js', importer)).resolves.toBe(false);
         });
     });
 
@@ -222,14 +235,32 @@ describe('Asset', () => {
             expect(document.querySelectorAll('#emoji-1f600')).toHaveLength(1);
         });
 
-        it('abandons a request that never settles', async () => {
+        it('abandons a request that never settles once its timeout passes', async () => {
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
             global.fetch.mockImplementation((_, options) => new Promise((_resolve, reject) => {
                 // The fetch settles only when its abort signal fires.
-                options.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'TimeoutError')));
+                options.signal.addEventListener('abort', () => reject(options.signal.reason));
             }));
 
-            await expect(assets.loadSprite('/emojis/stalled.svg', 20)).resolves.toBe(false);
-        }, 1000);
+            const loaded = assets.loadSprite('/emojis/stalled.svg', 20);
+            const { signal } = global.fetch.mock.calls[0][1];
+            vi.advanceTimersByTime(19);
+            const isAbortedEarly = signal.aborted;
+            vi.advanceTimersByTime(1);
+
+            expect(isAbortedEarly).toBe(false);
+            expect(signal.reason.name).toBe('TimeoutError');
+            await expect(loaded).resolves.toBe(false);
+        });
+
+        it('leaves no timeout pending once the sprite has arrived', async () => {
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+            respondWith(sprite);
+
+            await assets.loadSprite('/emojis/smileys.svg');
+
+            expect(vi.getTimerCount()).toBe(0);
+        });
 
         it('gives the request an abort signal', async () => {
             respondWith(sprite);
