@@ -33,8 +33,13 @@ export default defineConfig({
             { find: '#support/', replacement: resolved('./support/') },
         ],
     },
+    // Each test starts from what the one before it found, whether that one passed or failed: its spies restored, its
+    // globals unstubbed, and the document put back by the setup file.
     test: {
         environment: 'happy-dom',
         include: ['**/*.test.js'],
+        setupFiles: ['./support/reset.js'],
+        restoreMocks: true,
+        unstubGlobals: true,
     },
 });
