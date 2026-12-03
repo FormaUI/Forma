@@ -30,6 +30,9 @@ public sealed partial class FormaNumberInput<TValue> : FormaInputBase<TValue>, I
         ],
     };
 
+    // The keys the field's routes take in, which the router holds from the page's start until the field's registration answers.
+    private static readonly string? RouteKeys = InputRegistration.GetRouteKeys(StepProfile);
+
     // The left-to-right, right-to-left and Arabic letter marks.
     private static readonly SearchValues<char> DirectionalMarks = SearchValues.Create("\u200E\u200F\u061C");
 

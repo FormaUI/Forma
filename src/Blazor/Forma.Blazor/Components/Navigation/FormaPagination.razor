@@ -60,6 +60,7 @@
                     <FormaTextBox @ref="NavigationInput"
                                   @bind-Value="_navigationEntry"
                                   Id="@NavigationInputId"
+                                  data-forma-route-keys="@(RendererInfo.IsInteractive ? RouteKeys : null)"
                                   class="forma-pagination-navigation-input-box"
                                   Options="NavigationEntryOptions"
                                   Placeholder="@L["Go to Page"]" />

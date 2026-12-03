@@ -841,4 +841,20 @@
                 .ToList();
         }
     }
+
+    public sealed class RouteKeys
+    {
+        [Fact]
+        public void Should_name_the_key_its_page_entry_takes_in_for_the_router_to_hold_until_it_registers()
+        {
+            // Arrange
+            using var ctx = new FormaPaginationTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaPagination TotalItemCount="200" PageSize="10" CurrentPage="2" />);
+
+            // Assert
+            Assert.Equal("Enter", cut.Find(".forma-pagination-navigation-input-box").GetAttribute("data-forma-route-keys"));
+        }
+    }
 }

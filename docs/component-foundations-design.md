@@ -314,7 +314,9 @@ registration carrying them has answered, as a combo box shows its list once its 
 never meets a control that looks ready and ignores them, whether the page has just become interactive or the control was
 added to a page already running. A control the framework alone carries, as a button's click, is ready as the render is
 interactive, and a text field, which a static render leaves to the browser, takes what the reader types from the start
-and hands it on once its edits attach, as [the transfer design](browser-transfer-design.md#edits) sets out.
+and hands it on once its edits attach, as [the transfer design](browser-transfer-design.md#edits) sets out, the keys its
+routes take in among it, which the input router holds until the field's scope registers, as
+[the input router design](input-router-design.md#a-key-before-a-fields-scope-registers) sets out.
 
 A field posts from a plain form under the name Blazor's own inputs write for its bound value, and
 in the form Blazor's form binding reads, which is the invariant culture's alone. A field whose

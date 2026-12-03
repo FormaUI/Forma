@@ -46,6 +46,7 @@
                        style="@RootStyle"
                        @attributes="AdditionalAttributes"
                        @ref="RootElement"
+                       data-forma-route-keys="@(RendererInfo.IsInteractive ? RouteKeys : null)"
                        type="text"
                        role="combobox"
                        aria-autocomplete="list"

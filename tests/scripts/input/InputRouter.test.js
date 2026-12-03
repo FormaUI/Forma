@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { register, registerHost, resolve, requestDismiss, owns, ownerOf, describe as describeScope, stack, configure } from '#input/InputRouter.js';
+import { register, registerHost, resolve, requestDismiss, owns, ownerOf, describe as describeScope, stack, configure, install } from '#input/InputRouter.js';
 import { fakeOwner } from '#support/owner.js';
 import { sizeScroller } from '#support/platform.js';
 
@@ -1623,5 +1623,76 @@ describe('InputRouter queries', () => {
 
         expect(popup().hasAttribute('data-forma-layer')).toBe(false);
         expect(dialog.element.getAttribute('data-forma-layer')).toBe('1');
+    });
+});
+
+describe('InputRouter keys held until a text field registers', () => {
+    // The field names the keys its routes take in, as a Forma text field does while its registration is on its way.
+    beforeEach(() => {
+        install();
+        field().setAttribute('data-forma-route-keys', 'ArrowUp Enter');
+    });
+
+    it('holds a key the field names until its scope registers, then raises it on the field', async () => {
+        const handle = vi.fn();
+        const held = key(field(), 'ArrowUp');
+
+        scope(field(), { routes: [route('test.step', handle, keyBinding('ArrowUp'))] });
+        await Promise.resolve();
+
+        expect(held.defaultPrevented).toBe(true);
+        expect(handle).toHaveBeenCalledTimes(1);
+    });
+
+    it('raises the keys it held in the order they were pressed', async () => {
+        const actions = [];
+        key(field(), 'ArrowUp');
+        key(field(), 'Enter');
+        key(field(), 'ArrowUp');
+
+        scope(field(), { routes: [route('test.step', () => actions.push('step'), keyBinding('ArrowUp')), route('test.go', () => actions.push('go'), keyBinding('Enter'))] });
+        await Promise.resolve();
+
+        expect(actions).toEqual(['step', 'go', 'step']);
+    });
+
+    it('keeps a key it holds from every other listener', () => {
+        const heard = vi.fn();
+        field().addEventListener('keydown', heard);
+
+        key(field(), 'Enter');
+
+        expect(heard).not.toHaveBeenCalled();
+    });
+
+    it('leaves to the field a key it does not name and one pressed with a modifier other than Shift', () => {
+        const heard = vi.fn();
+        field().addEventListener('keydown', heard);
+
+        const typed = key(field(), 'a');
+        const shortcut = key(field(), 'Enter', { ctrlKey: true });
+
+        expect([typed.defaultPrevented, shortcut.defaultPrevented, heard.mock.calls.length]).toEqual([false, false, 2]);
+    });
+
+    it('routes a key at once once the field has registered', () => {
+        const handle = vi.fn();
+        scope(field(), { routes: [route('test.step', handle, keyBinding('ArrowUp'))] });
+
+        key(field(), 'ArrowUp');
+
+        expect(handle).toHaveBeenCalledTimes(1);
+    });
+
+    it('drops a key held for a field taken from the page before its scope registers', async () => {
+        const handle = vi.fn();
+        const removed = field();
+        key(removed, 'ArrowUp');
+        removed.remove();
+
+        scope(removed, { routes: [route('test.step', handle, keyBinding('ArrowUp'))] });
+        await Promise.resolve();
+
+        expect(handle).not.toHaveBeenCalled();
     });
 });

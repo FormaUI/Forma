@@ -18,6 +18,7 @@
             <input id="@SearchId"
                    class="forma-field-input forma-command-palette-field"
                    @ref="_search"
+                   data-forma-route-keys="@(RendererInfo.IsInteractive ? RouteKeys : null)"
                    type="text"
                    role="combobox"
                    aria-label="@L["Search Commands"]"

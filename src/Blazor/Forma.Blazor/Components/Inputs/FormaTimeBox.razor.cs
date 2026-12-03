@@ -30,6 +30,9 @@ public sealed partial class FormaTimeBox : FormaComponentBase, IDisableable
         ],
     };
 
+    // The keys the field's routes take in, which the router holds from the page's start until the field's registration answers.
+    private static readonly string? RouteKeys = InputRegistration.GetRouteKeys(ClosedProfile);
+
     private static readonly InputProfile OpenProfile = new()
     {
         InputRoutes =

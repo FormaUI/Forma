@@ -87,4 +87,20 @@
             Assert.Equal("true", cut.Find("input").GetAttribute("aria-expanded"));
         }
     }
+
+    public sealed class RouteKeys
+    {
+        [Fact]
+        public void Should_name_the_keys_its_list_takes_in_for_the_router_to_hold_until_it_registers()
+        {
+            // Arrange
+            using var ctx = new FormaTimeBoxTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaTimeBox ElementId="start" Text="1" Suggestions="[]" FormatTime="@(time => time.ToString("t", CultureInfo.InvariantCulture))" ListLabel="Times" />);
+
+            // Assert
+            Assert.Equal("ArrowDown ArrowUp", cut.Find("input").GetAttribute("data-forma-route-keys"));
+        }
+    }
 }

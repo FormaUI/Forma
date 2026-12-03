@@ -555,4 +555,49 @@ public sealed class InputRegistrationTests
             return ValueTask.CompletedTask;
         }
     }
+
+    public sealed class RouteKeys
+    {
+        [Fact]
+        public void Should_name_each_key_its_routes_take_in_once_in_their_order()
+        {
+            // Arrange
+            var profile = new InputProfile
+            {
+                InputRoutes =
+                [
+                    new InputRoute("test.next", new KeyBinding("ArrowDown"), new KeyBinding("ArrowUp") { Modifiers = new ModifierRequirement { Shift = true } }),
+                    new InputRoute("test.choose", new KeyBinding("Enter"), new KeyBinding("ArrowDown")),
+                ],
+            };
+
+            // Act
+            var keys = InputRegistration.GetRouteKeys(profile);
+
+            // Assert
+            Assert.Equal("ArrowDown ArrowUp Enter", keys);
+        }
+
+        [Fact]
+        public void Should_leave_out_a_key_bound_with_a_modifier_other_than_shift_one_bound_as_it_is_released_and_a_binding_of_no_key()
+        {
+            // Arrange
+            var profile = new InputProfile
+            {
+                InputRoutes =
+                [
+                    new InputRoute("test.save", KeyBinding.Shortcut("s")),
+                    new InputRoute("test.word", new KeyBinding("ArrowLeft") { Modifiers = new ModifierRequirement { Alt = true } }),
+                    new InputRoute("test.release", new KeyBinding("Escape") { MatchesRelease = true }),
+                    new InputRoute("test.find", new TypingBinding()),
+                ],
+            };
+
+            // Act
+            var keys = InputRegistration.GetRouteKeys(profile);
+
+            // Assert
+            Assert.Null(keys);
+        }
+    }
 }

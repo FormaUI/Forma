@@ -1164,4 +1164,24 @@
             Assert.IsType<ArgumentOutOfRangeException>(exception);
         }
     }
+
+    public sealed class RouteKeys
+    {
+        [Fact]
+        public void Should_name_the_keys_its_list_takes_in_for_the_router_to_hold_until_it_registers()
+        {
+            // Arrange
+            using var ctx = new FormaComboBoxTests();
+            var model = new FakeModel();
+            List<SelectOption<int?>> options = [new(1, "Real Madrid")];
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaComboBox TValue="int?" @bind-Value="model.Status" Options="options" Label="Team" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Equal("ArrowDown ArrowUp", cut.Find("input").GetAttribute("data-forma-route-keys"));
+        }
+    }
 }

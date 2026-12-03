@@ -24,6 +24,9 @@ public sealed partial class FormaSearchBox : FormaElementBase
         InputRoutes = [new InputRoute(SearchAction, new KeyBinding("Enter"))],
     };
 
+    // The keys the field's routes take in, which the router holds from the page's start until the field's registration answers.
+    private static readonly string? RouteKeys = InputRegistration.GetRouteKeys(SearchProfile);
+
     // A search reaches the component as each character is typed.
     private static readonly TextEditOptions EditOptions = new() { SendsOnInput = true };
 

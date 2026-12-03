@@ -11,7 +11,9 @@
  * active registration alone. The router owns the decisions; it installs whichever listener
  * each input class needs and no more. Before it routes an action or a dismissal, it commits the
  * edit of the text field holding the focus, which a field that updates on change has not yet
- * reported, so whatever the action does reads the text as it stands.
+ * reported, so whatever the action does reads the text as it stands. From the page's start it
+ * holds each key a text field names for its routes until the field's scope registers, and raises
+ * it on the field once it does.
  */
 
 import { Controls } from '../../core/scripts/Controls.js';
@@ -124,11 +126,34 @@ const committedFields = new WeakSet();
 // The change events the router raised itself.
 const committingChanges = new WeakSet();
 
+// The attribute a text field names the keys its routes take in with, while its scope has yet to register.
+const RouteKeysAttribute = 'data-forma-route-keys';
+
+// The keys held for fields whose scopes have yet to register, in the order they were pressed, the keydowns the router raised
+// again once they did, and the listener holding them from the page's start.
+const heldKeys = [];
+const replayedKeys = new WeakSet();
+let holdingListener = null;
+
 /**
  * Sets the host's policy: the ambient defaults a scope inherits, and the bindings that replace,
  * extend, or remove an action's defaults, keyed by action. A `bindings` given replaces the whole
  * set, so an action left out of it returns to its defaults.
  */
+/**
+ * Holds, from the page's start, each key a text field names for its routes while the field's scope has yet to register,
+ * and raises it again on the field once the scope registers, so a key pressed as the page becomes interactive reaches the
+ * route it was meant for.
+ */
+export function install() {
+    if (holdingListener) {
+        return;
+    }
+
+    holdingListener = new AbortController();
+    document.addEventListener('keydown', event => holdKey(event), { signal: holdingListener.signal, capture: true });
+}
+
 export function configure(options = {}) {
     policy = {
         escape: options.escape ?? policy.escape,
@@ -160,6 +185,7 @@ export function register(element, profile = {}, owner = null, placement = null) 
     // The parent and the elements counted as inside are per instance, so a .NET caller passes them beside its reusable profile.
     const contributedProfile = placement ? { ...profile, ...placement } : profile;
     let scope = scopes.get(element);
+    const isFirst = !scope;
 
     if (!scope) {
         scope = new Scope(element);
@@ -168,7 +194,13 @@ export function register(element, profile = {}, owner = null, placement = null) 
         ensureDocumentListeners();
     }
 
-    return scope.add(contributedProfile, owner);
+    const registration = scope.add(contributedProfile, owner);
+
+    if (isFirst) {
+        replayHeldKeys(element);
+    }
+
+    return registration;
 }
 
 /**
@@ -709,6 +741,48 @@ function sameBinding(left, right) {
     return left.type === right.type
         && BindingFields.every(field => (left[field] ?? null) === (right[field] ?? null) || (Array.isArray(left[field]) && JSON.stringify(left[field]) === JSON.stringify(right[field])))
         && [...ModifierFields, 'primary'].every(field => (left.modifiers?.[field] ?? null) === (right.modifiers?.[field] ?? null));
+}
+
+// A key a field names for its routes, pressed before the field's scope registers, is kept from the field and every listener
+// until it does; one pressed with a modifier other than Shift is the field's own.
+function holdKey(event) {
+    if (replayedKeys.has(event) || event.ctrlKey || event.metaKey || event.altKey || !(event.target instanceof Element)) {
+        return;
+    }
+
+    const field = event.target.closest(`[${RouteKeysAttribute}]`);
+
+    if (!field || scopes.has(field) || !field.getAttribute(RouteKeysAttribute).split(' ').includes(event.key)) {
+        return;
+    }
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    heldKeys.push({ field, target: event.target, init: { key: event.key, code: event.code, location: event.location, shiftKey: event.shiftKey, repeat: event.repeat } });
+}
+
+// Raises again, in the order they were pressed, the keys held for a field whose scope has just registered, once the
+// registration has returned; a finished event has no path left to resolve, so each is a keydown of its own.
+function replayHeldKeys(field) {
+    const replayed = heldKeys.filter(held => held.field === field);
+
+    if (replayed.length === 0) {
+        return;
+    }
+
+    heldKeys.splice(0, heldKeys.length, ...heldKeys.filter(held => held.field !== field));
+
+    queueMicrotask(() => {
+        for (const { target, init } of replayed) {
+            if (!target.isConnected) {
+                continue;
+            }
+
+            const event = new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true, composed: true });
+            replayedKeys.add(event);
+            target.dispatchEvent(event);
+        }
+    });
 }
 
 function ensureDocumentListeners() {

@@ -409,6 +409,29 @@ public sealed partial class InputsTests
     {
         [Theory]
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_take_the_steps_pressed_before_its_keys_registered_once_they_have(string runtime)
+        {
+            // Arrange — the input router's registrations held in the page, as a busy page answers them late
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "number-input", page => InteropHold.InstallAsync(page, InteropHold.ScopeRegistration));
+            await using var _ = context;
+            var field = page.Locator("#check");
+            var result = page.Locator("#result");
+            await field.FocusAsync();
+
+            // Act — two steps up while the registration waits, which the router holds, then the registration's release
+            await field.PressAsync("ArrowUp");
+            await field.PressAsync("ArrowUp");
+            await ComponentChecks.MakeRoundTripAsync(page);
+            await Assertions.Expect(result).ToHaveTextAsync("0");
+            await InteropHold.ReleaseAsync(page);
+
+            // Assert — both steps taken, in their order
+            await Assertions.Expect(result).ToHaveTextAsync("2");
+            await Assertions.Expect(field).ToHaveValueAsync("2");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_step_a_typed_number_with_the_vertical_arrows(string runtime)
         {
             // Arrange — a number typed and committed as focus leaves the field

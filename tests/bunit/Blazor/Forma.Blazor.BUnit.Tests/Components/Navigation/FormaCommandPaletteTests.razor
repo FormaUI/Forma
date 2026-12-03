@@ -317,4 +317,20 @@
             Assert.Equal(navigation.ToAbsoluteUri("store/orders").ToString(), navigation.Uri);
         }
     }
+
+    public sealed class RouteKeys
+    {
+        [Fact]
+        public void Should_name_the_keys_its_search_takes_in_for_the_router_to_hold_until_it_registers()
+        {
+            // Arrange
+            using var ctx = new FormaCommandPaletteTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaCommandPalette Commands="CreateCommands()" Open="true" />);
+
+            // Assert
+            Assert.Equal("ArrowDown ArrowUp Enter", cut.Find("input").GetAttribute("data-forma-route-keys"));
+        }
+    }
 }

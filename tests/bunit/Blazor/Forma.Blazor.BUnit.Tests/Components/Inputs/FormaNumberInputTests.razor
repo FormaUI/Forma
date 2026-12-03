@@ -1233,4 +1233,40 @@
 
         public string? Note { get; set; }
     }
+
+    public sealed class RouteKeys
+    {
+        [Fact]
+        public void Should_name_the_keys_its_steps_take_in_for_the_router_to_hold_until_it_registers()
+        {
+            // Arrange
+            using var ctx = new FormaNumberInputTests();
+            var model = new Stock();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaNumberInput @bind-Value="model.Price" Label="Price" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Equal("ArrowUp ArrowDown", cut.Find("input").GetAttribute("data-forma-route-keys"));
+        }
+
+        [Fact]
+        public void Should_name_no_keys_in_the_browser_s_own_input_before_the_renderer_is_interactive()
+        {
+            // Arrange
+            using var ctx = new FormaNumberInputTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+            var model = new Stock();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaNumberInput @bind-Value="model.Price" Label="Price" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.False(cut.Find("input").HasAttribute("data-forma-route-keys"));
+        }
+    }
 }

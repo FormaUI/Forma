@@ -38,6 +38,9 @@ public sealed partial class FormaCommandPalette : FormaElementBase
         ],
     };
 
+    // The keys the field's routes take in, which the router holds from the page's start until the field's registration answers.
+    private static readonly string? RouteKeys = InputRegistration.GetRouteKeys(SearchProfile);
+
     private static readonly TextEditOptions EditOptions = new() { SendsOnInput = true };
 
     private static readonly DialogOptions PaletteDialogOptions = new() { ShowCancelAction = false, ShowConfirmAction = false };

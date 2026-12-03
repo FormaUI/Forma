@@ -40,6 +40,9 @@ public sealed partial class FormaPagination : FormaElementBase
         InputRoutes = [new InputRoute(GoAction, new KeyBinding("Enter"))],
     };
 
+    // The keys the field's routes take in, which the router holds from the page's start until the field's registration answers.
+    private static readonly string? RouteKeys = InputRegistration.GetRouteKeys(NavigationInputProfile);
+
     [Inject] private InputRouter InputRouter { get; set; } = default!;
 
     // The go-to-page box is a field of the pager's own, outside any form the pager stands in.

@@ -1,5 +1,6 @@
 namespace Forma.Framework.Input.Interop;
 
+using Forma.Framework.Input.Keyboard;
 using Forma.Framework.JavaScript.Interop;
 
 using Microsoft.AspNetCore.Components;
@@ -43,6 +44,28 @@ public sealed class InputRegistration : IAsyncDisposable
     /// <summary>Whether the registration is held active.</summary>
     public bool IsActive
         => _scope is { IsActive: true };
+
+    /// <summary>The keys <paramref name="profile"/>'s routes take in, as a text field names them in its <c>data-forma-route-keys</c> attribute.</summary>
+    /// <remarks>
+    /// A text field takes what the reader types from the start, so the router holds each key the field names, pressed before the
+    /// field's registration answers, and raises it on the field once it has. A key bound with a modifier other than Shift is left
+    /// to the field, and so is a key bound as it is released.
+    /// </remarks>
+    /// <param name="profile">The profile the field registers with first.</param>
+    public static string? GetRouteKeys(InputProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+
+        var keys = profile.InputRoutes
+            .SelectMany(route => route.Bindings)
+            .OfType<KeyBinding>()
+            .Where(binding => !binding.MatchesRelease && binding.Modifiers is { Primary: false, Control: not true, Meta: not true, Alt: not true })
+            .Select(binding => binding.Key)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        return keys.Count > 0 ? string.Join(' ', keys) : null;
+    }
 
     /// <summary>Brings the registration in step with what its owner wants: <paramref name="element"/> registered with <paramref name="profile"/> while <paramref name="shouldRegister"/>, inside <paramref name="parent"/> with the <paramref name="within"/> elements counted as inside it, and held active while <paramref name="isActive"/>.</summary>
     public async Task SyncAsync(ElementReference element, InputProfile profile, bool shouldRegister = true, bool isActive = false, ElementReference? parent = null, IReadOnlyList<ElementReference>? within = null)

@@ -24,6 +24,11 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaToolbar`'s controls stay disabled until the arrows between them have attached, where the arrows pressed on a
   control reached as the page became interactive went unanswered; the search and selection toolbars, the status strip,
   a window's chrome and the composer's command bar, each drawn with one, follow.
+- A key a text field's routes take in, pressed before the field's registration answers, reaches the route once it has,
+  where it was lost: `FormaNumberInput`'s and `FormaTimeBox`'s arrows, `FormaSearchBox`'s Enter, `FormaComboBox`'s,
+  `FormaCommandPalette`'s and `FormaPagination`'s page entry's keys. The field names them in its `data-forma-route-keys`
+  attribute, which the input router reads to hold them, as [the input router design](docs/input-router-design.md#a-key-before-a-fields-scope-registers)
+  sets out, and `InputRegistration.GetRouteKeys` gives them for a profile.
 
 ## `1.0.0-preview.27`
 

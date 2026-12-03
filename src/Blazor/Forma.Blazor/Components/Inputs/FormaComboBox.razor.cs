@@ -44,6 +44,9 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
         ],
     };
 
+    // The keys the field's routes take in, which the router holds from the page's start until the field's registration answers.
+    private static readonly string? RouteKeys = InputRegistration.GetRouteKeys(ClosedProfile);
+
     private static readonly InputProfile EditedClosedProfile = new()
     {
         InputRoutes =
@@ -133,7 +136,10 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
     // The entry the list holds active, by its place in the list, and the entries as last ranked, for the text, options and culture
     // they were ranked for.
     private int _activeIndex = -1;
+
+    // The list on its way to showing, the field taking its keys ahead of it.
     private bool _isOpening;
+
     private IReadOnlyList<ListEntry> _entries = [];
     private (string? Text, bool IsEdited, IReadOnlyList<SelectOption<TValue>>? Options, CultureInfo? Culture, bool CanAdd, SelectOptionMatches<TValue>? Matches) _entriesSource;
 

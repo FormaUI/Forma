@@ -243,6 +243,20 @@ action reads the text as it stands. The change the browser raises for that edit 
 loses the focus is held back, so an edit reports its change once. A field whose last edit already
 reported its change is left as it is, and a key the field consumes commits nothing.
 
+### A key before a field's scope registers
+
+A text field takes what the reader types from the start, before its scope registers, and so does a key its routes take
+in, such as a number field's arrows or a search field's Enter. The field names those keys in its
+`data-forma-route-keys` attribute while it is drawn interactive, and the router, installed as the page starts, holds
+each such key pressed in the field while the field has no scope: it prevents the key's default and keeps it from every
+other listener. Once the field's scope registers, the router raises the keys it held on the field again, in the order
+they were pressed, as keydowns of their own, so each resolves as it would have, the host's bindings included.
+
+- A key pressed with a modifier other than Shift is the field's own, held or not.
+- A key held for a field taken from the page before its scope registers is dropped.
+- The keys are those of the routes the field registers with first; a key the host binds to an action in their place
+  goes to the field until the scope registers.
+
 ## Structural routing
 
 Applies to navigation keys, Tab, shortcuts while focus is within a scope, wheel, pointer

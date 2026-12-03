@@ -11,6 +11,7 @@
            style="@InputStyle"
            @attributes="InputAttributes"
            @ref="InputElement"
+           data-forma-route-keys="@(RendererInfo.IsInteractive ? RouteKeys : null)"
            type="text"
            role="combobox"
            aria-autocomplete="none"
