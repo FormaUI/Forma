@@ -7,7 +7,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 ## `1.0.0-preview.26`
 
-*Unreleased*
+*December 3, 2026*
 
 - A [labeled field](docs/component-catalog.md#formafield)'s resting label stands centered on its box again, and over
   a `FormaTextArea` level with where a one-line field's rests, where it sat on the value's line at the box's lower edge
