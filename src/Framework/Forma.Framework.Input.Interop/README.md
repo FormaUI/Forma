@@ -59,6 +59,20 @@ await _inputRegistration.SyncAsync(RootElement, _inputProfile, wanted: IsOpen, a
 Markup that needs routes around content it renders composes `FormaInputScope`, a component that
 registers its own element the same way.
 
+A text field takes what the reader types from the start, so the keys its routes take in are held
+from the page's start until its registration answers: the field names them in its
+`data-forma-route-keys` attribute while it is drawn interactive, and the router raises them on the
+field again once the field registers. The package's startup module installs the hold as Blazor
+starts.
+
+```razor
+<input @ref="RootElement" data-forma-route-keys="@(RendererInfo.IsInteractive ? RouteKeys : null)" />
+```
+
+```csharp
+private static readonly string? RouteKeys = InputRegistration.GetRouteKeys(SearchProfile);
+```
+
 ## The surface
 
 | Member | What it is |
@@ -66,6 +80,7 @@ registers its own element the same way.
 | `InputRegistration(router, js, onAction, onDismiss)` | A registration a component holds on one of its elements, performing actions and dismissals through the functions it is given, and logging what it refuses of what the browser sends under the component's environment, `js`. |
 | `InputRegistration.SyncAsync(element, profile, wanted, active, parent, within)` | Brings the registration in step: the element registered with the profile while `wanted`, held foremost while `active`, inside `parent`, with the `within` elements, such as the trigger that opened it, counted as inside it. |
 | `InputRegistration.IsRegistered`, `IsActive` | Whether the element is registered, and whether it is held active. |
+| `InputRegistration.GetRouteKeys(profile)` | The keys a profile's routes take in, as a text field names them in its `data-forma-route-keys` attribute. |
 | `InputRouter.RegisterAsync(element, profile, owner, parent, within)` | Registers an element directly and returns its `InputScope`, whose `ActivateAsync`, `ReleaseAsync`, `UpdateAsync(profile)` and `DisposeAsync` drive it by hand. |
 | `InputInspector.AttachAsync(element, owner)` | A behavior built from `Context.JS` that reports how the router resolves each key, press and wheel turn to the owner's `ReportAsync`, for a debugging surface. |
 
