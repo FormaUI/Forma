@@ -46,14 +46,19 @@ public sealed class TransferTests
     private static string CreateDocument(string word)
         => string.Concat(Enumerable.Repeat($"<p>{string.Join(' ', Enumerable.Repeat(word, ParagraphWords))}</p>", Paragraphs));
 
-    // Waits for what a save leaves on the page, failing with what each field holds in the browser and whether its edits listen.
-    private static async Task ExpectSavedAsync(IPage page, Func<Task> expectation)
+    // Waits in the page for the text a save leaves in the element selector names, the whole of it or a part, then asserts it, failing with
+    // what each field holds in the browser and whether its edits listen. An assertion that finds its text not yet there describes the page on
+    // every poll, the megabytes its fields hold among it, which holds the page from drawing the save it waits for.
+    private static async Task ExpectSavedAsync(IPage page, string selector, string text, bool isPart = false)
     {
         try
         {
-            await expectation();
+            await page.WaitForFunctionAsync(
+                "([selector, text, isPart]) => { const saved = (document.querySelector(selector)?.textContent ?? '').replace(/\\s+/g, ' ').trim(); return isPart ? saved.includes(text) : saved === text; }",
+                new object[] { selector, text, isPart },
+                new() { Timeout = 30_000 });
         }
-        catch (PlaywrightException exception)
+        catch (TimeoutException exception)
         {
             string fields;
 
@@ -66,8 +71,11 @@ public sealed class TransferTests
                 fields = "the page didn't answer a script within five seconds, its main thread held";
             }
 
-            Assert.Fail($"{exception.Message}{Environment.NewLine}The forms' fields: {fields}");
+            Assert.Fail($"{selector} didn't come to hold {(isPart ? "a text containing" : "the text")} '{text}': {exception.Message}{Environment.NewLine}The forms' fields: {fields}");
         }
+
+        var saved = Assertions.Expect(page.Locator(selector));
+        await (isPart ? saved.ToContainTextAsync(text) : saved.ToHaveTextAsync(text));
     }
 
     public sealed class Forms(BrowserHost host)
@@ -88,7 +96,7 @@ public sealed class TransferTests
             await page.Locator("#forma-save").ClickAsync();
 
             // Assert
-            await ExpectSavedAsync(page, () => Assertions.Expect(page.Locator("#forma-notes-saved")).ToHaveTextAsync(Describe(notes), Reached));
+            await ExpectSavedAsync(page, "#forma-notes-saved", Describe(notes));
             await Assertions.Expect(page.Locator("#saves")).ToHaveTextAsync("1");
         }
 
@@ -107,7 +115,7 @@ public sealed class TransferTests
             await page.Locator("#forma-save").ClickAsync();
 
             // Assert
-            await ExpectSavedAsync(page, () => Assertions.Expect(page.Locator("#forma-body-end")).ToContainTextAsync("Hello world"));
+            await ExpectSavedAsync(page, "#forma-body-end", "Hello world", isPart: true);
         }
 
         [Theory]
@@ -126,7 +134,7 @@ public sealed class TransferTests
             await page.Locator("#forma-save").ClickAsync();
 
             // Assert
-            await ExpectSavedAsync(page, () => Assertions.Expect(page.Locator("#forma-body-saved")).ToHaveTextAsync(Describe(document), Reached));
+            await ExpectSavedAsync(page, "#forma-body-saved", Describe(document));
         }
 
         [Theory]
@@ -147,7 +155,7 @@ public sealed class TransferTests
             await page.Locator("#host-name").PressAsync("Enter");
 
             // Assert
-            await ExpectSavedAsync(page, () => Assertions.Expect(page.Locator("#host-saved")).ToHaveTextAsync($"Ada {Describe(notes)}", Reached));
+            await ExpectSavedAsync(page, "#host-saved", $"Ada {Describe(notes)}");
             await Assertions.Expect(page.Locator("#saves")).ToHaveTextAsync("1");
         }
 
@@ -175,7 +183,7 @@ public sealed class TransferTests
             await page.Locator("#forma-save").ClickAsync();
 
             // Assert
-            await ExpectSavedAsync(page, () => Assertions.Expect(page.Locator("#saves")).ToHaveTextAsync("1"));
+            await ExpectSavedAsync(page, "#saves", "1");
         }
     }
 
