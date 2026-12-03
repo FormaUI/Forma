@@ -1,6 +1,6 @@
 # Forma DOM Watcher and Engine Design
 
-`DomEngine` and `DomWatcher` are the bridge between C# components and the browser. A component goes through them whenever it calls a browser function, asks how the document looks, listens for something that happened, or establishes behavior that runs on in the browser: it says "do this", "tell me the current state" or "let me know when this happens", whichever capability carries out the work. Shared imports, registrations, callbacks and resource management sit beneath that one model, so no component repeats them.
+`DomEngine` and `DomWatcher` are the bridge between C# components and the browser. A component goes through them whenever it calls a browser function, asks how the document looks, listens for something that happened, or establishes behavior that runs on in the browser: it says "do this", "tell me the current state" or "let me know when this happens", whichever capability carries out the work. [DOMQL.NET](https://github.com/FormaUI/DOMQL.NET), DOMQL's own .NET host, sits beneath that one model with its connection, its owners and their handles, so no component repeats them.
 
 The [implementation plan](dom-watcher-engine-implementation-plan.md) holds the delivery order, the measurements and the gates.
 
@@ -13,11 +13,11 @@ The [implementation plan](dom-watcher-engine-implementation-plan.md) holds the d
 | Two entry points | `DomWatcher` reads, watches and listens; `DomEngine` acts and establishes behavior, and borrows the watcher. |
 | One request model | A component names its targets and the facts it needs of them in one DOMQL query, and one snapshot answers, read once or watched. |
 | Typed requests | Actions and behaviors are typed, and so are their results; a snapshot maps onto a type the component names, and no single method takes every request. |
-| Loading by request | A consumer loads only the capabilities its requests require. Observation requests that do not name input load no input integration, and querying or subscribing to input loads the input integration it requires. Observation alone establishes no routing behavior, and watcher-only requests leave the engine unloaded. |
+| Loading by request | A consumer loads only the capabilities its requests require. Observation requests that do not name input load no input integration, and querying or subscribing to input loads the input integration it requires. Observation alone establishes no routing behavior, and watcher-only requests load no behavior's module. |
 | Shared lifetime | Watches and behaviors reconcile requested state against successfully applied state. |
-| One notification channel | One callback receiver per owner delivers snapshots and occurrences and surfaces failures. |
+| One connection | DOMQL.NET's connection, one for each browser runtime, carries every request, snapshot, occurrence and failure, and each component's owner ends what the component started. |
 | Managed ownership | Blazor keeps rendering, application state, collections, validation and workspace policy. |
-| Packaging | DOMQL is a JavaScript library in the sibling [DOMQL](https://github.com/FormaUI/DOMQL) repository, published as the package `formaui-net.DOMQL`, which carries it as one bundled file served from `_content/domql/domql.js`, and references neither interop assembly. The API lives in `Forma.Framework.Browser.Interop`, served from `_content/forma/browser`; `Forma.Framework.Browser.Blazor.Server` connects a Server circuit's reconnection to it. |
+| Packaging | DOMQL is a JavaScript library in the sibling [DOMQL](https://github.com/FormaUI/DOMQL) repository, published as the package `formaui-net.DOMQL`, which carries it as one bundled file served from `_content/domql/domql.js`, and references neither interop assembly. DOMQL.NET, DOMQL's own .NET host, is the sibling [DOMQL.NET](https://github.com/FormaUI/DOMQL.NET) repository's package `formaui-net.DOMQL.NET`, which serves its browser module from `_content/domql.net`. The API lives in `Forma.Framework.Browser.Interop`, served from `_content/forma/browser`; `Forma.Framework.Browser.Blazor.Server` connects a Server circuit's reconnection to it. |
 
 The watcher and the engine provide concrete browser capabilities through that model. Each capability arrives with a consumer that needs it.
 
@@ -47,13 +47,13 @@ The browser foundation stands on five pillars, each one architectural responsibi
 
 | Pillar | Responsibility |
 | --- | --- |
-| `DomWatcher.js` | Reads, watches and listens: runs queries, keeps watches current, and delivers snapshots and occurrences |
-| `DomEngine.js` | Runs actions and establishes behaviors |
-| `domql.js` | Defines requests, queries, actions and behaviors: parsing, definitions, validation and evaluation, over the vocabulary and the modules that extend it |
+| `DomWatcher` | Reads, watches and listens: makes a component's queries, watches and subscriptions through its DOMQL.NET owner, and hands it their snapshots and occurrences |
+| `DomEngine` | Runs actions and establishes behaviors, through the same owner |
+| `domql.js` | Defines requests, queries, actions and behaviors: parsing, definitions, validation and evaluation, over the vocabulary and the modules that extend it; and the connection DOMQL.NET opens, which carries them across |
 | `Virtualizer.js` | Virtualization's browser measurement, rendered range, pinning and scrolling |
 | `InputRouter.js` | Input ownership, route matching, and the actions and dismissals routes report |
 
-C# reaches the foundation through the engine and the watcher, and JavaScript uses it directly. Every component's browser interop and C#–JavaScript communication goes through it, reusing its transport, subscriptions, resource management and failure handling rather than a mechanism of its own. A component can still own scripts for its own algorithms, as the composer's rich-text editor does; they build on the pillars wherever they apply, and contribute an extension where they need a capability the foundation does not yet offer. The pillars grow as requirements arrive, and a new pillar takes a distinct responsibility that fits none of the existing ones.
+C# reaches the foundation through the engine and the watcher, and JavaScript uses DOMQL directly. Every component's browser interop and C#–JavaScript communication goes through it, reusing DOMQL.NET's transport, subscriptions, resource management and failure handling rather than a mechanism of its own. A component can still own scripts for its own algorithms, as the composer's rich-text editor does; they build on the pillars wherever they apply, and contribute an extension where they need a capability the foundation does not yet offer. The pillars grow as requirements arrive, and a new pillar takes a distinct responsibility that fits none of the existing ones.
 
 The input router and the virtualizer stay independently usable, each with its own API and its own algorithms, and take full part in the unified interface through a DOMQL module that exposes them: `InputRouterDomqlModule` and `VirtualizerDomqlModule`, registered with `Domql.registerModule`. A module exposes four kinds of capability:
 
@@ -68,17 +68,20 @@ DOMQL describes these requests and validates them against the module's declarati
 
 ### DOMQL's package
 
-`formaui-net.DOMQL` holds DOMQL itself, a JavaScript library in a repository of its own, which [the repository's structure](repository-structure.md) says how this one references: parsing, fluent construction and the shared definition; vocabulary registration and validation; the contracts for state, occurrences, actions and behaviors; and the abstract execution context those contracts take. Browser-specific implementations, the managed interop transport, component ownership and the concrete watcher and engine stay outside it, and its contracts name none of them, so every dependency points toward it.
+`formaui-net.DOMQL` holds DOMQL itself, a JavaScript library in a repository of its own, which [the repository's structure](repository-structure.md) says how this one references: parsing, fluent construction and the shared definition; vocabulary registration and validation; the contracts for state, occurrences, actions and behaviors; the abstract execution context those contracts take; and the connection a host across a boundary speaks. Browser-specific implementations, component ownership and the concrete watcher and engine stay outside it, and its contracts name none of them, so every dependency points toward it.
+
+`formaui-net.DOMQL.NET` holds DOMQL.NET, DOMQL's own host of that connection in .NET, in a repository of its own: one `DomqlConnection` for each browser runtime, registered by `AddDomql`; owners, whose disposal ends every operation they started; watches keeping a typed copy of their result; subscriptions; executions; and failures carrying DOMQL's codes. It depends on `formaui-net.DOMQL` alone, for the bundle its browser module imports, and names nothing of Forma's.
 
 | Project | References |
 | --- | --- |
 | `Forma.DOMQL`, the package `formaui-net.DOMQL` | Neither interop assembly |
+| `Forma.DOMQL.NET`, the package `formaui-net.DOMQL.NET` | `formaui-net.DOMQL` |
 | `Forma.Framework.Input.Interop` | `formaui-net.DOMQL` |
 | `Forma.Framework.Browser` | Neither interop assembly |
-| `Forma.Framework.Browser.Interop` | `formaui-net.DOMQL`, `Forma.Framework.Browser` and `Forma.Framework.Input.Interop` |
+| `Forma.Framework.Browser.Interop` | `formaui-net.DOMQL.NET`, `Forma.Framework.Browser` and `Forma.Framework.Input.Interop` |
 | A product's integration | `formaui-net.DOMQL` and the capabilities it uses |
 
-`InputRouterDomqlModule` lives beside the router in the input assembly and implements DOMQL's contracts without referencing the browser interop assembly. The assembly graph and the import graph are separate: the module is a JavaScript module of its own, so using the router alone never loads DOMQL. The registry holds definitions alone; component instances, circuit references and subscriptions stay in the sessions that own them. A library that should carry no DOMQL dependency at all exposes its capabilities through an integration package instead, and one such package can serve several capabilities.
+`InputRouterDomqlModule` lives beside the router in the input assembly and implements DOMQL's contracts without referencing the browser interop assembly. The assembly graph and the import graph are separate: the module is a JavaScript module of its own, so using the router alone never loads DOMQL. The registry holds definitions alone; component instances, circuit references and subscriptions stay with the connection and the owners that hold them. A library that should carry no DOMQL dependency at all exposes its capabilities through an integration package instead, and one such package can serve several capabilities.
 
 ## Public object model
 
@@ -94,30 +97,25 @@ The same query is read once or watched. A read makes one crossing and returns on
 
 A query is written in [DOMQL](https://github.com/FormaUI/DOMQL/blob/main/spec/README.md), with its targets as parameters, and the browser evaluates it for C# and JavaScript alike, so both get one meaning.
 
-A component writes its query as DOMQL text and names the snapshot's type, so reading and watching name no type again:
+A component writes its query as DOMQL text and names the snapshot's type, through DOMQL.NET's `DomqlQuery`, so reading and watching name no type again:
 
 ```csharp
 private sealed record ViewportState(double? Width, bool? HasFocus);
 
-var query = Domql.Parse<ViewportState>(
-    """
-    @viewport {
-        width: size.width,
-        hasFocus: focus.within
-    }
-    """,
-    ("viewport", _viewport));
+private static readonly DomqlQuery<ViewportState> Viewport = DomqlQuery.Create(
+    "viewport { width = it.layoutSize?.inline, hasFocus = it.focusWithin }",
+    ComponentJsonContext.Default.ViewportState);
 
 // Read it once.
-ViewportState state = await Context.DomWatcher.ReadAsync(query);
+ViewportState state = await Context.DomWatcher.ReadAsync(Viewport, new Dictionary<string, object?> { ["viewport"] = _viewport });
 
 // Or watch it: the first snapshot, then each change.
-_watch = await Context.DomWatcher.WatchAsync(query, HandleStateAsync);
+_watch = await Context.DomWatcher.WatchAsync(Viewport, new Dictionary<string, object?> { ["viewport"] = _viewport }, HandleStateAsync);
 ```
 
-A query parsed without a type is a `DomqlQuery`, read as a `DomqlSnapshot` with structured access to its values, and `Domql.Create` and `Domql.TryParse` complete the set, as DOMQL defines. The definition is what crosses to the browser, and an element target is bound as an `ElementReference` through the bridge, beside the definition and never inside it.
+A query made without a type keeps its result's JSON, as DOMQL.NET defines. The text is checked in the browser by the first request that carries it, and an element target is bound as an `ElementReference`, beside the text and never inside it.
 
-C# keeps each watch's cached state, applies every change set the browser sends to it, and maps a new snapshot that reuses the unchanged parts of the last, so `Current` never changes under its holder. A typed query maps its snapshot onto `T`: its fields onto constructor parameters by name regardless of case, a nested shape onto a nested type, a list onto a read-only list, and an unavailable fact onto a nullable member. A mapping that does not fit is a failure, reported through the watcher's failure path and never filled with a default value:
+DOMQL.NET keeps each watch's copy, applies every change set the browser sends to it, and maps the copy onto a new snapshot, so `Current` never changes under its holder. A typed query maps its snapshot onto `T` through the source-generated type information the component names: its fields onto constructor parameters by name regardless of case, a nested shape onto a nested type, a list onto a read-only list, and an unavailable fact onto a nullable member. A mapping that does not fit is a failure, DOMQL.NET's `DOMQL5028`, reported through the watcher's failure path while the current snapshot stands, and never filled with a default value. The serializer options Forma's type information carries make each of these one:
 
 - Two fields whose names differ only in case, which a mapping that matches names regardless of case cannot tell apart.
 - A field with no constructor parameter of its name, or a constructor parameter with no field.
@@ -125,20 +123,20 @@ C# keeps each watch's cached state, applies every change set the browser sends t
 - A number meeting an integral destination it does not fit exactly.
 
 
-A script reads, watches and listens to a query through the browser watcher directly, with no managed bridge and no callback reference:
+A script reads, watches and listens to a query through DOMQL directly, with no managed bridge and no callback reference:
 
 ```js
-const query = Domql
-    .from(viewport)
-    .select(view => ({ width: view.size.width, hasFocus: view.focus.within }));
+const viewportQuery = domql.query('viewport { width = it.layoutSize?.inline, hasFocus = it.focusWithin }', { viewport });
 
-const snapshot = await watcher.read(query);
-const watch = await watcher.watch(query, snapshot => update(snapshot));
+const snapshot = await viewportQuery.evaluateAsync();
+const watch = viewportQuery.watch({ signal });
+
+watch.subscribe("change", (sender, args) => update(args.value), { signal });
 ```
 
 `WatchAsync` registers its handler before browser establishment begins, and the handler reads its immutable snapshot, so it works before the field receiving the watch is assigned. A watch has a nullable `Current`, `IsActive`, `IsDisposed`, `SyncAsync`, `RefreshAsync` and `DisposeAsync`. `IsActive` means an established watch with an accepted first snapshot. `Current` is the last accepted snapshot, so a snapshot whose answer is null is distinct from a `Current` of null; it is absent before establishment and is cleared on disabling, retargeting or known loss of reporting. A watch lasts until its owner disables or disposes it, or until a lifetime anchor the owner names leaves the document. An element the query reads leaving the document changes the snapshot, as DOMQL defines, and the watch runs on. These are local facts; they make no synchronous claim about the connection's health.
 
-`SyncAsync` records the latest desired query and whether it should run, and behaviors follow the same pattern. Call and await it after each relevant render, with the current targets. The registration handles overlapping calls and reconciles the latest request; the component needs no synchronization guard. Disabling releases native resources, and enabling again delivers a fresh first snapshot. A watch's options belong to the watch call, `{ allowPartialObservation: true }` in JavaScript and `DomWatchOptions` in C#, and carry its schedule and whether it accepts partial observation, which a query over a partly observable fact requires, as DOMQL defines. An unavailable establishment leaves the watch inactive and retryable on the next synchronization; invalid requests and unexpected failures are surfaced.
+`SyncAsync` records the latest desired query and whether it should run, and behaviors follow the same pattern. Call and await it after each relevant render, with the current targets. The registration handles overlapping calls and reconciles the latest request; the component needs no synchronization guard. Disabling releases native resources, and enabling again delivers a fresh first snapshot. A watch's options belong to the watch call, `{ acceptPartialObservation: true }` in JavaScript and `DomWatchOptions` in C#, and carry its schedule and whether it accepts partial observation, which a query over a partly observable fact requires, as DOMQL defines. An unavailable establishment leaves the watch inactive and retryable on the next synchronization; invalid requests and unexpected failures are surfaced.
 
 ### Occurrences
 
@@ -230,21 +228,23 @@ Autofill is observed through CSS autofill animations, as a named browser adapter
 
 Where several consumers observe the same thing, sharing is keyed by the actual target, capability and normalized options, so different intersection roots or thresholds stay separate requests. Observer pools share compatible browser primitives while keeping each subscription distinct. A resize observer can cover several targets with target-specific options; an intersection observer shares only compatible roots, margins and thresholds. Mutation observation uses the coverage its source needs. Event listeners delegate only where the event's phase, bubbling and cancellation semantics permit it.
 
-The browser watcher keeps document-level infrastructure only while subscribers need it. Native elements may be indexed internally with a `WeakMap`, and active subscriptions are explicitly reference-counted. Live registrations, listeners and callback references are still released by disposal.
+DOMQL keeps document-level infrastructure only while subscribers need it. Native elements may be indexed internally with a `WeakMap`, and active subscriptions are explicitly reference-counted. Live registrations, listeners and callback references are still released by disposal.
 
 ## Crossing between C# and the browser
 
 A managed-to-browser invocation on Blazor Server normally waits for a network response. Browser-to-managed notifications and module fetches are counted separately, so optimizing one does not hide the cost of another.
 
-- **One cached import per used root and runtime scope.** The bridge shares the successful import and any in-flight import for each root. Watcher use imports only the `DomWatcher.js` root, which loads DOMQL in the browser; the first action also imports `DomEngine.js`. The scope is a circuit on Server and the client application's service lifetime on WebAssembly. Browser-local capability imports are separate network fetches, not additional managed interop invocations.
-- **Create and attach together.** Once its required root is imported, a registration call creates the owner's browser session if needed and attaches that registration. Subsequent registrations reuse it. Concurrent first requests share session creation, and a standalone action or read can create the session on first use as well. Required input-policy configuration remains visible in the crossing count.
-- **The first snapshot in the result.** A read is one invocation returning its snapshot. A watch's establishment returns its first snapshot with the attach result, and the managed side delivers the first notification from it, with the ordering barrier described below, saving a separate initial callback.
-- **No call for an unchanged, applied request.** `SyncAsync` compares target and options against successfully applied state. An equal request still retries inactive or known-invalid state. `RefreshAsync` explicitly requests a browser read and restores suspended reporting even when options are equal; local equality cannot prove browser health.
+- **One connection per runtime scope.** DOMQL.NET's connection opens as its first request crosses, importing its browser module, which loads DOMQL. The scope is a circuit on Server, the client application's service lifetime on WebAssembly and a web view's in Blazor Hybrid. Loading a Forma module is a separate network fetch, asked for through the same connection before the first query that imports it.
+- **One call per turn.** Every request a turn of the renderer makes crosses in one call as the turn ends: the watches, subscriptions and executions it starts, and the module loads they need. Required input-policy configuration remains visible in the crossing count.
+- **The first snapshot in the answer.** A read is one invocation returning its snapshot. A watch's request answers with its first snapshot, which the watcher delivers as its first notification, saving a separate initial callback.
+- **One call for each browser task's deliveries.** A watch's changes, a subscription's events and late answers that arise in one browser task cross together.
+- **No call for an unchanged, applied request.** `SyncAsync` compares target and options against successfully applied state. An equal request still retries inactive or known-invalid state. `RefreshAsync` explicitly requests a browser read even when options are equal; local equality cannot prove browser health.
 - **One snapshot per query.** The facts a component needs together travel together, as one query's snapshot.
+- **Large values within any message limit.** A batch of deliveries, and a request's answers, cross as data within DOMQL.NET's 16 KB budget and as a stream beyond it, which Blazor sends in chunks under any limit.
 - **Local interaction.** Input routes, gestures, panning, wheel movement, button-requested actions such as a scroll step, and placement run in the browser, and C# hears only the outcomes it requested. A local action makes no round trip of its own; a state change it causes still reaches C# as a notification.
-- **One owner-resource release in ordinary teardown.** Context teardown marks all registrations disposed locally, then makes one browser call to release the owner's resources, engine before watcher. It uses this aggregate path rather than calling each child's public disposal method. An individual registration or borrowed engine still supports independent release. Compensating releases for late setup results and framework object-reference disposal calls are counted separately; correctness takes precedence over the ordinary-path call count.
+- **One request in ordinary teardown.** Disposing a component's owner ends every watch, subscription and execution it started, in one request. An individual watch, subscription or behavior still supports independent release.
 
-Private registration tokens identify browser-owned objects under the owner session; a separate managed JavaScript object reference per registration is unnecessary. The bridge's dispatch surface remains private and finite, and the public API remains typed requests.
+DOMQL.NET's handles identify browser-owned objects under the owner; a managed JavaScript object reference per registration is unnecessary. Its dispatch surface remains private and finite, and the public API remains typed requests.
 
 Interop crossings are counted per scenario by the opt-in diagnostics. Counts distinguish cold initialization, warmed-root registration, input-policy setup, ordinary synchronization, notifications and teardown.
 
@@ -252,15 +252,11 @@ Interop crossings are counted per scenario by the opt-in diagnostics. Counts dis
 
 ### Initial state and ordering
 
-After capability loading, establishment installs listeners and evaluates the query for its baseline, waiting for its maintained facts' first samples as a DOMQL read does. The managed observation exists before that work starts. The managed side mints the registration's token and generation before the call and passes them with the attach request; the browser stamps every sample with them, and the attach result returns the baseline under the same identity. The managed receiver holds any early sample behind an establishment barrier, retaining only the latest pending state until that result is accepted. It installs `Current` and queues the initial notification before releasing later samples. A late result for an obsolete generation is discarded and its browser registration released.
+After capability loading, establishment evaluates the query for its baseline, waiting for its maintained facts' first samples as a DOMQL read does. The managed watch exists before that work starts, so its handler is in place before the first snapshot. The watch's request answers with the baseline, or answers pending and delivers it whole once its maintained facts have arrived. A delivery that overtakes the answer waits for it, so `Current` is the baseline before any later change applies. Establishment completes once the baseline is accepted, independently of callback completion.
 
-The browser attach path never awaits a managed notification, and the barrier opens before application handlers run. Establishment completes once the baseline is accepted, independently of callback completion. A failed establishment cancels its barrier, completes any delivery it was holding as discarded, so the browser's in-flight slot is free for a retry, and clears pending samples. This orders the returned baseline and asynchronous callbacks without a separate acknowledgement call.
+Each watch, subscription and behavior is a DOMQL.NET handle with a generation. Retargeting or updating it starts a new generation, and what an earlier one delivered is dropped. A handle disposed before its request is answered ends in the browser too.
 
-The browser sends a registration's first sample no sooner than a task after its attach returns, folding anything measured meanwhile into one latest sample. That makes an early sample rare on Blazor Server, but the barrier does not depend on it: a failed attachment, a disposal and an obsolete generation each release any delivery the barrier holds, without deadlock.
-
-Each registration has an internal identifier and a configuration generation. Replacing or disabling a target invalidates the previous generation immediately, and messages from obsolete generations are rejected. Delivery within a generation is serialized; a sequence number is added only where the transport needs one to enforce that order, and stays private.
-
-Separate watches and subscriptions carry no global order. Facts that must agree belong to one query, and an occurrence carries the snapshot it needs.
+DOMQL.NET takes deliveries in the order they cross, across every handle of the connection, and none waits for a handler to complete. So a handler finds every delivery before its event applied, and none after it, until it first awaits. A watch that waits for its acknowledgment joins the changes that arise while one is in flight, so facts that must agree belong to one query, and an occurrence carries the snapshot it needs. Focus's watch waits for no acknowledgment, as the section on delivery sets out.
 
 ### Timing each capability preserves
 
@@ -275,13 +271,15 @@ These are constraints on each capability's implementation. Invalidation, evaluat
 
 ### Bounded delivery and visible failure
 
-The owner has one managed callback reference and one typed receiver, shared by watcher and engine notifications. Subscriptions dispatch independently, and no lock is held across application code.
+The connection has one receiver for its runtime, which hands each delivery to the handle it names. Subscriptions dispatch independently, and no lock is held across application code.
 
-Focus is the exception: a press or a key acts on where the focus went, so its watch sends every state in the order it is measured, each as it is queued, as occurrences are sent. Every other watch keeps one delivery in flight and its pending changes coalesced into one change set, computed against the state the delivery in flight establishes once accepted, with the first snapshot protected as a complete baseline; after the baseline, a notification carries only what changed, through the same channel. Recovery follows DOMQL's ordering: once a fresh baseline is accepted, an abandoned delivery and its late completion change neither the state nor the delivery slot, which the registration's generation, or a private delivery revision beside it, enforces; the envelope carrying them is the implementation's. The interop invocation can stay outstanding until that watch's handler work completes; establishment, actions and unrelated subscriptions proceed meanwhile. Several listeners on one watch are awaited deliberately, each failure isolated and logged.
+Every watch but focus's waits for its acknowledgment: it keeps one change in flight and joins those that arise meanwhile into one change set, with the first snapshot a complete baseline; after the baseline, a notification carries only what changed. DOMQL.NET applies a change set to the watch's copy before it acknowledges the batch, and calls the watch's handler after, one call at a time, with the latest snapshot. So a slow handler never holds the next change, and never sees a copy partly applied. A change set that doesn't apply leaves the copy uncertain, and the watch asks for its snapshot whole, skipping change sets until it arrives.
 
-A rejected application handler is reported with the owner, capability and registration identity. A transport failure is reported locally in the browser and suspends managed delivery; bounded state is retained, and delivery resumes through explicit resynchronization. Every failure is reported: a shared helper never swallows a rejection the way `.catch(() => {})` does, and failure reporting never runs through the channel that failed.
+Focus is the exception: a press or a key acts on where the focus went, so focus's watch evaluates under the `immediate` schedule and waits for no acknowledgment. Each of its changes crosses with the browser task it happened in, in order with the events after it, so a handler acting on an event reads the focus as it stood when the event happened.
 
-Occurrences are delivered through a bounded ordered queue per consumer, with an explicit failure on overflow, and are never coalesced into state. The queue sends each occurrence as it is queued, never once .NET has acknowledged the one before it, since a click the browser dispatches next reaches .NET by Blazor's own route and would overtake a blur's flush held behind an earlier one. An action that must see what an occurrence carries waits for it to be applied, as the [edit boundary](browser-transfer-design.md#the-edit-boundary) does. Ordering applies while delivery is healthy; an occurrence whose delivery becomes uncertain on disconnection is not automatically replayed. State recovery uses a new snapshot, while occurrence recovery follows the capability's contract.
+A handler's failure, and every failure an operation reports, reaches the handle's failure handler, which the watcher and the engine report with the owner, capability and registration identity. A batch that can't be read leaves every copy uncertain until a refresh brings its snapshot whole. Every failure is reported: a shared helper never swallows a rejection the way `.catch(() => {})` does, and failure reporting never runs through the channel that failed.
+
+Occurrences are delivered in order and never coalesced into state. Each event crosses with its browser task, never once .NET has acknowledged the one before it, since a click the browser dispatches next reaches .NET by Blazor's own route and would overtake a blur's flush held behind an earlier one. Each handler starts as its event is taken, whatever handler before it still awaits, and its event is acknowledged once it completes. A host that leaves 4,096 deliveries unacknowledged has its connection closed, an explicit failure rather than an unbounded queue. An action that must see what an occurrence carries waits for it to be applied, as the [edit boundary](browser-transfer-design.md#the-edit-boundary) does. Ordering applies while delivery is healthy; an occurrence whose delivery becomes uncertain on disconnection is not automatically replayed. State recovery uses a new snapshot, while occurrence recovery follows the capability's contract.
 
 ### Actions and snapshots
 
@@ -372,19 +370,19 @@ Focus's within fact reports whether the reader is within a surface. Focus inside
 
 ### Ownership
 
-An owner has one watcher and an optional engine, sharing target identity, diagnostics and notification transport. The engine borrows the watcher: disposing the engine leaves the watcher, and disposing the watcher first ends dependent engine use. Each lifetime belongs to whoever created the object.
+An owner has one watcher and an optional engine, sharing target identity, diagnostics and one `DomqlOwner`. The engine borrows the watcher: disposing the engine leaves the watcher, and disposing the watcher first ends dependent engine use. Each lifetime belongs to whoever created the object.
 
-The bridge, `DomBridge`, is registered with `TryAddScoped` through the browser interop registrar. Its lifetime follows the interactive `IJSRuntime`: a circuit on Server and the application's service scope on WebAssembly, as described by [Blazor dependency injection](https://learn.microsoft.com/en-us/aspnet/core/blazor/fundamentals/dependency-injection). Each root has its own lazy import; an owner borrows those imports and owns its own session, callbacks, runtime identity and diagnostics. Sharing imports does not retain the first component's environment or logger as the identity of every subsequent owner.
+DOMQL.NET's connection is registered through `AddDomql`, which the browser interop registrar calls, so a host that registered its own first still wins. Its lifetime follows the interactive `IJSRuntime`: a circuit on Server, the application's service scope on WebAssembly and a web view's in Blazor Hybrid, as described by [Blazor dependency injection](https://learn.microsoft.com/en-us/aspnet/core/blazor/fundamentals/dependency-injection). A component's owner is the connection's `DomqlOwner`, named by the component's runtime identity, and owns its handles; its diagnostics stay the component's own.
 
-Prerendering creates no browser session and performs no import. Concurrent requests share an in-flight import. A rejected managed import attempt is cleared for a later explicit retry; unexpected module evaluation failures remain visible and are not retried in a loop. Disposing the bridge prevents new imports and releases any reference arriving from a late import. Owners never dispose shared module references. Application-resolved watchers use the registered bridge. Directly constructed watchers own a private bridge; only the registered construction path promises import reuse between owners.
+Prerendering makes no request, so the connection doesn't open. Requests made while it opens cross with its first batch. Owners never dispose the connection. The connection, its owners and the components using them share one interactive runtime scope; process-wide state never captures a Server circuit's `IJSRuntime`. Independent use constructs a watcher from an `IJSEnvironment` and a connection; the caller owns it and any engine it creates.
 
-Targets are cheap managed views. Watches, subscriptions and behaviors own resource leases and release them independently. Private identifiers are tokens, never HTML ids. The bridge and its owners use the same interactive runtime scope; process-wide state never captures a Server circuit's `IJSRuntime`. Independent use constructs a watcher from an `IJSEnvironment`; the caller owns it and any engine it creates.
+Targets are cheap managed views. Watches, subscriptions and behaviors own resource leases and release them independently. Private identifiers are DOMQL.NET's handles, never HTML ids.
 
 ### Component context
 
-`IComponentContext` exposes lazy `DomWatcher` and `DomEngine` properties. `ComponentContext` owns the objects it creates, using its existing JavaScript environment, runtime identity and logger. Constructing the engine configures no input; routed capabilities resolve the existing input collaborator when they first need it.
+`IComponentContext` exposes lazy `DomWatcher` and `DomEngine` properties. `ComponentContext` owns the objects it creates, using its existing JavaScript environment, runtime identity and logger, and creates the component's `DomqlOwner` with the first of them. Constructing the engine configures no input; routed capabilities resolve the existing input collaborator when they first need it.
 
-`FormaComponentBase.DisposeAsync` runs derived cleanup, then disposes an already-created context in a `finally` block, creating no context during teardown. Cleanup is idempotent, attempts every owned release even when one fails, and creates nothing after disposal. The context uses the aggregate owner-resource release: engine resources are released before watcher resources within that call. Late setup results are invalidated and released as they arrive. Shared imports remain owned by the bridge.
+`FormaComponentBase.DisposeAsync` runs derived cleanup, then disposes an already-created context in a `finally` block, creating no context during teardown. Cleanup is idempotent, attempts every owned release even when one fails, and creates nothing after disposal. The context disposes its owner, which ends every watch, subscription and execution the component started in one request. Late setup results are invalidated and released as they arrive. The connection outlives every component's owner.
 
 ### Synchronization and racing renders
 
@@ -394,7 +392,7 @@ A request arriving during an interop call remains pending. A late attachment mad
 
 Configuration is latest-wins; actions are each kept. Two explicit dispatches or downloads remain two requests, invocation order within a capability is preserved, and asynchronous completion is documented separately. Cancellation or supersession happens only where a method's contract defines it.
 
-Generation invalidation guards every registration, because setup, parameter changes and disposal race. It is a private guard. Disposal invalidates queued work immediately, and a disposed registration never comes back.
+Generation invalidation guards every registration, because setup, parameter changes and disposal race: DOMQL.NET drops what an earlier generation of a handle delivered. Disposal invalidates queued work immediately, and a disposed registration never comes back.
 
 ### Cleanup and reconnection
 
@@ -402,9 +400,9 @@ Registrations release their listeners, observers, scheduled frames, gestures, te
 
 A document or browser-window subscription is released by explicit owner disposal, since no element removal marks its owner's end. A cleanup anchor beyond that is an explicit lifetime option. DOM cleanup cannot detect every disconnected or abandoned circuit.
 
-A failed transport suspends reporting with bounded pending state. A connection interruption alone leaves the current page's JavaScript objects in place ([Blazor SignalR and reconnection](https://learn.microsoft.com/en-us/aspnet/core/blazor/fundamentals/signalr)): a resumed circuit refreshes the same registrations, and a new circuit creates new component owners. On Server, when a circuit's connection is restored, its bridge asks the browser in one call to measure afresh and deliver anew each established observation of the sessions that reached the browser through it, naming each by owner, token and current generation. A state delivered while the connection was down is replaced by a complete baseline, even where the new measurement equals it, and a released or replaced registration is not revived. The hook belongs to the Server integration, and the bridge keeps the sessions and the refresh. The hook starts the refresh and never awaits the browser: a circuit handles one invocation from the browser at a time, so a reply awaited while the connection is coming up would queue behind the very invocation awaiting it. A watcher with a bridge of its own recovers through `RefreshAsync`. Non-idempotent actions are never repeated on reconnect.
+A batch that can't be read leaves every watch's copy uncertain until a refresh brings its snapshot whole. A connection interruption alone leaves the current page's JavaScript objects in place ([Blazor SignalR and reconnection](https://learn.microsoft.com/en-us/aspnet/core/blazor/fundamentals/signalr)): a resumed circuit refreshes the same watches, and a new circuit creates new component owners. On Server, when a circuit's connection is restored, the Server integration's hook starts the connection's `RefreshAsync`, which has every watch the connection established deliver its snapshot whole in one request. A state delivered while the connection was down is replaced by a complete baseline, even where the new measurement equals it, and a released or replaced watch is not revived. The hook starts the refresh and never awaits the browser: a circuit handles one invocation from the browser at a time, so a reply awaited while the connection is coming up would queue behind the very invocation awaiting it. A watcher on a connection of its own recovers through `RefreshAsync`. Non-idempotent actions are never repeated on reconnect.
 
-Disposal from inside a notification invalidates the registration immediately and schedules the remaining release after dispatch unwinds, never awaiting the notification's own completion. Native handlers are removed before callback references are released. Managed release is best-effort when the transport is unavailable; local target cleanup remains effective.
+Disposal from inside a notification invalidates the registration immediately and schedules the remaining release after dispatch unwinds, never awaiting the notification's own completion. A handle whose connection is gone has ended already; local target cleanup remains effective.
 
 ## Action outcomes and freshness
 
@@ -432,13 +430,13 @@ Observers read after the DOM changes, and engine writes invalidate the observati
 
 ## Implementation boundaries
 
-The API builds on `IJSEnvironment` and `JSModule`, adding a focused object-reference invocation helper where the roots need one, beside the existing `JSInterop` wrappers. The managed receiver dispatches private typed messages, and public callers make typed requests, so a component declares no `[JSInvokable]` method and holds no callback reference.
+The API builds on DOMQL.NET, beside the existing `JSInterop` wrappers. DOMQL.NET's receiver dispatches every delivery, and public callers make typed requests, so a component declares no `[JSInvokable]` method and holds no callback reference.
 
 Browser.Interop's shared code keeps its foundation at the root and gives each capability area a folder of its own, with matching managed and browser implementation areas. A folder exists for an area a reader recognizes, never for a mechanism the root's types share:
 
 | Area | Contents |
 | --- | --- |
-| Root | `DomWatcher`, `DomEngine`, targets, queries, snapshots and occurrence subscriptions, the registrations, sessions and delivery they share, and the clipboard, downloads, printing and sharing |
+| Root | `DomWatcher`, `DomEngine`, targets, queries, snapshots and occurrence subscriptions, the owner and registrations they share, Forma's modules' loaders, and the clipboard, downloads, printing and sharing |
 | Input | Input routes and the occurrences they offer, over the input router |
 | Scrolling | Scroll state, intersection with a root and margin, frozen geometry, stepping, wheel movement and panning |
 | Virtualization | The virtualizer's measurement, rendered range and scrolling contract |
@@ -458,20 +456,20 @@ Browser.Interop's shared code keeps its foundation at the root and gives each ca
 
 This organization governs all of Browser.Interop; the rest of the repository keeps the scripting guide's behavior, operation, component and service taxonomy.
 
-The abstractions a caller names hold no script and live apart from it, in `Forma.Framework.Browser`, one namespace whatever their area: the observation interfaces and `IDomObservation<TOptions, TState>`, the options and states the watcher and the engine take and report, the registrations a session holds and the entries they are made through, and the native operations a host stands in with. Browser.Interop implements them.
+The abstractions a caller names hold no script and live apart from it, in `Forma.Framework.Browser`, one namespace whatever their area: the observation interfaces and `IDomObservation<TOptions, TState>`, the options and states the watcher and the engine take and report, the registrations an owner holds and the entries they are made through, and the native operations a host stands in with. Browser.Interop implements them.
 
 ### Module structure
 
-The composer's rich-text editor is the model. Its entry class composes concept classes, each in a module of its own, each taking its collaborators once in its constructor and keeping its mechanics `#private`, with listeners grouped under an `AbortController` for each owning lifetime. Observers, frames and other resources retain their own explicit cleanup. The watcher and the engine are built the same way:
+The composer's rich-text editor is the model. Its entry class composes concept classes, each in a module of its own, each taking its collaborators once in its constructor and keeping its mechanics `#private`, with listeners grouped under an `AbortController` for each owning lifetime. Observers, frames and other resources retain their own explicit cleanup. Forma's DOMQL modules are built the same way:
 
-- `DomWatcher.js` and `DomEngine.js` are the entries. Each composes its concept classes and holds no capability's mechanics of its own.
+- Each module's entry declares what it offers DOMQL and composes its concept classes, holding no capability's mechanics of its own.
 - Each concern folder holds one concept per module, as a class: a scroll container, the observer of its state, the buttons that step it. A calculation belongs to the concept whose state it reads, as a member, rather than to a class of its own; the class boundary follows responsibility rather than the count of API methods.
 - What one document needs once, such as the measure-then-write frame scheduler, the shared native observer pools and the delegated document listeners, is a small service module with module-level state, installed on first use and removed with its last user.
-- The watcher's entry statically imports its observation core and keeps optional observation concerns lazy. The engine loads a concern's modules with a dynamic `import()` when its first action or behavior needs them, and awaits them before installing any synchronous handler. Getting a managed capability property remains local.
-- Imports stay shallow and are declared statically within a loaded concern where they are always needed. The entry does not eagerly import every observation concern: observation modules are also loaded on first use. Shallow dependency graphs limit discovery delays.
+- Each module is loaded on request, through the loader Forma registers for it with DOMQL, once a query imports it, and a module's classes are in place before it installs any synchronous handler. Getting a managed capability property remains local.
+- Imports stay shallow and are declared statically within a loaded module where they are always needed. Nothing imports every module eagerly. Shallow dependency graphs limit discovery delays.
 
 The input router shows both sides. What it does well carries over: document listeners installed on the first registration and removed after the last, decisions made in the browser with no crossing, and constant tables naming its rules. Its single file, holding binding matching, native-control claims, scopes, ambient dismissal and click suppression together, is the shape these modules avoid.
 
-Behavioral concepts are testable through their constructor's collaborators; script tests cover their contracts, and integration tests cover composition. Every module is a `.js` file, which every host's file server serves with a JavaScript MIME type from the published static assets, MAUI's on Windows among them, which serves a `.mjs` file as a download. The input router's and the virtualizer's browser implementations keep their algorithms, and their component-facing contracts sit behind the engine and the watcher. Product-owned editor and data-view scripts keep their ownership, and third-party embedding adapters stay outside the generic DOM contracts in the Integrations area. Browser.Interop can depend on Input.Interop and never the reverse, and the watcher's JavaScript import graph excludes the input and engine modules.
+Behavioral concepts are testable through their constructor's collaborators; script tests cover their contracts, and integration tests cover composition. Every module is a `.js` file, which every host's file server serves with a JavaScript MIME type from the published static assets, MAUI's on Windows among them, which serves a `.mjs` file as a download. The input router's and the virtualizer's browser implementations keep their algorithms, and their component-facing contracts sit behind the engine and the watcher. Product-owned editor and data-view scripts keep their ownership, and third-party embedding adapters stay outside the generic DOM contracts in the Integrations area. Browser.Interop can depend on Input.Interop and never the reverse, and a query that imports no input module loads none.
 
 Diagnostics identify the owner's `RuntimeId`, the capability, the registration generation and the operation. Small opt-in counters measure registrations, notifications and crossings, and record no text, clipboard or file contents.

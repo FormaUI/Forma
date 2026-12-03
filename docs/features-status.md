@@ -150,7 +150,7 @@ check reaches through Safari's remote inspector.
 
 [Its plan](dom-watcher-engine-implementation-plan.md) has landed the component context's disposal, the watcher and engine, intersection and focus, steps 0 to 4, and of step 11 the autofill and size observations. Steps 5 to 11 move the rest of the browser work onto them: DOMQL as the language a component's queries are written in, the input router's participation, and each remaining behavior, operation and component script, retiring the kind folders as each empties.
 
-DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has moved onto it in its own repository. The queries [the DOM watcher and engine design](dom-watcher-engine-design.md) writes as examples predate the notation DOMQL took with Nexo, which [replacing Forma's JavaScript with DOMQL](forma-javascripts-domql-replacement.md) writes, and are brought up to it with the design.
+DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has moved onto it in its own repository. C# reaches DOMQL through [DOMQL.NET](https://github.com/FormaUI/DOMQL.NET), DOMQL's own .NET host, which carries every request, snapshot and occurrence between them; step 5 builds on its first release, once it meets the four needs of Forma's [the order of the work](forma-javascripts-domql-replacement.md#the-order-of-the-work) lists. The queries [the DOM watcher and engine design](dom-watcher-engine-design.md) writes as examples predate the notation DOMQL took with Nexo, which [replacing Forma's JavaScript with DOMQL](forma-javascripts-domql-replacement.md) writes, and are brought up to it with the design.
 
 <a id="the-composers-later-phases"></a>
 
