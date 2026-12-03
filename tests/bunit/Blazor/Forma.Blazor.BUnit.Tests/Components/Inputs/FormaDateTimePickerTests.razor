@@ -233,6 +233,126 @@
         }
 
         [Fact]
+        public void Should_give_each_day_picked_the_offset_its_time_zone_has_then()
+        {
+            // Arrange
+            using var ctx = new FormaDateTimePickerTests();
+            using var culture = new CultureFixture("en-US");
+            var model = new Booking { Departure = new DateTimeOffset(2026, 3, 28, 10, 0, 0, TimeSpan.FromHours(1)) };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaDateTimePicker @bind-Value="model.Departure" Label="Departure" TimeZone="Madrid" />
+            </FakeFormHost>);
+
+            // Act - the clocks go forward in the night between
+            PickDay(cut, "29");
+
+            // Assert
+            Assert.Equal(new DateTimeOffset(2026, 3, 29, 10, 0, 0, TimeSpan.FromHours(2)), model.Departure, Exactly);
+        }
+
+        [Fact]
+        public void Should_read_a_value_as_its_time_zone_s_clock_reads_it()
+        {
+            // Arrange
+            using var ctx = new FormaDateTimePickerTests();
+            using var culture = new CultureFixture("en-US");
+            var model = new Booking { Departure = new DateTimeOffset(2026, 7, 1, 10, 0, 0, TimeSpan.Zero) };
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaDateTimePicker @bind-Value="model.Departure" Label="Departure" TimeZone="Madrid" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Equal(FormatInEnglish("12:00 PM"), GetTime(cut).GetAttribute("value"));
+        }
+
+        [Fact]
+        public async Task Should_move_an_hour_its_time_zone_skips_past_the_skip()
+        {
+            // Arrange
+            using var ctx = new FormaDateTimePickerTests();
+            var fields = new TextFieldProbe(ctx);
+            using var culture = new CultureFixture("en-US");
+            var model = new Booking { Departure = new DateTimeOffset(2026, 3, 29, 1, 0, 0, TimeSpan.FromHours(1)) };
+            var cut = ctx.Render<FormaDateTimePicker<DateTimeOffset?>>(parameters => parameters
+                .Add(p => p.Label, "Departure")
+                .Add(p => p.Value, model.Departure)
+                .Add(p => p.ValueChanged, value => model.Departure = value)
+                .Add(p => p.ValueExpression, () => model.Departure)
+                .Add(p => p.TimeZone, Madrid));
+
+            // Act - the clocks go from 2:00 straight to 3:00, and the host hands the value back
+            await fields.ChangeAsync(cut.Find("input[role=combobox]"), "2:30 AM");
+            cut.Render(parameters => parameters.Add(p => p.Value, model.Departure));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(new DateTimeOffset(2026, 3, 29, 3, 30, 0, TimeSpan.FromHours(2)), model.Departure, Exactly),
+                () => Assert.Equal(FormatInEnglish("3:30 AM"), cut.Find("input[role=combobox]").GetAttribute("value")));
+        }
+
+        [Fact]
+        public async Task Should_keep_the_offset_of_a_value_entered_in_an_hour_its_time_zone_tells_twice()
+        {
+            // Arrange
+            using var ctx = new FormaDateTimePickerTests();
+            var fields = new TextFieldProbe(ctx);
+            using var culture = new CultureFixture("en-US");
+            var model = new Booking { Departure = new DateTimeOffset(2026, 10, 25, 2, 15, 0, TimeSpan.FromHours(1)) };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaDateTimePicker @bind-Value="model.Departure" Label="Departure" TimeZone="Madrid" />
+            </FakeFormHost>);
+
+            // Act - the second 2:15, once the clocks have gone back
+            await fields.ChangeAsync(GetTime(cut), "2:45 AM");
+
+            // Assert
+            Assert.Equal(new DateTimeOffset(2026, 10, 25, 2, 45, 0, TimeSpan.FromHours(1)), model.Departure, Exactly);
+        }
+
+        [Theory]
+        [InlineData(25, 1, 2)]
+        [InlineData(26, 10, 1)]
+        public async Task Should_give_an_hour_its_time_zone_tells_twice_the_earlier_offset_where_the_value_was_entered_outside_it(int day, int hour, int offsetHours)
+        {
+            // Arrange
+            using var ctx = new FormaDateTimePickerTests();
+            var fields = new TextFieldProbe(ctx);
+            using var culture = new CultureFixture("en-US");
+            var model = new Booking { Departure = new DateTimeOffset(2026, 10, day, hour, 0, 0, TimeSpan.FromHours(offsetHours)) };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaDateTimePicker @bind-Value="model.Departure" Label="Departure" TimeZone="Madrid" />
+            </FakeFormHost>);
+
+            // Act
+            await fields.ChangeAsync(GetTime(cut), "2:30 AM");
+            PickDay(cut, "25");
+
+            // Assert
+            Assert.Equal(new DateTimeOffset(2026, 10, 25, 2, 30, 0, TimeSpan.FromHours(2)), model.Departure, Exactly);
+        }
+
+        [Fact]
+        public void Should_read_a_value_again_in_the_time_zone_it_is_given()
+        {
+            // Arrange
+            using var ctx = new FormaDateTimePickerTests();
+            using var culture = new CultureFixture("en-US");
+            var model = new Booking { Departure = new DateTimeOffset(2026, 7, 1, 10, 0, 0, TimeSpan.Zero) };
+            var cut = ctx.Render<FormaDateTimePicker<DateTimeOffset?>>(parameters => parameters
+                .Add(picker => picker.Value, model.Departure)
+                .Add(picker => picker.ValueExpression, () => model.Departure)
+                .Add(picker => picker.Label, "Departure"));
+
+            // Act
+            cut.Render(parameters => parameters.Add(picker => picker.TimeZone, Madrid));
+
+            // Assert
+            Assert.Equal(FormatInEnglish("12:00 PM"), cut.Find("input[role=combobox]").GetAttribute("value"));
+        }
+
+        [Fact]
         public async Task Should_hold_one_half_until_the_focus_leaves_and_then_report_the_other()
         {
             // Arrange
@@ -865,6 +985,14 @@
 
     private static string FormatInEnglish(string text)
         => CultureText.FormatTimes(text, CultureInfo.GetCultureInfo("en-US"));
+
+    // A zone whose clocks go forward an hour at 2:00 on the last Sunday of March and back an hour at 3:00 on the last Sunday of October.
+    private static readonly TimeZoneInfo Madrid = TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid");
+
+    // The same instant at the same offset, where a DateTimeOffset's own equality compares the instant alone.
+    private static readonly IEqualityComparer<DateTimeOffset?> Exactly = EqualityComparer<DateTimeOffset?>.Create(
+        (expected, actual) => expected is { } expectedValue ? actual is { } actualValue && expectedValue.EqualsExact(actualValue) : actual is null,
+        value => value.GetHashCode());
 
     public sealed class Focusing
     {

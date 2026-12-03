@@ -24,15 +24,23 @@ half hours never makes a quarter hour invalid.
   the culture state's `Culture`, the culture that formats, which can differ from the one the
   field's own strings come from: 24-hour or 12-hour with the culture's designators, as the
   culture writes it. Display carries no more than the value needs.
-- **No time zone.** A time of day has none. A date with a time is edited on its own clock: a
-  `DateTime` keeps its kind and a `DateTimeOffset` its offset, and a host showing the
-  reader's zone converts before binding.
+- **A time zone where the host gives one.** A time of day has none. A date with a time is
+  edited on its own clock, a `DateTime` keeping its kind and a `DateTimeOffset` its offset,
+  unless the host gives the date and time picker a `TimeZone`. A `DateTimeOffset` is then
+  edited as the zone's clock reads it, 10:00 UTC on a July day reading 12:00 in Madrid's
+  zone, and a date with a time entered takes the offset the zone has on that day at that
+  hour, +01:00 for a January day in Madrid and +02:00 for a July one.
 - **A new value's kind and offset.** A date with a time entered where the value was empty is
   a `DateTime` of unspecified kind, or a `DateTimeOffset` at the offset the host gives, zero
-  where it gives none. The zero offset is how the entry is read, never a conversion: 14:00
-  entered is 14:00 +00:00, never the reader's 14:00 turned into UTC. An offset is not a time
-  zone, so keeping +03:00 across a change of date follows no daylight saving; a host that
-  needs a zone's rules resolves the offset for the date before binding.
+  where it gives none, or at the time zone's offset where it gives a zone. The zero offset is
+  how the entry is read, never a conversion: 14:00 entered is 14:00 +00:00, never the
+  reader's 14:00 turned into UTC. An offset is not a time zone, so keeping +03:00 across a
+  change of date follows no daylight saving; a host that needs a zone's rules gives the zone.
+- **An hour a zone skips or tells twice.** Where a zone's clocks go forward, a time in the
+  hour skipped is moved past the skip, read at the offset the zone had before it: 02:30 on
+  the night Madrid's clocks go from 02:00 to 03:00 is 03:30 +02:00. Where they go back, a
+  time in the hour told twice keeps the offset of a value entered in that hour, so the
+  second 02:15 edited to 02:45 stays the second, and otherwise takes the earlier of the two.
 - **Valid times and suggested times are separate.** `Min` and `Max` bound the valid times,
   and an optional `Step` restricts them to whole steps counted from `Min`, or from midnight
   where there is no `Min`; a time off the step is reported, never rounded onto it. The list

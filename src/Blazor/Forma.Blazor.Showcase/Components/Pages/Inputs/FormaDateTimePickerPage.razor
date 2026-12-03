@@ -52,6 +52,19 @@
     </div>
 
     <div class="demo-section">
+        <h2>@L["In a Time Zone"]</h2>
+        <p class="description">@L["A date with a time in a zone that changes its clocks, here Madrid's. Each day picked takes the offset the zone has then, +01:00 in winter and +02:00 in summer. An hour the zone skips moves past the skip, and in the hour it tells twice, as Opens is set in, a value keeps the offset it was entered at."]</p>
+        <div class="demo-box">
+            <div class="demo-stack">
+                <FormaDateTimePicker @bind-Value="Model.Opens" Label="@L["Opens"]" TimeZone="Madrid" />
+                <p class="demo-note">@L["Value"]: <code>@FormatValue(Model.Opens)</code></p>
+                <FormaDateTimePicker @bind-Value="Model.Closes" Label="@L["Closes"]" TimeZone="Madrid" />
+                <p class="demo-note">@L["Value"]: <code>@FormatValue(Model.Closes)</code></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="demo-section">
         <h2>@L["Required in a Form"]</h2>
         <p class="description">@L["A date and time picker is a form input: submitting without a value shows the validation message under it, and submitting with one half missing reports that half."]</p>
         <div class="demo-box">
@@ -89,6 +102,9 @@
 @code {
     private readonly DateTime _earliestDateTime = DateTime.Today.AddHours(14);
     private readonly DateTime _latestDateTime = DateTime.Today.AddDays(2).AddHours(11);
+    // A zone whose clocks go forward an hour on the last Sunday of March and back an hour on the last Sunday of October.
+    private static readonly TimeZoneInfo Madrid = TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid");
+
     private bool _isSubmitted;
 
     private DateTimePickerDemoModel Model { get; set; } = default!;
@@ -97,6 +113,7 @@
         => Model = new DateTimePickerDemoModel(L)
         {
             Arrival = new DateTimeOffset(DateOnly.FromDateTime(DateTime.Today).ToDateTime(new TimeOnly(9, 30)), TimeSpan.FromHours(5.5)),
+            Opens = new DateTimeOffset(2026, 10, 25, 2, 15, 0, TimeSpan.FromHours(1)),
             Reminder = DateTime.Today.AddHours(8),
             LockedValue = DateTime.Today.AddHours(12),
         };
@@ -117,6 +134,8 @@
         public DateTime? Slot { get; set; }
         public DateTimeOffset? Departure { get; set; }
         public DateTimeOffset? Arrival { get; set; }
+        public DateTimeOffset? Opens { get; set; }
+        public DateTimeOffset? Closes { get; set; }
         public DateTime? Delivery { get; set; }
         public DateTime Reminder { get; set; }
         public DateTime? LockedValue { get; set; }

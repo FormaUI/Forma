@@ -52,6 +52,13 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
     /// <summary>The offset a <see cref="DateTimeOffset"/> entered where the value was empty takes.</summary>
     [Parameter] public TimeSpan Offset { get; set; }
 
+    /// <summary>The time zone whose offset on the day and at the hour entered a <see cref="DateTimeOffset"/> takes, in place of <see cref="Offset"/>.</summary>
+    /// <remarks>
+    /// A bound value is entered as the zone's clock reads it. An hour the zone skips is moved past the skip, read at the offset the zone
+    /// had before it, and an hour the zone tells twice keeps the offset of a value entered in that hour, and otherwise takes the earlier.
+    /// </remarks>
+    [Parameter] public TimeZoneInfo? TimeZone { get; set; }
+
     /// <summary>Whether months come from the culture's non-Gregorian calendar, such as the Hebrew calendar for <c>he</c>.</summary>
     [Parameter] public bool UseNonGregorianMonths { get; set; }
 
@@ -74,8 +81,9 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
     private DateOnly? _date;
     private TimeOnly? _time;
 
-    // The bound value the entry was last taken from.
+    // The bound value the entry was last taken from, and the time zone it was read in.
     private TValue? _enteredValue;
+    private TimeZoneInfo? _enteredTimeZone;
     private bool _hasEnteredValue;
 
     private IReadOnlyList<TimeOnly> _suggestions = [];
@@ -240,10 +248,11 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
 
         ArgumentOutOfRangeException.ThrowIfGreaterThan(Offset.Duration(), TimeSpan.FromHours(14), nameof(Offset));
 
-        if (!_hasEnteredValue || !EqualityComparer<TValue>.Default.Equals(Value, _enteredValue))
+        if (!_hasEnteredValue || !EqualityComparer<TValue>.Default.Equals(Value, _enteredValue) || !Equals(TimeZone, _enteredTimeZone))
         {
             _hasEnteredValue = true;
             _enteredValue = Value;
+            _enteredTimeZone = TimeZone;
             TakeEntry(Value);
         }
 
@@ -290,25 +299,33 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
         }
     }
 
-    // A bound value's own clock: a DateTime as it reads, a DateTimeOffset at its own offset.
-    private static DateTime? GetValueClock(TValue? value)
+    // A bound value's own clock: a DateTime as it reads, a DateTimeOffset as the time zone's clock reads it or at its own offset.
+    private DateTime? GetValueClock(TValue? value)
         => value switch
         {
             DateTime dateTime => dateTime,
-            DateTimeOffset dateTimeOffset => dateTimeOffset.DateTime,
+            DateTimeOffset dateTimeOffset => TimeZone is { } timeZone ? GetZoneClock(timeZone, dateTimeOffset) : dateTimeOffset.DateTime,
             _ => null,
         };
+
+    // A value's clock as the time zone reads it, or at its own offset where the zone's clock lies past what a DateTime holds.
+    private static DateTime GetZoneClock(TimeZoneInfo timeZone, DateTimeOffset value)
+    {
+        var ticks = value.UtcTicks + timeZone.GetUtcOffset(value).Ticks;
+
+        return ticks >= DateTime.MinValue.Ticks && ticks <= DateTime.MaxValue.Ticks ? new DateTime(ticks) : value.DateTime;
+    }
 
     private static bool TryReadTime(string text, CultureInfo culture, out TimeOnly time)
         => TimeOnly.TryParseExact(text, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out time)
             || TimeOnly.TryParse(text, culture, DateTimeStyles.None, out time);
 
-    // A bound's clock at the entry's offset, where the bound is set.
+    // A bound's clock in the time zone or at the entry's offset, where the bound is set.
     private DateTime? GetClock(TValue? bound)
         => bound switch
         {
             DateTime dateTime when dateTime != default => dateTime,
-            DateTimeOffset dateTimeOffset when dateTimeOffset != default => dateTimeOffset.ToOffset(EntryOffset).DateTime,
+            DateTimeOffset dateTimeOffset when dateTimeOffset != default => TimeZone is { } timeZone ? GetZoneClock(timeZone, dateTimeOffset) : dateTimeOffset.ToOffset(EntryOffset).DateTime,
             _ => null,
         };
 
@@ -426,11 +443,30 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
         }
     }
 
-    // The value a date with its time makes, keeping the bound value's kind or offset.
+    // The value a date with its time makes, keeping the bound value's kind or offset, or at the time zone's offset.
     private TValue Create(DateTime clock)
         => UnderlyingType == typeof(DateTimeOffset)
-            ? (TValue)(object)new DateTimeOffset(clock, EntryOffset)
+            ? (TValue)(object)(TimeZone is { } timeZone ? CreateInZone(timeZone, clock) : new DateTimeOffset(clock, EntryOffset))
             : (TValue)(object)DateTime.SpecifyKind(clock, EntryKind);
+
+    // The time the zone's clock reads at the date and time entered.
+    private DateTimeOffset CreateInZone(TimeZoneInfo timeZone, DateTime clock)
+    {
+        if (timeZone.IsInvalidTime(clock))
+        {
+            return TimeZoneInfo.ConvertTime(new DateTimeOffset(clock, timeZone.GetUtcOffset(clock.AddDays(-1))), timeZone);
+        }
+
+        if (timeZone.IsAmbiguousTime(clock))
+        {
+            var offsets = timeZone.GetAmbiguousTimeOffsets(clock);
+            var enteredOffset = Value is DateTimeOffset current && current != default && timeZone.IsAmbiguousTime(current) ? timeZone.GetUtcOffset(current) : (TimeSpan?)null;
+
+            return new DateTimeOffset(clock, enteredOffset is { } offset && offsets.Contains(offset) ? offset : offsets.Max());
+        }
+
+        return new DateTimeOffset(clock, timeZone.GetUtcOffset(clock));
+    }
 
     /// <inheritdoc />
     protected override async ValueTask<bool> FocusControlAsync(bool preventScroll)
