@@ -718,8 +718,91 @@ finally {
     Remove-Item -LiteralPath $outcomeFolder -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# A run's progress feed is written as its steps run, so a step runs for real here, into a progress folder made for the
+# purpose, reading a runner's report: a host's line among its messages, a check that passed, one that failed and one
+# skipped, each named by its class and its runtime; the feed is then removed, as a clean removes the artifacts, and the
+# next event starts it again. A context made without recording leaves the feed alone.
+$feedFolder = Join-Path $temporaryFolder "forma-feed-$([guid]::NewGuid().ToString('N'))"
+$feedName = "a run's feed records its steps and its checks by class and runtime, starts again once removed, and the console names each check"
+
+try {
+    $module = Get-Module Forma.Build
+    $class = 'Forma.Blazor.Browser.Tests.Components.InputsTests+RadioGroup'
+    $report = @(
+        'info: Now listening on: http://127.0.0.1:5123'
+        '{"$type":"discovery-complete","TestCasesToRun":3}'
+        foreach ($index in 1..3) {
+            '{"$type":"test-case-starting","TestCaseUniqueID":"c' + $index + '","TestClassName":"' + $class + '","TestMethodName":"Should_move_' + $index + '","Traits":{"Runtime":["webkit"]}}'
+            '{"$type":"test-starting","TestCaseUniqueID":"c' + $index + '","TestUniqueID":"t' + $index + '","TestDisplayName":"' + $class + '.Should_move_' + $index + '"}'
+        }
+        '{"$type":"test-passed","TestUniqueID":"t1","ExecutionTime":1.5}'
+        '{"$type":"test-failed","TestUniqueID":"t2","ExecutionTime":4.25,"ExceptionTypes":["Microsoft.Playwright.PlaywrightException"],"Messages":["Locator expected to be checked"],"StackTraces":["   at Checks.Should_move_2()"]}'
+        '{"$type":"test-skipped","TestUniqueID":"t3","Reason":"WebView2 runs on Windows alone"}'
+        '{"$type":"test-assembly-finished","TestsTotal":3,"TestsFailed":1,"TestsSkipped":1,"ExecutionTime":6}'
+    )
+
+    $run = & $module {
+        param($Folder, $Report, $Root)
+
+        $script:ProgressFolder = $Folder
+        $script:ProgressPath = $null
+
+        try {
+            $convert = ${function:ConvertFrom-XunitReport}
+            $command = { $Report | & $convert -Suite 'checks' }.GetNewClosure()
+            $output = & {
+                $null = Invoke-BuildStep -Name 'browser' -Target 'a report' -Description 'read a report' -Command $command
+            } 6>&1 | Out-String
+            $first = @(Get-ChildItem -LiteralPath $Folder -Filter '*.ndjson' -File)
+            $events = @(foreach ($file in $first) { Get-Content -LiteralPath $file.FullName | ConvertFrom-Json })
+
+            Remove-Item -LiteralPath $Folder -Recurse -Force
+            Write-BuildProgress -ProgressEvent @{ type = 'phase'; name = 'after the clean' }
+            $restarted = @(Get-ChildItem -LiteralPath $Folder -Filter '*.ndjson' -File -ErrorAction SilentlyContinue)
+            $restartedEvents = @(foreach ($file in $restarted) { Get-Content -LiteralPath $file.FullName | ConvertFrom-Json })
+
+            $script:ProgressFolder = $null
+            $script:ProgressPath = $null
+            $null = Initialize-BuildContext -RepositoryRoot $Root
+            $isRecordingUnasked = [bool]$script:ProgressFolder
+        }
+        finally {
+            $script:ProgressFolder = $null
+            $script:ProgressPath = $null
+        }
+
+        [pscustomobject]@{ Output = $output; Files = $first.Count; Events = $events; Restarted = $restartedEvents; IsRecordingUnasked = $isRecordingUnasked }
+    } $feedFolder $report $repositoryRoot
+
+    $checks = @($run.Events | Where-Object { $_.type -eq 'check' -and $_.state -ne 'started' })
+    $failedCheck = $checks | Where-Object { $_.state -eq 'failed' }
+    $wrong = @(
+        if ($run.Files -ne 1) { "the run wrote $($run.Files) feeds rather than one" }
+        if ($run.Events.Count -eq 0 -or $run.Events[0].type -ne 'run' -or $run.Events[0].state -ne 'started') { 'the feed did not open with the run' }
+        if (-not ($run.Events | Where-Object { $_.type -eq 'step' -and $_.name -eq 'browser' -and $_.state -eq 'started' })) { "the step's start was not recorded" }
+        if (-not ($run.Events | Where-Object { $_.type -eq 'step' -and $_.name -eq 'browser' -and $_.state -eq 'passed' })) { "the step's end was not recorded" }
+        if (-not ($run.Events | Where-Object { $_.type -eq 'suite' -and $_.state -eq 'started' -and $_.total -eq 3 })) { 'the suite and its count were not recorded' }
+        if (($checks.state -join ',') -ne 'passed,failed,skipped') { "the checks were recorded as '$($checks.state -join ',')'" }
+        if (@($checks | Where-Object { $_.class -ne 'InputsTests+RadioGroup' -or $_.runtime -ne 'webkit' }).Count -gt 0) { 'a check was not recorded by its class and runtime' }
+        if (-not $failedCheck -or $failedCheck.message -ne 'Microsoft.Playwright.PlaywrightException : Locator expected to be checked') { "the failure's message was not recorded with its exception" }
+        if ($run.Output -notmatch 'Now listening on') { "the host's line was not shown" }
+        if ($run.Output -notmatch '\[1/3\] passed\s+InputsTests\+RadioGroup\.Should_move_1 \[webkit\]') { 'the passed check was not named with its class and runtime' }
+        if ($run.Output -notmatch 'FAILED\s+InputsTests\+RadioGroup\.Should_move_2' -or $run.Output -notmatch 'at Checks\.Should_move_2') { 'the failed check was not shown with its stack' }
+        if ($run.Restarted.Count -lt 2 -or $run.Restarted[0].type -ne 'run' -or $run.Restarted[-1].name -ne 'after the clean') { 'an event after the feed was removed did not start it again' }
+        if ($run.IsRecordingUnasked) { 'a context made without recording records the run' }
+    )
+
+    $feed = [pscustomobject]@{ Name = $feedName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = $run.Output }
+}
+catch {
+    $feed = [pscustomobject]@{ Name = $feedName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+finally {
+    Remove-Item -LiteralPath $feedFolder -Recurse -Force -ErrorAction SilentlyContinue
+}
+
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $waitLog, $progress, $packageFiles, $examplePackages, $checkRates, $checkOutcome)
+$realRuns = @($guard, $cleaning, $waitLog, $progress, $feed, $packageFiles, $examplePackages, $checkRates, $checkOutcome)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }

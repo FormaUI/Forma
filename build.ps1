@@ -68,7 +68,7 @@ $ErrorActionPreference = 'Stop'
 
 Import-Module (Join-Path $PSScriptRoot 'scripts' 'build' 'Forma.Build.psd1') -Force
 
-$context = Initialize-BuildContext -RepositoryRoot $PSScriptRoot
+$context = Initialize-BuildContext -RepositoryRoot $PSScriptRoot -RecordProgress
 $results = [System.Collections.Generic.List[psobject]]::new()
 
 if ($Clean) {

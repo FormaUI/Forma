@@ -31,6 +31,11 @@ $ErrorActionPreference = 'Stop'
 # commands run here, so the setting has to be here.
 $PSNativeCommandUseErrorActionPreference = $false
 
+# The folder the progress feeds of the repository the last context was made for are kept in, and the feed this run
+# writes to, started by the run's first event; neither stands before a context is made.
+$script:ProgressFolder = $null
+$script:ProgressPath = $null
+
 # ── Build context ─────────────────────────────────────────────────────────────
 
 <#
@@ -45,6 +50,10 @@ whatever .slnx sits at the root, so renaming it breaks nothing here.
 .PARAMETER RepositoryRoot
 The repository's root. Defaults to the folder above this module.
 
+.PARAMETER RecordProgress
+Records the run's steps, its test projects as they finish and each browser check in a progress feed under the
+repository's artifacts, which scripts/Watch-Build.ps1 shows as the run goes.
+
 .OUTPUTS
 An object carrying the repository's root, its solution, where its scripts and their tests live, and where a run's
 temporary folders go.
@@ -53,7 +62,8 @@ function Initialize-BuildContext {
     [CmdletBinding()]
     [OutputType([psobject])]
     param(
-        [string] $RepositoryRoot
+        [string] $RepositoryRoot,
+        [switch] $RecordProgress
     )
 
     if (-not $RepositoryRoot) {
@@ -76,7 +86,7 @@ function Initialize-BuildContext {
         $version = if ($prefix -and $suffix -and $suffix.InnerText) { "$($prefix.InnerText)-$($suffix.InnerText)" } elseif ($prefix) { $prefix.InnerText }
     }
 
-    [pscustomobject]@{
+    $context = [pscustomobject]@{
         RepositoryRoot = $RepositoryRoot
         Solution       = $solution.FullName
         Scripts        = Join-Path $RepositoryRoot 'scripts'
@@ -98,7 +108,231 @@ function Initialize-BuildContext {
         FastSelection  = Join-Path $RepositoryRoot 'artifacts' 'fast' 'Forma.Fast.slnf'
         Timings        = Join-Path $RepositoryRoot 'artifacts' 'build' 'timings.json'
         TemporaryFolder = Join-Path $RepositoryRoot '.sandbox' 'tmp'
+        Progress       = Join-Path $RepositoryRoot 'artifacts' 'progress'
         Version        = $version
+    }
+
+    # A run that records its progress reports to a feed of its own in the progress folder of the repository the context
+    # was made for.
+    if ($RecordProgress) {
+        $script:ProgressFolder = $context.Progress
+        $script:ProgressPath = $null
+    }
+
+    $context
+}
+
+# ── Progress ──────────────────────────────────────────────────────────────────
+
+<#
+.SYNOPSIS
+Records an event in the run's progress feed, as a line of JSON a watcher reads as the run goes.
+
+.DESCRIPTION
+The feed is a convenience kept as build output, read by Watch-Build.ps1, so an event that can't be written is left
+unwritten rather than failing the build. The run's first event starts its feed, and an event finding its feed removed,
+as a clean removes the artifacts, starts it again; none is written unless the context was made to record progress.
+
+.PARAMETER ProgressEvent
+The event: its type and what it says.
+#>
+function Write-BuildProgress {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] [hashtable] $ProgressEvent
+    )
+
+    if (-not $script:ProgressFolder) {
+        return
+    }
+
+    try {
+        if (-not $script:ProgressPath -or -not [System.IO.File]::Exists($script:ProgressPath)) {
+            Start-BuildProgress
+        }
+
+        $ProgressEvent['time'] = [datetime]::UtcNow.ToString('o')
+        [System.IO.File]::AppendAllText($script:ProgressPath, ($ProgressEvent | ConvertTo-Json -Compress -Depth 4) + "`n")
+    }
+    catch {
+        Write-Verbose ("The progress feed could not be written: {0}" -f $_.Exception.Message)
+    }
+}
+
+<#
+.SYNOPSIS
+Starts the run's progress feed, a file of its own in the progress folder, with an event naming the run.
+
+.DESCRIPTION
+The run is named by the script it was entered through, with its arguments, and by the commit it runs on. The folder
+keeps the feeds of the twenty runs started last, so a new feed removes the ones older than those.
+#>
+function Start-BuildProgress {
+    [CmdletBinding()]
+    param()
+
+    $null = New-Item -ItemType Directory -Path $script:ProgressFolder -Force
+    $path = Join-Path $script:ProgressFolder ("{0:yyyyMMdd-HHmmss}-{1}.ndjson" -f [datetime]::UtcNow, $PID)
+
+    Get-ChildItem -LiteralPath $script:ProgressFolder -Filter '*.ndjson' -File |
+        Sort-Object -Property Name -Descending |
+        Select-Object -Skip 19 |
+        Remove-Item -Force -ErrorAction SilentlyContinue
+
+    # The script a person or the gate typed is the outermost one on the stack; a module function is never it.
+    $entry = Get-PSCallStack | Where-Object { $_.ScriptName -and [System.IO.Path]::GetExtension($_.ScriptName) -eq '.ps1' } | Select-Object -Last 1
+    $command = if ($entry) {
+        $arguments = @(foreach ($parameter in $entry.InvocationInfo.BoundParameters.GetEnumerator()) {
+                if ($parameter.Value -is [System.Management.Automation.SwitchParameter]) {
+                    if ($parameter.Value.IsPresent) { "-$($parameter.Key)" }
+                }
+                else {
+                    "-$($parameter.Key) $(@($parameter.Value) -join ',')"
+                }
+            })
+
+        (@([System.IO.Path]::GetFileName($entry.ScriptName)) + $arguments) -join ' '
+    }
+
+    $root = Split-Path -Parent (Split-Path -Parent $script:ProgressFolder)
+    $commit = "$(git -C $root log -1 --format='%h %s' 2>$null)".Trim()
+
+    $script:ProgressPath = $path
+    $run = @{ type = 'run'; state = 'started'; command = $command; commit = $commit; root = $root; pid = $PID; time = [datetime]::UtcNow.ToString('o') }
+    [System.IO.File]::AppendAllText($path, ($run | ConvertTo-Json -Compress) + "`n")
+}
+
+<#
+.SYNOPSIS
+Says what a step is doing as one of its phases starts, on the console and in the progress feed.
+
+.PARAMETER Name
+What the phase does, in words.
+#>
+function Write-BuildPhase {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] [string] $Name
+    )
+
+    Write-Host "   $Name"
+    Write-BuildProgress -ProgressEvent @{ type = 'phase'; name = $Name }
+}
+
+<#
+.SYNOPSIS
+Reads what an xUnit runner reports as JSON, showing each check as it finishes and recording it in the progress feed.
+
+.DESCRIPTION
+A line that isn't one of the runner's messages, what a host the checks start writes among them, is shown as it is.
+A check is shown in a line as it finishes, a failed one with its messages and stack trace, and the run with its
+totals. A check is named by its class, without the namespace, its method and the runtime its Runtime trait names.
+
+.PARAMETER Line
+A line the runner wrote.
+
+.PARAMETER Suite
+The suite the checks belong to, as the feed names it.
+#>
+function ConvertFrom-XunitReport {
+    [CmdletBinding()]
+    param(
+        [Parameter(ValueFromPipeline)] [AllowEmptyString()] [string] $Line,
+        [Parameter(Mandatory)] [string] $Suite
+    )
+
+    begin {
+        # The runner names a test case and a test once, as each starts, and by id alone after that.
+        $cases = @{}
+        $tests = @{}
+        $total = 0
+        $finished = 0
+        $read = 'discovery-complete', 'test-case-starting', 'test-starting', 'test-passed', 'test-failed', 'test-skipped', 'test-assembly-finished'
+    }
+
+    process {
+        $type = if ($Line -match '^\{"\$type":"([a-z-]+)"') { $Matches[1] } else { $null }
+
+        if (-not $type) {
+            Write-Host $Line
+            return
+        }
+
+        if ($type -notin $read) {
+            return
+        }
+
+        $message = $Line | ConvertFrom-Json -AsHashtable
+
+        if ($type -eq 'test-case-starting') {
+            $traits = $message['Traits']
+            $cases[$message['TestCaseUniqueID']] = @{
+                class   = ([string]$message['TestClassName']).Split('.')[-1]
+                method  = $message['TestMethodName']
+                runtime = if ($traits -and $traits.ContainsKey('Runtime')) { @($traits['Runtime'])[0] } else { $null }
+            }
+
+            return
+        }
+
+        if ($type -eq 'test-starting') {
+            $case = $cases[$message['TestCaseUniqueID']]
+            $tests[$message['TestUniqueID']] = if ($case) { $case } else { @{ class = $null; method = $message['TestDisplayName']; runtime = $null } }
+        }
+
+        $id = $message['TestUniqueID']
+        $check = if ($id) { $tests[$id] } else { $null }
+        $name = if ($check) { "{0}{1}{2}" -f $(if ($check.class) { "$($check.class)." }), $check.method, $(if ($check.runtime) { " [$($check.runtime)]" }) } else { $null }
+        $checkEvent = if ($check) { @{ type = 'check'; suite = $Suite; id = $id; class = $check.class; method = $check.method; runtime = $check.runtime } } else { $null }
+
+        switch ($type) {
+            'discovery-complete' {
+                $total = [int]$message['TestCasesToRun']
+                Write-Host ("   {0} checks to run" -f $total)
+                Write-BuildProgress -ProgressEvent @{ type = 'suite'; state = 'started'; suite = $Suite; total = $total }
+            }
+            'test-starting' {
+                $checkEvent['state'] = 'started'
+                Write-BuildProgress -ProgressEvent $checkEvent
+            }
+            'test-passed' {
+                $finished++
+                Write-Host ("   [{0}/{1}] passed   {2}  ({3:N1} s)" -f $finished, $total, $name, $message['ExecutionTime'])
+                $checkEvent['state'] = 'passed'
+                $checkEvent['seconds'] = $message['ExecutionTime']
+                Write-BuildProgress -ProgressEvent $checkEvent
+            }
+            'test-failed' {
+                $finished++
+                $types = @($message['ExceptionTypes'])
+                $texts = @($message['Messages'])
+                $text = @(for ($index = 0; $index -lt $texts.Count; $index++) {
+                        if ($index -lt $types.Count -and $types[$index]) { "$($types[$index]) : $($texts[$index])" } else { "$($texts[$index])" }
+                    }) -join [Environment]::NewLine
+
+                Write-Host ("   [{0}/{1}] FAILED   {2}  ({3:N1} s)" -f $finished, $total, $name, $message['ExecutionTime'])
+
+                foreach ($detail in @(($text -split '\r?\n') + ((@($message['StackTraces']) -join [Environment]::NewLine) -split '\r?\n') | Where-Object { $_ })) {
+                    Write-Host "            $detail"
+                }
+
+                $checkEvent['state'] = 'failed'
+                $checkEvent['seconds'] = $message['ExecutionTime']
+                $checkEvent['message'] = $text
+                Write-BuildProgress -ProgressEvent $checkEvent
+            }
+            'test-skipped' {
+                $finished++
+                Write-Host ("   [{0}/{1}] skipped  {2}: {3}" -f $finished, $total, $name, $message['Reason'])
+                $checkEvent['state'] = 'skipped'
+                $checkEvent['message'] = $message['Reason']
+                Write-BuildProgress -ProgressEvent $checkEvent
+            }
+            'test-assembly-finished' {
+                Write-Host ("   {0} checks: {1} failed, {2} skipped, in {3:N0} s" -f $message['TestsTotal'], $message['TestsFailed'], $message['TestsSkipped'], $message['ExecutionTime'])
+                Write-BuildProgress -ProgressEvent @{ type = 'suite'; state = 'finished'; suite = $Suite; total = $message['TestsTotal']; failed = $message['TestsFailed']; skipped = $message['TestsSkipped']; seconds = $message['ExecutionTime'] }
+            }
+        }
     }
 }
 
@@ -261,6 +495,7 @@ function Invoke-BuildStep {
 
     if ($PSCmdlet.ShouldProcess($Target, $Description)) {
         $hasRun = $true
+        Write-BuildProgress -ProgressEvent @{ type = 'step'; state = 'started'; name = $Name; expected = $(if ($lastTiming) { [math]::Round($lastTiming.TotalSeconds) } else { $null }) }
 
         try {
             # Only a native command writes an exit code, so clearing it first keeps a step that runs none
@@ -282,6 +517,10 @@ function Invoke-BuildStep {
     }
 
     $elapsedTime = [datetime]::UtcNow - $startedAt
+
+    if ($hasRun) {
+        Write-BuildProgress -ProgressEvent @{ type = 'step'; state = $(if ($hasFailed) { 'failed' } else { 'passed' }); name = $Name; seconds = [math]::Round($elapsedTime.TotalSeconds, 1) }
+    }
 
     # A failed step usually stops early, so only a passing one says how long the step takes.
     if ($hasRun -and -not $hasFailed -and $Timings) {
@@ -340,6 +579,10 @@ function Write-BuildSummary {
     }
 
     Write-Host ''
+
+    if ($script:ProgressPath) {
+        Write-BuildProgress -ProgressEvent @{ type = 'run'; state = $(if ($completedSteps.Count -gt 0 -and -not ($completedSteps | Where-Object { -not $_.Passed })) { 'passed' } else { 'failed' }) }
+    }
 
     if ($completedSteps.Count -eq 0) {
         Write-Host 'Nothing ran, which is not the same as nothing being wrong.'
@@ -864,6 +1107,8 @@ function Write-TestProgress {
         $reportedFiles = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         $width = "$ProjectCount".Length
 
+        Write-BuildProgress -ProgressEvent @{ type = 'projects'; total = $ProjectCount; expected = $(if ($Estimate) { [math]::Round($Estimate.TotalSeconds) } else { $null }) }
+
         Write-Host ("   running {0} test {1}{2}" -f $ProjectCount, $(if ($ProjectCount -eq 1) { 'project' } else { 'projects' }),
             $(if ($Estimate) { ", about {0:m\:ss} last time" -f $Estimate } else { '' }))
 
@@ -928,6 +1173,7 @@ function Write-TestProgress {
                 $outcome = if ($failedTestCount -gt 0 -or $summary.GetAttribute('outcome') -in 'Failed', 'Error', 'Aborted', 'Timeout') { 'FAILED' } else { 'passed' }
                 $counts = if ($failedTestCount -gt 0) { "{0} of {1} failed" -f $failedTestCount, $total } else { "{0} tests" -f $total }
 
+                Write-BuildProgress -ProgressEvent @{ type = 'project'; name = $name; state = $(if ($outcome -eq 'FAILED') { 'failed' } else { 'passed' }); tests = $total; failed = $failedTestCount; seconds = [math]::Round($timeTaken.TotalSeconds, 1) }
                 Write-Host ("   [{0}/{1}] {2} {3}, {4} in {5}  ({6:m\:ss} so far{7})" -f "$finishedCount".PadLeft($width), $ProjectCount, $outcome,
                     $name, $counts, $duration, $elapsedTime, $remainingText)
             }
@@ -1772,6 +2018,8 @@ function Test-BrowserCheck {
     $stopTestLoad = ${function:Stop-TestLoad}
     $temporaryFolder = $Context.TemporaryFolder
     $getBrowserCheckOutcome = ${function:Get-BrowserCheckOutcome}
+    $writeBuildPhase = ${function:Write-BuildPhase}
+    $convertXunitReport = ${function:ConvertFrom-XunitReport}
     $runs = $Times
     $description = 'dotnet build the browser checks, the examples'' smoke checks and the hosts they start, once, through a solution filter, then '
     $description += if ($Filter) { 'start the host and the components host from that build, dotnet publish the full client where a check selected serves it as files, and every host where a download check counts their files' } else { 'dotnet publish the host and the components host from that build, and the full client' }
@@ -1839,6 +2087,7 @@ function Test-BrowserCheck {
         $null = New-Item -ItemType Directory -Path $temporaryFolder -Force
         $builtProjects = @($checks, $exampleChecks, $hostProject, $componentsProject | ForEach-Object { [System.IO.Path]::GetRelativePath((Split-Path -Parent $solution), $_) })
         [ordered]@{ solution = [ordered]@{ path = $solution; projects = $builtProjects } } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $buildFilter
+        & $writeBuildPhase -Name 'building the checks and the hosts they start'
         dotnet build $buildFilter -c Release --nologo -v:q
 
         if ($LASTEXITCODE -ne 0) {
@@ -1916,7 +2165,7 @@ function Test-BrowserCheck {
             }
 
             $noBuild = @(if ($publish.IsBuilt) { '--no-build' })
-            Write-Host ("   publishing {0}" -f [System.IO.Path]::GetFileNameWithoutExtension($publish.Project))
+            & $writeBuildPhase -Name ("publishing {0}" -f [System.IO.Path]::GetFileNameWithoutExtension($publish.Project))
             dotnet publish $publish.Project -c Release -o $publish.Output @noBuild --nologo -v:q
 
             if ($LASTEXITCODE -ne 0) {
@@ -1935,6 +2184,7 @@ function Test-BrowserCheck {
             # A filtered run builds the check host without trimming, ReadyToRun images, compressed assemblies or an app bundle,
             # which take most of its build and change nothing a component check reads; the gate builds it as it ships.
             $quickAndroid = @(if ($Filter) { '-p:PublishTrimmed=false', '-p:PublishReadyToRun=false', '-p:AndroidEnableAssemblyCompression=false', '-p:AndroidPackageFormat=apk' })
+            & $writeBuildPhase -Name 'building the Android check host'
             dotnet build $androidProject -c Release --nologo -v:q "-p:JavaSdkDirectory=$($androidEnvironment.JavaHome)" "-p:AndroidSdkDirectory=$($androidEnvironment.Sdk)" @quickAndroid
 
             if ($LASTEXITCODE -ne 0) {
@@ -1955,7 +2205,7 @@ function Test-BrowserCheck {
 
             # The packages are packed at the version a release would carry, so the examples are built from the packages a
             # release publishes.
-            Write-Host '   packing the packages the examples are built from'
+            & $writeBuildPhase -Name 'packing the packages the examples are built from'
             dotnet pack $solution -c Release -o $packagesOutput --nologo -v:q
 
             if ($LASTEXITCODE -ne 0) {
@@ -1987,7 +2237,7 @@ function Test-BrowserCheck {
             }
 
             foreach ($example in $exampleNames) {
-                Write-Host ("   publishing the {0} example" -f $example)
+                & $writeBuildPhase -Name ("publishing the {0} example" -f $example)
                 dotnet publish (Join-Path $examples "Forma.Examples.$example") -c Release -o (Join-Path $examplesOutput $example) "-p:FormaVersion=$version" --force --nologo -v:q
 
                 if ($LASTEXITCODE -ne 0) {
@@ -1998,6 +2248,7 @@ function Test-BrowserCheck {
             # Every example has restored from the packages just packed, so their solution is linted here, by the linter
             # the tool manifest at the repository's root pins; a failure fails the step once the checks have run.
             if ($lintsExamples) {
+                & $writeBuildPhase -Name "linting the examples' locales"
                 Push-Location -LiteralPath $root
                 try {
                     dotnet tool restore --verbosity quiet
@@ -2018,6 +2269,7 @@ function Test-BrowserCheck {
 
         # The Android checks reach the environment's emulator alone, through the adb of its SDK, whatever else is attached.
         if ($isAndroid) {
+            & $writeBuildPhase -Name 'starting the Android emulator'
             & $startAndroidEmulator -Environment $androidEnvironment
         }
 
@@ -2041,6 +2293,7 @@ function Test-BrowserCheck {
         if ($runsChecks) {
             $installer = Get-ChildItem -LiteralPath (Join-Path (Split-Path -Parent $checks) 'bin' 'Release') -Recurse -Filter 'playwright.ps1' | Select-Object -First 1
             $withDependencies = @(if ($IsLinux -and $env:CI) { '--with-deps' })
+            & $writeBuildPhase -Name 'installing WebKit'
             pwsh -NoProfile -File $installer.FullName install @withDependencies webkit
 
             if ($LASTEXITCODE -ne 0) {
@@ -2072,7 +2325,7 @@ function Test-BrowserCheck {
             for ($run = 1; $run -le $runs; $run++) {
                 if ($runs -gt 1) {
                     Write-Host ''
-                    Write-Host ("   run {0} of {1}" -f $run, $runs)
+                    & $writeBuildPhase -Name ("run {0} of {1}" -f $run, $runs)
                 }
 
                 $runResults = Join-Path $resultsOutput "run-$run"
@@ -2084,14 +2337,14 @@ function Test-BrowserCheck {
                 # The examples' smoke checks run first, since a host that doesn't start fails every check after it; every
                 # run reports, and any one failing fails the step.
                 if ($runsSmokeChecks) {
-                    Write-Host "   the examples' smoke checks"
-                    dotnet run --project $exampleChecks -c Release @build -- @smokeArguments -reporter verbose -result-ctrf (Join-Path $runResults 'examples.json')
+                    & $writeBuildPhase -Name "the examples' smoke checks"
+                    dotnet run --project $exampleChecks -c Release @build -- @smokeArguments -reporter json -result-ctrf (Join-Path $runResults 'examples.json') | & $convertXunitReport -Suite 'examples'
                     $isFailed = $LASTEXITCODE -ne 0
                 }
 
                 if ($runsChecks) {
-                    Write-Host '   the component checks'
-                    dotnet run --project $checks -c Release @build -- @checkArguments -reporter verbose -result-ctrf (Join-Path $runResults 'checks.json')
+                    & $writeBuildPhase -Name 'the component checks'
+                    dotnet run --project $checks -c Release @build -- @checkArguments -reporter json -result-ctrf (Join-Path $runResults 'checks.json') | & $convertXunitReport -Suite 'checks'
                     $isFailed = $isFailed -or $LASTEXITCODE -ne 0
                 }
 
@@ -2099,8 +2352,8 @@ function Test-BrowserCheck {
                 # with the other checks falls behind the waits of its own.
                 if ($isAndroid) {
                     $env:FORMA_BROWSER_ANDROID_CHECKS = $androidBuild
-                    Write-Host '   the Android checks'
-                    dotnet run --project $checks -c Release --no-build -- @androidArguments -reporter verbose -result-ctrf (Join-Path $runResults 'android.json')
+                    & $writeBuildPhase -Name 'the Android checks'
+                    dotnet run --project $checks -c Release --no-build -- @androidArguments -reporter json -result-ctrf (Join-Path $runResults 'android.json') | & $convertXunitReport -Suite 'android'
                     $isFailed = $isFailed -or $LASTEXITCODE -ne 0
                 }
 
@@ -2656,6 +2909,22 @@ function Invoke-Gate {
 
     foreach ($platform in @($platforms | Where-Object { -not $_.CanRun })) {
         Write-Host ("{0,-10} not run  {1}" -f $platform.Name, $platform.Reason)
+    }
+
+    if (-not $WhatIfPreference) {
+        $steps = switch ($Target) {
+            'Fast' { 'build', 'test', 'scripts', 'tasks' }
+            'DotNet' { 'build', 'test', 'format', 'tasks', 'tooling', 'locales' }
+            'Scripts' { 'scripts' }
+            'Browser' { 'browser' }
+            'All' { 'build', 'test', 'format', 'tasks', 'tooling', 'locales', 'scripts', 'browser' }
+        }
+
+        if ($Target -in 'Browser', 'All' -and ($platforms | Where-Object { $_.Name -eq 'android' -and $_.CanRun })) {
+            $steps += 'mobile'
+        }
+
+        Write-BuildProgress -ProgressEvent @{ type = 'plan'; steps = @($steps) }
     }
 
     if ($Target -eq 'Fast') {

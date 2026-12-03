@@ -645,8 +645,15 @@ and which CI's Windows run installs itself. The step stops at once, naming the c
 missing.
 
 **The gate reports its progress.** The test step shows each test project as it finishes, with how many have finished
-and the time left against the run before, and closes with the totals and the failing tests by name. Every step's
-heading gives the time it took the last time it passed, kept under `artifacts/build/`.
+and the time left against the run before, and closes with the totals and the failing tests by name. The browser step
+names each phase as it starts and shows each check as it finishes, with how many of the run's have finished, a failed
+one with its message and stack. Every step's heading gives the time it took the last time it passed, kept under
+`artifacts/build/`.
+
+**Every run records its progress for a watcher.** The gate and each build script write a feed of their own under
+`artifacts/progress/`, keeping the twenty runs started last: the steps planned, each step and phase as it starts and
+ends, the test projects as they finish, and each browser check as it starts and finishes, by class and runtime.
+`scripts/Watch-Build.ps1` shows the feeds as a page.
 
 **Every build starts build processes of its own.** `Directory.Build.rsp` at the root turns MSBuild's node reuse off
 for every project or solution built from the command line in the repository, by the gate or by hand, and that keeps
@@ -795,6 +802,18 @@ needs Docker and runs for hours:
   `zap/ServerErrorRecorder.js` noted as they came, and the Showcase's log and error output.
 - It fails on an alert of Low risk or above, a response of 500 or above, or an error the Showcase logged, unless the
   design explains its kind. `-Results` judges a run already kept in place of scanning.
+
+**`Watch-Build.ps1`** serves a page that shows the build's runs as they go, from the feeds every run records, and
+opens it in the browser:
+
+- It lists the runs started last, in the repository and in each worktree under `.sandbox/worktrees/`, and follows the
+  newest as it starts.
+- It shows the run's steps against the time each took last, the phase a step is in, the test projects as they
+  finish, and the browser checks: each suite's progress and the time it has left at its rate, the checks running now
+  and how long each has run, the failures with their messages, and every check by component and runtime.
+- It serves the page in `scripts/watch/` on the loopback address alone, on port 5199 unless `-Port` names another,
+  until Ctrl+C; `-NoBrowser` serves it without opening it, and a watcher already on the port is opened rather than
+  started again.
 
 **`Stop-MsBuild.ps1` and `Stop-DotNet.ps1`** are for a build that fails to copy a file nothing appears to be using.
 MSBuild keeps its workers alive between builds, and they hold what they last built.

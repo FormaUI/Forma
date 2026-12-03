@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Forma build</title>
+    <link rel="stylesheet" href="watch.css">
+    <script type="module" src="watch.js"></script>
+</head>
+<body>
+    <header class="run">
+        <div class="run-title">
+            <span class="run-state" id="run-state" data-state="waiting">Waiting</span>
+            <h1 id="run-command">No run yet</h1>
+        </div>
+        <p class="run-facts" id="run-facts">Start a gate or a build action, and it shows here as it goes.</p>
+        <div class="run-choice">
+            <label for="run-select">Run</label>
+            <select id="run-select"></select>
+            <label class="follow"><input type="checkbox" id="run-follow" checked> Follow the newest</label>
+        </div>
+    </header>
+
+    <main>
+        <section aria-labelledby="steps-heading">
+            <h2 id="steps-heading" class="visually-hidden">Steps</h2>
+            <ol class="steps" id="steps"></ol>
+            <p class="phase" id="phase" hidden></p>
+        </section>
+
+        <section aria-labelledby="projects-heading" id="projects-section" hidden>
+            <h2 id="projects-heading">Test projects</h2>
+            <div id="projects-progress"></div>
+            <ol class="projects" id="projects"></ol>
+        </section>
+
+        <section aria-labelledby="suites-heading" id="suites-section" hidden>
+            <h2 id="suites-heading">Browser checks</h2>
+            <div id="suites"></div>
+        </section>
+
+        <div class="columns" id="checks-columns" hidden>
+            <section aria-labelledby="failures-heading">
+                <h2 id="failures-heading">Failures <span class="count" id="failures-count">0</span></h2>
+                <p class="empty" id="failures-empty">None so far.</p>
+                <ol class="failures" id="failures"></ol>
+            </section>
+
+            <section aria-labelledby="running-heading">
+                <h2 id="running-heading">Running now <span class="count" id="running-count">0</span></h2>
+                <ol class="running" id="running"></ol>
+                <h2 id="recent-heading">Finished last</h2>
+                <ol class="recent" id="recent" aria-labelledby="recent-heading"></ol>
+            </section>
+        </div>
+
+        <section aria-labelledby="grid-heading" id="grid-section" hidden>
+            <h2 id="grid-heading">By component and runtime</h2>
+            <div class="grid-scroll">
+                <table class="grid" id="grid"></table>
+            </div>
+            <div class="cell-detail" id="cell-detail" hidden></div>
+        </section>
+    </main>
+</body>
+</html>

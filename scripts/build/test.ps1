@@ -89,7 +89,7 @@ if ($Target -eq 'Scripts' -and ($Project -or $Filter -or $NoBuild -or $Times -gt
 
 Import-Module (Join-Path $PSScriptRoot 'Forma.Build.psd1') -Force
 
-$context = Initialize-BuildContext -RepositoryRoot (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
+$context = Initialize-BuildContext -RepositoryRoot (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) -RecordProgress
 $results = [System.Collections.Generic.List[psobject]]::new()
 
 if ($Target -in 'All', 'DotNet') {

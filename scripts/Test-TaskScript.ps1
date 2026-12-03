@@ -220,6 +220,12 @@ Test-Case -Name 'the Showcase describes the start it would make' -Script 'Start-
 Test-Case -Name 'a port outside the range is refused' -Script 'Start-Showcase.ps1' `
     -Arguments @('-Port', '70000', '-WhatIf') -Fails
 
+Test-Case -Name 'the build watcher describes the page it would serve' -Script 'Watch-Build.ps1' `
+    -Arguments @('-Port', "$freePort", '-WhatIf') -Expect @("http://localhost:$freePort/", "serve the build's progress page")
+
+Test-Case -Name 'a watcher port below the registered range is refused' -Script 'Watch-Build.ps1' `
+    -Arguments @('-Port', '80', '-WhatIf') -Fails
+
 # Held rather than described, because what is being checked is that something else on the port is
 # recognized as something else, which only a real listener can show.
 $stranger = New-BoundPort
