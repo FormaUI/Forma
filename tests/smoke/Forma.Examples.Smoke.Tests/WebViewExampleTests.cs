@@ -1,20 +1,29 @@
 namespace Forma.Examples.Smoke.Tests;
 
+using Forma.Tests.Shared;
+
 /// <summary>The Blazor Hybrid example hosts, built from Forma's packages as the library's README sets an application up: each starting from its publish with the library's stylesheets loaded and turning a page of the library's pagination.</summary>
-public sealed class WebViewExampleTests(ExampleHosts hosts)
+/// <remarks>Each check gives the example it starts a settings folder of its own, so nothing another check or another run saved reaches it.</remarks>
+public sealed class WebViewExampleTests(ExampleHosts hosts) : IDisposable
 {
     private const string Runtime = ".runtime";
+
+    // The folder the check's example keeps its settings in, the culture among them.
+    private readonly TempDirectory _settings = new("forma-example-settings-");
 
     /// <summary>The example hosts, by name.</summary>
     public static TheoryData<string> Examples { get; } = ["Wpf", "WinForms", "Maui"];
 
+    /// <inheritdoc />
+    public void Dispose()
+        => _settings.Dispose();
 
     [Theory]
     [MemberData(nameof(Examples))]
     public async Task Should_load_the_library_s_stylesheets_from_its_published_assets(string example)
     {
         // Arrange
-        await using var application = await hosts.StartApplicationAsync(example);
+        await using var application = await hosts.StartApplicationAsync(example, _settings.Root);
         var page = await application.GetOtherWebViewAsync([], Runtime);
 
         // Act
@@ -32,7 +41,7 @@ public sealed class WebViewExampleTests(ExampleHosts hosts)
     public async Task Should_draw_the_application_s_theme_in_its_web_view_s_document(string example)
     {
         // Arrange
-        await using var application = await hosts.StartApplicationAsync(example);
+        await using var application = await hosts.StartApplicationAsync(example, _settings.Root);
 
         // Act
         var page = await application.GetOtherWebViewAsync([], Runtime);
@@ -48,7 +57,7 @@ public sealed class WebViewExampleTests(ExampleHosts hosts)
     {
         // Arrange — a browser runs a module only when it is served as JavaScript, which a host's file server decides by
         // the file's extension
-        await using var application = await hosts.StartApplicationAsync(example);
+        await using var application = await hosts.StartApplicationAsync(example, _settings.Root);
         var page = await application.GetOtherWebViewAsync([], Runtime);
         var root = Path.Combine(hosts.ExamplesFolder, example, "wwwroot");
         var scripts = Directory.EnumerateFiles(Path.Combine(root, "_content"), "*", SearchOption.AllDirectories)
@@ -75,7 +84,7 @@ public sealed class WebViewExampleTests(ExampleHosts hosts)
     public async Task Should_turn_a_page_of_the_library_s_pagination(string example)
     {
         // Arrange
-        await using var application = await hosts.StartApplicationAsync(example);
+        await using var application = await hosts.StartApplicationAsync(example, _settings.Root);
         var page = await application.GetOtherWebViewAsync([], Runtime);
         var next = page.Locator(".forma-pagination-navigation-button-next:visible");
 

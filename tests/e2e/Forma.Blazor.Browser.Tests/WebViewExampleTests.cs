@@ -1,11 +1,13 @@
 namespace Forma.Blazor.Browser.Tests;
 
+using Forma.Tests.Shared;
+
 using static Forma.Blazor.Browser.Tests.CulturePages;
 
 /// <summary>The Blazor Hybrid example hosts, built from Forma's packages as the library's README sets an application up: each starting from its publish, switching every web view and every native window's title, running on and switching what is left once one native window closes, and keeping its culture from one run to the next.</summary>
-/// <remarks>The WPF and MAUI examples register the platform's web view first and Forma second, the Windows Forms one Forma first, so the examples hold both orders.</remarks>
+/// <remarks>The WPF and MAUI examples register the platform's web view first and Forma second, the Windows Forms one Forma first, so the examples hold both orders. Each check gives the examples it starts a settings folder of its own, so a culture another check or another run saved never reaches it.</remarks>
 [Collection(WebViewChecks.Name)]
-public sealed class WebViewExampleTests(BrowserHost host)
+public sealed class WebViewExampleTests(BrowserHost host) : IDisposable
 {
     private const string Runtime = ".runtime";
     private const string Title = "Forma Example";
@@ -13,8 +15,15 @@ public sealed class WebViewExampleTests(BrowserHost host)
     private const string PaginationLabel = "ניווט עמודים";
     private const string HebrewTitle = "דוגמת Forma";
 
+    // The folder the check's examples keep their settings in, the culture among them.
+    private readonly TempDirectory _settings = new("forma-example-settings-");
+
     /// <summary>The example hosts, by name.</summary>
     public static TheoryData<string> Examples { get; } = ["Wpf", "WinForms", "Maui"];
+
+    /// <inheritdoc />
+    public void Dispose()
+        => _settings.Dispose();
 
     [Theory]
     [MemberData(nameof(Examples))]
@@ -87,16 +96,16 @@ public sealed class WebViewExampleTests(BrowserHost host)
         await Assertions.Expect(restarted.Locator(".welcome")).ToHaveTextAsync("Welcome");
     }
 
-    // The example, which stops should the check pass its limit.
+    // The example, keeping its settings in the check's own folder, which stops should the check pass its limit.
     private async Task<WebViewApplication> StartAsync(string example)
     {
-        var application = await WebViewApplication.StartAsync(Path.Combine(host.ExamplesFolder, example), $"Forma.Examples.{example}");
+        var application = await WebViewApplication.StartAsync(Path.Combine(host.ExamplesFolder, example), $"Forma.Examples.{example}", new Dictionary<string, string> { ["FORMA_EXAMPLE_SETTINGS"] = _settings.Root });
         CheckLifetime.AddEnd($"the {example} example", () => application.DisposeAsync().AsTask());
 
         return application;
     }
 
-    // The application's first web view, switched to English, which a run before may have left in another culture.
+    // The application's first web view, switched to English, whatever culture the machine starts it in.
     private static async Task<IPage> OpenInEnglishAsync(WebViewApplication application)
     {
         var page = await application.GetOtherWebViewAsync([], Runtime);

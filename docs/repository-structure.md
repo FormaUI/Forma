@@ -595,6 +595,10 @@ packed. The browser step packs the solution at the version the root properties f
 from the examples' packages folder, publishes the examples and drives them. On Windows, where every example
 publishes, it lints their solution's locale files once they have published, as the locale lint below sets out.
 
+**Each Blazor Hybrid example keeps its settings**, the reader's culture among them, in `culture.txt` in the user's
+application data, or in the folder `FORMA_EXAMPLE_SETTINGS` names, which the smoke and browser checks set to a folder
+of each check's own, so no check, and no run sharing the machine, reads what another saved.
+
 **The smoke checks** start each example and use it once:
 
 - `tests/smoke/Forma.Examples.Smoke.Tests` is an xUnit program the browser step runs before the browser check. Each

@@ -74,11 +74,12 @@ public sealed class ExampleHosts : IAsyncLifetime
         }
     }
 
-    /// <summary>Starts the Blazor Hybrid example <paramref name="name"/> names from its publish, skipping the check where WebView2 can't run.</summary>
+    /// <summary>Starts the Blazor Hybrid example <paramref name="name"/> names from its publish, keeping its settings in <paramref name="settingsFolder"/>, skipping the check where WebView2 can't run.</summary>
     /// <param name="name">The example's name, its project's without the <c>Forma.Examples</c> prefix.</param>
+    /// <param name="settingsFolder">The folder the example keeps its settings in, the culture among them, which the example reads from <c>FORMA_EXAMPLE_SETTINGS</c>.</param>
     /// <returns>The application, its first web view opening.</returns>
-    public Task<WebViewApplication> StartApplicationAsync(string name)
-        => WebViewApplication.StartAsync(Path.Combine(ExamplesFolder, name), $"Forma.Examples.{name}");
+    public Task<WebViewApplication> StartApplicationAsync(string name, string settingsFolder)
+        => WebViewApplication.StartAsync(Path.Combine(ExamplesFolder, name), $"Forma.Examples.{name}", new Dictionary<string, string> { ["FORMA_EXAMPLE_SETTINGS"] = settingsFolder });
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
