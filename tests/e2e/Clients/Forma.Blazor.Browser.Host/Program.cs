@@ -9,6 +9,8 @@ using Forma.Framework.Culture.Browser.Interop;
 using Forma.Framework.Culture.Router;
 using Forma.Framework.Culture.Router.AspNetCore;
 
+using Microsoft.AspNetCore.Components.Server.Circuits;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Started from its build output, as a filtered browser run starts it, the host serves every library's static files from where
@@ -34,9 +36,7 @@ if (HostModes.UsesCultureAddresses)
     {
         Prefix = CulturePrefix.ExceptDefault,
         Switch = CultureSwitchMode.InPlace,
-
-        // Short enough for the check of a switch a guard refuses, long enough for any navigation that lands on a busy machine.
-        SwitchTimeout = TimeSpan.FromSeconds(10),
+        SwitchTimeout = HostModes.SwitchTimeout,
         DefaultCulture = "en",
         Routes =
         [
@@ -53,6 +53,8 @@ if (HostModes.UsesCultureAddresses)
 }
 
 builder.Services.AddSingleton<DelayedSwitches>();
+builder.Services.AddScoped<CircuitConnection>();
+builder.Services.AddScoped<CircuitHandler>(services => services.GetRequiredService<CircuitConnection>());
 builder.Services.AddScoped<NavigationRecorder>();
 
 var app = builder.Build();
@@ -93,6 +95,7 @@ app.MapGet("/_check/ready", () => "ready");
 app.MapGet("/_check/delayed", (string key, DelayedSwitches switches) => switches.Get(key).Count);
 app.MapGet("/_check/delayed-failures", (string key, DelayedSwitches switches) => switches.Get(key).Failures);
 app.MapPost("/_check/delayed/release", (string key, DelayedSwitches switches, CancellationToken cancellationToken) => switches.Get(key).ReleaseAsync(cancellationToken));
+app.MapGet("/_check/delayed/disconnected", (string key, DelayedSwitches switches, CancellationToken cancellationToken) => switches.Get(key).WaitForDisconnectionAsync(cancellationToken));
 app.MapGet("/_check/delayed/settled", (string key, int after, DelayedSwitches switches, CancellationToken cancellationToken) => switches.Get(key).WaitForSettledAsync(after, cancellationToken));
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()

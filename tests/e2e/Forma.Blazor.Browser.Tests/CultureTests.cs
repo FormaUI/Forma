@@ -167,8 +167,9 @@ public sealed class CultureTests(BrowserHost host)
     [Fact]
     public async Task Should_time_out_a_switch_whose_navigation_a_guard_refuses_leaving_the_culture_as_it_was()
     {
-        // Arrange — interactive routing, whose router tells nothing of a navigation a handler refuses
-        var (context, page) = await host.OpenPageAsync(await host.GetInteractiveAddressAsync());
+        // Arrange — interactive routing, whose router tells nothing of a navigation a handler refuses, on the host whose switch times out
+        // a second after it navigates
+        var (context, page) = await host.OpenPageAsync(await host.GetSwitchTimeoutAddressAsync());
         await using var _ = context;
         await page.GotoAsync("culture");
         await WaitForPanelAsync(page);
@@ -178,7 +179,8 @@ public sealed class CultureTests(BrowserHost host)
         // Act
         await page.Locator("#switch-state").ClickAsync();
 
-        // Assert — once the host's switch timeout has passed
+        // Assert — the guard refused the switch's navigation, which never lands, so the switch times out
+        await Assertions.Expect(page.Locator("#guard-state")).ToHaveTextAsync("refused");
         await Assertions.Expect(page.Locator("#switch-outcome")).ToHaveTextAsync("timed out");
         await Assertions.Expect(page.Locator("#state")).ToHaveTextAsync("en");
         Assert.EndsWith("/culture", new Uri(page.Url).AbsolutePath, StringComparison.Ordinal);
@@ -295,64 +297,152 @@ public sealed class CultureTests(BrowserHost host)
     [MemberData(nameof(Routing))]
     public async Task Should_end_rapid_switches_on_the_last(string routing)
     {
-        // Arrange — each switch is a navigation the page reports, so the last one's landing is known
+        // Arrange — every switch's navigation held until all five are made: under islands each enhanced navigation's request, under
+        // interactive routing each navigation the guard holds, a newer one cancelling the one before it
         var (context, page) = await host.OpenPageAsync(await GetAddressAsync(routing));
         await using var _ = context;
         await page.GotoAsync("culture");
         await WaitForPanelAsync(page);
-        var navigations = 0;
-        page.FrameNavigated += (_, frame) =>
+        var requests = new List<IRoute>();
+        var areRequestsMade = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        string[] tokens = ["he", "en", "he", "en", "he"];
+
+        if (routing == "islands")
         {
-            if (frame == page.MainFrame)
+            await page.RouteAsync(new Regex(@"/(he/)?culture$"), route =>
             {
-                Interlocked.Increment(ref navigations);
-            }
-        };
+                if (route.Request.ResourceType != "fetch")
+                {
+                    return route.ContinueAsync();
+                }
+
+                lock (requests)
+                {
+                    requests.Add(route);
+
+                    if (requests.Count == tokens.Length)
+                    {
+                        areRequestsMade.SetResult();
+                    }
+                }
+
+                return Task.CompletedTask;
+            });
+        }
+        else
+        {
+            await page.Locator("#guard-hold").ClickAsync();
+            await Assertions.Expect(page.Locator("#guard-state")).ToHaveTextAsync("holding");
+        }
 
         // Act
-        foreach (var token in new[] { "he", "en", "he", "en", "he" })
+        foreach (var token in tokens)
         {
             await page.Locator($"#lang-{token}").ClickAsync();
         }
 
+        if (routing == "islands")
+        {
+            await areRequestsMade.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+            // In the order they were made, each but the last abandoned for the next by the page.
+            foreach (var request in requests)
+            {
+                try
+                {
+                    await request.ContinueAsync();
+                }
+                catch (PlaywrightException)
+                {
+                    // The page abandoned the request for a newer one.
+                }
+            }
+        }
+        else
+        {
+            await Assertions.Expect(page.Locator("#guard-holds")).ToHaveTextAsync(tokens.Length.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            await page.Locator("#guard-release").ClickAsync();
+        }
+
         // Assert
-        await page.WaitForFunctionAsync("() => location.pathname.endsWith('/he/culture')");
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/he/culture$"));
         await WaitForDocumentAsync(page, "he/rtl");
         await Assertions.Expect(page.Locator("#state")).ToHaveTextAsync("he");
-        Assert.True(Volatile.Read(ref navigations) >= 5, $"{navigations} navigations");
     }
 
     [Fact]
-    public async Task Should_leave_the_document_and_the_state_on_one_pair_after_a_switch_made_while_the_browser_is_offline()
+    public async Task Should_accept_a_switch_made_while_the_browser_is_offline_once_it_is_back_before_its_circuit_noticed()
     {
-        // Arrange
+        // Arrange — the circuit's connection carried through a route that holds what the server sends while the browser is away
         var stateAddress = await host.GetStateAddressAsync();
         var (context, page) = await host.OpenPageAsync(stateAddress);
         await using var _ = context;
+        var connection = new HeldConnection();
+        await page.RouteWebSocketAsync("**/_blazor**", connection.Carry);
+        await page.GotoAsync("state");
+        await WaitForPanelAsync(page);
+        var key = await HoldSwitchAsync(page);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var settled = await host.GetDelayedSwitchesAsync(stateAddress, key, cancellationToken);
+        var failed = await host.GetDelayedSwitchFailuresAsync(stateAddress, key, cancellationToken);
+
+        // Act — the server switches while nothing it sends reaches the browser, its request held on the way, and the browser is back,
+        // its circuit's connection intact, before anything could notice it had gone
+        connection.Hold();
+        await host.ReleaseDelayedSwitchAsync(stateAddress, key, cancellationToken);
+        await connection.WaitForHeldAsync("request", cancellationToken);
+        connection.Release();
+        await host.WaitForDelayedSwitchAsync(stateAddress, key, settled, cancellationToken);
+
+        // Assert
+        Assert.Equal(failed, await host.GetDelayedSwitchFailuresAsync(stateAddress, key, cancellationToken));
+        await WaitForDocumentAsync(page, "he/rtl");
+        await Assertions.Expect(page.Locator("#state")).ToHaveTextAsync("he");
+    }
+
+    [Fact]
+    public async Task Should_leave_the_document_and_the_state_on_the_served_pair_after_a_switch_made_while_the_circuit_s_connection_is_down()
+    {
+        // Arrange — the circuit's connection carried through a route the check can drop, and the page's reconnection held until the
+        // switch has settled
+        var stateAddress = await host.GetStateAddressAsync();
+        var (context, page) = await host.OpenPageAsync(stateAddress);
+        await using var _ = context;
+        var connection = new HeldConnection();
+        await page.RouteWebSocketAsync("**/_blazor**", connection.Carry);
         await page.GotoAsync("state");
         await WaitForPanelAsync(page);
         var served = await GetDocumentAsync(page);
         var servedState = await page.Locator("#state").TextContentAsync();
-        await page.Locator("#switch-later").ClickAsync();
-        await Assertions.Expect(page.Locator("#held-switch")).ToHaveTextAsync("held");
-        var key = await page.Locator("#held-switch-key").TextContentAsync() ?? string.Empty;
-        var settled = await host.GetDelayedSwitchesAsync(stateAddress, key, TestContext.Current.CancellationToken);
-        var failed = await host.GetDelayedSwitchFailuresAsync(stateAddress, key, TestContext.Current.CancellationToken);
-        await context.SetOfflineAsync(true);
+        var key = await HoldSwitchAsync(page);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var settled = await host.GetDelayedSwitchesAsync(stateAddress, key, cancellationToken);
+        var failed = await host.GetDelayedSwitchFailuresAsync(stateAddress, key, cancellationToken);
+        var switchSettled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await page.RouteAsync("**/_blazor/negotiate**", async route =>
+        {
+            await switchSettled.Task;
+            await route.ContinueAsync();
+        });
 
-        // Act — the server switches while the browser is offline, and the switch settles once the browser is back: accepted
-        // where the coordinator was reached, failed where the circuit lost its connection
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(60));
-        await host.ReleaseDelayedSwitchAsync(stateAddress, key, timeout.Token);
-        await context.SetOfflineAsync(false);
-        await host.WaitForDelayedSwitchAsync(stateAddress, key, settled, timeout.Token);
+        // Act — the connection dropped, and the server switches once the circuit knows it did, so the switch reaches nothing in the
+        // browser; then the page reconnects
+        try
+        {
+            await connection.DropAsync();
+            await host.WaitForDelayedSwitchDisconnectionAsync(stateAddress, key, cancellationToken);
+            await host.ReleaseDelayedSwitchAsync(stateAddress, key, cancellationToken);
+            await host.WaitForDelayedSwitchAsync(stateAddress, key, settled, cancellationToken);
+        }
+        finally
+        {
+            switchSettled.SetResult();
+        }
 
-        // Assert
-        var isFailed = await host.GetDelayedSwitchFailuresAsync(stateAddress, key, TestContext.Current.CancellationToken) > failed;
-        TestContext.Current.TestOutputHelper?.WriteLine($"the switch {(isFailed ? "failed" : "was accepted")}");
-        await WaitForDocumentAsync(page, isFailed ? served : "he/rtl", timeout: 60000);
-        await Assertions.Expect(page.Locator("#state")).ToHaveTextAsync(isFailed ? servedState! : "he");
+        // Assert — the switch failed before it sent the browser anything, so nothing changes the document or the state after it
+        Assert.Equal(failed + 1, await host.GetDelayedSwitchFailuresAsync(stateAddress, key, cancellationToken));
+        await ExpectDocumentAsync(page, served);
+        await Assertions.Expect(page.Locator("#state")).ToHaveTextAsync(servedState!);
     }
 
     [Fact]
@@ -364,7 +454,7 @@ public sealed class CultureTests(BrowserHost host)
         await page.GotoAsync("he/culture");
         await WaitForPanelAsync(page);
 
-        // Act
+        // Act — the paused circuit's registration goes as it resumes, ahead of the resumed circuit's, which the switch waits for
         await page.EvaluateAsync("() => Blazor.pauseCircuit()");
         await page.EvaluateAsync("() => Blazor.resumeCircuit()");
         await WaitForPanelAsync(page);
@@ -418,13 +508,15 @@ public sealed class CultureTests(BrowserHost host)
         await page.Locator("#switch-state").ClickAsync();
         await WaitForDocumentAsync(page, "he/rtl");
 
-        // Act — a page without islands, whose circuit the client closes once nothing on the page needs it
+        // Act — a page without islands, whose circuit the client closes once nothing on the page needs it, letting go of its
+        // registration
         await page.Locator("#go-state-static").ClickAsync();
         await Assertions.Expect(page.Locator("#page")).ToHaveTextAsync("state static");
+        await WaitForRegistrationAsync(page, "server", isRegistered: false);
 
         // Assert
         Assert.NotEqual("he/rtl", served);
-        await WaitForDocumentAsync(page, served, timeout: 60000);
+        await ExpectDocumentAsync(page, served);
     }
 
     private Task<Uri> GetAddressAsync(string routing)
@@ -435,5 +527,143 @@ public sealed class CultureTests(BrowserHost host)
         var address = await GetAddressAsync(routing);
 
         return engine == "webkit" ? await host.OpenWebKitPageAsync(address) : await host.OpenPageAsync(address);
+    }
+
+    // The panel's switch held until the check releases it, and the key the check releases it and reads it by.
+    private static async Task<string> HoldSwitchAsync(IPage page)
+    {
+        await page.Locator("#switch-later").ClickAsync();
+        await Assertions.Expect(page.Locator("#held-switch")).ToHaveTextAsync("held");
+
+        return await page.Locator("#held-switch-key").TextContentAsync() ?? string.Empty;
+    }
+
+    // A circuit's connection carried through a route: what the server sends reaches the page unless the check holds it, as nothing reaches
+    // a browser that is away, and the check can drop the connection, as a network that goes does. A connection the page makes anew, as it
+    // reconnects, is carried the same way.
+    private sealed class HeldConnection
+    {
+        private readonly Lock _gate = new();
+        private readonly Queue<IWebSocketFrame> _held = new();
+        private TaskCompletionSource _heldChanged = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private (IWebSocketRoute Page, IWebSocketRoute Server)? _connection;
+        private bool _isHolding;
+
+        // Carries the connection the page opens, forwarding what the server sends unless the check holds it.
+        public void Carry(IWebSocketRoute page)
+        {
+            var server = page.ConnectToServer();
+            server.OnMessage(frame =>
+            {
+                TaskCompletionSource heldChanged;
+
+                lock (_gate)
+                {
+                    if (!_isHolding)
+                    {
+                        Send(page, frame);
+
+                        return;
+                    }
+
+                    _held.Enqueue(frame);
+                    heldChanged = _heldChanged;
+                    _heldChanged = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                }
+
+                heldChanged.SetResult();
+            });
+
+            lock (_gate)
+            {
+                _connection = (page, server);
+            }
+        }
+
+        // From now on what the server sends is held.
+        public void Hold()
+        {
+            lock (_gate)
+            {
+                _isHolding = true;
+            }
+        }
+
+        // Waits until the server sent, while held, a frame naming text, as a call into the page names the function it calls, failing
+        // once the server went the run's deadline without sending anything.
+        public async Task WaitForHeldAsync(string text, CancellationToken cancellationToken)
+        {
+            var name = System.Text.Encoding.UTF8.GetBytes(text);
+
+            while (true)
+            {
+                Task heldChanged;
+                int count;
+
+                lock (_gate)
+                {
+                    if (_held.Any(frame => frame.Binary is { } binary ? binary.AsSpan().IndexOf(name) >= 0 : frame.Text?.Contains(text, StringComparison.Ordinal) == true))
+                    {
+                        return;
+                    }
+
+                    heldChanged = _heldChanged.Task;
+                    count = _held.Count;
+                }
+
+                try
+                {
+                    await heldChanged.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
+                }
+                catch (TimeoutException exception)
+                {
+                    throw new TimeoutException($"The server sent no frame naming {text} while the browser was away; it sent {count} frames, and none for 30 seconds.", exception);
+                }
+            }
+        }
+
+        // What the server sent while held reaches the page, in order, and what it sends next reaches the page as it does.
+        public void Release()
+        {
+            lock (_gate)
+            {
+                var page = _connection!.Value.Page;
+
+                while (_held.TryDequeue(out var frame))
+                {
+                    Send(page, frame);
+                }
+
+                _isHolding = false;
+            }
+        }
+
+        // The connection drops at both ends.
+        public async Task DropAsync()
+        {
+            var (page, server) = _connection!.Value;
+            await server.CloseAsync();
+            await page.CloseAsync();
+        }
+
+        // A frame the server sends once the page's end of the connection has closed reaches nothing.
+        private static void Send(IWebSocketRoute page, IWebSocketFrame frame)
+        {
+            try
+            {
+                if (frame.Binary is { } binary)
+                {
+                    page.Send(binary);
+                }
+                else
+                {
+                    page.Send(frame.Text!);
+                }
+            }
+            catch (PlaywrightException)
+            {
+                // The page's end closed.
+            }
+        }
     }
 }

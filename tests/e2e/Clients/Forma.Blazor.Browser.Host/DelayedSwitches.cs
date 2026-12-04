@@ -18,10 +18,11 @@ public sealed class DelayedSwitches
     }
 }
 
-/// <summary>A switch the culture panel holds until a check releases it, and how many times it has started and settled, which a check reads over HTTP while the browser is offline.</summary>
+/// <summary>A switch the culture panel holds until a check releases it, how many times it has started and settled, and the connection of the circuit holding it, which a check reads over HTTP while nothing reaches the browser.</summary>
 public sealed class DelayedSwitch
 {
     private readonly Lock _gate = new();
+    private readonly TaskCompletionSource<CircuitConnection> _connection = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private TaskCompletionSource _release = CreateSignal();
     private TaskCompletionSource _change = CreateSignal();
     private int _startCount;
@@ -87,6 +88,17 @@ public sealed class DelayedSwitch
     /// <returns>The switches settled.</returns>
     public Task<int> WaitForSettledAsync(int count, CancellationToken cancellationToken)
         => WaitForAsync(() => _count, count, cancellationToken);
+
+    /// <summary>Records the connection of the circuit holding the switch.</summary>
+    /// <param name="connection">The circuit's connection.</param>
+    public void Attach(CircuitConnection connection)
+        => _connection.TrySetResult(connection);
+
+    /// <summary>Waits until the connection of the circuit holding the switch is down, as the circuit knows once the check has closed it.</summary>
+    /// <param name="cancellationToken">The token that ends the wait.</param>
+    /// <returns>A task that completes once the connection is down.</returns>
+    public async Task WaitForDisconnectionAsync(CancellationToken cancellationToken)
+        => await (await _connection.Task.WaitAsync(cancellationToken).ConfigureAwait(false)).WaitForDownAsync(cancellationToken).ConfigureAwait(false);
 
     /// <summary>Records a switch that started.</summary>
     public void RecordStart()

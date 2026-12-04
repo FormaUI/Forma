@@ -85,7 +85,7 @@ public sealed class WebAssemblyCultureTests(BrowserHost host)
 
         // Act
         await page.ReloadAsync();
-        await Assertions.Expect(page.Locator("#wasm-runtime")).ToHaveTextAsync("WebAssembly True", new() { Timeout = 60000 });
+        await PageStates.WaitForRuntimeAsync(page, "#wasm-runtime", "^WebAssembly True$");
 
         // Assert
         Assert.Contains("/he/", page.Url, StringComparison.Ordinal);
@@ -105,7 +105,7 @@ public sealed class WebAssemblyCultureTests(BrowserHost host)
 
         // Act
         await page.ReloadAsync();
-        await Assertions.Expect(page.Locator("#wasm-runtime")).ToHaveTextAsync("WebAssembly True", new() { Timeout = 60000 });
+        await PageStates.WaitForRuntimeAsync(page, "#wasm-runtime", "^WebAssembly True$");
 
         // Assert
         Assert.Equal("he/rtl", await GetDocumentAsync(page));
@@ -120,14 +120,14 @@ public sealed class WebAssemblyCultureTests(BrowserHost host)
         await using var _ = context;
         var downloads = new FrameworkDownloads(page);
         await page.GotoAsync("he/auto/culture");
-        await Assertions.Expect(page.Locator("#wasm-runtime")).ToHaveTextAsync("Server True", new() { Timeout = 60000 });
+        await PageStates.WaitForRuntimeAsync(page, "#wasm-runtime", "^Server True$");
         await downloads.StopOnceDownloadedAsync();
 
         // Act
         await page.ReloadAsync();
 
         // Assert
-        await Assertions.Expect(page.Locator("#wasm-runtime")).ToHaveTextAsync("WebAssembly True", new() { Timeout = 60000 });
+        await PageStates.WaitForRuntimeAsync(page, "#wasm-runtime", "^WebAssembly True$");
         await Assertions.Expect(page.Locator("#wasm-first")).ToHaveTextAsync("he/he");
     }
 
@@ -137,7 +137,7 @@ public sealed class WebAssemblyCultureTests(BrowserHost host)
         // Arrange
         var (context, page) = await host.OpenPageAsync(await host.GetIndependentAddressAsync());
         await using var _ = context;
-        await OpenWebAssemblyPanelAsync(page, "webassembly/culture");
+        await OpenWebAssemblyPanelAsync(page, "webassembly/culture", isCoordinated: false);
         var address = page.Url;
         var cookies = GetCookies(await context.CookiesAsync());
 
@@ -146,11 +146,14 @@ public sealed class WebAssemblyCultureTests(BrowserHost host)
         await Assertions.Expect(page.Locator("#wasm-state")).ToHaveTextAsync("he/he");
         await page.Locator("#wasm-read").ClickAsync();
 
-        // Assert
+        // Assert — the runtime registered nothing with the page's coordinator as it started, and only through it does a switch reach
+        // the document, the address or a cookie, so what they hold now they keep
         await Assertions.Expect(page.Locator("#wasm-ambient")).ToHaveTextAsync("he/he");
+        var registered = await page.EvaluateAsync<string?>("() => document.documentElement.getAttribute('data-forma-culture-registered')");
         var document = await GetDocumentAsync(page);
         var cookiesAfter = GetCookies(await context.CookiesAsync());
         Assert.Multiple(
+            () => Assert.DoesNotContain("webassembly", registered ?? string.Empty, StringComparison.Ordinal),
             () => Assert.Equal(address, page.Url),
             () => Assert.Equal("en/ltr", document),
             () => Assert.Equal(cookies, cookiesAfter));
@@ -163,7 +166,8 @@ public sealed class WebAssemblyCultureTests(BrowserHost host)
         var (context, page) = await host.OpenPageAsync(await host.GetStandaloneAddressAsync(), "de-DE");
         await using var _ = context;
         await page.GotoAsync(string.Empty);
-        await Assertions.Expect(page.Locator("#standalone-state")).ToHaveTextAsync("de-DE/de-DE", new() { Timeout = 60000 });
+        await PageStates.WaitForRuntimeAsync(page, "#standalone-state", "^de-DE/de-DE$");
+        await WaitForRegistrationAsync(page, "webassembly");
         await WaitForDocumentAsync(page, "de-DE/ltr");
         await Assertions.Expect(page.Locator("#standalone-host-string")).ToHaveTextAsync("Host String");
         await Assertions.Expect(page.Locator("#standalone-own-string")).ToHaveTextAsync("Own String");
@@ -182,9 +186,16 @@ public sealed class WebAssemblyCultureTests(BrowserHost host)
     private static string GetCookies(IReadOnlyList<BrowserContextCookiesResult> cookies)
         => string.Join("; ", cookies.Select(cookie => $"{cookie.Name}={cookie.Value}").Order(StringComparer.Ordinal));
 
-    private static async Task OpenWebAssemblyPanelAsync(IPage page, string path)
+    // The page at path, once its WebAssembly panel is interactive and, where the page coordinates the client's culture, the runtime's
+    // culture state is registered with the page's coordinator, which a switch the panel requests goes through.
+    private static async Task OpenWebAssemblyPanelAsync(IPage page, string path, bool isCoordinated = true)
     {
         await page.GotoAsync(path);
-        await Assertions.Expect(page.Locator("#wasm-runtime")).ToHaveTextAsync("WebAssembly True", new() { Timeout = 60000 });
+        await PageStates.WaitForRuntimeAsync(page, "#wasm-runtime", "^WebAssembly True$");
+
+        if (isCoordinated)
+        {
+            await WaitForRegistrationAsync(page, "webassembly");
+        }
     }
 }

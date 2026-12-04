@@ -2,11 +2,22 @@ namespace Forma.Blazor.Browser.Tests;
 
 using System.Text.RegularExpressions;
 
-/// <summary>What the culture checks read off a page: the document's language and direction, and whether a panel turned interactive.</summary>
+/// <summary>What the culture checks read off a page: the document's language and direction, whether a panel turned interactive, and which runtimes are registered with its culture coordinator.</summary>
 public static class CulturePages
 {
     // How long a failure's description waits for the page, which answers no script while its main thread is held.
     private static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(5);
+
+    // Whether the culture coordinator names the runtime among those registered as expected, and where it doesn't, those it names.
+    private const string RegistrationState = """
+        ([runtime, isRegistered]) => {
+            const registered = document.documentElement.getAttribute('data-forma-culture-registered');
+
+            return (registered ?? '').split(' ').includes(runtime) === isRegistered
+                ? { isReached: true }
+                : { isReached: false, description: `its <html> names ${registered === null ? 'no runtime' : registered} registered` };
+        }
+        """;
 
     /// <summary>Clicks <paramref name="link"/> and waits until the page's address matches <paramref name="address"/>, failing with the address the page started at, the one the link leads to, the one it reached and the document it shows there.</summary>
     /// <param name="page">The page read.</param>
@@ -61,9 +72,9 @@ public static class CulturePages
     /// <summary>Waits until the document's language and direction are <paramref name="document"/>.</summary>
     /// <param name="page">The page read.</param>
     /// <param name="document">The language and the direction, as <c>he/rtl</c>.</param>
-    /// <param name="timeout">How long to wait, in milliseconds.</param>
+    /// <param name="timeout">How long to wait, in milliseconds, where a failure's description waits less; the run's deadline for a page that has stopped where none is given.</param>
     /// <returns>A task that completes once the document holds them.</returns>
-    public static async Task WaitForDocumentAsync(IPage page, string document, float timeout = 15000)
+    public static async Task WaitForDocumentAsync(IPage page, string document, float? timeout = null)
     {
         ArgumentNullException.ThrowIfNull(page);
 
@@ -73,7 +84,7 @@ public static class CulturePages
         }
         catch (TimeoutException exception)
         {
-            throw new TimeoutException($"The document didn't read {document} within {timeout} ms: {await DescribeDocumentAsync(page).ConfigureAwait(false)}", exception);
+            throw new TimeoutException($"The document didn't read {document}: {await DescribeDocumentAsync(page).ConfigureAwait(false)}", exception);
         }
     }
 
@@ -118,13 +129,32 @@ public static class CulturePages
     private static Task<string> ReadAsync(IPage page, string expression)
         => page.EvaluateAsync<string>(expression).WaitAsync(ReadTimeout);
 
-    /// <summary>Waits until the Server's culture panel on the page is interactive.</summary>
+    /// <summary>Waits until the Server's culture panel on the page is interactive and its circuit's culture state is registered with the page's coordinator, which a switch the panel requests goes through.</summary>
     /// <param name="page">The page read.</param>
-    /// <returns>A task that completes once the panel is interactive.</returns>
+    /// <returns>A task that completes once the panel is interactive and its circuit registered.</returns>
     public static async Task WaitForPanelAsync(IPage page)
     {
         ArgumentNullException.ThrowIfNull(page);
 
         await Assertions.Expect(page.Locator("#interactive")).ToHaveTextAsync("True").ConfigureAwait(false);
+        await WaitForRegistrationAsync(page, "server").ConfigureAwait(false);
+    }
+
+    /// <summary>Waits until the page's culture coordinator names <paramref name="runtime"/> among the runtimes whose culture states are registered with it, or, where <paramref name="isRegistered"/> is <see langword="false"/>, no longer names it, for as long as the page goes on changing.</summary>
+    /// <param name="page">The page read.</param>
+    /// <param name="runtime">The runtime, <c>server</c> or <c>webassembly</c>.</param>
+    /// <param name="isRegistered">Whether the runtime is to be registered.</param>
+    /// <returns>A task that completes once the coordinator names the runtime as expected.</returns>
+    /// <remarks>The coordinator names a runtime in <c>data-forma-culture-registered</c> on <c>&lt;html&gt;</c> from the moment its state has adopted the page's pair until it is released, as a circuit is once the client closes it.</remarks>
+    public static Task WaitForRegistrationAsync(IPage page, string runtime, bool isRegistered = true)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        ArgumentException.ThrowIfNullOrWhiteSpace(runtime);
+
+        return ComponentChecks.WaitForPageStateAsync(
+            page,
+            RegistrationState,
+            new object[] { runtime, isRegistered },
+            $"The page's culture coordinator didn't {(isRegistered ? "name" : "let go of")} the {runtime} runtime's registration");
     }
 }

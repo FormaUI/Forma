@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Logging;
 
 /// <summary>The published host the checks drive, running on ports of its own choosing in each of its modes, the published full client served as a standalone app, the published components host and example hosts, each started as the first check asks for its address, and the browser they drive them in.</summary>
-/// <remarks>The host runs with islands and culture addresses, with interactive routing and culture addresses, with islands switching the culture state alone, with islands persisting a switch in the culture cookie, with islands and culture addresses beside an independent client culture, and with the recording router in each runtime. The gate publishes the host, the full client, the components host and the example hosts and names their folders in <c>FORMA_BROWSER_HOST</c>, <c>FORMA_BROWSER_FULL</c>, <c>FORMA_BROWSER_COMPONENTS</c> and <c>FORMA_BROWSER_EXAMPLES</c>; <c>FORMA_BROWSER_VISIBLE</c> opens a visible window instead of a headless one.</remarks>
+/// <remarks>The host runs with islands and culture addresses, with interactive routing and culture addresses, the same with a switch that times out a second after it navigates, with islands switching the culture state alone, with islands persisting a switch in the culture cookie, with islands and culture addresses beside an independent client culture, and with the recording router in each runtime. The gate publishes the host, the full client, the components host and the example hosts and names their folders in <c>FORMA_BROWSER_HOST</c>, <c>FORMA_BROWSER_FULL</c>, <c>FORMA_BROWSER_COMPONENTS</c> and <c>FORMA_BROWSER_EXAMPLES</c>; <c>FORMA_BROWSER_VISIBLE</c> opens a visible window instead of a headless one.</remarks>
 public sealed class BrowserHost : IAsyncLifetime
 {
     private readonly List<WebHostProcess> _hosts = [];
@@ -89,6 +89,12 @@ public sealed class BrowserHost : IAsyncLifetime
     /// <returns>The address.</returns>
     public Task<Uri> GetInteractiveAddressAsync()
         => GetStartedHostAsync(nameof(GetInteractiveAddressAsync), () => StartAsync(routes: "interactive", culture: null));
+
+    /// <summary>The address of the host whose router is interactive on the Server, switching through culture addresses, whose switch in place times out a second after it navigates, started as the first check asks for it.</summary>
+    /// <returns>The address.</returns>
+    /// <remarks>Every other host switching through culture addresses waits five minutes for a switch's navigation to land, so only the check of the timeout itself meets one.</remarks>
+    public Task<Uri> GetSwitchTimeoutAddressAsync()
+        => GetStartedHostAsync(nameof(GetSwitchTimeoutAddressAsync), () => StartAsync(routes: "interactive", culture: null, switchTimeout: "1000"));
 
     /// <summary>The address of the host whose pages are islands, switching the culture state alone, which renders every request in <c>en-US</c>, started as the first check asks for it.</summary>
     /// <returns>The address.</returns>
@@ -200,6 +206,17 @@ public sealed class BrowserHost : IAsyncLifetime
     public async Task WaitForDelayedSwitchAsync(Uri address, string key, int count, CancellationToken cancellationToken)
     {
         using var response = await _client.GetAsync(new Uri(address, $"_check/delayed/settled?key={Uri.EscapeDataString(key)}&after={count}"), cancellationToken).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+    }
+
+    /// <summary>Waits until the circuit holding the delayed switch <paramref name="key"/> names knows its connection to the browser is down, as it does once a check closed it.</summary>
+    /// <param name="address">The host asked.</param>
+    /// <param name="key">The key the culture panel shows for the switch it holds.</param>
+    /// <param name="cancellationToken">The token that ends the wait.</param>
+    /// <returns>A task that completes once the circuit knows.</returns>
+    public async Task WaitForDelayedSwitchDisconnectionAsync(Uri address, string key, CancellationToken cancellationToken)
+    {
+        using var response = await _client.GetAsync(new Uri(address, $"_check/delayed/disconnected?key={Uri.EscapeDataString(key)}"), cancellationToken).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
     }
 
@@ -362,13 +379,14 @@ public sealed class BrowserHost : IAsyncLifetime
         }
     }
 
-    private Task<StartedHost> StartAsync(string? routes, string? culture, string? requestCulture = null, string? arrangement = null)
+    private Task<StartedHost> StartAsync(string? routes, string? culture, string? requestCulture = null, string? arrangement = null, string? switchTimeout = null)
         => StartProcessAsync(HostFolder, "Forma.Blazor.Browser.Host.dll", "_check/ready", new()
         {
             ["FORMA_BROWSER_ROUTES"] = routes,
             ["FORMA_BROWSER_CULTURE"] = culture,
             ["FORMA_BROWSER_REQUEST_CULTURE"] = requestCulture,
             ["FORMA_BROWSER_ARRANGEMENT"] = arrangement,
+            ["FORMA_BROWSER_SWITCH_TIMEOUT"] = switchTimeout,
         });
 
     // An example host answers its page alone, as a host built from the README does.

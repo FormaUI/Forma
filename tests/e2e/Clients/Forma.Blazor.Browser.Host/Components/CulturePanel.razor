@@ -5,8 +5,9 @@
 @inject IServiceProvider Services
 @inject NavigationManager Navigation
 @inject DelayedSwitches Delayed
+@inject CircuitConnection Connection
 
-@* What the culture checks read and press on the Server: the state, text a reader typed, the links to the other culture and to the other pages, switches at once or held until the check releases them, each held one under a key of its own, a switch to a pair no route carries, the outcome of the last switch made at once, and a guard on the page's navigations that refuses each, showing that it did, or holds it until the check lets it go. *@
+@* What the culture checks read and press on the Server: the state, text a reader typed, the links to the other culture and to the other pages, switches at once or held until the check releases them, each held one under a key of its own, a switch to a pair no route carries, the outcome of the last switch made at once, and a guard on the page's navigations that refuses each, showing that it did, or holds it until the check lets it go, counting the navigations it held. *@
 <output id="state">@CultureState.UICulture.Name</output>
 <output id="interactive">@RendererInfo.IsInteractive</output>
 <input id="typed" @bind="_typed" />
@@ -30,6 +31,7 @@
 <button id="guard-release" @onclick="ReleaseHeldNavigation">Let the held navigation go</button>
 <button id="guard-end" @onclick="EndGuard">Guard no navigation</button>
 <output id="guard-state">@_guardState</output>
+<output id="guard-holds">@_holdCount</output>
 <output id="switch-outcomes">@string.Join(' ', _outcomes)</output>
 
 @code {
@@ -39,6 +41,7 @@
     private string? _typed;
     private string? _outcome;
     private string _guardState = "none";
+    private int _holdCount;
     private string _heldSwitchState = "none";
     private string? _heldSwitchKey;
     private readonly List<string> _outcomes = [];
@@ -87,11 +90,12 @@
         }
     }
 
-    // A switch held from the press, which the panel shows with its key, until the check releases it with the browser offline; the check learns over HTTP, under that key, that it started and how it settled.
+    // A switch held from the press, which the panel shows with its key, until the check releases it while nothing reaches the browser; the check learns over HTTP, under that key, that it started and how it settled, and when the circuit knows its connection is down.
     private void SwitchLater()
     {
         _heldSwitchKey = Guid.NewGuid().ToString("N");
         var delayed = Delayed.Get(_heldSwitchKey);
+        delayed.Attach(Connection);
         var release = delayed.WaitForReleaseAsync();
         _heldSwitchState = "held";
         _ = Task.Run(async () =>
@@ -146,6 +150,7 @@
         {
             var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             _heldNavigation = held;
+            _holdCount++;
             _guardState = "held";
             StateHasChanged();
             await held.Task;
