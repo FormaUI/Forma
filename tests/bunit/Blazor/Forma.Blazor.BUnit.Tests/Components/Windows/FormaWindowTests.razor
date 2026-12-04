@@ -585,17 +585,21 @@
             using var ctx = new FormaWindowTests();
             var manager = GetWindowManager(ctx);
             ctx.Render(@<FormaWindow Title="Second" />);
-            ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/components/Window.js").SetupModule("attach", _ => true).SetupVoid("focus");
+            ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/components/Window.js").SetupModule("attach", _ => true).AddInvocationHandler(new HeldVoidCallHandler("focus"));
             var cut = ctx.Render(@<FormaWindow Title="First" />);
             var activating = manager.ActivateAsync(new WindowSelector { Title = "First" }).AsTask();
             var window = cut.FindComponent<FormaWindow>();
+            var isActivatingAtTeardown = !activating.IsCompleted;
 
             // Act — the manager resumes off the renderer, so the teardown's own task is what the test awaits
             await window.InvokeAsync(() => window.Instance.DisposeAsync().AsTask()).WaitAsync(TestContext.Current.CancellationToken);
 
             // Assert
             await activating.WaitAsync(TestContext.Current.CancellationToken);
-            Assert.Equal(["Second"], manager.StackedWindows.Select(stacked => stacked.Title));
+            Assert.Multiple(
+                () => Assert.True(isActivatingAtTeardown),
+                () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted),
+                () => Assert.Equal(["Second"], manager.StackedWindows.Select(stacked => stacked.Title)));
         }
 
         [Fact]

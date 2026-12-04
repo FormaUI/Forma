@@ -31,7 +31,7 @@ on load or on the tests before it, and each step below takes a part of what it f
    - Of the component tests' 543 waits for a state, 541 found it already drawn under load and alone, so each becomes
      the assertion it waits for. The two that waited, the composer's slow plugin and the data view's cancelled load,
      hold their work on a gate the test releases, the explorer's gate made a shared helper beside `ReleaseAsync`.
-   - The two script calls a test meant to leave unanswered, the checkbox's and the window's focus, which bUnit fails
+   - ✅ The two script calls a test meant to leave unanswered, the checkbox's and the window's focus, which bUnit fails
      after a second, held instead.
    - A `TimeProvider` for the calendar, the date range picker and the file uploader's batches and progress, which read
      the day and the elapsed time from the machine, and the clock and the stopwatch refused in components as their

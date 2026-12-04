@@ -192,21 +192,24 @@
         }
 
         [Fact]
-        public void Should_apply_the_indeterminate_state_through_script()
+        public async Task Should_apply_the_indeterminate_state_through_script()
         {
-            // Arrange
+            // Arrange — the script's answer held until the test gives it
             using var ctx = new FormaCheckBoxTests();
             var model = new FakeModel();
-            var invocation = ctx.JSInterop.SetupVoid("setIndeterminate", _ => true);
+            var setIndeterminate = new HeldVoidCallHandler("setIndeterminate");
+            ctx.JSInterop.AddInvocationHandler(setIndeterminate);
 
             // Act
-            ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaCheckBox @bind-Value="model.Toggle" Indeterminate="true" />
             </FakeFormHost>);
+            await cut.ReleaseAsync(setIndeterminate.SetVoidResult);
 
             // Assert
-            invocation.VerifyInvoke("setIndeterminate");
-            Assert.NotEmpty(ctx.JSInterop.Invocations["setIndeterminate"]);
+            Assert.Multiple(
+                () => Assert.True(Assert.Single(setIndeterminate.HeldCalls).Arguments[1] is true),
+                () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted));
         }
 
         [Fact]
