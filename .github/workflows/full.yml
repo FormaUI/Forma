@@ -4,10 +4,13 @@
 # it builds the MAUI example for iOS and Mac Catalyst as well, and reports those builds without holding a release to them,
 # and it checks every package the repository depends on against the advisories as they stand when it runs.
 # A push to candidate runs it on the candidate, whose run a promotion to main and a release require to have passed for
-# the exact commit, and whose Linux gate keeps the packages it packed and checked, which the release publishes as they
-# are; the nightly run on dev surfaces an integration regression before a candidate is selected, checking one commit and
-# running the browser check three times on Linux and on Windows so a check that fails sometimes shows as a rate, and a
-# run dispatched by hand is a nightly run of the branch it's dispatched on. Every job keeps its checks' results. The gates
+# the exact commit, and whose Linux examples job keeps the packages it packed and checked, which the release publishes as
+# they are; the nightly run on dev surfaces an integration regression before a candidate is selected, checking one commit
+# and running the browser check three times on Linux and on Windows so a check that fails sometimes shows as a rate, and
+# a run dispatched by hand is a nightly run of the branch it's dispatched on. Each platform's browser check runs beside
+# its gate rather than after it: one job builds it and publishes its hosts, shares of its checks then run on that build
+# side by side, and another job publishes the examples from the packages and runs their checks. The run passes, whatever
+# the number of shares, once every job a release is held to has passed, and keeps each job's checks' results. The gates
 # themselves live in the repository, not here: this file installs a toolchain and invokes the scripts.
 name: Full
 
@@ -102,9 +105,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # The gate on each platform, and on the nightly run two more runs of its browser check, on runners of their own.
+  # The gate on each platform, its browser check left to the jobs below, which run beside it.
   gate:
-    name: ${{ matrix.attempt == 1 && format('gate ({0})', matrix.os) || format('browser ({0}, run {1})', matrix.os, matrix.attempt) }}
+    name: gate (${{ matrix.os }})
     needs: commit
     runs-on: ${{ matrix.os }}
 
@@ -113,7 +116,6 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        attempt: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '[1, 2, 3]' || '[1]') }}
 
     steps:
       - uses: actions/checkout@v7
@@ -132,6 +134,107 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: tests/scripts/package-lock.json
+
+      - name: Run the gate's .NET half
+        run: pwsh ./build.ps1 DotNet
+
+      # The script tests run whatever the .NET half found, as one run of the gate runs every step.
+      - name: Run the gate's script tests
+        if: ${{ !cancelled() }}
+        run: pwsh ./build.ps1 Scripts
+
+      # A job that failed says so, so the nightly report finds a failure outside the checks; a job that ran out of time is
+      # cancelled rather than failed, and says so as well.
+      - name: Note the job's failure
+        if: failure() || cancelled()
+        shell: pwsh
+        run: New-Item -ItemType File -Force -Path 'artifacts/gate/job-failed' | Out-Null
+
+      - name: Keep the job's result
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: checks-gate-${{ runner.os == 'Windows' && 'windows' || 'linux' }}-1
+          path: artifacts/gate
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The browser check's build on each platform, made once for its shares: the checks built, and the host, the components
+  # host and the full client published into emptied folders as an unfiltered browser run publishes them, the WebView check
+  # host among them on Windows.
+  browser-build:
+    name: browser build (${{ matrix.os }})
+    needs: commit
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.commit.outputs.sha }}
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build the checks and publish their hosts
+        run: pwsh ./scripts/build/browser.ps1 -Publish
+
+      # The publishes and the checks' build, the driver Playwright keeps in a hidden folder among them, archived so each
+      # executable keeps the mode that lets it run, which an artifact's files lose.
+      - name: Archive the build for its shares
+        shell: pwsh
+        run: |
+          $paths = @('artifacts/browser/host', 'artifacts/browser/components', 'artifacts/browser/full', 'tests/e2e/Forma.Blazor.Browser.Tests/bin/Release')
+          if ($IsWindows) { $paths += 'artifacts/browser/webview' }
+          tar -cf browser-build.tar @paths
+          if ($LASTEXITCODE -ne 0) { throw 'The build could not be archived.' }
+
+      - name: Keep the build for its shares
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-build-${{ runner.os == 'Windows' && 'windows' || 'linux' }}
+          path: browser-build.tar
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 1
+
+  # Each share of a platform's browser check, run on the build its browser build job kept: six on Windows, whose web
+  # view's checks run one at a time, and three on Linux, a share taking whole classes of checks, the largest first, each to
+  # the share holding the fewest checks; the nightly run makes every share twice more, on runners of their own.
+  browser:
+    name: browser (${{ matrix.os }}, ${{ matrix.share }} of ${{ matrix.os == 'windows-latest' && 6 || 3 }}${{ matrix.attempt != 1 && format(', run {0}', matrix.attempt) || '' }})
+    needs: [commit, browser-build]
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        share: [1, 2, 3, 4, 5, 6]
+        attempt: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '[1, 2, 3]' || '[1]') }}
+        exclude:
+          - os: ubuntu-latest
+            share: 4
+          - os: ubuntu-latest
+            share: 5
+          - os: ubuntu-latest
+            share: 6
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.commit.outputs.sha }}
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
 
       # The WebView checks drive Blazor Hybrid's web views through WebView2, whose runtime an image may lack; the
       # evergreen bootstrapper installs the current one, and the run names the version it checked against and the
@@ -156,6 +259,70 @@ jobs:
               }
           }
 
+      - name: Take the browser check's build
+        uses: actions/download-artifact@v8
+        with:
+          name: browser-build-${{ runner.os == 'Windows' && 'windows' || 'linux' }}
+
+      - name: Unpack the browser check's build
+        run: tar -xf browser-build.tar
+
+      - name: Run the share's checks
+        run: pwsh ./scripts/build/browser.ps1 -Shard ${{ matrix.share }}/${{ matrix.os == 'windows-latest' && 6 || 3 }}
+
+      - name: Note the job's failure
+        if: failure() || cancelled()
+        shell: pwsh
+        run: New-Item -ItemType File -Force -Path 'artifacts/browser/results/job-failed' | Out-Null
+
+      # Each share's results, read beside the other shares' and runs' by the nightly report, numbered by run and share.
+      - name: Keep the checks' results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: checks-browser-${{ runner.os == 'Windows' && 'windows' || 'linux' }}-${{ (matrix.attempt - 1) * 6 + matrix.share }}
+          path: artifacts/browser/results
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The examples on each platform: the solution packed, the example hosts published from its packages, the Blazor Hybrid
+  # ones among them on Windows, where the examples' locales are linted too, and their smoke checks and the checks of the
+  # example hosts run; the nightly run makes them twice more, on runners of their own.
+  examples:
+    name: examples (${{ matrix.os }}${{ matrix.attempt != 1 && format(', run {0}', matrix.attempt) || '' }})
+    needs: commit
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        attempt: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '[1, 2, 3]' || '[1]') }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.commit.outputs.sha }}
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Install the WebView2 runtime
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $key = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $version = if (Test-Path $key) { (Get-ItemProperty $key).pv } else { $null }
+          if ([string]::IsNullOrEmpty($version) -or $version -eq '0.0.0.0') {
+              $setup = Join-Path $env:RUNNER_TEMP 'MicrosoftEdgeWebview2Setup.exe'
+              Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $setup
+              Start-Process -FilePath $setup -ArgumentList '/silent', '/install' -Wait
+              $version = (Get-ItemProperty $key).pv
+          }
+          "WebView2 runtime $version"
+
       # The MAUI example host builds against the maui-windows workload, which the SDK set up above comes without.
       - name: Install the MAUI workload
         if: runner.os == 'Windows'
@@ -177,33 +344,25 @@ jobs:
           }
           "FORMA_WEBVIEW_POLICY_APPS=$($examples -join ';')" >> $env:GITHUB_ENV
 
-      - name: Run the gate
-        if: matrix.attempt == 1
-        run: pwsh ./build.ps1
+      - name: Run the examples' checks
+        run: pwsh ./scripts/build/browser.ps1 -Examples
 
-      - name: Run the browser check again
-        if: matrix.attempt != 1
-        run: pwsh ./scripts/build/browser.ps1
-
-      # A job that failed says so beside its results, so the nightly report finds a failure outside the checks too; a job
-      # that ran out of time is cancelled rather than failed, and says so as well.
       - name: Note the job's failure
         if: failure() || cancelled()
         shell: pwsh
         run: New-Item -ItemType File -Force -Path 'artifacts/browser/results/job-failed' | Out-Null
 
-      # Each run's results, read beside the other runs' by the nightly report.
       - name: Keep the checks' results
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: checks-gate-${{ runner.os == 'Windows' && 'windows' || 'linux' }}-${{ matrix.attempt }}
+          name: checks-examples-${{ runner.os == 'Windows' && 'windows' || 'linux' }}-${{ matrix.attempt }}
           path: artifacts/browser/results
           if-no-files-found: ignore
           retention-days: 14
 
-      # The packages the candidate's gate packed, built the examples from and checked, which the candidate's packages are made of.
-      - name: Keep the gate's packages
+      # The packages the candidate's examples were built from and checked, which the candidate's packages are made of.
+      - name: Keep the packages
         if: github.event_name == 'push' && runner.os == 'Linux' && matrix.attempt == 1
         uses: actions/upload-artifact@v7
         with:
@@ -212,8 +371,8 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-  # The theme's MAUI part targets each platform it reaches, Android and Windows, which the gate's Linux pack can't build, so a Windows
-  # machine with both MAUI workloads packs it, at the version the gate packs the solution at.
+  # The theme's MAUI part targets each platform it reaches, Android and Windows, which the examples' Linux pack can't build, so a Windows
+  # machine with both MAUI workloads packs it, at the version the examples' pack packs the solution at.
   maui-package:
     name: package (MAUI)
     needs: commit
@@ -248,7 +407,7 @@ jobs:
   # The candidate's packages, the gate's and the MAUI part's, kept as one for its release.
   packages:
     name: packages
-    needs: [gate, maui-package]
+    needs: [examples, maui-package]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
 
@@ -459,7 +618,7 @@ jobs:
   # filed as an issue, an unreachable device as one, and a job that failed outside its checks as one of its own.
   report:
     name: report
-    needs: [commit, dependencies, gate, mobile, android, early]
+    needs: [commit, dependencies, gate, browser, examples, mobile, android, early]
     # A run cancelled as a whole files nothing; a job of it that ran out of time is reported as failed.
     if: always() && !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest

@@ -37,6 +37,20 @@ Test projects run over and over while the checks run, so a check that fails only
 They run from the output already on disk, so they are built first, as compile.ps1 builds them, and a project
 that isn't built is refused before anything is built for the checks.
 
+.PARAMETER Publish
+Builds the checks and publishes every host an unfiltered run publishes, into emptied folders, and runs nothing: the
+build that the shares of a run split across machines run on.
+
+.PARAMETER Shard
+Runs one share of the browser checks, as share/shares, such as 2/5, on the checks' build and the hosts' publishes
+already on disk, as -Publish leaves them, building and publishing nothing. Each share takes whole classes of checks,
+the largest first, each to the share holding the fewest checks so far, so every machine splits one list the same way;
+together the shares run every check but the examples', which -Examples runs.
+
+.PARAMETER Examples
+Packs the solution, publishes the example hosts from its packages, lints their locales where the Blazor Hybrid
+examples publish, and runs the examples' smoke checks and the checks of the example hosts, and does no more.
+
 .EXAMPLE
 ./scripts/build/browser.ps1
 
@@ -53,6 +67,10 @@ that isn't built is refused before anything is built for the checks.
 ./scripts/build/browser.ps1 -Filter 'FullyQualifiedName~ComposerTests' -Times 5
 .EXAMPLE
 ./scripts/build/browser.ps1 -Filter 'FullyQualifiedName~WindowsTests' -Times 10 -LoadWith Forma.Blazor.BUnit.Tests
+.EXAMPLE
+./scripts/build/browser.ps1 -Publish
+.EXAMPLE
+./scripts/build/browser.ps1 -Shard 2/5
 #>
 
 [CmdletBinding(SupportsShouldProcess)]
@@ -62,7 +80,10 @@ param(
     [switch] $Early,
     [string] $Filter,
     [ValidateRange(1, 10000)] [int] $Times = 1,
-    [string[]] $LoadWith
+    [string[]] $LoadWith,
+    [switch] $Publish,
+    [string] $Shard,
+    [switch] $Examples
 )
 
 Set-StrictMode -Version Latest
@@ -72,4 +93,4 @@ Import-Module (Join-Path $PSScriptRoot 'Forma.Build.psd1') -Force
 
 $context = Initialize-BuildContext -RepositoryRoot (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) -RecordProgress
 
-exit (Write-BuildSummary -Result @(Test-BrowserCheck -Context $context -Android:$Android -Visible:$Visible -Early:$Early -Filter $Filter -Times $Times -LoadWith $LoadWith -WhatIf:$WhatIfPreference))
+exit (Write-BuildSummary -Result @(Test-BrowserCheck -Context $context -Android:$Android -Visible:$Visible -Early:$Early -Filter $Filter -Times $Times -LoadWith $LoadWith -Publish:$Publish -Shard $Shard -Examples:$Examples -WhatIf:$WhatIfPreference))
