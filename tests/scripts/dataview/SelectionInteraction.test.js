@@ -4,12 +4,24 @@ import { FocusHeirs } from '#browser/focus/FocusHeirs.js';
 import { configure, register, resolve } from '#input/InputRouter.js';
 import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { fakeOwner } from '#support/owner.js';
+import { recordMutationObservers, stubAnimationFrames } from '#support/platform.js';
 
 describe('SelectionInteraction', () => {
     /** @type {HTMLTableElement} */
     let grid;
     /** @type {ReturnType<typeof fakeOwner>} */
     let owner;
+    /** @type {ReturnType<typeof recordMutationObservers>} */
+    let mutations;
+    /** @type {ReturnType<typeof stubAnimationFrames>} */
+    let frames;
+
+    // What a render leaves for the list to do: it sees the render's changes once the render has finished, and takes a focus
+    // that fell to nothing back on the frame after.
+    const finishRender = () => {
+        mutations.flush();
+        frames.flush();
+    };
 
     const row = (key, trailing) =>
         `<tr><td><span data-row-key="${key}" tabindex="-1">Row</span></td><td>${trailing}</td></tr>`;
@@ -24,6 +36,8 @@ describe('SelectionInteraction', () => {
     };
 
     beforeEach(() => {
+        mutations = recordMutationObservers();
+        frames = stubAnimationFrames();
         document.body.innerHTML = `
             <table id="grid"><tbody>
                 ${row(1, '<input type="checkbox" />')}
@@ -38,6 +52,8 @@ describe('SelectionInteraction', () => {
     afterEach(() => cleanUp(
         () => disposeEach(handles.splice(0)),
         () => configure({ bindings: {} }),
+        () => mutations.restore(),
+        () => frames.restore(),
     ));
 
     const cellOf = key => document.querySelector(`[data-row-key="${key}"]`);
@@ -161,6 +177,7 @@ describe('SelectionInteraction', () => {
         it('leaves the default of the click that selects alone', () => {
             attachSelection(grid, { owner });
 
+            cellOf(2).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerId: 1 }));
             const event = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 });
             cellOf(2).dispatchEvent(event);
 
@@ -407,7 +424,6 @@ describe('SelectionInteraction', () => {
 
     describe('as one tab stop', () => {
         const tabIndexes = () => [...grid.querySelectorAll('[data-row-key]')].map(marker => marker.tabIndex);
-        const settle = () => new Promise(resolve => setTimeout(resolve));
 
         it('makes the first marker the tab stop once attached', () => {
             attachSelection(grid, { owner, selects: false, moves: true });
@@ -423,23 +439,22 @@ describe('SelectionInteraction', () => {
             expect(tabIndexes()).toEqual([-1, -1, 0, -1]);
         });
 
-        it('draws a marker a render adds out of the tab order', async () => {
+        it('draws a marker a render adds out of the tab order', () => {
             attachSelection(grid, { owner });
             cellOf(2).focus();
 
             grid.querySelector('tbody').insertAdjacentHTML('beforeend', '<tr><td><span data-row-key="5">Row</span></td></tr>');
-            await settle();
+            mutations.flush();
 
             expect(tabIndexes()).toEqual([-1, 0, -1, -1, -1]);
         });
 
-        it('hands the focus and the tab stop to the marker after the focused one once it is gone', async () => {
+        it('hands the focus and the tab stop to the marker after the focused one once it is gone', () => {
             attachSelection(grid, { owner });
             cellOf(3).focus();
 
             cellOf(3).closest('tr').remove();
-            await settle();
-            await new Promise(resolve => requestAnimationFrame(() => resolve()));
+            finishRender();
 
             expect(tabIndexes()).toEqual([-1, -1, 0]);
             expect(document.activeElement).toBe(cellOf(4));
@@ -458,8 +473,6 @@ describe('SelectionInteraction', () => {
         /** @type {HTMLElement} */
         let list;
         const itemOf = key => document.querySelector(`[data-item="${key}"]`);
-        const settle = () => new Promise(resolve => setTimeout(resolve));
-        const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
         const options = extra => ({ owner, itemSelector: '[data-item]', itemKeyAttribute: 'data-item', selects: false, moves: true, ...extra });
 
         beforeEach(() => {
@@ -499,20 +512,20 @@ describe('SelectionInteraction', () => {
             expect(owner.invokeMethodAsync.mock.calls).toEqual([['HandleActivateAsync', 2], ['HandleActivateAsync', 3]]);
         });
 
-        it('hands the focus to the box its item draws once the item stops being its own marker', async () => {
+        it('hands the focus to the box its item draws once the item stops being its own marker', () => {
             attachSelection(list, options());
             itemOf(2).focus();
 
             itemOf(2).removeAttribute('data-row-key');
             itemOf(2).insertAdjacentHTML('afterbegin', '<input type="checkbox" data-row-key="2" />');
-            await settle();
+            mutations.flush();
 
             const box = itemOf(2).querySelector('input');
             expect(document.activeElement).toBe(box);
             expect(box.tabIndex).toBe(0);
         });
 
-        it('takes every item out of the Tab sequence once the items draw boxes in their place, the tab stop on the box of its item', async () => {
+        it('takes every item out of the Tab sequence once the items draw boxes in their place, the tab stop on the box of its item', () => {
             attachSelection(list, options());
             itemOf(1).focus();
             press(itemOf(1), 'ArrowDown');
@@ -522,7 +535,7 @@ describe('SelectionInteraction', () => {
                 itemOf(key).removeAttribute('data-row-key');
                 itemOf(key).insertAdjacentHTML('afterbegin', `<input type="checkbox" data-row-key="${key}" />`);
             });
-            await settle();
+            mutations.flush();
 
             expect([1, 2, 3].map(key => itemOf(key).hasAttribute('tabindex'))).toEqual([false, false, false]);
             expect([1, 2, 3].map(key => itemOf(key).querySelector('input').tabIndex)).toEqual([-1, 0, -1]);
@@ -539,7 +552,7 @@ describe('SelectionInteraction', () => {
             expect([1, 2, 3].map(key => itemOf(key).getAttribute('tabindex'))).toEqual([null, null, '-1']);
         });
 
-        it('takes the focus back onto the item once the box holding it goes and the item is its own marker again', async () => {
+        it('takes the focus back onto the item once the box holding it goes and the item is its own marker again', () => {
             [1, 2, 3].forEach(key => {
                 itemOf(key).removeAttribute('data-row-key');
                 itemOf(key).insertAdjacentHTML('afterbegin', `<input type="checkbox" data-row-key="${key}" />`);
@@ -554,13 +567,12 @@ describe('SelectionInteraction', () => {
                 itemOf(key).setAttribute('data-row-key', `${key}`);
             });
             document.body.focus();
-            await settle();
-            await nextFrame();
+            finishRender();
 
             expect(document.activeElement).toBe(itemOf(2));
         });
 
-        it('takes the focus back onto the item once the box holding it goes with no focusout, as WebKit drops it', async () => {
+        it('takes the focus back onto the item once the box holding it goes with no focusout, as WebKit drops it', () => {
             [1, 2, 3].forEach(key => {
                 itemOf(key).removeAttribute('data-row-key');
                 itemOf(key).insertAdjacentHTML('afterbegin', `<input type="checkbox" data-row-key="${key}" />`);
@@ -573,8 +585,7 @@ describe('SelectionInteraction', () => {
                 itemOf(key).setAttribute('data-row-key', `${key}`);
             });
             document.body.focus();
-            await settle();
-            await nextFrame();
+            finishRender();
 
             expect(document.activeElement).toBe(itemOf(2));
         });
@@ -841,7 +852,6 @@ describe('SelectionInteraction', () => {
     });
 
     describe('gathering its items\' controls', () => {
-        const settle = () => new Promise(resolve => setTimeout(resolve));
         const item = key => `<tr data-item-root><td><span data-row-key="${key}" tabindex="-1">Row</span></td><td><button class="open">Open</button><button class="more" data-item-actions>More</button><input type="text" class="field" /></td></tr>`;
         const controlsOf = key => [...cellOf(key).closest('tr').querySelectorAll('.open, .more, .field')];
         const reachable = key => controlsOf(key).map(control => control.tabIndex >= 0);
@@ -872,33 +882,27 @@ describe('SelectionInteraction', () => {
             document.body.focus();
         };
 
-        // The removal is seen once the render has finished, and the focus handed on the frame after.
-        const nextFrame = async () => {
-            await settle();
-            await new Promise(resolve => requestAnimationFrame(() => resolve()));
-        };
-
-        it('hands the focus of a control inside an item taken away to the item after it', async () => {
+        it('hands the focus of a control inside an item taken away to the item after it', () => {
             gather();
             controlsOf(2)[1].focus();
 
             takeAway(2);
-            await nextFrame();
+            finishRender();
 
             expect(document.activeElement).toBe(cellOf(3));
         });
 
-        it('hands the focus of a control inside the last item taken away to the item before it', async () => {
+        it('hands the focus of a control inside the last item taken away to the item before it', () => {
             gather();
             controlsOf(4)[1].focus();
 
             takeAway(4);
-            await nextFrame();
+            finishRender();
 
             expect(document.activeElement).toBe(cellOf(3));
         });
 
-        it('hands the focus of a control inside the only item taken away to the first control of the empty state', async () => {
+        it('hands the focus of a control inside the only item taken away to the first control of the empty state', () => {
             grid.querySelector('tbody').innerHTML = item(1);
             gather({ emptyStateSelector: '[data-empty-state]' });
             controlsOf(1)[1].focus();
@@ -906,12 +910,12 @@ describe('SelectionInteraction', () => {
             const tbody = grid.querySelector('tbody');
             takeAway(1);
             tbody.innerHTML = '<tr><td data-empty-state><p>No files</p><button class="add">Add Files</button></td></tr>';
-            await nextFrame();
+            finishRender();
 
             expect(document.activeElement).toBe(grid.querySelector('.add'));
         });
 
-        it('leaves a focus the reader moved elsewhere where it went', async () => {
+        it('leaves a focus the reader moved elsewhere where it went', () => {
             const outside = document.createElement('button');
             document.body.append(outside);
             gather();
@@ -920,47 +924,47 @@ describe('SelectionInteraction', () => {
             outside.focus();
             takeAway(2);
             outside.focus();
-            await nextFrame();
+            finishRender();
 
             expect(document.activeElement).toBe(outside);
         });
 
         // A dialog a control inside an item opened holds the focus while a command takes the item away, then closes and hands the
         // focus back to that control, which has gone.
-        const confirmTakingAway = async (key, control) => {
+        const confirmTakingAway = (key, control) => {
             const dialogControl = document.createElement('button');
             document.body.append(dialogControl);
             control.focus();
             dialogControl.focus();
 
             cellOf(key).closest('tr').remove();
-            await nextFrame();
+            finishRender();
             dialogControl.remove();
             document.body.focus();
 
             return FocusHeirs.handOn(control);
         };
 
-        it('hands the focus a dialog hands back to a control of an item taken away to the item after it', async () => {
+        it('hands the focus a dialog hands back to a control of an item taken away to the item after it', () => {
             gather();
 
-            const isHandedOn = await confirmTakingAway(2, controlsOf(2)[1]);
+            const isHandedOn = confirmTakingAway(2, controlsOf(2)[1]);
 
             expect(isHandedOn).toBe(true);
             expect(document.activeElement).toBe(cellOf(3));
             expect(cellOf(3).tabIndex).toBe(0);
         });
 
-        it('hands the focus a dialog hands back to a control of the last item taken away to the item before it', async () => {
+        it('hands the focus a dialog hands back to a control of the last item taken away to the item before it', () => {
             gather();
 
-            const isHandedOn = await confirmTakingAway(4, controlsOf(4)[1]);
+            const isHandedOn = confirmTakingAway(4, controlsOf(4)[1]);
 
             expect(isHandedOn).toBe(true);
             expect(document.activeElement).toBe(cellOf(3));
         });
 
-        it('hands the focus a dialog hands back to a control of the only item taken away to the first control of the empty state', async () => {
+        it('hands the focus a dialog hands back to a control of the only item taken away to the first control of the empty state', () => {
             grid.querySelector('tbody').innerHTML = item(1);
             gather({ emptyStateSelector: '[data-empty-state]' });
             const control = controlsOf(1)[1];
@@ -970,7 +974,7 @@ describe('SelectionInteraction', () => {
             dialogControl.focus();
 
             grid.querySelector('tbody').innerHTML = '<tr><td data-empty-state><p>No files</p><button class="add">Add Files</button></td></tr>';
-            await nextFrame();
+            finishRender();
             dialogControl.remove();
             document.body.focus();
             const isHandedOn = FocusHeirs.handOn(control);
@@ -979,7 +983,7 @@ describe('SelectionInteraction', () => {
             expect(document.activeElement).toBe(grid.querySelector('.add'));
         });
 
-        it('hands on nothing for a control of an item still drawn', async () => {
+        it('hands on nothing for a control of an item still drawn', () => {
             gather();
             const control = controlsOf(2)[1];
             control.focus();
@@ -990,7 +994,7 @@ describe('SelectionInteraction', () => {
             expect(isHandedOn).toBe(false);
         });
 
-        it('hands on nothing once disposed', async () => {
+        it('hands on nothing once disposed', () => {
             const selection = gather();
             const control = controlsOf(2)[1];
             control.focus();
@@ -1012,23 +1016,23 @@ describe('SelectionInteraction', () => {
             expect(cellOf(2).tabIndex).toBe(0);
         });
 
-        it('takes the controls of an item a render adds out of the Tab sequence', async () => {
+        it('takes the controls of an item a render adds out of the Tab sequence', () => {
             gather();
 
             const drawn = document.createElement('template');
             drawn.innerHTML = `<table><tbody>${item(5)}</tbody></table>`;
             grid.querySelector('tbody').append(drawn.content.querySelector('tr'));
-            await settle();
+            mutations.flush();
 
             expect(reachable(5)).toEqual([false, false, false]);
         });
 
-        it('takes a control another item enables out of the Tab sequence', async () => {
+        it('takes a control another item enables out of the Tab sequence', () => {
             controlsOf(3)[0].disabled = true;
             gather();
 
             controlsOf(3)[0].disabled = false;
-            await settle();
+            mutations.flush();
 
             expect(controlsOf(3)[0].tabIndex).toBe(-1);
         });
@@ -1255,7 +1259,6 @@ describe('SelectionInteraction', () => {
         // Four items drawn out of a longer order, each carrying its position in it.
         const item = (key, position) => `<div class="item" data-item-position="${position}"><span data-row-key="${key}" tabindex="-1">Item</span></div>`;
         const options = () => ({ owner, itemSelector: '.item', positionAttribute: 'data-item-position', seeks: true });
-        const settle = () => new Promise(resolve => setTimeout(resolve));
 
         beforeEach(() => {
             document.body.innerHTML = `<div id="list">${[[1, 10], [2, 11], [3, 12], [4, 13]].map(([key, position]) => item(key, position)).join('')}</div>`;
@@ -1323,19 +1326,19 @@ describe('SelectionInteraction', () => {
             expect(owner.invokeMethodAsync.mock.calls.filter(([method]) => method === 'HandleSeekAsync')).toHaveLength(2);
         });
 
-        it('lands the focus on the item once the owner names it and it is drawn', async () => {
+        it('lands the focus on the item once the owner names it and it is drawn', () => {
             const handle = attachSelection(grid, options());
             cellOf(2).focus();
             press(cellOf(2), 'End');
 
             handle.focusItem(1, 99);
             grid.insertAdjacentHTML('beforeend', item(9, 99));
-            await settle();
+            mutations.flush();
 
             expect(document.activeElement).toBe(cellOf(9));
         });
 
-        it('extends from the item it landed on, which a plain End anchors', async () => {
+        it('extends from the item it landed on, which a plain End anchors', () => {
             const handle = attachSelection(grid, options());
             cellOf(2).focus();
             press(cellOf(2), 'End');
@@ -1345,10 +1348,9 @@ describe('SelectionInteraction', () => {
             press(cellOf(9), 'ArrowUp', { shiftKey: true });
 
             selected().toHaveBeenLastCalledWith('HandleRangeSelectByPositionAsync', 99, 13, false);
-            await settle();
         });
 
-        it('lets go of an item asked for once the reader moves on', async () => {
+        it('lets go of an item asked for once the reader moves on', () => {
             const handle = attachSelection(grid, options());
             cellOf(2).focus();
             press(cellOf(2), 'End');
@@ -1356,12 +1358,12 @@ describe('SelectionInteraction', () => {
             press(cellOf(2), 'ArrowDown');
             handle.focusItem(1, 99);
             grid.insertAdjacentHTML('beforeend', item(9, 99));
-            await settle();
+            mutations.flush();
 
             expect(document.activeElement).toBe(cellOf(3));
         });
 
-        it('lets go of an item still waiting to be drawn when the owner cancels it', async () => {
+        it('lets go of an item still waiting to be drawn when the owner cancels it', () => {
             const handle = attachSelection(grid, options());
             cellOf(2).focus();
             press(cellOf(2), 'End');
@@ -1369,7 +1371,7 @@ describe('SelectionInteraction', () => {
 
             handle.cancelSeek();
             grid.insertAdjacentHTML('beforeend', item(9, 99));
-            await settle();
+            mutations.flush();
 
             expect(document.activeElement).toBe(cellOf(2));
         });
@@ -1383,14 +1385,13 @@ describe('SelectionInteraction', () => {
             old.remove();
             document.body.focus();
         };
-        const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
 
-        it('takes the focus back onto an item a render drew afresh', async () => {
+        it('takes the focus back onto an item a render drew afresh', () => {
             attachSelection(grid, options());
             cellOf(2).focus();
 
             redraw(2);
-            await nextFrame();
+            finishRender();
 
             expect(document.activeElement).toBe(cellOf(2));
         });
@@ -1403,33 +1404,33 @@ describe('SelectionInteraction', () => {
             document.body.focus();
         };
 
-        it('hands the focus to the next item that carries a marker when the focused one loses its own', async () => {
+        it('hands the focus to the next item that carries a marker when the focused one loses its own', () => {
             attachSelection(grid, options());
             cellOf(2).focus();
 
             unmark(2);
-            await nextFrame();
+            finishRender();
 
             expect(document.activeElement).toBe(cellOf(3));
         });
 
-        it('hands the focus to the previous item that carries a marker when the last one loses its own', async () => {
+        it('hands the focus to the previous item that carries a marker when the last one loses its own', () => {
             attachSelection(grid, options());
             cellOf(4).focus();
 
             unmark(4);
-            await nextFrame();
+            finishRender();
 
             expect(document.activeElement).toBe(cellOf(3));
         });
 
-        it('leaves the focus where a press sent it', async () => {
+        it('leaves the focus where a press sent it', () => {
             attachSelection(grid, options());
             cellOf(2).focus();
 
             document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
             redraw(2);
-            await nextFrame();
+            finishRender();
 
             expect(document.activeElement).not.toBe(cellOf(2));
         });
@@ -1437,14 +1438,14 @@ describe('SelectionInteraction', () => {
         it.each([
             ['Tab', {}],
             ['Shift+Tab', { shiftKey: true }],
-        ])('leaves the focus where %s sent it, out of the page', async (_, modifiers) => {
+        ])('leaves the focus where %s sent it, out of the page', (_, modifiers) => {
             attachSelection(grid, options());
             cellOf(2).focus();
 
             // Past the page's last stop the focus goes to the browser, leaving the marker drawn and the page holding nothing.
             const tab = press(cellOf(2), 'Tab', modifiers);
             cellOf(2).blur();
-            await nextFrame();
+            finishRender();
 
             expect(tab.defaultPrevented).toBe(false);
             expect(document.activeElement).toBe(document.body);
@@ -1489,18 +1490,18 @@ describe('SelectionInteraction', () => {
                 pointer(target, 'pointerdown', { button: 0, pointerType: 'touch' });
                 pointer(target, 'pointercancel', { button: 0, pointerType: 'touch' });
             }],
-        ])('takes the focus back after %s that a host handled while keeping the focus where it was', async (_, input) => {
+        ])('takes the focus back after %s that a host handled while keeping the focus where it was', (_, input) => {
             attachSelection(grid, options());
             cellOf(2).focus();
 
             input();
             redraw(2);
-            await nextFrame();
+            finishRender();
 
             expect(document.activeElement).toBe(cellOf(2));
         });
 
-        it('leaves the focus where a tap sent it, the tap moving it only after its release', async () => {
+        it('leaves the focus where a tap sent it, the tap moving it only after its release', () => {
             attachSelection(grid, options());
             cellOf(2).focus();
             const target = elsewhere();
@@ -1510,7 +1511,7 @@ describe('SelectionInteraction', () => {
             pointer(target, 'pointerup', { button: 0, pointerType: 'touch' });
             cellOf(2).blur();
             target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
-            await nextFrame();
+            finishRender();
 
             expect(document.activeElement).toBe(document.body);
         });
