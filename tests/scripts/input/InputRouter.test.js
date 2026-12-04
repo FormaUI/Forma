@@ -3,8 +3,12 @@ import { register, registerHost, resolve, requestDismiss, owns, ownerOf, describ
 import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { fakeOwner } from '#support/owner.js';
 import { sizeScroller } from '#support/platform.js';
+import { whenCalled } from '#support/spies.js';
 
 const handles = [];
+
+// The listeners a test adds to the document, removed after it whether it reached their removal or not.
+let listening = new AbortController();
 
 function scope(element, profile, owner = null) {
     const handle = register(element, profile, owner);
@@ -94,6 +98,10 @@ beforeEach(() => {
 });
 
 afterEach(() => cleanUp(
+    () => {
+        listening.abort();
+        listening = new AbortController();
+    },
     () => disposeEach(handles.splice(0).reverse()),
     () => configure({ bindings: {}, closeRequest: null }),
     () => vi.useRealTimers(),
@@ -536,14 +544,13 @@ describe('InputRouter clicks', () => {
         click(cell());
 
         expect(chosen).not.toHaveBeenCalled();
-        now.mockRestore();
     });
 
     it('drops a click whose press stood in a scope that has since gone, rather than letting it fall to the scope beneath', () => {
         const outer = vi.fn();
         const inner = vi.fn();
         scope(grid(), { routes: [route('test.outer', outer, clickBinding())] });
-        const row = register(document.querySelector('#row'), { routes: [route('test.inner', inner, clickBinding())] });
+        const row = scope(document.querySelector('#row'), { routes: [route('test.inner', inner, clickBinding())] });
 
         press(cell());
         row.dispose();
@@ -781,13 +788,12 @@ describe('InputRouter pending edits', () => {
 
     it("holds back the field's own change from a document's listener added before the router's, as Blazor's is", () => {
         const changes = vi.fn();
-        document.addEventListener('change', changes, { capture: true });
+        document.addEventListener('change', changes, { capture: true, signal: listening.signal });
         host({ preemptiveRoutes: [route('test.save', vi.fn(), keyBinding('s', { primary: true }))] });
         edit(field(), 'typed');
         key(field(), 's', { ctrlKey: true });
 
         field().dispatchEvent(new Event('change', { bubbles: true }));
-        document.removeEventListener('change', changes, { capture: true });
 
         expect(changes).toHaveBeenCalledOnce();
     });
@@ -1276,7 +1282,6 @@ describe('InputRouter active routing', () => {
         click(elsewhere());
 
         expect(clicked).toHaveBeenCalledOnce();
-        now.mockRestore();
     });
 
     it('forgets the swallowed click when the pointer is canceled', () => {
@@ -1641,10 +1646,11 @@ describe('InputRouter keys held until a text field registers', () => {
 
     it('holds a key the field names until its scope registers, then raises it on the field', async () => {
         const handle = vi.fn();
+        const raised = whenCalled(handle);
         const held = key(field(), 'ArrowUp');
 
         scope(field(), { routes: [route('test.step', handle, keyBinding('ArrowUp'))] });
-        await Promise.resolve();
+        await raised;
 
         expect(held.defaultPrevented).toBe(true);
         expect(handle).toHaveBeenCalledTimes(1);
@@ -1652,12 +1658,21 @@ describe('InputRouter keys held until a text field registers', () => {
 
     it('raises the keys it held in the order they were pressed', async () => {
         const actions = [];
+        let reportRaised;
+        const raised = new Promise(resolve => reportRaised = resolve);
+        const act = name => () => {
+            actions.push(name);
+
+            if (actions.length === 3) {
+                reportRaised();
+            }
+        };
         key(field(), 'ArrowUp');
         key(field(), 'Enter');
         key(field(), 'ArrowUp');
 
-        scope(field(), { routes: [route('test.step', () => actions.push('step'), keyBinding('ArrowUp')), route('test.go', () => actions.push('go'), keyBinding('Enter'))] });
-        await Promise.resolve();
+        scope(field(), { routes: [route('test.step', act('step'), keyBinding('ArrowUp')), route('test.go', act('go'), keyBinding('Enter'))] });
+        await raised;
 
         expect(actions).toEqual(['step', 'go', 'step']);
     });
