@@ -596,6 +596,16 @@ public static partial class ComponentChecks
         await Assertions.Expect(scope).ToHaveAttributeAsync("data-forma-layer", LayerPattern()).ConfigureAwait(false);
     }
 
+    /// <summary>Waits until the popover or tooltip <paramref name="surface"/> stands where its placement put it, which it marks once it is placed at the size it was laid out at.</summary>
+    /// <param name="surface">The popover's or the tooltip's element.</param>
+    /// <returns>A task that completes once the surface is placed.</returns>
+    public static async Task WaitForPlacedAsync(ILocator surface)
+    {
+        ArgumentNullException.ThrowIfNull(surface);
+
+        await Assertions.Expect(surface).ToHaveAttributeAsync("data-forma-placed", string.Empty).ConfigureAwait(false);
+    }
+
     /// <summary>Waits until an input inspector's listeners are attached to <paramref name="inspector"/>, which the inspector marks while they are.</summary>
     /// <param name="inspector">The inspector's element.</param>
     /// <returns>A task that completes once the inspector listens.</returns>

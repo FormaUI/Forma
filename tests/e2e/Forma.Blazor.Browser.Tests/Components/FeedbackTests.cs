@@ -161,6 +161,7 @@ public sealed class FeedbackTests
             await trigger.ClickAsync();
             await WaitForLayerAsync(details);
             await Assertions.Expect(details).ToBeVisibleAsync();
+            await WaitForPlacedAsync(details);
 
             // Assert — four pixels below the anchor, its start edge held four pixels within the viewport
             var anchor = (await page.Locator("span", new() { Has = trigger }).BoundingBoxAsync())!;
@@ -403,6 +404,7 @@ public sealed class FeedbackTests
             await control.HoverAsync();
             await TimerHold.RunAsync(page);
             await Assertions.Expect(tooltip).ToBeVisibleAsync();
+            await WaitForPlacedAsync(tooltip);
 
             // Assert — its middle over the control's, its text right to left
             var controlBox = (await control.BoundingBoxAsync())!;
