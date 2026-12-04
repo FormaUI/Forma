@@ -107,6 +107,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   elements stand in, the selector they match and the attribute each carries its key in, and answer the keys, and each
   label as an `ElementLabel` beside its key, in the order the document holds them, in place of
   `DocumentOrder.SortAsync` and `ElementLabels.ReadAsync` taking the elements.
+- A popover, a dialog and a window find the first or the last control they focus without asking the browser whether
+  the controls past it are shown, where opening a menu of four thousand items asked it of every item.
 - `FormaInputInspector` reports the first wheel turn it hears however early in the page's life it comes, where it dropped
   one made within the page's first tenth of a second.
 - `FormaCalendar` and `FormaDateRangePicker` read today from the `TimeProvider` the host registers, the system clock

@@ -84,6 +84,30 @@ describe('AnchoredPopover', () => {
             expect(document.activeElement?.id).toBe('last');
         });
 
+        it('reads no control past the first or the last it focuses, however many it holds', () => {
+            popover.innerHTML = Array.from({ length: 50 }, (_, index) => `<button role="menuitem" id="item-${index}">Item ${index}</button>`).join('');
+            const checked = [];
+
+            for (const item of popover.querySelectorAll('[role="menuitem"]')) {
+                item.checkVisibility = () => {
+                    checked.push(item.id);
+
+                    return true;
+                };
+            }
+
+            const handle = attach(popover, { anchor, focusSelector: '[role="menuitem"]' });
+
+            handle.open(anchor, 'first');
+            const checkedForFirst = checked.splice(0);
+            handle.close();
+            handle.open(anchor, 'last');
+
+            expect(checkedForFirst).toEqual(['item-0']);
+            expect(checked).toEqual(['item-49']);
+            expect(document.activeElement?.id).toBe('item-49');
+        });
+
         it('focuses the first focusable control where it names none, and leaves the focus where it stands where no end is asked', () => {
             fill();
             anchor.focus();

@@ -79,7 +79,7 @@ class Dialog {
 
     #focusWithin(selector) {
         const part = selector ? this.#dialog.querySelector(selector) : null;
-        const [firstControl] = part ? new FocusSurface(part).controls() : [];
+        const firstControl = part ? new FocusSurface(part).firstControl() : null;
 
         firstControl?.focus();
     }

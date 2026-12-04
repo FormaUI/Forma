@@ -32,6 +32,40 @@ export class FocusSurface {
     }
 
     /**
+     * The first displayed element inside the surface that matches the selector, the elements after it left unread.
+     * @param {string} [selector] The selector of the elements, Tab's reach by default.
+     * @returns {HTMLElement | null}
+     */
+    firstControl(selector = Controls.Focusable) {
+        const elements = this.#element.querySelectorAll(selector);
+
+        for (let index = 0; index < elements.length; index++) {
+            if (FocusSurface.#isDisplayed(elements[index])) {
+                return elements[index];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The last displayed element inside the surface that matches the selector, the elements before it left unread.
+     * @param {string} [selector] The selector of the elements, Tab's reach by default.
+     * @returns {HTMLElement | null}
+     */
+    lastControl(selector = Controls.Focusable) {
+        const elements = this.#element.querySelectorAll(selector);
+
+        for (let index = elements.length - 1; index >= 0; index--) {
+            if (FocusSurface.#isDisplayed(elements[index])) {
+                return elements[index];
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * The controls in the surface's arranged order: each named region's in turn, then the rest in document order.
      * @param {HTMLElement[]} controls
      */

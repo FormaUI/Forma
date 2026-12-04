@@ -85,7 +85,7 @@ class Window {
         const rememberedElement = this.#lastFocusedElement;
         const target = rememberedElement?.isConnected && this.#window.contains(rememberedElement)
             ? rememberedElement
-            : new FocusSurface(this.#window).controls()[0] ?? this.#window;
+            : new FocusSurface(this.#window).firstControl() ?? this.#window;
 
         target.focus();
     }

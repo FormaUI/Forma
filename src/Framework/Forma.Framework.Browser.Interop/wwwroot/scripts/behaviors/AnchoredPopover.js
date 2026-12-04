@@ -106,8 +106,9 @@ class AnchoredPopover {
 
         // In the same task as the popover shows, so no key the reader presses next can come before the focus lands.
         if (focus !== null) {
-            const controls = new FocusSurface(this.#popover).controls(this.#focusSelector ?? undefined);
-            (focus === 'last' ? controls.at(-1) : controls[0])?.focus({ preventScroll: true });
+            const surface = new FocusSurface(this.#popover);
+            const selector = this.#focusSelector ?? undefined;
+            (focus === 'last' ? surface.lastControl(selector) : surface.firstControl(selector))?.focus({ preventScroll: true });
         }
     }
 
