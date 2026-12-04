@@ -14,21 +14,34 @@ import { isAvailable, share } from '../operations/Share.js';
 
 const CommandSelector = 'button[data-forma-share-command]';
 
-let isInstalled = false;
+/** What install listens through, the Blazor object and the listener it gave it, removed as the script is uninstalled. */
+let installation = null;
 
 /**
  * Brings the document's static share sheets to life, now and after each enhanced update the Blazor object reports.
- * @param {{ addEventListener?: (name: string, listener: () => void) => void } | null} blazor
+ * @param {{ addEventListener?: (name: string, listener: () => void) => void, removeEventListener?: (name: string, listener: () => void) => void } | null} blazor
  */
 export function install(blazor = null) {
-    if (isInstalled) {
+    if (installation !== null) {
         return;
     }
 
-    isInstalled = true;
+    installation = { blazor, prepareDocument: () => prepare(document) };
     prepare(document);
-    blazor?.addEventListener?.('enhancedload', () => prepare(document));
+    blazor?.addEventListener?.('enhancedload', installation.prepareDocument);
     document.addEventListener('click', run);
+}
+
+/** Stops answering the document's static share sheets, until the script is installed again. */
+export function uninstall() {
+    if (installation === null) {
+        return;
+    }
+
+    const { blazor, prepareDocument } = installation;
+    installation = null;
+    blazor?.removeEventListener?.('enhancedload', prepareDocument);
+    document.removeEventListener('click', run);
 }
 
 /**
