@@ -159,36 +159,40 @@ public sealed class BrowserHost : IAsyncLifetime
         return await OpenPageAsync(context, "Could not connect to server").ConfigureAwait(false);
     }
 
-    /// <summary>Asks a host how many of its delayed switches have settled, past the browser, which a check may hold offline.</summary>
+    /// <summary>Asks a host how many times the delayed switch <paramref name="key"/> names has settled, past the browser, which a check may hold offline.</summary>
     /// <param name="address">The host asked.</param>
-    /// <returns>The switches settled so far.</returns>
-    public async Task<int> GetDelayedSwitchesAsync(Uri address)
-        => int.Parse(await _client.GetStringAsync(new Uri(address, "_check/delayed")).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
+    /// <param name="key">The key the culture panel shows for the switch it holds.</param>
+    /// <returns>The times it settled so far.</returns>
+    public async Task<int> GetDelayedSwitchesAsync(Uri address, string key)
+        => int.Parse(await _client.GetStringAsync(new Uri(address, $"_check/delayed?key={Uri.EscapeDataString(key)}")).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>Asks a host how many of its settled delayed switches failed.</summary>
+    /// <summary>Asks a host how many times the delayed switch <paramref name="key"/> names failed as it settled.</summary>
     /// <param name="address">The host asked.</param>
-    /// <returns>The switches failed so far.</returns>
-    public async Task<int> GetDelayedSwitchFailuresAsync(Uri address)
-        => int.Parse(await _client.GetStringAsync(new Uri(address, "_check/delayed-failures")).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
+    /// <param name="key">The key the culture panel shows for the switch it holds.</param>
+    /// <returns>The times it failed so far.</returns>
+    public async Task<int> GetDelayedSwitchFailuresAsync(Uri address, string key)
+        => int.Parse(await _client.GetStringAsync(new Uri(address, $"_check/delayed-failures?key={Uri.EscapeDataString(key)}")).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>Releases the switches a host holds, past the browser, which a check may hold offline.</summary>
+    /// <summary>Releases the delayed switch <paramref name="key"/> names, which a host holds past the browser, which a check may hold offline, leaving any other check's held.</summary>
     /// <param name="address">The host asked.</param>
+    /// <param name="key">The key the culture panel shows for the switch it holds.</param>
     /// <param name="cancellationToken">The token that ends the wait.</param>
-    /// <returns>A task that completes once one of them has started.</returns>
-    public async Task ReleaseDelayedSwitchAsync(Uri address, CancellationToken cancellationToken)
+    /// <returns>A task that completes once it has started.</returns>
+    public async Task ReleaseDelayedSwitchAsync(Uri address, string key, CancellationToken cancellationToken)
     {
-        using var response = await _client.PostAsync(new Uri(address, "_check/delayed/release"), content: null, cancellationToken).ConfigureAwait(false);
+        using var response = await _client.PostAsync(new Uri(address, $"_check/delayed/release?key={Uri.EscapeDataString(key)}"), content: null, cancellationToken).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
     }
 
-    /// <summary>Waits until more of a host's delayed switches have settled than <paramref name="count"/>.</summary>
+    /// <summary>Waits until the delayed switch <paramref name="key"/> names has settled more times than <paramref name="count"/>.</summary>
     /// <param name="address">The host asked.</param>
-    /// <param name="count">The settled switches already counted.</param>
+    /// <param name="key">The key the culture panel shows for the switch it holds.</param>
+    /// <param name="count">The times it settled already counted.</param>
     /// <param name="cancellationToken">The token that ends the wait.</param>
-    /// <returns>A task that completes once another has settled.</returns>
-    public async Task WaitForDelayedSwitchAsync(Uri address, int count, CancellationToken cancellationToken)
+    /// <returns>A task that completes once it settled again.</returns>
+    public async Task WaitForDelayedSwitchAsync(Uri address, string key, int count, CancellationToken cancellationToken)
     {
-        using var response = await _client.GetAsync(new Uri(address, $"_check/delayed/settled?after={count}"), cancellationToken).ConfigureAwait(false);
+        using var response = await _client.GetAsync(new Uri(address, $"_check/delayed/settled?key={Uri.EscapeDataString(key)}&after={count}"), cancellationToken).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
     }
 
@@ -350,7 +354,7 @@ public sealed class BrowserHost : IAsyncLifetime
     }
 
     private Task<StartedHost> StartAsync(string? routes, string? culture, string? requestCulture = null, string? arrangement = null)
-        => StartProcessAsync(HostFolder, "Forma.Blazor.Browser.Host.dll", "_check/delayed", new()
+        => StartProcessAsync(HostFolder, "Forma.Blazor.Browser.Host.dll", "_check/ready", new()
         {
             ["FORMA_BROWSER_ROUTES"] = routes,
             ["FORMA_BROWSER_CULTURE"] = culture,

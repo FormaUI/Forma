@@ -333,22 +333,23 @@ public sealed class CultureTests(BrowserHost host)
         await WaitForPanelAsync(page);
         var served = await GetDocumentAsync(page);
         var servedState = await page.Locator("#state").TextContentAsync();
-        var settled = await host.GetDelayedSwitchesAsync(stateAddress);
-        var failed = await host.GetDelayedSwitchFailuresAsync(stateAddress);
         await page.Locator("#switch-later").ClickAsync();
         await Assertions.Expect(page.Locator("#held-switch")).ToHaveTextAsync("held");
+        var key = await page.Locator("#held-switch-key").TextContentAsync() ?? string.Empty;
+        var settled = await host.GetDelayedSwitchesAsync(stateAddress, key);
+        var failed = await host.GetDelayedSwitchFailuresAsync(stateAddress, key);
         await context.SetOfflineAsync(true);
 
         // Act — the server switches while the browser is offline, and the switch settles once the browser is back: accepted
         // where the coordinator was reached, failed where the circuit lost its connection
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(60));
-        await host.ReleaseDelayedSwitchAsync(stateAddress, timeout.Token);
+        await host.ReleaseDelayedSwitchAsync(stateAddress, key, timeout.Token);
         await context.SetOfflineAsync(false);
-        await host.WaitForDelayedSwitchAsync(stateAddress, settled, timeout.Token);
+        await host.WaitForDelayedSwitchAsync(stateAddress, key, settled, timeout.Token);
 
         // Assert
-        var isFailed = await host.GetDelayedSwitchFailuresAsync(stateAddress) > failed;
+        var isFailed = await host.GetDelayedSwitchFailuresAsync(stateAddress, key) > failed;
         TestContext.Current.TestOutputHelper?.WriteLine($"the switch {(isFailed ? "failed" : "was accepted")}");
         await WaitForDocumentAsync(page, isFailed ? served : "he/rtl", timeout: 60000);
         await Assertions.Expect(page.Locator("#state")).ToHaveTextAsync(isFailed ? servedState! : "he");

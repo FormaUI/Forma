@@ -6,7 +6,7 @@
 @inject NavigationManager Navigation
 @inject DelayedSwitches Delayed
 
-@* What the culture checks read and press on the Server: the state, text a reader typed, the links to the other culture and to the other pages, switches at once or held until the check releases them, a switch to a pair no route carries, the outcome of the last switch made at once, and a guard on the page's navigations that refuses each, showing that it did, or holds it until the check lets it go. *@
+@* What the culture checks read and press on the Server: the state, text a reader typed, the links to the other culture and to the other pages, switches at once or held until the check releases them, each held one under a key of its own, a switch to a pair no route carries, the outcome of the last switch made at once, and a guard on the page's navigations that refuses each, showing that it did, or holds it until the check lets it go. *@
 <output id="state">@CultureState.UICulture.Name</output>
 <output id="interactive">@RendererInfo.IsInteractive</output>
 <input id="typed" @bind="_typed" />
@@ -24,6 +24,7 @@
 <output id="switch-outcome">@_outcome</output>
 <button id="switch-later" @onclick="SwitchLater">Switch the state once released</button>
 <output id="held-switch">@_heldSwitchState</output>
+<output id="held-switch-key">@_heldSwitchKey</output>
 <button id="guard-refuse" @onclick="GuardRefusing">Refuse every navigation</button>
 <button id="guard-hold" @onclick="GuardHolding">Hold each navigation</button>
 <button id="guard-release" @onclick="ReleaseHeldNavigation">Let the held navigation go</button>
@@ -39,6 +40,7 @@
     private string? _outcome;
     private string _guardState = "none";
     private string _heldSwitchState = "none";
+    private string? _heldSwitchKey;
     private readonly List<string> _outcomes = [];
     private IDisposable? _guard;
     private TaskCompletionSource? _heldNavigation;
@@ -85,10 +87,12 @@
         }
     }
 
-    // A switch held from the press, which the panel shows, until the check releases it with the browser offline; the check learns over HTTP that it started and how it settled.
+    // A switch held from the press, which the panel shows with its key, until the check releases it with the browser offline; the check learns over HTTP, under that key, that it started and how it settled.
     private void SwitchLater()
     {
-        var release = Delayed.WaitForReleaseAsync();
+        _heldSwitchKey = Guid.NewGuid().ToString("N");
+        var delayed = Delayed.Get(_heldSwitchKey);
+        var release = delayed.WaitForReleaseAsync();
         _heldSwitchState = "held";
         _ = Task.Run(async () =>
         {
@@ -105,15 +109,15 @@
                     }
                     finally
                     {
-                        Delayed.RecordStart();
+                        delayed.RecordStart();
                     }
 
                     await switching;
-                    Delayed.Record(isFailed: false);
+                    delayed.Record(isFailed: false);
                 }
                 catch (Exception ex) when (ex is InvalidOperationException or JSDisconnectedException or JSException)
                 {
-                    Delayed.Record(isFailed: true);
+                    delayed.Record(isFailed: true);
                 }
             });
         });

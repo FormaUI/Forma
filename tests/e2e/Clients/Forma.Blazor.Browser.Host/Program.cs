@@ -89,10 +89,11 @@ if (HostModes.UsesCultureCookie)
 app.UseRouting();
 app.UseAntiforgery();
 app.MapStaticAssets();
-app.MapGet("/_check/delayed", (DelayedSwitches switches) => switches.Count);
-app.MapGet("/_check/delayed-failures", (DelayedSwitches switches) => switches.Failures);
-app.MapPost("/_check/delayed/release", (DelayedSwitches switches, CancellationToken cancellationToken) => switches.ReleaseAsync(cancellationToken));
-app.MapGet("/_check/delayed/settled", (int after, DelayedSwitches switches, CancellationToken cancellationToken) => switches.WaitForSettledAsync(after, cancellationToken));
+app.MapGet("/_check/ready", () => "ready");
+app.MapGet("/_check/delayed", (string key, DelayedSwitches switches) => switches.Get(key).Count);
+app.MapGet("/_check/delayed-failures", (string key, DelayedSwitches switches) => switches.Get(key).Failures);
+app.MapPost("/_check/delayed/release", (string key, DelayedSwitches switches, CancellationToken cancellationToken) => switches.Get(key).ReleaseAsync(cancellationToken));
+app.MapGet("/_check/delayed/settled", (string key, int after, DelayedSwitches switches, CancellationToken cancellationToken) => switches.Get(key).WaitForSettledAsync(after, cancellationToken));
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()
     .AddInteractiveWebAssemblyRenderMode()

@@ -1,7 +1,25 @@
 namespace Forma.Blazor.Browser.Host;
 
-/// <summary>The switches the culture panel holds until a check releases them, and how many have started and settled, which a check reads over HTTP while the browser is offline.</summary>
+using System.Collections.Concurrent;
+
+/// <summary>The switches the culture panel holds until a check releases them, each under a key of its own the panel shows, so a check releases and counts its own switch alone, however many others another check left held.</summary>
 public sealed class DelayedSwitches
+{
+    private readonly ConcurrentDictionary<string, DelayedSwitch> _switches = new(StringComparer.Ordinal);
+
+    /// <summary>The held switch <paramref name="key"/> names, held anew where none is.</summary>
+    /// <param name="key">The switch's key.</param>
+    /// <returns>The switch.</returns>
+    public DelayedSwitch Get(string key)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+
+        return _switches.GetOrAdd(key, _ => new DelayedSwitch());
+    }
+}
+
+/// <summary>A switch the culture panel holds until a check releases it, and how many times it has started and settled, which a check reads over HTTP while the browser is offline.</summary>
+public sealed class DelayedSwitch
 {
     private readonly Lock _gate = new();
     private TaskCompletionSource _release = CreateSignal();
@@ -34,8 +52,8 @@ public sealed class DelayedSwitches
         }
     }
 
-    /// <summary>The release the switches held now wait for.</summary>
-    /// <returns>A task that completes once a check releases them.</returns>
+    /// <summary>The release the switch held now waits for.</summary>
+    /// <returns>A task that completes once a check releases it.</returns>
     public Task WaitForReleaseAsync()
     {
         lock (_gate)
@@ -44,9 +62,9 @@ public sealed class DelayedSwitches
         }
     }
 
-    /// <summary>Releases the switches held.</summary>
-    /// <param name="cancellationToken">The token that ends the wait for one to start.</param>
-    /// <returns>A task that completes once one of them has started.</returns>
+    /// <summary>Releases the switch held.</summary>
+    /// <param name="cancellationToken">The token that ends the wait for it to start.</param>
+    /// <returns>A task that completes once it has started.</returns>
     public async Task ReleaseAsync(CancellationToken cancellationToken)
     {
         TaskCompletionSource release;
