@@ -22,10 +22,10 @@ const Nudge = 8;
 
 /** The arrow keys on the handle, the way each moves the element, and the action it is routed as. */
 const Nudges = [
-    { action: 'selection-follower.move-up', key: 'ArrowUp', step: { x: 0, y: -Nudge } },
-    { action: 'selection-follower.move-down', key: 'ArrowDown', step: { x: 0, y: Nudge } },
-    { action: 'selection-follower.move-left', key: 'ArrowLeft', step: { x: -Nudge, y: 0 } },
-    { action: 'selection-follower.move-right', key: 'ArrowRight', step: { x: Nudge, y: 0 } },
+    { action: 'selection-bar.move-up', key: 'ArrowUp', step: { x: 0, y: -Nudge } },
+    { action: 'selection-bar.move-down', key: 'ArrowDown', step: { x: 0, y: Nudge } },
+    { action: 'selection-bar.move-left', key: 'ArrowLeft', step: { x: -Nudge, y: 0 } },
+    { action: 'selection-bar.move-right', key: 'ArrowRight', step: { x: Nudge, y: 0 } },
 ];
 
 /**

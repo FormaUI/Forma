@@ -32,7 +32,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `frame.resize-left` to `frame.resize-down`, as [the window design](docs/window-design.md#formaframe) sets out, where
   the frame's script listened for the arrows itself and a host's bindings never reached them.
 - A host remaps the arrow keys that move the composer's selection bar by its handle by action: they are the input
-  router's routes `selection-follower.move-up` to `selection-follower.move-right`, as
+  router's routes `selection-bar.move-up` to `selection-bar.move-right`, as
   [the composer design](docs/composer-design.md) sets out, where the bar's script listened for them itself.
 - The keys that would change the value of a range disabled with a reason, `FormaSlider`'s among them, are the input
   router's route `tooltip.keep-value` while the range holds the focus, as [the tooltip design](docs/tooltip-design.md)

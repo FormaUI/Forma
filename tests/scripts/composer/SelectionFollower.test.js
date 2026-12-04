@@ -273,13 +273,13 @@ describe('SelectionFollower', () => {
     it('routes the arrows on its handle as actions of the bar, so a host can remap them', () => {
         attachFollower(menu, editor, { activeClass: 'is-visible', handleSelector: '#handle' });
 
-        expect(describeScope(menu).routes.map(route => route.action).filter(action => action.startsWith('selection-follower.'))).toEqual([
-            'selection-follower.move-up', 'selection-follower.move-down', 'selection-follower.move-left', 'selection-follower.move-right',
+        expect(describeScope(menu).routes.map(route => route.action).filter(action => action.startsWith('selection-bar.'))).toEqual([
+            'selection-bar.move-up', 'selection-bar.move-down', 'selection-bar.move-left', 'selection-bar.move-right',
         ]);
     });
 
     it('nudges the bar by a key the host binds to one of its actions, on the handle alone', () => {
-        configure({ bindings: { 'selection-follower.move-up': { add: [{ type: 'keydown', key: 'k' }] } } });
+        configure({ bindings: { 'selection-bar.move-up': { add: [{ type: 'keydown', key: 'k' }] } } });
         attachFollower(menu, editor, { activeClass: 'is-visible', handleSelector: '#handle' });
         select();
         const press = (on, key) => {
