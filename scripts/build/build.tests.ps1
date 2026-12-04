@@ -102,6 +102,11 @@ $cases = @(
         @{ Name = 'the browser check leaves the examples'' locale lint out where the Blazor Hybrid examples do not publish'; Script = 'browser.ps1'; Arguments = @(); Reject = @('dotnet locali') }
     }
     @{ Name = 'a filtered browser check leaves the examples'' locale lint out'; Script = 'browser.ps1'; Arguments = @('-Filter', 'FullyQualifiedName~ComposerTests'); Expect = @('-- browser'); Reject = @('dotnet locali') }
+    @{ Name = 'the loop builds what changed and runs the checks a filter selects against the host it keeps'; Script = 'loop.ps1'; Arguments = @('-Filter', 'FullyQualifiedName~MenusTests'); Expect = @('-- loop', "changed since the loop's last build", 'keep it running between runs', 'filtered by FullyQualifiedName~MenusTests'); Reject = @('early runs', 'visible') }
+    @{ Name = 'an early loop with its window says so'; Script = 'loop.ps1'; Arguments = @('-Filter', 'Runtime=server', '-Early', '-Visible', '-Times', '3'); Expect = @("with the component checks' early runs", 'in a visible browser window', '3 times') }
+    @{ Name = 'a loop with no filter is refused'; Script = 'loop.ps1'; Arguments = @(); Fails = $true; Expect = @('browser.ps1 runs them all') }
+    @{ Name = 'the loop stops the host it keeps and does no more'; Script = 'loop.ps1'; Arguments = @('-Stop'); Expect = @('-- loop', 'stop the components host the check loop keeps'); Reject = @('run the checks') }
+    @{ Name = 'a stop given a run to make is refused'; Script = 'loop.ps1'; Arguments = @('-Stop', '-Filter', 'Runtime=server'); Fails = $true; Expect = @('nothing to say about a run') }
     @{ Name = 'mobile builds the MAUI example host for the platform named and does no more'; Script = 'mobile.ps1'; Arguments = @('-Platform', 'Android'); Expect = @('-- mobile', 'for Android'); Reject = @('-- build', '-- test', '-- browser') }
     if ($androidEnvironment.IsReady) {
         @{ Name = 'mobile drives the Android build on the environment''s emulator'; Script = 'mobile.ps1'; Arguments = @('-Platform', 'Android'); Expect = @("then drive it on the Android environment's emulator, $($androidEnvironment.Serial)") }
@@ -112,7 +117,7 @@ $cases = @(
     }
     @{ Name = 'mobile builds for iOS when asked, which nothing drives'; Script = 'mobile.ps1'; Arguments = @('-Platform', 'iOS'); Expect = @('-- mobile', 'for iOS'); Reject = @('drive it') }
     @{ Name = 'a platform mobile does not build for is refused'; Script = 'mobile.ps1'; Arguments = @('-Platform', 'Tizen'); Fails = $true }
-    @{ Name = 'clean deletes build output and does no more'; Script = 'clean.ps1'; Arguments = @(); Expect = @('-- clean'); Reject = @('-- build') }
+    @{ Name = 'clean stops the host the check loop keeps, deletes build output and does no more'; Script = 'clean.ps1'; Arguments = @(); Expect = @('-- clean', 'stop the components host the check loop keeps'); Reject = @('-- build') }
     @{ Name = 'a clean says when it reaches past the repository'; Script = 'clean.ps1'; Arguments = @('-All'); Expect = @('-- clean', 'the SDK left in the temp directory') }
     @{ Name = 'an ordinary clean says it does not'; Script = 'clean.ps1'; Arguments = @(); Reject = @('the SDK left in the temp directory') }
 
@@ -270,6 +275,7 @@ try {
     $cleaned.RepositoryRoot = $tree
     $cleaned.TaskPrograms = Join-Path $tree 'scripts'
     $cleaned.TemporaryFolder = Join-Path $tree '.sandbox' 'tmp'
+    $cleaned.LoopOutput = Join-Path $tree 'artifacts' 'loop'
 
     $step = Clear-BuildOutput -Context $cleaned 6>$null
 
@@ -937,8 +943,45 @@ finally {
     Remove-Item -LiteralPath $openerFolder -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# What the check loop builds is worked out from the files changed, so it runs for real here against the repository's own
+# projects: a check's file alone, a component's, a document, a build properties file, a project file and no comparison.
+$loopBuildName = "the loop builds the checks' project alone for a check's change, what a component reaches, nothing for a document, and everything for a file outside the projects or no comparison"
+
+try {
+    $module = Get-Module Forma.Build
+    $plans = & $module {
+        param($Root)
+
+        $context = Initialize-BuildContext -RepositoryRoot $Root
+        $graph = Get-ProjectGraph -Context $context
+        $plan = { param($Paths) Get-CheckLoopBuild -Context $context -Graph $graph -ChangedPath $Paths }
+
+        @{
+            Check     = & $plan @('tests/e2e/Forma.Blazor.Browser.Tests/Components/MenusTests.cs')
+            Component = & $plan @('src/Blazor/Forma.Blazor/Components/Menus/FormaDropDownMenu.razor.cs')
+            Document  = & $plan @('docs/verification-design.md', 'scripts/build/loop.ps1')
+            Props     = & $plan @('Directory.Build.props')
+            Project   = & $plan @('tests/e2e/Forma.Blazor.Browser.Tests/Forma.Blazor.Browser.Tests.csproj')
+            Unknown   = & $plan $null
+        }
+    } $repositoryRoot
+
+    $wrong = @(
+        if (-not $plans.Check.IsChecksAlone -or ($plans.Check.Roots -join ',') -ne 'checks' -or $plans.Check.Restores) { "a check's change built $($plans.Check.Roots -join ', ') rather than the checks' project alone, unrestored" }
+        if (($plans.Component.Roots | Sort-Object) -join ',' -ne 'components,host' -or $plans.Component.IsChecksAlone) { "a component's change built $($plans.Component.Roots -join ', ') rather than the components host and the host" }
+        if ($plans.Document.Roots.Count -ne 0) { "a document's change built $($plans.Document.Roots -join ', ')" }
+        if ($plans.Props.Roots.Count -ne 3 -or -not $plans.Props.Restores) { 'a build properties file did not build and restore everything' }
+        if (-not $plans.Project.Restores -or $plans.Project.IsChecksAlone) { "a project file's change built the checks' project alone without restoring" }
+        if ($plans.Unknown.Roots.Count -ne 3 -or -not $plans.Unknown.Restores) { 'a loop with nothing to compare with did not build and restore everything' }
+    )
+    $loopBuild = [pscustomobject]@{ Name = $loopBuildName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $loopBuild = [pscustomobject]@{ Name = $loopBuildName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome, $exampleOpeners)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome, $exampleOpeners, $loopBuild)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
