@@ -3,7 +3,7 @@ namespace Forma.Examples.Smoke.Tests;
 using Forma.Tests.Shared;
 
 /// <summary>The example hosts the smoke checks drive, published from Forma's packages: the Web Apps running on free ports, the Blazor Hybrid applications' publishes, and the browser the Web Apps' pages open in.</summary>
-/// <remarks>The gate's browser step publishes every example and names their folder in <c>FORMA_BROWSER_EXAMPLES</c>, the Blazor Hybrid ones on Windows alone, the one platform WebView2 runs on; <c>FORMA_BROWSER_VISIBLE</c> opens a visible window instead of a headless one.</remarks>
+/// <remarks>The gate's browser step publishes every example and names their folder in <c>FORMA_BROWSER_EXAMPLES</c>, the Blazor Hybrid ones on Windows alone, the one platform WebView2 runs on; <c>FORMA_BROWSER_VISIBLE</c> opens a visible window instead of a headless one. A Web App that exited, or the browser once it disconnected, starts anew for the next check that opens a page, whose output says so.</remarks>
 public sealed class ExampleHosts : IAsyncLifetime
 {
     private readonly Dictionary<string, WebHostProcess> _webApps = new(StringComparer.Ordinal);
@@ -23,18 +23,13 @@ public sealed class ExampleHosts : IAsyncLifetime
 
         try
         {
-            // A Web App answers its page alone, as a host built from the README does.
             foreach (var name in (string[])["Coordinated", "Independent"])
             {
-                _webApps[name] = await WebHostProcess.StartAsync(Path.Combine(ExamplesFolder, name), $"Forma.Examples.{name}.dll", string.Empty).ConfigureAwait(false);
+                _webApps[name] = await StartWebAppAsync(name).ConfigureAwait(false);
             }
 
             _playwright = await Playwright.CreateAsync().ConfigureAwait(false);
-            _browser = await _playwright.Chromium.LaunchAsync(new()
-            {
-                Channel = "chrome",
-                Headless = Environment.GetEnvironmentVariable("FORMA_BROWSER_VISIBLE") is null,
-            }).ConfigureAwait(false);
+            _browser = await LaunchBrowserAsync().ConfigureAwait(false);
         }
         catch
         {
@@ -50,7 +45,8 @@ public sealed class ExampleHosts : IAsyncLifetime
     /// <exception cref="AggregateException">The page failed to open and its context failed to close; it holds both failures.</exception>
     public async Task<(IBrowserContext Context, IPage Page)> OpenPageAsync(string name)
     {
-        var context = await _browser!.NewContextAsync(new() { BaseURL = _webApps[name].Address.ToString() }).ConfigureAwait(false);
+        var webApp = await GetWebAppAsync(name).ConfigureAwait(false);
+        var context = await (await GetBrowserAsync().ConfigureAwait(false)).NewContextAsync(new() { BaseURL = webApp.Address.ToString() }).ConfigureAwait(false);
 
         try
         {
@@ -103,5 +99,46 @@ public sealed class ExampleHosts : IAsyncLifetime
 
             _webApps.Clear();
         }
+    }
+
+    // Chrome, in a headless window or a visible one.
+    private Task<IBrowser> LaunchBrowserAsync()
+        => _playwright!.Chromium.LaunchAsync(new()
+        {
+            Channel = "chrome",
+            Headless = Environment.GetEnvironmentVariable("FORMA_BROWSER_VISIBLE") is null,
+        });
+
+    // The browser, launched anew where the one before it disconnected, as one that crashed has.
+    private async Task<IBrowser> GetBrowserAsync()
+    {
+        if (_browser is { IsConnected: false } disconnected)
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine("Chrome disconnected, so another launches in its place.");
+            await disconnected.DisposeAsync().ConfigureAwait(false);
+            _browser = await LaunchBrowserAsync().ConfigureAwait(false);
+        }
+
+        return _browser!;
+    }
+
+    // A Web App answers its page alone, as a host built from the README does.
+    private Task<WebHostProcess> StartWebAppAsync(string name)
+        => WebHostProcess.StartAsync(Path.Combine(ExamplesFolder, name), $"Forma.Examples.{name}.dll", string.Empty);
+
+    // The Web App running, started anew where the one before it exited; the checks run one at a time, so no other check is on it.
+    private async Task<WebHostProcess> GetWebAppAsync(string name)
+    {
+        var webApp = _webApps[name];
+
+        if (webApp.HasExited)
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine($"The {name} example exited, so another starts in its place. It last wrote:{Environment.NewLine}{webApp.GetOutput(40)}");
+            await webApp.DisposeAsync().ConfigureAwait(false);
+            webApp = await StartWebAppAsync(name).ConfigureAwait(false);
+            _webApps[name] = webApp;
+        }
+
+        return webApp;
     }
 }

@@ -16,6 +16,16 @@ public sealed class WebHostProcess : IAsyncDisposable
     /// <summary>The address the host listens on.</summary>
     public Uri Address { get; }
 
+    /// <summary>Whether the host's process has exited, as one that crashed has.</summary>
+    public bool HasExited
+        => _process.HasExited;
+
+    /// <summary>The last of what the host wrote, a line apiece.</summary>
+    /// <param name="count">How many lines to give at most.</param>
+    /// <returns>The lines, the newest last.</returns>
+    public string GetOutput(int count)
+        => _process.GetOutput(count);
+
     /// <summary>Starts the host <paramref name="assembly"/> names from its publish in <paramref name="folder"/>, in production, once the address <paramref name="readyPath"/> names answers.</summary>
     /// <param name="folder">The folder the host was published to.</param>
     /// <param name="assembly">The host's assembly, its file name.</param>

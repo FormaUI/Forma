@@ -48,9 +48,8 @@ public sealed class PlainFormTests(BrowserHost host)
     public async Task Should_post_numbers_dates_times_and_choices_in_the_form_the_server_binds_whatever_the_culture()
     {
         // Arrange — the page rendered in de-DE and read in a browser of the same culture
-        await using var context = await host.Browser.NewContextAsync(new() { BaseURL = (await host.GetComponentsAddressAsync()).ToString(), Locale = "de-DE" });
-        await PolicyViolations.WatchAsync(context);
-        var page = await context.NewPageAsync();
+        var (context, page) = await host.OpenPageAsync(await host.GetComponentsAddressAsync(), "de-DE");
+        await using var _ = context;
         await page.GotoAsync("static/plain-form-values?culture=de-DE");
         await Assertions.Expect(page.Locator("#runtime")).ToHaveTextAsync("Static False");
         await Assertions.Expect(page.Locator("#culture")).ToHaveTextAsync("de-DE");

@@ -160,8 +160,8 @@ public sealed class WebAssemblyCultureTests(BrowserHost host)
     public async Task Should_start_a_standalone_app_s_page_from_its_runtime_s_pair_and_follow_its_switch_in_the_host_s_strings_and_the_library_s()
     {
         // Arrange — a browser in German, whose language the standalone runtime starts in
-        await using var context = await host.Browser.NewContextAsync(new() { BaseURL = (await host.GetStandaloneAddressAsync()).ToString(), Locale = "de-DE" });
-        var page = await context.NewPageAsync();
+        var (context, page) = await host.OpenPageAsync(await host.GetStandaloneAddressAsync(), "de-DE");
+        await using var _ = context;
         await page.GotoAsync(string.Empty);
         await Assertions.Expect(page.Locator("#standalone-state")).ToHaveTextAsync("de-DE/de-DE", new() { Timeout = 60000 });
         await WaitForDocumentAsync(page, "de-DE/ltr");

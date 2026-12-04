@@ -461,6 +461,9 @@ into the checks after it:
   token; it fails saying it passed its limit, beside what it was waiting on.
 - Each step of a check's end in a web view is bounded, and a step that fails is reported beside the check's own
   failure, never in its place; the WebView check host whose end failed starts anew for the next check.
+- What the checks share for speed is checked before each use: a host whose process exited, or a browser that
+  disconnected, starts anew for the next check that asks for it, whose output says so and what the host last wrote.
+  The examples' smoke checks do the same with their Web Apps and their browser.
 
 #### Download budgets
 

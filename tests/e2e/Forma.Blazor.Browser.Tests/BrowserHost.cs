@@ -14,16 +14,16 @@ public sealed class BrowserHost : IAsyncLifetime
 {
     private readonly List<WebHostProcess> _hosts = [];
     private readonly Lock _hostsLock = new();
-    private readonly Dictionary<string, Task<Uri>> _hostStarts = [];
+    private readonly Dictionary<string, Task<StartedHost>> _hostStarts = [];
     private readonly HttpClient _client = new();
     private readonly Lock _webViewLock = new();
     private readonly Lock _androidLock = new();
-    private readonly Lock _webKitLock = new();
+    private readonly SharedBrowser _chrome;
+    private readonly SharedBrowser _webKit;
     private Task<WebViewApplication>? _webView;
     private WebViewApplication? _discardedWebView;
     private IPage? _webViewControl;
     private Task<AndroidCheckApplication>? _android;
-    private Task<IBrowser>? _webKit;
     private IPlaywright? _playwright;
     private WebApplication? _standalone;
 
@@ -32,6 +32,14 @@ public sealed class BrowserHost : IAsyncLifetime
     private readonly Lazy<string> _fullClientFolder = new(() => GetFolder("FORMA_BROWSER_FULL", Path.Combine("artifacts", "browser", "full")));
     private readonly Lazy<string> _componentsFolder = new(() => GetFolder("FORMA_BROWSER_COMPONENTS", Path.Combine("artifacts", "browser", "components")));
     private readonly Lazy<string> _examplesFolder = new(() => GetFolder("FORMA_BROWSER_EXAMPLES", Path.Combine("artifacts", "browser", "examples")));
+
+    /// <summary>Creates the fixture, its browsers launched as the checks first ask for them.</summary>
+    public BrowserHost()
+    {
+        var headless = Environment.GetEnvironmentVariable("FORMA_BROWSER_VISIBLE") is null;
+        _chrome = new SharedBrowser("Chrome", () => _playwright!.Chromium.LaunchAsync(new() { Channel = "chrome", Headless = headless }));
+        _webKit = new SharedBrowser("WebKit", () => _playwright!.Webkit.LaunchAsync(new() { Headless = headless }));
+    }
 
     /// <summary>The repository the checks run in.</summary>
     public string RepositoryRoot { get; } = RepositoryFolder.Find();
@@ -58,18 +66,12 @@ public sealed class BrowserHost : IAsyncLifetime
     /// <summary>One component check's turn in the web view of <see cref="GetAndroidApplicationAsync"/>, which shows one page at a time.</summary>
     public SemaphoreSlim AndroidTurn { get; } = new(1, 1);
 
-    /// <summary>The browser the checks open their pages in.</summary>
-    public IBrowser Browser { get; private set; } = default!;
-
     /// <inheritdoc />
+    /// <remarks>Chrome launches with the run, so a machine that can't launch it fails before any check runs.</remarks>
     public async ValueTask InitializeAsync()
     {
         _playwright = await Playwright.CreateAsync().ConfigureAwait(false);
-        Browser = await _playwright.Chromium.LaunchAsync(new()
-        {
-            Channel = "chrome",
-            Headless = Environment.GetEnvironmentVariable("FORMA_BROWSER_VISIBLE") is null,
-        }).ConfigureAwait(false);
+        await GetChromeAsync().ConfigureAwait(false);
     }
 
     /// <summary>The address of the host whose pages are islands under a static router, switching through culture addresses, started as the first check asks for it.</summary>
@@ -132,12 +134,14 @@ public sealed class BrowserHost : IAsyncLifetime
     public Task<Uri> GetNavigationWebAssemblyAddressAsync()
         => GetStartedHostAsync(nameof(GetNavigationWebAssemblyAddressAsync), () => StartAsync(routes: "navigation-webassembly", culture: null));
 
-    /// <summary>Opens a page in a context of its own, which shares no cache, storage or cookie with another check's.</summary>
+    /// <summary>Opens a page in Chrome, in a context of its own, which shares no cache, storage or cookie with another check's.</summary>
     /// <param name="address">The host the page's relative addresses resolve against; the islands host where none is given.</param>
+    /// <param name="locale">The language the browser reads pages in and asks for, as <c>de-DE</c>; the machine's where none is given.</param>
     /// <returns>The page and the context that owns it.</returns>
-    public async Task<(IBrowserContext Context, IPage Page)> OpenPageAsync(Uri? address = null)
+    public async Task<(IBrowserContext Context, IPage Page)> OpenPageAsync(Uri? address = null, string? locale = null)
     {
-        var context = await Browser.NewContextAsync(new() { BaseURL = (address ?? await GetAddressAsync().ConfigureAwait(false)).ToString() }).ConfigureAwait(false);
+        var baseAddress = address ?? await GetAddressAsync().ConfigureAwait(false);
+        var context = await (await GetChromeAsync().ConfigureAwait(false)).NewContextAsync(new() { BaseURL = baseAddress.ToString(), Locale = locale }).ConfigureAwait(false);
 
         return await OpenPageAsync(context, "ERR_NO_BUFFER_SPACE").ConfigureAwait(false);
     }
@@ -187,17 +191,14 @@ public sealed class BrowserHost : IAsyncLifetime
         response.EnsureSuccessStatusCode();
     }
 
-    // WebKit launches as the first check asking for it opens its page, so a run selecting none never needs it installed.
+    // Chrome, launched as the fixture starts, and anew where the one before it disconnected.
+    private Task<IBrowser> GetChromeAsync()
+        => _chrome.GetAsync();
+
+    // WebKit, launched as the first check asking for it opens its page, so a run selecting none never needs it installed, and anew where
+    // the one before it disconnected.
     private Task<IBrowser> GetWebKitAsync()
-    {
-        lock (_webKitLock)
-        {
-            return _webKit ??= _playwright!.Webkit.LaunchAsync(new()
-            {
-                Headless = Environment.GetEnvironmentVariable("FORMA_BROWSER_VISIBLE") is null,
-            });
-        }
-    }
+        => _webKit.GetAsync();
 
     /// <summary>The WebView check host the component checks open their pages in under the WebView runtime, with the page of its first web view, <c>A</c>, through which each check opens and closes its own, started as the first of them asks for it and started again as one asks for it once it stopped answering.</summary>
     /// <returns>The application and its first web view's page.</returns>
@@ -291,14 +292,8 @@ public sealed class BrowserHost : IAsyncLifetime
 
                     return ValueTask.CompletedTask;
                 },
-                () => Browser?.DisposeAsync() ?? ValueTask.CompletedTask,
-                async () =>
-                {
-                    if (_webKit is { IsCompletedSuccessfully: true } webKit)
-                    {
-                        await (await webKit.ConfigureAwait(false)).DisposeAsync().ConfigureAwait(false);
-                    }
-                },
+                _chrome.CloseAsync,
+                _webKit.CloseAsync,
                 () =>
                 {
                     _playwright?.Dispose();
@@ -324,7 +319,7 @@ public sealed class BrowserHost : IAsyncLifetime
         }
     }
 
-    private Task<Uri> StartAsync(string? routes, string? culture, string? requestCulture = null, string? arrangement = null)
+    private Task<StartedHost> StartAsync(string? routes, string? culture, string? requestCulture = null, string? arrangement = null)
         => StartProcessAsync(HostFolder, "Forma.Blazor.Browser.Host.dll", "_check/delayed", new()
         {
             ["FORMA_BROWSER_ROUTES"] = routes,
@@ -334,25 +329,64 @@ public sealed class BrowserHost : IAsyncLifetime
         });
 
     // An example host answers its page alone, as a host built from the README does.
-    private Task<Uri> StartExampleAsync(string name)
+    private Task<StartedHost> StartExampleAsync(string name)
         => StartProcessAsync(Path.Combine(ExamplesFolder, name), $"Forma.Examples.{name}.dll", string.Empty, []);
 
-    // A host starts as the first check asks for it, and a check asking while it starts awaits the same start.
-    private Task<Uri> GetStartedHostAsync(string name, Func<Task<Uri>> start)
+    // A host starts as the first check asks for it, and a check asking while it starts awaits the same start. A host whose process
+    // exited, as one that crashed has, or whose start failed, starts anew for the next check that asks, whose output says what the one
+    // that exited last wrote; a check that had a page on it when it went fails on its own.
+    private async Task<Uri> GetStartedHostAsync(string name, Func<Task<StartedHost>> start)
     {
-        lock (_hostsLock)
+        while (true)
         {
-            if (!_hostStarts.TryGetValue(name, out var hostStart))
+            Task<StartedHost> hostStart;
+
+            lock (_hostsLock)
             {
-                hostStart = Task.Run(start);
-                _hostStarts[name] = hostStart;
+                if (!_hostStarts.TryGetValue(name, out var startedHost))
+                {
+                    startedHost = Task.Run(start);
+                    _hostStarts[name] = startedHost;
+                }
+
+                hostStart = startedHost;
             }
 
-            return hostStart;
+            StartedHost host;
+
+            try
+            {
+                host = await hostStart.ConfigureAwait(false);
+            }
+            catch
+            {
+                ForgetHostStart(name, hostStart);
+
+                throw;
+            }
+
+            if (!host.HasExited)
+            {
+                return host.Address;
+            }
+
+            if (ForgetHostStart(name, hostStart))
+            {
+                WriteOutput($"The host behind {name} exited, so another starts in its place. It last wrote:{Environment.NewLine}{host.GetOutput(40)}");
+            }
         }
     }
 
-    private async Task<Uri> StartProcessAsync(string folder, string assembly, string readyPath, Dictionary<string, string?> environment)
+    // Lets go of a host's start, which the next check asking starts anew, where no other check asking did first.
+    private bool ForgetHostStart(string name, Task<StartedHost> hostStart)
+    {
+        lock (_hostsLock)
+        {
+            return _hostStarts.TryGetValue(name, out var startedHost) && ReferenceEquals(startedHost, hostStart) && _hostStarts.Remove(name);
+        }
+    }
+
+    private async Task<StartedHost> StartProcessAsync(string folder, string assembly, string readyPath, Dictionary<string, string?> environment)
     {
         var host = await WebHostProcess.StartAsync(folder, assembly, readyPath, environment).ConfigureAwait(false);
 
@@ -361,12 +395,12 @@ public sealed class BrowserHost : IAsyncLifetime
             _hosts.Add(host);
         }
 
-        return host.Address;
+        return new StartedHost(host.Address, host);
     }
 
     // The full client's published files, served as a static host serves a standalone app: each file as it is, and the page for
     // every address that names none.
-    private async Task<Uri> StartStandaloneAsync()
+    private async Task<StartedHost> StartStandaloneAsync()
     {
         var address = new Uri($"http://127.0.0.1:{LocalPorts.GetFree()}/");
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { WebRootPath = Path.Combine(FullClientFolder, "wwwroot") });
@@ -379,7 +413,7 @@ public sealed class BrowserHost : IAsyncLifetime
         await app.StartAsync().ConfigureAwait(false);
         _standalone = app;
 
-        return address;
+        return new StartedHost(address, Process: null);
     }
 
     // The WebView check host running, started where none is or where the last start failed.
@@ -507,6 +541,19 @@ public sealed class BrowserHost : IAsyncLifetime
         return $"The machine's TCP connections: {string.Join(", ", states)}; in TIME_WAIT, {string.Join(", ", waitingPorts)}.";
     }
 
+    // Writes to the output of the check running now, where one is.
+    private static void WriteOutput(string message)
+    {
+        try
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine(message);
+        }
+        catch (InvalidOperationException)
+        {
+            // The check has ended, and its output with it.
+        }
+    }
+
     private static string GetFolder(string variable, string fallback)
     {
         var folder = Path.GetFullPath(Environment.GetEnvironmentVariable(variable) ?? Path.Combine(RepositoryFolder.Find(), fallback));
@@ -514,5 +561,104 @@ public sealed class BrowserHost : IAsyncLifetime
         return Directory.Exists(folder)
             ? folder
             : throw new InvalidOperationException($"{folder} holds no publish; the gate's browser step publishes it first.");
+    }
+
+    // A host started for the checks: where it listens, and the process it runs in, none for the standalone app, which runs in the
+    // checks' own.
+    private sealed record StartedHost(Uri Address, WebHostProcess? Process)
+    {
+        public bool HasExited
+            => Process?.HasExited == true;
+
+        public string GetOutput(int count)
+            => Process?.GetOutput(count) ?? string.Empty;
+    }
+    // A browser the checks share: launched as the first check asks for it, and launched anew where its launch failed or where it
+    // disconnected, as one that crashed has, which the asking check's output says; a check that had a page in it when it went fails on
+    // its own.
+    private sealed class SharedBrowser(string name, Func<Task<IBrowser>> launch)
+    {
+        private readonly Lock _lock = new();
+        private readonly List<Task<IBrowser>> _launches = [];
+        private Task<IBrowser>? _launch;
+
+        public async Task<IBrowser> GetAsync()
+        {
+            while (true)
+            {
+                Task<IBrowser> launching;
+
+                lock (_lock)
+                {
+                    if (_launch is null)
+                    {
+                        _launch = launch();
+                        _launches.Add(_launch);
+                    }
+
+                    launching = _launch;
+                }
+
+                IBrowser browser;
+
+                try
+                {
+                    browser = await launching.ConfigureAwait(false);
+                }
+                catch
+                {
+                    Forget(launching);
+
+                    throw;
+                }
+
+                if (browser.IsConnected)
+                {
+                    return browser;
+                }
+
+                if (Forget(launching))
+                {
+                    WriteOutput($"{name} disconnected, so another launches in its place.");
+                }
+            }
+        }
+
+        // Every browser launched closes, the ones that disconnected among them.
+        public async ValueTask CloseAsync()
+        {
+            List<Task<IBrowser>> launches;
+
+            lock (_lock)
+            {
+                launches = [.. _launches];
+            }
+
+            foreach (var launching in launches)
+            {
+                await ((Task)launching).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+                if (launching.IsCompletedSuccessfully)
+                {
+                    await (await launching.ConfigureAwait(false)).DisposeAsync().ConfigureAwait(false);
+                }
+            }
+        }
+
+        // Lets go of a launch, which the next check asking starts anew, where no other check asking did first.
+        private bool Forget(Task<IBrowser> launching)
+        {
+            lock (_lock)
+            {
+                if (!ReferenceEquals(_launch, launching))
+                {
+                    return false;
+                }
+
+                _launch = null;
+
+                return true;
+            }
+        }
     }
 }
