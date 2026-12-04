@@ -44,6 +44,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   made some two thousand round trips through its runtime, one after another, where it now makes 32.
 - Under WebAssembly the page goes on answering while a text of megabytes reaches .NET: .NET yields after each piece it
   reads, where the whole text arrived in one turn of the page's main thread, holding it for seconds on a slow machine.
+- A text field commits an edit that changes nothing, as it does whenever the reader leaves it, without copying its text,
+  and compares the text .NET holds with the one its component shows character by character once rather than on every
+  render, which under WebAssembly cost each render of a field holding two megabytes a tenth of a second.
 - `FormaInputInspector` reports the first wheel turn it hears however early in the page's life it comes, where it dropped
   one made within the page's first tenth of a second.
 - `FormaCalendar` and `FormaDateRangePicker` read today from the `TimeProvider` the host registers, the system clock

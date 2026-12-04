@@ -130,6 +130,12 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
             _pendingText = text ?? string.Empty;
             _shownText = text;
         }
+        else if (_pendingText is null && text is not null)
+        {
+            // The component's string takes the place of an equal one the edits hold, as a whole text the field sent again leaves, so the
+            // renders after this one compare the two at once.
+            _text = text;
+        }
 
         _options = options;
         var sync = _sync = _registration.SyncAsync(element, options, shouldApply: true);
@@ -504,7 +510,18 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
             return;
         }
 
-        _text = string.Concat(_text.AsSpan(0, edit.StartIndex), insertedText, _text.AsSpan(edit.StartIndex + edit.RemovedLength));
+        // An edit replacing the whole text, as a paste into an empty field does, leaves the text it inserted, and one that removes and inserts
+        // nothing, as a commit of what the field already sent does, leaves the very string the component holds, which a render then compares
+        // with its own at once rather than character by character.
+        if (edit.RemovedLength == _text.Length)
+        {
+            _text = insertedText;
+        }
+        else if (edit.RemovedLength > 0 || insertedText.Length > 0)
+        {
+            _text = string.Concat(_text.AsSpan(0, edit.StartIndex), insertedText, _text.AsSpan(edit.StartIndex + edit.RemovedLength));
+        }
+
         _revision = edit.Revision;
         await NotifyAsync(edit.IsCommit);
     }

@@ -240,6 +240,32 @@ public sealed class DomTextEditsTests
         }
 
         [Fact]
+        public async Task Should_hand_its_handler_the_string_it_holds_for_a_commit_that_changes_nothing()
+        {
+            // Arrange — a text the field sent as it was typed, committed unchanged as the reader leaves the field
+            using var loggerFactory = new FakeLoggerFactory();
+            var browser = CreateBrowser();
+            await using var watcher = new DomWatcher(browser.CreateEnvironment(loggerFactory));
+            await using var engine = new DomEngine(watcher);
+            List<TextChange> changes = [];
+            await using var edits = await FollowAsync(engine, "Ada", Live, change =>
+            {
+                changes.Add(change);
+                return Task.CompletedTask;
+            });
+            await EditAsync(browser, 1, 3, 0, " Lovelace");
+
+            // Act
+            await EditAsync(browser, 2, 12, 0, string.Empty, isCommit: true);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(2, changes.Count),
+                () => Assert.True(changes[^1].IsCommit),
+                () => Assert.Same(changes[0].Text, changes[^1].Text));
+        }
+
+        [Fact]
         public async Task Should_go_on_applying_once_its_handler_throws_logging_the_failure()
         {
             // Arrange
@@ -908,6 +934,28 @@ public sealed class DomTextEditsTests
             Assert.Multiple(
                 () => Assert.Equal("Grace", beforeWrite),
                 () => Assert.Equal("Grace", edits.GetShownText("Grace")));
+        }
+
+        [Fact]
+        public async Task Should_hold_the_component_s_own_string_in_place_of_an_equal_one_the_field_sent()
+        {
+            // Arrange — the field's whole text arriving as it stands, the component keeping the string it already shows
+            using var loggerFactory = new FakeLoggerFactory();
+            var browser = CreateBrowser();
+            await using var watcher = new DomWatcher(browser.CreateEnvironment(loggerFactory));
+            await using var engine = new DomEngine(watcher);
+            var shownText = string.Concat("Ada", " Lovelace");
+            await using var edits = await FollowAsync(engine, shownText, Live, _ => Task.CompletedTask);
+            await ReplaceAsync(browser, 1, "Ada Lovelace");
+            var sentText = edits.Text;
+
+            // Act
+            await edits.SyncAsync(Field, shownText, Live);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.NotSame(shownText, sentText),
+                () => Assert.Same(shownText, edits.Text));
         }
     }
 
