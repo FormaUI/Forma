@@ -806,7 +806,24 @@ function applyOverride(defaults, override) {
 
     const removedBindings = override.remove ?? [];
 
-    return [...defaults.filter(binding => !removedBindings.some(candidate => sameBinding(candidate, binding))), ...(override.add ?? [])];
+    return [...defaults.filter(binding => !removedBindings.some(removed => takesSameInput(removed, binding))), ...(override.add ?? [])];
+}
+
+// A host removes a default by the input it takes, which is all a host can name: its type, its key, compared as a key is matched,
+// what a pointer, a wheel or a drop binding narrows by, and the modifiers it requires, one left unstated and the platform's shortcut
+// key not required reading alike. A predicate a script gives its binding is no part of the input.
+function takesSameInput(removed, binding) {
+    const isSameKey = (removed.key ?? null) === null || (binding.key ?? null) === null
+        ? (removed.key ?? null) === (binding.key ?? null)
+        : removed.key.toLowerCase() === binding.key.toLowerCase();
+
+    return removed.type === binding.type
+        && (removed.typing === true) === (binding.typing === true)
+        && isSameKey
+        && ['axis', 'button', 'buttons', 'pointerType'].every(field => (removed[field] ?? null) === (binding[field] ?? null))
+        && JSON.stringify(removed.data ?? null) === JSON.stringify(binding.data ?? null)
+        && ModifierFields.every(field => (removed.modifiers?.[field] ?? null) === (binding.modifiers?.[field] ?? null))
+        && (removed.modifiers?.primary === true) === (binding.modifiers?.primary === true);
 }
 
 // `primary` names the platform's shortcut key, so a binding cannot also require that key absent.

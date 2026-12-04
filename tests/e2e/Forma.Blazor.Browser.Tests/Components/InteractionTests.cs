@@ -109,9 +109,9 @@ public sealed class InteractionTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
-        public async Task Should_step_a_frame_by_the_key_the_host_binds_to_its_action(string runtime)
+        public async Task Should_step_a_frame_by_the_key_the_host_binds_to_its_action_in_place_of_the_one_it_removes(string runtime)
         {
-            // Arrange — a frame pulled back within the viewport by its script, whose step to the left the host binds to H beside the arrow
+            // Arrange — a frame pulled back within the viewport by its script, whose step to the left the host binds to H in place of the arrow
             var (context, page) = await OpenAsync(host, runtime, "frame");
             await using var _ = context;
             await ReleaseScriptsAsync(page);
@@ -122,12 +122,15 @@ public sealed class InteractionTests
             await Assertions.Expect(dragRegion).ToHaveAttributeAsync("tabindex", "0");
             await WaitForInputRouteAsync(page, "#frame", "frame.move-left");
 
-            // Act
+            // Act — the arrow the host removed, whose step the frame's box would show as the key is handled, then H
+            await dragRegion.PressAsync("ArrowLeft");
+            var leftAfterArrow = await page.Locator("#frame").EvaluateAsync<double>("frame => frame.getBoundingClientRect().left");
             await dragRegion.PressAsync("h");
 
-            // Assert — the frame a step to the left, its drag region naming the key beside the arrow
+            // Assert — the arrow left the frame where it stood and H stepped it to the left, its drag region naming the keys in force
+            Assert.Equal(viewport.Width - 320, leftAfterArrow);
             await Assertions.Expect(result).ToHaveTextAsync(FormatPlacement(viewport.Width - 336));
-            await Assertions.Expect(dragRegion).ToHaveAttributeAsync("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft H ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight");
+            await Assertions.Expect(dragRegion).ToHaveAttributeAsync("aria-keyshortcuts", "ArrowUp ArrowDown H ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight");
         }
 
         // The frame check page's placement of its frame at the left given, at its first top and size.

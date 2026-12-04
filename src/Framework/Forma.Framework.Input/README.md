@@ -62,6 +62,8 @@ search box searches on F3 as well as Enter.
 An `InputBindingOverride` either replaces an action's bindings, through `Replace` or
 `InputBindingOverride.ReplaceWith(bindings)`, or adjusts them through `Add` and `Remove`;
 `InputBindingOverride.Unbound` leaves the action with none.
+A binding in `Remove` takes out each default that takes the same input, its type, key and modifiers,
+whatever a component's script narrows the default by beyond them.
 
 ## Setting the type-ahead's pause
 

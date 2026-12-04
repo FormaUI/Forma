@@ -115,15 +115,15 @@ public sealed class LayoutTests
             await Assertions.Expect(result).ToHaveTextAsync(FormatPlacement(viewport.Width - 320, 96, 320, 192));
             await Assertions.Expect(dragRegion).ToHaveAttributeAsync("tabindex", "0");
 
-            // Act
-            await dragRegion.PressAsync("ArrowLeft");
-            await Assertions.Expect(result).ToHaveTextAsync(FormatPlacement(viewport.Width - 336, 96, 320, 192));
+            // Act — the arrows the check host leaves the frame, which binds H in place of the arrow to the left
+            await dragRegion.PressAsync("ArrowUp");
+            await Assertions.Expect(result).ToHaveTextAsync(FormatPlacement(viewport.Width - 320, 80, 320, 192));
             await dragRegion.PressAsync("ArrowDown");
-            await Assertions.Expect(result).ToHaveTextAsync(FormatPlacement(viewport.Width - 336, 112, 320, 192));
+            await Assertions.Expect(result).ToHaveTextAsync(FormatPlacement(viewport.Width - 320, 96, 320, 192));
             await dragRegion.PressAsync("Shift+ArrowDown");
 
             // Assert
-            await Assertions.Expect(result).ToHaveTextAsync(FormatPlacement(viewport.Width - 336, 112, 320, 208));
+            await Assertions.Expect(result).ToHaveTextAsync(FormatPlacement(viewport.Width - 320, 96, 320, 208));
         }
 
         [Theory]
@@ -143,10 +143,10 @@ public sealed class LayoutTests
             // Act
             await InteropHold.ReleaseAsync(page);
             await Assertions.Expect(dragRegion).ToHaveAttributeAsync("tabindex", "0");
-            await dragRegion.PressAsync("ArrowLeft");
+            await dragRegion.PressAsync("ArrowUp");
 
-            // Assert — the frame, pulled back within the viewport as its script attached, a step to the left
-            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync(FormatPlacement(viewport.Width - 336, 96, 320, 192));
+            // Assert — the frame, pulled back within the viewport as its script attached, a step up
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync(FormatPlacement(viewport.Width - 320, 80, 320, 192));
         }
 
         [Theory]

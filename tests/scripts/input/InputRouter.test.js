@@ -642,6 +642,27 @@ describe('InputRouter host bindings', () => {
         expect(next).toHaveBeenCalledTimes(2);
     });
 
+    it('removes a default by the input a host names, whatever predicate the default carries', () => {
+        const next = vi.fn();
+        scope(list(), { routes: [route('test.next', next, { ...keyBinding('ArrowDown', { shift: false }), when: () => true }, keyBinding('j'))] });
+
+        // As a host's .NET bindings arrive: every modifier named, the shortcut key not required.
+        configure({ bindings: { 'test.next': { remove: [{ type: 'keydown', key: 'ArrowDown', modifiers: { control: null, alt: null, shift: false, meta: null, primary: false }, matchesRelease: false }] } } });
+        key(option(), 'ArrowDown');
+        key(option(), 'j');
+
+        expect(next).toHaveBeenCalledOnce();
+        expect(describeScope(list()).routes[0].bindings).toEqual([keyBinding('j')]);
+    });
+
+    it('keeps a default whose modifiers differ from those of the binding a host removes', () => {
+        scope(list(), { routes: [route('test.next', vi.fn(), keyBinding('ArrowDown', { shift: false }))] });
+
+        configure({ bindings: { 'test.next': { remove: [keyBinding('ArrowDown', { shift: true }), keyBinding('ArrowDown')] } } });
+
+        expect(describeScope(list()).routes[0].bindings).toEqual([keyBinding('ArrowDown', { shift: false })]);
+    });
+
     it('unbinds an action the host removes', () => {
         const bold = vi.fn();
         scope(list(), { routes: [route('composer.bold', bold, keyBinding('b', { primary: true }))] });

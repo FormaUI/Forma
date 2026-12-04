@@ -45,6 +45,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   the input router binds their actions to, a host's remapping included, where they named the defaults whatever the host
   bound, and a shortcut on the platform's shortcut key names Meta on Apple platforms. `InputRouter.GetKeyShortcutsAsync`
   reads them, as [the input router design](docs/input-router-design.md#queryability) sets out.
+- A binding a host removes from an action takes out each default that takes the same input, its type, key and
+  modifiers, whatever predicate the component gave it, as
+  [the input router design](docs/input-router-design.md#actions-and-bindings) sets out, where a default a component's
+  script declares, `FormaFrame`'s arrows among them, was never removed.
 - A key a text field's routes take in, pressed before the field's registration answers, reaches the route once it has,
   where it was lost: `FormaNumberInput`'s and `FormaTimeBox`'s arrows, `FormaSearchBox`'s Enter, `FormaComboBox`'s,
   `FormaCommandPalette`'s and `FormaPagination`'s page entry's keys. The field names them in its `data-forma-route-keys`

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { attach } from '#browser/components/Frame.js';
-import { configure, describe as describeScope } from '#input/InputRouter.js';
+import { configure, describe as describeScope, keyShortcuts } from '#input/InputRouter.js';
 import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { pointerEvent, stubPointerCapture, stubResizeObserver } from '#support/platform.js';
 
@@ -312,6 +312,19 @@ describe('Frame', () => {
 
         expect(box.style.left).toBe('84px');
         expect(reported()).toHaveLength(1);
+    });
+
+    it('takes the arrow its host removes from its step to the left no more, and names the keys left in force', () => {
+        // The arrow without Shift, as a host's .NET bindings name it.
+        configure({ bindings: { 'frame.move-left': { add: [{ type: 'keydown', key: 'h' }], remove: [{ type: 'keydown', key: 'ArrowLeft', modifiers: { control: null, alt: null, shift: false, meta: null, primary: false } }] } } });
+        attachFrame(box, options());
+
+        const isArrowTaken = press('.grip', 'ArrowLeft');
+        const isResizeTaken = press('.grip', 'ArrowLeft', true);
+
+        expect([isArrowTaken, isResizeTaken]).toEqual([false, true]);
+        expect(box.style.left).toBe('100px');
+        expect(keyShortcuts(box, ['frame.move-left', 'frame.resize-left'])).toEqual(['H', 'Shift+ArrowLeft']);
     });
 
     it('does not resize from the keyboard while it has no handles', () => {

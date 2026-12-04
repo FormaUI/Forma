@@ -161,6 +161,12 @@ configure({
 });
 ```
 
+A binding the host removes takes out each default that takes the same input, which is all a host
+can name: the same type and key, the key compared without regard to case, the same fields a pointer,
+wheel or drop binding narrows by, and the same modifiers required, a modifier left unstated and the
+platform's shortcut key not required reading alike. A component's `when` predicate is no part of
+it, so a host removes a default whatever predicate the component gave it.
+
 `describe` reports each route's default bindings, its effective bindings, and which of the
 two is in force.
 
@@ -507,9 +513,9 @@ then.
 A component that names the keys it takes in `aria-keyshortcuts` names those the router binds its
 actions to, since a host may have remapped them: `keyShortcuts` writes each action's keys on a scope
 as the attribute does, the modifiers a binding requires before its key, a key of one character in
-capitals, and the platform's shortcut key as Meta on Apple platforms and Control elsewhere, and `InputRouter.GetKeyShortcutsAsync` asks it
-from .NET once the host's policy has reached the page. Until the component's registration has
-answered, it names its default keys.
+capitals, and the platform's shortcut key as Meta on Apple platforms and Control elsewhere, and
+`InputRouter.GetKeyShortcutsAsync` asks it from .NET once the host's policy has reached the page.
+Until the component's registration has answered, it names its default keys.
 
 ## Conflict resolution matrix
 
