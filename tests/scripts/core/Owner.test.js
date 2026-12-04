@@ -11,13 +11,14 @@ describe('Owner', () => {
         expect(owner.invokeMethodAsync).toHaveBeenCalledExactlyOnceWith('HandleThingAsync', 1, 'two');
     });
 
-    it('lets go of the rejection a disposed owner answers with', async () => {
-        const owner = { invokeMethodAsync: vi.fn().mockRejectedValue(new Error('There is no tracked object with id 1.')) };
+    it('lets go of the rejection a disposed owner answers with', () => {
+        // The answer the owner gives, which tell hands a handler for its rejection at once.
+        const answer = { catch: vi.fn() };
+        const owner = { invokeMethodAsync: vi.fn(() => answer) };
 
         tell(owner, 'HandleThingAsync');
-        await Promise.resolve();
 
-        expect(owner.invokeMethodAsync).toHaveBeenCalledOnce();
+        expect(answer.catch).toHaveBeenCalledOnce();
     });
 
     it('tells no one when there is no owner', () => {
