@@ -203,9 +203,10 @@ where each depends on timing, on load or on the tests before it, and
 ## The input router's host routes
 
 A host's own routes, such as the shortcut that opens a command palette, answer on every interactive page that renders a
-Forma component: the first one to render interactively has the input router carry the host's policy to the page, as
-[its design](input-router-design.md#preemptive-routes-are-absolute) means a palette's shortcut to, whether or not any
-component on the page registers with the router.
+Forma component, from the moment one shows: the first to be given its parameters in an interactive render has the input
+router send the host's policy and routes to the page ahead of the render that draws it, as
+[its design](input-router-design.md#the-hosts-policy-and-routes) sets out, whether or not any component on the page
+registers with the router.
 
 <a id="a-hosts-integration"></a>
 
