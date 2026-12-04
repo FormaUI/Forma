@@ -225,7 +225,9 @@ Reads what an xUnit runner reports as JSON, showing each check as it finishes an
 
 .DESCRIPTION
 A line that isn't one of the runner's messages, what a host the checks start writes among them, is shown as it is; a
-message the runner wrapped in color codes is read as the message.
+message the runner wrapped in color codes is read as the message. A line the checks' process writes opening with
+forma-timing says what it spent time on beside the checks, a browser's launch or a host's start, and how long it took,
+and is recorded in the feed as a timing.
 A check is shown in a line as it finishes, a failed one with its messages and stack trace, and the run with its
 totals. A check is named by its class, without the namespace, its method and the runtime its Runtime trait names.
 
@@ -256,6 +258,15 @@ function ConvertFrom-XunitReport {
     process {
         # A runner writing to a console that takes color wraps each line in color codes, which a CI log keeps.
         $text = $Line -replace '\x1b\[[0-9;]*m', ''
+
+        # What the checks' process spent its time on beside the checks, a launch or a host's start, is a line of its own.
+        if ($text.StartsWith('forma-timing ', [System.StringComparison]::Ordinal)) {
+            $timing = $text.Substring('forma-timing '.Length) | ConvertFrom-Json -AsHashtable
+            Write-Host ("   {0}, {1:N1} s" -f $timing['name'], $timing['seconds'])
+            Write-BuildProgress -ProgressEvent @{ type = 'timing'; suite = $Suite; name = $timing['name']; seconds = $timing['seconds'] }
+            return
+        }
+
         $type = if ($text -match '^\{"\$type":"([a-z-]+)"') { $Matches[1] } else { $null }
 
         if (-not $type) {
@@ -2254,6 +2265,7 @@ function Test-BrowserCheck {
 
         if ($Filter) {
             $selectedChecks = @{}
+            & $writeBuildPhase -Name 'listing the checks the filter selects'
 
             foreach ($project in @($exampleChecks, $checks)) {
                 $listedChecks = @(dotnet run --project $project -c Release --no-build -- -list tests -preEnumerateTheories -filterVSTest $Filter 2>&1 | ForEach-Object { "$_" })
@@ -2324,7 +2336,8 @@ function Test-BrowserCheck {
         }
 
         if ($runsChecks -and $isStartedFromBuild) {
-            $hostOutput = "$(dotnet msbuild $hostProject -getProperty:TargetDir -p:Configuration=Release)".Trim()
+            & $writeBuildPhase -Name "finding the hosts' build"
+            $hostOutput ="$(dotnet msbuild $hostProject -getProperty:TargetDir -p:Configuration=Release)".Trim()
             $componentsOutput = "$(dotnet msbuild $componentsProject -getProperty:TargetDir -p:Configuration=Release)".Trim()
         }
 
@@ -2530,7 +2543,8 @@ function Test-BrowserCheck {
         }
 
         $expectedResults = @(if ($runsSmokeChecks) { 'examples.json' }) + @(if ($runsChecks) { 'checks.json' }) + @(if ($isAndroid) { 'android.json' })
-        $outcome = & $getBrowserCheckOutcome -Path $resultsOutput -RunCount $runs -ExpectedResult $expectedResults -Filter $Filter
+        & $writeBuildPhase -Name "reading the checks' results"
+        $outcome =& $getBrowserCheckOutcome -Path $resultsOutput -RunCount $runs -ExpectedResult $expectedResults -Filter $Filter
         & $writeCheckOutcome -Outcome $outcome -RunCount $runs
 
         if ($isExampleLintFailed) {

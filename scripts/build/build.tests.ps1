@@ -742,11 +742,11 @@ finally {
 }
 
 # A run's progress feed is written as its steps run, so a step runs for real here, into a progress folder made for the
-# purpose, reading a runner's report: a host's line among its messages, a check that passed, one that failed and one
-# skipped, each named by its class and its runtime; the feed is then removed, as a clean removes the artifacts, and the
+# purpose, reading a runner's report: a host's line among its messages, a timing the checks' process wrote, a check that
+# passed, one that failed and one skipped, each named by its class and its runtime; the feed is then removed, as a clean removes the artifacts, and the
 # next event starts it again. A context made without recording leaves the feed alone.
 $feedFolder = Join-Path $temporaryFolder "forma-feed-$([guid]::NewGuid().ToString('N'))"
-$feedName = "a run's feed records its steps and its checks by class and runtime, starts again once removed, and the console names each check"
+$feedName = "a run's feed records its steps, the checks' process's timings and its checks by class and runtime, starts again once removed, and the console names each check"
 
 try {
     $module = Get-Module Forma.Build
@@ -754,6 +754,7 @@ try {
     $report = @(
         'info: Now listening on: http://127.0.0.1:5123'
         '{"$type":"discovery-complete","TestCasesToRun":3}'
+        'forma-timing {"name":"launching Chrome","seconds":1.5}'
         foreach ($index in 1..3) {
             '{"$type":"test-case-starting","TestCaseUniqueID":"c' + $index + '","TestClassName":"' + $class + '","TestMethodName":"Should_move_' + $index + '","Traits":{"Runtime":["webkit"]}}'
             '{"$type":"test-starting","TestCaseUniqueID":"c' + $index + '","TestUniqueID":"t' + $index + '","TestDisplayName":"' + $class + '.Should_move_' + $index + '"}'
@@ -815,6 +816,8 @@ try {
         if ($run.Output -notmatch 'Now listening on') { "the host's line was not shown" }
         if ($run.Output -notmatch '\[\s*0%\] passed\s+InputsTests\+RadioGroup\.Should_move_1 \[webkit\]' -or $run.Output -notmatch '\[\s*67%\] skipped') { 'the checks were not named with their class and runtime behind the share of the test cases finished' }
         if (-not ($run.Events | Where-Object { $_.type -eq 'cases' -and $_.finished -eq 3 -and $_.total -eq 3 })) { 'the test cases finished were not recorded' }
+        if (-not ($run.Events | Where-Object { $_.type -eq 'timing' -and $_.name -eq 'launching Chrome' -and $_.seconds -eq 1.5 -and $_.suite -eq 'checks' })) { "a timing the checks' process wrote was not recorded" }
+        if ($run.Output -notmatch 'launching Chrome, 1[.,]5 s' -or $run.Output -match 'forma-timing') { "a timing the checks' process wrote was not shown as what took how long" }
         if ($run.Output -notmatch 'FAILED\s+InputsTests\+RadioGroup\.Should_move_2' -or $run.Output -notmatch 'at Checks\.Should_move_2') { 'the failed check was not shown with its stack' }
         if ($run.Restarted.Count -lt 2 -or $run.Restarted[0].type -ne 'run' -or $run.Restarted[-1].name -ne 'after the clean') { 'an event after the feed was removed did not start it again' }
         if ($run.IsRecordingUnasked) { 'a context made without recording records the run' }
