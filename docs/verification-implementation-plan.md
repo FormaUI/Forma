@@ -36,9 +36,10 @@ on load or on the tests before it, and each step below takes a part of what it f
    - ✅ A `TimeProvider` for the calendar, the date range picker and the file uploader's batches and progress, which read
      the day and the elapsed time from the machine, and the clock and the stopwatch refused in components as their
      other banned members are.
-   - The application theme coordinator's store writes run where a test can complete them, an exception on the web
+   - ✅ The application theme coordinator's store writes run where a test can complete them, an exception on the web
      view tests' thread failing its test rather than ending the run, and one guard for a hung test in place of the
-     unbounded waits of the two culture assemblies that run in order.
+     unbounded waits of the two culture assemblies that run in order. Departure: the guard is a timeout of 30 seconds
+     on each of those assemblies' tests that awaits work it holds, which its awaits observe.
 6. **The checks waiting on signals.** Each check acting before what it acts on can take it waits for a signal the
    product shows: an input scope's routes in place rather than the scope registered, a settled router, DOM engine and
    DOM watcher before a check reads that something didn't happen, a component's attach for the virtualizer, the radio

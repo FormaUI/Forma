@@ -23,6 +23,7 @@ public static class ServiceCollectionExtensions
             provider.GetRequiredService<IThemeState>(),
             provider.GetRequiredService<ThemeRegistry>(),
             provider.GetRequiredService<ILogger<ApplicationThemeCoordinator>>(),
+            TaskScheduler.Default,
             provider.GetService<IThemePreferenceStore>()));
         services.TryAddSingleton<IThemeSwitch>(provider => new ApplicationThemeSwitch(provider.GetRequiredService<ApplicationThemeCoordinator>()));
         services.TryAddSingleton(provider => new WebViewThemes(

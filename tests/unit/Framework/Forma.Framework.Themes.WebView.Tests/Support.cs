@@ -1,20 +1,34 @@
 namespace Forma.Framework.Themes.WebView.Tests;
 
+using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 
 using Forma.Framework.Localization;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
-/// <summary>An application registering Forma's theme, Harbor and Paper, a theme with a light scheme alone, beside the theme's WebView half, with the store a check gives it.</summary>
+/// <summary>An application registering Forma's theme, Harbor and Paper, a theme with a light scheme alone, beside the theme's WebView half, with the store a check gives it, written on the scheduler the check gives it.</summary>
 internal sealed class ThemeApplication : IDisposable
 {
     private readonly ServiceProvider _provider;
 
-    public ThemeApplication(FakeThemeStore? store = null)
+    public ThemeApplication(FakeThemeStore? store = null, TaskScheduler? writeScheduler = null)
     {
         var services = new ServiceCollection().AddLogging();
+
+        // Registered first, so the theme's WebView half keeps it.
+        if (writeScheduler is not null)
+        {
+            services.AddSingleton(provider => new ApplicationThemeCoordinator(
+                provider.GetRequiredService<IThemeState>(),
+                provider.GetRequiredService<ThemeRegistry>(),
+                provider.GetRequiredService<ILogger<ApplicationThemeCoordinator>>(),
+                writeScheduler,
+                provider.GetService<IThemePreferenceStore>()));
+        }
+
         services.AddFormaThemeWebViewIntegration();
         services.AddFormaThemes(themes =>
         {
@@ -68,7 +82,6 @@ internal sealed class ThemeApplication : IDisposable
 internal sealed partial class FakeWebViewDocuments(bool hasDocumentStartScripts) : IWebViewDocuments
 {
     private readonly List<string> _scripts = [];
-    private readonly TaskCompletionSource _ran = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public bool HasDocumentStartScripts
         => hasDocumentStartScripts;
@@ -84,10 +97,6 @@ internal sealed partial class FakeWebViewDocuments(bool hasDocumentStartScripts)
 
     /// <summary>The choices the scripts run in the open document drew, in the order they ran.</summary>
     public List<string> OpenDocumentChoices { get; } = [];
-
-    /// <summary>Completes once a script has run in the open document, the web view having followed a choice.</summary>
-    public Task Ran
-        => _ran.Task;
 
     public static string ReadChoice(string script)
     {
@@ -120,7 +129,6 @@ internal sealed partial class FakeWebViewDocuments(bool hasDocumentStartScripts)
         }
 
         OpenDocumentChoices.Add(ReadChoice(script));
-        _ran.TrySetResult();
 
         return Task.CompletedTask;
     }
@@ -139,7 +147,6 @@ internal sealed partial class FakeWebViewDocuments(bool hasDocumentStartScripts)
 internal sealed class FakeThemeStore : IThemePreferenceStore
 {
     private readonly List<TaskCompletionSource> _heldWrites = [];
-    private readonly List<(int Count, TaskCompletionSource Received)> _waiters = [];
     private readonly Lock _lock = new();
 
     public ThemePreference? Preference { get; set; }
@@ -153,20 +160,6 @@ internal sealed class FakeThemeStore : IThemePreferenceStore
     public bool HoldsWrites { get; set; }
 
     public List<ThemePreference> Writes { get; } = [];
-
-    /// <summary>Completes as the store receives its <paramref name="count"/>th write.</summary>
-    public TaskCompletionSource WriteReceived(int count)
-    {
-        var received = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        lock (_lock)
-        {
-            _waiters.Add((count, received));
-            Signal();
-        }
-
-        return received;
-    }
 
     public ValueTask<ThemePreference?> ReadAsync(CancellationToken cancellationToken)
     {
@@ -188,11 +181,9 @@ internal sealed class FakeThemeStore : IThemePreferenceStore
 
             if (HoldsWrites)
             {
-                held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                held = new TaskCompletionSource();
                 _heldWrites.Add(held);
             }
-
-            Signal();
         }
 
         if (held is not null)
@@ -208,7 +199,7 @@ internal sealed class FakeThemeStore : IThemePreferenceStore
         Preference = preference;
     }
 
-    /// <summary>Lets every held write complete.</summary>
+    /// <summary>Lets every held write complete, running what awaits each before it returns where it is called on a thread with no synchronization context.</summary>
     public void ReleaseWrites()
     {
         lock (_lock)
@@ -218,13 +209,31 @@ internal sealed class FakeThemeStore : IThemePreferenceStore
             _heldWrites.Clear();
         }
     }
+}
 
-    private void Signal()
+/// <summary>A scheduler holding each task started on it until the check runs it, on the check's own thread, in the order they were started.</summary>
+internal sealed class QueuedTaskScheduler : TaskScheduler
+{
+    private readonly ConcurrentQueue<Task> _tasks = [];
+
+    /// <summary>Runs every task waiting, and every task one of them starts on the scheduler, until none waits.</summary>
+    public void RunPending()
     {
-        foreach (var waiter in _waiters.Where(waiter => Writes.Count >= waiter.Count).ToArray())
+        while (_tasks.TryDequeue(out var task))
         {
-            waiter.Received.TrySetResult();
-            _waiters.Remove(waiter);
+            TryExecuteTask(task);
         }
     }
+
+    /// <inheritdoc />
+    protected override IEnumerable<Task> GetScheduledTasks()
+        => [.. _tasks];
+
+    /// <inheritdoc />
+    protected override void QueueTask(Task task)
+        => _tasks.Enqueue(task);
+
+    /// <inheritdoc />
+    protected override bool TryExecuteTaskInline(Task task, bool taskWasPreviouslyQueued)
+        => false;
 }

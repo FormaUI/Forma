@@ -192,9 +192,8 @@ public sealed class WebViewThemesTests
             var webView = application.OpenWebView();
             await application.Switch.SwitchAsync(new ThemeChoice("forma", ColorSchemePreference.Light));
 
-            // Act
-            read.SetResult(new ThemePreference(HarborDark, 3));
-            await Task.Yield();
+            // Act — the store answers on another thread, where the application takes the answer before the release returns
+            await Task.Run(() => read.SetResult(new ThemePreference(HarborDark, 3)), TestContext.Current.CancellationToken);
 
             // Assert
             Assert.Multiple(
@@ -206,13 +205,12 @@ public sealed class WebViewThemesTests
         public async Task Should_switch_every_web_view_to_the_store_s_choice_where_the_store_answers_later()
         {
             // Arrange
-            var read = new TaskCompletionSource<ThemePreference?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var read = new TaskCompletionSource<ThemePreference?>();
             using var application = new ThemeApplication(new FakeThemeStore { HeldRead = read });
             var webView = application.OpenWebView();
 
-            // Act — the web view follows the store's choice once the application applied it to the state
-            read.SetResult(new ThemePreference(HarborDark, 3));
-            await webView.Ran.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            // Act — the store answers on another thread, where the application applies its choice and the web view follows it before the release returns
+            await Task.Run(() => read.SetResult(new ThemePreference(HarborDark, 3)), TestContext.Current.CancellationToken);
 
             // Assert
             Assert.Multiple(
@@ -239,18 +237,20 @@ public sealed class WebViewThemesTests
         [Fact]
         public async Task Should_write_only_the_latest_of_the_switches_waiting_for_a_write_and_complete_each_once_it_has()
         {
-            // Arrange
+            // Arrange — the application's writes start on a scheduler the test runs, and the store holds the first of them
             var store = new FakeThemeStore { HoldsWrites = true };
-            using var application = new ThemeApplication(store);
+            var writes = new QueuedTaskScheduler();
+            using var application = new ThemeApplication(store, writes);
             var first = application.Switch.SwitchAsync(HarborDark);
-            await store.WriteReceived(1).Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            writes.RunPending();
 
-            // Act
+            // Act — the store lets the first write go on another thread, which starts the write waiting
             var second = application.Switch.SwitchAsync(new ThemeChoice("paper", ColorSchemePreference.Light));
             var third = application.Switch.SwitchAsync(new ThemeChoice("forma", ColorSchemePreference.Light));
             var isSecondDoneBeforeWrites = second.IsCompleted;
-            store.ReleaseWrites();
-            await Task.WhenAll(first, second, third).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            await Task.Run(store.ReleaseWrites, TestContext.Current.CancellationToken);
+            writes.RunPending();
+            await Task.WhenAll(first, second, third);
 
             // Assert
             Assert.Multiple(

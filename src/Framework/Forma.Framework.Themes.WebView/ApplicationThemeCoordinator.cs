@@ -18,6 +18,7 @@ internal sealed class ApplicationThemeCoordinator
     private readonly IThemeState _state;
     private readonly IThemeStateIntegration _integration;
     private readonly IThemePreferenceStore? _store;
+    private readonly TaskScheduler _writeScheduler;
     private readonly ILogger<ApplicationThemeCoordinator> _logger;
     private readonly Lock _writeLock = new();
     private StoreWrite? _waitingWrite;
@@ -29,18 +30,21 @@ internal sealed class ApplicationThemeCoordinator
     /// <param name="state">The application's theme state, which is its own integration.</param>
     /// <param name="registry">The themes registered, which a switch is checked against.</param>
     /// <param name="logger">The logger the coordinator writes what it absorbs to.</param>
+    /// <param name="writeScheduler">The scheduler each store write starts on, off the switching thread and its locks.</param>
     /// <param name="store">The application's store, where the host registered one.</param>
     /// <exception cref="InvalidOperationException">The state doesn't implement <see cref="IThemeStateIntegration"/>.</exception>
-    public ApplicationThemeCoordinator(IThemeState state, ThemeRegistry registry, ILogger<ApplicationThemeCoordinator> logger, IThemePreferenceStore? store = null)
+    public ApplicationThemeCoordinator(IThemeState state, ThemeRegistry registry, ILogger<ApplicationThemeCoordinator> logger, TaskScheduler writeScheduler, IThemePreferenceStore? store = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(writeScheduler);
 
         _state = state;
         _integration = state as IThemeStateIntegration
             ?? throw new InvalidOperationException($"The registered {nameof(IThemeState)}, {state.GetType().Name}, doesn't implement {nameof(IThemeStateIntegration)}.");
         _store = store;
+        _writeScheduler = writeScheduler;
         _logger = logger;
         Registry = registry;
         Synchronizer = new ApplicationStateSynchronizer<ThemeChoice>(() => _state.Choice);
@@ -139,7 +143,7 @@ internal sealed class ApplicationThemeCoordinator
         }
     }
 
-    // Under the write lock: the waiting write starts once none is under way, off the switching thread and its locks.
+    // Under the write lock: the waiting write starts once none is under way, on the write scheduler, off the switching thread and its locks.
     private void StartWaitingWrite()
     {
         if (_isWriting || _waitingWrite is not { } write)
@@ -150,7 +154,7 @@ internal sealed class ApplicationThemeCoordinator
         _isWriting = true;
         _waitingWrite = null;
         var preference = new ThemePreference(write.Choice, _revision + 1);
-        _ = Task.Run(() => WriteAsync(write, preference));
+        _ = Task.Factory.StartNew(() => WriteAsync(write, preference), CancellationToken.None, TaskCreationOptions.DenyChildAttach, _writeScheduler).Unwrap();
     }
 
     private async Task WriteAsync(StoreWrite write, ThemePreference preference)
