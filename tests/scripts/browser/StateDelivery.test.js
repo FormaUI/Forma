@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { StateDelivery } from '#browser/StateDelivery.js';
 
 describe('StateDelivery', () => {
-    /** @type {Array<{ state: unknown, resolve: () => void, reject: (error: unknown) => void }>} */
+    /** @type {Array<{ state: unknown, resolve: () => void, reject: (error: unknown) => void, promise: Promise<void> }>} */
     let sent;
     /** @type {ReturnType<typeof vi.fn>} */
     let report;
@@ -13,17 +13,27 @@ describe('StateDelivery', () => {
         vi.useFakeTimers();
         sent = [];
         report = vi.fn();
-        delivery = new StateDelivery(
-            state => new Promise((resolve, reject) => sent.push({ state, resolve, reject })),
-            report);
+        delivery = new StateDelivery(send, report);
     });
 
     afterEach(() => {
         vi.useRealTimers();
     });
 
-    // Lets a settled send's continuation run.
+    // Sends a state into `sent`, where the test settles it.
+    const send = state => {
+        const record = { state };
+        record.promise = new Promise((resolve, reject) => Object.assign(record, { resolve, reject }));
+        sent.push(record);
+
+        return record.promise;
+    };
+
+    // Runs the task after an opening, which opens the delivery.
     const settle = () => vi.advanceTimersByTimeAsync(0);
+
+    // Waits for what settling a send leads to, the delivery reacting to it before the wait ends.
+    const waitForSettling = record => record.promise.then(() => {}, () => {});
 
     it('holds every sample until a task after it opens', async () => {
         delivery.offer('first');
@@ -78,7 +88,7 @@ describe('StateDelivery', () => {
         expect(sent.map(send => send.state)).toEqual(['first']);
 
         sent[0].resolve();
-        await settle();
+        await waitForSettling(sent[0]);
 
         expect(sent.map(send => send.state)).toEqual(['first', 'third']);
     });
@@ -90,7 +100,7 @@ describe('StateDelivery', () => {
 
         const failure = new Error('The circuit dropped.');
         sent[0].reject(failure);
-        await settle();
+        await waitForSettling(sent[0]);
         delivery.offer('second');
 
         expect(report).toHaveBeenCalledExactlyOnceWith(failure);
@@ -103,7 +113,7 @@ describe('StateDelivery', () => {
         await settle();
         delivery.offer('first');
         sent[0].reject(new Error('The circuit dropped.'));
-        await settle();
+        await waitForSettling(sent[0]);
 
         delivery.resume();
 
@@ -116,7 +126,7 @@ describe('StateDelivery', () => {
         delivery.offer('first');
         delivery.offer('second');
         sent[0].reject(new Error('The circuit dropped.'));
-        await settle();
+        await waitForSettling(sent[0]);
 
         delivery.resume();
 
@@ -143,7 +153,7 @@ describe('StateDelivery', () => {
         delivery.offer('current');
 
         sent[0].resolve();
-        await settle();
+        await waitForSettling(sent[0]);
         delivery.offer('next');
 
         expect(sent.map(send => send.state)).toEqual(['lost', 'current']);
@@ -157,7 +167,7 @@ describe('StateDelivery', () => {
 
         delivery.close();
         sent[0].resolve();
-        await settle();
+        await waitForSettling(sent[0]);
         delivery.offer('third');
 
         expect(sent.map(send => send.state)).toEqual(['first']);
@@ -165,10 +175,7 @@ describe('StateDelivery', () => {
 
     describe('delivering every state', () => {
         beforeEach(() => {
-            delivery = new StateDelivery(
-                state => new Promise((resolve, reject) => sent.push({ state, resolve, reject })),
-                report,
-                { deliversEveryState: true });
+            delivery = new StateDelivery(send, report, { deliversEveryState: true });
         });
 
         it('sends each sample as it is measured, in order, without waiting for the one before', async () => {
@@ -198,7 +205,7 @@ describe('StateDelivery', () => {
             delivery.offer('second');
 
             sent[0].reject(new Error('The circuit dropped.'));
-            await settle();
+            await waitForSettling(sent[0]);
             delivery.offer('third');
             delivery.resume();
 
@@ -213,7 +220,7 @@ describe('StateDelivery', () => {
             delivery.resume();
 
             sent[0].reject(new Error('The circuit dropped.'));
-            await settle();
+            await waitForSettling(sent[0]);
             delivery.offer('current');
 
             expect(sent.map(send => send.state)).toEqual(['lost', 'current']);
