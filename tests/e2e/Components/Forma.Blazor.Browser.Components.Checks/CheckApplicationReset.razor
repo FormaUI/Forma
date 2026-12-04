@@ -5,18 +5,33 @@
 
 @* What an application outliving a check keeps from one check to the next, put back where the next check starts from, out of sight and
    the check pages' scaffolding: its theme choice switched to its default, a press a check in a web view's runtime makes as it opens,
-   and the count it renders once the switch is applied. *@
+   the count it renders once the switch is applied, and, where the switch changed the application's choice, the theme and scheme the
+   document draws the default in, which the document follows in the application's own time; a switch to the choice the application
+   holds already sends the document nothing to follow. *@
 <button id="reset-application" type="button" hidden data-check-scaffold @onclick="ResetAsync">Reset Application</button>
-<output id="application-resets" hidden>@_resets</output>
+<output id="application-resets" hidden data-followed-theme="@_followedTheme" data-followed-scheme="@_followedScheme">@_resets</output>
 
 @code {
     private int _resets;
+    private string? _followedTheme;
+    private string? _followedScheme;
 
     private async Task ResetAsync()
     {
+        _followedTheme = null;
+        _followedScheme = null;
+
         if (Services.GetService<IThemeSwitch>() is { } themeSwitch)
         {
-            await themeSwitch.SwitchAsync(Services.GetRequiredService<ThemeRegistry>().Default);
+            var themes = Services.GetRequiredService<ThemeRegistry>();
+            var state = Services.GetService<IThemeState>();
+            var revision = state?.Revision;
+            await themeSwitch.SwitchAsync(themes.Default);
+
+            if (state is not null && state.Revision != revision)
+            {
+                (_followedTheme, _followedScheme) = (themes.Default.Theme, ThemeAttributes.GetSchemeValue(themes.GetDrawnScheme(themes.Default)));
+            }
         }
 
         _resets++;

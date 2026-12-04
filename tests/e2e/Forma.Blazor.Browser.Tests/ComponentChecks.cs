@@ -1007,15 +1007,31 @@ public static partial class ComponentChecks
     }
 
     // Puts back the choices an application outliving a check keeps from one check to the next, its theme choice, through the page's
-    // scaffolding, once the switch is applied.
+    // scaffolding, once the switch is applied and, where it changed the application's choice, the document the page shows draws it: the
+    // application's coordinator has each web view's document follow a choice in the web view's own time, and in Android's one web view a
+    // follow drawn late would land in the next check's page, over what that check set on its root.
     private static async Task ResetApplicationAsync(IPage page)
     {
         var resets = page.Locator("#application-resets");
         var made = int.Parse(await resets.TextContentAsync().ConfigureAwait(false) ?? "0", System.Globalization.CultureInfo.InvariantCulture);
         await page.Locator("#reset-application").DispatchEventAsync("click").ConfigureAwait(false);
         await Assertions.Expect(resets).ToHaveTextAsync((made + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)).ConfigureAwait(false);
+        await WaitForPageStateAsync(page, DefaultThemeFollowedState, null, "The web view's document didn't follow the application's switch to its default theme choice").ConfigureAwait(false);
     }
 
+    // Whether the document's root draws the default theme choice the reset's scaffolding names as followed, which it names only where the
+    // reset changed the application's choice.
+    private const string DefaultThemeFollowedState = """
+        () => {
+            const resets = document.getElementById('application-resets');
+            const root = document.documentElement;
+
+            return resets.dataset.followedTheme === undefined
+                || (root.dataset.formaTheme === resets.dataset.followedTheme && root.dataset.formaScheme === resets.dataset.followedScheme)
+                ? { isReached: true }
+                : { isReached: false, description: `its root draws ${root.dataset.formaTheme ?? 'no theme'} ${root.dataset.formaScheme ?? 'in no scheme'}, where the default is ${resets.dataset.followedTheme} ${resets.dataset.followedScheme}` };
+        }
+        """;
 
     // Runs one step of a check's end, adding what it failed with to the failures, so each step runs however the one before it went.
     private static async Task RunEndStepAsync(Func<Task> step, List<Exception> failures)
