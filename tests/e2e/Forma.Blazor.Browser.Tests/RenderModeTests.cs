@@ -37,6 +37,8 @@ public sealed class RenderModeTests(BrowserHost host)
         await page.GotoAsync(path);
         await WaitForInteractiveAsync(page);
 
+        await ComponentChecks.WaitForInteractionAsync(page, "#name-box", "edits");
+
         // Act
         await page.GetByLabel("Name").PressSequentiallyAsync("Ada");
 
@@ -84,6 +86,6 @@ public sealed class RenderModeTests(BrowserHost host)
         Assert.Equal("WebAssembly True", await page.Locator("#runtime").TextContentAsync());
     }
 
-    private static async Task WaitForInteractiveAsync(IPage page)
-        => await page.WaitForFunctionAsync("() => /True$/.test(document.querySelector('#runtime')?.textContent ?? '')", null, new() { Timeout = 60000 });
+    private static Task WaitForInteractiveAsync(IPage page)
+        => PageStates.WaitForRuntimeAsync(page, "#runtime", "True$");
 }

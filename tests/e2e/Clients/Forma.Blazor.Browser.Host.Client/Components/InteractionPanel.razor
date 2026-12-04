@@ -1,7 +1,7 @@
 @* What every runtime is checked for: which runtime renders the panel, a text box binding as it is typed into, and a select whose list opens through interop. *@
 <output id="runtime">@RendererInfo.Name @RendererInfo.IsInteractive</output>
 <EditForm Model="_model">
-    <FormaTextBox @bind-Value="_model.Name" Label="Name" />
+    <FormaTextBox Id="name-box" @bind-Value="_model.Name" Label="Name" />
     <FormaSelect TValue="int" @bind-Value="_model.Status" Options="_statuses" Label="Status" />
 </EditForm>
 <output id="name">@_model.Name</output>
