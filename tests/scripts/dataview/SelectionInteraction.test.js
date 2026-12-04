@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { attach } from '#dataview/SelectionInteraction.js';
 import { FocusHeirs } from '#browser/focus/FocusHeirs.js';
+import { Transfer } from '#core/Transfer.js';
 import { configure, register, resolve } from '#input/InputRouter.js';
 import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { fakeOwner } from '#support/owner.js';
@@ -115,20 +116,23 @@ describe('SelectionInteraction', () => {
         });
 
         it('carries a range past the budget of the transfer as a stream of its tokens', () => {
+            // A budget thirty rows cross, where the transfer's own takes thousands.
+            vi.spyOn(Transfer, 'budget', 'get').mockReturnValue(64);
             globalThis.DotNet = { createJSStreamReference: bytes => ({ bytes }) };
 
             try {
-                const count = 6000;
-                grid.querySelector('tbody').innerHTML = Array.from({ length: count }, (_, index) => row(index + 1, '')).join('');
+                const tokens = Array.from({ length: 30 }, (_, index) => index + 1);
+                grid.querySelector('tbody').innerHTML = tokens.map(token => row(token, '')).join('');
                 attachSelection(grid, { owner });
 
                 click(cellOf(1));
-                click(cellOf(count), { shiftKey: true });
+                click(cellOf(tokens.length), { shiftKey: true });
 
                 const [method, transfer, additive] = owner.invokeMethodAsync.mock.lastCall;
+                expect(JSON.stringify(tokens).length).toBeGreaterThan(Transfer.budget);
                 expect(method).toBe('HandleRangeSelectAsync');
                 expect(additive).toBe(false);
-                expect(JSON.parse(new TextDecoder().decode(transfer.stream.bytes))).toEqual(Array.from({ length: count }, (_, index) => index + 1));
+                expect(JSON.parse(new TextDecoder().decode(transfer.stream.bytes))).toEqual(tokens);
             } finally {
                 delete globalThis.DotNet;
             }

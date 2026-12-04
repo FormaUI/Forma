@@ -26,11 +26,12 @@ export class Transfer {
      */
     static of(value) {
         const json = JSON.stringify(value ?? null);
+        const budget = Transfer.budget;
 
         // The hub carries a call's arguments as a JSON string inside a JSON message of its own, so a value is escaped
         // twice on its way, and the budget is measured on that; escaping and encoding only lengthen a JSON already
         // longer than the budget, which is streamed unmeasured.
-        if (json.length <= Budget && Transfer.#encodedLength(JSON.stringify(json)) <= Budget) {
+        if (json.length <= budget && Transfer.#encodedLength(JSON.stringify(json), budget) <= budget) {
             return { value: value ?? null };
         }
 
@@ -41,7 +42,7 @@ export class Transfer {
     }
 
     // A UTF-16 unit encodes to three UTF-8 bytes at most, so a text that short fits without being encoded.
-    static #encodedLength(text) {
-        return text.length * 3 <= Budget ? text.length : encoder.encode(text).length;
+    static #encodedLength(text, budget) {
+        return text.length * 3 <= budget ? text.length : encoder.encode(text).length;
     }
 }
