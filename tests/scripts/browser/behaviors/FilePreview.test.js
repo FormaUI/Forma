@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { attach } from '#browser/behaviors/FilePreview.js';
+import { attach as attachFilePreview } from '#browser/behaviors/FilePreview.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { stubObjectUrls } from '#support/platform.js';
 
 describe('FilePreview', () => {
@@ -7,6 +8,15 @@ describe('FilePreview', () => {
     let urls;
     /** @type {HTMLElement} */
     let picker;
+
+    // The previews attached in a test, whose image listeners revoke through the stub until they are disposed after it.
+    const handles = [];
+    const attach = target => {
+        const handle = attachFilePreview(target);
+        handles.push(handle);
+
+        return handle;
+    };
 
     beforeEach(() => {
         urls = stubObjectUrls();
@@ -19,7 +29,10 @@ describe('FilePreview', () => {
         picker = document.querySelector('#picker');
     });
 
-    afterEach(() => urls.restore());
+    afterEach(() => cleanUp(
+        () => disposeEach(handles.splice(0)),
+        () => urls.restore(),
+    ));
 
     const selectFiles = (...names) => {
         const files = names.map(name => ({ name }));

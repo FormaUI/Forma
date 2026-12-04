@@ -1,7 +1,17 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { attach } from '#browser/behaviors/AnchoredPopover.js';
+import { attach as attachAnchoredPopover } from '#browser/behaviors/AnchoredPopover.js';
 import { FocusHeirs } from '#browser/focus/FocusHeirs.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { stubAnimationFrames, stubMutationObserver, stubResizeObserver } from '#support/platform.js';
+
+// The popovers attached in a test, whose listeners on the window stay until they are disposed after it.
+const handles = [];
+const attach = (target, options) => {
+    const handle = attachAnchoredPopover(target, options);
+    handles.push(handle);
+
+    return handle;
+};
 
 describe('AnchoredPopover', () => {
     /** @type {ReturnType<typeof stubResizeObserver>} */
@@ -35,17 +45,22 @@ describe('AnchoredPopover', () => {
         Object.defineProperty(popover, 'offsetWidth', { value: 200, configurable: true });
         setPopupHeight(150);
 
-        globalThis.innerWidth = 1024;
-        globalThis.innerHeight = 768;
+        vi.stubGlobal('innerWidth', 1024);
+        vi.stubGlobal('innerHeight', 768);
         popover.showPopover = vi.fn();
         popover.matches = () => false;
     });
 
-    afterEach(() => {
-        resizes.restore();
-        mutations.restore();
-        frames.restore();
-    });
+    // The heirs a test registers, disposed after it.
+    const registrations = [];
+
+    afterEach(() => cleanUp(
+        () => disposeEach(handles.splice(0)),
+        () => disposeEach(registrations.splice(0)),
+        () => resizes.restore(),
+        () => mutations.restore(),
+        () => frames.restore(),
+    ));
 
     describe('landing the focus as it opens', () => {
         const fill = () => {
@@ -290,18 +305,17 @@ describe('AnchoredPopover', () => {
         const handle = attach(popover, { anchor });
         handle.open(anchor);
         popover.querySelector('#inside').focus();
-        const registration = FocusHeirs.register(element => {
+        registrations.push(FocusHeirs.register(element => {
             if (element !== anchor) {
                 return false;
             }
 
             document.querySelector('#next').focus();
             return true;
-        });
+        }));
         anchor.remove();
 
         handle.close(true);
-        registration.dispose();
 
         expect(document.activeElement.id).toBe('next');
     });
@@ -381,8 +395,17 @@ describe('AnchoredPopover', () => {
 
 
 describe('AnchoredPopover keeping focus', () => {
+    /** @type {ReturnType<typeof stubResizeObserver>} */
+    let resizes;
+    /** @type {ReturnType<typeof stubMutationObserver>} */
+    let mutations;
+    /** @type {ReturnType<typeof stubAnimationFrames>} */
+    let frames;
+
     beforeEach(() => {
-        stubResizeObserver();
+        resizes = stubResizeObserver();
+        mutations = stubMutationObserver();
+        frames = stubAnimationFrames();
         document.body.innerHTML = '<button id="anchor">Open</button><div id="popover"><button id="one">One</button><button id="two">Two</button><button id="three">Three</button></div><button id="after">After</button>';
     });
 
@@ -392,6 +415,13 @@ describe('AnchoredPopover keeping focus', () => {
 
         return event;
     }
+
+    afterEach(() => cleanUp(
+        () => disposeEach(handles.splice(0)),
+        () => resizes.restore(),
+        () => mutations.restore(),
+        () => frames.restore(),
+    ));
 
     it('moves Tab between the popover controls and wraps at the end', () => {
         const handle = attach(document.querySelector('#popover'), { anchor: document.querySelector('#anchor'), keepsFocus: true });

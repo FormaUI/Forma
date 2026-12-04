@@ -1,10 +1,21 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { attach } from '#browser/components/Window.js';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { attach as attachWindow } from '#browser/components/Window.js';
+import { disposeEach } from '#support/cleanup.js';
 import { pointerEvent } from '#support/platform.js';
 
 describe('Window', () => {
     /** @type {HTMLElement} */
     let box;
+
+    // The windows attached in a test, whose listeners on the window and tab order registrations stay until they are disposed
+    // after it.
+    const handles = [];
+    const attach = (target, options) => {
+        const handle = attachWindow(target, options);
+        handles.push(handle);
+
+        return handle;
+    };
 
     const options = (overrides = {}) => ({ isPresented: true, isModal: false, scrim: null, ...overrides });
 
@@ -23,6 +34,8 @@ describe('Window', () => {
             </div>`;
         box = document.querySelector('#box');
     });
+
+    afterEach(() => disposeEach(handles.splice(0)));
 
     it('raises itself into the top layer where the platform has one, and leaves it when disposed', () => {
         popoverOf(box);
