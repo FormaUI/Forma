@@ -5,12 +5,16 @@
  * resting on a control shows its tooltip after a short delay, the keyboard's focus at once, and a touch's tap on it at
  * once. The tooltip stays while the pointer is over the control or the tooltip, or the control holds the keyboard's focus;
  * Escape and a press elsewhere hide it, through the input router, which takes Escape for the tooltip ahead of a dialog
- * holding it. It hangs from the control in the top layer, above it where there is room. A press on a control disabled
- * with the reason its tooltip gives does nothing, on a page no renderer handles too, and the keys that would change the
- * value of a range so disabled are a route on the range while it holds the focus, so they change nothing.
+ * holding it. It hangs from the control in the top layer, above it where there is room.
+ *
+ * A control disabled with the reason its tooltip gives does nothing when it is activated, on a page no renderer handles too,
+ * and a range so disabled keeps its value under the keys and the press that would change it. Both are routes on the input
+ * router, declared on the native control the pointer or the focus is on, and on the control a label under the pointer hands
+ * its press to, so they are taken there, ahead of the control's own, while every other listener still hears them.
  */
 
 import { attach as attachAnchoredPopover } from '../behaviors/AnchoredPopover.js';
+import { Controls } from '../../../core/scripts/Controls.js';
 import { register } from '../../../input/scripts/InputRouter.js';
 
 /** The tooltip element a control names in its description. */
@@ -22,8 +26,31 @@ const HoverDelay = 500;
 /** The keys that change a range's value. */
 const RangeKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'];
 
-/** The action a range disabled with its reason takes the keys that would change its value as. */
-const KeepValueAction = 'tooltip.keep-value';
+/**
+ * The routes a native control holds while the pointer or the focus is on it: a range disabled with its reason keeps its value under
+ * the keys and the press that would change it, and a control disabled with its reason refuses its activation. Each binding asks as
+ * the input arrives whether the control is disabled, since a reason can come or go while it is held, and each route's prevented
+ * default is all it does.
+ */
+const HeldRoutes = [
+    {
+        action: 'tooltip.keep-value',
+        bindings: [
+            ...RangeKeys.map(key => ({ type: 'keydown', key, when: isOnDisabledRange })),
+            { type: 'pointerdown', when: isOnDisabledRange },
+        ],
+        preventDefault: true,
+        propagation: 'continue',
+        handle: () => {},
+    },
+    {
+        action: 'tooltip.refuse-activation',
+        bindings: [{ type: 'click', when: isOnRefusingControl }],
+        preventDefault: true,
+        propagation: 'continue',
+        handle: () => {},
+    },
+];
 
 /** The listeners installed on the document, removed together as the script is uninstalled; null while it isn't installed. */
 let controller = null;
@@ -34,8 +61,11 @@ let shown = null;
 /** The control a resting pointer will show the tooltip of once the delay passes, and the delay's timer. */
 let pending = null;
 
-/** The range holding the focus, and the registration taking the keys that would change its value while it is disabled with its reason. */
-let focusedRange = null;
+/** The native controls holding the routes, each with its registration and what holds it: the pointer, the focus or both. */
+const heldControls = new Map();
+
+/** The pointers pressed, whose press keeps the controls it began on held until it ends. */
+const pressedPointers = new Set();
 
 /** Starts showing tooltips on the page, once. */
 export function install() {
@@ -48,14 +78,16 @@ export function install() {
     document.addEventListener('pointerover', handlePointerOver, { signal });
     document.addEventListener('pointerout', handlePointerOut, { signal });
     document.addEventListener('pointerdown', handlePointerDown, { capture: true, signal });
+    document.addEventListener('pointerup', event => pressedPointers.delete(event.pointerId), { capture: true, signal });
+    document.addEventListener('pointercancel', event => pressedPointers.delete(event.pointerId), { capture: true, signal });
     document.addEventListener('focusin', handleFocusIn, { signal });
     document.addEventListener('focusout', handleFocusOut, { signal });
-    document.addEventListener('click', handleClick, { capture: true, signal });
 
     // A control the keyboard reached before the script arrived, as on a page still loading, shows its tooltip as it arrives, and
-    // one the pointer already rests on shows it once the delay passes, as one the pointer arrives on does.
+    // one the pointer already rests on shows it once the delay passes, as one the pointer arrives on does; each holds its routes.
     const focused = document.activeElement;
-    takeRangeKeys(focused);
+    holdControls(focused, 'focus');
+    holdControls([...document.querySelectorAll(':hover')].at(-1) ?? null, 'pointer');
     const found = findTooltip(focused);
 
     if (found !== null && found.control === focused && focused.matches(':focus-visible')) {
@@ -76,7 +108,9 @@ export function uninstall() {
     }
 
     hide();
-    releaseRangeKeys();
+    releaseControls('pointer');
+    releaseControls('focus');
+    pressedPointers.clear();
     controller.abort();
     controller = null;
 }
@@ -105,6 +139,8 @@ export function findTooltip(target) {
 }
 
 function handlePointerOver(event) {
+    holdControls(event.target, 'pointer');
+
     if (event.pointerType !== 'touch') {
         showOnceRested(event.target);
     }
@@ -141,12 +177,10 @@ function handlePointerOut(event) {
     }
 }
 
-// A tap shows the tapped control's tooltip; a tap elsewhere is a press away, which the router hides it for. A press on a range
-// disabled with a reason moves nothing.
+// A press keeps the controls it began on held until it ends. A tap shows the tapped control's tooltip; a tap elsewhere is a press
+// away, which the router hides it for.
 function handlePointerDown(event) {
-    if (findDisabledRange(event.target) !== null) {
-        event.preventDefault();
-    }
+    pressedPointers.add(event.pointerId);
 
     if (event.pointerType !== 'touch') {
         return;
@@ -159,54 +193,8 @@ function handlePointerDown(event) {
     }
 }
 
-// A control disabled with a reason stays reachable, so a press on it, a key's among them, does nothing where no renderer
-// handles it, as on a statically rendered page: its form isn't submitted, and its link isn't followed.
-function handleClick(event) {
-    const found = findTooltip(event.target);
-
-    if (found !== null && found.control.getAttribute('aria-disabled') === 'true') {
-        event.preventDefault();
-    }
-}
-
-// A range disabled with a reason stays reachable, so while it holds the focus the keys that would change its value are routed on it,
-// ahead of the range's own, and change nothing, Tab still moving on and every listener still hearing them. Each binding asks whether
-// the range is disabled as the key is pressed, since a reason can come or go while it holds the focus.
-function takeRangeKeys(target) {
-    if (!(target instanceof HTMLInputElement) || target.type !== 'range' || focusedRange?.range === target) {
-        return;
-    }
-
-    releaseRangeKeys();
-
-    const isDisabled = event => findDisabledRange(event.target) === target;
-    const registration = register(target, {
-        routes: [{
-            action: KeepValueAction,
-            bindings: RangeKeys.map(key => ({ type: 'keydown', key, when: isDisabled })),
-            propagation: 'continue',
-            // The key's default, which the route prevents, is what would change the value.
-            handle: () => {},
-        }],
-    });
-
-    focusedRange = { range: target, registration };
-}
-
-function releaseRangeKeys() {
-    focusedRange?.registration?.dispose();
-    focusedRange = null;
-}
-
-/** The range an element stands in that is disabled with the reason its tooltip gives, or null. */
-function findDisabledRange(target) {
-    const found = findTooltip(target);
-
-    return found !== null && found.control.matches('input[type="range"][aria-disabled="true"]') ? found.control : null;
-}
-
 function handleFocusIn(event) {
-    takeRangeKeys(event.target);
+    holdControls(event.target, 'focus');
     const found = findTooltip(event.target);
 
     if (found !== null && found.control === event.target && event.target.matches(':focus-visible')) {
@@ -216,13 +204,75 @@ function handleFocusIn(event) {
 }
 
 function handleFocusOut(event) {
-    if (focusedRange?.range === event.target) {
-        releaseRangeKeys();
-    }
+    releaseControls('focus');
 
     if (shown !== null && event.target === shown.control && !shown.control.matches(':hover') && !shown.tooltip.matches(':hover')) {
         hide();
     }
+}
+
+/**
+ * Holds the routes on the native controls the target stands in for the pointer or the focus, letting go of those it held before;
+ * the pointer keeps every control it held while a press is under way, since the press's click can still land on one it began on.
+ */
+function holdControls(target, holder) {
+    const controls = findHeldControls(target);
+
+    if (holder === 'focus' || pressedPointers.size === 0) {
+        releaseControls(holder, controls);
+    }
+
+    for (const control of controls) {
+        let held = heldControls.get(control);
+
+        if (held === undefined) {
+            held = { registration: register(control, { routes: HeldRoutes }), holders: new Set() };
+            heldControls.set(control, held);
+        }
+
+        held.holders.add(holder);
+    }
+}
+
+/** Lets go of the controls the pointer or the focus holds but those kept, releasing the routes of each that nothing holds now. */
+function releaseControls(holder, kept = []) {
+    for (const [control, held] of heldControls) {
+        if (!held.holders.has(holder) || kept.includes(control)) {
+            continue;
+        }
+
+        held.holders.delete(holder);
+
+        if (held.holders.size === 0) {
+            held.registration?.dispose();
+            heldControls.delete(control);
+        }
+    }
+}
+
+/** The native control an element stands in, and the one a label hands its press to, each where it names a tooltip. */
+function findHeldControls(target) {
+    const control = target instanceof Element ? target.closest(Controls.Interactive) : null;
+
+    if (control === null) {
+        return [];
+    }
+
+    const controls = control instanceof HTMLLabelElement && control.control !== null ? [control, control.control] : [control];
+
+    return controls.filter(candidate => findTooltip(candidate) !== null);
+}
+
+/** Whether the input landed on a range disabled with the reason its tooltip gives. */
+function isOnDisabledRange(event) {
+    const found = findTooltip(event.target);
+
+    return found !== null && found.control.matches('input[type="range"][aria-disabled="true"]');
+}
+
+/** Whether the input landed in a control disabled with the reason its tooltip gives. */
+function isOnRefusingControl(event) {
+    return findTooltip(event.target)?.control.getAttribute('aria-disabled') === 'true';
 }
 
 function isOverShown(target) {

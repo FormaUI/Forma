@@ -138,22 +138,12 @@ describe('Tooltip', () => {
         expect(tooltip.hidePopover).toHaveBeenCalled();
     });
 
-    it('keeps a press on a control disabled with its reason from acting', () => {
-        control.setAttribute('aria-disabled', 'true');
-        const click = new MouseEvent('click', { bubbles: true, cancelable: true });
-
-        control.dispatchEvent(click);
-
-        expect(click.defaultPrevented).toBe(true);
-    });
-
-    it('leaves a press on an enabled control to act', () => {
-        const click = new MouseEvent('click', { bubbles: true, cancelable: true });
-
-        control.dispatchEvent(click);
-
-        expect(click.defaultPrevented).toBe(false);
-    });
+    // A click on the target, answering whether its default was prevented; from the keyboard where it follows no press.
+    const clickOn = (target, { detail = 1 } = {}) => {
+        const click = new MouseEvent('click', { bubbles: true, cancelable: true, detail });
+        target.dispatchEvent(click);
+        return click.defaultPrevented;
+    };
 
     // The keys a range takes while it holds the focus, each answering whether its default was prevented.
     const pressOnRange = (range, name) => {
@@ -162,11 +152,66 @@ describe('Tooltip', () => {
         return event.defaultPrevented;
     };
 
-    it('keeps the keys and a press from moving a range disabled with its reason, Tab still moving on', () => {
+    const addRange = () => {
         document.body.insertAdjacentHTML('beforeend', '<input id="volume" type="range" aria-disabled="true" aria-describedby="save-tip" />');
-        const range = document.querySelector('#volume');
+        return document.querySelector('#volume');
+    };
+
+    it('keeps a press on a control disabled with its reason from acting, from the pointer and from the keyboard', () => {
+        control.setAttribute('aria-disabled', 'true');
+
+        point('pointerover', control);
+        const isPressRefused = clickOn(control);
+        point('pointerover', document.querySelector('#elsewhere'));
+        control.focus();
+        const isKeyRefused = clickOn(control, { detail: 0 });
+
+        expect([isPressRefused, isKeyRefused]).toEqual([true, true]);
+    });
+
+    it('keeps a press on the label of a box disabled with its reason from checking it', () => {
+        document.body.insertAdjacentHTML('beforeend', '<label id="agree-label" for="agree">Agree</label><input id="agree" type="checkbox" aria-disabled="true" aria-describedby="save-tip" />');
+
+        point('pointerover', document.querySelector('#agree-label'));
+
+        expect(clickOn(document.querySelector('#agree'))).toBe(true);
+    });
+
+    it('leaves a press on an enabled control to act', () => {
+        point('pointerover', control);
+
+        expect(clickOn(control)).toBe(false);
+    });
+
+    it('routes the presses on a control disabled with its reason on the control, so a host can give them back', () => {
+        control.setAttribute('aria-disabled', 'true');
+        point('pointerover', control);
+        const routed = describeScope(control)?.routes.map(route => route.action);
+
+        configure({ bindings: { 'tooltip.refuse-activation': null } });
+
+        expect(routed).toEqual(['tooltip.keep-value', 'tooltip.refuse-activation']);
+        expect(clickOn(control)).toBe(false);
+    });
+
+    it('lets go of a control once the pointer moves on, but not while a press it began there lasts', () => {
+        point('pointerover', control);
+        point('pointerdown', control);
+        point('pointerover', document.querySelector('#elsewhere'));
+        const isHeldWhilePressed = describeScope(control) !== null;
+
+        point('pointerup', document.querySelector('#elsewhere'));
+        point('pointerover', document.querySelector('#elsewhere'));
+
+        expect(isHeldWhilePressed).toBe(true);
+        expect(describeScope(control)).toBeNull();
+    });
+
+    it('keeps the keys and a press from moving a range disabled with its reason, Tab still moving on', () => {
+        const range = addRange();
         const press = pointerEvent('pointerdown');
 
+        point('pointerover', range);
         range.dispatchEvent(press);
         range.focus();
 
@@ -174,24 +219,25 @@ describe('Tooltip', () => {
         expect(press.defaultPrevented).toBe(true);
     });
 
-    it('routes the keys of a range disabled with its reason while it holds the focus, so a host can give them back, and lets them go with the focus', () => {
-        document.body.insertAdjacentHTML('beforeend', '<input id="volume" type="range" aria-disabled="true" aria-describedby="save-tip" />');
-        const range = document.querySelector('#volume');
+    it('routes the keys and the press on a range disabled with its reason, so a host can give them back, and lets them go with the focus', () => {
+        const range = addRange();
         range.focus();
-        const routed = describeScope(range)?.routes.map(route => route.action);
+        point('pointerover', range);
 
         configure({ bindings: { 'tooltip.keep-value': null } });
-        const isTakenOnceUnbound = pressOnRange(range, 'ArrowRight');
+        const press = pointerEvent('pointerdown');
+        range.dispatchEvent(press);
+        const isKeyTaken = pressOnRange(range, 'ArrowRight');
+        point('pointerup', range);
+        point('pointerover', document.querySelector('#elsewhere'));
         document.querySelector('#elsewhere').focus();
 
-        expect(routed).toEqual(['tooltip.keep-value']);
-        expect(isTakenOnceUnbound).toBe(false);
+        expect([press.defaultPrevented, isKeyTaken]).toEqual([false, false]);
         expect(describeScope(range)).toBeNull();
     });
 
     it('leaves the keys to a range whose reason is gone while it holds the focus', () => {
-        document.body.insertAdjacentHTML('beforeend', '<input id="volume" type="range" aria-disabled="true" aria-describedby="save-tip" />');
-        const range = document.querySelector('#volume');
+        const range = addRange();
         range.focus();
 
         range.removeAttribute('aria-disabled');
