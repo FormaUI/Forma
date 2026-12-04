@@ -147,13 +147,14 @@ public sealed partial class FilesTests
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_pan_its_zoomed_image_by_a_drag(string runtime)
         {
-            // Arrange — the image zoomed in and centred
+            // Arrange — the image zoomed in and centred, and its pan routed, which in an early run it is once the press has released the scripts
             var (context, page) = await OpenImageAsync(host, runtime);
             await using var _ = context;
             var frame = page.Locator("#image .forma-file-viewer-image-frame");
-            await WaitForInputRouteAsync(page, "#image .forma-file-viewer-image-frame", "file-viewer.pan");
             await page.Locator("#image").GetByRole(AriaRole.Button, new() { Name = "Zoom In", Exact = true }).ClickAsync();
             await WaitInPageAsync(page, IsCentred, DescribeScroll, await frame.ElementHandleAsync(), "The zoomed image didn't stand centred in its frame");
+            await ReleaseScriptsAsync(page);
+            await WaitForInputRouteAsync(page, "#image .forma-file-viewer-image-frame", "file-viewer.pan");
             var start = await frame.EvaluateAsync<double>("frame => frame.scrollLeft");
             var box = (await frame.BoundingBoxAsync())!;
             var x = box.X + (box.Width / 2);
