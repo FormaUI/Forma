@@ -161,6 +161,16 @@ public static partial class AndroidDevice
         await RunAdbAsync("shell", "am", "force-stop", package).ConfigureAwait(false);
     }
 
+    /// <summary>The process the application runs in.</summary>
+    /// <param name="package">The application's package name.</param>
+    /// <returns>The process's identity, or an empty string where the application isn't running.</returns>
+    public static async Task<string> GetProcessIdAsync(string package)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(package);
+
+        return (await RunAdbAsync("shell", "pidof", package).ConfigureAwait(false)).Trim();
+    }
+
     /// <summary>The window Android shows in front, which names the share sheet while it is open.</summary>
     /// <returns>The window that holds the focus, as the window manager names it.</returns>
     public static async Task<string> GetFocusedWindowAsync()

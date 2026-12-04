@@ -1,5 +1,7 @@
 namespace Forma.Blazor.Browser.Tests;
 
+using System.Text.Json;
+
 /// <summary>The Android check host, installed on the device adb reaches and started once for the run, whose one web view each component check on Android reaches through a connection of its own.</summary>
 /// <remarks>A check's connection carries what the check adds to its page, a script run before the page or a route its requests take, so closing it at the check's end takes them back, as closing a web view does under WebView2.</remarks>
 public sealed class AndroidCheckApplication : IAsyncDisposable
@@ -12,13 +14,18 @@ public sealed class AndroidCheckApplication : IAsyncDisposable
 
     private static readonly TimeSpan PageTimeout = TimeSpan.FromMinutes(3);
 
+    // How long the web view's DevTools may take to list its pages before the application counts as not answering.
+    private static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(10);
+
     private readonly IPlaywright _playwright;
     private readonly int _port;
+    private readonly string _processId;
 
-    private AndroidCheckApplication(IPlaywright playwright, int port)
+    private AndroidCheckApplication(IPlaywright playwright, int port, string processId)
     {
         _playwright = playwright;
         _port = port;
+        _processId = processId;
     }
 
     /// <summary>Installs the check host's build and starts it afresh, on a device whose screen holds a check's page.</summary>
@@ -33,6 +40,7 @@ public sealed class AndroidCheckApplication : IAsyncDisposable
 
         try
         {
+            var processId = await AndroidDevice.GetProcessIdAsync(PackageName).ConfigureAwait(false);
             playwright = await Playwright.CreateAsync().ConfigureAwait(false);
             var (browser, page) = await AndroidDevice.ConnectAsync(playwright, port, PageTimeout).ConfigureAwait(false);
             var screen = await page.EvaluateAsync<int[]>("() => [innerWidth, innerHeight]").ConfigureAwait(false);
@@ -43,7 +51,7 @@ public sealed class AndroidCheckApplication : IAsyncDisposable
                 throw new InvalidOperationException($"The device's screen holds a page {screen[0]} by {screen[1]}, smaller than the {PageWidth} by {PageHeight} a check lays its page out at, and the web view drops wheel input past the screen's edge; the components are checked on a device whose screen holds the page, such as an emulator of 1280 by 800 points.");
             }
 
-            return new AndroidCheckApplication(playwright, port);
+            return new AndroidCheckApplication(playwright, port, processId);
         }
         catch
         {
@@ -57,6 +65,29 @@ public sealed class AndroidCheckApplication : IAsyncDisposable
     /// <returns>The connection, whose closing ends what the check added to the page, and the web view's page.</returns>
     public Task<(IBrowser Browser, IPage Page)> ConnectAsync()
         => AndroidDevice.ConnectAsync(_playwright, _port, PageTimeout);
+
+    /// <summary>Whether the application still answers: its process is the one started, and its web view's DevTools, forwarded to this machine, list the application's page.</summary>
+    /// <returns>Whether it does.</returns>
+    public async Task<bool> IsAnsweringAsync()
+    {
+        if (await AndroidDevice.GetProcessIdAsync(PackageName).ConfigureAwait(false) != _processId)
+        {
+            return false;
+        }
+
+        using var client = new HttpClient { Timeout = AnswerTimeout };
+
+        try
+        {
+            using var pages = JsonDocument.Parse(await client.GetStringAsync(new Uri($"http://127.0.0.1:{_port}/json/list")).ConfigureAwait(false));
+
+            return pages.RootElement.EnumerateArray().Any(page => page.TryGetProperty("url", out var url) && url.GetString()?.StartsWith("https://0.0.0.", StringComparison.Ordinal) == true);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            return false;
+        }
+    }
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()

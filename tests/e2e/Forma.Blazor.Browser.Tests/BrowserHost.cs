@@ -24,6 +24,7 @@ public sealed class BrowserHost : IAsyncLifetime
     private WebViewApplication? _discardedWebView;
     private IPage? _webViewControl;
     private Task<AndroidCheckApplication>? _android;
+    private AndroidCheckApplication? _discardedAndroid;
     private IPlaywright? _playwright;
     private WebApplication? _standalone;
 
@@ -243,14 +244,43 @@ public sealed class BrowserHost : IAsyncLifetime
         }
     }
 
-    /// <summary>The Android check host the component checks open their pages in under the android runtime, started as the first of them asks for it.</summary>
+    /// <summary>The Android check host the component checks open their pages in under the android runtime, started as the first of them asks for it and started afresh as one asks for it once it stopped answering.</summary>
     /// <param name="build">The check host's signed package.</param>
     /// <returns>The application.</returns>
-    public Task<AndroidCheckApplication> GetAndroidApplicationAsync(string build)
+    /// <remarks>
+    /// A check asks for it in its <see cref="AndroidTurn"/>, so an application stopped here has no check left in it. An application stops
+    /// answering once its process is no longer the one started, as one that crashed isn't, its web view's DevTools no longer list its
+    /// page, or a check's end discarded it; it is stopped, and another starts afresh in its place, its data cleared, which the output of
+    /// the check that asked says. A start that failed starts again.
+    /// </remarks>
+    public async Task<AndroidCheckApplication> GetAndroidApplicationAsync(string build)
+    {
+        var application = await GetStartedAndroidApplicationAsync(build).ConfigureAwait(false);
+
+        if (!await IsAnsweringAsync(application).ConfigureAwait(false))
+        {
+            WriteOutput("The Android check host stopped answering, so another starts afresh in its place.");
+
+            lock (_androidLock)
+            {
+                _android = null;
+                _discardedAndroid = null;
+            }
+
+            await application.DisposeAsync().ConfigureAwait(false);
+            application = await GetStartedAndroidApplicationAsync(build).ConfigureAwait(false);
+        }
+
+        return application;
+    }
+
+    /// <summary>Has the next check that asks for the Android check host start another in place of <paramref name="application"/>, which a check's end couldn't bring back to where the next check starts from.</summary>
+    /// <param name="application">The application.</param>
+    public void DiscardAndroidApplication(AndroidCheckApplication application)
     {
         lock (_androidLock)
         {
-            return _android ??= AndroidCheckApplication.StartAsync(build);
+            _discardedAndroid = application;
         }
     }
 
@@ -414,6 +444,34 @@ public sealed class BrowserHost : IAsyncLifetime
         _standalone = app;
 
         return new StartedHost(address, Process: null);
+    }
+
+    // The Android check host running, started where none is or where the last start failed.
+    private Task<AndroidCheckApplication> GetStartedAndroidApplicationAsync(string build)
+    {
+        lock (_androidLock)
+        {
+            if (_android is { IsFaulted: true } or { IsCanceled: true })
+            {
+                _android = null;
+            }
+
+            return _android ??= AndroidCheckApplication.StartAsync(build);
+        }
+    }
+
+    // Whether the Android check host still answers: no check's end discarded it, and the application itself answers.
+    private async Task<bool> IsAnsweringAsync(AndroidCheckApplication application)
+    {
+        lock (_androidLock)
+        {
+            if (ReferenceEquals(application, _discardedAndroid))
+            {
+                return false;
+            }
+        }
+
+        return await application.IsAnsweringAsync().ConfigureAwait(false);
     }
 
     // The WebView check host running, started where none is or where the last start failed.

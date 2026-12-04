@@ -597,11 +597,12 @@ public static partial class ComponentChecks
 
     // A check on Android opens its page in the check host's one web view, through a connection of its own, at the size a check's page has in
     // a browser, loading the page afresh at its address, which starts the web view's scope anew as a new web view's does; checks take the
-    // web view in turn, and closing the connection at the check's end takes back what the check added. An emulator answers a press in
+    // web view in turn, each taking its turn before it asks for the application, which its turn finds answering or starts afresh, and
+    // closing the connection at the check's end takes back what the check added. An emulator answers a press in
     // seconds, so what a check expects is waited for as long as a script's first answer is, for every check the run holds, which the
     // browser step keeps to Android's. A build named that doesn't exist fails the check rather than skipping it. Each step of the end is
-    // bounded and a failing one is reported beside whatever the check failed with; the turn passes on however the end goes, and a check
-    // past its limit is ended the same way.
+    // bounded, and a failing one is reported beside whatever the check failed with and leaves the application to start afresh at the next
+    // check's turn; the turn passes on however the end goes, and a check past its limit is ended the same way.
     private static async Task<(IBrowserContext Context, IPage Page)> OpenOnAndroidAsync(BrowserHost host, string path, Func<IPage, Task>? prepare)
     {
         var build = AndroidDevice.GetBuild("FORMA_BROWSER_ANDROID_CHECKS");
@@ -609,8 +610,20 @@ public static partial class ComponentChecks
         Assert.SkipUnless(await AndroidDevice.IsAttachedAsync().ConfigureAwait(false), "No Android device or emulator is attached.");
 
         Assertions.SetDefaultExpectTimeout(30000);
-        var application = await host.GetAndroidApplicationAsync(build).ConfigureAwait(false);
         await host.AndroidTurn.WaitAsync().ConfigureAwait(false);
+        AndroidCheckApplication application;
+
+        try
+        {
+            application = await host.GetAndroidApplicationAsync(build).ConfigureAwait(false);
+        }
+        catch
+        {
+            host.AndroidTurn.Release();
+
+            throw;
+        }
+
         IBrowser? browser = null;
         IPage? checkPage = null;
         var hasEnded = 0;
@@ -634,7 +647,8 @@ public static partial class ComponentChecks
 
                 if (failures.Count > 0)
                 {
-                    CheckLifetime.RecordEndFailure(new AggregateException("The check's end in the Android check host failed.", failures));
+                    host.DiscardAndroidApplication(application);
+                    CheckLifetime.RecordEndFailure(new AggregateException("The check's end in the Android check host failed, so the check host starts afresh for the next check.", failures));
                 }
             }
             finally

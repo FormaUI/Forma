@@ -459,10 +459,11 @@ into the checks after it:
 - A check still running five minutes after it opened its first page or application has what it opened ended from
   outside, which fails the call it was waiting on, passes its turn in a web view on and cancels its cancellation
   token; it fails saying it passed its limit, beside what it was waiting on.
-- Each step of a check's end in a web view is bounded, and a step that fails is reported beside the check's own
-  failure, never in its place; the WebView check host whose end failed starts anew for the next check.
-- What the checks share for speed is checked before each use: a host whose process exited, or a browser that
-  disconnected, starts anew for the next check that asks for it, whose output says so and what the host last wrote.
+- Each step of a check's end in a web view, WebView2's or Android's, is bounded, and a step that fails is reported
+  beside the check's own failure, never in its place; the check host whose end failed starts anew for the next check.
+- What the checks share for speed is checked before each use: a host whose process exited, a browser that
+  disconnected, or a WebView or Android check host that stopped answering, starts anew for the next check that asks
+  for it, whose output says so and what a host last wrote.
   The examples' smoke checks do the same with their Web Apps and their browser.
 
 #### Download budgets
@@ -546,6 +547,8 @@ component's check page.
   as it ships.
 - Each component check connects to its web view afresh through the DevTools socket adb forwards and loads its page
   there, one at a time. It closes the connection as it ends, which takes back what the check added to the page.
+- Each check finds the application answering, its process the one started and its web view's DevTools listing its
+  page, or starts it afresh, its data cleared; so does the check after one whose end failed.
 
 The Android checks and the MAUI example's smoke check on Android reach the device through `AndroidDevice` in
 `tests/support/Forma.Tests.Support.Hosts`.
