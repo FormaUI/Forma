@@ -7,7 +7,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 ## `1.0.0-preview.28`
 
-*Unreleased*
+*December 5, 2026*
 
 - `FormaRadioGroup` chooses one of a few options shown at once, in a column or in a row that wraps, under a label that
   names the group, with its description and its form's messages as the other inputs carry them. Each option is the
