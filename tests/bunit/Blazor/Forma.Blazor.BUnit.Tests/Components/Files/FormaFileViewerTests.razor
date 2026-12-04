@@ -617,8 +617,8 @@
         {
             // Arrange — the input router's configuration, which the arrows' registration waits for, held in the browser
             using var ctx = new FormaFileViewerTests();
-            var configure = new HeldVoidCallHandler("configure");
-            ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js").AddInvocationHandler(configure);
+            var configure = new HeldVoidCallHandler(InputRouterConfigure);
+            ctx.JSInterop.AddInvocationHandler(configure);
             var siblings = new List<string> { Image, Video };
             var cut = ctx.Render(@<FormaFileViewer Source="@Image" Siblings="siblings" />);
             var whileRegistering = cut.Find("div.forma-file-viewer").GetAttribute("tabindex");

@@ -34,6 +34,11 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A key a `FormaInputScope`'s routes take in, pressed on its content before its registration answers, reaches the route
   once it has, where it was lost: the scope names its keys in `data-forma-route-keys` as a text field does, and a key a
   native control or a registered scope inside it takes stays theirs.
+- A host's own route answers a key the reader presses as soon as a Forma component shows, where one pressed before the
+  host's routes reached the page was lost: `InputRouter` sends the host's policy and routes through the entry the input
+  router publishes to the page, `Forma.InputRouter`, as the first Forma component is given its parameters in an
+  interactive render, so they reach the router ahead of that render, as [the input router design](docs/input-router-design.md#the-hosts-policy-and-routes)
+  sets out.
 - A text a web view or WebAssembly sends .NET past the transfer's budget, a field's, an edit's or a composer document's,
   is read in pieces of 64 KB, where .NET pulled it a kilobyte at a time, so a web view saving a document of two megabytes
   made some two thousand round trips through its runtime, one after another, where it now makes 32.

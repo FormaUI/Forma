@@ -13,8 +13,18 @@ using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 
 /// <summary>The circuit's input router, which carries the host's policy and routes to the script and registers the scopes components own.</summary>
+/// <remarks>
+/// The host's policy and routes go through the entry the input interop's startup module publishes to the page as Blazor starts, which
+/// the runtime calls at once and the page runs as it receives the call, so a push made as the first Forma component's interactive
+/// render begins reaches the router before that render reaches the page: the Server's circuit sends the call ahead of the render's
+/// batch on its one connection, which keeps their order, and WebAssembly and a web view run or send it before the render they are in
+/// goes on. A scope's registration goes through the imported module.
+/// </remarks>
 public sealed class InputRouter : IAsyncDisposable, IDisposable
 {
+    // The name the router's host entry has on the page, which the input interop's startup module publishes.
+    private const string PageEntry = "Forma.InputRouter";
+
     private readonly JSEnvironment _environment;
     private readonly JSModule _module;
     private readonly InputRouterOptions _options;
@@ -62,7 +72,7 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
     }
 
     /// <summary>Carries the host's policy and routes to the script, returning whether the script has them.</summary>
-    /// <remarks>One push is held for the circuit, so concurrent callers share it; a push that failed is dropped and made again by the next call. The routes are sent behind the policy, without waiting for the script to answer it.</remarks>
+    /// <remarks>One push is held for the circuit, so concurrent callers share it; a push that failed is dropped and made again by the next call. The policy and the routes are both sent before the call returns, the routes behind the policy, without waiting for the script to answer either, so a push made in the middle of a render reaches the page ahead of it.</remarks>
     public async Task<bool> ConfigureAsync()
     {
         var configuration = _configuration ??= PushAsync();
@@ -138,7 +148,7 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
             throw new InvalidOperationException($"{nameof(InputRouterOptions)} declares host routes, but no {nameof(IInputActionHandler)} is registered to perform them.");
         }
 
-        var configuring = _module.TryInvokeVoidAsync("configure", _options);
+        var configuring = TryInvokeOnPageAsync("configure", _options);
 
         if (!hasHostRoutes)
         {
@@ -146,7 +156,7 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
         }
 
         _selfReference ??= DotNetObjectReference.Create(this);
-        var hostRegistration = _module.TryInvokeReferenceAsync("registerHost", new HostProfile { Routes = _options.Routes, PreemptiveRoutes = _options.PreemptiveRoutes }, _selfReference);
+        var hostRegistration = TryInvokeReferenceOnPageAsync("registerHost", new HostProfile { Routes = _options.Routes, PreemptiveRoutes = _options.PreemptiveRoutes }, _selfReference);
         var isConfigured = await configuring;
         var handle = await hostRegistration;
 
@@ -164,6 +174,57 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
         _hostScope = handle is null ? null : new InputScope(handle, _environment);
 
         return handle is not null;
+    }
+
+    // The call is made before the method first awaits, so calls made one after another leave in that order.
+    private async Task<bool> TryInvokeOnPageAsync(string identifier, params object?[] args)
+    {
+        try
+        {
+            await _environment.InvokeVoidAsync($"{PageEntry}.{identifier}", args);
+
+            return true;
+        }
+        catch (Exception ex) when (IsInteropFailure(ex))
+        {
+            LogPageCallFailure($"{PageEntry}.{identifier}", ex);
+
+            return false;
+        }
+    }
+
+    private async Task<IJSObjectReference?> TryInvokeReferenceOnPageAsync(string identifier, params object?[] args)
+    {
+        try
+        {
+            return await _environment.InvokeAsync<IJSObjectReference>($"{PageEntry}.{identifier}", args);
+        }
+        catch (Exception ex) when (IsInteropFailure(ex))
+        {
+            LogPageCallFailure($"{PageEntry}.{identifier}", ex);
+
+            return null;
+        }
+    }
+
+    // A call the runtime canceled, as its circuit ended or the call ran out of time, didn't run, nor did one the page couldn't make.
+    private static bool IsInteropFailure(Exception ex)
+        => ex is JSDisconnectedException or JSException or OperationCanceledException;
+
+    private void LogPageCallFailure(string function, Exception ex)
+    {
+        if (ex is JSDisconnectedException)
+        {
+            InputInteropLog.CircuitDroppedWhileConfiguring(_environment.Logger, function, _environment.RuntimeId);
+        }
+        else if (ex is OperationCanceledException)
+        {
+            InputInteropLog.ConfigurationCanceled(_environment.Logger, function, _environment.RuntimeId);
+        }
+        else
+        {
+            InputInteropLog.ScriptThrewWhileConfiguring(_environment.Logger, ex, function, _environment.RuntimeId);
+        }
     }
 
     /// <summary>Where a scope stands: inside its parent, with the elements counted as inside it.</summary>

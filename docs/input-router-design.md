@@ -43,7 +43,9 @@ exclusions, listener-registration order, or incidental event propagation.
 - Host policy and the host's own routes reach the script through a scoped .NET bridge,
   configured where the host registers the library, `AddFormaServerIntegration`,
   `AddFormaWebAssemblyIntegration` or `AddFormaWebViewIntegration`. A host route is
-  answered once every component scope on the path has declined.
+  answered once every component scope on the path has declined. The bridge sends them
+  through an entry the router publishes to the page, so they reach the router before any
+  Forma component is drawn interactive.
 - The router stamps each active registration's element with its place in the ordering,
   `data-forma-layer`, for a surface outside the top layer to draw from; the visual order
   of the rest of the page is the page's.
@@ -89,7 +91,7 @@ arbitrates ownership.
 | Part | Responsibility |
 | --- | --- |
 | `InputRouter.js` | Registers scopes and routes, resolves ownership synchronously from composed event paths, keeps the active ordering, installs whichever listeners each input class needs, applies `preventDefault` and propagation per resolution, and answers queries. |
-| The .NET bridge | `InputRoute`, `InputProfile`, and `InputRouterOptions` records, with a binding record and an input record per family — keyboard, pointer, click, wheel, drop, a click's input described as a pointer's; a scoped service that transfers host policy, bindings, and host routes to the script once per user scope, as the scope's first Forma component first renders interactively and ahead of the first scope or routed interaction registered, which doesn't wait for the script to answer them, so a host route answers on every interactive page that renders a Forma component and a scope answers its keys as soon as the script holds it. No component is mounted. |
+| The .NET bridge | `InputRoute`, `InputProfile`, and `InputRouterOptions` records, with a binding record and an input record per family — keyboard, pointer, click, wheel, drop, a click's input described as a pointer's; a scoped service that transfers host policy, bindings, and host routes to the script once per user scope, as the scope's first Forma component is first given its parameters in an interactive render, through the entry the router publishes to the page and ahead of the first scope or routed interaction registered, which doesn't wait for the script to answer them, so a host route answers on every interactive page that renders a Forma component from the moment one is drawn, as [the host's policy and routes](#the-hosts-policy-and-routes) sets out, and a scope answers its keys as soon as the script holds it. No component is mounted. |
 | A participating component | Declares its scope and routes and implements the semantic actions. |
 
 ## Input scopes
@@ -260,6 +262,8 @@ included.
 - A key held for an element taken from the page before its scope registers is dropped.
 - The keys are those of the routes the element registers with first; a key the host binds to an action in their place
   goes to the target until the scope registers.
+- A host's route needs no hold: the host's routes reach the router before any Forma component is drawn interactive,
+  as [the host's policy and routes](#the-hosts-policy-and-routes) sets out.
 
 ## Structural routing
 
@@ -431,6 +435,28 @@ Three roles, not an override chain:
 
 The resolver combines them into one decision. A host cannot casually override an invariant;
 a component default does not silently defeat explicit host policy.
+
+### The host's policy and routes
+
+The router publishes the host's part of itself to the page as `Forma.InputRouter`, its `configure` and its
+`registerHost` alone, as the input interop's startup module installs it before Blazor starts. The bridge sends the
+host's policy and routes through it once per user scope, as the scope's first Forma component is first given its
+parameters in an interactive render, both before the call returns and the routes behind the policy. A call to a
+function the page holds runs as the page receives it, where a call to the imported module waits for the import's
+answer first, so the router has the host's routes before the render the component is first drawn in reaches the page,
+and a key the reader presses as soon as a Forma component shows reaches a host route:
+
+- **On the Server**, the circuit sends the call on its one connection ahead of the batch of the render it was made in,
+  the connection keeps their order, and the page runs the call as it receives it, before it applies the batch.
+- **Under WebAssembly**, the runtime runs the call in the page as it is made, before the render it was made in goes on
+  to the page.
+- **In a web view**, the runtime posts the call to the page ahead of the render's batch, on the one channel that keeps
+  their order, and the page runs it as it receives it.
+
+A page whose first Forma component is drawn later, a dialog's or a part loaded on demand, gets the host's routes ahead
+of that render the same way. The entry is the router's only name on the page; a scope's registration and the rest go
+through the imported module. A page that doesn't publish the entry, one whose startup module didn't run, takes neither
+the policy nor the routes: the push fails, logged at `Debug`, and the next component's tries again.
 
 ### Preemptive routes are absolute
 

@@ -263,8 +263,6 @@
         {
             // Arrange
             using var ctx = new FormaComponentBaseTests();
-            var router = new InputRouterProbe(ctx);
-            router.Module.SetupVoid("configure", _ => true).SetVoidResult();
 
             // Act — two components that never register with the router render, and one renders again
             var first = ctx.Render<Silent>();
@@ -272,7 +270,36 @@
             first.Render();
 
             // Assert
-            Assert.Single(router.Module.Invocations, invocation => invocation.Identifier == "configure");
+            Assert.Single(ctx.JSInterop.Invocations, invocation => invocation.Identifier == InputRouterConfigure);
+        }
+
+        [Fact]
+        public void Should_send_the_host_s_routes_as_the_first_component_is_given_its_parameters_ahead_of_its_render()
+        {
+            // Arrange
+            using var ctx = new FormaComponentBaseTests();
+            ctx.JSInterop.SetupVoid(Initializing.Call).SetVoidResult();
+
+            // Act
+            ctx.Render<Initializing>();
+
+            // Assert — the push leads every call the component makes as it initializes and renders
+            Assert.Equal([InputRouterConfigure, Initializing.Call], ctx.JSInterop.Invocations.Select(invocation => invocation.Identifier).Take(2));
+        }
+
+        [Fact]
+        public void Should_send_nothing_ahead_of_a_static_render()
+        {
+            // Arrange
+            using var ctx = new FormaComponentBaseTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+            ctx.JSInterop.SetupVoid(Initializing.Call).SetVoidResult();
+
+            // Act
+            ctx.Render<Initializing>();
+
+            // Assert
+            Assert.Equal(Initializing.Call, ctx.JSInterop.Invocations.Select(invocation => invocation.Identifier).First());
         }
 
         [Fact]
@@ -372,6 +399,15 @@
 
             return ValueTask.CompletedTask;
         }
+    }
+
+    /// <summary>A component that calls the page as it initializes, ahead of its first render.</summary>
+    public sealed class Initializing : FormaComponentBase
+    {
+        public const string Call = "check.initializing";
+
+        protected override void OnInitialized()
+            => _ = Context.JS.InvokeVoidAsync(Call).AsTask();
     }
 
     public sealed class Silent : FormaComponentBase

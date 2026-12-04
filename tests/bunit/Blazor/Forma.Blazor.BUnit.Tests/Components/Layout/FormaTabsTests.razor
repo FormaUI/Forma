@@ -10,8 +10,8 @@
         {
             // Arrange — the input router's configuration, which the strip's registration waits for, held in the browser
             using var ctx = new FormaTabsTests();
-            var configure = new HeldVoidCallHandler("configure");
-            ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js").AddInvocationHandler(configure);
+            var configure = new HeldVoidCallHandler(InputRouterConfigure);
+            ctx.JSInterop.AddInvocationHandler(configure);
             var cut = ctx.Render(
                 @<FormaTabs>
                     <FormaTab Title="Tab 1">Content 1</FormaTab>

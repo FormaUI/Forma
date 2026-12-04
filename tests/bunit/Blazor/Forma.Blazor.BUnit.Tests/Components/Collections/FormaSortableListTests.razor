@@ -30,8 +30,8 @@
         {
             // Arrange — the input router's configuration, which the reordering attaches after, held in the browser
             using var ctx = new FormaSortableListTests();
-            var configure = new HeldVoidCallHandler("configure");
-            ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js").AddInvocationHandler(configure);
+            var configure = new HeldVoidCallHandler(InputRouterConfigure);
+            ctx.JSInterop.AddInvocationHandler(configure);
             var items = CreateItems(2);
             var cut = ctx.Render(
                 @<FormaSortableList Items="items" ItemKey="@(i => i.Id)">
@@ -64,8 +64,8 @@
             // Assert
             var identifiers = ctx.JSInterop.Invocations.Select(invocation => invocation.Identifier).ToList();
             Assert.Multiple(
-                () => Assert.Contains("configure", identifiers),
-                () => Assert.True(identifiers.IndexOf("configure") < identifiers.IndexOf("attach")));
+                () => Assert.Contains(InputRouterConfigure, identifiers),
+                () => Assert.True(identifiers.IndexOf(InputRouterConfigure) < identifiers.IndexOf("attach")));
         }
 
         [Fact]

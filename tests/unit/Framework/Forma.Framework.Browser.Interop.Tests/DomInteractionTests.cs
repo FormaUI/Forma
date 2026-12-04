@@ -17,6 +17,9 @@ public sealed class DomInteractionTests
 {
     private const string InputRouterPath = "./_content/forma/input/scripts/InputRouter.js";
 
+    // The router's host entry, which the input interop's startup module publishes to the page.
+    private const string InputRouterEntry = "Forma.InputRouter";
+
     private static readonly ElementReference Viewport = new("viewport");
     private static readonly ScrollInteractionOptions Wheel = new() { WheelAction = "pane.scroll" };
     private static readonly ScrollInteractionOptions Steps = new() { Steps = new ScrollStepOptions { StopSelector = ".stop" } };
@@ -38,6 +41,7 @@ public sealed class DomInteractionTests
             await using var router = new RecordingJSObjectReference((_, _) => null);
             var browser = CreateBrowser(() => router.Recorder.GetCalls("configure").Count == 1);
             browser.Serve(InputRouterPath, router);
+            browser.Publish(InputRouterEntry, router);
             await using var inputRouter = new InputRouter(browser.Runtime, NullLogger<InputRouter>.Instance, InputRouterOptions.Default);
             await using var bridge = new DomBridge(browser.Runtime, NullLogger<DomBridge>.Instance, inputRouter);
             await using var watcher = new DomWatcher(browser.CreateEnvironment(loggerFactory), bridge);
@@ -58,6 +62,7 @@ public sealed class DomInteractionTests
             await using var router = new RecordingJSObjectReference((_, _) => null);
             var browser = CreateBrowser();
             browser.Serve(InputRouterPath, router);
+            browser.Publish(InputRouterEntry, router);
             await using var inputRouter = new InputRouter(browser.Runtime, NullLogger<InputRouter>.Instance, InputRouterOptions.Default);
             await using var bridge = new DomBridge(browser.Runtime, NullLogger<DomBridge>.Instance, inputRouter);
             await using var watcher = new DomWatcher(browser.CreateEnvironment(loggerFactory), bridge);

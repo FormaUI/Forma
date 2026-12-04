@@ -459,7 +459,12 @@ public sealed class InputRegistrationTests
     }
 
     private static InputRouter CreateRouter(RecordingScript script, FakeLoggerFactory loggerFactory)
-        => new(new FakeJSRuntime((identifier, _) => identifier == "import" ? script.Module : throw new JSException($"'{identifier}' is not an import.")), loggerFactory.CreateLogger<InputRouter>(), new InputRouterOptions());
+        => new(new FakeJSRuntime((identifier, _) => identifier switch
+        {
+            "import" => script.Module,
+            "Forma.InputRouter.configure" => null,
+            _ => throw new JSException($"'{identifier}' is neither the router's import nor its entry."),
+        }), loggerFactory.CreateLogger<InputRouter>(), new InputRouterOptions());
 
     // The environment of the component owning a registration, which logs under the component's own category and identity.
     private static JSEnvironment CreateOwner(FakeLoggerFactory loggerFactory)
@@ -472,7 +477,7 @@ public sealed class InputRegistrationTests
         && entry.Message.Contains(OwnerId.ToString(), StringComparison.Ordinal)
         && entry.Message.Contains("and was refused", StringComparison.Ordinal);
 
-    /// <summary>The router's script as the tests see it: a module answering configure and register, and the handle register hands back, each recording its calls.</summary>
+    /// <summary>The router's script as the tests see it: a module answering register, and the handle register hands back, each recording its calls; the page's entry takes the host's policy.</summary>
     private sealed class RecordingScript
     {
         public RecordingScript(bool refuses = false, bool holdsRegister = false)

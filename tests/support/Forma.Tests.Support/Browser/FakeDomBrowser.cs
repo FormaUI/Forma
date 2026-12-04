@@ -9,7 +9,7 @@ using Forma.Tests.Interop;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 
-/// <summary>A stand-in for the browser's DOM watcher and engine entries: a runtime importing each by its path, recording every import and call, answering each call through one function or holding it open, and delivering states through an owner's receiver as the browser does.</summary>
+/// <summary>A stand-in for the browser's DOM watcher and engine entries: a runtime importing each by its path, recording every import and call, answering each call through one function or holding it open, and delivering states through an owner's receiver as the browser does; and for what a startup module publishes to the page, which a module stands in for.</summary>
 public sealed class FakeDomBrowser
 {
     /// <summary>The watcher's entry module.</summary>
@@ -19,6 +19,7 @@ public sealed class FakeDomBrowser
     public const string EnginePath = "./_content/forma/browser/scripts/DomEngine.js";
 
     private readonly Dictionary<string, IJSObjectReference> _modules = [];
+    private readonly Dictionary<string, RecordingJSObjectReference> _entries = [];
 
     /// <summary>Creates the browser, answering each call to an entry through <paramref name="respond"/> from the entry's path, the identifier and the arguments.</summary>
     public FakeDomBrowser(Func<string, string, object?[], object?> respond)
@@ -31,7 +32,7 @@ public sealed class FakeDomBrowser
         _modules[EnginePath] = Engine;
         Runtime = new RecordingJSRuntime((identifier, args) => identifier == "import"
             ? _modules.GetValueOrDefault((string?)args[0] ?? string.Empty) ?? throw new JSException($"No module is served at '{args[0]}'.")
-            : throw new JSException($"'{identifier}' is not an import."));
+            : CallEntry(identifier, args));
     }
 
     /// <summary>The runtime the entries are imported through.</summary>
@@ -46,6 +47,11 @@ public sealed class FakeDomBrowser
     /// <summary>Serves <paramref name="module"/> at <paramref name="path"/>.</summary>
     public void Serve(string path, IJSObjectReference module)
         => _modules[path] = module;
+
+    /// <summary>Publishes <paramref name="module"/> to the page as <paramref name="entry"/>, as a startup module publishes a script, so a call to <c>entry.name</c> is taken by the module's <c>name</c>.</summary>
+    /// <remarks>The module answers such a call at once, as the page runs a function it holds as the call arrives.</remarks>
+    public void Publish(string entry, RecordingJSObjectReference module)
+        => _entries[entry] = module;
 
     /// <summary>The imports of <paramref name="path"/> made so far.</summary>
     public int CountImports(string path)
@@ -104,5 +110,20 @@ public sealed class FakeDomBrowser
         var receiver = ((DotNetObjectReference<DomReceiver>)attachArguments[1]!).Value;
 
         return receiver.NotifyAsync((string)GetRequestField(attachArguments, "token")!, (int)GetRequestField(attachArguments, "generation")!, new JSTransfer { Value = JsonSerializer.SerializeToElement(state, JsonSerializerOptions.Web) });
+    }
+
+    // A call naming a published entry's function, taken by the module published there and answered at once.
+    private object? CallEntry(string identifier, object?[] args)
+    {
+        var separator = identifier.AsSpan().LastIndexOf('.');
+
+        if (separator < 0 || !_entries.TryGetValue(identifier[..separator], out var module))
+        {
+            throw new JSException($"'{identifier}' is neither an import nor a function the page publishes.");
+        }
+
+        var call = module.Recorder.TakeAsync<object?>(identifier[(separator + 1)..], args);
+
+        return call.IsCompleted ? call.Result : throw new InvalidOperationException($"'{identifier}' is held, and a published function answers at once.");
     }
 }

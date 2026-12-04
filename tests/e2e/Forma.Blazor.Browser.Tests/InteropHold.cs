@@ -3,7 +3,7 @@ namespace Forma.Blazor.Browser.Tests;
 using System.Text.Json;
 
 /// <summary>The hold a check keeps on the calls a page's runtime makes into a script function, as the input router's registration of a scope: each such call waits in the page until the check releases the hold, as a busy page answers a component's attach late.</summary>
-/// <remarks>The page wraps the interop dispatcher Blazor attaches for its runtime, the Server's circuit's, WebAssembly's or a web view's, so a call to the function whose arguments match the hold's pattern goes on only once the check releases the hold, and every call after the release goes on at once. Another script's function of the same name, called with other arguments, as a coordinator's registration as the page starts, goes on unheld.</remarks>
+/// <remarks>The page wraps the interop dispatcher Blazor attaches for its runtime, the Server's circuit's, WebAssembly's or a web view's, so a call to the function whose arguments match the hold's pattern goes on only once the check releases the hold, and every call after the release goes on at once. Another script's function of the same name, called with other arguments, as a coordinator's registration as the page starts, goes on unheld. A hold from the moment the page shows its runtime interactive holds every call the runtime makes from then on, whatever its function.</remarks>
 public static class InteropHold
 {
     /// <summary>The input router's registration of a scope on an element: <c>register</c>, called with the element's reference first.</summary>
@@ -12,11 +12,14 @@ public static class InteropHold
     /// <summary>The input router's update of a registered scope's profile: <c>update</c>, called with the profile and its routes.</summary>
     public static readonly (string Function, string ArgumentsPattern) ScopeUpdate = ("update", "\"routes\":");
 
-    // Wraps each dispatcher Blazor attaches as it publishes its interop module, holding the function's calls whose arguments, as the JSON
-    // the runtime sends, match the pattern, until the release.
+    // Wraps each dispatcher Blazor attaches as it publishes its interop module, holding until the release the function's calls whose
+    // arguments, as the JSON the runtime sends, match the pattern, or, where no function is named, every call made once the check page's
+    // runtime marker reads interactive.
     private const string HoldingCalls = """
         ((name, argumentsPattern) => {
             const held = new RegExp(argumentsPattern);
+            const isInteractive = () => / True$/.test(document.getElementById('runtime')?.textContent ?? '');
+            const isHeld = (identifier, argsJson) => name === null ? isInteractive() : identifier === name && held.test(argsJson);
             let release;
             const released = new Promise(resolve => { release = resolve; });
             globalThis.formaReleaseInterop = () => release();
@@ -31,7 +34,7 @@ public static class InteropHold
                         const dispatcher = attachDispatcher.apply(this, args);
                         const beginInvoke = dispatcher.beginInvokeJSFromDotNet;
                         dispatcher.beginInvokeJSFromDotNet = function (asyncHandle, identifier, argsJson, ...rest) {
-                            return identifier === name && held.test(argsJson)
+                            return isHeld(identifier, argsJson)
                                 ? released.then(() => beginInvoke.call(this, asyncHandle, identifier, argsJson, ...rest))
                                 : beginInvoke.call(this, asyncHandle, identifier, argsJson, ...rest);
                         };
@@ -52,6 +55,16 @@ public static class InteropHold
         ArgumentNullException.ThrowIfNull(page);
 
         return page.AddInitScriptAsync($"{HoldingCalls}({JsonSerializer.Serialize(call.Function)}, {JsonSerializer.Serialize(call.ArgumentsPattern)});");
+    }
+
+    /// <summary>Holds every call <paramref name="page"/>'s runtime makes into a script from the moment the check page shows the runtime interactive, its runtime marker reading true, until <see cref="ReleaseAsync"/>, as a slow connection delivers late whatever .NET sends after the render that made the page interactive.</summary>
+    /// <param name="page">The page, before it opens the check.</param>
+    /// <returns>A task that completes once the page holds the calls.</returns>
+    public static Task InstallOnceInteractiveAsync(IPage page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return page.AddInitScriptAsync($"{HoldingCalls}(null, '');");
     }
 
     /// <summary>Releases the calls <paramref name="page"/> holds, and every call after them.</summary>

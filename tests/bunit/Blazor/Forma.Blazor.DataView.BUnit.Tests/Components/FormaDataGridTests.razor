@@ -97,8 +97,8 @@
             // Assert
             var identifiers = ctx.JSInterop.Invocations.Select(invocation => invocation.Identifier).ToList();
             Assert.Multiple(
-                () => Assert.Contains("configure", identifiers),
-                () => Assert.True(identifiers.IndexOf("configure") < identifiers.IndexOf("attach")));
+                () => Assert.Contains(InputRouterConfigure, identifiers),
+                () => Assert.True(identifiers.IndexOf(InputRouterConfigure) < identifiers.IndexOf("attach")));
         }
 
         [Fact]

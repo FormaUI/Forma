@@ -29,8 +29,8 @@
         {
             // Arrange — the input router's configuration, which the bar's registration and then its drag wait for, held in the browser
             using var ctx = new FormaSplitterTests();
-            var configure = new HeldVoidCallHandler("configure");
-            ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js").AddInvocationHandler(configure);
+            var configure = new HeldVoidCallHandler(InputRouterConfigure);
+            ctx.JSInterop.AddInvocationHandler(configure);
             var cut = ctx.Render(@<FormaSplitter Label="Sidebar" Min="10" Max="40" Value="20" />);
             var bar = cut.Find("[role=separator]");
             var whileRegistering = (bar.GetAttribute("tabindex"), bar.GetAttribute("aria-disabled"));

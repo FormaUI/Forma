@@ -13,7 +13,8 @@
  * edit of the text field holding the focus, which a field that updates on change has not yet
  * reported, so whatever the action does reads the text as it stands. From the page's start it
  * holds each key a text field or a scope names for its routes until its scope registers, and
- * raises it on its target once it does.
+ * raises it on its target once it does, and takes the host's policy and routes through the
+ * entry it publishes to the page, ahead of the first render that shows a Forma component.
  */
 
 import { Controls } from '../../core/scripts/Controls.js';
@@ -138,7 +139,10 @@ let holdingListener = null;
 /**
  * Holds, from the page's start, each key a text field or a scope names for its routes while its scope has yet to register,
  * and raises it again on its target once the scope registers, so a key pressed as the page becomes interactive reaches the
- * route it was meant for.
+ * route it was meant for. Publishes the host's part of the router to the page as `Forma.InputRouter`, its policy and its
+ * routes, so a runtime sends them as its first interactive render begins and the router has them before the render reaches
+ * the page: a call to a function the page holds runs as the runtime sends it, where one to an imported module waits for the
+ * import's answer.
  */
 export function install() {
     if (holdingListener) {
@@ -147,6 +151,7 @@ export function install() {
 
     holdingListener = new AbortController();
     document.addEventListener('keydown', event => holdKey(event), { signal: holdingListener.signal, capture: true });
+    (globalThis.Forma ??= {}).InputRouter = Object.freeze({ configure, registerHost });
 }
 
 /**

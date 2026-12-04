@@ -85,6 +85,24 @@ public sealed class InteractionTests
             // Assert
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("check.host");
         }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_perform_the_host_s_own_shortcut_pressed_as_the_page_shows_interactive(string runtime)
+        {
+            // Arrange — every call .NET makes once the page shows interactive held in the page, as a slow connection delivers it late
+            var (context, page) = await OpenAsync(host, runtime, "host-route-without-scope", InteropHold.InstallOnceInteractiveAsync);
+            await using var _ = context;
+            await page.Locator("#anywhere").FocusAsync();
+
+            // Act — the shortcut pressed while those calls wait, answered by the runtime, then their release
+            await page.Keyboard.PressAsync("F2");
+            await MakeRoundTripAsync(page);
+            await InteropHold.ReleaseAsync(page);
+
+            // Assert
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("check.host");
+        }
     }
 
     public sealed class PageTitle(BrowserHost host)

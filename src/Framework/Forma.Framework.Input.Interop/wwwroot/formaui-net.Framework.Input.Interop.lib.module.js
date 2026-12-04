@@ -1,5 +1,6 @@
-// Holds, from the page's start, each key a text field names for its routes until the field's scope registers, so a key pressed
-// as the page becomes interactive reaches the route it was meant for.
+// Installs the input router as Blazor starts: it holds, from the page's start, each key a text field or a scope names for its routes
+// until its scope registers, so a key pressed as the page becomes interactive reaches the route it was meant for, and publishes to
+// the page the entry the host's policy and routes reach it through, ahead of the first render that shows a Forma component.
 
 export function beforeWebStart() {
     return routerSettled;
@@ -11,6 +12,6 @@ export function beforeStart() {
 }
 
 // Loaded apart, so a host that can't serve the router still starts Blazor, the failure reported; and as the initializer loads,
-// Blazor starting once the import settles, so the hold is installed before any field is drawn interactive.
+// Blazor starting once the import settles, so the router is installed before any component is drawn interactive.
 const router = import('./scripts/InputRouter.js');
 const routerSettled = Promise.allSettled([router.then(module => module.install())]);

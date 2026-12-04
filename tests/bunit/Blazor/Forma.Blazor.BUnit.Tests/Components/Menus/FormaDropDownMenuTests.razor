@@ -13,8 +13,8 @@
         {
             // Arrange — the input router's configuration, which the trigger's registration waits for, held in the browser
             using var ctx = new FormaDropDownMenuTests();
-            var configure = new HeldVoidCallHandler("configure");
-            ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js").AddInvocationHandler(configure);
+            var configure = new HeldVoidCallHandler(InputRouterConfigure);
+            ctx.JSInterop.AddInvocationHandler(configure);
             var cut = ctx.Render(
                 @<FormaDropDownMenu>
                     <Trigger>Options</Trigger>

@@ -1,6 +1,5 @@
 namespace Forma.Framework.Input.Interop.Tests;
 
-using Forma.Framework.Input.Interop.Tests.Support;
 using Forma.Framework.Input.Keyboard;
 using Forma.Tests.Interop;
 using Forma.Tests.Shared;
@@ -13,83 +12,157 @@ using Xunit;
 
 public sealed class InputRouterTests
 {
+    // The router's host entry on the page, as the input interop's startup module publishes it.
+    private const string Configure = "Forma.InputRouter.configure";
+    private const string RegisterHost = "Forma.InputRouter.registerHost";
+
     private static readonly InputProfile Profile = new() { InputRoutes = [new InputRoute("test.next", new KeyBinding("ArrowDown"))] };
     private static readonly ElementReference Element = new("element");
 
-    [Fact]
-    public async Task Should_register_a_scope_while_the_host_s_policy_is_still_on_its_way()
+    public sealed class Configuration
     {
-        // Arrange — the script yet to answer the host's policy
-        using var loggerFactory = new FakeLoggerFactory();
-        var calls = new List<string>();
-        await using var handle = new FakeJSObjectReference((_, _) => null);
-        await using var module = new HeldJSObjectReference("configure", (identifier, _) => Record(calls, identifier, handle));
-        await using var router = CreateRouter(module, loggerFactory, new InputRouterOptions());
+        [Fact]
+        public async Task Should_send_the_host_s_policy_and_routes_to_the_page_s_entry_before_the_push_returns()
+        {
+            // Arrange — the page yet to answer either call
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var handle = new FakeJSObjectReference((_, _) => null);
+            await using var module = new FakeJSObjectReference((_, _) => null);
+            var runtime = CreateRuntime(module, handle);
+            runtime.Recorder.Hold(Configure);
+            runtime.Recorder.Hold(RegisterHost);
+            await using var router = CreateRouter(runtime, loggerFactory, new InputRouterOptions { Routes = [new InputRoute("host.save", new KeyBinding("s"))] });
 
-        // Act
-        var registering = router.RegisterAsync<object>(Element, Profile).AsTask();
-        var callsWhileConfiguring = calls.ToList();
-        module.Answer(null);
-        var scope = await registering;
+            // Act
+            var configuring = router.ConfigureAsync();
+            var sent = runtime.Recorder.Calls.Select(call => call.Identifier).ToList();
+            runtime.Recorder.GetCalls(Configure).Single().Complete(null);
+            runtime.Recorder.GetCalls(RegisterHost).Single().Complete(handle);
+            var isConfigured = await configuring;
 
-        // Assert
-        Assert.Multiple(
-            () => Assert.Equal(["register"], callsWhileConfiguring),
-            () => Assert.NotNull(scope),
-            () => Assert.False(handle.IsDisposed));
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal([Configure, RegisterHost], sent),
+                () => Assert.True(isConfigured));
+        }
+
+        [Fact]
+        public async Task Should_send_the_host_s_policy_alone_where_the_host_declares_no_routes()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var handle = new FakeJSObjectReference((_, _) => null);
+            await using var module = new FakeJSObjectReference((_, _) => null);
+            var runtime = CreateRuntime(module, handle);
+            await using var router = CreateRouter(runtime, loggerFactory, new InputRouterOptions());
+
+            // Act
+            var isConfigured = await router.ConfigureAsync();
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal([Configure], runtime.Recorder.Calls.Select(call => call.Identifier)),
+                () => Assert.True(isConfigured));
+        }
+
+        [Fact]
+        public async Task Should_send_the_host_s_policy_and_routes_once_for_every_caller()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var handle = new FakeJSObjectReference((_, _) => null);
+            await using var module = new FakeJSObjectReference((_, _) => null);
+            var runtime = CreateRuntime(module, handle);
+            await using var router = CreateRouter(runtime, loggerFactory, new InputRouterOptions { Routes = [new InputRoute("host.save", new KeyBinding("s"))] });
+
+            // Act
+            await Task.WhenAll(router.ConfigureAsync(), router.ConfigureAsync());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Single(runtime.Recorder.GetCalls(Configure)),
+                () => Assert.Single(runtime.Recorder.GetCalls(RegisterHost)));
+        }
+
+        [Fact]
+        public async Task Should_answer_unconfigured_and_send_again_where_the_page_publishes_no_entry()
+        {
+            // Arrange — a page whose entry is missing, as one that never ran the startup module
+            using var loggerFactory = new FakeLoggerFactory();
+            var runtime = new RecordingJSRuntime((identifier, _) => throw new JSException($"Could not find '{identifier}'."));
+            await using var router = CreateRouter(runtime, loggerFactory, new InputRouterOptions());
+
+            // Act
+            var first = await router.ConfigureAsync();
+            var second = await router.ConfigureAsync();
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.False(first),
+                () => Assert.False(second),
+                () => Assert.Equal(2, runtime.Recorder.GetCalls(Configure).Count));
+        }
     }
 
-    [Fact]
-    public async Task Should_release_a_scope_that_landed_where_the_host_s_policy_did_not()
+    public sealed class Registration
     {
-        // Arrange — the script throwing on the host's policy and taking the registration
-        using var loggerFactory = new FakeLoggerFactory();
-        await using var handle = new FakeJSObjectReference((_, _) => null);
-        await using var module = new FakeJSObjectReference((identifier, _) => identifier == "configure" ? throw new JSException("refused") : handle);
-        await using var router = CreateRouter(module, loggerFactory, new InputRouterOptions());
+        [Fact]
+        public async Task Should_register_a_scope_while_the_host_s_policy_is_still_on_its_way()
+        {
+            // Arrange — the page yet to answer the host's policy
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var handle = new FakeJSObjectReference((_, _) => null);
+            await using var module = new RecordingJSObjectReference((identifier, _) => identifier == "register" ? handle : null);
+            var runtime = CreateRuntime(module, handle);
+            runtime.Recorder.Hold(Configure);
+            await using var router = CreateRouter(runtime, loggerFactory, new InputRouterOptions());
 
-        // Act
-        var scope = await router.RegisterAsync<object>(Element, Profile);
+            // Act
+            var registering = router.RegisterAsync<object>(Element, Profile).AsTask();
+            var callsWhileConfiguring = module.Recorder.Calls.Select(call => call.Identifier).ToList();
+            runtime.Recorder.GetCalls(Configure).Single().Complete(null);
+            var scope = await registering;
 
-        // Assert
-        Assert.Multiple(
-            () => Assert.Null(scope),
-            () => Assert.True(handle.IsDisposed));
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["register"], callsWhileConfiguring),
+                () => Assert.NotNull(scope),
+                () => Assert.False(handle.IsDisposed));
+        }
+
+        [Fact]
+        public async Task Should_release_a_scope_that_landed_where_the_host_s_policy_did_not()
+        {
+            // Arrange — the page throwing on the host's policy and the module taking the registration
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var handle = new FakeJSObjectReference((_, _) => null);
+            await using var module = new RecordingJSObjectReference((identifier, _) => identifier == "register" ? handle : null);
+            var runtime = new RecordingJSRuntime((identifier, _) => identifier == "import" ? module : throw new JSException("refused"));
+            await using var router = CreateRouter(runtime, loggerFactory, new InputRouterOptions());
+
+            // Act
+            var scope = await router.RegisterAsync<object>(Element, Profile);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Null(scope),
+                () => Assert.True(handle.IsDisposed));
+        }
     }
 
-    [Fact]
-    public async Task Should_send_the_host_s_routes_while_its_policy_is_still_on_its_way()
-    {
-        // Arrange — the script yet to answer the host's policy
-        using var loggerFactory = new FakeLoggerFactory();
-        var calls = new List<string>();
-        await using var handle = new FakeJSObjectReference((_, _) => null);
-        await using var module = new HeldJSObjectReference("configure", (identifier, _) => Record(calls, identifier, handle));
-        var options = new InputRouterOptions { Routes = [new InputRoute("host.save", new KeyBinding("s"))] };
-        await using var router = CreateRouter(module, loggerFactory, options, new IgnoringActionHandler());
+    private static InputRouter CreateRouter(RecordingJSRuntime runtime, FakeLoggerFactory loggerFactory, InputRouterOptions options)
+        => new(runtime, loggerFactory.CreateLogger<InputRouter>(), options, new IgnoringActionHandler());
 
-        // Act
-        var configuring = router.ConfigureAsync();
-        var callsWhileConfiguring = calls.ToList();
-        module.Answer(null);
-        var isConfigured = await configuring;
-
-        // Assert
-        Assert.Multiple(
-            () => Assert.Equal(["registerHost"], callsWhileConfiguring),
-            () => Assert.True(isConfigured));
-    }
-
-    private static InputRouter CreateRouter(IJSObjectReference module, FakeLoggerFactory loggerFactory, InputRouterOptions options, IInputActionHandler? hostHandler = null)
-        => new(new FakeJSRuntime((identifier, _) => identifier == "import" ? module : throw new JSException($"'{identifier}' is not an import.")), loggerFactory.CreateLogger<InputRouter>(), options, hostHandler);
-
-    // Records a call the script answers, answering a registration with its scope's handle.
-    private static IJSObjectReference? Record(List<string> calls, string identifier, IJSObjectReference handle)
-    {
-        calls.Add(identifier);
-
-        return identifier is "register" or "registerHost" ? handle : null;
-    }
+    // A page whose router module is imported as module and whose host entry takes the host's policy and answers its routes'
+    // registration with handle.
+    private static RecordingJSRuntime CreateRuntime(IJSObjectReference module, IJSObjectReference handle)
+        => new((identifier, _) => identifier switch
+        {
+            "import" => module,
+            Configure => null,
+            RegisterHost => handle,
+            _ => throw new JSException($"'{identifier}' is neither the router's import nor its entry."),
+        });
 
     /// <summary>A host's handler that performs nothing.</summary>
     private sealed class IgnoringActionHandler : IInputActionHandler

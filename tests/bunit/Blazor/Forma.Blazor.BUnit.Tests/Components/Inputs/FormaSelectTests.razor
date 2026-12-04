@@ -455,8 +455,8 @@
         {
             // Arrange — the input router's configuration, which the trigger's registration waits for, held in the browser
             using var ctx = new FormaSelectTests();
-            var configure = new HeldVoidCallHandler("configure");
-            ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js").AddInvocationHandler(configure);
+            var configure = new HeldVoidCallHandler(InputRouterConfigure);
+            ctx.JSInterop.AddInvocationHandler(configure);
             var model = new FakeModel();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaSelect TValue="int?" @bind-Value="model.Status" Options="Options" Label="Status" />

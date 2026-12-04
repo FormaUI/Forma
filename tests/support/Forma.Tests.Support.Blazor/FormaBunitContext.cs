@@ -21,6 +21,9 @@ using Microsoft.Extensions.Time.Testing;
 /// <summary>A bUnit context with the services every Forma component expects registered, and the input router's script answering the configuration every component's first render asks for, rendering as an interactive server circuit until a test sets another renderer.</summary>
 public abstract class FormaBunitContext : BunitContext
 {
+    /// <summary>The function the input router's host entry takes the host's policy through, which every component's first interactive parameters call.</summary>
+    public const string InputRouterConfigure = "Forma.InputRouter.configure";
+
     private const string InputRouterModule = "./_content/forma/input/scripts/InputRouter.js";
 
     private static readonly RendererInfo InteractiveServer = new("Server", isInteractive: true);
@@ -48,8 +51,10 @@ public abstract class FormaBunitContext : BunitContext
         Services.AddFormaUIServices();
         Services.AddSingleton<TimeProvider>(Clock);
 
-        // Every component's first render has the input router carry the host's routes to the page.
-        JSInterop.SetupModule(InputRouterModule).SetupVoid("configure", _ => true).SetVoidResult();
+        // Every component's first interactive parameters have the input router carry the host's policy to the page's entry, and a
+        // component registering with the router imports its module.
+        JSInterop.SetupVoid(InputRouterConfigure, _ => true).SetVoidResult();
+        JSInterop.SetupModule(InputRouterModule);
     }
 
     /// <summary>Switches the cultures the rendered components follow through the test switch, leaving the caller's own cultures as they were.</summary>

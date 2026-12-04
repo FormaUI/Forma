@@ -1754,3 +1754,22 @@ describe('InputRouter keys held until a scope registers', () => {
         expect(listMoves).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('InputRouter host entry', () => {
+    it('publishes the host\'s policy and routes to the page as it installs', () => {
+        install();
+
+        expect(globalThis.Forma.InputRouter).toEqual({ configure, registerHost });
+        expect(Object.isFrozen(globalThis.Forma.InputRouter)).toBe(true);
+    });
+
+    it('routes a host key through the routes the page\'s entry registered', () => {
+        install();
+        const handle = vi.fn();
+        handles.push(globalThis.Forma.InputRouter.registerHost({ routes: [route('host.open', handle, keyBinding('F2'))] }));
+
+        key(elsewhere(), 'F2');
+
+        expect(handle).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ action: 'host.open' }));
+    });
+});
