@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { attach } from '#explorer/Breakpoint.js';
+import { attach as attachBreakpoint } from '#explorer/Breakpoint.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { fakeOwner } from '#support/owner.js';
 import { stubResizeObserver } from '#support/platform.js';
 
@@ -11,6 +12,15 @@ describe('Breakpoint', () => {
     /** @type {ReturnType<typeof fakeOwner>} */
     let owner;
 
+    // The breakpoints attached in a test, disposed after it.
+    const handles = [];
+    const attach = (target, options) => {
+        const handle = attachBreakpoint(target, options);
+        handles.push(handle);
+
+        return handle;
+    };
+
     beforeEach(() => {
         resizes = stubResizeObserver();
         document.body.innerHTML = '<div id="target"></div>';
@@ -19,9 +29,10 @@ describe('Breakpoint', () => {
         owner = fakeOwner();
     });
 
-    afterEach(() => {
-        resizes.restore();
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(handles.splice(0)),
+        () => resizes.restore(),
+    ));
 
     it('reports the tier the property names on attach', () => {
         attach(target, { owner, property: '--layout' });
