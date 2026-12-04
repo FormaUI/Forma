@@ -173,6 +173,110 @@ describe('StateDelivery', () => {
         expect(sent.map(send => send.state)).toEqual(['first']);
     });
 
+    describe('settling', () => {
+        // Asks the delivery to settle, recording when it has.
+        const askToSettle = () => {
+            const asked = { isSettled: false };
+            asked.promise = delivery.delivered().then(() => { asked.isSettled = true; });
+
+            return asked;
+        };
+
+        it('settles at once where every sample offered has been answered', async () => {
+            delivery.open();
+            await settle();
+            delivery.offer('first');
+            sent[0].resolve();
+            await waitForSettling(sent[0]);
+
+            await askToSettle().promise;
+        });
+
+        it('settles once the owner answers the latest sample offered before it, which stands for those it replaced', async () => {
+            delivery.open();
+            await settle();
+            delivery.offer('first');
+            delivery.offer('second');
+            delivery.offer('third');
+            const asked = askToSettle();
+
+            sent[0].resolve();
+            await waitForSettling(sent[0]);
+            expect(asked.isSettled).toBe(false);
+            expect(sent.map(send => send.state)).toEqual(['first', 'third']);
+            sent[1].resolve();
+
+            await asked.promise;
+        });
+
+        it('settles without waiting for a sample offered after it', async () => {
+            delivery.open();
+            await settle();
+            delivery.offer('first');
+            const asked = askToSettle();
+            delivery.offer('second');
+
+            sent[0].resolve();
+
+            await asked.promise;
+            expect(sent.map(send => send.state)).toEqual(['first', 'second']);
+        });
+
+        it('waits for a sample offered before it opened until that sample is sent and answered', async () => {
+            delivery.offer('first');
+            delivery.open();
+            const asked = askToSettle();
+
+            await settle();
+            expect(asked.isSettled).toBe(false);
+            sent[0].resolve();
+
+            await asked.promise;
+        });
+
+        it('settles once a failed send suspends it, since nothing is sent until a refresh', async () => {
+            delivery.open();
+            await settle();
+            delivery.offer('first');
+            const asked = askToSettle();
+
+            sent[0].reject(new Error('The circuit dropped.'));
+
+            await asked.promise;
+            expect(delivery.isSuspended).toBe(true);
+            await askToSettle().promise;
+        });
+
+        it('settles once closed, the sample waiting included', async () => {
+            delivery.open();
+            await settle();
+            delivery.offer('first');
+            delivery.offer('second');
+            const asked = askToSettle();
+
+            delivery.close();
+
+            await asked.promise;
+            await askToSettle().promise;
+        });
+
+        it('settles once every sample sent before it is answered, where every sample is sent', async () => {
+            delivery = new StateDelivery(send, report, { deliversEveryState: true });
+            delivery.open();
+            await settle();
+            delivery.offer('first');
+            delivery.offer('second');
+            const asked = askToSettle();
+
+            sent[0].resolve();
+            await waitForSettling(sent[0]);
+            expect(asked.isSettled).toBe(false);
+            sent[1].resolve();
+
+            await asked.promise;
+        });
+    });
+
     describe('delivering every state', () => {
         beforeEach(() => {
             delivery = new StateDelivery(send, report, { deliversEveryState: true });

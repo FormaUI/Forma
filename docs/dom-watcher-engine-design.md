@@ -165,6 +165,8 @@ Handlers return `Task`. Snapshot and occurrence handlers share the one notificat
 
 The engine and the watcher each describe what they have established on an element, by capability, as the input router describes a scope's routes: the engine a behavior once its listeners are in place, the watcher a watch once it delivers the element's changes. A browser check waits on that description before it acts on the element, a field's edits before it types and its focus watch before the reader leaves it, rather than acting until the browser answers.
 
+Each also tells when what it delivered has been answered: `delivered()` on either settles once every report an interaction made, or every state a watch measured, before it has been answered by its owner, or, for a watch, once its delivery waits for a refresh. What either delivers is a call of its own, which can still be on its way once the runtime has answered the page's later events, so a browser check reads that something didn't happen only once the router, the engine and the watcher have each settled.
+
 ## Facts and occurrences by capability
 
 A capability installs listeners only while a read or a watch asks for its facts or a subscription for its occurrences.

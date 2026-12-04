@@ -137,6 +137,9 @@ const replayedKeys = new WeakSet();
 let replaying = Promise.resolve();
 let holdingListener = null;
 
+// The actions and the dismissals the router has delivered to .NET owners that have yet to answer them.
+const deliveries = new Set();
+
 /**
  * Holds, from the page's start, each key a text field or a scope names for its routes while its scope has yet to register,
  * and raises it again on its target once the scope registers, so a key pressed as the page becomes interactive reaches the
@@ -178,6 +181,14 @@ export function uninstall() {
  */
 export function replayed() {
     return replaying;
+}
+
+/**
+ * Settles once every action and dismissal the router delivered to a .NET owner before it has been answered, whether the owner
+ * performed it or refused it.
+ */
+export function delivered() {
+    return Promise.allSettled(deliveries).then(() => {});
 }
 
 /**
@@ -1369,8 +1380,15 @@ function scrolls(element) {
     return element.scrollHeight > element.clientHeight;
 }
 
+// A call to a .NET owner is delivered until the owner answers it, and a rejection is reported.
 function observe(promise) {
-    promise?.catch(error => console.error('InputRouter: the .NET owner rejected the call.', error));
+    if (!promise) {
+        return;
+    }
+
+    const delivery = promise.catch(error => console.error('InputRouter: the .NET owner rejected the call.', error));
+    deliveries.add(delivery);
+    delivery.finally(() => deliveries.delete(delivery));
 }
 
 /** The input as its family describes it, `family` first so a .NET owner can read it as the matching record. */

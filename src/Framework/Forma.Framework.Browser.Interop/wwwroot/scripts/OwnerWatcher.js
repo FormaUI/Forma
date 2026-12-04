@@ -14,12 +14,20 @@ import { StateDelivery } from './StateDelivery.js';
 // The capabilities observed on each element, across every owner.
 const observedCapabilities = new CapabilityCounts();
 
+// The deliveries of every observation installed, across every owner.
+const deliveries = new Set();
+
 /**
  * The capabilities observed on `target`, their observers in place and delivering.
  * @param {Element | null} target
  */
 export function describeObserved(target) {
     return observedCapabilities.capabilitiesOf(target);
+}
+
+/** Settles once every state an observation offered its owner before it, across every owner, has been answered. */
+export function statesAnswered() {
+    return Promise.all([...deliveries].map(delivery => delivery.delivered())).then(() => {});
 }
 
 /** The observer each capability observes through. */
@@ -75,6 +83,7 @@ export class OwnerWatcher {
         const observer = new Observer(target, options, state => delivery.offer(state));
         const hold = this.#elements.get(target).hold(() => this.#registrations.remove(token, generation));
         let isCounted = false;
+        deliveries.add(delivery);
 
         this.#registrations.install(token, generation, {
             observer,
@@ -83,6 +92,7 @@ export class OwnerWatcher {
                 hold.dispose();
                 observer.dispose();
                 delivery.close();
+                deliveries.delete(delivery);
 
                 if (isCounted) {
                     observedCapabilities.remove(target, capability);

@@ -488,6 +488,7 @@ ownerOf(event)            // the resolved owner
 requestDismiss(element, reason)   // offers a close request raised at element to the foremost registration, and says whether it was forwarded
 describe(element)         // the routes with default and effective bindings, the active registrations, and the place in the ordering
 stack()                   // the active ordering, foremost last, with the rule that placed each registration
+delivered()               // settles once every action and dismissal delivered to a .NET owner before it has been answered
 ```
 
 `precedence` is `preemptive`, `structural`, `native`, `active`, or `none`; `reason` names the
@@ -496,7 +497,11 @@ names what decided between rival bindings; `source` says whether the winning rou
 bindings are its defaults or the host's. A boundary is reported as owner with no action,
 so a question about an input the router deliberately left alone still has an answer, and
 `FormaInputInspector` shows the resolutions live, its element carrying
-`data-forma-inspecting` while its listeners are attached.
+`data-forma-inspecting` while its listeners are attached. An action or a dismissal travels
+to its .NET owner as a call of its own, which can still be on its way once the runtime has
+answered the page's later events, so `delivered()` tells a browser check when everything
+the router delivered has been answered, and a check reads that an input did nothing only
+then.
 
 ## Conflict resolution matrix
 

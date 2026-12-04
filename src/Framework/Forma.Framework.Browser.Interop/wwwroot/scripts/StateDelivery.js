@@ -2,14 +2,16 @@
  * StateDelivery — one observation's state on its way to its owner
  */
 
+/** @typedef {{ state: unknown, number: number }} Offer */
+
 export class StateDelivery {
     #send;
     #report;
     #deliversEveryState;
-    /** The samples waiting to be sent, in the order they were measured. */
-    #waitingStates = [];
+    /** The samples waiting to be sent, in the order they were measured, each with its number among those offered. */
+    #waitingOffers = [];
     /** The sample measured last, which a failed send leaves waiting. */
-    #latestState = null;
+    #latestOffer = null;
     #isInFlight = false;
     #isOpen = false;
     #isSuspended = false;
@@ -18,6 +20,12 @@ export class StateDelivery {
     #latestSendNumber = 0;
     /** The number of resumes so far; a send made before the last of them is given up on. */
     #resumeCount = 0;
+    /** How many samples have been offered. */
+    #offeredCount = 0;
+    /** The number of the latest sample offered that the owner has answered, which answers every sample offered before it. */
+    #answeredNumber = 0;
+    /** The settles waiting for the owner's answer, each for the samples offered as it was asked for. */
+    #waitingSettles = [];
 
     /**
      * @param {(state: unknown) => Promise<unknown>} send Sends a sample to the owner.
@@ -59,15 +67,30 @@ export class StateDelivery {
             return;
         }
 
-        this.#latestState = state;
+        const offer = { state, number: ++this.#offeredCount };
+        this.#latestOffer = offer;
 
         if (this.#deliversEveryState && !this.#isSuspended) {
-            this.#waitingStates.push(state);
+            this.#waitingOffers.push(offer);
         } else {
-            this.#waitingStates = [state];
+            this.#waitingOffers = [offer];
         }
 
         this.#flush();
+    }
+
+    /**
+     * Settles once the owner has answered every sample offered before it, or once delivery stops waiting for an answer: closed, or
+     * suspended until a refresh after a send failed.
+     */
+    delivered() {
+        const number = this.#offeredCount;
+
+        if (this.#isClosed || this.#isSuspended || this.#answeredNumber >= number) {
+            return Promise.resolve();
+        }
+
+        return new Promise(resolve => this.#waitingSettles.push({ number, resolve }));
     }
 
     /** Resumes delivery. */
@@ -82,28 +105,33 @@ export class StateDelivery {
     /** Stops delivery. */
     close() {
         this.#isClosed = true;
-        this.#waitingStates = [];
+        this.#waitingOffers = [];
 
         if (this.#openTimeout !== null) {
             clearTimeout(this.#openTimeout);
             this.#openTimeout = null;
         }
+
+        this.#settleWaiting(Infinity);
     }
 
     #flush() {
-        while (this.#isOpen && !this.#isSuspended && !this.#isClosed && this.#waitingStates.length > 0 && (this.#deliversEveryState || !this.#isInFlight)) {
+        while (this.#isOpen && !this.#isSuspended && !this.#isClosed && this.#waitingOffers.length > 0 && (this.#deliversEveryState || !this.#isInFlight)) {
             this.#sendNext();
         }
     }
 
     #sendNext() {
-        const state = this.#waitingStates.shift();
+        const { state, number } = this.#waitingOffers.shift();
         const sendNumber = ++this.#latestSendNumber;
         const resumeCount = this.#resumeCount;
         this.#isInFlight = true;
 
         this.#send(state).then(
             () => {
+                this.#answeredNumber = Math.max(this.#answeredNumber, number);
+                this.#settleWaiting(this.#answeredNumber);
+
                 if (sendNumber !== this.#latestSendNumber) {
                     return;
                 }
@@ -119,9 +147,20 @@ export class StateDelivery {
 
                 // The latest sample waits for the resume, the one that failed or one measured after it.
                 this.#isInFlight = false;
-                this.#waitingStates = [this.#latestState];
+                this.#waitingOffers = [this.#latestOffer];
                 this.#isSuspended = true;
+                this.#settleWaiting(Infinity);
                 this.#report(error);
             });
+    }
+
+    // Settles each settle waiting for samples up to the number given.
+    #settleWaiting(number) {
+        const settled = this.#waitingSettles.filter(waiting => waiting.number <= number);
+        this.#waitingSettles = this.#waitingSettles.filter(waiting => waiting.number > number);
+
+        for (const { resolve } of settled) {
+            resolve();
+        }
     }
 }

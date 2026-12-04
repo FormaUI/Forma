@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { register, registerHost, resolve, requestDismiss, owns, ownerOf, describe as describeScope, stack, configure, install, uninstall, replayed } from '#input/InputRouter.js';
+import { register, registerHost, resolve, requestDismiss, owns, ownerOf, describe as describeScope, stack, configure, install, uninstall, replayed, delivered } from '#input/InputRouter.js';
 import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { fakeOwner } from '#support/owner.js';
 import { sizeScroller } from '#support/platform.js';
@@ -1647,6 +1647,68 @@ describe('InputRouter queries', () => {
 
         expect(popup().hasAttribute('data-forma-layer')).toBe(false);
         expect(dialog.element.getAttribute('data-forma-layer')).toBe('1');
+    });
+});
+
+describe('InputRouter deliveries', () => {
+    // A .NET owner whose calls wait for the test to answer them, each answer kept in the order the calls came.
+    const answeringOwner = () => {
+        const calls = [];
+        const owner = { invokeMethodAsync: vi.fn(() => new Promise((resolve, reject) => calls.push({ resolve, reject }))) };
+
+        return { owner, calls };
+    };
+
+    const nextRoute = () => ({ routes: [{ action: 'test.next', bindings: [keyBinding('ArrowDown')] }] });
+
+    it('settles at once where it delivered nothing', async () => {
+        await delivered();
+    });
+
+    it('settles once every action delivered before it has been answered, without waiting for one delivered after it', async () => {
+        const first = answeringOwner();
+        const second = answeringOwner();
+        scope(list(), nextRoute(), first.owner);
+        scope(grid(), nextRoute(), second.owner);
+        key(option(), 'ArrowDown');
+        let isSettled = false;
+        const settled = delivered().then(() => { isSettled = true; });
+        key(cell(), 'ArrowDown');
+
+        second.calls[0].resolve();
+        await second.owner.invokeMethodAsync.mock.results[0].value;
+        expect(isSettled).toBe(false);
+        first.calls[0].resolve();
+
+        await settled;
+        expect(isSettled).toBe(true);
+    });
+
+    it('settles once a dismissal delivered before it has been answered', async () => {
+        const { owner, calls } = answeringOwner();
+        scope(popup(), {}, owner).activate();
+        key(option(), 'Escape');
+        let isSettled = false;
+        const settled = delivered().then(() => { isSettled = true; });
+
+        expect(owner.invokeMethodAsync).toHaveBeenCalledWith('HandleDismissAsync', 'dismiss', 'escape');
+        calls[0].resolve();
+
+        await settled;
+        expect(isSettled).toBe(true);
+    });
+
+    it('settles once an owner refuses what it was delivered, reporting the refusal', async () => {
+        const failed = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { owner, calls } = answeringOwner();
+        scope(list(), nextRoute(), owner);
+        key(option(), 'ArrowDown');
+        const settled = delivered();
+
+        calls[0].reject(new Error('The circuit dropped.'));
+
+        await settled;
+        expect(failed).toHaveBeenCalledWith('InputRouter: the .NET owner rejected the call.', expect.any(Error));
     });
 });
 

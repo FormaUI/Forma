@@ -2,7 +2,7 @@
  * DomEngine — the surface an owner's .NET side calls to act on its elements
  */
 
-import { OwnerEngine, describeInstalled } from './OwnerEngine.js';
+import { OwnerEngine, describeInstalled, reportsAnswered } from './OwnerEngine.js';
 import { DomSessionRegistry } from './DomSessionRegistry.js';
 
 /** @typedef {import('./OwnerEngine.js').Request} Request */
@@ -66,6 +66,11 @@ export function invoke(runtimeKey, token, generation, command, ...args) {
  */
 export function describe(target) {
     return { capabilities: describeInstalled(target) };
+}
+
+/** Settles once every report the owners' interactions delivered before it, a text field's edits among them, has been answered. */
+export function delivered() {
+    return reportsAnswered();
 }
 
 /** Releases one of the owner's interactions. */

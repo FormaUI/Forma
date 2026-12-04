@@ -12,12 +12,20 @@ import { RegistrationTable } from './RegistrationTable.js';
 // The capabilities whose interactions are installed on each element, across every owner.
 const installedCapabilities = new CapabilityCounts();
 
+// The reports interactions made to their owners, across every owner, that the owners have yet to answer.
+const unansweredReports = new Set();
+
 /**
  * The capabilities whose interactions are installed on `target`, their listeners in place.
  * @param {Element | null} target
  */
 export function describeInstalled(target) {
     return installedCapabilities.capabilitiesOf(target);
+}
+
+/** Settles once every report an interaction made to its owner before it, across every owner, has been answered. */
+export function reportsAnswered() {
+    return Promise.allSettled(unansweredReports).then(() => {});
 }
 
 /** The interaction each capability attaches. */
@@ -129,10 +137,19 @@ export class OwnerEngine {
             return Promise.reject(new Error(`Owner ${this.#runtimeKey} attached registration ${token} with no receiver to report to.`));
         }
 
+        let report;
+
         try {
-            return receiver.invokeMethodAsync(method, token, ...args);
+            report = receiver.invokeMethodAsync(method, token, ...args);
         } catch (error) {
             return Promise.reject(error);
         }
+
+        // Answered whether the owner took the report or the call failed, which the interaction reports itself.
+        const answer = Promise.resolve(report).then(() => {}, () => {});
+        unansweredReports.add(answer);
+        answer.then(() => unansweredReports.delete(answer));
+
+        return report;
     }
 }

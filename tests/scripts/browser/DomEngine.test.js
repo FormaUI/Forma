@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { attach, describe as describeElement, detach, invoke, release, releaseEngine, run } from '#browser/DomEngine.js';
+import { attach, delivered, describe as describeElement, detach, invoke, release, releaseEngine, run } from '#browser/DomEngine.js';
 import { attach as watch, detach as unwatch, refresh } from '#browser/DomWatcher.js';
 import { describe as describeScope } from '#input/InputRouter.js';
 import { fakeOwner } from '#support/owner.js';
@@ -276,6 +276,37 @@ describe('DomEngine', () => {
             await attach(runtimeKey, fakeOwner(), edits());
 
             expect(() => invoke(runtimeKey, '4', 1, 'dispose')).toThrow("The interaction of registration 4 has no command 'dispose'.");
+        });
+
+        it('settles once every edit reported before it has been answered, without waiting for one reported after it', async () => {
+            const answers = [];
+            const receiver = { invokeMethodAsync: vi.fn(() => new Promise(resolve => answers.push(resolve))) };
+            await attach(runtimeKey, receiver, edits());
+            type('Ada L');
+            let isSettled = false;
+            const settled = delivered().then(() => { isSettled = true; });
+            type('Ada Lo');
+
+            answers[1]();
+            await receiver.invokeMethodAsync.mock.results[1].value;
+            expect(isSettled).toBe(false);
+            answers[0]();
+
+            await settled;
+            expect(isSettled).toBe(true);
+        });
+
+        it('settles once a report the owner failed has been answered', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            let fail;
+            const receiver = { invokeMethodAsync: vi.fn(() => new Promise((_, reject) => { fail = reject; })) };
+            await attach(runtimeKey, receiver, edits());
+            type('Ada L');
+            const settled = delivered();
+
+            fail(new Error('The circuit dropped.'));
+
+            await settled;
         });
 
         it('rejects a report where the owner attached no receiver, rather than throwing into the field', async () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { attach, describe as describeElement, detach, refresh, refreshAll, release } from '#browser/DomWatcher.js';
+import { attach, delivered, describe as describeElement, detach, refresh, refreshAll, release } from '#browser/DomWatcher.js';
 import { fakeOwner } from '#support/owner.js';
 import { sizeScroller, stubAnimationFrames, stubIntersectionObserver, stubMutationObserver, stubResizeObserver } from '#support/platform.js';
 import { whenCalled } from '#support/spies.js';
@@ -100,6 +100,50 @@ describe('DomWatcher', () => {
 
         expect(receiver.invokeMethodAsync).toHaveBeenCalledTimes(2);
         expect(receiver.invokeMethodAsync).toHaveBeenLastCalledWith('NotifyAsync', '1', 1, { value: expect.objectContaining({ canScrollForward: false }) });
+    });
+
+    it('settles once every owner has answered the states measured before it, the one waiting behind another in flight among them', async () => {
+        const answers = [];
+        receiver.invokeMethodAsync.mockImplementation(() => new Promise(resolve => answers.push(resolve)));
+        const otherReceiver = fakeOwner();
+        otherReceiver.invokeMethodAsync.mockImplementation(() => new Promise(resolve => answers.push(resolve)));
+        document.body.insertAdjacentHTML('beforeend', '<div id="other"></div>');
+        const other = document.querySelector('#other');
+        sizeScroller(other, { scrollLeft: 0, scrollWidth: 900, clientWidth: 300 });
+        await attach(runtimeKey, receiver, request());
+        await attach('owner-2', otherReceiver, request(1, {}, other));
+        await nextTask();
+        scrollTo(300);
+        scrollTo(600);
+        other.scrollLeft = 300;
+        other.dispatchEvent(new Event('scroll'));
+        frames.flush();
+        let isSettled = false;
+        const settled = delivered().then(() => { isSettled = true; });
+
+        answers[0]();
+        answers[1]();
+        await otherReceiver.invokeMethodAsync.mock.results[0].value;
+        expect(isSettled).toBe(false);
+        expect(receiver.invokeMethodAsync).toHaveBeenCalledTimes(2);
+        answers[2]();
+
+        await settled;
+        expect(isSettled).toBe(true);
+    });
+
+    it('settles at once where a failed send left an observation waiting for a refresh', async () => {
+        receiver.invokeMethodAsync.mockRejectedValueOnce(new Error('The circuit dropped.'));
+        await attach(runtimeKey, receiver, request());
+        await nextTask();
+        const failed = whenCalled(reported);
+        scrollTo(300);
+        await failed;
+
+        scrollTo(600);
+
+        await delivered();
+        expect(receiver.invokeMethodAsync).toHaveBeenCalledOnce();
     });
 
     it('reports a state the receiver failed to take under the owner, the capability and the registration', async () => {
