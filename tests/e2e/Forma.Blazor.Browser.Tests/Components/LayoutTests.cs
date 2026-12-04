@@ -116,11 +116,11 @@ public sealed class LayoutTests
             await Assertions.Expect(dragRegion).ToHaveAttributeAsync("tabindex", "0");
 
             // Act — the arrows the check host leaves the frame, which binds H in place of the arrow to the left
-            await dragRegion.PressAsync("ArrowUp");
+            await PressWhenEnabledAsync(dragRegion, "ArrowUp");
             await Assertions.Expect(result).ToHaveTextAsync(FormatPlacement(viewport.Width - 320, 80, 320, 192));
-            await dragRegion.PressAsync("ArrowDown");
+            await PressWhenEnabledAsync(dragRegion, "ArrowDown");
             await Assertions.Expect(result).ToHaveTextAsync(FormatPlacement(viewport.Width - 320, 96, 320, 192));
-            await dragRegion.PressAsync("Shift+ArrowDown");
+            await PressWhenEnabledAsync(dragRegion, "Shift+ArrowDown");
 
             // Assert
             await Assertions.Expect(result).ToHaveTextAsync(FormatPlacement(viewport.Width - 320, 96, 320, 208));
@@ -143,7 +143,7 @@ public sealed class LayoutTests
             // Act
             await InteropHold.ReleaseAsync(page);
             await Assertions.Expect(dragRegion).ToHaveAttributeAsync("tabindex", "0");
-            await dragRegion.PressAsync("ArrowUp");
+            await PressWhenEnabledAsync(dragRegion, "ArrowUp");
 
             // Assert — the frame, pulled back within the viewport as its script attached, a step up
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync(FormatPlacement(viewport.Width - 320, 80, 320, 192));
@@ -308,13 +308,13 @@ public sealed class LayoutTests
             await Assertions.Expect(splitter).ToHaveAttributeAsync("tabindex", "0");
 
             // Act — each press answered before the next, so the last step's answer is the only way to the size expected
-            await splitter.PressAsync("ArrowRight");
+            await PressWhenEnabledAsync(splitter, "ArrowRight");
             await Assertions.Expect(splitter).ToHaveAttributeAsync("aria-valuenow", "13");
-            await splitter.PressAsync("ArrowRight");
+            await PressWhenEnabledAsync(splitter, "ArrowRight");
             await Assertions.Expect(splitter).ToHaveAttributeAsync("aria-valuenow", "14");
-            await splitter.PressAsync("ArrowRight");
+            await PressWhenEnabledAsync(splitter, "ArrowRight");
             await Assertions.Expect(splitter).ToHaveAttributeAsync("aria-valuenow", "15");
-            await splitter.PressAsync("ArrowLeft");
+            await PressWhenEnabledAsync(splitter, "ArrowLeft");
 
             // Assert
             await Assertions.Expect(splitter).ToHaveAttributeAsync("aria-valuenow", "14");
@@ -419,7 +419,7 @@ public sealed class LayoutTests
             // Act
             await InteropHold.ReleaseAsync(page);
             await Assertions.Expect(splitter).ToHaveAttributeAsync("tabindex", "0");
-            await splitter.PressAsync("ArrowRight");
+            await PressWhenEnabledAsync(splitter, "ArrowRight");
 
             // Assert — the pane a step wider
             await Assertions.Expect(splitter).ToHaveAttributeAsync("aria-valuenow", "13");
@@ -542,7 +542,7 @@ public sealed class LayoutTests
             // Act
             await InteropHold.ReleaseAsync(page);
             await Assertions.Expect(general).ToBeEnabledAsync();
-            await general.PressAsync("ArrowRight");
+            await PressWhenEnabledAsync(general, "ArrowRight");
 
             // Assert — the focus on the next tab
             await Assertions.Expect(page.Locator("#tab-privacy")).ToBeFocusedAsync();

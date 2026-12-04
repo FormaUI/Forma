@@ -19,11 +19,8 @@ public sealed class CollectionsTests
             await ReleaseScriptsAsync(page);
             var handle = page.Locator("#check .forma-sortable-list-handle").First;
 
-            // The handle takes its keys once it is enabled, as the reordering's script has attached.
-            await Assertions.Expect(handle).ToBeEnabledAsync();
-
-            // Act
-            await handle.PressAsync("ArrowDown");
+            // Act — the handle takes its keys once it is enabled, as the reordering's script has attached
+            await PressWhenEnabledAsync(handle, "ArrowDown");
 
             // Assert
             await Assertions.Expect(page.Locator("#check .forma-sortable-list-content")).ToHaveTextAsync(ReorderedItems);

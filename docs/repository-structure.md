@@ -810,8 +810,14 @@ file missing or unlisted, so a package gains or loses a file only by a change to
 - **Browser checks can't wait on time.** The browser check and the examples' smoke checks import
   `eng/BrowserCheckAnalyzers.targets`, which bans `Task.Delay`, `Thread.Sleep`, `WaitForTimeoutAsync` and the deadline
   an expectation's options carry, through `eng/BannedSymbols.BrowserChecks.txt`. A check waits for a state the page
-  shows, and its expectations wait the one deadline the run sets. The limit a check runs within keeps its wait, the one
+  shows, and its expectations wait the one deadline the run sets. The limit a check runs within keeps its wait, in a
   file `tests/.editorconfig` excepts.
+- **Browser checks can't act on a control before it answers.** The same list bans Playwright's own focus and press,
+  which wait for no state of the element, so a check focuses a control or presses a key on it through
+  `ComponentChecks.FocusWhenEnabledAsync` and `PressWhenEnabledAsync`, which wait for it to stand enabled, as a control
+  whose keys a script answers stands once that script has attached, or through `FocusDisabledAsync` and
+  `PressDisabledAsync` for one disabled with a reason, which stays in reach and refuses the key. The file holding them,
+  `ComponentChecks.Keys.cs`, is the other file `tests/.editorconfig` excepts.
 - **WebAssembly libraries keep their types once trimmed.** Every library a WebAssembly client loads builds with
   Forma's own analyzers in `eng/Forma.Analyzers`, tested by `eng/Forma.Analyzers.Tests` and shipped in no package.
   Their rules keep each type that crosses the interop boundary serializable once trimmed. Their generator keeps every

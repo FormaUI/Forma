@@ -141,7 +141,7 @@ public sealed class ExplorerTests
             await ComponentChecks.WaitForDataViewAsync(page, "#check");
             await Assertions.Expect(cards.Nth(0)).ToHaveAttributeAsync("tabindex", "0");
             await Assertions.Expect(page.Locator("#check .forma-data-card[tabindex='0']")).ToHaveCountAsync(1);
-            await cards.Nth(0).FocusAsync();
+            await ComponentChecks.FocusWhenEnabledAsync(cards.Nth(0));
 
             // Act — the focus moved on to Races, which opens nothing and selects nothing
             await page.Keyboard.PressAsync("ArrowRight");
@@ -268,7 +268,11 @@ public sealed class ExplorerTests
             await ComponentChecks.WaitInPageAsync(page, IsGathered, DescribeGathering, null, "The items' actions didn't leave the Tab sequence");
             await ComponentChecks.WaitInPageAsync(page, IsMeasured, DescribePanes, null, "The content's freeze panes weren't measured");
             await ComponentChecks.WaitInPageAsync(page, IsEdgeDrawn, DescribePanes, null, "The content's freeze panes didn't draw their frozen edges");
-            await page.Locator("#check .forma-explorer-splitter").FocusAsync();
+
+            // Tab passes over the first item's actions while their trigger stands disabled, which it does until its registration with the
+            // input router has answered.
+            await Assertions.Expect(items.Nth(0).Locator("[data-item-actions]")).ToBeEnabledAsync();
+            await ComponentChecks.FocusWhenEnabledAsync(page.Locator("#check .forma-explorer-splitter"));
 
             // Act — into the items past what the view draws before them, through the first item's actions and out
             var first = await TabIntoItemsAsync(page);
@@ -288,7 +292,7 @@ public sealed class ExplorerTests
             await page.Keyboard.PressAsync("Shift+F10");
             var menu = page.GetByRole(AriaRole.Menu);
             await ComponentChecks.WaitForLayerAsync(page.Locator("[popover]").Filter(new() { Has = menu }));
-            await menu.GetByRole(AriaRole.Menuitem, new() { Name = "Rename", Exact = true }).PressAsync("Enter");
+            await ComponentChecks.PressWhenEnabledAsync(menu.GetByRole(AriaRole.Menuitem, new() { Name = "Rename", Exact = true }), "Enter");
             var rename = page.Locator("dialog:has(#forma-explorer-rename-input)");
             await ComponentChecks.WaitForLayerAsync(rename);
             await Assertions.Expect(rename.Locator("#forma-explorer-rename-input")).ToHaveValueAsync("Races");

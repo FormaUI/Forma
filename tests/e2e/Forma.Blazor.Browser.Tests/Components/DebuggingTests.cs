@@ -15,10 +15,10 @@ public sealed class DebuggingTests
             await ComponentChecks.WaitForInputRouteAsync(page, "#scope", "check.next");
             await ComponentChecks.WaitForInspectingAsync(page.Locator("#inspector"));
             var inside = page.Locator("#inside");
-            await inside.FocusAsync();
+            await ComponentChecks.FocusWhenEnabledAsync(inside);
 
             // Act
-            await inside.PressAsync("ArrowDown");
+            await ComponentChecks.PressWhenEnabledAsync(inside, "ArrowDown");
 
             // Assert
             await Assertions.Expect(page.Locator("#inspector .forma-input-inspector-decision code").Filter(new() { HasText = "check.next" })).ToHaveCountAsync(1);

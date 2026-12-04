@@ -212,7 +212,7 @@ public sealed partial class NavigationTests
         // focus the palette hands back as it closes.
         private static async Task OpenFromAsync(IPage page, ILocator opener)
         {
-            await opener.FocusAsync();
+            await ComponentChecks.FocusWhenEnabledAsync(opener);
             await page.Keyboard.PressAsync("Enter");
         }
 
@@ -373,13 +373,13 @@ public sealed partial class NavigationTests
             await ComponentChecks.ReleaseScriptsAsync(page);
             var entry = page.Locator("#entry .forma-pagination-navigation-input-box");
             await ComponentChecks.WaitForInputRouteAsync(page, "#entry .forma-pagination-navigation-input-box", "pagination.go");
-            await entry.FocusAsync();
+            await ComponentChecks.FocusWhenEnabledAsync(entry);
             await ComponentChecks.WaitInPageAsync(page, "entry => entry.value.length > 0 && entry.selectionStart === 0 && entry.selectionEnd === entry.value.length", "entry => `the entry holds '${entry.value}', selected from ${entry.selectionStart} to ${entry.selectionEnd}`", await entry.ElementHandleAsync(), "The entry's text wasn't all selected as it took the focus");
             await ComponentChecks.WaitForInteractionAsync(page, "#entry .forma-pagination-navigation-input-box", "edits");
 
             // Act
             await entry.PressSequentiallyAsync("7");
-            await entry.PressAsync("Enter");
+            await ComponentChecks.PressWhenEnabledAsync(entry, "Enter");
 
             // Assert
             await Assertions.Expect(page.Locator("#entry-result")).ToHaveTextAsync("7");
@@ -429,7 +429,7 @@ public sealed partial class NavigationTests
             await entry.EvaluateAsync("entry => entry.value = '9'");
 
             // Act
-            await entry.PressAsync("Enter");
+            await ComponentChecks.PressWhenEnabledAsync(entry, "Enter");
 
             // Assert
             await Assertions.Expect(page.Locator("#entry-result")).ToHaveTextAsync("9");

@@ -514,7 +514,7 @@ public sealed class DataViewTests
             await using var _ = context;
             var folder = page.GetByRole(AriaRole.Treeitem, new() { Name = "Documents", Exact = true });
             await WaitForTreeAsync(page, "#check");
-            await folder.FocusAsync();
+            await FocusWhenEnabledAsync(folder);
 
             // Act
             await page.Keyboard.PressAsync("ArrowRight");
@@ -542,7 +542,7 @@ public sealed class DataViewTests
             var folder = page.GetByRole(AriaRole.Treeitem, new() { Name = "Documents", Exact = true });
             await page.GetByRole(AriaRole.Button, new() { Name = "Open Documents", Exact = true }).ClickAsync();
             var reports = page.GetByRole(AriaRole.Treeitem, new() { Name = "Reports", Exact = true });
-            await reports.FocusAsync();
+            await FocusWhenEnabledAsync(reports);
 
             // Act — a press that leaves the focus where it was, as a pointer press on the disclosure does
             await page.GetByRole(AriaRole.Button, new() { Name = "Close Documents", Exact = true }).DispatchEventAsync("click");
@@ -564,7 +564,7 @@ public sealed class DataViewTests
             await WaitForTreeAsync(page, "#check");
 
             // Act — entered from the button after it
-            await after.FocusAsync();
+            await FocusWhenEnabledAsync(after);
             await page.Keyboard.PressAsync("Shift+Tab");
 
             // Assert
@@ -572,9 +572,9 @@ public sealed class DataViewTests
 
             // Act — Reports focused, the focus taken out of the tree, and the tree entered again
             await page.GetByRole(AriaRole.Button, new() { Name = "Open Documents", Exact = true }).ClickAsync();
-            await reports.FocusAsync();
+            await FocusWhenEnabledAsync(reports);
             await Assertions.Expect(reports).ToHaveAttributeAsync("tabindex", "0");
-            await after.FocusAsync();
+            await FocusWhenEnabledAsync(after);
             await page.Keyboard.PressAsync("Shift+Tab");
 
             // Assert
@@ -593,18 +593,18 @@ public sealed class DataViewTests
             var contracts = page.GetByRole(AriaRole.Treeitem, new() { Name = "Contracts", Exact = true });
             await WaitForTreeAsync(page, "#check");
             await page.GetByRole(AriaRole.Button, new() { Name = "Open Documents", Exact = true }).ClickAsync();
-            await contracts.FocusAsync();
+            await FocusWhenEnabledAsync(contracts);
             await Assertions.Expect(contracts).ToHaveAttributeAsync("tabindex", "0");
 
             // Act — Contracts taken away by a button outside the tree, which holds the focus, pressed from the keyboard since a pointer's
             // press focuses a button in Chromium alone
-            await remove.FocusAsync();
-            await remove.PressAsync("Enter");
+            await FocusWhenEnabledAsync(remove);
+            await PressWhenEnabledAsync(remove, "Enter");
             await Assertions.Expect(contracts).ToHaveCountAsync(0);
 
             // Assert — the page's focus where it was, and Tab back into the tree at Reports, the sibling before Contracts
             await Assertions.Expect(remove).ToBeFocusedAsync();
-            await page.Locator("#after").FocusAsync();
+            await FocusWhenEnabledAsync(page.Locator("#after"));
             await page.Keyboard.PressAsync("Shift+Tab");
             await Assertions.Expect(page.GetByRole(AriaRole.Treeitem, new() { Name = "Reports", Exact = true })).ToBeFocusedAsync();
         }
@@ -620,9 +620,9 @@ public sealed class DataViewTests
             var reports = page.GetByRole(AriaRole.Treeitem, new() { Name = "Reports", Exact = true });
             await WaitForTreeAsync(page, "#check");
             await page.GetByRole(AriaRole.Button, new() { Name = "Open Documents", Exact = true }).ClickAsync();
-            await reports.FocusAsync();
+            await FocusWhenEnabledAsync(reports);
             await Assertions.Expect(reports).ToHaveAttributeAsync("tabindex", "0");
-            await after.FocusAsync();
+            await FocusWhenEnabledAsync(after);
 
             // Act — Documents closed by a press that leaves the focus where it is, as a pointer press on the disclosure does
             await page.GetByRole(AriaRole.Button, new() { Name = "Close Documents", Exact = true }).DispatchEventAsync("click");
@@ -646,9 +646,9 @@ public sealed class DataViewTests
             await using var _ = context;
             var after = page.Locator("#after");
             await WaitForTreeAsync(page, "#check");
-            await page.GetByRole(AriaRole.Treeitem, new() { Name = "Readme.txt", Exact = true }).FocusAsync();
+            await FocusWhenEnabledAsync(page.GetByRole(AriaRole.Treeitem, new() { Name = "Readme.txt", Exact = true }));
             await SettleAsync(page);
-            await after.FocusAsync();
+            await FocusWhenEnabledAsync(after);
 
             // Act
             await page.Keyboard.PressAsync("Shift+Tab");
@@ -707,7 +707,7 @@ public sealed class DataViewTests
             // Act — the sidebar widened from the keyboard once the bar is in the tab order, as the registration carrying its keys has
             // answered, then stacked above the content
             await Assertions.Expect(page.Locator("#splitter")).ToHaveAttributeAsync("tabindex", "0");
-            await page.Locator("#splitter").PressAsync("ArrowRight");
+            await PressWhenEnabledAsync(page.Locator("#splitter"), "ArrowRight");
             await Assertions.Expect(page.Locator("#width")).ToHaveTextAsync("13");
             await page.Locator("#stack").ClickAsync();
 
@@ -851,7 +851,7 @@ public sealed class DataViewTests
             }
 
             await WaitForItemActionsAsync(page, $"#{view} [data-item-root]", 2);
-            await page.Locator($"#before-{view}").FocusAsync();
+            await FocusWhenEnabledAsync(page.Locator($"#before-{view}"));
 
             // Act — into the view past the controls a view draws before its items, a grid's header, then through the first item's and out
             var first = await TabIntoItemsAsync(page);
@@ -877,7 +877,7 @@ public sealed class DataViewTests
             await page.Keyboard.PressAsync("Shift+Tab");
             await page.Keyboard.PressAsync("Shift+F10");
             await WaitForPageStateAsync(page, MenuState, null, "The second item's actions didn't open");
-            await page.GetByRole(AriaRole.Menu).GetByRole(AriaRole.Menuitem, new() { Name = "Rename", Exact = true }).PressAsync("Enter");
+            await PressWhenEnabledAsync(page.GetByRole(AriaRole.Menu).GetByRole(AriaRole.Menuitem, new() { Name = "Rename", Exact = true }), "Enter");
 
             // Assert
             Assert.Equal("Item 1", first);
@@ -936,11 +936,8 @@ public sealed class DataViewTests
             await using var _ = context;
             await WaitForDataViewAsync(page, "#grid");
             var actions = page.GetByRole(AriaRole.Button, new() { Name = "Actions for Item 3", Exact = true });
-
-            // The actions' trigger takes its keys once it is enabled, as its registration with the input router has answered.
-            await Assertions.Expect(actions).ToBeEnabledAsync();
-            await actions.FocusAsync();
-            await actions.PressAsync("Enter");
+            await FocusWhenEnabledAsync(actions);
+            await PressWhenEnabledAsync(actions, "Enter");
             var menu = page.GetByRole(AriaRole.Menu);
             await WaitForLayerAsync(page.Locator("[popover]").Filter(new() { Has = menu }));
 
@@ -949,11 +946,11 @@ public sealed class DataViewTests
             await Assertions.Expect(menu.GetByRole(AriaRole.Menuitem).First).ToBeFocusedAsync();
 
             // Act
-            await menu.GetByRole(AriaRole.Menuitem, new() { Name = command, Exact = true }).PressAsync("Enter");
+            await PressWhenEnabledAsync(menu.GetByRole(AriaRole.Menuitem, new() { Name = command, Exact = true }), "Enter");
 
             if (confirms)
             {
-                await page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true }).PressAsync("Enter");
+                await PressWhenEnabledAsync(page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true }), "Enter");
             }
 
             // Assert — four items left, the focus on the item after the one removed
@@ -1001,7 +998,7 @@ public sealed class DataViewTests
             var selected = page.Locator($"#selected-{view}");
             await Assertions.Expect(items).ToHaveCountAsync(20);
             await WaitForDataViewAsync(page, $"#{view}");
-            await page.Locator($"#before-{view}").FocusAsync();
+            await FocusWhenEnabledAsync(page.Locator($"#before-{view}"));
 
             // Act — in past whatever a view draws before its items, then out
             Assert.Equal("Row 1", await TabIntoItemsAsync(page));

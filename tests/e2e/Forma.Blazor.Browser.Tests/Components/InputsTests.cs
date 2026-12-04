@@ -21,7 +21,7 @@ public sealed partial class InputsTests
             await Assertions.Expect(checkBox).ToBeCheckedAsync();
 
             // Act
-            await checkBox.PressAsync("Space");
+            await ComponentChecks.PressWhenEnabledAsync(checkBox, "Space");
 
             // Assert
             await Assertions.Expect(result).ToHaveTextAsync("False");
@@ -64,7 +64,7 @@ public sealed partial class InputsTests
             await Assertions.Expect(toggleSwitch).ToBeCheckedAsync();
 
             // Act
-            await toggleSwitch.PressAsync("Space");
+            await ComponentChecks.PressWhenEnabledAsync(toggleSwitch, "Space");
 
             // Assert
             await Assertions.Expect(result).ToHaveTextAsync("False");
@@ -206,7 +206,7 @@ public sealed partial class InputsTests
 
             // Act
             await textArea.PressSequentiallyAsync("First line");
-            await textArea.PressAsync("Enter");
+            await ComponentChecks.PressWhenEnabledAsync(textArea, "Enter");
             await textArea.PressSequentiallyAsync("Second line");
 
             // Assert
@@ -229,7 +229,7 @@ public sealed partial class InputsTests
             foreach (var line in new[] { "One", "Two", "Three", "Four", "Five" })
             {
                 await textArea.PressSequentiallyAsync(line);
-                await textArea.PressAsync("Enter");
+                await ComponentChecks.PressWhenEnabledAsync(textArea, "Enter");
             }
 
             await textArea.PressSequentiallyAsync("Six");
@@ -262,7 +262,7 @@ public sealed partial class InputsTests
             foreach (var line in new[] { "One", "Two", "Three", "Four" })
             {
                 await textArea.PressSequentiallyAsync(line);
-                await textArea.PressAsync("Enter");
+                await ComponentChecks.PressWhenEnabledAsync(textArea, "Enter");
             }
 
             await textArea.PressSequentiallyAsync("Five");
@@ -298,7 +298,7 @@ public sealed partial class InputsTests
             await Assertions.Expect(page.Locator("#body")).ToHaveTextAsync(string.Empty);
 
             // Act
-            await textArea.PressAsync("Tab");
+            await ComponentChecks.PressWhenEnabledAsync(textArea, "Tab");
 
             // Assert
             await Assertions.Expect(page.Locator("#body")).ToHaveTextAsync("Draft");
@@ -336,7 +336,7 @@ public sealed partial class InputsTests
             await ComponentChecks.WaitForInputRouteAsync(page, "#scope", "check.save");
 
             // Act
-            await textArea.PressAsync("Control+s");
+            await ComponentChecks.PressWhenEnabledAsync(textArea, "Control+s");
 
             // Assert
             await Assertions.Expect(page.Locator("#saved")).ToHaveTextAsync("Shortcut");
@@ -417,11 +417,11 @@ public sealed partial class InputsTests
             await using var _ = context;
             var field = page.Locator("#check");
             var result = page.Locator("#result");
-            await field.FocusAsync();
+            await ComponentChecks.FocusWhenEnabledAsync(field);
 
             // Act — two steps up while the registration waits, which the router holds, then the registration's release
-            await field.PressAsync("ArrowUp");
-            await field.PressAsync("ArrowUp");
+            await ComponentChecks.PressWhenEnabledAsync(field, "ArrowUp");
+            await ComponentChecks.PressWhenEnabledAsync(field, "ArrowUp");
             await ComponentChecks.MakeRoundTripAsync(page);
             await Assertions.Expect(result).ToHaveTextAsync("0");
             await InteropHold.ReleaseAsync(page);
@@ -443,15 +443,15 @@ public sealed partial class InputsTests
             await ComponentChecks.WaitForInputRouteAsync(page, "#check", "number-input.increase");
             await ComponentChecks.WaitForInteractionAsync(page, "#check", "edits");
             await numberInput.FillAsync("41");
-            await numberInput.PressAsync("Tab");
+            await ComponentChecks.PressWhenEnabledAsync(numberInput, "Tab");
             await Assertions.Expect(result).ToHaveTextAsync("41");
 
             // Act — each press answered before the next, so the last step's answer is the only way to the number expected
-            await numberInput.PressAsync("ArrowUp");
+            await ComponentChecks.PressWhenEnabledAsync(numberInput, "ArrowUp");
             await Assertions.Expect(result).ToHaveTextAsync("42");
-            await numberInput.PressAsync("ArrowUp");
+            await ComponentChecks.PressWhenEnabledAsync(numberInput, "ArrowUp");
             await Assertions.Expect(result).ToHaveTextAsync("43");
-            await numberInput.PressAsync("ArrowDown");
+            await ComponentChecks.PressWhenEnabledAsync(numberInput, "ArrowDown");
 
             // Assert
             await Assertions.Expect(result).ToHaveTextAsync("42");
@@ -472,7 +472,7 @@ public sealed partial class InputsTests
             await numberInput.FillAsync("150");
 
             // Act
-            await numberInput.PressAsync("ArrowDown");
+            await ComponentChecks.PressWhenEnabledAsync(numberInput, "ArrowDown");
 
             // Assert
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("100");
@@ -494,7 +494,7 @@ public sealed partial class InputsTests
 
             // Act
             await currencyInput.FillAsync("12.5");
-            await currencyInput.PressAsync("Tab");
+            await ComponentChecks.PressWhenEnabledAsync(currencyInput, "Tab");
 
             // Assert
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("12.5");
@@ -516,11 +516,11 @@ public sealed partial class InputsTests
             var result = page.Locator("#result");
 
             // Act — each press answered before the next, so the last step's answer is the only way to the value expected
-            await slider.PressAsync("ArrowRight");
+            await ComponentChecks.PressWhenEnabledAsync(slider, "ArrowRight");
             await Assertions.Expect(result).ToHaveTextAsync("60");
-            await slider.PressAsync("ArrowRight");
+            await ComponentChecks.PressWhenEnabledAsync(slider, "ArrowRight");
             await Assertions.Expect(result).ToHaveTextAsync("70");
-            await slider.PressAsync("ArrowLeft");
+            await ComponentChecks.PressWhenEnabledAsync(slider, "ArrowLeft");
 
             // Assert
             await Assertions.Expect(result).ToHaveTextAsync("60");
@@ -544,7 +544,7 @@ public sealed partial class InputsTests
             var colorInput = page.Locator(".forma-color-picker-native");
             await ComponentChecks.WaitForInteractionAsync(page, "#check", "edits");
             await hexInput.FillAsync("#FF8800");
-            await hexInput.PressAsync("Tab");
+            await ComponentChecks.PressWhenEnabledAsync(hexInput, "Tab");
             await Assertions.Expect(result).ToHaveTextAsync("#FF8800");
             await Assertions.Expect(colorInput).ToHaveValueAsync("#ff8800");
 
@@ -624,7 +624,7 @@ public sealed partial class InputsTests
             await Assertions.Expect(result).ToHaveTextAsync("1");
 
             // A press focuses no radio in WebKit, as in Safari, so the keys start from the option chosen, as a tab into the group does.
-            await page.Locator("#check-option-0").FocusAsync();
+            await ComponentChecks.FocusWhenEnabledAsync(page.Locator("#check-option-0"));
 
             // Act — on to Closed, then onto Archived, which refuses the key that would choose it, then on to Deleted
             await page.Keyboard.PressAsync("ArrowRight");

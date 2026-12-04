@@ -117,19 +117,19 @@ public sealed class BarsTests
 
             // A shortcut answers once its button is enabled, as the registration carrying it has answered.
             await Assertions.Expect(shortcuts.GetByRole(AriaRole.Button, new() { Name = "Bold", Exact = true })).ToBeEnabledAsync();
-            await editor.PressAsync("Control+b");
+            await ComponentChecks.PressWhenEnabledAsync(editor, "Control+b");
             await Assertions.Expect(result).ToHaveTextAsync("bold");
             await page.Locator("#swap").ClickAsync();
             await Assertions.Expect(shortcuts.GetByRole(AriaRole.Button, new() { Name = "Italic", Exact = true })).ToBeEnabledAsync();
 
             // Act — Bold's shortcut pressed between two of Italic's, so the commands read in full only once every press was answered
-            await editor.PressAsync("Control+i");
-            await editor.PressAsync("Control+b");
-            await editor.PressAsync("Control+i");
+            await ComponentChecks.PressWhenEnabledAsync(editor, "Control+i");
+            await ComponentChecks.PressWhenEnabledAsync(editor, "Control+b");
+            await ComponentChecks.PressWhenEnabledAsync(editor, "Control+i");
             await Assertions.Expect(result).ToHaveTextAsync("bold italic italic");
             await page.Locator("#hide").ClickAsync();
             await ComponentChecks.WaitForNoInputScopeAsync(page, "#editor");
-            await editor.PressAsync("Control+i");
+            await ComponentChecks.PressWhenEnabledAsync(editor, "Control+i");
             await ComponentChecks.SettleAsync(page);
 
             // Assert

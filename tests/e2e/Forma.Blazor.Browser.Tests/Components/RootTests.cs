@@ -104,7 +104,7 @@ public sealed class RootTests
 
             foreach (var id in (string[])["ltr", "rtl"])
             {
-                await page.Locator($"#{id}").FocusAsync();
+                await FocusWhenEnabledAsync(page.Locator($"#{id}"));
                 await page.WaitForFunctionAsync(IsLabelOverItsRoom, id);
                 floatedProblems.AddRange((await page.EvaluateAsync<string[]>(ReadLabelProblems, id)).Select(problem => $"{id} floated: {problem}"));
                 floatedHeights[id] = await page.EvaluateAsync<double>(ReadBoxHeight, id);
@@ -155,7 +155,7 @@ public sealed class RootTests
             foreach (var id in (string[])["ltr-password", "rtl-password"])
             {
                 problems.AddRange((await page.EvaluateAsync<string[]>(ReadEndButtonProblems, id)).Select(problem => $"{id} resting: {problem}"));
-                await page.Locator($"#{id}").FocusAsync();
+                await FocusWhenEnabledAsync(page.Locator($"#{id}"));
                 await page.WaitForFunctionAsync(IsLabelOverItsRoom, id);
                 problems.AddRange((await page.EvaluateAsync<string[]>(ReadEndButtonProblems, id)).Select(problem => $"{id} floated: {problem}"));
             }
@@ -192,7 +192,7 @@ public sealed class RootTests
 
             // Act — the name typed and submitted with Enter
             await page.Locator("#name").FillAsync("Ada");
-            await page.Locator("#name").PressAsync("Enter");
+            await PressWhenEnabledAsync(page.Locator("#name"), "Enter");
 
             // Assert
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("Ada");

@@ -91,7 +91,7 @@ public sealed class WindowsTests
 
             // The title bar, the window's first control, joins the tab order once the frame's script has attached.
             await Assertions.Expect(modal.Locator(".forma-frame-drag-region")).ToHaveAttributeAsync("tabindex", "0");
-            await page.Locator("#modal-last").FocusAsync();
+            await ComponentChecks.FocusWhenEnabledAsync(page.Locator("#modal-last"));
 
             // Act
             await page.Keyboard.PressAsync("Tab");

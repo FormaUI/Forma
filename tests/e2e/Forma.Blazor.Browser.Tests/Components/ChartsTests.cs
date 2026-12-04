@@ -59,7 +59,7 @@ public sealed class ChartsTests
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "line-chart");
             await using var _ = context;
             var control = page.Locator("#check input.forma-chart-scrubber");
-            await control.FocusAsync();
+            await ComponentChecks.FocusWhenEnabledAsync(control);
 
             // Act
             await page.Keyboard.PressAsync("ArrowLeft");
@@ -154,7 +154,7 @@ public sealed class ChartsTests
             await using var _ = context;
             var chart = page.Locator("#span-chart");
             var control = chart.Locator("input.forma-chart-scrubber");
-            await control.FocusAsync();
+            await ComponentChecks.FocusWhenEnabledAsync(control);
 
             // Act
             await page.Keyboard.PressAsync("Home");
@@ -203,7 +203,7 @@ public sealed class ChartsTests
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "bar-chart");
             await using var _ = context;
             var control = page.Locator("#check input.forma-chart-scrubber");
-            await control.FocusAsync();
+            await ComponentChecks.FocusWhenEnabledAsync(control);
 
             // Act
             for (var step = 0; step < 6; step++)

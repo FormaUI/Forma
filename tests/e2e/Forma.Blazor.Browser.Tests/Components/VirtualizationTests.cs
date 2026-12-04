@@ -82,7 +82,7 @@ public sealed class VirtualizationTests
                 // Arrange — the third item's checkbox focused, which pins its item
                 var list = page.Locator(box);
                 var beside = list.GetByText(neighbor, new() { Exact = true });
-                await page.Locator(checkbox).FocusAsync();
+                await ComponentChecks.FocusWhenEnabledAsync(page.Locator(checkbox));
                 await ComponentChecks.MakeRoundTripAsync(page);
                 var focused = await page.Locator(checkbox).ElementHandleAsync();
 

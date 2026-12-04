@@ -21,11 +21,11 @@ public sealed class InteractionTests
             await WaitForInputRouteAsync(page, "#scope", "check.end");
 
             // Act — Enter last, an action no earlier press makes, so the actions read in full only once every press was answered
-            await page.Locator("#outside").PressAsync("ArrowDown");
-            await inside.PressAsync("ArrowDown");
-            await inside.PressAsync("ArrowUp");
-            await inside.PressAsync("ArrowDown");
-            await inside.PressAsync("Enter");
+            await PressWhenEnabledAsync(page.Locator("#outside"), "ArrowDown");
+            await PressWhenEnabledAsync(inside, "ArrowDown");
+            await PressWhenEnabledAsync(inside, "ArrowUp");
+            await PressWhenEnabledAsync(inside, "ArrowDown");
+            await PressWhenEnabledAsync(inside, "Enter");
 
             // Assert
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("check.next check.next check.end");
@@ -42,8 +42,8 @@ public sealed class InteractionTests
             var result = page.Locator("#result");
 
             // Act — two keys while the registration waits, which the router holds, then the registration's release
-            await inside.PressAsync("ArrowDown");
-            await inside.PressAsync("Enter");
+            await PressWhenEnabledAsync(inside, "ArrowDown");
+            await PressWhenEnabledAsync(inside, "Enter");
             await MakeRoundTripAsync(page);
             await Assertions.Expect(result).ToHaveTextAsync(string.Empty);
             await InteropHold.ReleaseAsync(page);
@@ -63,7 +63,7 @@ public sealed class InteractionTests
             var (context, page) = await OpenAsync(host, runtime, "host-route");
             await using var _ = context;
             await WaitForInputRouteAsync(page, "html", "check.host");
-            await page.Locator("#inside").FocusAsync();
+            await FocusWhenEnabledAsync(page.Locator("#inside"));
 
             // Act
             await page.Keyboard.PressAsync("F2");
@@ -80,7 +80,7 @@ public sealed class InteractionTests
             var (context, page) = await OpenAsync(host, runtime, "host-route-without-scope");
             await using var _ = context;
             await WaitForInputRouteAsync(page, "html", "check.host");
-            await page.Locator("#anywhere").FocusAsync();
+            await FocusWhenEnabledAsync(page.Locator("#anywhere"));
 
             // Act
             await page.Keyboard.PressAsync("F2");
@@ -96,7 +96,7 @@ public sealed class InteractionTests
             // Arrange — every call .NET makes once the page shows interactive held in the page, as a slow connection delivers it late
             var (context, page) = await OpenAsync(host, runtime, "host-route-without-scope", InteropHold.InstallOnceInteractiveAsync);
             await using var _ = context;
-            await page.Locator("#anywhere").FocusAsync();
+            await FocusWhenEnabledAsync(page.Locator("#anywhere"));
 
             // Act — the shortcut pressed while those calls wait, answered by the runtime, then their release
             await page.Keyboard.PressAsync("F2");
@@ -123,9 +123,9 @@ public sealed class InteractionTests
             await WaitForInputRouteAsync(page, "#frame", "frame.move-left");
 
             // Act — the arrow the host removed, whose step the frame's box would show as the key is handled, then H
-            await dragRegion.PressAsync("ArrowLeft");
+            await PressWhenEnabledAsync(dragRegion, "ArrowLeft");
             var leftAfterArrow = await page.Locator("#frame").EvaluateAsync<double>("frame => frame.getBoundingClientRect().left");
-            await dragRegion.PressAsync("h");
+            await PressWhenEnabledAsync(dragRegion, "h");
 
             // Assert — the arrow left the frame where it stood and H stepped it to the left, its drag region naming the keys in force
             Assert.Equal(viewport.Width - 320, leftAfterArrow);

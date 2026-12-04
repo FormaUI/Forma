@@ -144,7 +144,7 @@ public sealed class MenusTests
             // Act
             await InteropHold.ReleaseAsync(page);
             await Assertions.Expect(trigger).ToBeEnabledAsync();
-            await trigger.PressAsync("ArrowDown");
+            await PressWhenEnabledAsync(trigger, "ArrowDown");
 
             // Assert — the menu open on its first item
             await Assertions.Expect(page.Locator("#rename")).ToBeFocusedAsync();

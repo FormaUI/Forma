@@ -120,7 +120,7 @@ on load or on the tests before it, and each step below takes a part of what it f
      reason, in a `// Waits on time:` comment.
    - ✅ The browser checks and the examples' smoke checks refuse `Task.Delay`, `Thread.Sleep`, `WaitForTimeoutAsync`
      and a deadline of an expectation's own, through `eng/BannedSymbols.BrowserChecks.txt`. Departure: the limit a
-     check runs within keeps its wait, the one file `tests/.editorconfig` excepts.
+     check runs within keeps its wait, in a file `tests/.editorconfig` excepts.
    - ✅ `test.ps1 Scripts -Shuffle` runs each file's tests in the order of a seed the runner reports, which `-Seed`
      replays; the suite passes in order and shuffled on seeds 1 to 6.
    - ✅ The full gate and the nightly run take the script tests once in their order and, once they pass, again shuffled

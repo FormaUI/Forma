@@ -170,7 +170,7 @@ public sealed class TransferTests
             await page.Locator("#host-name").FillAsync("Ada");
 
             // Act — the name submitted with Enter while the notes are still on their way, which reach .NET once Enter has been pressed
-            await page.Locator("#host-name").PressAsync("Enter");
+            await PressWhenEnabledAsync(page.Locator("#host-name"), "Enter");
             await InteropHold.ReleaseAsync(page);
 
             // Assert
@@ -193,7 +193,7 @@ public sealed class TransferTests
             await page.Locator("#standing-name").FillAsync("Ada");
 
             // Act — the name submitted with Enter while the notes are still on their way, which reach .NET once Enter has been pressed
-            await page.Locator("#standing-name").PressAsync("Enter");
+            await PressWhenEnabledAsync(page.Locator("#standing-name"), "Enter");
             await InteropHold.ReleaseAsync(page);
 
             // Assert
@@ -360,7 +360,7 @@ public sealed class TransferTests
             await WaitForCanvasAsync(page, "#forma-body");
             var text = string.Join(' ', Enumerable.Repeat("yyyyyyyyy", 10_000));
             await canvas.EvaluateAsync("(canvas, text) => { canvas.focus(); canvas.innerHTML = '<p>' + text + '</p>'; canvas.dispatchEvent(new Event('input', { bubbles: true })); }", text);
-            await canvas.PressAsync("ControlOrMeta+A");
+            await PressWhenEnabledAsync(canvas, "ControlOrMeta+A");
             await page.WaitForFunctionAsync("length => getSelection().rangeCount === 1 && getSelection().getRangeAt(0).toString().length === length", text.Length);
 
             // Act

@@ -39,8 +39,7 @@ public sealed class PickersTests
             var trigger = page.Locator("#check");
 
             // The trigger takes its keys once it is enabled, as the registration carrying them has answered.
-            await Assertions.Expect(trigger).ToBeEnabledAsync();
-            await trigger.FocusAsync();
+            await ComponentChecks.FocusWhenEnabledAsync(trigger);
 
             // Act — "c" opens the list on Closed, and "ca" moves on to Cancelled
             await ComponentChecks.TypeAsync(page, runtime, "ca");
@@ -64,8 +63,7 @@ public sealed class PickersTests
             var trigger = page.Locator("#check");
 
             // The trigger takes its keys once it is enabled, as the registration carrying them has answered.
-            await Assertions.Expect(trigger).ToBeEnabledAsync();
-            await trigger.FocusAsync();
+            await ComponentChecks.FocusWhenEnabledAsync(trigger);
 
             // Act — "on" names Online, and the space typed after it moves on to On Hold rather than choosing Online
             await ComponentChecks.TypeAsync(page, runtime, "on h");
@@ -88,8 +86,7 @@ public sealed class PickersTests
             var trigger = page.Locator("#check");
 
             // The trigger takes its keys once it is enabled, as the registration carrying them has answered.
-            await Assertions.Expect(trigger).ToBeEnabledAsync();
-            await trigger.FocusAsync();
+            await ComponentChecks.FocusWhenEnabledAsync(trigger);
 
             // Act — "on h" typed at a typist's pace, the keys after the "o" reaching the page only once the hold ends
             await ComponentChecks.TypeAsync(page, runtime, "on h");
@@ -115,7 +112,7 @@ public sealed class PickersTests
             // Act
             await InteropHold.ReleaseAsync(page);
             await Assertions.Expect(trigger).ToBeEnabledAsync();
-            await trigger.PressAsync("ArrowDown");
+            await ComponentChecks.PressWhenEnabledAsync(trigger, "ArrowDown");
 
             // Assert — the list open on the option chosen
             await Assertions.Expect(page.GetByRole(AriaRole.Option, new() { Name = "Open", Exact = true })).ToBeFocusedAsync();
@@ -160,7 +157,7 @@ public sealed class PickersTests
             var removeRed = page.GetByRole(AriaRole.Button, new() { Name = "Remove Red", Exact = true });
 
             // Act — the last tag removed
-            await removeBlue.FocusAsync();
+            await ComponentChecks.FocusWhenEnabledAsync(removeBlue);
             await page.Keyboard.PressAsync("Enter");
 
             // Assert — the focus on the tag before it
@@ -324,7 +321,7 @@ public sealed class PickersTests
             var activeId = await field.GetAttributeAsync("aria-activedescendant");
             await Assertions.Expect(page.Locator($"#{activeId}")).ToHaveTextAsync("(UTC−05:00) Bogotá");
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("2");
-            await field.PressAsync("Enter");
+            await ComponentChecks.PressWhenEnabledAsync(field, "Enter");
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("3");
             await Assertions.Expect(page.Locator("#check-list")).ToBeHiddenAsync();
         }
@@ -343,7 +340,7 @@ public sealed class PickersTests
             // Act — the text reaching .NET, then the reader leaving
             await field.FillAsync("(utc+01:00) BERLIN");
             await ComponentChecks.SettleAsync(page);
-            await field.PressAsync("Tab");
+            await ComponentChecks.PressWhenEnabledAsync(field, "Tab");
 
             // Assert
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("4");
@@ -367,7 +364,7 @@ public sealed class PickersTests
             await field.FillAsync("(utc+01:00) BERLIN");
             await ComponentChecks.ReleaseScriptsAsync(page);
             await ComponentChecks.WaitForObservationAsync(page, "#check", "focus");
-            await InteropHold.ActUntilAnsweredAsync(page, InteropHold.FocusLeaving, () => field.PressAsync("Tab"));
+            await InteropHold.ActUntilAnsweredAsync(page, InteropHold.FocusLeaving, () => ComponentChecks.PressWhenEnabledAsync(field, "Tab"));
             await InteropHold.ReleaseAsync(page);
 
             // Assert
@@ -390,7 +387,7 @@ public sealed class PickersTests
             await field.FillAsync("Getafe");
             await ComponentChecks.WaitForInputRouteAsync(page, "#team", "combobox.choose");
             await Assertions.Expect(page.Locator("#team-list [role=option]")).ToHaveTextAsync("Add \"Getafe\"");
-            await field.PressAsync("Enter");
+            await ComponentChecks.PressWhenEnabledAsync(field, "Enter");
 
             // Assert
             await Assertions.Expect(page.Locator("#team-result")).ToHaveTextAsync("3");
@@ -418,7 +415,7 @@ public sealed class PickersTests
             await Assertions.Expect(page.Locator("#member-list [role=option]")).ToHaveTextAsync(["Marta López", "Mario Rossi"]);
             await Assertions.Expect(page.Locator("#member-list + .forma-combo-box-more")).ToHaveTextAsync("Showing 2 of 3 matches. Type more to narrow them.");
             await ComponentChecks.WaitForInputRouteAsync(page, "#member", "combobox.choose");
-            await field.PressAsync("Enter");
+            await ComponentChecks.PressWhenEnabledAsync(field, "Enter");
 
             // Assert — the field shows the member it holds though its own options never held one
             await Assertions.Expect(page.Locator("#member-result")).ToHaveTextAsync("1");
@@ -465,7 +462,7 @@ public sealed class PickersTests
             // Act
             await InteropHold.ReleaseAsync(page);
             await Assertions.Expect(page.Locator("#team-list [role=option]")).ToHaveTextAsync("Add \"Getafe\"");
-            await field.PressAsync("Enter");
+            await ComponentChecks.PressWhenEnabledAsync(field, "Enter");
 
             // Assert
             await Assertions.Expect(page.Locator("#team-result")).ToHaveTextAsync("3");
@@ -485,7 +482,7 @@ public sealed class PickersTests
 
             // Act
             await page.Locator("#check").FillAsync("14:45");
-            await page.Locator("#check").PressAsync("Tab");
+            await ComponentChecks.PressWhenEnabledAsync(page.Locator("#check"), "Tab");
 
             // Assert
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("14:45");
@@ -522,21 +519,21 @@ public sealed class PickersTests
             await using var _ = context;
             var field = page.Locator("#check");
             await ComponentChecks.WaitForInputRouteAsync(page, "#check", "time-box.next");
-            await field.FocusAsync();
-            await field.PressAsync("ArrowDown");
+            await ComponentChecks.FocusWhenEnabledAsync(field);
+            await ComponentChecks.PressWhenEnabledAsync(field, "ArrowDown");
             await Assertions.Expect(field).ToHaveAttributeAsync("aria-activedescendant", "check-option-19");
             await ComponentChecks.WaitForInViewportAsync(page.Locator("#check-option-19"));
 
             // Act — six half hours on, to 12:30, past the options the list first drew
             for (var step = 0; step < 6; step++)
             {
-                await field.PressAsync("ArrowDown");
+                await ComponentChecks.PressWhenEnabledAsync(field, "ArrowDown");
             }
 
             // Assert
             await Assertions.Expect(field).ToHaveAttributeAsync("aria-activedescendant", "check-option-25");
             await ComponentChecks.WaitForInViewportAsync(page.Locator("#check-option-25"));
-            await field.PressAsync("Enter");
+            await ComponentChecks.PressWhenEnabledAsync(field, "Enter");
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("12:30");
             await Assertions.Expect(page.Locator("#check-list")).ToBeHiddenAsync();
         }
@@ -577,12 +574,12 @@ public sealed class PickersTests
             await ComponentChecks.WaitForObservationAsync(page, "#check", "focus");
             await ComponentChecks.WaitForInteractionAsync(page, "#check-time", "edits");
             await page.Locator("#check-time").FillAsync(string.Empty);
-            await page.Locator("#check-date").FocusAsync();
+            await ComponentChecks.FocusWhenEnabledAsync(page.Locator("#check-date"));
             await ComponentChecks.SettleAsync(page);
             await Assertions.Expect(message).ToHaveCountAsync(0);
 
             // Act
-            await page.Locator("#outside").FocusAsync();
+            await ComponentChecks.FocusWhenEnabledAsync(page.Locator("#outside"));
 
             // Assert
             await Assertions.Expect(message).ToBeVisibleAsync();

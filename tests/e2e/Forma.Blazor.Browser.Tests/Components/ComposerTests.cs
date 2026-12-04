@@ -138,7 +138,7 @@ public sealed class ComposerTests
             var result = page.Locator("#result");
             await canvas.PressSequentiallyAsync("Hello");
             await Assertions.Expect(result).ToContainTextAsync("Hello");
-            await canvas.PressAsync("ControlOrMeta+A");
+            await PressWhenEnabledAsync(canvas, "ControlOrMeta+A");
             await WaitInPageAsync(page, "() => getSelection().toString() === 'Hello'", DescribeSelection, null, "The canvas's text wasn't all selected");
             await GetCommand(page, "Bold").ClickAsync();
             await Assertions.Expect(canvas.Locator("b")).ToHaveTextAsync("Hello");
@@ -350,7 +350,7 @@ public sealed class ComposerTests
             await using var _ = context;
             await WaitForInputRouteAsync(page, "#check", "view.shortcuts");
             await WaitForInputRouteAsync(page, "#check", "focus.next");
-            await canvas.FocusAsync();
+            await FocusWhenEnabledAsync(canvas);
 
             // Act
             await page.Keyboard.PressAsync("Tab");
@@ -521,7 +521,7 @@ public sealed class ComposerTests
             await using var _ = context;
             await GetName(dialog, "first.svg").ClickAsync();
             await Assertions.Expect(GetBox(dialog, "first.svg")).ToBeCheckedAsync();
-            await GetBox(dialog, "second.svg").FocusAsync();
+            await FocusWhenEnabledAsync(GetBox(dialog, "second.svg"));
 
             // Act — Enter on second.svg, and Insert pressed while that confirmation is under way
             await page.EvaluateAsync(ActivateAndInsert);
@@ -599,7 +599,7 @@ public sealed class ComposerTests
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("abc");
 
             // Act
-            await editor.PressAsync("ControlOrMeta+Z");
+            await PressWhenEnabledAsync(editor, "ControlOrMeta+Z");
 
             // Assert
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync(string.Empty);
@@ -620,7 +620,7 @@ public sealed class ComposerTests
             await Assertions.Expect(page.Locator("#committed-result")).ToHaveTextAsync(string.Empty);
 
             // Act
-            await editor.PressAsync("Tab");
+            await PressWhenEnabledAsync(editor, "Tab");
 
             // Assert
             await Assertions.Expect(page.Locator("#committed-result")).ToHaveTextAsync("abc");
@@ -636,14 +636,14 @@ public sealed class ComposerTests
             var editor = page.Locator("#committed textarea");
             await WaitForInputRouteAsync(page, "#committed textarea", "composer.undo");
             await editor.PressSequentiallyAsync("abc");
-            await editor.PressAsync("Tab");
+            await PressWhenEnabledAsync(editor, "Tab");
             await Assertions.Expect(page.Locator("#committed-result")).ToHaveTextAsync("abc");
-            await editor.FocusAsync();
-            await editor.PressAsync("End");
+            await FocusWhenEnabledAsync(editor);
+            await PressWhenEnabledAsync(editor, "End");
             await editor.PressSequentiallyAsync("xyz");
 
             // Act — the undo commits what was typed and then undoes it
-            await editor.PressAsync("ControlOrMeta+Z");
+            await PressWhenEnabledAsync(editor, "ControlOrMeta+Z");
 
             // Assert
             await Assertions.Expect(page.Locator("#committed-result")).ToHaveTextAsync("abc");
@@ -659,10 +659,10 @@ public sealed class ComposerTests
             await using var _ = context;
             var editor = page.Locator("#check textarea");
             await editor.FillAsync("Hello world");
-            await editor.PressAsync("Home");
+            await PressWhenEnabledAsync(editor, "Home");
             for (var step = 0; step < 5; step++)
             {
-                await editor.PressAsync("Shift+ArrowRight");
+                await PressWhenEnabledAsync(editor, "Shift+ArrowRight");
             }
 
             await GetCommand(page, "Plugin Commands").ClickAsync();
@@ -699,7 +699,7 @@ public sealed class ComposerTests
     private static async Task SelectTypedAsync(IPage page, ILocator canvas, string text)
     {
         await canvas.PressSequentiallyAsync(text);
-        await canvas.PressAsync("ControlOrMeta+A");
+        await PressWhenEnabledAsync(canvas, "ControlOrMeta+A");
         await WaitInPageAsync(page, "text => getSelection().toString() === text", DescribeSelection, text, $"The canvas's '{text}' wasn't all selected");
     }
 

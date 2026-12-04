@@ -209,7 +209,7 @@ public sealed partial class FilesTests
             // Act
             await InteropHold.ReleaseAsync(page);
             await Assertions.Expect(viewer).ToHaveAttributeAsync("tabindex", "0");
-            await viewer.PressAsync("ArrowRight");
+            await PressWhenEnabledAsync(viewer, "ArrowRight");
 
             // Assert — the next document shown
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("check:todo.md");

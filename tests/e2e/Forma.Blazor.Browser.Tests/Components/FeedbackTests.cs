@@ -271,7 +271,7 @@ public sealed class FeedbackTests
             await Assertions.Expect(region).ToContainTextAsync("Request sent.");
 
             // Act — on from the last button before the container to the toast's action, and Enter
-            await page.Locator("#archive").FocusAsync();
+            await FocusWhenEnabledAsync(page.Locator("#archive"));
             await page.Keyboard.PressAsync("Tab");
             await Assertions.Expect(action).ToBeFocusedAsync();
             await page.Keyboard.PressAsync("Enter");
@@ -313,7 +313,7 @@ public sealed class FeedbackTests
             await using var _ = context;
             var save = page.Locator("#save");
             var tooltip = page.Locator("#save-tip");
-            await page.Locator("#before").FocusAsync();
+            await FocusWhenEnabledAsync(page.Locator("#before"));
 
             // Act — Tab to the button its tooltip describes, then Escape
             await page.Keyboard.PressAsync("Tab");
@@ -421,7 +421,7 @@ public sealed class FeedbackTests
             var (context, page) = await OpenAsync(host, runtime, "tooltip");
             await using var _ = context;
             var publish = page.Locator("#publish");
-            await page.Locator("#save").FocusAsync();
+            await FocusWhenEnabledAsync(page.Locator("#save"));
 
             // Act — Tab to Publish, press it from the keyboard and with the pointer
             await page.Keyboard.PressAsync("Tab");
@@ -444,7 +444,7 @@ public sealed class FeedbackTests
             // Arrange — the keyboard on the button disabled with a reason, before the inputs
             var (context, page) = await OpenAsync(host, runtime, "tooltip");
             await using var _ = context;
-            await page.Locator("#publish").FocusAsync();
+            await FocusDisabledAsync(page.Locator("#publish"));
 
             // Act — Tab to each input, its reason shown, then the keys that would change it pressed
             foreach (var id in (string[])["club-name", "plan", "newsletter", "seats"])
@@ -454,11 +454,11 @@ public sealed class FeedbackTests
                 await Assertions.Expect(page.Locator($"#{id}-disabled-reason")).ToBeVisibleAsync();
             }
 
-            await page.Locator("#club-name").FocusAsync();
+            await FocusDisabledAsync(page.Locator("#club-name"));
             await page.Keyboard.TypeAsync("x");
-            await page.Locator("#plan").PressAsync("Enter");
-            await page.Locator("#newsletter").PressAsync("Space");
-            await page.Locator("#seats").PressAsync("ArrowRight");
+            await PressDisabledAsync(page.Locator("#plan"), "Enter");
+            await PressDisabledAsync(page.Locator("#newsletter"), "Space");
+            await PressDisabledAsync(page.Locator("#seats"), "ArrowRight");
             await SettleAsync(page);
 
             // Assert — each as it was, and the select's list never opened
@@ -481,7 +481,7 @@ public sealed class FeedbackTests
             // The page's script that shows the reason no renderer draws is installed once the page says so.
             await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-forma-installed", string.Empty);
             var publish = page.Locator("#publish");
-            await page.Locator("#save").FocusAsync();
+            await FocusWhenEnabledAsync(page.Locator("#save"));
 
             // Act — the page's script shows the reason no renderer draws
             await page.Keyboard.PressAsync("Tab");

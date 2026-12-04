@@ -21,4 +21,9 @@ dotnet_diagnostic.BL0006.severity = none
 # guard against a stall.
 dotnet_diagnostic.RS0030.severity = none
 
+[e2e/Forma.Blazor.Browser.Tests/ComponentChecks.Keys.cs]
+# Disable RS0030 - the helpers that focus a control and press a key on it once it stands as the check expects are the one place a
+# check calls Playwright's own focus and press, which wait for no state of the element.
+dotnet_diagnostic.RS0030.severity = none
+
 # End of .editorconfig
