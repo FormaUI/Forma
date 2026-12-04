@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import { linkThemeStylesheet } from '#support/stylesheets.js';
 
@@ -43,29 +43,42 @@ async function load({ theme = 'forma', scheme = 'system', revision = 0, keepsNot
 
 // A stand-in for a theme state's receiver: it records each choice delivered and each store write asked of it, answering a
 // delivery at once and a write at once, or holding the write while `holdsWrites` is set, or failing it where `failsWrites`.
+// A test waits for a delivery or a write it names to be asked through `whenAsked`.
 function fakeReceiver({ holdsWrites = false, failsWrites = false } = {}) {
     const deliveries = [];
     const writes = [];
     const heldWrites = [];
+    const waiters = [];
+
+    // Hands a waiter for what was just asked the answer the receiver gives it.
+    const answer = (asked, answered) => {
+        waiters.filter(waiter => waiter.asked === asked).forEach(waiter => waiter.resolve({ answered }));
+
+        return answered;
+    };
 
     return {
         deliveries,
         writes,
         heldWrites,
+        /** A promise, once the receiver is asked the delivery or the write named as recorded, of the answer it gives. */
+        whenAsked: asked => new Promise(resolve => waiters.push({ asked, resolve })),
         invokeMethodAsync(method, theme, scheme, third, number) {
             if (method === 'WriteStoreAsync') {
-                writes.push(`${theme}/${scheme} @${third}`);
+                const write = `${theme}/${scheme} @${third}`;
+                writes.push(write);
 
                 if (failsWrites) {
-                    return Promise.reject(new Error('The store is down.'));
+                    return answer(write, Promise.reject(new Error('The store is down.')));
                 }
 
-                return holdsWrites ? new Promise(resolve => heldWrites.push(resolve)) : Promise.resolve();
+                return answer(write, holdsWrites ? new Promise(resolve => heldWrites.push(resolve)) : Promise.resolve());
             }
 
-            deliveries.push(`${theme}/${scheme} #${number}`);
+            const delivery = `${theme}/${scheme} #${number}`;
+            deliveries.push(delivery);
 
-            return Promise.resolve();
+            return answer(delivery, Promise.resolve());
         },
     };
 }
@@ -89,15 +102,11 @@ function readRecord() {
     return entry === undefined || entry === 'forma-theme=' ? null : decodeURIComponent(entry.slice('forma-theme='.length));
 }
 
-async function settle() {
-    for (let i = 0; i < 20; i++) {
-        await Promise.resolve();
-    }
-}
-
 beforeEach(() => {
     document.cookie = 'forma-theme=; max-age=0; path=/';
 });
+
+afterEach(() => localStorage.clear());
 
 describe('ThemeCoordinator', () => {
     it('delivers the marker\'s choice, number zero, to a registration as it registers', async () => {
@@ -117,7 +126,6 @@ describe('ThemeCoordinator', () => {
         await coordinator.register('other', other, 'webassembly');
 
         const outcome = await registration.request('harbor', 'dark', 1);
-        await settle();
 
         expect(outcome).toBe('accepted');
         expect(readDocument()).toBe('harbor/dark');
@@ -189,17 +197,20 @@ describe('ThemeCoordinator', () => {
         const registration = await coordinator.register('scope', receiver, 'server', true);
         const outcomes = [];
 
+        const thirdApplied = receiver.whenAsked('forma/dark #3');
         const first = registration.request('harbor', 'dark', 1).then(outcome => outcomes.push(`first ${outcome}`));
-        await settle();
         const second = registration.request('paper', 'light', 2).then(outcome => outcomes.push(`second ${outcome}`));
-        await settle();
         const third = registration.request('forma', 'dark', 3).then(outcome => outcomes.push(`third ${outcome}`));
-        await settle();
+
+        // The coordinator asks for the third's write as it hears its state applied it, ahead of any reaction the test adds.
+        const { answered } = await thirdApplied;
+        await answered.then(() => {});
 
         // The first write is under way; the second, waiting, was replaced by the third.
         expect(receiver.writes).toEqual(['harbor/dark @1']);
+        const secondWrite = receiver.whenAsked('forma/dark @2');
         receiver.heldWrites.shift()();
-        await settle();
+        await secondWrite;
         expect(receiver.writes).toEqual(['harbor/dark @1', 'forma/dark @2']);
         receiver.heldWrites.shift()();
         await Promise.all([first, second, third]);
@@ -242,7 +253,6 @@ describe('ThemeCoordinator', () => {
         document.head.querySelector('meta[name="forma-theme"]').setAttribute('data-theme', 'harbor');
         root.setAttribute('data-forma-theme', 'harbor');
         blazor.raise('enhancedload');
-        await settle();
 
         expect(receiver.deliveries.at(-1)).toBe('harbor/system #1');
         expect(readDocument()).toBe('harbor/system');
@@ -269,18 +279,16 @@ describe('ThemeCoordinator', () => {
 
         expect(localStorage.getItem('forma-theme')).toBe('theme=harbor&scheme=dark&revision=0');
         expect(readRecord()).toBeNull();
-        localStorage.clear();
     });
 
     it("accepts a standalone app's switch for the document's life where the browser refuses storage", async () => {
         const coordinator = await load({ inStorage: true });
         const registration = await coordinator.register('scope', fakeReceiver(), 'webassembly');
-        const setItem = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+        vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
             throw new DOMException('The storage is refused.', 'SecurityError');
         });
 
         const outcome = await registration.request('harbor', 'dark', 1);
-        setItem.mockRestore();
 
         expect(outcome).toBe('accepted');
         expect(readDocument()).toBe('harbor/dark');
