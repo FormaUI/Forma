@@ -191,7 +191,7 @@ public sealed class ServiceCollectionExtensionsTests
                 () => Assert.Equal("de-DE/he", GetDefaults()));
         }
 
-        [Fact]
+        [Fact(Timeout = 30_000)]
         public async Task Should_leave_the_runtime_in_the_later_of_two_switches_made_while_it_starts()
         {
             // Arrange — the runtime's registration still under way, which both switches wait for
@@ -206,9 +206,9 @@ public sealed class ServiceCollectionExtensionsTests
 
             // Act
             browser.AnswerRegistrations();
-            await starting;
-            var germanFailure = await Record.ExceptionAsync(() => germanSwitch);
-            await hebrewSwitch;
+            await starting.WaitAsync(TestContext.Current.CancellationToken);
+            var germanFailure = await Record.ExceptionAsync(() => germanSwitch.WaitAsync(TestContext.Current.CancellationToken));
+            await hebrewSwitch.WaitAsync(TestContext.Current.CancellationToken);
 
             // Assert — whichever request reached the page first
             Assert.Multiple(

@@ -187,7 +187,7 @@ public sealed class ServiceCollectionExtensionsTests
                 () => Assert.Equal("rtl", InteropPayload.GetValue(GetStart(browser), "direction")));
         }
 
-        [Fact]
+        [Fact(Timeout = 30_000)]
         public async Task Should_keep_a_switch_accepted_while_a_web_view_s_document_registers()
         {
             // Arrange — the second web view's document registers from the English it was handed, while the application switches to Hebrew
@@ -197,7 +197,7 @@ public sealed class ServiceCollectionExtensionsTests
             var registering = FakeCultureCoordinatorBrowser.CreateWithoutMarker();
             registering.HoldRegistrations();
             await using var registeringWebView = OpenWebView(provider, registering);
-            await SwitchAsync(provider, Hebrew, Hebrew);
+            await SwitchAsync(provider, Hebrew, Hebrew).WaitAsync(TestContext.Current.CancellationToken);
 
             // Act
             registering.AnswerRegistrations();
@@ -209,7 +209,7 @@ public sealed class ServiceCollectionExtensionsTests
                 () => Assert.Equal([("he", "he")], first.Followed));
         }
 
-        [Fact]
+        [Fact(Timeout = 30_000)]
         public async Task Should_have_a_web_view_with_no_context_follow_a_switch_accepted_before_its_document_registered()
         {
             // Arrange — on a thread with no synchronization context, the application switches to Hebrew as the web view's start reads
@@ -227,9 +227,9 @@ public sealed class ServiceCollectionExtensionsTests
 
             // Act
             await using var webView = await Task.Run(() => OpenWebView(provider, browser));
-            await addressing.Switch!;
+            await addressing.Switch!.WaitAsync(TestContext.Current.CancellationToken);
             var english = CultureInfo.GetCultureInfo("en-US");
-            await SwitchAsync(provider, english, english);
+            await SwitchAsync(provider, english, english).WaitAsync(TestContext.Current.CancellationToken);
 
             // Assert — the document followed the switch it missed, and stayed to follow the next
             Assert.Equal([("he", "he"), ("en-US", "en-US")], browser.Followed);
@@ -277,7 +277,7 @@ public sealed class ServiceCollectionExtensionsTests
                 () => Assert.Equal($"en-US/en-US {patterns}", $"{Describe(state)} {GetPatterns(state)}"));
         }
 
-        [Fact]
+        [Fact(Timeout = 30_000)]
         public async Task Should_notify_the_application_s_subscribers_once_its_switch_has_returned()
         {
             // Arrange — the switching flow's context runs what is posted to it as the test asks
@@ -297,7 +297,7 @@ public sealed class ServiceCollectionExtensionsTests
 
             var notifiedOnReturn = notifications;
             context.RunPending();
-            await switching;
+            await switching.WaitAsync(TestContext.Current.CancellationToken);
 
             // Assert
             Assert.Multiple(
@@ -382,7 +382,7 @@ public sealed class ServiceCollectionExtensionsTests
                 () => Assert.Equal("de-DE/de-DE", Describe(provider.GetRequiredService<ICultureState>())));
         }
 
-        [Theory]
+        [Theory(Timeout = 30_000)]
         [InlineData(59, 2)]
         [InlineData(60, 1)]
         public async Task Should_leave_out_a_web_view_whose_document_left_a_follow_unanswered_for_a_minute(int seconds, int follows)
@@ -394,35 +394,36 @@ public sealed class ServiceCollectionExtensionsTests
             await using var webView = OpenWebView(provider, unanswering);
             var registration = unanswering.GetRegistration(Assert.Single(unanswering.Identities));
             registration.Recorder.Hold("follow");
-            await SwitchAsync(provider, Hebrew, Hebrew);
+            await SwitchAsync(provider, Hebrew, Hebrew).WaitAsync(TestContext.Current.CancellationToken);
             clock.Advance(TimeSpan.FromSeconds(seconds));
 
             // Act
-            await SwitchAsync(provider, German, German);
+            await SwitchAsync(provider, German, German).WaitAsync(TestContext.Current.CancellationToken);
 
             // Assert
             Assert.Equal(follows, registration.Recorder.GetCalls("follow").Count);
         }
 
-        [Fact]
+        [Fact(Timeout = 30_000)]
         public async Task Should_put_the_accepted_pair_on_each_web_view_s_UI_thread_for_its_later_events()
         {
             // Arrange — the application's state starts in the test's English, and the web view's thread runs in French
             await using var provider = CreateServices();
             _ = provider.GetRequiredService<ICultureState>();
             using var thread = new UIThreadSynchronizationContext();
-            await thread.RunAsync(() => CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("fr-FR"));
-            await using var webView = await thread.RunAsync(() => OpenWebView(provider, FakeCultureCoordinatorBrowser.CreateWithoutMarker()));
-            var opened = await thread.RunAsync(GetCurrent);
+            await thread.RunAsync(() => CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("fr-FR")).WaitAsync(TestContext.Current.CancellationToken);
+            await using var webView = await thread.RunAsync(() => OpenWebView(provider, FakeCultureCoordinatorBrowser.CreateWithoutMarker())).WaitAsync(TestContext.Current.CancellationToken);
+            var opened = await thread.RunAsync(GetCurrent).WaitAsync(TestContext.Current.CancellationToken);
 
             // Act
-            await SwitchAsync(provider, German, Hebrew);
+            await SwitchAsync(provider, German, Hebrew).WaitAsync(TestContext.Current.CancellationToken);
 
             // Assert
-            var switched = await thread.RunAsync(GetCurrent);
+            var switched = await thread.RunAsync(GetCurrent).WaitAsync(TestContext.Current.CancellationToken);
             Assert.Multiple(
                 () => Assert.Equal("en-US/en-US", opened),
-                () => Assert.Equal("de-DE/he", switched));
+                () => Assert.Equal("de-DE/he", switched),
+                () => Assert.Empty(thread.UnhandledExceptions));
         }
 
         [Fact]
@@ -573,7 +574,7 @@ public sealed class ServiceCollectionExtensionsTests
                 () => Assert.Empty(other.Followed));
         }
 
-        [Fact]
+        [Fact(Timeout = 30_000)]
         public async Task Should_leave_a_web_view_in_the_later_of_two_switches_made_as_it_starts()
         {
             // Arrange — the web view's document still registering, which both switches wait for
@@ -586,8 +587,8 @@ public sealed class ServiceCollectionExtensionsTests
 
             // Act
             browser.AnswerRegistrations();
-            var germanFailure = await Record.ExceptionAsync(() => germanSwitch);
-            await hebrewSwitch;
+            var germanFailure = await Record.ExceptionAsync(() => germanSwitch.WaitAsync(TestContext.Current.CancellationToken));
+            await hebrewSwitch.WaitAsync(TestContext.Current.CancellationToken);
 
             // Assert — whichever request reached the page first
             Assert.Multiple(
