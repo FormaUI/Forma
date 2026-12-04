@@ -133,7 +133,11 @@ nothing about why it failed on the first.
   Android's E2E, and the components' early runs on Linux. The MAUI example's builds for iOS and Mac Catalyst, on a
   hosted Mac, are reported beside them and hold nothing. A local full run leaves each required platform it names as one
   it couldn't run to CI's full run of the same SHA, which promotion waits for. The nightly run on `dev` holds the same
-  coverage as a candidate's.
+  coverage as a candidate's. It runs the JavaScript unit tests once in the order each file declares them and, once they
+  pass, again with each file's tests shuffled on a seed taken from the commit, its first eight hexadecimal digits, which
+  the run names: a test passing only after the one before it fails, the same commit runs the same order again and
+  `test.ps1 Scripts -Shuffle -Seed` replays it, and each new commit tries another order. The fast gate runs them in
+  their order alone.
 
 ### What a change runs
 

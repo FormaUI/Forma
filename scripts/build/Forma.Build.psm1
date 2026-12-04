@@ -1494,6 +1494,41 @@ function Build-TaskProgram {
 
 <#
 .SYNOPSIS
+The seed a shuffled run of the commit checked takes: its first eight hexadecimal digits, as a number.
+
+.DESCRIPTION
+The same commit runs its tests in the same order on every run, and each new commit tries another. A tree outside a
+repository, such as an export, has no commit, and its shuffled run takes a seed the runner picks and reports.
+
+.PARAMETER Context
+The build context.
+
+.OUTPUTS
+The seed, or nothing where the tree has no commit.
+#>
+function Get-CommitSeed {
+    [CmdletBinding()]
+    [OutputType([long])]
+    param(
+        [Parameter(Mandatory)] [psobject] $Context
+    )
+
+    $commit = try {
+        "$(git -C $Context.RepositoryRoot rev-parse HEAD 2>$null)".Trim()
+    }
+    catch {
+        ''
+    }
+
+    if ($commit -notmatch '^[0-9a-f]{8}') {
+        return $null
+    }
+
+    [Convert]::ToInt64($commit.Substring(0, 8), 16)
+}
+
+<#
+.SYNOPSIS
 Runs the browser script tests.
 
 .DESCRIPTION
@@ -1550,7 +1585,13 @@ function Test-BrowserScript {
         "npm test, each file's tests shuffled on a seed the runner picks and reports"
     }
 
-    Invoke-BuildStep -Name 'scripts' -Target $scriptTests -Description $description -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
+    $name = if ($Shuffle) { 'shuffle' } else { 'scripts' }
+
+    Invoke-BuildStep -Name $name -Target $scriptTests -Description $description -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
+        if ($null -ne $Seed) {
+            Write-Host "./scripts/build/test.ps1 Scripts -Shuffle -Seed $Seed runs the tests in this order again."
+        }
+
         npm test --prefix $scriptTests -- @order
     }.GetNewClosure()
 }
@@ -2908,8 +2949,13 @@ MAUI example's smoke check on Android where the Android environment .config/andr
 declared and the maui-android workload installed, and WebView2's on Windows. Each one it can't run is named, with the
 reason and the command that makes it run, before the first step and again in the summary.
 
+The browser script tests run in the order each file declares them, and then, once they pass, with each file's
+tests shuffled on a seed taken from the commit checked, its first eight hexadecimal digits, so a test passing only
+after the one before it fails, the same commit runs the same order again, and each new commit tries another. The
+step names the seed, which test.ps1 -Shuffle -Seed replays.
+
 Fast builds the solution and the task programs, and runs the unit and bUnit suites from that build, the
-browser script tests and the task programs' tests, and nothing else, for feedback within minutes.
+browser script tests in their order and the task programs' tests, and nothing else, for feedback within minutes.
 
 The showcase is not a step. It is a foreground server that never exits, so it cannot belong to a run that
 completes; it stays a check made by hand.
@@ -2945,9 +2991,9 @@ function Invoke-Gate {
         $steps = switch ($Target) {
             'Fast' { 'build', 'test', 'scripts', 'tasks' }
             'DotNet' { 'build', 'test', 'format', 'tasks', 'tooling', 'locales' }
-            'Scripts' { 'scripts' }
+            'Scripts' { 'scripts', 'shuffle' }
             'Browser' { 'browser' }
-            'All' { 'build', 'test', 'format', 'tasks', 'tooling', 'locales', 'scripts', 'browser' }
+            'All' { 'build', 'test', 'format', 'tasks', 'tooling', 'locales', 'scripts', 'shuffle', 'browser' }
         }
 
         if ($Target -in 'Browser', 'All' -and ($platforms | Where-Object { $_.Name -eq 'android' -and $_.CanRun })) {
@@ -3009,7 +3055,16 @@ function Invoke-Gate {
     }
 
     if ($Target -in 'Scripts', 'All') {
-        $results.AddRange([psobject[]]@(Test-BrowserScript -Context $Context -WhatIf:$WhatIfPreference))
+        $scriptResults = [psobject[]]@(Test-BrowserScript -Context $Context -WhatIf:$WhatIfPreference)
+        $results.AddRange($scriptResults)
+
+        if ($scriptResults[-1].Passed) {
+            $results.AddRange([psobject[]]@(Test-BrowserScript -Context $Context -Shuffle -Seed (Get-CommitSeed -Context $Context) -WhatIf:$WhatIfPreference))
+        }
+        else {
+            Write-Host ''
+            Write-Host 'Skipped the shuffled run: the script tests failed in their own order already.'
+        }
     }
 
     if ($Target -in 'Browser', 'All') {

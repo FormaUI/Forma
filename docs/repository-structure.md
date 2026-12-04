@@ -654,6 +654,7 @@ dotnet format whitespace . --folder --verify-no-changes --exclude <what git igno
 dotnet tool restore
 dotnet locali --path Forma.slnx --severity warning
 npm test --prefix tests/scripts
+npm test --prefix tests/scripts -- --sequence.shuffle.tests --sequence.seed=<the commit's first eight hex digits>
 ./scripts/build/browser.ps1
 dotnet run --project src/Blazor/Forma.Blazor.Showcase
 ```
@@ -673,14 +674,20 @@ An unfiltered run, which the gate makes, publishes every host from that build.
 
 **The fast gate** builds the solution and every task program, so a change that breaks the Showcase, a check host or
 a task program fails it, and runs the unit and bUnit suites from that build, through a solution filter it writes under
-`artifacts/fast/`. It also runs the script tests and the task programs' tests, for feedback within minutes. The
-examples, which build from the packed packages, stay with the browser check.
+`artifacts/fast/`. It also runs the script tests, in their order alone, and the task programs' tests, for feedback
+within minutes. The examples, which build from the packed packages, stay with the browser check.
 
 **The full gate runs every check the machine can.** On Windows that includes WebView2's checks. Where the Android
 environment is installed as `.config/android.json` declares it and the `maui-android` workload is installed, it
 includes the components in Android's web view and the MAUI example's smoke check on Android, through the steps
 `browser.ps1 -Android` and `mobile.ps1 -Platform Android` run. It names each platform check the machine can't run,
 with the reason and the command that makes it run, before its first step and again in its summary.
+
+**The full gate shuffles the script tests.** Once they pass in the order each file declares them, its `shuffle` step
+runs them again with each file's tests shuffled on a seed taken from the commit, its first eight hexadecimal digits, so
+the same commit runs the same order and each new one tries another. The step names the seed and the
+`test.ps1 Scripts -Shuffle -Seed` command that replays it, and a tree with no commit, such as an export, takes a seed
+the runner picks and reports.
 
 **On Windows, the browser step also drives the Blazor Hybrid example hosts.** It publishes them and drives them
 through WebView2, closing a native window as its close button does. The MAUI one builds against the `maui-windows`

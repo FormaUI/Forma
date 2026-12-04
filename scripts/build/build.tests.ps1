@@ -44,18 +44,22 @@ $webView = $platforms | Where-Object { $_.Name -eq 'webview' }
 $android = $platforms | Where-Object { $_.Name -eq 'android' }
 $androidEnvironment = Get-AndroidEnvironment -Context $platformContext
 
+# The seed the gate's shuffled run of the script tests takes, the first eight hexadecimal digits of the commit checked.
+$commitSeed = [Convert]::ToInt64("$(git -C $repositoryRoot rev-parse HEAD)".Substring(0, 8), 16)
+
 # Each case names the script it runs, the arguments it runs it with, whether the run should succeed, and
 # what its output must and must not mention. Adding a case is adding a row.
 $cases = @(
-    @{ Name = 'the gate runs every step'; Script = 'build.ps1'; Arguments = @(); Expect = @('-- build', '-- test', '-- format', '-- tasks', '-- tooling', '-- locales', '-- scripts', '-- browser') }
+    @{ Name = 'the gate runs every step'; Script = 'build.ps1'; Arguments = @(); Expect = @('-- build', '-- test', '-- format', '-- tasks', '-- tooling', '-- locales', '-- scripts', '-- shuffle', '-- browser') }
     @{ Name = 'the gate runs the tests on the build it has just made'; Script = 'build.ps1'; Arguments = @('DotNet'); Expect = @('dotnet test, on the build already on disk') }
-    @{ Name = 'the gate narrowed to .NET leaves the script tests and the browser out'; Script = 'build.ps1'; Arguments = @('DotNet'); Expect = @('-- build', '-- tasks', '-- tooling', '-- locales'); Reject = @('-- scripts', '-- browser') }
+    @{ Name = 'the gate narrowed to .NET leaves the script tests and the browser out'; Script = 'build.ps1'; Arguments = @('DotNet'); Expect = @('-- build', '-- tasks', '-- tooling', '-- locales'); Reject = @('-- scripts', '-- shuffle', '-- browser') }
     @{ Name = 'the gate narrowed to scripts leaves the solution out'; Script = 'build.ps1'; Arguments = @('Scripts'); Expect = @('-- scripts'); Reject = @('-- build', '-- format', '-- browser') }
-    @{ Name = 'the gate narrowed to the browser runs the browser check alone'; Script = 'build.ps1'; Arguments = @('Browser'); Expect = @('-- browser', 'drive them in a browser'); Reject = @('-- build', '-- scripts') }
+    @{ Name = 'the gate runs the script tests in their order, then shuffled on the seed of the commit checked'; Script = 'build.ps1'; Arguments = @('Scripts'); Expect = @('-- scripts', '-- shuffle', "each file's tests shuffled on seed $commitSeed") }
+    @{ Name = 'the gate narrowed to the browser runs the browser check alone'; Script = 'build.ps1'; Arguments = @('Browser'); Expect = @('-- browser', 'drive them in a browser'); Reject = @('-- build', '-- scripts', '-- shuffle') }
     @{ Name = 'a clean on its own does not run the gate'; Script = 'build.ps1'; Arguments = @('-Clean'); Expect = @('-- clean'); Reject = @('-- build', '-- test') }
     @{ Name = 'a clean with a target cleans and then gates'; Script = 'build.ps1'; Arguments = @('All', '-Clean'); Expect = @('-- clean', '-- build', '-- scripts') }
     @{ Name = 'a target that does not exist is refused'; Script = 'build.ps1'; Arguments = @('Everything'); Fails = $true }
-    @{ Name = 'the fast gate builds the solution and the task programs, runs the unit and bUnit suites from that build, the script tests and the task programs tests, and does no more'; Script = 'build.ps1'; Arguments = @('Fast'); Expect = @('-- build', '-- test', 'the unit and bUnit suites, on the build already on disk', '-- scripts', '-- tasks', 'dotnet build, each entry point, then dotnet run, each test program'); Reject = @('-- format', '-- tooling', '-- locales', '-- browser', 'not run') }
+    @{ Name = 'the fast gate builds the solution and the task programs, runs the unit and bUnit suites from that build, the script tests and the task programs tests, and does no more'; Script = 'build.ps1'; Arguments = @('Fast'); Expect = @('-- build', '-- test', 'the unit and bUnit suites, on the build already on disk', '-- scripts', '-- tasks', 'dotnet build, each entry point, then dotnet run, each test program'); Reject = @('-- format', '-- tooling', '-- locales', '-- browser', '-- shuffle', 'not run') }
     @{ Name = 'the gate runs the build cases with the scripts contracts'; Script = 'build.ps1'; Arguments = @(); Expect = @('-- tooling', "then run the build's own cases") }
     if ($android.CanRun) {
         @{ Name = 'the gate drives Android on its environment''s emulator where the environment is installed'; Script = 'build.ps1'; Arguments = @(); Expect = @("then the components on the Android environment's emulator, $($androidEnvironment.Serial)", '-- mobile'); Reject = @('android    not run') }
@@ -122,7 +126,7 @@ $cases = @(
     @{ Name = 'a .NET argument given to the script tests is refused'; Script = 'test.ps1'; Arguments = @('Scripts', '-Times', '5'); Fails = $true; Expect = @('nothing to say about') }
     @{ Name = 'a run under load names the projects loading it'; Script = 'test.ps1'; Arguments = @('DotNet', '-NoBuild', '-Times', '3', '-LoadWith', 'Blazor.Explorer'); Expect = @('under load from Forma.Blazor.Explorer.BUnit.Tests') }
     @{ Name = 'a run under load that would build first is refused'; Script = 'test.ps1'; Arguments = @('DotNet', '-LoadWith', 'Blazor.Explorer'); Fails = $true; Expect = @('takes -NoBuild') }
-    @{ Name = 'a shuffled script run orders each file''s tests by the seed it is given'; Script = 'test.ps1'; Arguments = @('Scripts', '-Shuffle', '-Seed', '4'); Expect = @('-- scripts', 'each file''s tests shuffled on seed 4'); Reject = @('-- test') }
+    @{ Name = 'a shuffled script run orders each file''s tests by the seed it is given'; Script = 'test.ps1'; Arguments = @('Scripts', '-Shuffle', '-Seed', '4'); Expect = @('-- shuffle', 'each file''s tests shuffled on seed 4'); Reject = @('-- test', '-- scripts') }
     @{ Name = 'a shuffled script run without a seed leaves the seed to the runner, which reports it'; Script = 'test.ps1'; Arguments = @('Scripts', '-Shuffle'); Expect = @('shuffled on a seed the runner picks and reports') }
     @{ Name = 'a shuffle given to the .NET tests is refused'; Script = 'test.ps1'; Arguments = @('DotNet', '-Shuffle'); Fails = $true; Expect = @('nothing to say about the .NET tests') }
     @{ Name = 'a seed without a shuffle is refused'; Script = 'test.ps1'; Arguments = @('Scripts', '-Seed', '4'); Fails = $true; Expect = @('takes -Shuffle') }
@@ -851,8 +855,42 @@ catch {
     $stepOutput = [pscustomobject]@{ Name = $stepOutputName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
+# The gate's shuffled run of the script tests reaches the runner with the commit's seed once the tests pass in their own
+# order, and is skipped where they fail there, which a stand-in for the runner, saying what it was given, shows.
+$shuffleName = "the gate shuffles the script tests on the commit's seed once they pass in their order, and only then"
+$standIn = Join-Path $temporaryFolder ("forma-scripts-" + [guid]::NewGuid().ToString('N'))
+
+try {
+    New-Item -ItemType Directory -Path (Join-Path $standIn 'node_modules') -Force | Out-Null
+    $context = Initialize-BuildContext -RepositoryRoot $repositoryRoot
+    $context.ScriptTests = $standIn
+    $context.Timings = Join-Path $standIn 'timings.json'
+    $manifest = Join-Path $standIn 'package.json'
+
+    Set-Content -LiteralPath $manifest -Value '{ "scripts": { "test": "node -e \"console.log(''given:'', ...process.argv.slice(1))\" --" } }'
+    $passing = (Invoke-Gate -Context $context -Target Scripts *>&1 | Out-String)
+
+    Set-Content -LiteralPath $manifest -Value '{ "scripts": { "test": "node -e \"process.exit(1)\"" } }'
+    $failing = (Invoke-Gate -Context $context -Target Scripts *>&1 | Out-String)
+
+    $wrong = @(
+        if ($passing -notmatch [regex]::Escape("given: --sequence.shuffle.tests --sequence.seed=$commitSeed")) { "the shuffled run didn't reach the runner with seed $commitSeed" }
+        if ($passing -notmatch [regex]::Escape("-Shuffle -Seed $commitSeed runs the tests in this order again")) { "the shuffled run didn't say how to replay it" }
+        if ($failing -match '-- shuffle') { 'the shuffled run ran after the script tests failed in their order' }
+        if ($failing -notmatch 'Skipped the shuffled run') { "the skipped shuffled run wasn't named" }
+    )
+
+    $shuffle = [pscustomobject]@{ Name = $shuffleName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = $passing + $failing }
+}
+catch {
+    $shuffle = [pscustomobject]@{ Name = $shuffleName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+finally {
+    Remove-Item -LiteralPath $standIn -Recurse -Force -ErrorAction SilentlyContinue
+}
+
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }

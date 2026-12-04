@@ -105,3 +105,6 @@ on load or on the tests before it, and each step below takes a part of what it f
      `tests/.editorconfig` until it does.
    - ✅ `test.ps1 Scripts -Shuffle` runs each file's tests in the order of a seed the runner reports, which `-Seed`
      replays; the suite passes in order and shuffled on seeds 1 to 6.
+   - ✅ The full gate and the nightly run take the script tests once in their order and, once they pass, again shuffled
+     on a seed taken from the commit, its first eight hexadecimal digits, which the step names; the fast gate keeps to
+     their order.
