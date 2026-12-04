@@ -312,20 +312,121 @@ public static partial class ComponentChecks
         await page.WaitForFunctionAsync("([selector, capability]) => window.formaDomWatcher.describe(document.querySelector(selector)).capabilities.includes(capability)", new[] { selector, capability }).ConfigureAwait(false);
     }
 
+    // How long, in milliseconds, a page can go without changing before a wait on its progress counts it stopped: the deadline the run
+    // keeps for a page that has stopped.
+    private const int StallTimeout = 30000;
+
+    // Notes, once per page, when the page last changed: a render, an attribute a script wrote, or a resource it finished loading.
+    private const string WatchChanges = """
+        () => {
+            if (globalThis.formaPageChanges) {
+                return;
+            }
+
+            const changes = globalThis.formaPageChanges = { at: performance.now() };
+            const note = () => { changes.at = performance.now(); };
+            new MutationObserver(note).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+            new PerformanceObserver(note).observe({ type: 'resource' });
+        }
+        """;
+
+    // Where a data view stands on its way to ready: its region drawn, the script acting on its items attached, which the input router
+    // then describes for the region, and the region no longer busy, which it is once the data view has the script's answer and its
+    // source has answered; and what the region holds.
+    private const string DataViewState = """
+        selector => {
+            const view = document.querySelector(selector);
+            const region = view?.querySelector('.forma-data-view-region') ?? null;
+
+            if (region === null) {
+                return { isReached: false, description: view === null ? 'nothing on the page matches it' : 'its region isn\'t drawn' };
+            }
+
+            if (region.getAttribute('aria-busy') !== 'true') {
+                return { isReached: true };
+            }
+
+            const items = region.querySelectorAll('[data-item-root]').length;
+            const held = items > 0 ? `${items} items` : region.querySelector('[data-empty-state]') !== null ? 'its empty state' : 'no item yet';
+
+            return {
+                isReached: false,
+                description: globalThis.formaInputRouter.describe(region) === null
+                    ? `the script acting on its items didn't attach, its region busy holding ${held}`
+                    : `the script acting on its items attached, but its region stayed busy holding ${held}`,
+            };
+        }
+        """;
+
+    // Where a tree stands on its way to taking input: its first node drawn, and enabled, by itself and by every element holding it.
+    private const string TreeState = """
+        selector => {
+            const tree = document.querySelector(selector);
+            const node = tree?.querySelector('[role=treeitem]') ?? null;
+
+            if (node === null) {
+                return { isReached: false, description: tree === null ? 'nothing on the page matches it' : 'it draws no node' };
+            }
+
+            return node.closest('[aria-disabled=true]') === null ? { isReached: true } : { isReached: false, description: 'its first node stayed disabled' };
+        }
+        """;
+
+    /// <summary>Waits until the page reaches the state <paramref name="state"/> reads, for as long as the page goes on changing.</summary>
+    /// <param name="page">The page read.</param>
+    /// <param name="state">A JavaScript function of <paramref name="argument"/> answering <c>{ isReached, description }</c>: whether the page has reached the state and, where it hasn't, the step the page didn't take and what it holds.</param>
+    /// <param name="argument">What the function reads.</param>
+    /// <param name="subject">What the wait is for, which its failure opens with.</param>
+    /// <returns>A task that completes once the page reaches the state.</returns>
+    /// <remarks>
+    /// The wait bounds how long the page goes without changing rather than how long it takes, since a page drawing hundreds of items
+    /// gets through its renders and its scripts' answers only as fast as a busy machine lets it: it fails once the page has gone the
+    /// run's deadline for a page that has stopped without a render, an attribute a script wrote or a resource it loaded, with the step
+    /// the state names. It reads the state in the page, since an assertion that finds it not yet reached describes the element it
+    /// reads, hundreds of items on such a page, and holds the page from drawing what it waits for.
+    /// </remarks>
+    public static async Task WaitForPageStateAsync(IPage page, string state, object? argument, string subject)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        ArgumentException.ThrowIfNullOrWhiteSpace(state);
+        ArgumentException.ThrowIfNullOrWhiteSpace(subject);
+
+        await page.EvaluateAsync(WatchChanges).ConfigureAwait(false);
+        var reached = await page.WaitForFunctionAsync(
+            $$"""
+            ([argument, stall]) => {
+                const reading = ({{state}})(argument);
+
+                return reading.isReached || performance.now() - globalThis.formaPageChanges.at > stall ? reading : false;
+            }
+            """,
+            new[] { argument, StallTimeout },
+            new() { Timeout = 0 }).ConfigureAwait(false);
+        var reading = await reached.JsonValueAsync<System.Text.Json.JsonElement>().ConfigureAwait(false);
+
+        if (!reading.GetProperty("isReached").GetBoolean())
+        {
+            throw new TimeoutException($"{subject}: {reading.GetProperty("description").GetString()}, and the page went {StallTimeout / 1000} seconds without changing.");
+        }
+    }
+
     /// <summary>Waits until the data view <paramref name="selector"/> names stands ready for the reader, its region no longer busy: its source has answered and its script has attached.</summary>
     /// <param name="page">The page read.</param>
     /// <param name="selector">The data view's selector.</param>
     /// <returns>A task that completes once the region is no longer busy.</returns>
     /// <remarks>
-    /// It reads the region in the page, since an assertion that finds it still busy describes the whole view, hundreds of items on
-    /// some pages, and holds the page from drawing the answer it waits for. In an early run it releases the scripts held first, since what it waits for is theirs to draw.
+    /// In an early run it releases the scripts held first, since what it waits for is theirs to draw. It then waits on the page's
+    /// progress, as <see cref="WaitForPageStateAsync"/> does, through each step the region takes: drawn, the script acting on its
+    /// items attached, and no longer busy once the data view has the script's answer, so a page that stops short of ready fails
+    /// naming the step it didn't take and what the region held.
     /// </remarks>
     public static async Task WaitForDataViewAsync(IPage page, string selector)
     {
         ArgumentNullException.ThrowIfNull(page);
 
         await ScriptHold.ReleaseAsync(page).ConfigureAwait(false);
-        await page.WaitForFunctionAsync("selector => { const region = document.querySelector(selector)?.querySelector('.forma-data-view-region'); return region != null && region.getAttribute('aria-busy') !== 'true'; }", selector).ConfigureAwait(false);
+        await page.EvaluateAsync("async () => { window.formaInputRouter ??= await import(new URL('_content/forma/input/scripts/InputRouter.js', document.baseURI).href); }").ConfigureAwait(false);
+        await WaitForPageStateAsync(page, DataViewState, selector, $"The data view {selector} didn't stand ready").ConfigureAwait(false);
     }
 
     /// <summary>Waits until the first node of the tree <paramref name="selector"/> names is enabled, which its nodes are once the tree's keys and its data view's script have attached.</summary>
@@ -333,15 +434,15 @@ public static partial class ComponentChecks
     /// <param name="selector">The tree's selector.</param>
     /// <returns>A task that completes once the tree's first node is enabled.</returns>
     /// <remarks>
-    /// It reads the node in the page, as <see cref="WaitForDataViewAsync"/> reads its region, a node disabled by itself or by any
-    /// element holding it. In an early run it releases the scripts held first, since what it waits for is theirs to draw.
+    /// In an early run it releases the scripts held first, since what it waits for is theirs to draw. It then waits on the page's
+    /// progress, as <see cref="WaitForPageStateAsync"/> does, for a node disabled by itself or by any element holding it.
     /// </remarks>
     public static async Task WaitForTreeAsync(IPage page, string selector)
     {
         ArgumentNullException.ThrowIfNull(page);
 
         await ScriptHold.ReleaseAsync(page).ConfigureAwait(false);
-        await page.WaitForFunctionAsync("selector => { const node = document.querySelector(selector)?.querySelector('[role=treeitem]'); return node != null && node.closest('[aria-disabled=true]') === null; }", selector).ConfigureAwait(false);
+        await WaitForPageStateAsync(page, TreeState, selector, $"The tree {selector} didn't take input").ConfigureAwait(false);
     }
 
     /// <summary>Waits until the rich text canvas inside the element <paramref name="selector"/> names is enabled, which it is once its edits have attached.</summary>

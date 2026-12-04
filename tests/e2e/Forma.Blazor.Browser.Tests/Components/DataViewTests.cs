@@ -788,6 +788,23 @@ public sealed class DataViewTests
 
     public sealed class DataViewTabOrder(BrowserHost host)
     {
+        // Where the menu an item's actions open stands on its way to taking keys: drawn, shown as a popover, and placed among the page's layers.
+        private const string MenuState = """
+            () => {
+                const surface = [...document.querySelectorAll('[popover]')].find(popover => popover.querySelector('[role=menu]') !== null) ?? null;
+
+                if (surface === null) {
+                    return { isReached: false, description: 'no menu is drawn' };
+                }
+
+                if (!surface.matches(':popover-open')) {
+                    return { isReached: false, description: 'their menu is drawn but not shown' };
+                }
+
+                return /^\d+$/.test(surface.dataset.formaLayer ?? '') ? { isReached: true } : { isReached: false, description: 'their menu is shown outside the page\'s layers' };
+            }
+            """;
+
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public Task Should_leave_two_hundred_items_after_one_item_s_controls_and_run_an_item_s_commands_from_the_keyboard_in_the_list(string runtime)
@@ -851,9 +868,8 @@ public sealed class DataViewTests
             // Act — the second item's actions opened with Shift+F10 and its Rename run
             await page.Keyboard.PressAsync("Shift+Tab");
             await page.Keyboard.PressAsync("Shift+F10");
-            var menu = page.GetByRole(AriaRole.Menu);
-            await WaitForLayerAsync(page.Locator("[popover]").Filter(new() { Has = menu }));
-            await menu.GetByRole(AriaRole.Menuitem, new() { Name = "Rename", Exact = true }).PressAsync("Enter");
+            await WaitForPageStateAsync(page, MenuState, null, "The second item's actions didn't open");
+            await page.GetByRole(AriaRole.Menu).GetByRole(AriaRole.Menuitem, new() { Name = "Rename", Exact = true }).PressAsync("Enter");
 
             // Assert
             Assert.Equal("Item 1", first);
@@ -881,18 +897,15 @@ public sealed class DataViewTests
         private static async Task WaitForCommandAsync(IPage page, string command)
             => await page.WaitForFunctionAsync("command => document.getElementById('result')?.textContent === command", command);
 
-        // Counted in the page for the same reason, an assertion that finds another count describing the whole page as it draws.
-        private static async Task WaitForItemCountAsync(IPage page, string selector, int count)
-            => await page.WaitForFunctionAsync("([selector, count]) => document.querySelectorAll(selector).length === count", new object[] { selector, count });
+        // Counted in the page for the same reason, an assertion that finds another count describing the whole page as it draws, for as long as
+        // the page goes on drawing.
+        private static Task WaitForItemCountAsync(IPage page, string selector, int count)
+            => WaitForPageStateAsync(page, "([selector, count]) => { const drawn = document.querySelectorAll(selector).length; return { isReached: drawn === count, description: `${drawn} are drawn` }; }", new object[] { selector, count }, $"The page didn't draw {count} of {selector}");
 
         // An item's actions show they can open once their menu's keys are registered, which the view being ready doesn't wait for, so
-        // the first items' are waited for before the keys that reach them; read in the page, as the view's other waits are, as long as
-        // a script's first answer.
-        private static async Task WaitForItemActionsAsync(IPage page, string selector, int count)
-            => await page.WaitForFunctionAsync(
-                "([selector, count]) => { const items = [...document.querySelectorAll(selector)].slice(0, count); return items.length === count && items.every(item => item.querySelector('[data-item-actions]:enabled') !== null); }",
-                new object[] { selector, count },
-                new() { Timeout = 30000 });
+        // the first items' are waited for before the keys that reach them, in the page and for as long as the page goes on drawing.
+        private static Task WaitForItemActionsAsync(IPage page, string selector, int count)
+            => WaitForPageStateAsync(page, "([selector, count]) => { const items = [...document.querySelectorAll(selector)].slice(0, count); const ready = items.filter(item => item.querySelector('[data-item-actions]:enabled') !== null).length; return { isReached: items.length === count && ready === count, description: `${ready} of the first ${count} items' actions can open` }; }", new object[] { selector, count }, $"The first {count} items' actions in {selector} didn't show they can open");
     }
 
     public sealed class DataViewRemoval(BrowserHost host)
