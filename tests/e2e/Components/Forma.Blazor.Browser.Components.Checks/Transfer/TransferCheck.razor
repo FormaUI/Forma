@@ -4,7 +4,8 @@
 @using Forma.Framework.Composer.Documents
 
 @* Values a reader can make larger than a circuit message: a form of Forma's own, saved by its button, with a text area, a box
-   accepting eight characters and a rich text composer; and a form of the host's own, on its valid submit alone. What each
+   accepting eight characters and a rich text composer; and three forms of the host's own, saved on its valid submit alone, on
+   a submit that reads the form as it stands, and by a button that validates the form before it saves. What each
    save saw, as its length and its FNV-1a hash, how many saves ran, and the length of the document the composer
    has handed the page, are written where the check reads them. *@
 <EditForm id="forma-form" Model="_forma">
@@ -24,6 +25,20 @@
     <button id="host-save" type="submit">Submit</button>
 </EditForm>
 <output id="host-saved">@_hostSaved</output>
+
+<EditForm id="standing-form" Model="_standing" OnSubmit="SaveStanding">
+    <FormaTextBox Id="standing-name" @bind-Value="_standing.Name" Label="Standing Name" />
+    <FormaTextArea Id="standing-notes" @bind-Value="_standing.Notes" Label="Standing Notes" />
+    <button id="standing-save" type="submit">Submit</button>
+</EditForm>
+<output id="standing-saved">@_standingSaved</output>
+
+<EditForm id="validated-form" EditContext="_validatedContext">
+    <FormaTextBox Id="validated-name" @bind-Value="_validated.Name" Label="Validated Name" />
+    <FormaTextArea Id="validated-notes" @bind-Value="_validated.Notes" Label="Validated Notes" />
+    <button id="validated-save" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="SaveValidatedAsync">Save</button>
+</EditForm>
+<output id="validated-saved">@_validatedSaved</output>
 <output id="saves">@_saves</output>
 
 @code {
@@ -31,11 +46,19 @@
 
     private readonly FormaModel _forma = new();
     private readonly HostModel _host = new();
+    private readonly HostModel _standing = new();
+    private readonly HostModel _validated = new();
+    private EditContext _validatedContext = default!;
     private string? _formaNotesSaved;
     private string? _formaBodySaved;
     private string? _formaBodyEnd;
     private string? _hostSaved;
+    private string? _standingSaved;
+    private string? _validatedSaved;
     private int _saves;
+
+    protected override void OnInitialized()
+        => _validatedContext = new EditContext(_validated);
 
     // A value as the check compares it: its length and the 64-bit FNV-1a hash of its UTF-16 code units, which WebAssembly's interpreter
     // computes over megabytes in a tenth of a SHA-256's time.
@@ -68,6 +91,23 @@
     {
         _saves++;
         _hostSaved = $"{_host.Name} {Describe(_host.Notes)}";
+    }
+
+    // A submit the host handles itself, reading the form as it stands, with no validation to wait for the fields' edits.
+    private void SaveStanding()
+    {
+        _saves++;
+        _standingSaved = $"{_standing.Name} {Describe(_standing.Notes)}";
+    }
+
+    // A press the host handles itself, validating the form with the validation that waits for its fields' edits.
+    private async Task SaveValidatedAsync()
+    {
+        if (await _validatedContext.ValidateAsync())
+        {
+            _saves++;
+            _validatedSaved = $"{_validated.Name} {Describe(_validated.Notes)}";
+        }
     }
 
     private sealed class FormaModel

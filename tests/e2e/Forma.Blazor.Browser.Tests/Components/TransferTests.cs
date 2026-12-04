@@ -180,6 +180,53 @@ public sealed class TransferTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_submit_a_text_of_megabytes_with_enter_through_a_host_form_that_reads_it_as_it_stands(string runtime)
+        {
+            // Arrange — three megabytes in the notes, their transfer to .NET held in the page, in a form whose submit reads the form as it
+            // stands, so the browser holding the submission until the notes arrive is all that keeps them
+            var (context, page) = await OpenAsync(host, runtime, "transfer", InteropHold.InstallOnTransfersAsync);
+            await using var _ = context;
+            var notes = string.Join(' ', Enumerable.Repeat("sssssssss", 300_000));
+            await WaitForInteractionAsync(page, "#standing-notes", "edits");
+            await page.Locator("#standing-notes").FillAsync(notes);
+            await WaitForInteractionAsync(page, "#standing-name", "edits");
+            await page.Locator("#standing-name").FillAsync("Ada");
+
+            // Act — the name submitted with Enter while the notes are still on their way, which reach .NET once Enter has been pressed
+            await page.Locator("#standing-name").PressAsync("Enter");
+            await InteropHold.ReleaseAsync(page);
+
+            // Assert
+            await ExpectSavedAsync(page, "#standing-saved", $"Ada {Describe(notes)}");
+            await Assertions.Expect(page.Locator("#saves")).ToHaveTextAsync("1");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_save_a_text_of_megabytes_by_a_host_button_that_validates_its_form_first(string runtime)
+        {
+            // Arrange — three megabytes in the notes, their transfer to .NET held in the page, in a form a button of the host's saves
+            // once it has validated the form, with no submission for the browser to hold, so the validation waiting for the notes
+            // is all that keeps them
+            var (context, page) = await OpenAsync(host, runtime, "transfer", InteropHold.InstallOnTransfersAsync);
+            await using var _ = context;
+            var notes = string.Join(' ', Enumerable.Repeat("vvvvvvvvv", 300_000));
+            await WaitForInteractionAsync(page, "#validated-notes", "edits");
+            await page.Locator("#validated-notes").FillAsync(notes);
+            await WaitForInteractionAsync(page, "#validated-name", "edits");
+            await page.Locator("#validated-name").FillAsync("Ada");
+
+            // Act — the button pressed while the notes are still on their way, which reach .NET once it has been pressed
+            await page.Locator("#validated-save").ClickAsync();
+            await InteropHold.ReleaseAsync(page);
+
+            // Assert
+            await ExpectSavedAsync(page, "#validated-saved", $"Ada {Describe(notes)}");
+            await Assertions.Expect(page.Locator("#saves")).ToHaveTextAsync("1");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_run_no_save_while_a_text_did_not_arrive_and_save_once_it_does(string runtime)
         {
             // Arrange — the box accepting eight characters handed a hundred past its own limit, which .NET refuses
