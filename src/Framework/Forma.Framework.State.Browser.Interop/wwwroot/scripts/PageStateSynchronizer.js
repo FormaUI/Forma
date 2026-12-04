@@ -36,6 +36,11 @@ export class PageStateSynchronizer {
         return this.#hold !== null;
     }
 
+    /** Settles once a request waits on the navigation holding the document; null while no navigation holds it. */
+    get requestWaiting() {
+        return this.#hold?.waiting ?? null;
+    }
+
     /** Starts the document's sequence from the value the page started in. */
     start(value) {
         this.documentKey = crypto.randomUUID();
@@ -92,7 +97,7 @@ export class PageStateSynchronizer {
      */
     enqueue(work) {
         const pendingWork = this.#queue.then(async () => {
-            await this.#hold?.promise;
+            await this.#hold?.wait();
 
             return work();
         });
@@ -242,14 +247,25 @@ export class PageStateRegistration {
 
 // The document held through one enhanced navigation, and what waits for the hold to end.
 class DocumentHold {
-    promise;
-    #resolve;
+    /** Settles once a request waits on the hold. */
+    waiting;
+    #ended;
+    #end;
+    #reportWaiting;
 
     constructor() {
-        this.promise = new Promise(resolve => this.#resolve = resolve);
+        this.#ended = new Promise(resolve => this.#end = resolve);
+        this.waiting = new Promise(resolve => this.#reportWaiting = resolve);
+    }
+
+    /** Waits for the hold to end. */
+    wait() {
+        this.#reportWaiting();
+
+        return this.#ended;
     }
 
     end() {
-        this.#resolve();
+        this.#end();
     }
 }

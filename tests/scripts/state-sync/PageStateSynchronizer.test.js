@@ -122,7 +122,7 @@ describe('PageStateSynchronizer', () => {
             // Act
             const request = synchronizer.enqueue(() => events.push('request ran'));
             synchronizer.accept({ name: 'during' });
-            await Promise.resolve();
+            await synchronizer.requestWaiting;
             const isRequestHeld = events.length === 0;
             blazor.announce('enhancedload');
             await request;
