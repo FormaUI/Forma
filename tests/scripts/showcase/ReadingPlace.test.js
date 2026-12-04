@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { attach as attachPlace } from '#showcase/ReadingPlace.js';
 import { cleanUp, disposeEach } from '#support/cleanup.js';
-import { sizeScroller, stubResizeObserver } from '#support/platform.js';
+import { recordMutationObservers, sizeScroller, stubResizeObserver } from '#support/platform.js';
 
 const options = { links: '.culture-switcher a', sections: '.demo-section', currentEntry: ':scope > a.active' };
 
@@ -16,6 +16,8 @@ describe('ReadingPlace', () => {
     let places;
     /** @type {ReturnType<typeof stubResizeObserver>} */
     let resizes;
+    /** @type {ReturnType<typeof recordMutationObservers>} */
+    let mutations;
 
     // Every place attached in a test, so none outlives it with a listener on the document.
     const attach = (target, settings) => {
@@ -27,6 +29,7 @@ describe('ReadingPlace', () => {
     beforeEach(() => {
         places = [];
         resizes = stubResizeObserver();
+        mutations = recordMutationObservers();
         sessionStorage.clear();
         history.replaceState(null, '', '/number-input');
         document.body.innerHTML = `
@@ -55,6 +58,7 @@ describe('ReadingPlace', () => {
         () => document.removeEventListener('click', stayOnPage),
         () => scrollTo.mockRestore(),
         () => resizes.restore(),
+        () => mutations.restore(),
     ));
 
     it('scrolls the list to center its current entry when the entry is out of view', () => {
@@ -150,7 +154,7 @@ describe('ReadingPlace', () => {
         expect(sessionStorage.length).toBe(0);
     });
 
-    it('holds the place while the page reached through an enhanced navigation renders again', async () => {
+    it('holds the place while the page reached through an enhanced navigation renders again', () => {
         const blazor = stubBlazor();
         setScrollY(1000);
         placeSections([{ top: -600, bottom: -100 }, { top: -100, bottom: 400 }]);
@@ -162,12 +166,12 @@ describe('ReadingPlace', () => {
 
         placeSections([{ top: 248, bottom: 1348 }, { top: 1348, bottom: 1948 }]);
         document.querySelector('main').append(document.createElement('p'));
-        await Promise.resolve();
+        mutations.flush();
 
         expect(scrollTo).toHaveBeenLastCalledWith({ top: 1448, behavior: 'instant' });
     });
 
-    it('lets the reader move the window while the page renders again', async () => {
+    it('lets the reader move the window while the page renders again', () => {
         const blazor = stubBlazor();
         setScrollY(1000);
         placeSections([{ top: -600, bottom: -100 }, { top: -100, bottom: 400 }]);
@@ -179,50 +183,50 @@ describe('ReadingPlace', () => {
 
         document.dispatchEvent(new WheelEvent('wheel', { bubbles: true }));
         document.querySelector('main').append(document.createElement('p'));
-        await Promise.resolve();
+        mutations.flush();
 
         expect(scrollTo).toHaveBeenCalledTimes(1);
     });
 
-    it('ends the hold when the next enhanced navigation lands, even on a page with no place noted', async () => {
+    it('ends the hold when the next enhanced navigation lands, even on a page with no place noted', () => {
         const blazor = stubBlazor();
         holdPlaceAfterSwitch(blazor);
 
         blazor.dispatch('enhancedload');
         document.querySelector('main').append(document.createElement('p'));
-        await Promise.resolve();
+        mutations.flush();
 
         expect(scrollTo).toHaveBeenCalledTimes(1);
     });
 
-    it('ends the hold once the address changes, as a navigation to another page begins', async () => {
+    it('ends the hold once the address changes, as a navigation to another page begins', () => {
         holdPlaceAfterSwitch(stubBlazor());
 
         history.pushState(null, '', '/button');
         placeSections([{ top: 0, bottom: 500 }, { top: 500, bottom: 900 }]);
         document.querySelector('main').append(document.createElement('p'));
-        await Promise.resolve();
+        mutations.flush();
 
         expect(scrollTo).toHaveBeenCalledTimes(1);
     });
 
-    it('ends the hold on a move through the history, as Back and Forward begin', async () => {
+    it('ends the hold on a move through the history, as Back and Forward begin', () => {
         holdPlaceAfterSwitch(stubBlazor());
 
         window.dispatchEvent(new PopStateEvent('popstate'));
         document.querySelector('main').append(document.createElement('p'));
-        await Promise.resolve();
+        mutations.flush();
 
         expect(scrollTo).toHaveBeenCalledTimes(1);
     });
 
-    it('ends the hold when the browser reports a navigation beginning', async () => {
+    it('ends the hold when the browser reports a navigation beginning', () => {
         globalThis.navigation = new EventTarget();
         holdPlaceAfterSwitch(stubBlazor());
 
         globalThis.navigation.dispatchEvent(new Event('navigate'));
         document.querySelector('main').append(document.createElement('p'));
-        await Promise.resolve();
+        mutations.flush();
 
         expect(scrollTo).toHaveBeenCalledTimes(1);
     });
