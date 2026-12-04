@@ -1,5 +1,7 @@
 namespace Forma.Blazor.Browser.Tests.Components;
 
+using System.Globalization;
+
 using static Forma.Blazor.Browser.Tests.ComponentChecks;
 
 /// <summary>The input scope's, the host's routes', the page title's and the page head's interactions, each in every runtime that renders it.</summary>
@@ -104,6 +106,32 @@ public sealed class InteractionTests
             // Assert
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("check.host");
         }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_step_a_frame_by_the_key_the_host_binds_to_its_action(string runtime)
+        {
+            // Arrange — a frame pulled back within the viewport by its script, whose step to the left the host binds to H beside the arrow
+            var (context, page) = await OpenAsync(host, runtime, "frame");
+            await using var _ = context;
+            await ReleaseScriptsAsync(page);
+            var viewport = page.ViewportSize!;
+            var dragRegion = page.Locator("#frame .forma-frame-drag-region");
+            var result = page.Locator("#result");
+            await Assertions.Expect(result).ToHaveTextAsync(FormatPlacement(viewport.Width - 320));
+            await Assertions.Expect(dragRegion).ToHaveAttributeAsync("tabindex", "0");
+            await WaitForInputRouteAsync(page, "#frame", "frame.move-left");
+
+            // Act
+            await dragRegion.PressAsync("h");
+
+            // Assert — the frame a step to the left
+            await Assertions.Expect(result).ToHaveTextAsync(FormatPlacement(viewport.Width - 336));
+        }
+
+        // The frame check page's placement of its frame at the left given, at its first top and size.
+        private static string FormatPlacement(int left)
+            => string.Create(CultureInfo.InvariantCulture, $"{left},96,320,192");
     }
 
     public sealed class PageTitle(BrowserHost host)

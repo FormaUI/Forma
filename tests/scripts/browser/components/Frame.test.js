@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { attach } from '#browser/components/Frame.js';
-import { disposeEach } from '#support/cleanup.js';
+import { configure, describe as describeScope } from '#input/InputRouter.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { pointerEvent, stubPointerCapture, stubResizeObserver } from '#support/platform.js';
 
 describe('Frame', () => {
@@ -20,7 +21,10 @@ describe('Frame', () => {
         return handle;
     };
 
-    afterEach(() => disposeEach(handles.splice(0)));
+    afterEach(() => cleanUp(
+        () => disposeEach(handles.splice(0)),
+        () => configure({ bindings: {} }),
+    ));
 
     // Gives an element the rectangle its inline styles describe, as the frame writes them.
     const measureFromStyles = element => {
@@ -229,6 +233,57 @@ describe('Frame', () => {
         expect(press('.grip', 'Tab')).toBe(false);
         expect(press('#close', 'ArrowRight')).toBe(false);
         expect(box.style.left).toBe('100px');
+    });
+
+    it('routes its arrows as actions of the frame, so a host can remap them, and takes them back once disposed', () => {
+        const handle = attachFrame(box, options());
+        const routed = describeScope(box).routes.map(route => route.action);
+
+        handle.dispose();
+
+        expect(routed).toEqual([
+            'frame.move-left', 'frame.resize-left', 'frame.move-right', 'frame.resize-right',
+            'frame.move-up', 'frame.resize-up', 'frame.move-down', 'frame.resize-down',
+        ]);
+        expect(describeScope(box)).toBeNull();
+    });
+
+    it('steps the box by the arrows on a drag region drawn after it attached', () => {
+        const grip = document.querySelector('.grip');
+        grip.remove();
+        attachFrame(box, options());
+
+        box.prepend(grip);
+
+        expect(press('.grip', 'ArrowRight')).toBe(true);
+        expect(box.style.left).toBe('116px');
+    });
+
+    it('leaves the arrows on the drag region of a frame inside it to that frame', () => {
+        box.insertAdjacentHTML('beforeend', `
+            <div id="inner" class="is-movable" style="left: 200px; top: 200px; width: 240px; height: 160px;">
+                <div class="grip" id="inner-grip">Inner</div>
+            </div>`);
+        const inner = document.querySelector('#inner');
+        measureFromStyles(inner);
+        attachFrame(box, options());
+        attachFrame(inner, options());
+
+        expect(press('#inner-grip', 'ArrowRight')).toBe(true);
+
+        expect(inner.style.left).toBe('216px');
+        expect(box.style.left).toBe('100px');
+    });
+
+    it('steps the box by a key the host binds to one of its actions', () => {
+        configure({ bindings: { 'frame.move-left': { add: [{ type: 'keydown', key: 'h' }] } } });
+        attachFrame(box, options());
+
+        expect(press('.grip', 'h')).toBe(true);
+        press('#close', 'h');
+
+        expect(box.style.left).toBe('84px');
+        expect(reported()).toHaveLength(1);
     });
 
     it('does not resize from the keyboard while it has no handles', () => {

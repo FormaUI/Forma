@@ -22,8 +22,12 @@ using Microsoft.Extensions.DependencyInjection;
 /// <summary>Registers what the checked components need before Forma's own registration, alike in every runtime, so what it registers takes the place of Forma's defaults.</summary>
 public static class CheckServices
 {
-    /// <summary>The routes the host declares for the whole page.</summary>
-    public static InputRouterOptions InputRouting { get; } = new() { Routes = [new InputRoute("check.host", new KeyBinding("F2"))] };
+    /// <summary>The routes the host declares for the whole page, and the key it binds to a frame's step to the left beside the arrow.</summary>
+    public static InputRouterOptions InputRouting { get; } = new()
+    {
+        Routes = [new InputRoute("check.host", new KeyBinding("F2"))],
+        Bindings = new Dictionary<string, InputBindingOverride> { ["frame.move-left"] = new() { Add = [new KeyBinding("h")] } },
+    };
 
     /// <summary>The check theme the theme checks draw pages and parts of pages in, beside Forma's two.</summary>
     public static ThemeDefinition CheckTheme { get; } = new("check", LocalizableText.For<ThemesCheck>("Check"), ColorSchemes.Light | ColorSchemes.Dark, "_content/Forma.Blazor.Browser.Components.Checks/check-theme.css");

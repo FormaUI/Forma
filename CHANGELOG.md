@@ -27,6 +27,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaFrame`'s drag region, a `FormaWindow`'s title bar among them, joins the tab order and names its arrow keys once
   the frame's script has attached, where the arrows pressed on a drag region reached as the page became interactive went
   unanswered; under a static render it stays out of the tab order.
+- A host remaps the arrow keys of `FormaFrame`'s drag region, a `FormaWindow`'s title bar among them, by action, as it
+  does any component's keys: they are the input router's routes `frame.move-left` to `frame.move-down` and, with Shift,
+  `frame.resize-left` to `frame.resize-down`, as [the window design](docs/window-design.md#formaframe) sets out, where
+  the frame's script listened for the arrows itself and a host's bindings never reached them.
 - A key a text field's routes take in, pressed before the field's registration answers, reaches the route once it has,
   where it was lost: `FormaNumberInput`'s and `FormaTimeBox`'s arrows, `FormaSearchBox`'s Enter, `FormaComboBox`'s,
   `FormaCommandPalette`'s and `FormaPagination`'s page entry's keys. The field names them in its `data-forma-route-keys`

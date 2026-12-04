@@ -5,11 +5,14 @@
  *
  * Built on DragGesture: a press takes hold of the drag region or an edge, the resulting box is
  * applied as the pointer moves, held within its region and size limits, and where it came to
- * rest is reported once.
+ * rest is reported once. The arrow keys on the drag region are routes on the input router,
+ * declared on the frame, so a host's remapping reaches them, a frame inside this one takes the
+ * keys on its own drag region, and a control inside the region keeps its own.
  */
 
 import { attach as attachDragGesture } from '../behaviors/DragGesture.js';
 import { tell } from '../../../core/scripts/Owner.js';
+import { register } from '../../../input/scripts/InputRouter.js';
 
 /**
  * @param {HTMLElement} target The frame element.
@@ -44,13 +47,13 @@ class Frame {
     /** The class the frame carries while it is held where it is. */
     static #LockedClass = 'is-locked';
 
-    /** The arrow keys and the direction each one moves or grows the box. */
-    static #Steps = new Map([
-        ['ArrowLeft', [-1, 0]],
-        ['ArrowRight', [1, 0]],
-        ['ArrowUp', [0, -1]],
-        ['ArrowDown', [0, 1]],
-    ]);
+    /** The arrow keys, the way each moves or grows the box, and the actions it is routed as: Shift resizes. */
+    static #Steps = [
+        { key: 'ArrowLeft', step: [-1, 0], move: 'frame.move-left', resize: 'frame.resize-left' },
+        { key: 'ArrowRight', step: [1, 0], move: 'frame.move-right', resize: 'frame.resize-right' },
+        { key: 'ArrowUp', step: [0, -1], move: 'frame.move-up', resize: 'frame.resize-up' },
+        { key: 'ArrowDown', step: [0, 1], move: 'frame.move-down', resize: 'frame.resize-down' },
+    ];
 
     #frame;
     #box;
@@ -60,6 +63,7 @@ class Frame {
     #stepPixels;
     #bounds;
     #gesture = null;
+    #registration = null;
     #observer = null;
     #listeners = new AbortController();
     #edge = null;
@@ -87,7 +91,7 @@ class Frame {
             onCancel: () => this.#handleDrop(),
         });
 
-        frame.addEventListener('keydown', event => this.#handleKeyDown(event), { signal });
+        this.#registration = this.#registerKeys();
         globalThis.addEventListener('resize', () => this.fit(), { passive: true, signal });
 
         if (typeof ResizeObserver === 'function') {
@@ -104,6 +108,7 @@ class Frame {
 
     dispose() {
         this.#listeners.abort();
+        this.#registration.dispose();
         this.#observer?.disconnect();
         this.#gesture?.dispose();
     }
@@ -214,18 +219,26 @@ class Frame {
         return { left: 0, top: 0, width: globalThis.innerWidth, height: globalThis.innerHeight, right: globalThis.innerWidth, bottom: globalThis.innerHeight };
     }
 
-    /** Steps the box by an arrow pressed on the focused drag region, or resizes it with Shift. */
-    #handleKeyDown(event) {
-        const step = Frame.#Steps.get(event.key);
+    /**
+     * Routes the arrow keys pressed on the focused drag region, a control inside it keeping its own: each steps the box, and
+     * with Shift resizes it.
+     */
+    #registerKeys() {
+        // Each handler checks its binding's predicate again, since a host's remap of the action replaces the binding.
+        const isOnRegion = event => event.target instanceof Element && event.target.classList.contains(this.#dragRegionClass);
+        const route = (action, key, [dx, dy], resize) => ({
+            action,
+            bindings: [{ type: 'keydown', key, modifiers: { shift: resize }, when: isOnRegion }],
+            handle: event => {
+                if (isOnRegion(event)) {
+                    this.nudge(dx * this.#stepPixels, dy * this.#stepPixels, resize);
+                }
+            },
+        });
 
-        if (!step || !event.target.classList.contains(this.#dragRegionClass)) {
-            return;
-        }
-
-        event.preventDefault();
-
-        const [dx, dy] = step;
-        this.nudge(dx * this.#stepPixels, dy * this.#stepPixels, event.shiftKey);
+        return register(this.#frame, {
+            routes: Frame.#Steps.flatMap(({ key, step, move, resize }) => [route(move, key, step, false), route(resize, key, step, true)]),
+        });
     }
 
     /** The drag region or the handle the press landed on. */
