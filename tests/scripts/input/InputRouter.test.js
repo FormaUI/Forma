@@ -560,6 +560,18 @@ describe('InputRouter clicks', () => {
         expect(outer).not.toHaveBeenCalled();
     });
 
+    it('forgets the press it saw once the last scope goes, so a lone click on a scope registered after is routed', () => {
+        const gone = register(grid(), { routes: [route('test.gone', vi.fn(), clickBinding())] });
+        press(cell());
+        gone.dispose();
+        const chosen = vi.fn();
+        scope(grid(), { routes: [route('test.choose', chosen, clickBinding())] });
+
+        click(cell());
+
+        expect(chosen).toHaveBeenCalledOnce();
+    });
+
     it('drops a click whose press stood in an active scope that has since turned inactive', () => {
         const outer = vi.fn();
         const inner = vi.fn();

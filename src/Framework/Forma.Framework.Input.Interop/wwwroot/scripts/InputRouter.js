@@ -635,9 +635,13 @@ class Scope {
         scopes.delete(this.element);
         refreshLayers();
 
+        // With the last scope gone, no press, claimed click or typing the router remembers has a scope left to belong to.
         if (scopes.size === 0) {
             documentListeners?.abort();
             documentListeners = null;
+            pendingPress = null;
+            suppressedClick = null;
+            typed = null;
         }
     }
 
