@@ -76,9 +76,17 @@ on load or on the tests before it, and each step below takes a part of what it f
      the DOM watcher's description, which the freeze pane's check awaits while its circuit is away, and checks holding a
      frame's and a virtualized list's attach and a combo box's edits, so a key, a scroll and a leave reach each before
      what answers them on every run.
-7. **The remaining script-test waits.** The waits on a turn, a frame or a count of microtasks, which the event loop
+7. ✅ **The remaining script-test waits.** The waits on a turn, a frame or a count of microtasks, which the event loop
    orders but a change in a module's depth of awaits breaks, replaced by what the test asserts about, the input
    router's held keys among them.
+   - ✅ The waits that read a module's reaction to an answer a fake gave as many microtasks later as the module took
+     then, which a deeper chain of awaits in the module failed or left passing over the bug, replaced by a hook the
+     module exposes: the state delivery's `answerTaken()`, the theme coordinator's `switchesApplied()` over the page
+     state synchronizer's `workCompletion`, and the culture coordinator's `readdressed()`, which settles the readdresses
+     a follow from .NET starts without waiting for them.
+   - ✅ The negative reads with nothing to settle on: a superseded switch's late landing read by the newer switch's
+     timeout still running, a switch's wait for its state's apply read by the apply's failure failing it, and a timed
+     out switch's outcome read before anything could have settled it, dropped.
 8. **A guard against the patterns coming back.** The script tests and the browser checks refuse a wait on elapsed
    time where one is written, and a run in a shuffled order within each file proves no test depends on the one
    before it.

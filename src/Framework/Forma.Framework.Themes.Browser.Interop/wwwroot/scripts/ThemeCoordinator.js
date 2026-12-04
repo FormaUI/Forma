@@ -68,6 +68,14 @@ export function releaseCircuit() {
     synchronizer.releaseRuntime('server');
 }
 
+/**
+ * Settles once every switch requested when this is called has been refused, or accepted and applied by the state that
+ * requested it, its store write under way or waiting for its turn.
+ */
+export function switchesApplied() {
+    return synchronizer.workCompletion;
+}
+
 /** Follows the document's enhanced page updates: each navigation holds the document until it lands, its landing is accepted from its response's marker, and the accepted choice is set again after each update. */
 export function track(blazor) {
     synchronizer.track(blazor, { land: () => land(readMarker(document.head)), end: () => {} });

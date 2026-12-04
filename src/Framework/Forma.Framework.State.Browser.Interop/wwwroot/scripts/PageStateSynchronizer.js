@@ -41,6 +41,11 @@ export class PageStateSynchronizer {
         return this.#hold?.waiting ?? null;
     }
 
+    /** Settles once the work of every request enqueued when this is read has settled, whatever its outcome. */
+    get workCompletion() {
+        return this.#queue;
+    }
+
     /** Starts the document's sequence from the value the page started in. */
     start(value) {
         this.documentKey = crypto.randomUUID();
