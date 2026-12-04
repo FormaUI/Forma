@@ -19,6 +19,12 @@ on load or on the tests before it, and each step below takes a part of what it f
 4. **The script tests isolated, and off real time.** Every test's state reset after it, mocks and globals restored,
    handles disposed whether it passed or failed, an install a test can undo, and the waits on elapsed time replaced by
    fake timers or the promise the code returns.
+   - Landed: the URL, history, selection and body reset after each test, mocks and stubbed globals restored, every
+     handle disposed through `disposeEach` and `cleanUp`, an `uninstall()` for the tooltip, the share menu and the
+     stepper, the twelve waits on elapsed time and the waits guarding a negative assertion in the files converted, and
+     a completion each test could not observe: a paste's, a submission hold's, a page state request's and an asset's.
+   - Open: the input router's module state, which a swallowed click leaves for the next test in a shuffled order, its
+     `install()` undone, and the promise of its replay of held keys.
 5. **The component and unit tests off the clock.** Each wait on the clock for work the test controls replaced by a
    hold the test releases, a `TimeProvider` for the code under test that waits on time, and every state a test changes
    restored whatever its outcome.
