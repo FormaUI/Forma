@@ -729,7 +729,6 @@ workflow runs it on Linux for Android.
 | `-NoBuild` | Runs against the output already on disk |
 | `-Times` | Repeats the run, continuing past a failure, so a test failing sometimes shows as a rate |
 | `-LoadWith` | Runs other test projects over and over beside it, to load the machine |
-| `-WaitLog` | Names the folder the waits a component test makes with diagnostics record themselves in, cleared of an earlier run's records first and read back as the waits that needed time |
 
 **`browser.ps1` narrows and repeats the browser check the same way.** Each run writes its results to
 `artifacts/browser/results`, and the step ends by listing each check that failed, with how many of the runs that
@@ -751,7 +750,7 @@ running it without doing it, since a step that quietly ran nothing would otherwi
 passed.
 
 **Steps whose bodies can be wrong also run for real there**, against folders made for the purpose, since a step whose
-body is wrong describes itself perfectly. Cleaning and the wait log are among them.
+body is wrong describes itself perfectly. Cleaning and the progress feed are among them.
 
 **The gate's tooling step** reads every script in `scripts/` for the shape one keeps there, and exercises those it can
 run without a side effect, through `scripts/Test-TaskScript.ps1`. It then runs `scripts/build/build.tests.ps1`. A

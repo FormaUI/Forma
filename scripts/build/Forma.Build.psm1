@@ -849,12 +849,8 @@ Repeats the run, continuing past a failure so that a flake shows as a rate.
 
 .PARAMETER LoadWith
 Test projects run over and over from the output on disk while the runs last, so a test that fails only on a
-busy machine fails here. They run without FORMA_WAIT_LOG, so what they wait for is never recorded, and a project
-that isn't built is refused before any run.
-
-.PARAMETER WaitLog
-The folder the waits a test makes with diagnostics record themselves in, through FORMA_WAIT_LOG. The
-records a run before left there are cleared first, and the waits that needed time are listed at the end.
+busy machine fails here. A project that isn't built is refused before any
+run.
 
 .OUTPUTS
 The step's result.
@@ -869,8 +865,7 @@ function Test-Solution {
         [string] $Filter,
         [switch] $NoBuild,
         [ValidateRange(1, 10000)] [int] $Times = 1,
-        [string[]] $LoadWith,
-        [string] $WaitLog
+        [string[]] $LoadWith
     )
 
     # A build writes the output the loading projects are running from, so the build has to come first.
@@ -884,9 +879,6 @@ function Test-Solution {
 
     $target = if ($Project) { Resolve-TestProject -Context $Context -Name $Project } elseif ($Fast) { $Context.FastSelection } else { $Context.Solution }
     $load = @(foreach ($name in $LoadWith) { Resolve-TestProject -Context $Context -Name $name })
-    $waitLogPath = if ($WaitLog) { $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($WaitLog) } else { $null }
-    $clearWaitLog = ${function:Clear-WaitLog}
-    $summarizeWaitLog = ${function:Get-WaitLogSummary}
     $writeTestProgress = ${function:Write-TestProgress}
     $countExecutedTests = ${function:Get-TestExecutionCount}
     $confirmTestLoad = ${function:Confirm-TestLoad}
@@ -941,10 +933,6 @@ function Test-Solution {
         $description += ", under load from $(($load | ForEach-Object { [System.IO.Path]::GetFileNameWithoutExtension($_) }) -join ', ')"
     }
 
-    if ($waitLogPath) {
-        $description += ", recording its waits in $waitLogPath"
-    }
-
     $lastTime = Get-StepTiming -Path $Context.Timings -Name 'test' -Target $target -Description $description
     $runEstimate = if ($lastTime) { [timespan]::FromTicks([long]($lastTime.Ticks / $runs)) } else { $null }
 
@@ -961,18 +949,12 @@ function Test-Solution {
         }
 
         $failures = [System.Collections.Generic.List[int]]::new()
-        $previousWaitLog = $env:FORMA_WAIT_LOG
         $stopLoad = [System.Threading.CancellationTokenSource]::new()
         $loaders = @()
         $loadFailed = $false
 
         try {
-            if ($waitLogPath) {
-                & $clearWaitLog -Path $waitLogPath
-                $env:FORMA_WAIT_LOG = $waitLogPath
-            }
-
-            $loaders = @(& $startTestLoad -Project $load -TemporaryFolder $temporaryFolder -Token $stopLoad.Token)
+            $loaders =@(& $startTestLoad -Project $load -TemporaryFolder $temporaryFolder -Token $stopLoad.Token)
 
             for ($run = 1; $run -le $runs; $run++) {
                 if ($runs -gt 1) {
@@ -1003,9 +985,7 @@ function Test-Solution {
             }
         }
         finally {
-            $env:FORMA_WAIT_LOG = $previousWaitLog
-
-            $loadFailed = -not (& $stopTestLoad -Loader $loaders -Source $stopLoad)
+            $loadFailed =-not (& $stopTestLoad -Loader $loaders -Source $stopLoad)
             $stopLoad.Dispose()
         }
 
@@ -1013,11 +993,6 @@ function Test-Solution {
             Write-Host ''
             Write-Host ("{0} of {1} runs failed{2}" -f $failures.Count, $runs,
                 $(if ($failures.Count -gt 0) { ": $($failures -join ', ')" } else { '' }))
-        }
-
-        if ($waitLogPath) {
-            Write-Host ''
-            & $summarizeWaitLog -Path $waitLogPath | Write-Host
         }
 
         # The loop swallows each run's code so that a later run still happens, so the step's own outcome
@@ -1227,8 +1202,7 @@ function Write-TestProgress {
 Loads the machine with test projects run over and over until the token is canceled.
 
 .DESCRIPTION
-Each project runs on a thread of its own from the output already on disk, its output discarded and without the wait
-log, so its own waits stay out of the records.
+Each project runs on a thread of its own from the output already on disk, its output discarded.
 
 .PARAMETER Project
 The test projects that load the machine.
@@ -1266,7 +1240,7 @@ function Start-TestLoad {
 
             try {
                 while (-not $token.IsCancellationRequested) {
-                    $process = Start-Process -FilePath 'dotnet' -ArgumentList 'test', '--project', $project, '--no-build', '--nologo', '-v:q', '--no-progress', '--no-ansi' -Environment @{ FORMA_WAIT_LOG = $null } -NoNewWindow -Wait -PassThru -RedirectStandardOutput $output -RedirectStandardError $errors
+                    $process = Start-Process -FilePath 'dotnet' -ArgumentList 'test', '--project', $project, '--no-build', '--nologo', '-v:q', '--no-progress', '--no-ansi' -NoNewWindow -Wait -PassThru -RedirectStandardOutput $output -RedirectStandardError $errors
                     $executedTestCount++
 
                     if ($process.ExitCode -ne 0) {
@@ -1361,93 +1335,6 @@ function Stop-TestLoad {
     }
 
     $isLoaded
-}
-
-<#
-.SYNOPSIS
-Clears the records the waits a test makes with diagnostics wrote in a folder.
-
-.DESCRIPTION
-A wait records itself in a file named for the id of the test process it ran in, so only files named that
-way are removed; the folder and everything else in it stay.
-
-.PARAMETER Path
-The folder the waits recorded themselves in.
-#>
-function Clear-WaitLog {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)] [string] $Path
-    )
-
-    if (-not (Test-Path -LiteralPath $Path -PathType Container)) {
-        return
-    }
-
-    Get-ChildItem -LiteralPath $Path -Filter '*.log' -File |
-        Where-Object { $_.Name -match '^\d+\.log$' } |
-        Remove-Item
-}
-
-<#
-.SYNOPSIS
-Reads the records the waits a test makes with diagnostics wrote in a folder, and says which needed time.
-
-.DESCRIPTION
-A wait records whether its state already held when it was reached. One that ever had to wait is listed
-with how many times it waited of the times it was reached, by file and then by line.
-
-.PARAMETER Path
-The folder the waits recorded themselves in.
-
-.OUTPUTS
-The lines that say it.
-#>
-function Get-WaitLogSummary {
-    [CmdletBinding()]
-    [OutputType([string])]
-    param(
-        [Parameter(Mandatory)] [string] $Path
-    )
-
-    $files = if (Test-Path -LiteralPath $Path -PathType Container) {
-        @(Get-ChildItem -LiteralPath $Path -Filter '*.log' -File | Where-Object { $_.Name -match '^\d+\.log$' })
-    }
-    else {
-        @()
-    }
-
-    $records = @(foreach ($file in $files) {
-            foreach ($line in Get-Content -LiteralPath $file.FullName) {
-                if ($line -match '^(held|waited) (.+:\d+)$') {
-                    [pscustomobject]@{ Waited = $Matches[1] -eq 'waited'; Location = $Matches[2] }
-                }
-            }
-        })
-
-    if ($records.Count -eq 0) {
-        return 'No wait recorded itself: a wait is recorded only where a test makes it with diagnostics.'
-    }
-
-    $waits = @($records | Group-Object Location)
-    $slowWaits = @($waits |
-            ForEach-Object {
-                $waitedCount = @($_.Group | Where-Object Waited).Count
-                if ($waitedCount -gt 0) {
-                    [pscustomobject]@{ Location = $_.Name; Waited = $waitedCount; Reached = $_.Count }
-                }
-            } |
-            Sort-Object { ($_.Location -split ':')[0] }, { [int](($_.Location -split ':')[-1]) })
-
-    if ($slowWaits.Count -eq 0) {
-        return ("Every wait found its state already reached: {0} waits, reached {1} times." -f $waits.Count, $records.Count)
-    }
-
-    "{0} of {1} waits needed time, as the times each waited of the times it was reached:" -f $slowWaits.Count, $waits.Count
-
-    foreach ($wait in $slowWaits) {
-        "  {0,5}/{1,-5} {2}" -f $wait.Waited, $wait.Reached, $wait.Location
-    }
 }
 
 <#
