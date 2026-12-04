@@ -33,7 +33,7 @@ on load or on the tests before it, and each step below takes a part of what it f
      hold their work on a gate the test releases, the explorer's gate made a shared helper beside `ReleaseAsync`.
    - ✅ The two script calls a test meant to leave unanswered, the checkbox's and the window's focus, which bUnit fails
      after a second, held instead.
-   - A `TimeProvider` for the calendar, the date range picker and the file uploader's batches and progress, which read
+   - ✅ A `TimeProvider` for the calendar, the date range picker and the file uploader's batches and progress, which read
      the day and the elapsed time from the machine, and the clock and the stopwatch refused in components as their
      other banned members are.
    - The application theme coordinator's store writes run where a test can complete them, an exception on the web

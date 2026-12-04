@@ -1,9 +1,10 @@
 <Project>
 
     <!--
-        A component writes in the cultures of its user scope's culture state, so the members that read or set
-        the ambient culture are banned in a component project. The analyzer builds with the project and ships
-        with nothing.
+        A component writes in the cultures of its user scope's culture state and reads the time from the
+        TimeProvider it injects, so the members that read or set the ambient culture, and those that read the
+        machine's clock or stopwatch, are banned in a component project. The analyzer builds with the project
+        and ships with nothing.
     -->
     <ItemGroup>
         <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />

@@ -6,3 +6,10 @@ F:System.StringComparison.CurrentCulture;A component compares in the culture sta
 F:System.StringComparison.CurrentCultureIgnoreCase;A component compares in the culture state: compare through CultureState.Culture.CompareInfo with CompareOptions.IgnoreCase
 P:System.StringComparer.CurrentCulture;A component compares in the culture state: use StringComparer.Create(CultureState.Culture, ignoreCase: false)
 P:System.StringComparer.CurrentCultureIgnoreCase;A component compares in the culture state: use StringComparer.Create(CultureState.Culture, ignoreCase: true)
+P:System.DateTime.Now;A component reads the time from the TimeProvider it injects: Clock.GetLocalNow()
+P:System.DateTime.Today;A component reads the day from the TimeProvider it injects: DateOnly.FromDateTime(Clock.GetLocalNow().DateTime)
+P:System.DateTime.UtcNow;A component reads the time from the TimeProvider it injects: Clock.GetUtcNow()
+P:System.DateTimeOffset.Now;A component reads the time from the TimeProvider it injects: Clock.GetLocalNow()
+P:System.DateTimeOffset.UtcNow;A component reads the time from the TimeProvider it injects: Clock.GetUtcNow()
+T:System.Diagnostics.Stopwatch;A component measures elapsed time on the TimeProvider it injects: Clock.GetTimestamp() and Clock.GetElapsedTime(start)
+P:System.TimeProvider.System;A component injects its TimeProvider, which the event services register as the system clock unless the host registered its own

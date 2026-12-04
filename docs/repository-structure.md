@@ -743,9 +743,11 @@ file missing or unlisted, so a package gains or loses a file only by a change to
 - **Warnings are errors.** `TreatWarningsAsErrors` is on for `src` and `tests` alike. The `.editorconfig` severity
   table decides what the compiler reports, and the root file and the per-project files beneath it, such as
   `src/Blazor/Forma.Blazor/.editorconfig`, differ deliberately.
-- **Components can't read or set the ambient culture.** A component project imports `eng/ComponentAnalyzers.targets`, which
-  bans the members that read or set the ambient culture through `eng/BannedSymbols.Components.txt`. A component that
-  reaches for `CultureInfo.CurrentCulture` fails the build, with the culture state member to use instead.
+- **Components can't read or set the ambient culture, or read the machine's clock.** A component project imports
+  `eng/ComponentAnalyzers.targets`, which bans the members that read or set the ambient culture, and those that read the
+  machine's clock or stopwatch, through `eng/BannedSymbols.Components.txt`. A component that reaches for
+  `CultureInfo.CurrentCulture` or `DateTime.Today` fails the build, with the culture state or `TimeProvider` member to
+  use instead.
 - **WebAssembly libraries keep their types once trimmed.** Every library a WebAssembly client loads builds with
   Forma's own analyzers in `eng/Forma.Analyzers`, tested by `eng/Forma.Analyzers.Tests` and shipped in no package.
   Their rules keep each type that crosses the interop boundary serializable once trimmed. Their generator keeps every
