@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { attach } from '#input/InputInspector.js';
 import { register } from '#input/InputRouter.js';
+import { cleanUp } from '#support/cleanup.js';
 import { fakeOwner } from '#support/owner.js';
 
 let owner;
@@ -17,10 +18,10 @@ beforeEach(() => {
     });
 });
 
-afterEach(() => {
-    inspector.dispose();
-    registration.dispose();
-});
+afterEach(() => cleanUp(
+    () => inspector.dispose(),
+    () => registration.dispose(),
+));
 
 function report() {
     return owner.invokeMethodAsync.mock.calls.filter(([name]) => name === 'ReportAsync').map(([, decision]) => decision);
@@ -85,7 +86,14 @@ describe('InputInspector', () => {
         document.querySelector('#cell').dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 10 }));
 
         expect(report().filter(decision => decision.input.family === 'wheel')).toHaveLength(2);
-        now.mockRestore();
+    });
+
+    it('reports the first wheel turn however early in the page\'s life it comes', () => {
+        vi.spyOn(performance, 'now').mockReturnValue(50);
+
+        document.querySelector('#cell').dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 10 }));
+
+        expect(report().filter(decision => decision.input.family === 'wheel')).toHaveLength(1);
     });
 
     it('stops reporting once disposed', () => {

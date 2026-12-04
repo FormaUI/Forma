@@ -26,7 +26,7 @@ class InputInspector {
     #owner;
     #wheelInterval;
     #controller = new AbortController();
-    #lastWheel = 0;
+    #lastWheel = Number.NEGATIVE_INFINITY;
 
     constructor(target, { owner, wheelInterval = 100 }) {
         this.#target = target;

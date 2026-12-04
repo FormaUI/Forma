@@ -37,6 +37,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A text a web view or WebAssembly sends .NET past the transfer's budget, a field's, an edit's or a composer document's,
   is read in pieces of 64 KB, where .NET pulled it a kilobyte at a time, so a web view saving a document of two megabytes
   made some two thousand round trips through its runtime, one after another, where it now makes 32.
+- `FormaInputInspector` reports the first wheel turn it hears however early in the page's life it comes, where it dropped
+  one made within the page's first tenth of a second.
 
 ## `1.0.0-preview.27`
 
