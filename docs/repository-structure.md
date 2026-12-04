@@ -807,9 +807,8 @@ file missing or unlisted, so a package gains or loses a file only by a change to
 - **Browser checks can't wait on time.** The browser check and the examples' smoke checks import
   `eng/BrowserCheckAnalyzers.targets`, which bans `Task.Delay`, `Thread.Sleep`, `WaitForTimeoutAsync` and the deadline
   an expectation's options carry, through `eng/BannedSymbols.BrowserChecks.txt`. A check waits for a state the page
-  shows, and its expectations wait the one deadline the run sets. The limit a check runs within keeps its wait, and a
-  file still holding a wait the verification plan has yet to replace is excepted in `tests/.editorconfig`, with the step
-  that replaces it.
+  shows, and its expectations wait the one deadline the run sets. The limit a check runs within keeps its wait, the one
+  file `tests/.editorconfig` excepts.
 - **WebAssembly libraries keep their types once trimmed.** Every library a WebAssembly client loads builds with
   Forma's own analyzers in `eng/Forma.Analyzers`, tested by `eng/Forma.Analyzers.Tests` and shipped in no package.
   Their rules keep each type that crosses the interop boundary serializable once trimmed. Their generator keeps every
