@@ -217,6 +217,8 @@ class SelectionInteraction {
     #stopWaiting = null;
     #listenerAbort = new AbortController();
     #heldMarker = null;
+    /** The frame a focus that fell to nothing is taken back in, until it runs. */
+    #restoreFrame = null;
     /** The element inside the list holding the focus, while the list holds it. */
     #focusedElement = null;
     #readerMoved = false;
@@ -483,6 +485,7 @@ class SelectionInteraction {
 
     dispose() {
         this.#cancelSeek();
+        cancelAnimationFrame(this.#restoreFrame);
         this.#listenerAbort.abort();
         this.#heirRegistration.dispose();
         this.#registration.dispose();
@@ -1109,7 +1112,11 @@ class SelectionInteraction {
         const heldMarker = this.#heldMarker;
 
         if (heldMarker && !this.#readerMoved) {
-            requestAnimationFrame(() => this.#restore(heldMarker));
+            cancelAnimationFrame(this.#restoreFrame);
+            this.#restoreFrame = requestAnimationFrame(() => {
+                this.#restoreFrame = null;
+                this.#restore(heldMarker);
+            });
         }
     }
 

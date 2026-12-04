@@ -1007,6 +1007,21 @@ describe('SelectionInteraction', () => {
             expect(isHandedOn).toBe(false);
         });
 
+        it('takes back nothing once disposed, letting go of the frame it would have taken the focus back in', () => {
+            const selection = gather();
+            controlsOf(2)[1].focus();
+            takeAway(2);
+            mutations.flush();
+            const isTakingBack = frames.pending === 1;
+
+            handles.splice(handles.indexOf(selection), 1);
+            selection.dispose();
+            frames.flush();
+
+            expect(isTakingBack).toBe(true);
+            expect(document.activeElement).toBe(document.body);
+        });
+
         it('makes the item whose control takes the focus the one, its marker the tab stop', () => {
             gather();
 
