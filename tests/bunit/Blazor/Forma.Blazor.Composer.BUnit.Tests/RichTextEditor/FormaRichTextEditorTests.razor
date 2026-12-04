@@ -34,6 +34,24 @@
             .AddRichTextEditor(editor => editor.AddFeaturePlugin<BasicFormattingPlugin>())
             .AddFeaturePlugin<SelectionBarPlugin>());
 
+        // The library's sanitizer, keeping each text it is handed.
+        private sealed class RecordingSanitizer : IHtmlSanitizer
+        {
+            private readonly AllowlistHtmlSanitizer _sanitizer = new();
+
+            public List<string> Texts { get; } = [];
+
+            public IMarkupPolicy MarkupPolicy
+                => _sanitizer.MarkupPolicy;
+
+            public string Sanitize(string html)
+            {
+                Texts.Add(html);
+
+                return _sanitizer.Sanitize(html);
+            }
+        }
+
         // Pushes two markers on command, one with a command of its own and one without, and takes them back on another.
         private sealed class MarkerPushingPlugin : IComposerFeaturePlugin
         {
@@ -363,6 +381,28 @@
             Assert.Multiple(
                 () => Assert.Equal("<p>Typed </p>", model.Body.Content),
                 () => Assert.Equal("<p>Typed <script>x()</script></p>", fields.GetText(GetCanvas(cut))));
+        }
+
+        [Fact]
+        public async Task Should_sanitize_once_a_document_the_canvas_sends_and_commits_unchanged()
+        {
+            // Arrange — the host's sanitizer, recording what it is handed
+            using var ctx = new FormaRichTextEditorTests();
+            var sanitizer = new RecordingSanitizer();
+            ctx.Services.AddSingleton<IHtmlSanitizer>(sanitizer);
+            var fields = new TextFieldProbe(ctx);
+            ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichText" />);
+
+            // Act — the document typed and committed as the reader pauses, then committed again unchanged as the reader leaves the canvas
+            await fields.ChangeAsync(GetCanvas(cut), "<p>Typed <script>x()</script></p>");
+            await fields.CommitAsync(GetCanvas(cut));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("<p>Typed </p>", model.Body.Content),
+                () => Assert.Equal(1, sanitizer.Texts.Count(text => text.StartsWith("<p>Typed", StringComparison.Ordinal))));
         }
 
         [Fact]

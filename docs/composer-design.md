@@ -490,6 +490,7 @@ A sanitizer applies a markup policy to HTML.
 - A host may replace it — a satellite wrapping Ganss.Xss suits a host wanting a hardened, widely-reviewed implementation, and any registration overrides the default.
 - A host wanting only different *rules* rather than a different implementation supplies an `IMarkupPolicy` to the sanitizer instead, wrapping `RichContentMarkupPolicy.Default` to widen or narrow what it permits. Event handler attributes are refused by the sanitizer itself, so no policy can re-admit them.
 - Sanitization runs at **four** points, and none is optional: content loaded into the composer, content pasted in, content leaving the code editor, and content raised to the host. In a widget tree that means every node's `Content` (§4.2); the settings JSON is never sanitized as markup.
+- Content is sanitized once on its way through those points: the composer keeps the content it sanitized last with the result, and answers either with that result, so a document the canvas commits, and commits again unchanged, isn't sanitized again as it becomes the composer's document and the host's bound value.
 - The composer's guarantee stops at the browser. **The host must sanitize server-side on save regardless**, because a client-side editor cannot be trusted by the endpoint receiving its output.
 
 `IComposerSyntaxHighlighter` returns tokens rather than markup for the same reason — see §7.

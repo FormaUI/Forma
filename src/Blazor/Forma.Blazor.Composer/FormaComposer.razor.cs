@@ -118,6 +118,10 @@ public sealed partial class FormaComposer(
     private ComposerDocument CurrentDocument
         => Value ?? new ComposerDocument(ComposerDocumentFormat.Html, string.Empty);
 
+    // The sanitizer the composer and its plugins share.
+    private DocumentSanitizer SharedSanitizer
+        => field ??= new DocumentSanitizer(Sanitizer);
+
     private ComposerContext? _context;
     private ComposerDocument? _sanitizedValue;
     private DocumentConverterRegistry _converterRegistry = new();
@@ -170,7 +174,7 @@ public sealed partial class FormaComposer(
             IsMaximized = _chrome.IsMaximized,
             IsSelectionBarShown = _chrome.IsSelectionBarShown,
             History = _history,
-            Sanitizer = Sanitizer,
+            Sanitizer = SharedSanitizer,
             AssetLoader = _assetLoader,
             Regions = _regionRegistry,
             SyntaxHighlighter = _syntaxHighlighter,
@@ -695,7 +699,7 @@ public sealed partial class FormaComposer(
     // Every document crossing to the host is sanitized; only an HTML document carries markup.
     private ComposerDocument Sanitize(ComposerDocument document)
         => document.Format == ComposerDocumentFormat.Html
-            ? document with { Content = Sanitizer.Sanitize(document.Content) }
+            ? document with { Content = SharedSanitizer.Sanitize(document.Content) }
             : document;
 
     private Task HandleUndoAsync()
@@ -788,6 +792,29 @@ public sealed partial class FormaComposer(
         await _assetLoader.DisposeAsync();
         await _ownPlugins.DisposeAsync();
         await base.DisposeAsyncCore();
+    }
+
+    /// <summary>The host's sanitizer, keeping the text it sanitized last with the result and answering either with that result, so a document the canvas commits, and commits again unchanged, is sanitized once as it becomes the composer's document and the host's bound value.</summary>
+    private sealed class DocumentSanitizer(IHtmlSanitizer sanitizer) : IHtmlSanitizer
+    {
+        private string? _html;
+        private string? _sanitizedHtml;
+
+        /// <inheritdoc />
+        public IMarkupPolicy MarkupPolicy
+            => sanitizer.MarkupPolicy;
+
+        /// <inheritdoc />
+        public string Sanitize(string html)
+        {
+            if (_sanitizedHtml is null || (!ReferenceEquals(html, _html) && !ReferenceEquals(html, _sanitizedHtml)))
+            {
+                _sanitizedHtml = sanitizer.Sanitize(html);
+                _html = html;
+            }
+
+            return _sanitizedHtml;
+        }
     }
 
     /// <summary>The focus of the editor in the surface, joined to the composer until the editor leaves.</summary>
