@@ -477,6 +477,9 @@ public sealed class FeedbackTests
             await using var _ = context;
             await page.GotoAsync("static/tooltip");
             await Assertions.Expect(page.Locator("#runtime")).ToHaveTextAsync("Static False");
+
+            // The page's script that shows the reason no renderer draws is installed once the page says so.
+            await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-forma-installed", string.Empty);
             var publish = page.Locator("#publish");
             await page.Locator("#save").FocusAsync();
 

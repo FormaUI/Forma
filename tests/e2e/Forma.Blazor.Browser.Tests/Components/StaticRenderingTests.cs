@@ -93,6 +93,9 @@ public sealed class StaticRenderingTests(BrowserHost host)
         // that cause, the check's output holding the machine's connections as the request failed
         Assert.Equal(200, response!.Status);
         await Assertions.Expect(page.Locator("#runtime")).ToHaveTextAsync("Static False");
+
+        // What the page's scripts raise as they install is raised by the time the page says they are installed.
+        await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-forma-installed", string.Empty);
         var controls = await page.EvaluateAsync<string[]>(FindControlsNeedingInteractivity);
         var waits = await page.EvaluateAsync<string[]>(FindWaits);
         var cause = errors.Exists(error => error.Contains("ERR_NO_BUFFER_SPACE", StringComparison.Ordinal))
