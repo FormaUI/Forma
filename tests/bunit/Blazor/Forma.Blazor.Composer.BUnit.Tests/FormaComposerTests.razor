@@ -1451,6 +1451,25 @@
         }
 
         [Fact]
+        public void Should_show_no_shortcut_a_host_s_preemptive_route_takes_first()
+        {
+            // Arrange — a host whose own Ctrl+Z is taken before any component
+            using var ctx = new FormaComposerTests();
+            ctx.Services.AddSingleton(new InputRouterOptions { PreemptiveRoutes = [new InputRoute("app.revert", KeyBinding.Shortcut("z"))] });
+            ctx.Services.AddSingleton<IInputActionHandler, IgnoringInputActions>();
+            var model = new TestModel();
+
+            // Act
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
+
+            // Assert
+            var undo = cut.Find("button[aria-label=Undo]");
+            Assert.Multiple(
+                () => Assert.Equal("Undo", undo.GetAttribute("title")),
+                () => Assert.Null(undo.GetAttribute("aria-keyshortcuts")));
+        }
+
+        [Fact]
         public void Should_expose_the_shortcut_to_assistive_technology()
         {
             // Arrange

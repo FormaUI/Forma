@@ -2,6 +2,8 @@ namespace Forma.Framework.Input;
 
 using System.Diagnostics.CodeAnalysis;
 
+using Forma.Framework.Input.Keyboard;
+
 /// <summary>Application-wide input policy: the ambient defaults a scope inherits, the host's own routes, and the bindings it remaps by action.</summary>
 [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties)]
 public sealed record InputRouterOptions
@@ -26,4 +28,37 @@ public sealed record InputRouterOptions
 
     /// <summary>The bindings the host changes, keyed by action.</summary>
     public IReadOnlyDictionary<string, InputBindingOverride> Bindings { get; init; } = new Dictionary<string, InputBindingOverride>();
+
+    /// <summary>Whether one of the host's <see cref="PreemptiveRoutes"/> takes <paramref name="shortcut"/>, written in <c>aria-keyshortcuts</c> notation, before any component.</summary>
+    /// <param name="shortcut">One shortcut, its keys apart by a plus, Control or Meta naming the platform's shortcut key.</param>
+    /// <remarks>
+    /// A preemptive key binding is read as the router matches it: Control and Alt count only where stated, a Shift left unstated matches
+    /// either way, and a release binding or one requiring Meta takes nothing.
+    /// </remarks>
+    public bool IsShortcutPreempted(string shortcut)
+    {
+        ArgumentNullException.ThrowIfNull(shortcut);
+
+        var keys = shortcut.Split('+', StringSplitOptions.RemoveEmptyEntries);
+
+        if (keys.Length == 0)
+        {
+            return false;
+        }
+
+        var key = keys[^1];
+        var isShortcutKey = keys.Contains("Control") || keys.Contains("Meta");
+        var isAlt = keys.Contains("Alt");
+        var isShift = keys.Contains("Shift");
+
+        return PreemptiveRoutes
+            .SelectMany(route => route.Bindings)
+            .OfType<KeyBinding>()
+            .Any(host => !host.MatchesRelease
+                && string.Equals(host.Key, key, StringComparison.OrdinalIgnoreCase)
+                && host.Modifiers.Meta is not true
+                && (host.Modifiers.Primary || host.Modifiers.Control is true) == isShortcutKey
+                && (host.Modifiers.Alt ?? false) == isAlt
+                && (host.Modifiers.Shift ?? isShift) == isShift);
+    }
 }

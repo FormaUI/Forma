@@ -67,7 +67,9 @@ type, key and modifiers, agree with the default's, and those it leaves unstated 
 `new KeyBinding("ArrowLeft")` takes out an action's ArrowLeft whatever modifiers the default requires
 or whatever a component's script narrows it by. The components name the keys in force, the
 host's included, in their tooltips and accessible names, which `AriaKeyShortcuts` writes from the
-router's `aria-keyshortcuts` notation as a tooltip writes a shortcut, such as Ctrl+Shift+Z.
+router's `aria-keyshortcuts` notation as a tooltip writes a shortcut, such as Ctrl+Shift+Z. A shortcut a
+preemptive route takes first, which `IsShortcutPreempted(shortcut)` answers, is neither shown nor
+named.
 
 ## Setting the type-ahead's pause
 

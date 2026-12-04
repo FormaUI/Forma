@@ -3,6 +3,7 @@ namespace Forma.Blazor.Components.Composer;
 using Forma.Framework.Composer.Editing;
 using Forma.Framework.Composer.Plugins;
 using Forma.Framework.Icons;
+using Forma.Framework.Input;
 using Forma.Framework.Input.Keyboard;
 using Forma.Framework.Toolbar;
 
@@ -43,6 +44,8 @@ public sealed partial class FormaComposerCommandBar : FormaComponentBase, IDisab
 
     // The keys the input router binds the composer's commands to, which the bar names in place of the catalog's once the composer has them.
     [CascadingParameter] private ComposerKeyShortcuts? KeyShortcuts { get; set; }
+
+    [Inject] private InputRouterOptions InputRouterOptions { get; set; } = default!;
 
     bool IDisableable.IsDisabled
         => Disabled;
@@ -107,14 +110,20 @@ public sealed partial class FormaComposerCommandBar : FormaComponentBase, IDisab
         };
     }
 
-    // The shortcut a command's tooltip shows: the keys the input router binds it to, where the composer has them, written as a tooltip
-    // writes them, else the catalog's binding.
+    // The shortcut a command's tooltip shows, its reachable keys written as a tooltip writes them.
     private string? GetShortcutDisplay(string command, ComposerKeyBinding? shortcut)
-        => shortcut is null ? null : KeyShortcuts?.Find(command) is { } keys ? AriaKeyShortcuts.FormatShortcuts(keys) : shortcut.Display;
+        => GetReachableKeys(command, shortcut) is { } keys ? AriaKeyShortcuts.FormatShortcuts(keys) : null;
 
-    // The keys a command is named by: those the input router binds it to, where the composer has them, else the catalog's binding.
+    // The keys a command is named by, its reachable keys.
     private string? GetAriaKeyShortcuts(string command, ComposerKeyBinding? shortcut)
-        => shortcut is null ? null : KeyShortcuts?.Find(command) is { } keys ? (keys.Length > 0 ? keys : null) : shortcut.AriaKeyShortcuts;
+        => GetReachableKeys(command, shortcut) is { Length: > 0 } keys ? keys : null;
+
+    // The keys that reach a command: those the input router binds it to, where the composer has them, else the catalog's binding, but for
+    // those a host's preemptive route takes first, as the shortcuts dialog leaves them out.
+    private string? GetReachableKeys(string command, ComposerKeyBinding? shortcut)
+        => shortcut is null
+            ? null
+            : string.Join(' ', (KeyShortcuts?.Find(command) ?? shortcut.AriaKeyShortcuts).Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(keys => !InputRouterOptions.IsShortcutPreempted(keys)));
 
     // Adds each action's current shortcut.
     private ToolbarItem Patch(ToolbarItem item) => item switch

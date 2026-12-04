@@ -84,6 +84,8 @@ public sealed partial class FormaToolbar : FormaElementBase, IDisableable
 
     [Inject] private InputRouter InputRouter { get; set; } = default!;
 
+    [Inject] private InputRouterOptions InputRouterOptions { get; set; } = default!;
+
     /// <summary>Every action that carries a shortcut, with the shortcut it carries.</summary>
     private IReadOnlyList<(string Command, string Shortcut)> Shortcuts
         => [.. Actions.Where(action => action.ShortcutAriaKeys is not null)
@@ -230,14 +232,23 @@ public sealed partial class FormaToolbar : FormaElementBase, IDisableable
         return routedShortcuts;
     }
 
-    // The shortcut an action's tooltip shows: the keys the router binds its action to once the registration has answered, written as a
-    // tooltip writes them, none where it binds none, else the action's own.
+    // The shortcut an action's tooltip shows: its own text where it declares no keys or its reachable keys are those it declares, else
+    // its reachable keys written as a tooltip writes them.
     private string? GetShortcutDisplay(ToolbarAction action)
-        => action.ShortcutAriaKeys is not null && _routedShortcuts.TryGetValue(action.Command, out var keys) ? AriaKeyShortcuts.FormatShortcuts(keys) : action.ShortcutDisplay;
+        => GetReachableKeys(action) is not { } keys || keys == action.ShortcutAriaKeys
+            ? action.ShortcutDisplay
+            : AriaKeyShortcuts.FormatShortcuts(keys);
 
-    // The keys an action's shortcut is named by: those the router binds its action to once the registration has answered, else its own.
+    // The keys an action's shortcut is named by, its reachable keys.
     private string? GetShortcutAriaKeys(ToolbarAction action)
-        => action.ShortcutAriaKeys is not null && _routedShortcuts.TryGetValue(action.Command, out var keys) ? (keys.Length > 0 ? keys : null) : action.ShortcutAriaKeys;
+        => GetReachableKeys(action) is { Length: > 0 } keys ? keys : null;
+
+    // The keys that reach an action's shortcut: those the router binds its action to once the registration has answered, else its own,
+    // but for those a host's preemptive route takes first.
+    private string? GetReachableKeys(ToolbarAction action)
+        => action.ShortcutAriaKeys is not { } declared
+            ? null
+            : string.Join(' ', _routedShortcuts.GetValueOrDefault(action.Command, declared).Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(keys => !InputRouterOptions.IsShortcutPreempted(keys)));
 
     /// <summary>The input routes that bind each shortcut to its qualified action.</summary>
     private static IReadOnlyList<InputRoute> ToRoutes(IReadOnlyList<(string Command, string Shortcut)> shortcuts)

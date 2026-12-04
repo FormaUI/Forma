@@ -887,6 +887,26 @@
         }
 
         [Fact]
+        public void Should_show_no_shortcut_a_host_s_preemptive_route_takes_first()
+        {
+            // Arrange — a host whose own Ctrl+B is taken before any component
+            using var ctx = new FormaToolbarTests();
+            ctx.Services.AddSingleton(new InputRouterOptions { PreemptiveRoutes = [new InputRoute("app.bold", KeyBinding.Shortcut("b"))] });
+            ctx.Services.AddSingleton<IInputActionHandler, IgnoringInputActions>();
+            var groups = Group(
+                new ToolbarCommand { Id = "bold", Title = "Bold", Command = "bold", ShortcutDisplay = "Ctrl+B", ShortcutAriaKeys = "Control+B" },
+                new ToolbarCommand { Id = "italic", Title = "Italic", Command = "italic", ShortcutDisplay = "Ctrl+I", ShortcutAriaKeys = "Control+I" });
+
+            // Act
+            var cut = ctx.Render(@<FormaToolbar Label="Formatting" Items="groups" />);
+
+            // Assert
+            Assert.Equal(
+                [("Bold", null, null), ("Italic", "Italic (Ctrl+I)", "Control+I")],
+                cut.FindAll("button").Select(button => (button.TextContent.Trim(), (string?)button.GetAttribute("title"), (string?)button.GetAttribute("aria-keyshortcuts"))).ToList());
+        }
+
+        [Fact]
         public async Task Should_keep_its_controls_unavailable_until_the_arrows_between_them_have_attached()
         {
             // Arrange — the roving focus carrying the arrows between the controls, held in the browser
@@ -1109,5 +1129,12 @@
             // Assert
             Assert.Null(invoked);
         }
+    }
+
+    /// <summary>A host's handler that performs no action.</summary>
+    private sealed class IgnoringInputActions : IInputActionHandler
+    {
+        public Task HandleAsync(string action, InputInfo input)
+            => Task.CompletedTask;
     }
 }

@@ -142,19 +142,8 @@ public sealed partial class FormaComposerShortcutsDialog : ComposerDialogBase
     // them, else the catalog's; one a host's preemptive route claims is left out.
     private List<IReadOnlyList<string>> GetReachableShortcuts(IGrouping<string, ComposerKeyBinding> command)
         => KeyShortcuts?.Find(command.Key) is { } keys
-            ? [.. AriaKeyShortcuts.GetDisplayKeys(keys).Where(shortcut => !ToBinding(command.Key, shortcut).IsClaimedBy(InputRouterOptions))]
+            ? [.. AriaKeyShortcuts.GetDisplayKeys(string.Join(' ', keys.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(shortcut => !InputRouterOptions.IsShortcutPreempted(shortcut))))]
             : [.. command.Where(binding => !binding.IsClaimedBy(InputRouterOptions)).Select(binding => binding.DisplayKeys)];
-
-    // A shortcut whose keys are written as a tooltip writes them, read back as a binding, Ctrl and Meta the platform's shortcut key.
-    private static ComposerKeyBinding ToBinding(string command, IReadOnlyList<string> keys)
-        => new()
-        {
-            Command = command,
-            Key = keys[^1],
-            Control = keys.Contains("Ctrl") || keys.Contains("Meta"),
-            Alt = keys.Contains("Alt"),
-            Shift = keys.Contains("Shift"),
-        };
 
     private sealed record ShortcutRow(string Title, IReadOnlyList<IReadOnlyList<string>> Combinations);
 }

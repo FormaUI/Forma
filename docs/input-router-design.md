@@ -522,7 +522,9 @@ Until the component's registration has answered, it names its default keys.
 
 The same keys are the ones a component shows the reader, in a tooltip or the name a region
 announces, written as a tooltip writes a shortcut, Control as Ctrl, as `AriaKeyShortcuts` writes
-them; an action a remap leaves without keys shows none.
+them; an action a remap leaves without keys shows none. A shortcut one of the host's preemptive
+routes takes first, which `InputRouterOptions.IsShortcutPreempted` answers, is neither shown nor
+named, since pressing it does the host's action.
 
 ## Conflict resolution matrix
 

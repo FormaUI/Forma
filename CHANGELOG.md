@@ -53,7 +53,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaToolbar`'s and the composer's command bars' tooltips, the composer's keyboard shortcuts dialog and the name
   `FormaFrame`'s drag region announces show the keys the input router binds, a host's remapping included, written as a
   tooltip writes a shortcut, such as Ctrl+Shift+Z, and none for an action a remap leaves without keys, where they showed
-  the defaults. `AriaKeyShortcuts` writes the router's keys so.
+  the defaults. `AriaKeyShortcuts` writes the router's keys so. A shortcut one of the host's preemptive routes takes
+  first, which `InputRouterOptions.IsShortcutPreempted` answers, is no longer shown in a tooltip or named in
+  `aria-keyshortcuts`, as the shortcuts dialog already left it out.
 - A key a text field's routes take in, pressed before the field's registration answers, reaches the route once it has,
   where it was lost: `FormaNumberInput`'s and `FormaTimeBox`'s arrows, `FormaSearchBox`'s Enter, `FormaComboBox`'s,
   `FormaCommandPalette`'s and `FormaPagination`'s page entry's keys. The field names them in its `data-forma-route-keys`
