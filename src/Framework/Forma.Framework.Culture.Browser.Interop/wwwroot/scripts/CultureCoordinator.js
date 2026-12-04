@@ -35,8 +35,17 @@ let traversalAddress = null;
 let hasLanded = false;
 
 // How many readdresses a following document began, so a destination its registration names late moves the page only for
-// the last.
+// the last, and the readdresses waiting for the destination their registration names.
 let readdressOrder = 0;
+const readdresses = new Set();
+
+/**
+ * Settles once every readdress waiting for the destination its registration names when this is called has moved the page
+ * or left it where it is.
+ */
+export function readdressed() {
+    return Promise.allSettled([...readdresses]);
+}
 
 /** Reads the page's culture marker and the switch's policy from the document's head, once, as the document loads. */
 export function initialize(head = document.head) {
@@ -422,11 +431,14 @@ function readdress(policy, pair, registration) {
     const order = ++readdressOrder;
     const href = location.href;
 
-    registration.resolveDestination(policy, route, href).then(destination => {
+    const readdress = registration.resolveDestination(policy, route, href).then(destination => {
         if (order === readdressOrder && isSameAddress(withoutHash(href), location.href)) {
             replaceAddress(destination);
         }
     });
+
+    readdresses.add(readdress);
+    readdress.finally(() => readdresses.delete(readdress));
 }
 
 function replaceAddress(destination) {

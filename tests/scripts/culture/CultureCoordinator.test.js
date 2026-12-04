@@ -1475,7 +1475,7 @@ describe('CultureCoordinator', () => {
                 // Act
                 answers[1]('/news/the-final?page=2&last');
                 answers[0]('/he/hadashot/hagmar?page=2');
-                await window.Blazor.navigated(1);
+                await coordinator.readdressed();
 
                 // Assert
                 expect(window.Blazor.navigations).toEqual(['http://localhost/news/the-final?page=2&last#comments']);
