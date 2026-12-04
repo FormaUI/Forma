@@ -54,7 +54,9 @@ keeps, give every control the same way to say why.
   cell, since a row holds only cells. A catalog item carries a `DisabledReason`, which the explorer hands on.
 - **A reason keeps the control reachable.** A component disabled with a reason stays in the tab order and the pointer's
   reach: it writes `aria-disabled="true"` in place of the `disabled` attribute, does nothing when activated, pressed or
-  typed into, names its tooltip in `aria-describedby`, and shows the reason as its tooltip on hover, focus and tap.
+  typed into, names its tooltip in `aria-describedby`, and shows the reason as its tooltip on hover, focus and tap. A
+  range so disabled takes the keys that would change its value as the input router's `tooltip.keep-value` route while
+  it holds the focus, so they change nothing.
 - **A component disabled without a reason** writes the `disabled` attribute, as before.
 - **A reason without `Disabled` shows nothing,** since it says why a control is disabled.
 - **A button showing its reason drops a host's `title`,** so the reason is the one tooltip it shows.

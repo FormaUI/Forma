@@ -6,7 +6,8 @@
  * once. The tooltip stays while the pointer is over the control or the tooltip, or the control holds the keyboard's focus;
  * Escape and a press elsewhere hide it, through the input router, which takes Escape for the tooltip ahead of a dialog
  * holding it. It hangs from the control in the top layer, above it where there is room. A press on a control disabled
- * with the reason its tooltip gives does nothing, on a page no renderer handles too.
+ * with the reason its tooltip gives does nothing, on a page no renderer handles too, and the keys that would change the
+ * value of a range so disabled are a route on the range while it holds the focus, so they change nothing.
  */
 
 import { attach as attachAnchoredPopover } from '../behaviors/AnchoredPopover.js';
@@ -19,7 +20,10 @@ const TooltipSelector = '.forma-tooltip[role="tooltip"]';
 const HoverDelay = 500;
 
 /** The keys that change a range's value. */
-const RangeKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End']);
+const RangeKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'];
+
+/** The action a range disabled with its reason takes the keys that would change its value as. */
+const KeepValueAction = 'tooltip.keep-value';
 
 /** The listeners installed on the document, removed together as the script is uninstalled; null while it isn't installed. */
 let controller = null;
@@ -29,6 +33,9 @@ let shown = null;
 
 /** The control a resting pointer will show the tooltip of once the delay passes, and the delay's timer. */
 let pending = null;
+
+/** The range holding the focus, and the registration taking the keys that would change its value while it is disabled with its reason. */
+let focusedRange = null;
 
 /** Starts showing tooltips on the page, once. */
 export function install() {
@@ -44,11 +51,11 @@ export function install() {
     document.addEventListener('focusin', handleFocusIn, { signal });
     document.addEventListener('focusout', handleFocusOut, { signal });
     document.addEventListener('click', handleClick, { capture: true, signal });
-    document.addEventListener('keydown', handleKeyDown, { capture: true, signal });
 
     // A control the keyboard reached before the script arrived, as on a page still loading, shows its tooltip as it arrives, and
     // one the pointer already rests on shows it once the delay passes, as one the pointer arrives on does.
     const focused = document.activeElement;
+    takeRangeKeys(focused);
     const found = findTooltip(focused);
 
     if (found !== null && found.control === focused && focused.matches(':focus-visible')) {
@@ -69,6 +76,7 @@ export function uninstall() {
     }
 
     hide();
+    releaseRangeKeys();
     controller.abort();
     controller = null;
 }
@@ -161,11 +169,33 @@ function handleClick(event) {
     }
 }
 
-// A range disabled with a reason stays reachable, so the keys that would change its value change nothing, Tab still moving on.
-function handleKeyDown(event) {
-    if (RangeKeys.has(event.key) && findDisabledRange(event.target) !== null) {
-        event.preventDefault();
+// A range disabled with a reason stays reachable, so while it holds the focus the keys that would change its value are routed on it,
+// ahead of the range's own, and change nothing, Tab still moving on and every listener still hearing them. Each binding asks whether
+// the range is disabled as the key is pressed, since a reason can come or go while it holds the focus.
+function takeRangeKeys(target) {
+    if (!(target instanceof HTMLInputElement) || target.type !== 'range' || focusedRange?.range === target) {
+        return;
     }
+
+    releaseRangeKeys();
+
+    const isDisabled = event => findDisabledRange(event.target) === target;
+    const registration = register(target, {
+        routes: [{
+            action: KeepValueAction,
+            bindings: RangeKeys.map(key => ({ type: 'keydown', key, when: isDisabled })),
+            propagation: 'continue',
+            // The key's default, which the route prevents, is what would change the value.
+            handle: () => {},
+        }],
+    });
+
+    focusedRange = { range: target, registration };
+}
+
+function releaseRangeKeys() {
+    focusedRange?.registration?.dispose();
+    focusedRange = null;
 }
 
 /** The range an element stands in that is disabled with the reason its tooltip gives, or null. */
@@ -176,6 +206,7 @@ function findDisabledRange(target) {
 }
 
 function handleFocusIn(event) {
+    takeRangeKeys(event.target);
     const found = findTooltip(event.target);
 
     if (found !== null && found.control === event.target && event.target.matches(':focus-visible')) {
@@ -185,6 +216,10 @@ function handleFocusIn(event) {
 }
 
 function handleFocusOut(event) {
+    if (focusedRange?.range === event.target) {
+        releaseRangeKeys();
+    }
+
     if (shown !== null && event.target === shown.control && !shown.control.matches(':hover') && !shown.tooltip.matches(':hover')) {
         hide();
     }

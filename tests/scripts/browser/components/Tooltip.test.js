@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { install, uninstall, findTooltip } from '#browser/components/Tooltip.js';
-import { configure } from '#input/InputRouter.js';
+import { configure, describe as describeScope } from '#input/InputRouter.js';
 import { cleanUp } from '#support/cleanup.js';
 import { pointerEvent, recordMutationObservers, stubAnimationFrames, stubResizeObserver } from '#support/platform.js';
 
@@ -155,20 +155,48 @@ describe('Tooltip', () => {
         expect(click.defaultPrevented).toBe(false);
     });
 
+    // The keys a range takes while it holds the focus, each answering whether its default was prevented.
+    const pressOnRange = (range, name) => {
+        const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });
+        range.dispatchEvent(event);
+        return event.defaultPrevented;
+    };
+
     it('keeps the keys and a press from moving a range disabled with its reason, Tab still moving on', () => {
         document.body.insertAdjacentHTML('beforeend', '<input id="volume" type="range" aria-disabled="true" aria-describedby="save-tip" />');
         const range = document.querySelector('#volume');
-        const key = name => {
-            const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });
-            range.dispatchEvent(event);
-            return event.defaultPrevented;
-        };
         const press = pointerEvent('pointerdown');
 
         range.dispatchEvent(press);
+        range.focus();
 
-        expect([key('ArrowRight'), key('End'), key('Tab')]).toEqual([true, true, false]);
+        expect(['ArrowRight', 'End', 'Tab'].map(name => pressOnRange(range, name))).toEqual([true, true, false]);
         expect(press.defaultPrevented).toBe(true);
+    });
+
+    it('routes the keys of a range disabled with its reason while it holds the focus, so a host can give them back, and lets them go with the focus', () => {
+        document.body.insertAdjacentHTML('beforeend', '<input id="volume" type="range" aria-disabled="true" aria-describedby="save-tip" />');
+        const range = document.querySelector('#volume');
+        range.focus();
+        const routed = describeScope(range)?.routes.map(route => route.action);
+
+        configure({ bindings: { 'tooltip.keep-value': null } });
+        const isTakenOnceUnbound = pressOnRange(range, 'ArrowRight');
+        document.querySelector('#elsewhere').focus();
+
+        expect(routed).toEqual(['tooltip.keep-value']);
+        expect(isTakenOnceUnbound).toBe(false);
+        expect(describeScope(range)).toBeNull();
+    });
+
+    it('leaves the keys to a range whose reason is gone while it holds the focus', () => {
+        document.body.insertAdjacentHTML('beforeend', '<input id="volume" type="range" aria-disabled="true" aria-describedby="save-tip" />');
+        const range = document.querySelector('#volume');
+        range.focus();
+
+        range.removeAttribute('aria-disabled');
+
+        expect(pressOnRange(range, 'ArrowRight')).toBe(false);
     });
 
     it('places the tooltip above its control', () => {

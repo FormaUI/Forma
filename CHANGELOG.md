@@ -34,6 +34,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A host remaps the arrow keys that move the composer's selection bar by its handle by action: they are the input
   router's routes `selection-follower.move-up` to `selection-follower.move-right`, as
   [the composer design](docs/composer-design.md) sets out, where the bar's script listened for them itself.
+- The keys that would change the value of a range disabled with a reason, `FormaSlider`'s among them, are the input
+  router's route `tooltip.keep-value` while the range holds the focus, as [the tooltip design](docs/tooltip-design.md)
+  sets out, so a host's bindings reach them, where the tooltip's script kept them from the range ahead of every scope.
 - A key a text field's routes take in, pressed before the field's registration answers, reaches the route once it has,
   where it was lost: `FormaNumberInput`'s and `FormaTimeBox`'s arrows, `FormaSearchBox`'s Enter, `FormaComboBox`'s,
   `FormaCommandPalette`'s and `FormaPagination`'s page entry's keys. The field names them in its `data-forma-route-keys`
