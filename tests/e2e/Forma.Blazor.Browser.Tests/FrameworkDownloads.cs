@@ -1,19 +1,29 @@
 namespace Forma.Blazor.Browser.Tests;
 
-/// <summary>The _framework requests a page makes, each tracked as itself, two for one address apart.</summary>
-/// <remarks>A request is pending until it finishes with a successful response or fails, and a failure is kept apart. Once none is pending and the ICU data downloaded, a request that starts is recorded as late rather than reopening the wait, until tracking stops.</remarks>
+/// <summary>The _framework requests a page makes, each tracked as itself, two for one address apart, and the end Blazor records for the WebAssembly download an Auto page starts.</summary>
+/// <remarks>
+/// A request is pending until it finishes with a successful response or fails, and a failure is kept apart. An Auto page whose
+/// resources aren't cached yet has the runtime download them one at a time, which leaves a moment with nothing pending between one
+/// resource and the next, so the download ends where Blazor says it does: once every resource is in, it records their hash under
+/// <c>blazor-resource-hash</c>, which Auto reads on the next visit to render in WebAssembly. A request that starts after that is
+/// recorded as late rather than reopening the wait, until tracking stops.
+/// </remarks>
 public sealed class FrameworkDownloads
 {
     // How long the downloads can go with no request starting or settling before the wait counts them stopped.
     private static readonly TimeSpan StallTimeout = TimeSpan.FromMinutes(1);
 
+    // Whether Blazor has recorded the hash of the resources it downloaded; a page whose storage can't be read yet hasn't.
+    private const string IsHashRecorded = "() => { try { return localStorage.getItem('blazor-resource-hash') !== null; } catch { return false; } }";
+
     private readonly IPage _page;
     private readonly Lock _gate = new();
     private readonly HashSet<IRequest> _pending = new(ReferenceEqualityComparer.Instance);
-    private readonly List<string> _downloaded = [];
     private readonly List<string> _failed = [];
     private readonly List<string> _late = [];
-    private readonly SemaphoreSlim _changed = new(0);
+    private TaskCompletionSource _changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private Task? _hashWatch;
+    private bool _isHashRecorded;
     private bool _isReady;
     private bool _isStopped;
 
@@ -54,7 +64,7 @@ public sealed class FrameworkDownloads
         }
     }
 
-    /// <summary>The requests that started once the page was ready.</summary>
+    /// <summary>The requests that started once Blazor recorded the download's end.</summary>
     public IReadOnlyList<string> Late
     {
         get
@@ -66,38 +76,43 @@ public sealed class FrameworkDownloads
         }
     }
 
-    /// <summary>Waits until no request is pending and the ICU data downloaded, or a request failed, failing once a minute passes with no request starting or settling.</summary>
-    /// <returns>A task that completes once the page is ready.</returns>
+    /// <summary>Waits until Blazor has recorded the hash of the resources it downloaded, or a request failed with none pending, failing once a minute passes with no request starting or settling.</summary>
+    /// <returns>A task that completes once the download has ended.</returns>
     /// <remarks>How long the framework takes to download grows with the pages downloading it beside this one on a busy machine, so the wait bounds how long the downloads go without moving rather than how long they take.</remarks>
     public async Task WaitAsync()
     {
+        StartWatchingHash();
+
         while (true)
         {
+            Task changed;
+            string pending;
+
             lock (_gate)
             {
-                if (_pending.Count == 0 && (_failed.Count > 0 || _downloaded.Exists(name => name.StartsWith("icudt", StringComparison.Ordinal))))
+                if (_isHashRecorded || (_pending.Count == 0 && _failed.Count > 0))
                 {
                     _isReady = true;
 
                     return;
                 }
+
+                changed = _changed.Task;
+                pending = _pending.Count == 0 ? "nothing pending and the resources' hash not recorded" : $"{string.Join(", ", _pending.Select(GetName))} pending";
             }
 
-            if (!await _changed.WaitAsync(StallTimeout, TestContext.Current.CancellationToken).ConfigureAwait(false))
+            try
             {
-                string pending;
-
-                lock (_gate)
-                {
-                    pending = _pending.Count == 0 ? "nothing pending and the ICU data not downloaded" : $"{string.Join(", ", _pending.Select(GetName))} pending";
-                }
-
+                await changed.WaitAsync(StallTimeout, TestContext.Current.CancellationToken).ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
                 Assert.Fail($"The page's framework stopped downloading: no request started or settled for a minute, with {pending}.");
             }
         }
     }
 
-    /// <summary>Waits until the page has downloaded the framework, as <see cref="WaitAsync"/> does, and recorded the resources it loaded, which Auto reads on the next visit to render in WebAssembly, then stops tracking.</summary>
+    /// <summary>Waits until the page has downloaded the framework and recorded the resources it loaded, as <see cref="WaitAsync"/> does, then stops tracking.</summary>
     /// <returns>A task that completes once tracking stopped.</returns>
     /// <remarks>A request that failed fails the check there, naming it, since Auto stays on the Server without what it failed to download.</remarks>
     public async Task StopOnceDownloadedAsync()
@@ -106,9 +121,6 @@ public sealed class FrameworkDownloads
 
         var failed = Failed;
         Assert.True(failed.Count == 0, $"The page's framework didn't download: {string.Join(", ", failed)}.");
-
-        // Blazor records the resources under its own key once WebAssembly has loaded, and Auto stays on the Server where it finds none.
-        await _page.WaitForFunctionAsync("() => localStorage.getItem('blazor-resource-hash') !== null").ConfigureAwait(false);
         Stop();
     }
 
@@ -118,6 +130,39 @@ public sealed class FrameworkDownloads
         lock (_gate)
         {
             _isStopped = true;
+        }
+    }
+
+    // Watches, once, in the page the wait was asked of, for Blazor's record of the download's end.
+    private void StartWatchingHash()
+    {
+        lock (_gate)
+        {
+            if (_hashWatch is not null)
+            {
+                return;
+            }
+
+            _hashWatch = WatchHashAsync();
+        }
+    }
+
+    private async Task WatchHashAsync()
+    {
+        try
+        {
+            await _page.WaitForFunctionAsync(IsHashRecorded, null, new() { Timeout = 0 }).ConfigureAwait(false);
+        }
+        catch (PlaywrightException)
+        {
+            // The page closed before Blazor recorded the hash, which the wait's stall guard reports.
+            return;
+        }
+
+        lock (_gate)
+        {
+            _isHashRecorded = true;
+            Change();
         }
     }
 
@@ -143,9 +188,9 @@ public sealed class FrameworkDownloads
             {
                 _pending.Add(request);
             }
-        }
 
-        _changed.Release();
+            Change();
+        }
     }
 
     private void Settle(IRequest request, string? failure)
@@ -157,17 +202,20 @@ public sealed class FrameworkDownloads
                 return;
             }
 
-            if (failure is null)
-            {
-                _downloaded.Add(GetName(request));
-            }
-            else
+            if (failure is not null)
             {
                 _failed.Add($"{GetName(request)} ({failure})");
             }
-        }
 
-        _changed.Release();
+            Change();
+        }
+    }
+
+    // Under the gate: the wait reads the downloads again.
+    private void Change()
+    {
+        _changed.TrySetResult();
+        _changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
     private static bool IsFramework(IRequest request)

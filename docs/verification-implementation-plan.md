@@ -84,16 +84,17 @@ on load or on the tests before it, and each step below takes a part of what it f
      where they are placed. Departure: Playwright's clock isn't used for a page's delays, since it replaces Blazor's
      timers too and, in a web view, outlives the check on the context every web view shares.
    - ✅ The hosts and the runtimes they start: a runtime's start, a component check's renderer among them, awaited for as
-     long as the page goes on changing; a host asked its ready address once it says it has started, a WebView2 browser's
-     DevTools port read as the file system reports it written, and a web view's page found for as long as its
-     application writes lines or its pages open or change; the native windows of the WebView check host and the
-     examples read as Windows reports them made, gone or retitled, and an Android application started through the
-     activity manager, its share sheet found by the input focus the device logs. A static page's enhancements are
-     awaited on `data-forma-installed`, the runtimes registered with the culture coordinator on
-     `data-forma-culture-registered`, a runtime's navigation log in the page, and each value a web view's control binds
-     before another web view acts; the culture checks hold each order they depend on, a switch's timeout on a host of its
-     own, a slow route until a newer navigation cancels it, rapid switches at their routes and an offline switch's
-     connection; and a hybrid application's theme is put back once the web view's document follows the change.
+     long as the page goes on changing, and an Auto page's framework download ended where Blazor records its resources'
+     hash; a host asked its ready address once it says it has started, a WebView2 browser's DevTools port read as the
+     file system reports it written, and a web view's page found for as long as its application writes lines or its
+     pages open or change; the native windows of the WebView check host and the examples read as Windows reports them
+     made, gone or retitled, and an Android application started through the activity manager, its share sheet found by
+     the input focus the device logs. A static page's enhancements are awaited on `data-forma-installed`, the runtimes
+     registered with the culture coordinator on `data-forma-culture-registered`, a runtime's navigation log in the page,
+     and each value a web view's control binds before another web view acts; the culture checks hold each order they
+     depend on, a switch's timeout on a host of its own, a slow route until a newer navigation cancels it, rapid
+     switches at their routes and an offline switch's connection; and a hybrid application's theme is put back once the
+     web view's document follows the change.
 7. ✅ **The remaining script-test waits.** The waits on a turn, a frame or a count of microtasks, which the event loop
    orders but a change in a module's depth of awaits breaks, replaced by what the test asserts about, the input
    router's held keys among them.
