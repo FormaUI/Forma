@@ -1,4 +1,5 @@
 @inherits FormaBunitContext
+@using Forma.Framework.Culture.Browser.Interop
 @using Forma.Framework.Culture.Router
 @using Microsoft.Extensions.DependencyInjection
 
@@ -74,6 +75,30 @@
 
             // Assert
             Assert.Equal("/he/theme-picker/static?section=1", cut.Find("input[name=returnUrl]").GetAttribute("value"));
+        }
+
+        [Fact]
+        public async Task Should_send_the_reader_back_to_the_address_asked_for_from_a_status_page_the_server_re_executed_the_request_for()
+        {
+            // Arrange — a Hebrew reader asked for he/nowhere?page=2, and the server renders its not found page at status/404
+            using var ctx = new FormaThemePickerTests();
+            ctx.Services.AddFormaCultureRouting(new CultureRouterOptions
+            {
+                Prefix = CulturePrefix.ExceptDefault,
+                Switch = CultureSwitchMode.InPlace,
+                DefaultCulture = "en",
+                Routes = [new() { Token = "en", UICulture = new("en") }, new() { Token = "he", UICulture = new("he") }]
+            });
+            ctx.Services.AddSingleton<IRequestedAddressSource>(new FixedRequestedAddressSource(new Uri("http://localhost/nowhere?page=2")));
+            ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("status/404");
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+            await ctx.ChangeCultureAsync("he");
+
+            // Act
+            var cut = ctx.Render(@<FormaThemePicker />);
+
+            // Assert
+            Assert.Equal("/he/nowhere?page=2", cut.Find("input[name=returnUrl]").GetAttribute("value"));
         }
 
         [Fact]

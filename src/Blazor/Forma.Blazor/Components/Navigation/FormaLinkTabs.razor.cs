@@ -2,10 +2,12 @@ namespace Forma.Blazor.Components.Navigation;
 
 using Forma.Blazor.Components.Layout;
 using Forma.Framework.Css;
+using Forma.Framework.Culture.Browser.Interop;
 using Forma.Framework.Sanitization;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
+using Microsoft.Extensions.DependencyInjection;
 
 /// <summary>A strip of tabs linking to pages, in a navigation landmark, with the tab of the page the reader is on marked current.</summary>
 /// <remarks>
@@ -21,6 +23,8 @@ public sealed partial class FormaLinkTabs : FormaElementBase
     [Parameter] public string? Label { get; set; }
 
     [Inject] private NavigationManager Navigation { get; set; } = default!;
+
+    [Inject] private IServiceProvider Services { get; set; } = default!;
 
     private int _currentIndex = -1;
     private int _firstTrailingIndex = -1;
@@ -46,9 +50,14 @@ public sealed partial class FormaLinkTabs : FormaElementBase
         ArgumentNullException.ThrowIfNull(Items);
 
         _tabAddresses = [.. Items.Select(tab => Context.GetAllowedAddress(tab.Url, AddressKind.Link))];
-        _currentIndex = FindCurrentIndex(Navigation.Uri);
+        _currentIndex = FindCurrentIndex(ReadLocation());
         _firstTrailingIndex = FindFirstTrailingIndex();
     }
+
+    // The page's address the browser shows: the one the reader asked for where the server renders the page for it at another, as a
+    // status page a request re-executed.
+    private string ReadLocation()
+        => (RendererInfo.IsInteractive ? null : Services.GetService<IRequestedAddressSource>()?.GetRequestedUri()?.AbsoluteUri) ?? Navigation.Uri;
 
     // The navigation manager reports a location change outside the renderer, as an enhanced navigation does.
     private void HandleLocationChanged(object? sender, LocationChangedEventArgs args)

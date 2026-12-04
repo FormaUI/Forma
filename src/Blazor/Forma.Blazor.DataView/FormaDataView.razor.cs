@@ -7,6 +7,7 @@ using Forma.Blazor.Components.DataView.Interop;
 using Forma.Blazor.Components.Feedback;
 using Forma.Blazor.Components.Navigation;
 using Forma.Framework.Css;
+using Forma.Framework.Culture.Browser.Interop;
 using Forma.Framework.Events;
 using Forma.Framework.Input.Interop;
 using Forma.Framework.JavaScript.Interop;
@@ -2483,7 +2484,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
             return;
         }
 
-        var query = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
+        var query = QueryHelpers.ParseQuery(ReadLocation().Query);
 
         if (query.TryGetValue(options.GetParameterName(options.PageName), out var pageValue)
             && int.TryParse(pageValue, out var page)
@@ -2508,6 +2509,11 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
                 : DataViewSortDirection.Ascending;
         }
     }
+
+    // The page's address the browser shows: the one the reader asked for where the server renders the page for it at another, as a
+    // status page a request re-executed.
+    private Uri ReadLocation()
+        => (RendererInfo.IsInteractive ? null : Services.GetService<IRequestedAddressSource>()?.GetRequestedUri()) ?? new Uri(Navigation.Uri);
 
     // Written in place of the current history entry, so stepping back leaves the page.
     private void WriteAddress()

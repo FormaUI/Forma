@@ -75,6 +75,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   [the culture design](docs/culture-design.md#culture-addresses) sets out. `AddFormaCultureServerIntegration()`,
   which `AddFormaServerIntegration()` calls, registers the `IRequestedAddressSource` that gives the switcher that
   address.
+- On such a page drawn statically, `FormaThemePicker` sends the reader back to the address they asked for, in their
+  culture, `FormaLinkTabs` marks that address's tab current, and `FormaDataView` reads its sort, page and view from that
+  address's query, where each read the status page's own.
 
 ## `1.0.0-preview.27`
 

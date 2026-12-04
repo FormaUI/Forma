@@ -293,7 +293,9 @@ source counts what shows.
 Where the caller gives `AddressOptions` a prefix, the sort, the page and the active view
 are written to the address as `{prefix}-sort`, `{prefix}-order`, `{prefix}-page` and
 `{prefix}-view`, read back on navigation, and dropped from the address when they return to
-their defaults; the names are the options' to change. A data view with no prefix keeps its
+their defaults; the names are the options' to change. A page the server renders for the address
+the reader asked for at another, as a status page a request re-executed, reads them from the
+address the reader asked for, which the browser shows. A data view with no prefix keeps its
 state in memory alone. Two data views on one page take two prefixes.
 
 ### Hierarchy

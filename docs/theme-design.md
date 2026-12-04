@@ -504,6 +504,10 @@ from its root that a browser can't read as another host's, so neither two slashe
 and that holds no control character, which a browser strips before it reads the address. Any other sends the reader to
 the application's root.
 
+The page a form names is the one the browser shows, in the reader's culture. On a page the server renders for the
+address the reader asked for at another, the page status code pages re-execute a request at or the exception handler's,
+that is the address the reader asked for, which culture routing's server half gives, never the status page's own.
+
 ## A part in a theme of its own
 
 `FormaThemeScope` draws its content in a theme, a scheme, or both, of its own, whatever its surroundings':

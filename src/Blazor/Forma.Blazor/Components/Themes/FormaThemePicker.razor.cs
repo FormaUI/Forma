@@ -53,13 +53,16 @@ public sealed partial class FormaThemePicker : FormaElementBase
     private ButtonType ChoiceButtonType
         => RendererInfo.IsInteractive ? ButtonType.Button : ButtonType.Submit;
 
-    // The page's own address in the reader's culture, which the endpoint sends the reader back to.
+    // The page's own address in the reader's culture, which the endpoint sends the reader back to: the address the browser shows,
+    // the one the reader asked for where the server renders the page for it at another, as a status page a request re-executed.
     private string ReturnAddress
     {
         get
         {
             var root = new Uri(Navigation.BaseUri).AbsolutePath;
-            var relativeAddress = Navigation.ToBaseRelativePath(Navigation.Uri);
+            var relativeAddress = Services.GetService<IRequestedAddressSource>()?.GetRequestedUri()?.PathAndQuery is { } requestedAddress && requestedAddress.StartsWith(root, StringComparison.OrdinalIgnoreCase)
+                ? requestedAddress[root.Length..]
+                : Navigation.ToBaseRelativePath(Navigation.Uri);
 
             return Services.GetService<ICultureAddressing>()?.GetAddress(root, relativeAddress, Context.CultureState.Culture, Context.CultureState.UICulture) ?? root + relativeAddress;
         }

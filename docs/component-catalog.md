@@ -520,7 +520,7 @@ Lines of one to four named series over a shared time axis, broken where a period
 
 ### `FormaLinkTabs`
 
-A strip of tabs that are links to pages, in a navigation landmark, the current page's tab marked, drawn as `FormaTabs` is.
+A strip of tabs that are links to pages, in a navigation landmark, the current page's tab marked, drawn as `FormaTabs` is. The current page is the one the browser shows: on a status page a server re-executed a request at, the address the reader asked for.
 
 | | |
 |---|---|

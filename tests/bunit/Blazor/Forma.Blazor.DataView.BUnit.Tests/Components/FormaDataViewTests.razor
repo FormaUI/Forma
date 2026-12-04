@@ -1,6 +1,7 @@
 @inherits FormaBunitContext
 @using System.Globalization
 @using Forma.Framework.Browser
+@using Forma.Framework.Culture.Browser.Interop
 @using Forma.Framework.JavaScript.Interop
 @using Microsoft.AspNetCore.Components
 @using Microsoft.AspNetCore.Components.Web
@@ -1764,6 +1765,38 @@
 
             // Assert
             Assert.Equal(["Wrench", "Hammer", "Atlas"], cut.FindAll(".forma-data-card-name").Select(name => name.TextContent));
+        }
+
+        [Fact]
+        public void Should_open_by_a_sort_the_address_asked_for_names_on_a_status_page_the_server_re_executed_the_request_for()
+        {
+            // Arrange — the reader asked for products sorted by name descending, and the server renders its not found page at status/404
+            using var ctx = new FormaDataViewTests();
+            ctx.Services.AddSingleton<IRequestedAddressSource>(new FixedRequestedAddressSource(new Uri("http://localhost/products?shop-sort=Name&shop-order=desc")));
+            ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("status/404");
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+
+            // Act
+            var cut = Render(ctx, "cards");
+            Assert.Equal(3, cut.FindAll(".forma-data-card-name").Count);
+
+            // Assert
+            Assert.Equal(["Wrench", "Hammer", "Atlas"], cut.FindAll(".forma-data-card-name").Select(name => name.TextContent));
+        }
+
+        [Fact]
+        public void Should_open_by_the_address_the_navigation_reports_when_interactive()
+        {
+            // Arrange — an interactive render stands at the address the browser shows, which names no sort
+            using var ctx = new FormaDataViewTests();
+            ctx.Services.AddSingleton<IRequestedAddressSource>(new FixedRequestedAddressSource(new Uri("http://localhost/products?shop-sort=Name&shop-order=desc")));
+
+            // Act
+            var cut = Render(ctx, "cards");
+            Assert.Equal(3, cut.FindAll(".forma-data-card-name").Count);
+
+            // Assert
+            Assert.Equal(["Atlas", "Hammer", "Wrench"], cut.FindAll(".forma-data-card-name").Select(name => name.TextContent));
         }
 
         [Fact]
