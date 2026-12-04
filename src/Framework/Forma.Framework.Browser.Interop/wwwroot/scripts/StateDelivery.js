@@ -26,6 +26,8 @@ export class StateDelivery {
     #answeredNumber = 0;
     /** The settles waiting for the owner's answer, each for the samples offered as it was asked for. */
     #waitingSettles = [];
+    /** The delivery's taking of each send's answer, by the promise the send returned. */
+    #answersTaken = new WeakMap();
 
     /**
      * @param {(state: unknown) => Promise<unknown>} send Sends a sample to the owner.
@@ -42,6 +44,15 @@ export class StateDelivery {
     /** Whether delivery is suspended. */
     get isSuspended() {
         return this.#isSuspended;
+    }
+
+    /**
+     * Settles once the delivery has taken what `answer`, the promise a send returned, settled with, and done what that leads
+     * to.
+     * @param {Promise<unknown>} answer
+     */
+    answerTaken(answer) {
+        return this.#answersTaken.get(answer);
     }
 
     /**
@@ -127,7 +138,8 @@ export class StateDelivery {
         const resumeCount = this.#resumeCount;
         this.#isInFlight = true;
 
-        this.#send(state).then(
+        const answer = this.#send(state);
+        this.#answersTaken.set(answer, answer.then(
             () => {
                 this.#answeredNumber = Math.max(this.#answeredNumber, number);
                 this.#settleWaiting(this.#answeredNumber);
@@ -151,7 +163,7 @@ export class StateDelivery {
                 this.#isSuspended = true;
                 this.#settleWaiting(Infinity);
                 this.#report(error);
-            });
+            }));
     }
 
     // Settles each settle waiting for samples up to the number given.
