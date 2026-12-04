@@ -102,7 +102,7 @@ public sealed class JSTransferTests
             Assert.Multiple(
                 () => Assert.Equal(Length, text?.Length),
                 () => Assert.All(stream.ReadLengths, length => Assert.Equal(64 * 1024, length)),
-                () => Assert.Equal((Length / (64 * 1024)) + 1, stream.ReadLengths.Count));
+                () => Assert.Equal(Length / (64 * 1024), stream.ReadLengths.Count));
         }
 
         [Fact]
@@ -280,6 +280,58 @@ public sealed class JSTransferTests
             Assert.Multiple(
                 () => Assert.Equal([4, 5], value.GetProperty("tokens").EnumerateArray().Select(token => token.GetInt32())),
                 () => Assert.True(stream.IsDisposed));
+        }
+
+        [Fact]
+        public async Task Should_yield_after_each_piece_of_a_value_s_json_whose_pieces_answer_at_once_and_parse_it_whole()
+        {
+            // Arrange — the JSON of thousands of tokens in pieces answering at once, as WebAssembly's do on the page's main thread,
+            // read where what yields waits to be run
+            var tokens = Enumerable.Range(100_000, (3 * 64 * 1024 / 7) + 100).ToArray();
+            var json = JsonSerializer.SerializeToUtf8Bytes(tokens);
+            await using var stream = new FakeJSStreamReference(json);
+            var transfer = CreateStreamed(stream, isText: false);
+            var context = new QueuedSynchronizationContext();
+            ValueTask<JsonElement> reading;
+
+            // Act
+            using (context.MakeCurrent())
+            {
+                reading = transfer.ReadJsonAsync(json.Length, TestContext.Current.CancellationToken);
+            }
+
+            var readsBeforeYielding = stream.ReadLengths.Count;
+            context.RunPending();
+            var value = await reading;
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(1, readsBeforeYielding),
+                () => Assert.Equal([64 * 1024, 64 * 1024, 64 * 1024, json.Length - (3 * 64 * 1024)], stream.ReadLengths),
+                () => Assert.Equal(tokens, value.EnumerateArray().Select(token => token.GetInt32())));
+        }
+
+        [Fact]
+        public async Task Should_read_a_value_streamed_in_one_piece_without_yielding()
+        {
+            // Arrange — the JSON of a value past the budget that one piece carries, read where what yields waits to be run
+            var json = JsonSerializer.SerializeToUtf8Bytes(Enumerable.Range(100_000, 4000).ToArray());
+            await using var stream = new FakeJSStreamReference(json);
+            var transfer = CreateStreamed(stream, isText: false);
+            var context = new QueuedSynchronizationContext();
+            ValueTask<JsonElement> reading;
+
+            // Act
+            using (context.MakeCurrent())
+            {
+                reading = transfer.ReadJsonAsync(json.Length, TestContext.Current.CancellationToken);
+            }
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.True(reading.IsCompleted),
+                () => Assert.Equal([json.Length], stream.ReadLengths));
+            Assert.Equal(4000, (await reading).GetArrayLength());
         }
 
         [Fact]

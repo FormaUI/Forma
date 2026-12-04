@@ -42,8 +42,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A text a web view or WebAssembly sends .NET past the transfer's budget, a field's, an edit's or a composer document's,
   is read in pieces of 64 KB, where .NET pulled it a kilobyte at a time, so a web view saving a document of two megabytes
   made some two thousand round trips through its runtime, one after another, where it now makes 32.
-- Under WebAssembly the page goes on answering while a text of megabytes reaches .NET: .NET yields after each piece it
-  reads, where the whole text arrived in one turn of the page's main thread, holding it for seconds on a slow machine.
+- Under WebAssembly the page goes on answering while a text or a value of megabytes reaches .NET: .NET yields between the
+  pieces of 64 KB it reads, and parses a value's JSON once all of it has arrived, where the whole of it was read in one
+  turn of the page's main thread, holding it for seconds on a slow machine.
 - A text field commits an edit that changes nothing, as it does whenever the reader leaves it, without copying its text,
   and compares the text .NET holds with the one its component shows character by character once rather than on every
   render, which under WebAssembly cost each render of a field holding two megabytes a tenth of a second.

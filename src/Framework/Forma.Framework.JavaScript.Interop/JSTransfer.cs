@@ -25,7 +25,7 @@ using Microsoft.JSInterop;
 public sealed class JSTransfer
 {
     // The bytes a read of a stream asks for at once. A web view and WebAssembly pull each read through the runtime, a web view's
-    // in a round trip of its own, so a text is read in pieces of this size rather than a reader's default kilobyte.
+    // in a round trip of its own, so a stream is read in pieces of this size rather than a reader's default kilobyte.
     private const int PieceLength = 64 * 1024;
 
     // The options of each contract a value is read through, with strict number handling.
@@ -91,7 +91,7 @@ public sealed class JSTransfer
             return GetText(await ReadJsonAsync(maximumLength, cancellationToken).ConfigureAwait(false));
         }
 
-        return await ReadStreamAsync(maximumLength, ReadToEndAsync, cancellationToken).ConfigureAwait(false);
+        return await ReadStreamAsync(maximumLength, DecodeText, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Reads the value the transfer carries as JSON, at most <paramref name="maximumLength"/> bytes of it.</summary>
@@ -115,7 +115,7 @@ public sealed class JSTransfer
             return length <= maximumLength ? Value : throw JSTransferException.Refused(length, maximumLength);
         }
 
-        return await ReadStreamAsync<JsonElement>(maximumLength, IsText ? ReadTextAsJsonAsync : ParseAsync, cancellationToken).ConfigureAwait(false);
+        return await ReadStreamAsync<JsonElement>(maximumLength, IsText ? DecodeTextAsJson : Parse, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Reads the value the transfer carries as a <typeparamref name="TValue"/>, at most <paramref name="maximumLength"/> bytes of its JSON.</summary>
@@ -175,8 +175,8 @@ public sealed class JSTransfer
             _ => true,
         };
 
-    // A stream past the accepted size is refused before a byte of it is read.
-    private async ValueTask<TResult> ReadStreamAsync<TResult>(long maximumLength, Func<Stream, CancellationToken, ValueTask<TResult>> read, CancellationToken cancellationToken)
+    // A stream past the accepted size is refused before a byte of it is read, and one within it is read whole before it is decoded.
+    private async ValueTask<TResult> ReadStreamAsync<TResult>(long maximumLength, Func<byte[], TResult> decode, CancellationToken cancellationToken)
     {
         var reference = Stream!;
 
@@ -189,7 +189,7 @@ public sealed class JSTransfer
 
             await using var stream = await reference.OpenReadStreamAsync(maximumLength, cancellationToken).ConfigureAwait(false);
 
-            return await read(stream, cancellationToken).ConfigureAwait(false);
+            return decode(await ReadBytesAsync(stream, reference.Length, cancellationToken).ConfigureAwait(false));
         }
         catch (Exception ex) when (IsBreak(ex))
         {
@@ -201,30 +201,48 @@ public sealed class JSTransfer
         }
     }
 
-    // A text is read a piece at a time, yielding after each: under WebAssembly .NET runs on the page's main thread and each piece answers
-    // at once, so a text of megabytes read in one go holds the page until the whole of it has arrived.
-    private static async ValueTask<string?> ReadToEndAsync(Stream stream, CancellationToken cancellationToken)
+    // A stream's bytes are read a piece at a time, with a yield between pieces: under WebAssembly .NET runs on the page's main thread and
+    // each piece answers at once, so megabytes read in one go would hold the page until all of them had arrived. A stream ending short
+    // of the length it declared is a break.
+    private static async ValueTask<byte[]> ReadBytesAsync(Stream stream, long length, CancellationToken cancellationToken)
     {
-        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, PieceLength);
-        var text = new StringBuilder();
-        var piece = new char[PieceLength];
-        int length;
+        var bytes = new byte[length];
+        var received = 0;
 
-        while ((length = await reader.ReadAsync(piece, cancellationToken).ConfigureAwait(false)) > 0)
+        while (received < bytes.Length)
         {
-            text.Append(piece, 0, length);
-            await Task.Yield();
+            if (received > 0)
+            {
+                await Task.Yield();
+            }
+
+            var read = await stream.ReadAsync(bytes.AsMemory(received, Math.Min(PieceLength, bytes.Length - received)), cancellationToken).ConfigureAwait(false);
+
+            if (read == 0)
+            {
+                throw new EndOfStreamException($"The stream ended after {received} of the {bytes.Length} bytes it declared.");
+            }
+
+            received += read;
         }
 
-        return text.ToString();
+        return bytes;
     }
 
-    private static async ValueTask<JsonElement> ReadTextAsJsonAsync(Stream stream, CancellationToken cancellationToken)
-        => JsonSerializer.SerializeToElement(await ReadToEndAsync(stream, cancellationToken).ConfigureAwait(false), JSTransferJsonContext.Default.String);
-
-    private static async ValueTask<JsonElement> ParseAsync(Stream stream, CancellationToken cancellationToken)
+    // A text's bytes are its UTF-8, a byte order mark at their start read as one.
+    private static string DecodeText(byte[] bytes)
     {
-        using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+        using var reader = new StreamReader(new MemoryStream(bytes, writable: false), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+
+        return reader.ReadToEnd();
+    }
+
+    private static JsonElement DecodeTextAsJson(byte[] bytes)
+        => JsonSerializer.SerializeToElement(DecodeText(bytes), JSTransferJsonContext.Default.String);
+
+    private static JsonElement Parse(byte[] bytes)
+    {
+        using var document = JsonDocument.Parse(bytes);
 
         return document.RootElement.Clone();
     }
