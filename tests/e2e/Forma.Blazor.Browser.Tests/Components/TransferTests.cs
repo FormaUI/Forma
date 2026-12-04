@@ -31,6 +31,22 @@ public sealed class TransferTests
         return string.Create(CultureInfo.InvariantCulture, $"{value.Length}:{hash:X16}");
     }
 
+    // Where a save stands: the element the selector names holding the text, the whole of it or a part, and otherwise whether a save ran
+    // and what the element holds.
+    private const string SavedState = """
+        ([selector, text, isPart]) => {
+            const saved = (document.querySelector(selector)?.textContent ?? '').replace(/\s+/g, ' ').trim();
+
+            if (isPart ? saved.includes(text) : saved === text) {
+                return { isReached: true };
+            }
+
+            const saves = document.getElementById('saves')?.textContent ?? '0';
+
+            return { isReached: false, description: saves === '0' ? 'no save ran' : `${saves} saves ran, the last leaving '${saved}'` };
+        }
+        """;
+
     // Each field of the page's two forms, how many characters the browser holds in it and whether its edits listen, and how many saves ran.
     private const string DescribeFields = """
         async () => {
@@ -53,17 +69,16 @@ public sealed class TransferTests
     private static string CreateDocument(string word)
         => string.Concat(Enumerable.Repeat($"<p>{string.Join(' ', Enumerable.Repeat(word, ParagraphWords))}</p>", Paragraphs));
 
-    // Waits in the page for the text a save leaves in the element selector names, the whole of it or a part, then asserts it, failing with
-    // what each field holds in the browser and whether its edits listen. An assertion that finds its text not yet there describes the page on
-    // every poll, the megabytes its fields hold among it, which holds the page from drawing the save it waits for.
+    // Waits in the page for the text a save leaves in the element selector names, the whole of it or a part, for as long as the page goes on
+    // changing, since megabytes reach .NET and are saved only as fast as the machine's load lets the page's main thread get through them,
+    // then asserts it, failing with whether a save ran, what each field holds in the browser and whether its edits listen. An assertion
+    // that finds its text not yet there describes the page on every poll, the megabytes its fields hold among it, which holds the page from
+    // drawing the save it waits for.
     private static async Task ExpectSavedAsync(IPage page, string selector, string text, bool isPart = false)
     {
         try
         {
-            await page.WaitForFunctionAsync(
-                "([selector, text, isPart]) => { const saved = (document.querySelector(selector)?.textContent ?? '').replace(/\\s+/g, ' ').trim(); return isPart ? saved.includes(text) : saved === text; }",
-                new object[] { selector, text, isPart },
-                new() { Timeout = 30_000 });
+            await WaitForPageStateAsync(page, SavedState, new object[] { selector, text, isPart }, $"{selector} didn't come to hold {(isPart ? "a text containing" : "the text")} '{text}'");
         }
         catch (TimeoutException exception)
         {
@@ -78,7 +93,7 @@ public sealed class TransferTests
                 fields = "the page didn't answer a script within five seconds, its main thread held";
             }
 
-            Assert.Fail($"{selector} didn't come to hold {(isPart ? "a text containing" : "the text")} '{text}': {exception.Message}{Environment.NewLine}The forms' fields: {fields}");
+            Assert.Fail($"{exception.Message}{Environment.NewLine}The forms' fields: {fields}");
         }
 
         var saved = Assertions.Expect(page.Locator(selector));
