@@ -76,6 +76,13 @@ on load or on the tests before it, and each step below takes a part of what it f
      the DOM watcher's description, which the freeze pane's check awaits while its circuit is away, and checks holding a
      frame's and a virtualized list's attach and a combo box's edits, so a key, a scroll and a leave reach each before
      what answers them on every run.
+   - ✅ The clocks and holds: the check pages' components measure time on a clock a check holds and advances, the toast's
+     duration and the combo box's search among them; a list's type-ahead takes its pause from the host's services, and a
+     check page from its address; a script's own delay, the tooltip's, the long press's and the rich text canvas's
+     pause, is held in the page until the check runs it, Blazor's timers left alone; a value's transfer on its way to .NET
+     is held until the submission it must survive has been made; and a popover and a tooltip are marked once they stand
+     where they are placed. Departure: Playwright's clock isn't used for a page's delays, since it replaces Blazor's
+     timers too and, in a web view, outlives the check on the context every web view shares.
 7. ✅ **The remaining script-test waits.** The waits on a turn, a frame or a count of microtasks, which the event loop
    orders but a change in a module's depth of awaits breaks, replaced by what the test asserts about, the input
    router's held keys among them.
