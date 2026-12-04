@@ -1,8 +1,11 @@
 namespace Forma.Framework.Icons.Glyphs;
 
+using System.Collections.Concurrent;
 using System.Collections.Frozen;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Reflection;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -17,7 +20,7 @@ public sealed class GlyphIconProvider : IIconProvider
     private const string GlyphResourceName = "Forma.Framework.Icons.Glyphs._assets.glyphs.json";
     private const string BrandResourceName = "Forma.Framework.Icons.Glyphs._assets.brands.json";
 
-    private static readonly Lazy<FrozenDictionary<(Glyph Glyph, int Grid), IconArtwork[]>> Glyphs = new(LoadGlyphs);
+    private static readonly Lazy<GlyphSet> Glyphs = new(LoadGlyphs);
     private static readonly Lazy<FrozenDictionary<Brand, IconArtwork>> Brands = new(LoadBrands);
 
     /// <inheritdoc />
@@ -68,7 +71,7 @@ public sealed class GlyphIconProvider : IIconProvider
 
         foreach (var grid in GetGrids(size))
         {
-            if (Glyphs.Value.TryGetValue((icon.Glyph, grid), out var variants)
+            if (Glyphs.Value.TryGetVariants(icon.Glyph, grid, out var variants)
                 && (uint)index < (uint)variants.Length
                 && variants[index] is { } foundArtwork)
             {
@@ -89,48 +92,14 @@ public sealed class GlyphIconProvider : IIconProvider
         => typeof(GlyphIconProvider).GetTypeInfo().Assembly.GetManifestResourceStream(name)
             ?? throw new InvalidOperationException($"The resource '{name}' is missing; rebuild it with {script}.");
 
-    private static FrozenDictionary<(Glyph, int), IconArtwork[]> LoadGlyphs()
+    private static GlyphSet LoadGlyphs()
     {
         using var stream = OpenResource(GlyphResourceName, "scripts/Build-GlyphPack.ps1");
 
-        var rawGlyphSet = JsonSerializer.Deserialize(stream, IconSetJsonContext.Default.RawGlyphSet)
-            ?? throw new InvalidOperationException($"The resource '{GlyphResourceName}' could not be read.");
+        var json = new byte[stream.Length];
+        stream.ReadExactly(json);
 
-        var variantCount = Enum.GetValues<GlyphVariant>().Length;
-        var set = new Dictionary<(Glyph, int), IconArtwork[]>(rawGlyphSet.Glyphs.Count);
-
-        foreach (var (name, byGrid) in rawGlyphSet.Glyphs)
-        {
-            if (!Enum.TryParse<Glyph>(name, out var glyph) || glyph is Glyph.None)
-            {
-                continue;
-            }
-
-            foreach (var (gridName, byStyle) in byGrid)
-            {
-                var grid = int.Parse(gridName, CultureInfo.InvariantCulture);
-                var variants = new IconArtwork[variantCount];
-
-                foreach (var (styleName, style) in byStyle)
-                {
-                    if (TryMapVariant(styleName, out var variant))
-                    {
-                        variants[(int)variant] = IconArtwork.Vector(
-                            $"0 0 {grid} {grid}",
-                            [.. style.Paths.Select(path => new IconPath
-                            {
-                                Data = path.D,
-                                Opacity = path.O ?? 1,
-                                StrokeWidth = path.F is true ? 0 : style.Stroke,
-                            })]);
-                    }
-                }
-
-                set[(glyph, grid)] = variants;
-            }
-        }
-
-        return set.ToFrozenDictionary();
+        return new GlyphSet(json);
     }
 
     private static FrozenDictionary<Brand, IconArtwork> LoadBrands()
@@ -170,11 +139,79 @@ public sealed class GlyphIconProvider : IIconProvider
         variant = default;
         return false;
     }
-}
 
-/// <summary>The embedded glyph set, keyed by glyph name, then grid size, then style name.</summary>
-internal sealed record RawGlyphSet(
-    [property: JsonPropertyName("glyphs")] Dictionary<string, Dictionary<string, Dictionary<string, RawGlyphStyle>>> Glyphs);
+    /// <summary>The embedded glyph set, each glyph read from its JSON the first time it is asked for.</summary>
+    /// <remarks>
+    /// The set holds every glyph at two grids in two variants, close to a megabyte of JSON, which under WebAssembly took the page's main
+    /// thread most of a second to read whole. The set keys each glyph by its name, which no other key and no path's data spells, so a glyph
+    /// is found by its key's bytes and its value alone is read: the first icon drawn reads its own glyph.
+    /// </remarks>
+    /// <param name="json">The set's JSON.</param>
+    private sealed class GlyphSet(byte[] json)
+    {
+        private static readonly int VariantCount = Enum.GetValues<GlyphVariant>().Length;
+
+        private readonly ConcurrentDictionary<Glyph, Dictionary<int, IconArtwork[]>> _glyphs = [];
+
+        /// <summary>Finds a glyph's variants at a grid, reading the glyph the first time it is asked for.</summary>
+        /// <param name="glyph">The glyph.</param>
+        /// <param name="grid">The grid it is drawn on.</param>
+        /// <param name="variants">Its variants, by <see cref="GlyphVariant"/>.</param>
+        public bool TryGetVariants(Glyph glyph, int grid, [MaybeNullWhen(false)] out IconArtwork[] variants)
+            => _glyphs.GetOrAdd(glyph, static (glyph, set) => set.ReadGlyph(glyph), this).TryGetValue(grid, out variants);
+
+        // The glyph's grids, none where the set holds no glyph of that name.
+        private Dictionary<int, IconArtwork[]> ReadGlyph(Glyph glyph)
+        {
+            var key = Encoding.UTF8.GetBytes($"\"{glyph}\":");
+            var keyIndex = json.AsSpan().IndexOf(key);
+
+            if (keyIndex < 0)
+            {
+                return [];
+            }
+
+            var value = json.AsSpan(keyIndex + key.Length);
+            var reader = new Utf8JsonReader(value);
+
+            if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject)
+            {
+                throw new InvalidOperationException($"The glyph {glyph} in the resource '{GlyphResourceName}' could not be read.");
+            }
+
+            reader.Skip();
+
+            var byGrid = JsonSerializer.Deserialize(value[..(int)reader.BytesConsumed], IconSetJsonContext.Default.DictionaryStringDictionaryStringRawGlyphStyle)
+                ?? throw new InvalidOperationException($"The glyph {glyph} in the resource '{GlyphResourceName}' could not be read.");
+            Dictionary<int, IconArtwork[]> glyphGrids = [];
+
+            foreach (var (gridName, byStyle) in byGrid)
+            {
+                var grid = int.Parse(gridName, CultureInfo.InvariantCulture);
+                var variants = new IconArtwork[VariantCount];
+
+                foreach (var (styleName, style) in byStyle)
+                {
+                    if (TryMapVariant(styleName, out var variant))
+                    {
+                        variants[(int)variant] = IconArtwork.Vector(
+                            $"0 0 {grid} {grid}",
+                            [.. style.Paths.Select(path => new IconPath
+                            {
+                                Data = path.D,
+                                Opacity = path.O ?? 1,
+                                StrokeWidth = path.F is true ? 0 : style.Stroke,
+                            })]);
+                    }
+                }
+
+                glyphGrids[grid] = variants;
+            }
+
+            return glyphGrids;
+        }
+    }
+}
 
 /// <summary>One style of one glyph: the stroke width its paths are drawn with, zero for a filled drawing, and the paths.</summary>
 internal sealed record RawGlyphStyle(
@@ -197,7 +234,8 @@ internal sealed record RawBrandMark(
     [property: JsonPropertyName("d")] string D,
     [property: JsonPropertyName("title")] string Title);
 
-[JsonSerializable(typeof(RawGlyphSet))]
+// One glyph of the embedded set, keyed by grid size, then style name.
+[JsonSerializable(typeof(Dictionary<string, Dictionary<string, RawGlyphStyle>>))]
 [JsonSerializable(typeof(RawBrandSet))]
 [JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true)]
 internal sealed partial class IconSetJsonContext : JsonSerializerContext;
