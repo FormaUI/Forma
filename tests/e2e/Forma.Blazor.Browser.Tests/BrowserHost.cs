@@ -626,21 +626,27 @@ public sealed class BrowserHost : IAsyncLifetime
             => Process?.GetOutput(count) ?? string.Empty;
     }
 
-    // A host the checks share. It starts as the first check asks for it, and each check asking is handed it only once it has answered
-    // at its ready address within AnswerTimeout, and holds it until the check ends. A host whose process exited, or whose start failed,
-    // starts anew for the next check that asks. A host alive but not answering takes no new check: each check on it fails, the failure
-    // naming the host beside the check's own, and once the last of them has ended, the host is stopped and started anew for the checks
-    // waiting for it. A check on another host never waits for it, and a check whose own host stopped answering, asking for it again,
-    // fails at once rather than waiting for itself.
+    // A host the checks share. It starts as the first check asks for it, and each check asking is handed it once it is making progress
+    // and holds it until the check ends, when it lets go of it once the host is again known to make progress. A host makes progress
+    // while it answers at its ready address, whatever it answers, or writes a line, so one slowed by a busy machine, however long one
+    // answer takes, goes on taking checks; it has stopped once its process has exited, or once it has done neither for the stall
+    // window, the deadline the run keeps for a page that has stopped. A host that has stopped takes no new check, and each check it was
+    // handed fails naming it beside the check's own failure; one that exited starts anew for the next check that asks, and one still
+    // running is stopped once the last check on it has ended, and started anew for the checks waiting for it. One probe of a host's
+    // progress runs at a time, which every check asking for it or letting go of it meanwhile waits for. A check on another host never
+    // waits for it, and a check whose own host stopped, asking for it again, fails at once rather than waiting for itself.
     private sealed class SharedHost(string name, Func<Task<StartedHost>> start, HttpClient client)
     {
-        private static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(10);
+        // How long a host may go neither answering nor writing a line before it counts as stopped: the deadline the run keeps for a
+        // page that has stopped.
+        private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(30);
 
         private readonly Lock _lock = new();
-        private readonly HashSet<string> _checksOnHost = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, Task<StartedHost>> _checksOnHost = new(StringComparer.Ordinal);
         private Task<StartedHost>? _start;
-        private StartedHost? _unanswering;
+        private Task<StartedHost>? _stopped;
         private TaskCompletionSource _drained = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private (Task<StartedHost> Starting, Task<bool> IsMakingProgress)? _probe;
 
         // The host's start now, which the fixture's disposal waits for.
         public Task Starting
@@ -665,21 +671,21 @@ public sealed class BrowserHost : IAsyncLifetime
 
                 lock (_lock)
                 {
-                    if (_unanswering is { } unanswering)
+                    if (_stopped is { } stopped)
                     {
-                        if (checkId is not null && _checksOnHost.Contains(checkId))
+                        if (checkId is not null && _checksOnHost.TryGetValue(checkId, out var held) && ReferenceEquals(held, stopped))
                         {
-                            throw new InvalidOperationException($"The host behind {name} stopped answering while the check ran on it.");
+                            throw new InvalidOperationException($"The host behind {name} stopped making progress while the check ran on it.");
                         }
 
-                        if (_checksOnHost.Count > 0)
+                        if (IsHeld(stopped))
                         {
                             draining = _drained.Task;
                         }
                         else
                         {
-                            _unanswering = null;
-                            _start = Task.Run(() => RestartAsync(unanswering));
+                            _stopped = null;
+                            _start = Task.Run(() => RestartAsync(stopped));
                         }
                     }
 
@@ -709,17 +715,7 @@ public sealed class BrowserHost : IAsyncLifetime
                     throw;
                 }
 
-                if (host.HasExited)
-                {
-                    if (Forget(starting))
-                    {
-                        WriteOutput($"The host behind {name} exited, so another starts in its place. It last wrote:{Environment.NewLine}{host.GetOutput(40)}");
-                    }
-
-                    continue;
-                }
-
-                if (!await IsAnsweringAsync(host, cancellationToken).ConfigureAwait(false))
+                if (!await ProbeAsync(starting, host).WaitAsync(cancellationToken).ConfigureAwait(false))
                 {
                     StopTakingChecks(starting, host);
 
@@ -728,41 +724,81 @@ public sealed class BrowserHost : IAsyncLifetime
 
                 if (checkId is not null && Hold(starting, checkId))
                 {
-                    CheckLifetime.OnCompleted(() => Release(checkId));
+                    CheckLifetime.OnCompleted(() => Release(checkId, starting, host));
                 }
 
                 return host.Address;
             }
         }
 
-        // Whether the host answers at its ready address within AnswerTimeout; the standalone app, in the checks' own process, always
-        // does.
-        private async Task<bool> IsAnsweringAsync(StartedHost host, CancellationToken cancellationToken)
+        // Whether the host is making progress, by the probe running now or one started for the asking, where the host is the one
+        // taking checks; a host that stopped makes none.
+        private Task<bool> ProbeAsync(Task<StartedHost> starting, StartedHost host)
         {
-            if (host.ReadyAddress is null)
+            lock (_lock)
+            {
+                if (_probe is not { } probe || !ReferenceEquals(probe.Starting, starting) || probe.IsMakingProgress.IsCompleted)
+                {
+                    probe = (starting, Task.Run(() => IsMakingProgressAsync(host)));
+                    _probe = probe;
+                }
+
+                return probe.IsMakingProgress;
+            }
+        }
+
+        // Whether the host makes progress: it answers at its ready address, whatever it answers, or writes a line, before the stall
+        // window passes with neither. A host whose process exited makes none, and the standalone app, in the checks' own process,
+        // always does.
+        private async Task<bool> IsMakingProgressAsync(StartedHost host)
+        {
+            if (host.Process is not { } process || host.ReadyAddress is not { } readyAddress)
             {
                 return true;
             }
 
-            using var answer = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            answer.CancelAfter(AnswerTimeout);
+            if (process.HasExited)
+            {
+                return false;
+            }
 
+            using var stall = new CancellationTokenSource(StallTimeout);
+            var written = process.WaitForNextLineAsync(stall.Token);
+            var answered = AnswerAsync(readyAddress, stall.Token);
+            var first = await Task.WhenAny(written, answered).ConfigureAwait(false);
+            var hasAnswered = first == answered && await answered.ConfigureAwait(false);
+
+            // A host that refused the connection may still write a line, as one does whose process is about to exit.
+            if (first == answered && !hasAnswered)
+            {
+                await written.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            }
+
+            return !process.HasExited && (hasAnswered || written.IsCompletedSuccessfully);
+        }
+
+        // Whether the host answers at its ready address, whatever it answers, before the token ends the wait; a connection it refuses is
+        // no answer.
+        private async Task<bool> AnswerAsync(Uri readyAddress, CancellationToken cancellationToken)
+        {
             try
             {
-                using var response = await client.GetAsync(host.ReadyAddress, answer.Token).ConfigureAwait(false);
+                using var response = await client.GetAsync(readyAddress, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
 
-                return response.IsSuccessStatusCode;
+                return true;
             }
-            catch (Exception exception) when (exception is HttpRequestException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+            catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
             {
                 return false;
             }
         }
 
-        // The host takes no new check; each check on it is told so, and once the last of them has ended, the next check asking restarts it.
+        // The host takes no new check, and each check it was handed is told so; one that exited starts anew for the next check asking,
+        // and one still running once the last check on it has ended.
         private void StopTakingChecks(Task<StartedHost> starting, StartedHost host)
         {
             string[] checksOnHost;
+            var hasExited = host.HasExited;
 
             lock (_lock)
             {
@@ -772,28 +808,37 @@ public sealed class BrowserHost : IAsyncLifetime
                 }
 
                 _start = null;
-                _unanswering = host;
-                _drained = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                checksOnHost = [.. _checksOnHost];
+                checksOnHost = [.. _checksOnHost.Where(check => ReferenceEquals(check.Value, starting)).Select(check => check.Key)];
 
-                if (checksOnHost.Length == 0)
+                if (!hasExited)
                 {
-                    _drained.TrySetResult();
+                    _stopped = starting;
+                    _drained = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+                    if (checksOnHost.Length == 0)
+                    {
+                        _drained.TrySetResult();
+                    }
                 }
             }
 
-            WriteOutput($"The host behind {name} didn't answer at {host.ReadyAddress} within {AnswerTimeout.TotalSeconds} seconds, so it takes no new check, and it starts anew once the {checksOnHost.Length} checks on it have ended.");
+            var stop = hasExited
+                ? $"The host behind {name} exited"
+                : $"The host behind {name} neither answered at {host.ReadyAddress} nor wrote a line for {StallTimeout.TotalSeconds} seconds";
+            var restart = hasExited ? "another starts in its place" : "it starts anew once the checks on it have ended";
+            var output = $"It last wrote:{Environment.NewLine}{host.GetOutput(40)}";
+            WriteOutput($"{stop}, so it takes no new check, and {restart}; {checksOnHost.Length} checks were on it. {output}");
 
             foreach (var checkId in checksOnHost)
             {
-                CheckLifetime.RecordFailure(checkId, $"The host behind {name} stopped answering at {host.ReadyAddress} while the check ran on it, so it starts anew once the checks on it have ended. It last wrote:{Environment.NewLine}{host.GetOutput(40)}");
+                CheckLifetime.RecordFailure(checkId, $"{stop} while the check ran on it, so {restart}. {output}");
             }
         }
 
-        // The host that stopped answering is stopped, with every process it started, and another starts in its place.
-        private async Task<StartedHost> RestartAsync(StartedHost unanswering)
+        // The host that stopped making progress is stopped, with every process it started, and another starts in its place.
+        private async Task<StartedHost> RestartAsync(Task<StartedHost> stopped)
         {
-            if (unanswering.Process is { } process)
+            if ((await stopped.ConfigureAwait(false)).Process is { } process)
             {
                 await process.DisposeAsync().ConfigureAwait(false);
             }
@@ -806,16 +851,34 @@ public sealed class BrowserHost : IAsyncLifetime
         {
             lock (_lock)
             {
-                return ReferenceEquals(_start, starting) && _checksOnHost.Add(checkId);
+                return ReferenceEquals(_start, starting) && _checksOnHost.TryAdd(checkId, starting);
             }
         }
 
-        // The check that ended lets go of the host, and the last one to let go of a host that stopped answering lets its restart go on.
-        private void Release(string checkId)
+        // Whether a check still holds the host the start gave.
+        private bool IsHeld(Task<StartedHost> starting)
+            => _checksOnHost.Values.Any(held => ReferenceEquals(held, starting));
+
+        // The check that ended lets go of the host once the host, still taking checks, is known to be making progress, so a check that
+        // ran on it as it stopped fails naming it; the last check to let go of a host that stopped lets its restart go on. The wait is
+        // the check's end's own, which no token ends.
+        private void Release(string checkId, Task<StartedHost> starting, StartedHost host)
         {
+            bool isTakingChecks;
+
             lock (_lock)
             {
-                if (_checksOnHost.Remove(checkId) && _checksOnHost.Count == 0 && _unanswering is not null)
+                isTakingChecks = ReferenceEquals(_start, starting);
+            }
+
+            if (isTakingChecks && !ProbeAsync(starting, host).GetAwaiter().GetResult())
+            {
+                StopTakingChecks(starting, host);
+            }
+
+            lock (_lock)
+            {
+                if (_checksOnHost.Remove(checkId) && _stopped is { } stopped && !IsHeld(stopped))
                 {
                     _drained.TrySetResult();
                 }

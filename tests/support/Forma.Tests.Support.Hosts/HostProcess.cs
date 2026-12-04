@@ -15,6 +15,7 @@ internal sealed class HostProcess : IAsyncDisposable
     private readonly Lock _outputLock = new();
     private readonly List<(Regex Pattern, TaskCompletionSource<Match> Written)> _lineWaits = [];
     private readonly List<Action> _lineWatches = [];
+    private TaskCompletionSource _nextLine = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private HostProcess(Process process, string name)
     {
@@ -161,6 +162,17 @@ internal sealed class HostProcess : IAsyncDisposable
     public Task WaitForExitAsync(TimeSpan timeout, CancellationToken cancellationToken)
         => _process.WaitForExitAsync(cancellationToken).WaitAsync(timeout, cancellationToken);
 
+    /// <summary>Waits for the host to write its next line, whatever it says.</summary>
+    /// <param name="cancellationToken">The token that ends the wait.</param>
+    /// <returns>A task that completes once the host has written a line after the wait began.</returns>
+    public Task WaitForNextLineAsync(CancellationToken cancellationToken)
+    {
+        lock (_outputLock)
+        {
+            return _nextLine.Task.WaitAsync(cancellationToken);
+        }
+    }
+
     /// <summary>Stops the host, with every process it started, where it still runs.</summary>
     /// <returns>A task that completes once the host's process exited.</returns>
     public async ValueTask DisposeAsync()
@@ -174,7 +186,8 @@ internal sealed class HostProcess : IAsyncDisposable
         _process.Dispose();
     }
 
-    // Each line is kept, and answers every wait for a line it matches, under the lock a wait looks at the lines written before it under.
+    // Each line is kept, and answers every wait for a line it matches and every wait for the next line, under the lock a wait looks at
+    // the lines written before it under.
     private void Record(string? line)
     {
         if (line is null)
@@ -185,6 +198,8 @@ internal sealed class HostProcess : IAsyncDisposable
         lock (_outputLock)
         {
             _output.Enqueue(line);
+            _nextLine.TrySetResult();
+            _nextLine = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
             foreach (var written in _lineWatches)
             {

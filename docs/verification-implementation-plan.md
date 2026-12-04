@@ -29,8 +29,9 @@ on load or on the tests before it, and each step below takes a part of what it f
      which each check sets to a folder of its own, where every run on the machine shared the user's application data.
    - ✅ CI's WebView2 policy letting the browser choose its DevTools port, which the checks read back from the data folder
      the browser's command line names and clear once the application stops, where CI pinned the ports.
-   - ✅ A host alive but not answering taking no new check, each check on it failing with the host named and the host
-     started anew once they have ended, where it was left running for the checks still on it.
+   - ✅ A host that stopped, its process exited or neither answering nor writing a line for the stall window, taking no
+     new check, each check on it failing with the host named and the host started anew once they have ended, where it
+     was left running for the checks still on it; a host a busy machine slows goes on taking checks.
    - ✅ Every wait outside Playwright, the harness's and the checks', ending with the check's cancellation token, so a
      check stuck on one ends at its limit and the run goes on, where its pages and turn were freed though the run couldn't
      finish.

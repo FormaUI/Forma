@@ -40,7 +40,7 @@ public static class CheckLifetime
     }
 
     /// <summary>Runs <paramref name="completed"/> once the check running now has ended, as it finishes or once its limit has ended what it opened, whichever comes first.</summary>
-    /// <param name="completed">What to do once the check has ended, such as letting go of a host it ran on.</param>
+    /// <param name="completed">What to do once the check has ended, such as letting go of a host it ran on, which may record a failure for the check by <see cref="RecordFailure"/> as it runs.</param>
     /// <returns>The check's unique identity, by which <see cref="RecordFailure"/> names it, or <see langword="null"/> where no check is running, in which case <paramref name="completed"/> runs at once.</returns>
     public static string? OnCompleted(Action completed)
     {
@@ -104,11 +104,21 @@ public static class CheckLifetime
         }
     }
 
-    /// <summary>Stops the limit of the check <paramref name="checkId"/> names, which has ended, and takes what failed in ending it.</summary>
+    /// <summary>Stops the limit of the check <paramref name="checkId"/> names, which has ended, runs what was to run once it ended, and takes what failed.</summary>
     /// <param name="checkId">The check's unique identity.</param>
-    /// <returns>Each failure, as a sentence: the limit the check passed, and each failure in ending what it opened.</returns>
+    /// <returns>Each failure, as a sentence: the limit the check passed, each failure in ending what it opened, and each failure recorded for it, as while what was to run once it ended ran.</returns>
     public static IReadOnlyList<string> Complete(string checkId)
-        => RunningChecks.TryRemove(checkId, out var check) ? check.Complete() : [];
+    {
+        if (!RunningChecks.TryGetValue(checkId, out var check))
+        {
+            return [];
+        }
+
+        var failures = check.Complete();
+        RunningChecks.TryRemove(checkId, out _);
+
+        return failures;
+    }
 
     // A check that has opened something: its limit, what ends what it opened, and what failed in ending it.
     private sealed class RunningCheck(ITestContext testContext)

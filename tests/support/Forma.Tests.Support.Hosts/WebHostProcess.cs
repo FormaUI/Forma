@@ -27,6 +27,12 @@ public sealed partial class WebHostProcess : IAsyncDisposable
     public string GetOutput(int count)
         => _process.GetOutput(count);
 
+    /// <summary>Waits for the host to write its next line, as a host does with each request it takes and finishes.</summary>
+    /// <param name="cancellationToken">The token that ends the wait.</param>
+    /// <returns>A task that completes once the host has written a line after the wait began.</returns>
+    public Task WaitForNextLineAsync(CancellationToken cancellationToken)
+        => _process.WaitForNextLineAsync(cancellationToken);
+
     /// <summary>Starts the host <paramref name="assembly"/> names from its publish in <paramref name="folder"/>, in production, once it says it has started and the address <paramref name="readyPath"/> names answers.</summary>
     /// <param name="folder">The folder the host was published to.</param>
     /// <param name="assembly">The host's assembly, its file name.</param>
