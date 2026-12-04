@@ -90,3 +90,12 @@ on load or on the tests before it, and each step below takes a part of what it f
 8. **A guard against the patterns coming back.** The script tests and the browser checks refuse a wait on elapsed
    time where one is written, and a run in a shuffled order within each file proves no test depends on the one
    before it.
+   - ✅ The script tests refuse a timer, a turn, a frame or a microtask a script of theirs schedules, a promise one
+     settles, a poll of `vi.waitFor`, `vi.waitUntil` or `expect.poll` and an await of nothing, through
+     `Determinism.test.js`, which parses every script of the project; a wait that has to names itself, with its
+     reason, in a `// Waits on time:` comment.
+   - ✅ The browser checks and the examples' smoke checks refuse `Task.Delay`, `Thread.Sleep`, `WaitForTimeoutAsync`
+     and a deadline of an expectation's own, through `eng/BannedSymbols.BrowserChecks.txt`. Departure: the limit a
+     check runs within keeps its wait, and the files holding a wait step 6 replaces, a runtime's start under a minute
+     or more of its own and the polls of the Blazor Hybrid and Android examples' checks, are excepted in
+     `tests/.editorconfig` until it does.

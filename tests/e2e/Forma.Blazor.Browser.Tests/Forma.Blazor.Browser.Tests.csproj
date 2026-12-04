@@ -30,4 +30,6 @@
         <None Update="budgets.json" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
+    <Import Project="$(BrowserCheckAnalyzersTargets)" />
+
 </Project>

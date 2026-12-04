@@ -23,6 +23,7 @@
     <PropertyGroup>
         <ComponentAnalyzersTargets>$(MSBuildThisFileDirectory)eng\ComponentAnalyzers.targets</ComponentAnalyzersTargets>
         <BUnitTestAnalyzersTargets>$(MSBuildThisFileDirectory)eng\BUnitTestAnalyzers.targets</BUnitTestAnalyzersTargets>
+        <BrowserCheckAnalyzersTargets>$(MSBuildThisFileDirectory)eng\BrowserCheckAnalyzers.targets</BrowserCheckAnalyzersTargets>
     </PropertyGroup>
 
     <!-- The one version every package ships at; a preview, as the framework it targets is. -->

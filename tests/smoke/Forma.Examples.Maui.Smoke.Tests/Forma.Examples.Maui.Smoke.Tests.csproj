@@ -16,4 +16,6 @@
         <ProjectReference Include="..\..\support\Forma.Tests.Support.Hosts\Forma.Tests.Support.Hosts.csproj" />
     </ItemGroup>
 
+    <Import Project="$(BrowserCheckAnalyzersTargets)" />
+
 </Project>

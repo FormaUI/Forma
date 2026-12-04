@@ -1,0 +1,13 @@
+<Project>
+
+    <!--
+        A browser check waits for a state the page shows or the product exposes for it, and its expectations wait the one
+        deadline the run sets, so the waits on elapsed time and an expectation's own deadline are banned in a browser check
+        project. The analyzer builds with the project and ships with nothing.
+    -->
+    <ItemGroup>
+        <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+        <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.BrowserChecks.txt" />
+    </ItemGroup>
+
+</Project>

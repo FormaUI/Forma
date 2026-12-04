@@ -90,11 +90,11 @@ public sealed class DataViewTests
 
             // Act — each width the grid's script reports, which the check waits for as it waits for a script's answer
             await page.SetViewportSizeAsync(360, viewport.Height);
-            await Assertions.Expect(notes).ToHaveCountAsync(0, new() { Timeout = 30_000 });
+            await Assertions.Expect(notes).ToHaveCountAsync(0);
             await page.SetViewportSizeAsync(viewport.Width, viewport.Height);
 
             // Assert
-            await Assertions.Expect(notes).ToBeVisibleAsync(new() { Timeout = 30_000 });
+            await Assertions.Expect(notes).ToBeVisibleAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Columnheader, new() { Name = "Name", Exact = true })).ToBeVisibleAsync();
             await Assertions.Expect(count).ToBeVisibleAsync();
         }
@@ -112,7 +112,7 @@ public sealed class DataViewTests
             await ReleaseScriptsAsync(page);
 
             // Act — the width the grid's script reports, which turns each grid narrow
-            await Assertions.Expect(page.Locator("#ltr-box td.forma-data-grid-narrow-cell, #rtl-box td.forma-data-grid-narrow-cell")).ToHaveCountAsync(6, new() { Timeout = 30_000 });
+            await Assertions.Expect(page.Locator("#ltr-box td.forma-data-grid-narrow-cell, #rtl-box td.forma-data-grid-narrow-cell")).ToHaveCountAsync(6);
 
             // Assert — in each direction, measured in the page
             foreach (var direction in new[] { "ltr", "rtl" })
@@ -155,7 +155,7 @@ public sealed class DataViewTests
             await ReleaseScriptsAsync(page);
 
             // Act — the phone-width grids turned narrow, so the widths have been reported
-            await Assertions.Expect(page.Locator("#ltr-box td.forma-data-grid-narrow-cell")).ToHaveCountAsync(3, new() { Timeout = 30_000 });
+            await Assertions.Expect(page.Locator("#ltr-box td.forma-data-grid-narrow-cell")).ToHaveCountAsync(3);
 
             // Assert
             await Assertions.Expect(page.Locator("#tablet-grid td.forma-data-grid-narrow-cell")).ToHaveCountAsync(0);
@@ -173,7 +173,7 @@ public sealed class DataViewTests
             var grid = page.Locator("#desktop-grid");
 
             // Act — the phone-width grids turned narrow, so the widths have been reported
-            await Assertions.Expect(page.Locator("#ltr-box td.forma-data-grid-narrow-cell")).ToHaveCountAsync(3, new() { Timeout = 30_000 });
+            await Assertions.Expect(page.Locator("#ltr-box td.forma-data-grid-narrow-cell")).ToHaveCountAsync(3);
 
             // Assert — the detail left by its priority, the name kept as a column
             await Assertions.Expect(grid.Locator("td.forma-data-grid-narrow-cell")).ToHaveCountAsync(0);
@@ -192,7 +192,7 @@ public sealed class DataViewTests
             var rows = page.Locator("#short-grid td.forma-data-grid-narrow-cell");
 
             // Act
-            await Assertions.Expect(rows).ToHaveCountAsync(3, new() { Timeout = 30_000 });
+            await Assertions.Expect(rows).ToHaveCountAsync(3);
             var heights = await page.EvaluateAsync<double[]>(
                 "() => [matchMedia('(pointer: coarse)').matches ? 1 : 0, Math.min(...[...document.querySelectorAll('#short-grid td.forma-data-grid-narrow-cell')].map(cell => cell.getBoundingClientRect().height))]");
             var (isCoarse, shortest) = (heights[0] == 1, heights[1]);
@@ -212,7 +212,7 @@ public sealed class DataViewTests
             await ReleaseScriptsAsync(page);
 
             // Act
-            await Assertions.Expect(page.Locator("#selecting-box th.forma-data-grid-narrow-head button, #short-box th.forma-data-grid-narrow-head button")).ToHaveCountAsync(2, new() { Timeout = 30_000 });
+            await Assertions.Expect(page.Locator("#selecting-box th.forma-data-grid-narrow-head button, #short-box th.forma-data-grid-narrow-head button")).ToHaveCountAsync(2);
             var ends = await page.EvaluateAsync<string[]>(
                 """
                 () => [['ltr', 'selecting-box'], ['rtl', 'short-box']].map(([direction, box]) => {
@@ -238,7 +238,7 @@ public sealed class DataViewTests
         private static async Task<ILocator> OpenSelectingAsync(IPage page)
         {
             var rows = page.Locator("#selecting-grid td.forma-data-grid-narrow-cell");
-            await Assertions.Expect(rows).ToHaveCountAsync(3, new() { Timeout = 30_000 });
+            await Assertions.Expect(rows).ToHaveCountAsync(3);
             await WaitForDataViewAsync(page, "#selecting-grid");
 
             return rows;

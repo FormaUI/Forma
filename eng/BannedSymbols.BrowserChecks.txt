@@ -1,0 +1,39 @@
+M:System.Threading.Tasks.Task.Delay(System.Int32);A browser check waits for a state the page shows or the product exposes for it, never for a duration
+M:System.Threading.Tasks.Task.Delay(System.Int32,System.Threading.CancellationToken);A browser check waits for a state the page shows or the product exposes for it, never for a duration
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan);A browser check waits for a state the page shows or the product exposes for it, never for a duration
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan,System.Threading.CancellationToken);A browser check waits for a state the page shows or the product exposes for it, never for a duration
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan,System.TimeProvider);A browser check waits for a state the page shows or the product exposes for it, never for a duration
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan,System.TimeProvider,System.Threading.CancellationToken);A browser check waits for a state the page shows or the product exposes for it, never for a duration
+M:System.Threading.Thread.Sleep(System.Int32);A browser check waits for a state the page shows or the product exposes for it, never for a duration
+M:System.Threading.Thread.Sleep(System.TimeSpan);A browser check waits for a state the page shows or the product exposes for it, never for a duration
+M:Microsoft.Playwright.IPage.WaitForTimeoutAsync(System.Single);A browser check waits for a state the page shows or the product exposes for it, never for a duration
+M:Microsoft.Playwright.IFrame.WaitForTimeoutAsync(System.Single);A browser check waits for a state the page shows or the product exposes for it, never for a duration
+P:Microsoft.Playwright.LocatorAssertionsToBeAttachedOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToBeCheckedOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToBeDisabledOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToBeEditableOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToBeEmptyOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToBeEnabledOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToBeFocusedOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToBeHiddenOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToBeInViewportOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToBeVisibleOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToContainClassOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToContainTextOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToHaveAccessibleDescriptionOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToHaveAccessibleErrorMessageOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToHaveAccessibleNameOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToHaveAttributeOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToHaveClassOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToHaveCountOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToHaveCSSOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToHaveIdOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToHaveJSPropertyOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToHaveRoleOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToHaveTextOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToHaveValueOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToHaveValuesOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.LocatorAssertionsToMatchAriaSnapshotOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.PageAssertionsToHaveTitleOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.PageAssertionsToHaveURLOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own
+P:Microsoft.Playwright.PageAssertionsToMatchAriaSnapshotOptions.Timeout;A browser check's expectations wait the one deadline the run sets, a guard against a stall, so an expectation names no deadline of its own

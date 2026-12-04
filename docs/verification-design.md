@@ -98,7 +98,8 @@ nothing about why it failed on the first.
 
 - **Order, not time.** A test acts once what it acts on can take it, and asserts once what it asserts about has
   happened, each through a signal: a fake the test holds and releases, a promise the code returns, a hook a module
-  exposes, a state the page shows. It never waits a duration, counts turns or frames, or retries.
+  exposes, a state the page shows. It never waits a duration, counts turns or frames, or retries, and the bUnit tests,
+  the browser checks and the script tests refuse such a wait where one is written.
 - **A race is forced, never sampled.** An ordering the product must survive, such as an input before a script
   listens or a key before a registration, is checked by holding the event that comes second, so the losing order
   happens on every run.

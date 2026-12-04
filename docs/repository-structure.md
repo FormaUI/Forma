@@ -436,6 +436,11 @@ tests in a folder of the same name, laid out as its `wwwroot/scripts/` is:
 | `#core/`, `#browser/`, `#input/`, `#culture/` | The interop assemblies |
 | `#composer/`, `#dataview/`, `#explorer/`, `#showcase/` | The products and the Showcase |
 
+`Determinism.test.js`, at the project's root, reads every script of the project and refuses a wait on time: a timer,
+a turn, a frame or a microtask a script schedules, a promise one settles, a poll of `vi.waitFor`, `vi.waitUntil` or
+`expect.poll`, and an await of nothing. A wait that has to names itself, with its reason, in a `// Waits on time:`
+comment on its line or the line before it.
+
 ### The browser check
 
 The browser check drives the components in a real browser, headless, in each runtime a Web App renders them in.
@@ -790,6 +795,12 @@ file missing or unlisted, so a package gains or loses a file only by a change to
   bUnit's `WaitForState` and `WaitForAssertion`, and the support project's waits that record themselves, through
   `eng/BannedSymbols.BUnitTests.txt`. A test asserts what its render, an action it awaits or a release through
   `ReleaseAsync` drew.
+- **Browser checks can't wait on time.** The browser check and the examples' smoke checks import
+  `eng/BrowserCheckAnalyzers.targets`, which bans `Task.Delay`, `Thread.Sleep`, `WaitForTimeoutAsync` and the deadline
+  an expectation's options carry, through `eng/BannedSymbols.BrowserChecks.txt`. A check waits for a state the page
+  shows, and its expectations wait the one deadline the run sets. The limit a check runs within keeps its wait, and a
+  file still holding a wait the verification plan has yet to replace is excepted in `tests/.editorconfig`, with the step
+  that replaces it.
 - **WebAssembly libraries keep their types once trimmed.** Every library a WebAssembly client loads builds with
   Forma's own analyzers in `eng/Forma.Analyzers`, tested by `eng/Forma.Analyzers.Tests` and shipped in no package.
   Their rules keep each type that crosses the interop boundary serializable once trimmed. Their generator keeps every

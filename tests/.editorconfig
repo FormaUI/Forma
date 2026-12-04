@@ -16,4 +16,20 @@ dotnet_diagnostic.CA1822.severity = none
 # since a Framework test reaches an interactive renderer no other way.
 dotnet_diagnostic.BL0006.severity = none
 
+[e2e/Forma.Blazor.Browser.Tests/CheckLifetime.cs]
+# Disable RS0030 - the limit a check runs within ends a check that hangs, the one wait on time a browser check keeps, as a
+# guard against a stall.
+dotnet_diagnostic.RS0030.severity = none
+
+[{e2e/Forma.Blazor.Browser.Tests/ComponentChecks.cs,e2e/Forma.Blazor.Browser.Tests/ExampleHostTests.cs,e2e/Forma.Blazor.Browser.Tests/NavigationBoundaryTests.cs,e2e/Forma.Blazor.Browser.Tests/WebAssemblyCultureTests.cs,smoke/Forma.Examples.Smoke.Tests/WebExampleTests.cs,smoke/Forma.Examples.Maui.Smoke.Tests/AndroidApplication.cs}]
+# Disable RS0030 until step 6 of the verification implementation plan replaces the deadline each gives a runtime to start,
+# a minute or more on an expectation of its own, with a wait that fails once the page stops changing.
+dotnet_diagnostic.RS0030.severity = none
+
+[{e2e/Forma.Blazor.Browser.Tests/WebViewExampleTests.cs,smoke/Forma.Examples.Maui.Smoke.Tests/AndroidExampleTests.cs}]
+# Disable RS0030 until step 6 of the verification implementation plan replaces the polls these checks make on a duration,
+# for a native window, its title and the share sheet, and the deadlines of their own a failure is described under, with
+# waits on what Windows and Android report.
+dotnet_diagnostic.RS0030.severity = none
+
 # End of .editorconfig
