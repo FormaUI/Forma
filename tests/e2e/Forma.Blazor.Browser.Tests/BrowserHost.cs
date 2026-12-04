@@ -793,12 +793,18 @@ public sealed class BrowserHost : IAsyncLifetime
             }
         }
 
-        // The host takes no new check, and each check it was handed is told so; one that exited starts anew for the next check asking,
+        // The host takes no new check, and each check it was handed is told so, under the lock a check letting go of the host takes, so a
+        // check that finds the host stopped as it ends has its failure already; one that exited starts anew for the next check asking,
         // and one still running once the last check on it has ended.
         private void StopTakingChecks(Task<StartedHost> starting, StartedHost host)
         {
             string[] checksOnHost;
             var hasExited = host.HasExited;
+            var stop = hasExited
+                ? $"The host behind {name} exited"
+                : $"The host behind {name} neither answered at {host.ReadyAddress} nor wrote a line for {StallTimeout.TotalSeconds} seconds";
+            var restart = hasExited ? "another starts in its place" : "it starts anew once the checks on it have ended";
+            var output = $"It last wrote:{Environment.NewLine}{host.GetOutput(40)}";
 
             lock (_lock)
             {
@@ -820,19 +826,14 @@ public sealed class BrowserHost : IAsyncLifetime
                         _drained.TrySetResult();
                     }
                 }
+
+                foreach (var checkId in checksOnHost)
+                {
+                    CheckLifetime.RecordFailure(checkId, $"{stop} while the check ran on it, so {restart}. {output}");
+                }
             }
 
-            var stop = hasExited
-                ? $"The host behind {name} exited"
-                : $"The host behind {name} neither answered at {host.ReadyAddress} nor wrote a line for {StallTimeout.TotalSeconds} seconds";
-            var restart = hasExited ? "another starts in its place" : "it starts anew once the checks on it have ended";
-            var output = $"It last wrote:{Environment.NewLine}{host.GetOutput(40)}";
             WriteOutput($"{stop}, so it takes no new check, and {restart}; {checksOnHost.Length} checks were on it. {output}");
-
-            foreach (var checkId in checksOnHost)
-            {
-                CheckLifetime.RecordFailure(checkId, $"{stop} while the check ran on it, so {restart}. {output}");
-            }
         }
 
         // The host that stopped making progress is stopped, with every process it started, and another starts in its place.
