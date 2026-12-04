@@ -43,6 +43,15 @@ describe('Transfer', () => {
         expect(JSON.parse(decoder.decode(transferred.stream.bytes))).toEqual(items);
     });
 
+    it('encodes a text past the budget once, as it streams it', () => {
+        const text = 'x'.repeat(Transfer.budget + 1);
+        const encode = vi.spyOn(TextEncoder.prototype, 'encode');
+
+        Transfer.of(text);
+
+        expect(encode.mock.calls).toEqual([[text]]);
+    });
+
     it('measures the budget on the value as the hub escapes it, twice', () => {
         // Each quote escapes to \" in the call's JSON and to \\\" once that JSON is a string inside the hub's message,
         // so a text of quotes a quarter of the budget long encodes past it.

@@ -28,8 +28,9 @@ export class Transfer {
         const json = JSON.stringify(value ?? null);
 
         // The hub carries a call's arguments as a JSON string inside a JSON message of its own, so a value is escaped
-        // twice on its way, and the budget is measured on that.
-        if (Transfer.#encodedLength(JSON.stringify(json)) <= Budget) {
+        // twice on its way, and the budget is measured on that; escaping and encoding only lengthen a JSON already
+        // longer than the budget, which is streamed unmeasured.
+        if (json.length <= Budget && Transfer.#encodedLength(JSON.stringify(json)) <= Budget) {
             return { value: value ?? null };
         }
 
