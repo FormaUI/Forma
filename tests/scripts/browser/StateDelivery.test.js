@@ -187,7 +187,7 @@ describe('StateDelivery', () => {
             await settle();
             delivery.offer('first');
             sent[0].resolve();
-            await waitForSettling(sent[0]);
+            await answerTaken(sent[0]);
 
             await askToSettle().promise;
         });
@@ -201,7 +201,7 @@ describe('StateDelivery', () => {
             const asked = askToSettle();
 
             sent[0].resolve();
-            await waitForSettling(sent[0]);
+            await answerTaken(sent[0]);
             expect(asked.isSettled).toBe(false);
             expect(sent.map(send => send.state)).toEqual(['first', 'third']);
             sent[1].resolve();
@@ -269,7 +269,7 @@ describe('StateDelivery', () => {
             const asked = askToSettle();
 
             sent[0].resolve();
-            await waitForSettling(sent[0]);
+            await answerTaken(sent[0]);
             expect(asked.isSettled).toBe(false);
             sent[1].resolve();
 
