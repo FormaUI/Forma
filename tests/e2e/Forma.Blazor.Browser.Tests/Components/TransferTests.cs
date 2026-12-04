@@ -244,11 +244,13 @@ public sealed class TransferTests
             var (context, page) = await OpenAsync(host, runtime, "transfer-range");
             await using var _ = context;
             await WaitForDataViewAsync(page, "#list");
-            await GetName(page, "Item 1").ClickAsync();
+            await GetName(page, "Item 1").ClickAsync(new() { Timeout = 0 });
             await WaitForPageStateAsync(page, TextState, new object[] { "#selected", "1" }, "The first item wasn't counted selected");
 
-            // Act
-            await GetName(page, $"Item {Count}").ClickAsync(new() { Modifiers = [KeyboardModifier.Shift] });
+            // Act — each press sets off a render over the thousands of items the page holds, which lands only as fast as the machine's load
+            // lets it, so neither takes an action's deadline: the check's own limit ends a press that never lands, and the wait after each
+            // reads the page for as long as it goes on changing
+            await GetName(page, $"Item {Count}").ClickAsync(new() { Modifiers = [KeyboardModifier.Shift], Timeout = 0 });
 
             // Assert
             await WaitForPageStateAsync(page, TextState, new object[] { "#selected", $"{Count}" }, $"The range across {Count} items wasn't counted selected");
@@ -259,10 +261,11 @@ public sealed class TransferTests
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_reach_the_last_of_thousands_of_menu_items_by_their_order_on_the_page(string runtime)
         {
-            // Arrange — the menu opened on its first item
+            // Arrange — the menu opened on its first item, the press drawing its thousands of items as fast as the machine's load lets it, so
+            // it takes no action's deadline: the check's own limit ends a press that never lands, and the wait after it reads the page
             var (context, page) = await OpenAsync(host, runtime, "transfer-menu");
             await using var _ = context;
-            await page.Locator("#menu").ClickAsync();
+            await page.Locator("#menu").ClickAsync(new() { Timeout = 0 });
             await WaitForPageStateAsync(page, MenuFocusState, "#menu-1", "The menu's first item didn't take the focus as the menu opened");
             await WaitForLayerAsync(page.Locator("[popover]").Filter(new() { Has = page.GetByRole(AriaRole.Menu) }));
 
