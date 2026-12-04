@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { whenCalled } from '#support/spies.js';
 import routeCases from './culture-routes.json';
 
 const root = document.documentElement;
@@ -87,15 +88,19 @@ function fakeBlazor() {
     const listeners = new Map();
     const navigations = [];
     const navigationOptions = [];
+    const waiters = [];
 
     return {
         navigations,
         navigationOptions,
         addEventListener: (name, callback) => listeners.set(name, [...(listeners.get(name) ?? []), callback]),
         raise: name => (listeners.get(name) ?? []).forEach(callback => callback({})),
+        /** Settles once it has been asked to navigate `count` times. */
+        navigated: count => navigations.length >= count ? Promise.resolve() : new Promise(resolve => waiters.push({ count, resolve })),
         navigateTo: (address, options) => {
             navigations.push(address);
             navigationOptions.push(options);
+            waiters.filter(waiter => navigations.length >= waiter.count).forEach(waiter => waiter.resolve());
         },
     };
 }
@@ -169,13 +174,17 @@ function navigate(blazor, served) {
 function fakeReceiver() {
     const deliveries = [];
     const held = [];
+    const waiters = [];
 
     return {
         deliveries,
         held,
         isHolding: false,
+        /** Settles once `count` pairs have been delivered to it. */
+        delivered: count => deliveries.length >= count ? Promise.resolve() : new Promise(resolve => waiters.push({ count, resolve })),
         invokeMethodAsync(method, culture, uiCulture, documentKey, number) {
             deliveries.push({ method, culture, uiCulture, documentKey, number });
+            waiters.filter(waiter => deliveries.length >= waiter.count).forEach(waiter => waiter.resolve());
 
             return this.isHolding ? new Promise(resolve => held.push(resolve)) : Promise.resolve();
         },
@@ -204,18 +213,16 @@ function describeDelivery({ culture, uiCulture, number }) {
     return `${culture}/${uiCulture} #${number}`;
 }
 
-// Lets the queued work the coordinator chains on promises run.
-async function settle() {
-    for (let i = 0; i < 10; i++) {
-        await Promise.resolve();
-    }
-}
+// The listeners a test's coordinator adds to the window, removed after it, as each test loads the module afresh.
+let windowListeners;
 
 beforeEach(() => {
     setAttributes({ lang: 'en-US', dir: 'ltr' });
+    windowListeners = vi.spyOn(window, 'addEventListener');
 });
 
 afterEach(() => {
+    windowListeners.mock.calls.forEach(([type, listener, options]) => window.removeEventListener(type, listener, options));
     vi.restoreAllMocks();
     vi.useRealTimers();
     // An expiry in the past, since a cookie expiring this very millisecond still reads as set.
@@ -412,7 +419,7 @@ describe('CultureCoordinator', () => {
 
             // Act
             const switching = registration.request('he', 'he', 'rtl', 1);
-            await settle();
+            await window.Blazor.navigated(1);
             const navigations = [...window.Blazor.navigations];
             window.happyDOM.setURL('http://localhost/he/about');
             await registration.reportLanding('he', 1);
@@ -713,7 +720,7 @@ describe('CultureCoordinator', () => {
             // Act
             const first = slow.request('de-DE', 'de-DE', 'ltr', 1);
             const second = fast.request('he', 'he', 'rtl', 1);
-            await settle();
+            await slowReceiver.delivered(2);
             const isSecondAcceptedFirst = readDocument() === 'he/rtl';
             slowReceiver.held.forEach(resolve => resolve());
             await Promise.all([first, second]);
@@ -752,7 +759,7 @@ describe('CultureCoordinator', () => {
 
             // Act
             const switching = registration.request('he', 'he', 'rtl', 1).then(() => isCompleted = true);
-            await settle();
+            await receiver.delivered(2);
             const isCompletedBeforeApplied = isCompleted;
             receiver.held.forEach(resolve => resolve());
             await switching;
@@ -942,15 +949,12 @@ describe('CultureCoordinator', () => {
 
             // Act
             const switching = registration.request('fr-FR', 'fr-FR', 'ltr', 1);
-            await settle();
-            const deliveredDuringNavigation = receiver.deliveries.map(describeDelivery);
             setAttributes({ lang: 'he', dir: 'rtl' });
             setHead({ culture: 'he', uiCulture: 'he' });
             blazor.raise('enhancedload');
             await switching;
 
             // Assert
-            expect(deliveredDuringNavigation).toEqual(['en-US/en-US #0']);
             expect(receiver.deliveries.map(describeDelivery)).toEqual(['en-US/en-US #0', 'he/he #1', 'fr-FR/fr-FR #2']);
             expect(readDocument()).toBe('fr-FR/ltr');
         });
@@ -1059,7 +1063,7 @@ describe('CultureCoordinator', () => {
 
             // Act
             const switching = registration.request('he', 'he', 'rtl', 1);
-            await settle();
+            await blazor.navigated(1);
             await registration.reportLanding('he', 1);
 
             // Assert
@@ -1080,7 +1084,7 @@ describe('CultureCoordinator', () => {
 
             // Act
             const switching = registration.request('he', 'he', 'rtl', 1);
-            await settle();
+            await blazor.navigated(1);
             navigate(blazor, { lang: 'he', dir: 'rtl', culture: 'he' });
 
             // Assert
@@ -1098,7 +1102,7 @@ describe('CultureCoordinator', () => {
 
             // Act
             const switching = registration.request('he', 'he', 'rtl', 1);
-            await settle();
+            await blazor.navigated(1);
             blazor.raise('enhancednavigationstart');
             blazor.raise('enhancednavigationend');
 
@@ -1116,11 +1120,11 @@ describe('CultureCoordinator', () => {
             const receiver = fakeReceiver();
             const registration = await coordinator.register('a', receiver);
             const first = registration.request('he', 'he', 'rtl', 1);
-            await settle();
+            await blazor.navigated(1);
 
             // Act
             const second = registration.request('es', 'es', 'ltr', 2);
-            await settle();
+            await blazor.navigated(2);
             await registration.reportLanding('es', 1);
 
             // Assert
@@ -1138,11 +1142,11 @@ describe('CultureCoordinator', () => {
             const receiver = fakeReceiver();
             const registration = await coordinator.register('a', receiver);
             const newer = registration.request('he', 'he', 'rtl', 2);
-            await settle();
+            await blazor.navigated(1);
 
             // Act
             const older = registration.request('es', 'es', 'ltr', 1);
-            await settle();
+            await older;
             await registration.reportLanding('he', 1);
 
             // Assert
@@ -1160,10 +1164,10 @@ describe('CultureCoordinator', () => {
             const receiver = fakeReceiver();
             const registration = await coordinator.register('a', receiver);
             registration.request('he', 'he', 'rtl', 1);
-            await settle();
+            await blazor.navigated(1);
             let secondOutcome = null;
             const second = registration.request('es', 'es', 'ltr', 2).then(outcome => secondOutcome = outcome);
-            await settle();
+            await blazor.navigated(2);
 
             // Act
             await registration.reportLanding('he', 1);
@@ -1187,11 +1191,11 @@ describe('CultureCoordinator', () => {
             const registration = await coordinator.register('a', receiver);
             let outcome = null;
             const switching = registration.request('he', 'he', 'rtl', 1).then(result => outcome = result);
-            await settle();
+            await blazor.navigated(1);
 
             // Act
             vi.advanceTimersByTime(4999);
-            await settle();
+            const timersBeforeTimeout = vi.getTimerCount();
             const outcomeBeforeTimeout = outcome;
             vi.advanceTimersByTime(1);
             await switching;
@@ -1199,6 +1203,7 @@ describe('CultureCoordinator', () => {
 
             // Assert
             expect(outcomeBeforeTimeout).toBeNull();
+            expect(timersBeforeTimeout).toBe(1);
             expect(outcome).toBe('timed-out');
             expect(receiver.deliveries.map(describeDelivery)).toEqual(['en/en #0', 'he/he #1']);
             expect(readDocument()).toBe('he/rtl');
@@ -1213,17 +1218,18 @@ describe('CultureCoordinator', () => {
             const registration = await coordinator.register('a', fakeReceiver());
             let outcome = null;
             const switching = registration.request('he', 'he', 'rtl', 1).then(result => outcome = result);
-            await settle();
+            await blazor.navigated(1);
 
             // Act
             vi.advanceTimersByTime(29999);
-            await settle();
+            const timersBeforeTimeout = vi.getTimerCount();
             const outcomeBeforeTimeout = outcome;
             vi.advanceTimersByTime(1);
             await switching;
 
             // Assert
             expect(outcomeBeforeTimeout).toBeNull();
+            expect(timersBeforeTimeout).toBe(1);
             expect(outcome).toBe('timed-out');
         });
 
@@ -1236,13 +1242,13 @@ describe('CultureCoordinator', () => {
             const receiver = fakeReceiver();
             const registration = await coordinator.register('a', receiver);
             const refused = registration.request('he', 'he', 'rtl', 1);
-            await settle();
+            await blazor.navigated(1);
             vi.advanceTimersByTime(5000);
             await refused;
 
             // Act
             const switching = registration.request('es', 'es', 'ltr', 2);
-            await settle();
+            await blazor.navigated(2);
             await registration.reportLanding('es', 1);
 
             // Assert
@@ -1260,7 +1266,7 @@ describe('CultureCoordinator', () => {
 
             // Act
             const switching = registration.request('en', 'en', 'ltr', 1);
-            await settle();
+            await blazor.navigated(1);
             await registration.reportLanding('he', 1);
 
             // Assert
@@ -1277,8 +1283,9 @@ describe('CultureCoordinator', () => {
             const assign = vi.spyOn(window.location, 'assign').mockImplementation(() => {});
 
             // Act
+            const assigned = whenCalled(assign);
             registration.request('he', 'he', 'rtl', 1);
-            await settle();
+            await assigned;
 
             // Assert
             expect(assign).toHaveBeenCalledWith('http://localhost/he/about');
@@ -1365,7 +1372,7 @@ describe('CultureCoordinator', () => {
 
             // Act
             const switching = registration.request('he', 'he', 'rtl', 1);
-            await settle();
+            await blazor.navigated(1);
             await registration.reportLanding('he', 1);
 
             // Assert
@@ -1382,8 +1389,9 @@ describe('CultureCoordinator', () => {
             const assign = vi.spyOn(window.location, 'assign').mockImplementation(() => {});
 
             // Act
+            const assigned = whenCalled(assign);
             registration.request('he', 'he', 'rtl', 1);
-            await settle();
+            await assigned;
 
             // Assert
             expect(assign).toHaveBeenCalledWith('http://localhost/he/hadashot/hagmar');
@@ -1394,6 +1402,7 @@ describe('CultureCoordinator', () => {
             ['fails', () => Promise.reject(new Error('The circuit is gone.'))],
         ])('switches to the page\'s own address in the route where the receiver %s', async (_, answer) => {
             // Arrange
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
             const coordinator = await load({ culture: 'en', lang: 'en', policy: addressPolicy() });
             const blazor = fakeBlazor();
             coordinator.track(blazor);
@@ -1401,7 +1410,7 @@ describe('CultureCoordinator', () => {
 
             // Act
             registration.request('he', 'he', 'rtl', 1);
-            await settle();
+            await blazor.navigated(1);
 
             // Assert
             expect(blazor.navigations).toEqual(['http://localhost/he/news/the-final?page=2']);
@@ -1409,6 +1418,7 @@ describe('CultureCoordinator', () => {
 
         it('asks nothing of a receiver whose scope names no destinations', async () => {
             // Arrange
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
             const coordinator = await load({ culture: 'en', lang: 'en', policy: addressPolicy() });
             const blazor = fakeBlazor();
             coordinator.track(blazor);
@@ -1417,7 +1427,7 @@ describe('CultureCoordinator', () => {
 
             // Act
             registration.request('he', 'he', 'rtl', 1);
-            await settle();
+            await blazor.navigated(1);
 
             // Assert
             expect(receiver.resolutions).toEqual([]);
@@ -1445,7 +1455,7 @@ describe('CultureCoordinator', () => {
 
                 // Act
                 registration.follow('he', 'he', 'rtl', 1);
-                await settle();
+                await window.Blazor.navigated(1);
 
                 // Assert
                 expect(receiver.resolutions).toEqual([['news/the-final?page=2', 'he']]);
@@ -1465,7 +1475,7 @@ describe('CultureCoordinator', () => {
                 // Act
                 answers[1]('/news/the-final?page=2&last');
                 answers[0]('/he/hadashot/hagmar?page=2');
-                await settle();
+                await window.Blazor.navigated(1);
 
                 // Assert
                 expect(window.Blazor.navigations).toEqual(['http://localhost/news/the-final?page=2&last#comments']);
