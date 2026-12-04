@@ -137,11 +137,8 @@ public sealed class BrowserHost : IAsyncLifetime
     public async Task<(IBrowserContext Context, IPage Page)> OpenPageAsync(Uri? address = null)
     {
         var context = await Browser.NewContextAsync(new() { BaseURL = (address ?? await GetAddressAsync().ConfigureAwait(false)).ToString() }).ConfigureAwait(false);
-        await PolicyViolations.WatchAsync(context).ConfigureAwait(false);
-        var page = await context.NewPageAsync().ConfigureAwait(false);
-        WatchConnectionFailures(page, "ERR_NO_BUFFER_SPACE");
 
-        return (context, page);
+        return await OpenPageAsync(context, "ERR_NO_BUFFER_SPACE").ConfigureAwait(false);
     }
 
     /// <summary>Opens a page in WebKit, the engine of Safari and of Apple's web views, in a context of its own.</summary>
@@ -152,11 +149,8 @@ public sealed class BrowserHost : IAsyncLifetime
         ArgumentNullException.ThrowIfNull(address);
 
         var context = await (await GetWebKitAsync().ConfigureAwait(false)).NewContextAsync(new() { BaseURL = address.ToString() }).ConfigureAwait(false);
-        await PolicyViolations.WatchAsync(context).ConfigureAwait(false);
-        var page = await context.NewPageAsync().ConfigureAwait(false);
-        WatchConnectionFailures(page, "Could not connect to server");
 
-        return (context, page);
+        return await OpenPageAsync(context, "Could not connect to server").ConfigureAwait(false);
     }
 
     /// <summary>Asks a host how many of its delayed switches have settled, past the browser, which a check may hold offline.</summary>
@@ -400,6 +394,26 @@ public sealed class BrowserHost : IAsyncLifetime
         catch (PlaywrightException)
         {
             return false;
+        }
+    }
+
+    // A context's page, watched for the policy violations it raises and for the connections the machine refuses it, the engine's text
+    // for which is connectionFailure; the context closes where watching or opening fails, so no page of it stays open.
+    private static async Task<(IBrowserContext Context, IPage Page)> OpenPageAsync(IBrowserContext context, string connectionFailure)
+    {
+        try
+        {
+            await PolicyViolations.WatchAsync(context).ConfigureAwait(false);
+            var page = await context.NewPageAsync().ConfigureAwait(false);
+            WatchConnectionFailures(page, connectionFailure);
+
+            return (context, page);
+        }
+        catch (Exception exception)
+        {
+            await CheckLifetime.EndAfterFailureAsync(() => context.CloseAsync(), exception).ConfigureAwait(false);
+
+            throw;
         }
     }
 

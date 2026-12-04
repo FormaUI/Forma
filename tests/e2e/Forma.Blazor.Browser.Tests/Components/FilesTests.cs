@@ -228,9 +228,9 @@ public sealed partial class FilesTests
             {
                 await Assertions.Expect(page.Locator("#image .forma-file-viewer-image")).Not.ToHaveJSPropertyAsync("naturalWidth", 0);
             }
-            catch
+            catch (Exception exception)
             {
-                await context.DisposeAsync();
+                await CheckLifetime.EndAfterFailureAsync(() => context.DisposeAsync().AsTask(), exception);
 
                 throw;
             }

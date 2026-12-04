@@ -455,9 +455,9 @@ public sealed class ComposerTests
 
                 return (context, page, dialog);
             }
-            catch
+            catch (Exception exception)
             {
-                await context.DisposeAsync();
+                await CheckLifetime.EndAfterFailureAsync(() => context.DisposeAsync().AsTask(), exception);
 
                 throw;
             }
@@ -684,9 +684,9 @@ public sealed class ComposerTests
         {
             await WaitForCanvasAsync(page, "#check");
         }
-        catch
+        catch (Exception exception)
         {
-            await context.DisposeAsync();
+            await CheckLifetime.EndAfterFailureAsync(() => context.DisposeAsync().AsTask(), exception);
 
             throw;
         }

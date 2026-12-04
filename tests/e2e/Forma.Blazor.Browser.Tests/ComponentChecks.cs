@@ -79,30 +79,41 @@ public static partial class ComponentChecks
         var (context, page) = runtime == "webkit"
             ? await host.OpenWebKitPageAsync(address).ConfigureAwait(false)
             : await host.OpenPageAsync(address).ConfigureAwait(false);
-        var problems = WatchProblems(page);
-        var hold = isEarly ? await ScriptHold.InstallAsync(page).ConfigureAwait(false) : null;
 
-        if (prepare is not null)
+        // A page that fails to open closes with its context, so no circuit, runtime or held script of it runs on into later checks.
+        try
         {
-            await prepare(page).ConfigureAwait(false);
-        }
+            var problems = WatchProblems(page);
+            var hold = isEarly ? await ScriptHold.InstallAsync(page).ConfigureAwait(false) : null;
 
-        // Auto runs on WebAssembly once its resources downloaded, so a first visit on the Server downloads them.
-        if (runtime == "auto-webassembly")
+            if (prepare is not null)
+            {
+                await prepare(page).ConfigureAwait(false);
+            }
+
+            // Auto runs on WebAssembly once its resources downloaded, so a first visit on the Server downloads them.
+            if (runtime == "auto-webassembly")
+            {
+                var downloads = new FrameworkDownloads(page);
+                await page.GotoAsync($"{mode}/{path}").ConfigureAwait(false);
+                await WaitForRendererAsync(page, "Server", problems).ConfigureAwait(false);
+                await downloads.StopOnceDownloadedAsync().ConfigureAwait(false);
+            }
+
+            // WebKit holds the load event while a video it can't fetch anything for stays empty, so there the page is opened once parsed,
+            // the wait for its renderer following either way.
+            await page.GotoAsync($"{mode}/{path}", new() { WaitUntil = runtime == "webkit" ? WaitUntilState.DOMContentLoaded : WaitUntilState.Load }).ConfigureAwait(false);
+            await WaitForRendererAsync(page, renderer, problems).ConfigureAwait(false);
+            hold?.ReleaseWhenIdle();
+
+            return (context, page);
+        }
+        catch (Exception exception)
         {
-            var downloads = new FrameworkDownloads(page);
-            await page.GotoAsync($"{mode}/{path}").ConfigureAwait(false);
-            await WaitForRendererAsync(page, "Server", problems).ConfigureAwait(false);
-            await downloads.StopOnceDownloadedAsync().ConfigureAwait(false);
+            await CheckLifetime.EndAfterFailureAsync(() => context.CloseAsync(), exception).ConfigureAwait(false);
+
+            throw;
         }
-
-        // WebKit holds the load event while a video it can't fetch anything for stays empty, so there the page is opened once parsed,
-        // the wait for its renderer following either way.
-        await page.GotoAsync($"{mode}/{path}", new() { WaitUntil = runtime == "webkit" ? WaitUntilState.DOMContentLoaded : WaitUntilState.Load }).ConfigureAwait(false);
-        await WaitForRendererAsync(page, renderer, problems).ConfigureAwait(false);
-        hold?.ReleaseWhenIdle();
-
-        return (context, page);
     }
 
     // Keeps each file the page offers for download, by the address the page offers it at, as the page makes it.

@@ -44,16 +44,34 @@ public sealed class ExampleHosts : IAsyncLifetime
         }
     }
 
-    /// <summary>Opens the page of the Web App example <paramref name="name"/> names, in a context of its own.</summary>
+    /// <summary>Opens the page of the Web App example <paramref name="name"/> names, in a context of its own, which closes where the page fails to open.</summary>
     /// <param name="name">The example's name, its project's without the <c>Forma.Examples</c> prefix.</param>
     /// <returns>The page and the context that owns it.</returns>
+    /// <exception cref="AggregateException">The page failed to open and its context failed to close; it holds both failures.</exception>
     public async Task<(IBrowserContext Context, IPage Page)> OpenPageAsync(string name)
     {
         var context = await _browser!.NewContextAsync(new() { BaseURL = _webApps[name].Address.ToString() }).ConfigureAwait(false);
-        var page = await context.NewPageAsync().ConfigureAwait(false);
-        await page.GotoAsync(string.Empty).ConfigureAwait(false);
 
-        return (context, page);
+        try
+        {
+            var page = await context.NewPageAsync().ConfigureAwait(false);
+            await page.GotoAsync(string.Empty).ConfigureAwait(false);
+
+            return (context, page);
+        }
+        catch (Exception exception)
+        {
+            try
+            {
+                await context.CloseAsync().ConfigureAwait(false);
+            }
+            catch (Exception closeFailure)
+            {
+                throw new AggregateException(exception, closeFailure);
+            }
+
+            throw;
+        }
     }
 
     /// <summary>Starts the Blazor Hybrid example <paramref name="name"/> names from its publish, skipping the check where WebView2 can't run.</summary>

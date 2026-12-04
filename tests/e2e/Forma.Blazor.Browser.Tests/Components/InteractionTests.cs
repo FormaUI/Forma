@@ -176,7 +176,8 @@ public sealed class InteractionTests
             await Assertions.Expect(page.Locator("title")).ToHaveCountAsync(1);
         }
 
-        // Opens the check page at the path in the runtime; under static rendering, the page has no runtime to wait for.
+        // Opens the check page at the path in the runtime; under static rendering, the page has no runtime to wait for, and closes with
+        // its context where it fails to open.
         private static async Task<(IBrowserContext Context, IPage Page)> OpenInWebAppAsync(BrowserHost host, string runtime, string path)
         {
             if (runtime != "static")
@@ -185,9 +186,19 @@ public sealed class InteractionTests
             }
 
             var (context, page) = await host.OpenPageAsync(await host.GetComponentsAddressAsync());
-            await page.GotoAsync($"static/{path}");
 
-            return (context, page);
+            try
+            {
+                await page.GotoAsync($"static/{path}");
+
+                return (context, page);
+            }
+            catch (Exception exception)
+            {
+                await CheckLifetime.EndAfterFailureAsync(() => context.CloseAsync(), exception);
+
+                throw;
+            }
         }
 
         // The address segment that names the runtime, which Auto's two runtimes share.

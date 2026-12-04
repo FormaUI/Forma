@@ -53,16 +53,27 @@ public sealed class ExampleHostTests(BrowserHost host)
             () => Assert.Equal("Welcome", serverAfterClient));
     }
 
+    // A page that fails to open closes with its context, so neither of its runtimes runs on into later checks.
     private async Task<(IBrowserContext Context, IPage Page)> OpenAsync(Uri address)
     {
         var (context, page) = await host.OpenPageAsync(address);
-        await page.GotoAsync(string.Empty);
-        await Assertions.Expect(page.Locator("#server .runtime")).ToHaveTextAsync("Server True", new() { Timeout = 60000 });
-        await Assertions.Expect(page.Locator("#webassembly .runtime")).ToHaveTextAsync("WebAssembly True", new() { Timeout = 60000 });
-        await Assertions.Expect(page.Locator("#server .welcome")).ToHaveTextAsync("Welcome");
-        await Assertions.Expect(page.Locator("#webassembly .welcome")).ToHaveTextAsync("Welcome");
 
-        return (context, page);
+        try
+        {
+            await page.GotoAsync(string.Empty);
+            await Assertions.Expect(page.Locator("#server .runtime")).ToHaveTextAsync("Server True", new() { Timeout = 60000 });
+            await Assertions.Expect(page.Locator("#webassembly .runtime")).ToHaveTextAsync("WebAssembly True", new() { Timeout = 60000 });
+            await Assertions.Expect(page.Locator("#server .welcome")).ToHaveTextAsync("Welcome");
+            await Assertions.Expect(page.Locator("#webassembly .welcome")).ToHaveTextAsync("Welcome");
+
+            return (context, page);
+        }
+        catch (Exception exception)
+        {
+            await CheckLifetime.EndAfterFailureAsync(() => context.CloseAsync(), exception);
+
+            throw;
+        }
     }
 
     // The client's own string, from beside its component, and the library's label, from the Hebrew pack or a host's override of it.
