@@ -25,10 +25,12 @@ on load or on the tests before it, and each step below takes a part of what it f
      storage, cookies and theme put back before each check's page opens, the share menu's copies recorded in the page,
      every host and web view on a port its own process binds, a held culture switch keyed to its check, and the one
      deadline.
-   - Open: the examples' saved culture, which they keep in the user's application data however many runs share the
-     machine; the WebView2 policy's fixed DevTools ports in CI; a check stuck on a wait that isn't Playwright's, whose
-     pages and turn are freed though the run can't finish; and a host alive but not answering, left running for the
-     checks still on it.
+   - Next, after `1.0.0-preview.28`: each example reads the folder it keeps its settings in, the reader's culture
+     among them, from an environment variable the checks set for each start, where the examples share the user's
+     application data however many runs share the machine; and CI's WebView2 policy lets the browser choose its DevTools
+     port, which the checks read back from the run's own data folder as they do locally, where CI pins the ports.
+   - Open: a check stuck on a wait that isn't Playwright's, whose pages and turn are freed though the run can't finish,
+     and a host alive but not answering, left running for the checks still on it.
 3. ✅ **The early runs released by the check.** The scripts an early run holds are released by the check once it has
    acted, in place of a timer, so the ordering an early run exists for happens on every run.
 4. ✅ **The script tests isolated, and off real time.** Every test's state reset after it, mocks and globals restored,
