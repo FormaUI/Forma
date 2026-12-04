@@ -936,6 +936,9 @@ public sealed class DataViewTests
             await using var _ = context;
             await WaitForDataViewAsync(page, "#grid");
             var actions = page.GetByRole(AriaRole.Button, new() { Name = "Actions for Item 3", Exact = true });
+
+            // The actions' trigger takes its keys once it is enabled, as its registration with the input router has answered.
+            await Assertions.Expect(actions).ToBeEnabledAsync();
             await actions.FocusAsync();
             await actions.PressAsync("Enter");
             var menu = page.GetByRole(AriaRole.Menu);
