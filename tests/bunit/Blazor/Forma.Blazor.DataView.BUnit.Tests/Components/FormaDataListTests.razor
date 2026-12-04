@@ -674,14 +674,14 @@
         [Fact]
         public async Task Should_draw_a_range_across_more_items_than_a_round_holds_a_round_at_a_time_nearest_the_item_reached_first()
         {
-            // Arrange — two hundred and fifty items, the first selected
+            // Arrange — six hundred items, the first selected
             using var ctx = new FormaDataListTests();
             IReadOnlyList<Product> reportedSelection = [];
             var cut = ctx.Render(
-                @<FormaDataView Items="CreateMany(250)" EnablePagination="false" EnableItemSelection="true" ItemName="@(product => product.Name)" SelectedItemsChanged="@((IReadOnlyList<Product> selected) => reportedSelection = selected)">
+                @<FormaDataView Items="CreateMany(600)" EnablePagination="false" EnableItemSelection="true" ItemName="@(product => product.Name)" SelectedItemsChanged="@((IReadOnlyList<Product> selected) => reportedSelection = selected)">
                     <FormaDataList TItem="Product" />
                 </FormaDataView>);
-            Assert.Equal(250, cut.FindAll("[role=listitem]").Count);
+            Assert.Equal(600, cut.FindAll("[role=listitem]").Count);
             var engine = cut.FindComponent<FormaDataView<Product>>();
             var tokens = GetTokens(cut);
             await cut.InvokeAsync(() => engine.Instance.HandleSelectAsync(tokens[0], isAdditive: false));
@@ -695,12 +695,12 @@
             await cut.ReleaseAsync(() => ctx.Clock.Advance(TimeSpan.FromMilliseconds(1)));
             var thirdRoundIds = GetSelectedIds(cut);
 
-            // Assert — the whole range is selected at once, and its items are drawn a hundred at a time, nearest the last first
+            // Assert — the whole range is selected at once, and its items are drawn two hundred and fifty at a time, nearest the last first
             Assert.Multiple(
-                () => Assert.Equal(250, reportedCount),
-                () => Assert.Equal([1, .. Enumerable.Range(151, 100)], firstRoundIds),
-                () => Assert.Equal([1, .. Enumerable.Range(51, 200)], secondRoundIds),
-                () => Assert.Equal(Enumerable.Range(1, 250), thirdRoundIds));
+                () => Assert.Equal(600, reportedCount),
+                () => Assert.Equal([1, .. Enumerable.Range(351, 250)], firstRoundIds),
+                () => Assert.Equal([1, .. Enumerable.Range(101, 500)], secondRoundIds),
+                () => Assert.Equal(Enumerable.Range(1, 600), thirdRoundIds));
 
             static IReadOnlyList<int> GetSelectedIds(IRenderedComponent<IComponent> cut)
                 => [.. cut.FindAll("[role=listitem][aria-selected=true] .forma-data-list-item-name").Select(name => int.Parse(name.TextContent["Product ".Length..], CultureInfo.InvariantCulture)).Order()];

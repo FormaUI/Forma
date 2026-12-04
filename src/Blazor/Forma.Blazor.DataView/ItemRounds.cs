@@ -16,7 +16,8 @@ namespace Forma.Blazor.Components.DataView;
 internal sealed class ItemRounds(TimeProvider clock, bool isInteractive)
 {
     /// <summary>How many items draw again in one round.</summary>
-    public const int RoundSize = 100;
+    /// <remarks>Each round costs the browser a frame over the whole of a view drawn in full, so the size weighs how long the whole change takes against how long each round holds the page.</remarks>
+    public const int RoundSize = 250;
 
     // The wait between rounds, which yields to the browser; its length is the least the clock can wait.
     private static readonly TimeSpan RoundInterval = TimeSpan.FromMilliseconds(1);

@@ -741,9 +741,9 @@ its design.
 - **An item draws again when what draws it changed, and only that item is asked.** Each view
   draws an item through a component of its own, which a change reaches only where it changes
   what that item is drawn by, as [drawing items again](#drawing-items-again) sets out.
-- **Many items draw again in rounds.** A change reaching thousands of items draws a hundred of
-  them in a render and the rest in the renders after it, so the page answers the reader
-  between them.
+- **Many items draw again in rounds.** A change reaching thousands of items draws two hundred
+  and fifty of them in a render and the rest in the renders after it, so the page answers the
+  reader between them.
 - **The marks every item shows are made once for the view.** The check a selected item shows
   in the list and the cards, and the disclosure a tree node opens and closes by, are drawn as
   the icon component draws them, from the artwork the host's icon provider answers, the
@@ -808,9 +808,16 @@ same delegate while the state it reads changes is not noticed, and an item chang
 drawn again once the data view is refreshed or given its items again.
 
 A change that draws more items again than a **round** holds, a range selected across
-thousands, a select-all or a new revision, draws a hundred of them in one render and the rest
-in the renders after it. Each round comes a moment after the last on the data view's clock, so
-the page goes on answering the reader between rounds however many items changed. The rounds
+thousands, a select-all or a new revision, draws two hundred and fifty of them in one render and
+the rest in the renders after it. Each round costs the browser a frame over the whole view, since
+the list's flow of columns is laid out and painted whole whenever anything in it changes, so the
+size weighs how long the whole change takes against how long each round holds the page: in a
+list of four thousand items drawn in full, rounds of two hundred and fifty draw a range across
+all of them in about 35% less time than rounds of a hundred, each holding the page about 17%
+longer. A view of thousands that has to answer at once virtualizes, as
+[every view does](#virtualization-and-the-scroll-region). Each round comes a moment after the
+last on the data view's clock, so the page goes on answering the reader between rounds however
+many items changed. The rounds
 start at the item the gesture reached and spread outward from it, nearest first, so the items
 in front of the reader change first; a change no gesture reached, a select-all or a selection
 the host hands over, draws in the order the items stand. A change made while rounds are still

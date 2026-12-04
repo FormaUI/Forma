@@ -78,7 +78,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   under WebAssembly cost a data view of four thousand items drawn in full more than a second.
 - `FormaDataView` draws again only the items a change reaches. A selection tells only the items whose state it
   changed, where every item was handed its parameters and asked whether it had changed; and a change reaching more
-  items than a round holds, a range across thousands of items or a select-all, draws a hundred of them in a render,
+  items than a round holds, a range across thousands of items or a select-all, draws two hundred and fifty of them in a render,
   nearest the item the gesture reached first, and the rest in the renders after it, so the page answers between them,
   where under WebAssembly the whole change held the page's main thread for seconds. The selection itself, what the host
   is told and what the count and the master box show, is the new one at once. An item reads the host's rules as it
