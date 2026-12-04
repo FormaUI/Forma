@@ -590,7 +590,7 @@
             </FakeFormHost>);
             cut.Find(".forma-select-trigger").Click();
             var popover = cut.FindComponent<FormaPopover>().Instance;
-            var pause = TypeAhead.Pause.TotalMilliseconds;
+            var pause = TypeAhead.DefaultPause.TotalMilliseconds;
             await router.RouteAsync("select.find", new InputKeyInfo { Type = "keydown", Key = "c", Timestamp = 1000 });
             var cycling = GetFocused(ctx.JSInterop).Last();
 
@@ -606,6 +606,28 @@
                 () => Assert.Equal(cycling, afterWithin),
                 () => Assert.NotEqual(cycling, afterPast),
                 () => Assert.Equal(GetFocused(ctx.JSInterop).Last(), afterPast));
+        }
+
+        [Fact]
+        public async Task Should_extend_the_typed_label_by_a_key_pressed_within_the_pause_of_the_type_ahead_the_host_registers()
+        {
+            // Arrange — a type-ahead of two seconds registered, the list open, "c" pressed and the focus on Cycling
+            using var ctx = new FormaSelectTests();
+            ctx.Services.AddTransient(_ => new TypeAhead(TimeSpan.FromSeconds(2)));
+            var router = new InputRouterProbe(ctx);
+            var model = new FakeModel();
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaSelect TValue="int?" @bind-Value="model.Status" Options="Options" Label="Status" />
+            </FakeFormHost>);
+            cut.Find(".forma-select-trigger").Click();
+            await router.RouteAsync("select.find", new InputKeyInfo { Type = "keydown", Key = "c", Timestamp = 1000 });
+            var cycling = GetFocused(ctx.JSInterop).Last();
+
+            // Act — "s" pressed a second and a half after "c", past the default pause and within the host's
+            await router.RouteAsync("select.find", new InputKeyInfo { Type = "keydown", Key = "s", Timestamp = 2500 });
+
+            // Assert — "cs", which no option starts, keeps the focus on Cycling, where "s" alone would move it to Swimming
+            Assert.Equal(cycling, GetFocused(ctx.JSInterop).Last());
         }
 
         private static List<string> GetFocused(BunitJSInterop js)

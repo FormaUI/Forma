@@ -66,12 +66,13 @@ public sealed partial class FormaDataTree<TItem> : FormaElementBase, IDataViewVi
 
     [Inject] private InputRouter InputRouter { get; set; } = default!;
 
+    [Inject] private TypeAhead TypeAhead { get; set; } = default!;
+
     private DataViewRegistration _dataViewRegistration = default!;
     private readonly Dictionary<object, ElementReference> _nodeElements = [];
     private readonly Dictionary<object, FormaCheckBox> _nodeMarkers = [];
     private readonly ParameterRevision _parameterRevision = new(_parametersLeftOut);
     private InputRegistration _inputRegistration = default!;
-    private readonly TypeAhead _typeAhead = new();
     private InputProfile? _inputProfile;
     private bool _profileKeepsFocus;
     private bool _profileIsRightToLeft;
@@ -221,7 +222,7 @@ public sealed partial class FormaDataTree<TItem> : FormaElementBase, IDataViewVi
         [
             new InputRoute(OpenAction, new KeyBinding(isRightToLeft ? "ArrowLeft" : "ArrowRight")),
             new InputRoute(CloseAction, new KeyBinding(isRightToLeft ? "ArrowRight" : "ArrowLeft")),
-            new InputRoute(FindAction, new TypingBinding()),
+            new InputRoute(FindAction, TypeAhead.Binding),
         ];
 
         if (KeepsFocus)
@@ -400,7 +401,7 @@ public sealed partial class FormaDataTree<TItem> : FormaElementBase, IDataViewVi
         var visibleNodes = GetVisibleNodes();
         var current = visibleNodes.FindIndex(candidate => IsSame(candidate, from));
 
-        if (_typeAhead.Find(key, [.. visibleNodes.Select(View.ItemName)], current, Context.CultureState.Culture, index => View.CanFocus(visibleNodes[index])) is { } index)
+        if (TypeAhead.Find(key, [.. visibleNodes.Select(View.ItemName)], current, Context.CultureState.Culture, index => View.CanFocus(visibleNodes[index])) is { } index)
         {
             await MoveToAsync(visibleNodes[index]);
         }

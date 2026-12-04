@@ -35,7 +35,7 @@ public sealed class TypeAheadTests
         {
             // Arrange
             var typeAhead = new TypeAhead();
-            var pause = TypeAhead.Pause.TotalMilliseconds;
+            var pause = TypeAhead.DefaultPause.TotalMilliseconds;
 
             // Act
             typeAhead.Find(CreateKey("b", 1000), Cities, current: 0, English);
@@ -68,7 +68,7 @@ public sealed class TypeAheadTests
             typeAhead.Find(CreateKey("b", 1000), Cities, current: 0, English);
 
             // Act
-            var found = typeAhead.Find(CreateKey("i", 1000 + TypeAhead.Pause.TotalMilliseconds + 1), Cities, current: 1, English);
+            var found = typeAhead.Find(CreateKey("i", 1000 + TypeAhead.DefaultPause.TotalMilliseconds + 1), Cities, current: 1, English);
 
             // Assert
             Assert.Equal(6, found);
@@ -139,6 +139,52 @@ public sealed class TypeAheadTests
 
             // Assert
             Assert.Null(found);
+        }
+
+        [Fact]
+        public void Should_build_a_prefix_from_the_characters_pressed_within_the_pause_it_is_given()
+        {
+            // Arrange — a pause of two seconds, and "b" and "r" pressed a second and a half apart
+            var typeAhead = new TypeAhead(TimeSpan.FromSeconds(2));
+            typeAhead.Find(CreateKey("b", 1000), Cities, current: 0, English);
+
+            // Act
+            var found = typeAhead.Find(CreateKey("r", 2500), Cities, current: 1, English);
+
+            // Assert — Bratislava, which "br" names, where "r" alone names none
+            Assert.Equal(3, found);
+        }
+    }
+
+    public sealed class Pause
+    {
+        [Fact]
+        public void Should_take_the_default_pause_where_it_is_given_none()
+        {
+            // Act
+            var typeAhead = new TypeAhead();
+
+            // Assert
+            Assert.Equal(TypeAhead.DefaultPause, typeAhead.Pause);
+        }
+
+        [Fact]
+        public void Should_give_its_binding_its_pause_in_milliseconds()
+        {
+            // Act
+            var typeAhead = new TypeAhead(TimeSpan.FromSeconds(2));
+
+            // Assert
+            Assert.Equal(2000, typeAhead.Binding.Pause);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(-1)]
+        public void Should_refuse_a_pause_that_is_not_positive(int milliseconds)
+        {
+            // Act and assert
+            Assert.Throws<ArgumentOutOfRangeException>(() => new TypeAhead(TimeSpan.FromMilliseconds(milliseconds)));
         }
     }
 }

@@ -84,6 +84,12 @@ set out. What Forma gained before its first release, month by month, is in [the 
   culture, `FormaLinkTabs` marks that address's tab current, and `FormaDataView` reads its sort, page and view from that
   address's query, where each read the status page's own. This and the two changes before it answer
   [a host's request 41](docs/features-status.md#a-hosts-requests).
+- `FormaSelect`, `FormaDropDownMenu` and `FormaDataTree` search their labels through the `TypeAhead` the host's services
+  hold, one for each list, so a host gives its readers a longer pause by registering its own,
+  `services.AddTransient(_ => new TypeAhead(TimeSpan.FromSeconds(1)))`, where the pause was fixed at half a second.
+  `TypeAhead.Pause` is now the pause of the instance, the default being `TypeAhead.DefaultPause`, and `TypeAhead.Binding`
+  is the typing binding carrying it, whose `Pause` can be set: code reading the static `TypeAhead.Pause` reads
+  `TypeAhead.DefaultPause`.
 - `FormaPopover` and `FormaTooltip` carry `data-forma-placed` while they stand where their placement put them at the size
   they were last laid out at, so a test reading where one stands can read it once it is placed, as [the popover
   design](docs/popover-design.md#decision-summary) sets out.

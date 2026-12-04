@@ -24,29 +24,6 @@ public sealed partial class FormaSelect<TValue> : FormaInputBase<TValue>, IDisab
     private const string CloseAction = "select.close";
     private const string FindAction = "select.find";
 
-    private static readonly InputProfile TriggerProfile = new()
-    {
-        InputRoutes =
-        [
-            new InputRoute(OpenAction, new KeyBinding("ArrowDown"), new KeyBinding("ArrowUp")),
-
-            // A label typed on the closed list opens it on the option it names, choosing nothing.
-            new InputRoute(FindAction, new TypingBinding()),
-        ],
-    };
-
-    private static readonly IReadOnlyList<InputRoute> ListRoutes =
-    [
-        new InputRoute(NextAction, new KeyBinding("ArrowDown")),
-        new InputRoute(PreviousAction, new KeyBinding("ArrowUp")),
-        new InputRoute(FirstAction, new KeyBinding("Home")),
-        new InputRoute(LastAction, new KeyBinding("End")),
-        new InputRoute(FindAction, new TypingBinding()),
-
-        // Tab closes the list and still moves the focus on, so its default is kept.
-        new InputRoute(CloseAction, new KeyBinding("Tab")) { PreventDefault = false, Propagation = InputPropagation.Continue },
-    ];
-
     // Whether an option's value posts as text the server's form binding reads back, which a statically rendered page's own list needs.
     private static readonly bool IsPostable = FormValue.IsPostable<TValue>();
 
@@ -73,13 +50,39 @@ public sealed partial class FormaSelect<TValue> : FormaInputBase<TValue>, IDisab
 
     [Inject] private InputRouter InputRouter { get; set; } = default!;
 
+    [Inject] private TypeAhead TypeAhead { get; set; } = default!;
+
     private int _focusedIndex = -1;
     private ElementReference _anchorElement;
     private ElementReference[] _optionElements = [];
     private FormaPopover Popover { get; set; } = default!;
     private InputRegistration _trigger = default!;
     private bool _hasTriggerAnswered;
-    private readonly TypeAhead _typeAhead = new();
+    private InputProfile? _triggerProfile;
+    private IReadOnlyList<InputRoute>? _listRoutes;
+
+    // The trigger's keys, a label typed on the closed list opening it on the option it names, choosing nothing.
+    private InputProfile TriggerProfile
+        => _triggerProfile ??= new()
+        {
+            InputRoutes =
+            [
+                new InputRoute(OpenAction, new KeyBinding("ArrowDown"), new KeyBinding("ArrowUp")),
+                new InputRoute(FindAction, TypeAhead.Binding),
+            ],
+        };
+
+    // The open list's keys, Tab closing it and still moving the focus on, so its default is kept.
+    private IReadOnlyList<InputRoute> ListRoutes
+        => _listRoutes ??=
+        [
+            new InputRoute(NextAction, new KeyBinding("ArrowDown")),
+            new InputRoute(PreviousAction, new KeyBinding("ArrowUp")),
+            new InputRoute(FirstAction, new KeyBinding("Home")),
+            new InputRoute(LastAction, new KeyBinding("End")),
+            new InputRoute(FindAction, TypeAhead.Binding),
+            new InputRoute(CloseAction, new KeyBinding("Tab")) { PreventDefault = false, Propagation = InputPropagation.Continue },
+        ];
 
     private string PopoverId
         => $"{ElementId}-popover";
@@ -172,7 +175,7 @@ public sealed partial class FormaSelect<TValue> : FormaInputBase<TValue>, IDisab
     {
         var current = IsOpen ? _focusedIndex : Options.ToList().FindIndex(IsSelected);
 
-        if (_typeAhead.Find(key, [.. Options.Select(option => option.Label)], current, Context.CultureState.Culture, candidate => !Options[candidate].IsDisabled) is not { } index)
+        if (TypeAhead.Find(key, [.. Options.Select(option => option.Label)], current, Context.CultureState.Culture, candidate => !Options[candidate].IsDisabled) is not { } index)
         {
             return;
         }

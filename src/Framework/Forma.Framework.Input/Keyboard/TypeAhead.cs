@@ -8,8 +8,30 @@ public sealed class TypeAhead
     private string _prefix = string.Empty;
     private double _typedAt;
 
+    /// <summary>Creates a type-ahead whose pause is <see cref="DefaultPause"/>.</summary>
+    public TypeAhead()
+        : this(DefaultPause)
+    {
+    }
+
+    /// <summary>Creates a type-ahead whose characters build a prefix while each follows the one before within <paramref name="pause"/>.</summary>
+    /// <param name="pause">How long after a character the next one still extends the prefix.</param>
+    public TypeAhead(TimeSpan pause)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(pause, TimeSpan.Zero);
+
+        Pause = pause;
+        Binding = new TypingBinding { Pause = pause.TotalMilliseconds };
+    }
+
+    /// <summary>The pause a type-ahead takes unless it is given another: half a second.</summary>
+    public static TimeSpan DefaultPause { get; } = TimeSpan.FromMilliseconds(500);
+
     /// <summary>How long after a character the next one still extends the prefix.</summary>
-    public static TimeSpan Pause { get; } = TimeSpan.FromMilliseconds(500);
+    public TimeSpan Pause { get; }
+
+    /// <summary>The typing binding through which a list's route takes what the reader types into the type-ahead, a space typed within the type-ahead's pause among it.</summary>
+    public TypingBinding Binding { get; }
 
     /// <summary>Finds the label <paramref name="key"/> leads to, searching on from <paramref name="current"/> and wrapping round, among the labels <paramref name="canTake"/> admits.</summary>
     /// <param name="key">The key typed, whose <see cref="InputKeyInfo.Key"/> is the character.</param>

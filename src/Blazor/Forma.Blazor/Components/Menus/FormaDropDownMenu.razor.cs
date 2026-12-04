@@ -35,15 +35,6 @@ public sealed partial class FormaDropDownMenu : FormaElementBase, IDisableable
         ],
     };
 
-    private static readonly IReadOnlyList<InputRoute> MenuRoutes =
-    [
-        new InputRoute(NextAction, new KeyBinding("ArrowDown")),
-        new InputRoute(PreviousAction, new KeyBinding("ArrowUp")),
-        new InputRoute(FirstAction, new KeyBinding("Home")),
-        new InputRoute(LastAction, new KeyBinding("End")),
-        new InputRoute(FindAction, new TypingBinding()),
-    ];
-
     /// <summary>The content of the trigger button.</summary>
     [Parameter, EditorRequired] public RenderFragment Trigger { get; set; } = default!;
 
@@ -67,14 +58,27 @@ public sealed partial class FormaDropDownMenu : FormaElementBase, IDisableable
 
     [Inject] private InputRouter InputRouter { get; set; } = default!;
 
+    [Inject] private TypeAhead TypeAhead { get; set; } = default!;
+
     private readonly List<FormaDropDownMenuItem> _items = [];
     private FormaDropDownMenuItem? _focusedItem;
     private DocumentOrder _documentOrder = default!;
     private ElementLabels _elementLabels = default!;
-    private readonly TypeAhead _typeAhead = new();
+    private IReadOnlyList<InputRoute>? _menuRoutes;
 
     private ElementReference _anchorElement;
     private FormaButton TriggerButton { get; set; } = default!;
+
+    // The open menu's keys, a label typed moving to the item it names.
+    private IReadOnlyList<InputRoute> MenuRoutes
+        => _menuRoutes ??=
+        [
+            new InputRoute(NextAction, new KeyBinding("ArrowDown")),
+            new InputRoute(PreviousAction, new KeyBinding("ArrowUp")),
+            new InputRoute(FirstAction, new KeyBinding("Home")),
+            new InputRoute(LastAction, new KeyBinding("End")),
+            new InputRoute(FindAction, TypeAhead.Binding),
+        ];
 
     bool IDisableable.IsDisabled
         => Disabled;
@@ -208,7 +212,7 @@ public sealed partial class FormaDropDownMenu : FormaElementBase, IDisableable
 
         var current = _focusedItem is null ? -1 : items.IndexOf(_focusedItem);
 
-        if (_typeAhead.Find(key, labels, current, Context.CultureState.Culture, index => items[index].IsReachable) is { } index)
+        if (TypeAhead.Find(key, labels, current, Context.CultureState.Culture, index => items[index].IsReachable) is { } index)
         {
             await FocusAsync(items[index]);
         }

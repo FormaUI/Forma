@@ -63,6 +63,21 @@ An `InputBindingOverride` either replaces an action's bindings, through `Replace
 `InputBindingOverride.ReplaceWith(bindings)`, or adjusts them through `Add` and `Remove`;
 `InputBindingOverride.Unbound` leaves the action with none.
 
+## Setting the type-ahead's pause
+
+A select, a drop-down menu and a data tree search their labels as the reader types, through a
+`TypeAhead` each takes from the host's services: characters typed within its `Pause` of each other
+build one prefix, half a second, `TypeAhead.DefaultPause`, unless the host registers its own. A host
+whose readers type slowly gives them longer:
+
+```csharp
+using Forma.Framework.Input.Keyboard;
+
+builder.Services.AddTransient(_ => new TypeAhead(TimeSpan.FromSeconds(1)));
+```
+
+Each list keeps a prefix of its own, so the type-ahead is registered transient.
+
 ## Declaring routes on a component
 
 A component describes what its element answers as an `InputProfile` and registers it on the element
@@ -146,7 +161,7 @@ scopes further out.
 | Binding | What it matches |
 | --- | --- |
 | `KeyBinding(key)` | A key on `keydown`, or on `keyup` with `Released`. `KeyBinding.Shortcut(key, shift)` adds the platform's primary modifier. |
-| `TypingBinding` | Any printable character typed, and a space typed within `TypeAhead.Pause` of the last character a typing binding matched, so a typed label can hold one. |
+| `TypingBinding` | Any printable character typed, and a space typed within its `Pause`, its type-ahead's, of the last character a typing binding matched, so a typed label can hold one. |
 | `ClickBinding` | A click, or a double click with `IsDouble`, by `Button`. |
 | `PointerBinding` | A press, or a release or move by `Phase`, by `Button`, `Buttons` held and `PointerType`. `PointerBinding.Down` and `PointerBinding.Drag` cover the common cases. |
 | `WheelBinding` | A wheel turn along an `Axis`; `WheelBinding.Any` matches every turn. |
