@@ -42,7 +42,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   host's routes reached the page was lost: `InputRouter` sends the host's policy and routes through the entry the input
   router publishes to the page, `Forma.InputRouter`, as the first Forma component is given its parameters in an
   interactive render, so they reach the router ahead of that render, as [the input router design](docs/input-router-design.md#the-hosts-policy-and-routes)
-  sets out.
+  sets out. A Forma component reads its renderer's `RendererInfo` as it is first given its parameters, which bUnit's
+  renderer refuses until a test has set it; to migrate, a bUnit test that renders a Forma component sets the render
+  mode the component runs in, as `SetRendererInfo(new RendererInfo("Server", isInteractive: true))` does for a circuit.
 - A text a web view or WebAssembly sends .NET past the transfer's budget, a field's, an edit's or a composer document's,
   is read in pieces of 64 KB, where .NET pulled it a kilobyte at a time, so a web view saving a document of two megabytes
   made some two thousand round trips through its runtime, one after another, where it now makes 32.
