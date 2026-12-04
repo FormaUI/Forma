@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { register, registerHost, resolve, requestDismiss, owns, ownerOf, describe as describeScope, stack, configure, install, uninstall } from '#input/InputRouter.js';
+import { register, registerHost, resolve, requestDismiss, owns, ownerOf, describe as describeScope, stack, configure, install, uninstall, replayed } from '#input/InputRouter.js';
 import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { fakeOwner } from '#support/owner.js';
 import { sizeScroller } from '#support/platform.js';
@@ -1725,7 +1725,7 @@ describe('InputRouter keys held until a text field registers', () => {
         removed.remove();
 
         scope(removed, { routes: [route('test.step', handle, keyBinding('ArrowUp'))] });
-        await Promise.resolve();
+        await replayed();
 
         expect(handle).not.toHaveBeenCalled();
     });
@@ -1743,7 +1743,7 @@ describe('InputRouter keys held until a scope registers', () => {
         const held = key(cell(), 'ArrowDown');
 
         scope(grid(), { routes: [route('test.next', handle, keyBinding('ArrowDown'))] });
-        await Promise.resolve();
+        await replayed();
 
         expect(held.defaultPrevented).toBe(true);
         expect(handle).toHaveBeenCalledWith(expect.objectContaining({ target: cell() }), expect.objectContaining({ action: 'test.next', owner: grid() }));

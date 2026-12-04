@@ -131,9 +131,10 @@ const committingChanges = new WeakSet();
 const RouteKeysAttribute = 'data-forma-route-keys';
 
 // The keys held for fields whose scopes have yet to register, in the order they were pressed, the keydowns the router raised
-// again once they did, and the listener holding them from the page's start.
+// again once they did, the replay of the last of them, and the listener holding them from the page's start.
 const heldKeys = [];
 const replayedKeys = new WeakSet();
+let replaying = Promise.resolve();
 let holdingListener = null;
 
 /**
@@ -161,6 +162,7 @@ export function uninstall() {
     holdingListener?.abort();
     holdingListener = null;
     heldKeys.length = 0;
+    replaying = Promise.resolve();
 
     if (globalThis.Forma?.InputRouter) {
         delete globalThis.Forma.InputRouter;
@@ -169,6 +171,13 @@ export function uninstall() {
             delete globalThis.Forma;
         }
     }
+}
+
+/**
+ * Settles once every key held for a scope that has since registered has been raised again on its target.
+ */
+export function replayed() {
+    return replaying;
 }
 
 /**
@@ -811,7 +820,8 @@ function isResolvedWithin(element, event) {
 }
 
 // Raises again, in the order they were pressed, the keys held for a field whose scope has just registered, once the
-// registration has returned; a finished event has no path left to resolve, so each is a keydown of its own.
+// registration has returned and every replay before it has run; a finished event has no path left to resolve, so each is a
+// keydown of its own.
 function replayHeldKeys(field) {
     const replayed = heldKeys.filter(held => held.field === field);
 
@@ -821,7 +831,7 @@ function replayHeldKeys(field) {
 
     heldKeys.splice(0, heldKeys.length, ...heldKeys.filter(held => held.field !== field));
 
-    queueMicrotask(() => {
+    replaying = replaying.then(() => {
         for (const { target, init } of replayed) {
             if (!target.isConnected) {
                 continue;
