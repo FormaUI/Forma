@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
+import { cleanUp } from '#support/cleanup.js';
 import { linkThemeStylesheet } from '#support/stylesheets.js';
 
 const root = document.documentElement;
@@ -40,10 +41,12 @@ function readMarker() {
     return Object.fromEntries([...marker.attributes].map(attribute => [attribute.name, attribute.value]));
 }
 
-afterEach(() => {
-    vi.restoreAllMocks();
-    localStorage.clear();
-});
+// The document's own current script is the one its prototype gives, once the test's is gone.
+afterEach(() => cleanUp(
+    () => vi.restoreAllMocks(),
+    () => localStorage.clear(),
+    () => delete document.currentScript,
+));
 
 describe('ThemeBootstrap', () => {
     it('draws the choice a record naming a loaded theme names, and publishes it as the marker', async () => {

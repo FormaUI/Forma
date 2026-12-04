@@ -44,8 +44,8 @@ describe('Frame', () => {
         stubPointerCapture(box);
         owner = { invokeMethodAsync: vi.fn().mockResolvedValue(undefined) };
         measureFromStyles(box);
-        Object.defineProperty(window, 'innerWidth', { value: 1000, configurable: true });
-        Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
+        vi.stubGlobal('innerWidth', 1000);
+        vi.stubGlobal('innerHeight', 800);
     });
 
     const point = (type, on, properties) => document.querySelector(on).dispatchEvent(pointerEvent(type, properties));
@@ -281,8 +281,8 @@ describe('Frame', () => {
     it('keeps the box within a viewport that shrinks', () => {
         attachFrame(box, options());
 
-        Object.defineProperty(window, 'innerWidth', { value: 450, configurable: true });
-        Object.defineProperty(window, 'innerHeight', { value: 250, configurable: true });
+        vi.stubGlobal('innerWidth', 450);
+        vi.stubGlobal('innerHeight', 250);
         window.dispatchEvent(new Event('resize'));
 
         expect(box.style.left).toBe('50px');
@@ -405,7 +405,7 @@ describe('Frame', () => {
         handle.dispose();
 
         drag('.grip span', { clientX: 200, clientY: 90 }, { clientX: 260, clientY: 90 });
-        Object.defineProperty(window, 'innerWidth', { value: 450, configurable: true });
+        vi.stubGlobal('innerWidth', 450);
         window.dispatchEvent(new Event('resize'));
 
         expect(box.style.left).toBe('100px');

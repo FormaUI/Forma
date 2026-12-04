@@ -35,8 +35,12 @@ describe('TextSelectionObserver', () => {
     const moveCaret = (start, end) => {
         const holdSelect = event => event.stopImmediatePropagation();
         window.addEventListener('select', holdSelect, { capture: true });
-        field.setSelectionRange(start, end);
-        window.removeEventListener('select', holdSelect, { capture: true });
+
+        try {
+            field.setSelectionRange(start, end);
+        } finally {
+            window.removeEventListener('select', holdSelect, { capture: true });
+        }
     };
 
     it('reads the range its selection spans', () => {

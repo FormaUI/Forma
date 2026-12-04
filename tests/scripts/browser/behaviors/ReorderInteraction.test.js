@@ -48,7 +48,14 @@ describe('ReorderInteraction', () => {
         return handle;
     };
 
+    // The listeners a test adds to the page, removed after it whether they heard what they waited for or not.
+    let listening = new AbortController();
+
     afterEach(() => cleanUp(
+        () => {
+            listening.abort();
+            listening = new AbortController();
+        },
         () => disposeEach(handles.splice(0)),
         () => configure({ bindings: {} }),
         () => vi.useRealTimers(),
@@ -161,7 +168,7 @@ describe('ReorderInteraction', () => {
         it('leaves a key that moves nothing to the page', () => {
             attachList({ owner });
             const reached = vi.fn();
-            document.body.addEventListener('keydown', reached, { once: true });
+            document.body.addEventListener('keydown', reached, { once: true, signal: listening.signal });
 
             const event = key(handleOf(0), 'Home');
 

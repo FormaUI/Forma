@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { attach } from '#dataview/ColumnFit.js';
+import { cleanUp } from '#support/cleanup.js';
 import { fakeOwner } from '#support/owner.js';
 import { stubResizeObserver } from '#support/platform.js';
 
@@ -32,15 +33,15 @@ describe('ColumnFit', () => {
         lay({ name: 120, size: 80 }, 400);
     });
 
-    afterEach(() => {
-        resizes.restore();
-    });
+    afterEach(() => cleanUp(
+        () => resizes.restore(),
+        () => { document.documentElement.style.fontSize = ''; },
+    ));
 
     it('reports the width the container gives, the width each named column wants and the root font size on attach', () => {
         document.documentElement.style.fontSize = '20px';
 
         attach(table, options());
-        document.documentElement.style.fontSize = '';
 
         expect(owner.invokeMethodAsync).toHaveBeenCalledWith('HandleColumnFitAsync', {
             availableWidth: 400,

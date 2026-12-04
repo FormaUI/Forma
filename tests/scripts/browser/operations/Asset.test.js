@@ -165,10 +165,10 @@ describe('Asset', () => {
             + '<symbol id="emoji-1f603" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" /></symbol>'
             + '</svg>';
 
-        const respondWith = markup => global.fetch.mockResolvedValue({ ok: true, text: () => Promise.resolve(markup) });
+        const respondWith = markup => fetch.mockResolvedValue({ ok: true, text: () => Promise.resolve(markup) });
 
         beforeEach(() => {
-            global.fetch = vi.fn();
+            vi.stubGlobal('fetch', vi.fn());
             document.getElementById('forma-sprite-definitions')?.remove();
         });
 
@@ -209,13 +209,13 @@ describe('Asset', () => {
         });
 
         it('reports failure rather than rejecting when the response is not ok', async () => {
-            global.fetch.mockResolvedValue({ ok: false });
+            fetch.mockResolvedValue({ ok: false });
 
             await expect(assets.loadSprite('/emojis/missing.svg')).resolves.toBe(false);
         });
 
         it('reports failure rather than rejecting when the request itself fails', async () => {
-            global.fetch.mockRejectedValue(new TypeError('Network error'));
+            fetch.mockRejectedValue(new TypeError('Network error'));
 
             await expect(assets.loadSprite('/emojis/missing.svg')).resolves.toBe(false);
         });
@@ -231,19 +231,19 @@ describe('Asset', () => {
 
             await Promise.all([assets.loadSprite('/emojis/smileys.svg'), assets.loadSprite('/emojis/smileys.svg')]);
 
-            expect(global.fetch).toHaveBeenCalledTimes(1);
+            expect(fetch).toHaveBeenCalledTimes(1);
             expect(document.querySelectorAll('#emoji-1f600')).toHaveLength(1);
         });
 
         it('abandons a request that never settles once its timeout passes', async () => {
             vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-            global.fetch.mockImplementation((_, options) => new Promise((_resolve, reject) => {
+            fetch.mockImplementation((_, options) => new Promise((_resolve, reject) => {
                 // The fetch settles only when its abort signal fires.
                 options.signal.addEventListener('abort', () => reject(options.signal.reason));
             }));
 
             const loaded = assets.loadSprite('/emojis/stalled.svg', 20);
-            const { signal } = global.fetch.mock.calls[0][1];
+            const { signal } = fetch.mock.calls[0][1];
             vi.advanceTimersByTime(19);
             const isAbortedEarly = signal.aborted;
             vi.advanceTimersByTime(1);
@@ -267,11 +267,11 @@ describe('Asset', () => {
 
             await assets.loadSprite('/emojis/smileys.svg');
 
-            expect(global.fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+            expect(fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
         });
 
         it('retries after a failure', async () => {
-            global.fetch.mockResolvedValueOnce({ ok: false });
+            fetch.mockResolvedValueOnce({ ok: false });
             await expect(assets.loadSprite('/emojis/flaky.svg')).resolves.toBe(false);
 
             respondWith(sprite);
@@ -286,7 +286,7 @@ describe('Asset', () => {
 
             await expect(assets.loadSprite('/emojis/smileys.svg')).resolves.toBe(true);
 
-            expect(global.fetch).toHaveBeenCalledTimes(1);
+            expect(fetch).toHaveBeenCalledTimes(1);
             expect(document.getElementById('emoji-1f600')).not.toBeNull();
             expect(document.querySelectorAll('#forma-sprite-definitions')).toHaveLength(1);
         });
