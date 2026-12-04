@@ -33,7 +33,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   attribute, which the input router reads to hold them, as [the input router design](docs/input-router-design.md#a-key-before-a-scope-registers)
   sets out, and `InputRegistration.GetRouteKeys` gives them for a profile.
 - Removing one of `FormaMultiSelect`'s tags hands the focus to the tag that takes its place, else the one before it, else
-  the trigger, where it fell to the page's body.
+  the trigger, where it fell to the page's body. This answers
+  [a host's request 40](docs/features-status.md#a-hosts-requests).
 - A key a `FormaInputScope`'s routes take in, pressed on its content before its registration answers, reaches the route
   once it has, where it was lost: the scope names its keys in `data-forma-route-keys` as a text field does, and a key a
   native control or a registered scope inside it takes stays theirs.
@@ -79,7 +80,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   assembly again, or take the switcher from the services.
 - On such a page drawn statically, `FormaThemePicker` sends the reader back to the address they asked for, in their
   culture, `FormaLinkTabs` marks that address's tab current, and `FormaDataView` reads its sort, page and view from that
-  address's query, where each read the status page's own.
+  address's query, where each read the status page's own. This and the two changes before it answer
+  [a host's request 41](docs/features-status.md#a-hosts-requests).
 
 ## `1.0.0-preview.27`
 
