@@ -31,6 +31,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   does any component's keys: they are the input router's routes `frame.move-left` to `frame.move-down` and, with Shift,
   `frame.resize-left` to `frame.resize-down`, as [the window design](docs/window-design.md#formaframe) sets out, where
   the frame's script listened for the arrows itself and a host's bindings never reached them.
+- A host remaps the arrow keys that move the composer's selection bar by its handle by action: they are the input
+  router's routes `selection-follower.move-up` to `selection-follower.move-right`, as
+  [the composer design](docs/composer-design.md) sets out, where the bar's script listened for them itself.
 - A key a text field's routes take in, pressed before the field's registration answers, reaches the route once it has,
   where it was lost: `FormaNumberInput`'s and `FormaTimeBox`'s arrows, `FormaSearchBox`'s Enter, `FormaComboBox`'s,
   `FormaCommandPalette`'s and `FormaPagination`'s page entry's keys. The field names them in its `data-forma-route-keys`

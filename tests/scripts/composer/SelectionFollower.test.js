@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { attach } from '#composer/SelectionFollower.js';
-import { stack } from '#input/InputRouter.js';
+import { configure, describe as describeScope, stack } from '#input/InputRouter.js';
 import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { pointerEvent, stubAnimationFrames, stubPointerCapture, stubResizeObserver } from '#support/platform.js';
 
@@ -52,6 +52,7 @@ describe('SelectionFollower', () => {
 
     afterEach(() => cleanUp(
         () => disposeEach(handles.splice(0)),
+        () => configure({ bindings: {} }),
         () => frames.restore(),
         () => resizes.restore(),
     ));
@@ -267,6 +268,33 @@ describe('SelectionFollower', () => {
 
         expect(event.defaultPrevented).toBe(false);
         expect(menu.style.top).toBe('128px');
+    });
+
+    it('routes the arrows on its handle as actions of the bar, so a host can remap them', () => {
+        attachFollower(menu, editor, { activeClass: 'is-visible', handleSelector: '#handle' });
+
+        expect(describeScope(menu).routes.map(route => route.action).filter(action => action.startsWith('selection-follower.'))).toEqual([
+            'selection-follower.move-up', 'selection-follower.move-down', 'selection-follower.move-left', 'selection-follower.move-right',
+        ]);
+    });
+
+    it('nudges the bar by a key the host binds to one of its actions, on the handle alone', () => {
+        configure({ bindings: { 'selection-follower.move-up': { add: [{ type: 'keydown', key: 'k' }] } } });
+        attachFollower(menu, editor, { activeClass: 'is-visible', handleSelector: '#handle' });
+        select();
+        const press = (on, key) => {
+            const target = document.querySelector(on);
+            target.focus();
+            const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+            target.dispatchEvent(event);
+            return event.defaultPrevented;
+        };
+
+        const isTakenOnHandle = press('#handle', 'k');
+        press('#bold', 'k');
+
+        expect(isTakenOnHandle).toBe(true);
+        expect(menu.style.top).toBe('120px'); // 128 - 8
     });
 
     it('follows the selection when its owner\'s box changes without any event', () => {

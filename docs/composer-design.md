@@ -436,7 +436,7 @@ Where each is registered follows what it acts on. Maximizing and the shortcut re
 
 All four commands are also registered as **engine** commands (`ComposerCommands.Maximize`, `ComposerCommands.SelectionBar`, `ComposerCommands.Attach`, `ComposerCommands.Shortcuts`) on `FormaComposer` itself, which owns the maximized and selection-bar state and the attachments and shortcuts dialogs because it, not any one editor, renders the chrome that changes.
 
-The selection bar itself sits beneath the selection, moving above it only when the viewport leaves no room beneath, so it never covers the line being read or the toolbar above the first line. Its handle drags it, or arrow-keys it, to wherever the author wants it, and the bar keeps that displacement from one selection to the next. An engine command resolves before any plugin's, so each of these plugins contributes only the toolbar entry that names the engine's own command.
+The selection bar itself sits beneath the selection, moving above it only when the viewport leaves no room beneath, so it never covers the line being read or the toolbar above the first line. Its handle drags it, or arrow-keys it, to wherever the author wants it, and the bar keeps that displacement from one selection to the next. The arrows on the handle are the bar's routes on the input router, `selection-follower.move-up`, `selection-follower.move-down`, `selection-follower.move-left` and `selection-follower.move-right`, which a host remaps by action. An engine command resolves before any plugin's, so each of these plugins contributes only the toolbar entry that names the engine's own command.
 
 ### 4.4 Plugin options
 

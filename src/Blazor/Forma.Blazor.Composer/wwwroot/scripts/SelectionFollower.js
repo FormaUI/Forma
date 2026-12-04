@@ -3,7 +3,9 @@
  *
  * While the element has focus, and only then, it is an active registration on the input router, so
  * Escape returns focus to its owner through the router's ordering: a drag of its handle in flight
- * stands above it and takes the key first, and a popup opened over it takes the key instead.
+ * stands above it and takes the key first, and a popup opened over it takes the key instead. The
+ * arrow keys on its handle are routes on the router, declared on the element, so a host's remapping
+ * reaches them.
  */
 
 import { attach as attachDragGesture } from '../../forma/browser/scripts/behaviors/DragGesture.js';
@@ -17,6 +19,14 @@ const Gap = 8;
 
 /** How far an arrow key on the handle moves the element. */
 const Nudge = 8;
+
+/** The arrow keys on the handle, the way each moves the element, and the action it is routed as. */
+const Nudges = [
+    { action: 'selection-follower.move-up', key: 'ArrowUp', step: { x: 0, y: -Nudge } },
+    { action: 'selection-follower.move-down', key: 'ArrowDown', step: { x: 0, y: Nudge } },
+    { action: 'selection-follower.move-left', key: 'ArrowLeft', step: { x: -Nudge, y: 0 } },
+    { action: 'selection-follower.move-right', key: 'ArrowRight', step: { x: Nudge, y: 0 } },
+];
 
 /**
  * @param {HTMLElement} target The element that follows the selection.
@@ -66,13 +76,23 @@ class SelectionFollower {
 
         const tabOrder = new TabOrder(new FocusSurface(target), { wrap: true });
         signal.addEventListener('abort', () => tabOrder.dispose(), { once: true });
-        target.addEventListener('keydown', event => this.#handleKeyDown(event), { signal });
 
-        // Active from focus-in to focus-out, and only with an owner to return focus to.
+        // Active from focus-in to focus-out, and only with an owner to return focus to. Each handler checks its binding's predicate
+        // again, since a host's remap of the action replaces the binding.
+        const isOnHandle = event => event.target.closest(this.#handleSelector) !== null;
         this.#registration = register(target, {
             escape: 'dismiss',
             pressAway: 'ignore',
             onDismiss: () => this.#owner?.focus(),
+            routes: this.#handleSelector ? Nudges.map(({ action, key, step }) => ({
+                action,
+                bindings: [{ type: 'keydown', key, when: isOnHandle }],
+                handle: event => {
+                    if (isOnHandle(event)) {
+                        this.#nudge(step);
+                    }
+                },
+            })) : [],
         });
         target.addEventListener('focusin', () => {
             if (this.#owner) {
@@ -111,27 +131,10 @@ class SelectionFollower {
         this.update();
     }
 
-    #handleKeyDown(event) {
-        if (!this.#handleSelector || !event.target.closest(this.#handleSelector)) {
-            return;
-        }
-
-        const step = SelectionFollower.#nudgeOf(event.key);
-        if (step) {
-            event.preventDefault();
-            this.#offset = { x: this.#offset.x + step.x, y: this.#offset.y + step.y };
-            this.#offset = this.#place();
-        }
-    }
-
-    static #nudgeOf(key) {
-        switch (key) {
-            case 'ArrowUp': return { x: 0, y: -Nudge };
-            case 'ArrowDown': return { x: 0, y: Nudge };
-            case 'ArrowLeft': return { x: -Nudge, y: 0 };
-            case 'ArrowRight': return { x: Nudge, y: 0 };
-            default: return null;
-        }
+    /** Moves the element by a step from where the user put it, kept inside the viewport. */
+    #nudge(step) {
+        this.#offset = { x: this.#offset.x + step.x, y: this.#offset.y + step.y };
+        this.#offset = this.#place();
     }
 
     #beginDrag(clientX, clientY) {
