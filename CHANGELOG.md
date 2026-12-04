@@ -117,6 +117,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   released, as a circuit is once the client closes it, so a browser check waits for a runtime that has just started,
   resumed or let its circuit go. The page state synchronizer's `adopt` has a registering state adopt the accepted value and
   counts its runtime registered, which the synchronizer names through the `markRegistered` a coordinator gives it.
+- A statically rendered page's `<html>` carries `data-forma-installed` once Forma's initializer has installed the scripts
+  it runs there, a share menu's, a stepper's and a control's tooltip's, and a web view's once the tooltip's is, set again
+  after every enhanced update, so a browser check waits for them before it acts on what they run.
 
 ## `1.0.0-preview.27`
 
