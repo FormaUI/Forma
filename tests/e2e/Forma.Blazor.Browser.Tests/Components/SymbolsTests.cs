@@ -40,7 +40,7 @@ public sealed class SymbolsTests
             await using var _ = context;
             await ComponentChecks.ReleaseScriptsAsync(page);
             var emoji = page.Locator("#emoji");
-            await WaitForSpriteAsync(page, "#emoji");
+            await WaitForDrawnFromItsSheetAsync(page, "#emoji");
             await Assertions.Expect(emoji).ToHaveAccessibleNameAsync("grinning face");
             var drawn = await emoji.Locator("use").GetAttributeAsync("href");
 
@@ -49,7 +49,7 @@ public sealed class SymbolsTests
 
             // Assert
             await Assertions.Expect(emoji.Locator("use")).Not.ToHaveAttributeAsync("href", drawn!);
-            await WaitForSpriteAsync(page, "#emoji");
+            await WaitForDrawnFromItsSheetAsync(page, "#emoji");
             await Assertions.Expect(emoji).ToHaveRoleAsync(AriaRole.Img);
             await Assertions.Expect(emoji).ToHaveAccessibleNameAsync("party popper");
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("party popper");
@@ -68,8 +68,9 @@ public sealed class SymbolsTests
             var picker = page.Locator("#picker");
             var animals = picker.GetByRole(AriaRole.Tab, new() { Name = "Animals & Nature", Exact = true });
 
-            // Act
+            // Act — the category chosen, its emoji drawn in the panel once its tab reads as chosen, and one of them picked
             await animals.ClickAsync();
+            await Assertions.Expect(animals).ToHaveAttributeAsync("aria-selected", "true");
             await picker.GetByRole(AriaRole.Button, new() { Name = "monkey face", Exact = true }).ClickAsync();
 
             // Assert
@@ -88,29 +89,53 @@ public sealed class SymbolsTests
             await ComponentChecks.ReleaseScriptsAsync(page);
             var panel = page.Locator("#picker .forma-emoji-picker-panel");
             var cells = page.Locator("#picker .forma-emoji-picker-emoji");
-            await WaitForSpriteAsync(page, "#picker .forma-emoji-picker-emoji svg");
+            var sentinel = page.Locator("#picker .forma-emoji-picker-sentinel");
+            await WaitForDrawnFromItsSheetAsync(page, "#picker .forma-emoji-picker-emoji svg");
             var first = await cells.CountAsync();
 
-            // Act — the panel scrolled to its end until nothing is left to load
-            await page.WaitForFunctionAsync(
-                "() => { const panel = document.querySelector('#picker .forma-emoji-picker-panel'); panel.scrollTop = panel.scrollHeight; return panel.querySelector('.forma-emoji-picker-sentinel') === null; }",
-                null,
-                new() { PollingInterval = 200, Timeout = 60000 });
+            // Act — the panel scrolled to its end, and again each time its group grows, until nothing is left to load
+            var drawn = first;
+
+            while (await sentinel.CountAsync() > 0)
+            {
+                await panel.EvaluateAsync("panel => { panel.scrollTop = panel.scrollHeight; }");
+                await ComponentChecks.WaitForPageStateAsync(page, GrowingState, drawn, "The emoji picker drew no more of its group as it scrolled to its end");
+                drawn = await cells.CountAsync();
+            }
 
             // Assert
-            Assert.True(await cells.CountAsync() > first);
-            await WaitForSpriteAsync(page, "#picker .forma-emoji-picker-grid button:last-of-type svg");
+            Assert.True(drawn > first, $"The emoji picker drew {drawn} of its group, as many as the {first} it drew first.");
+            await WaitForDrawnFromItsSheetAsync(page, "#picker .forma-emoji-picker-grid button:last-of-type svg");
             await Assertions.Expect(panel).ToBeVisibleAsync();
         }
+
+        // Where the picker's group stands after a scroll: more drawn than before it, or all of it loaded, its sentinel gone.
+        private const string GrowingState = """
+            before => {
+                const drawn = document.querySelectorAll('#picker .forma-emoji-picker-emoji').length;
+                const isLoaded = document.querySelector('#picker .forma-emoji-picker-sentinel') === null;
+
+                return { isReached: drawn > before || isLoaded, description: `${drawn} of its group are drawn, as before the scroll, and more is left to load` };
+            }
+            """;
     }
 
-    // Whether the sprite the element names stands in the document, which its sheet's arrival puts there.
-    private const string IsDrawnFromItsSheet = "selector => { const href = document.querySelector(selector)?.querySelector('use')?.getAttribute('href'); return href != null && document.getElementById(href.slice(1)) !== null; }";
+    // Waits until the sprite the element the selector names draws stands in the document, which its sheet's arrival puts there, failing
+    // with the sprite it names, or that it names none.
+    private static Task WaitForDrawnFromItsSheetAsync(IPage page, string selector)
+        => ComponentChecks.WaitForPageStateAsync(
+            page,
+            """
+            selector => {
+                const href = document.querySelector(selector)?.querySelector('use')?.getAttribute('href');
 
-    // The sprite the element names, and whether it stands in the document.
-    private const string DescribeSprite = "selector => { const element = document.querySelector(selector); const href = element?.querySelector('use')?.getAttribute('href'); return element === null ? 'nothing on the page matches it' : href == null ? 'it names no sprite' : `it names ${href}, which ${document.getElementById(href.slice(1)) === null ? \"isn't in the document\" : 'stands in the document'}`; }";
+                if (href == null) {
+                    return { isReached: false, description: `${selector} draws no sprite` };
+                }
 
-    // Waits until the element the selector finds is drawn from its sheet.
-    private static Task WaitForSpriteAsync(IPage page, string selector)
-        => ComponentChecks.WaitInPageAsync(page, IsDrawnFromItsSheet, DescribeSprite, selector, $"{selector} wasn't drawn from its sheet");
+                return { isReached: document.getElementById(href.slice(1)) !== null, description: `${selector} draws ${href}, which no sheet in the document holds` };
+            }
+            """,
+            selector,
+            $"{selector} wasn't drawn from its sheet");
 }
