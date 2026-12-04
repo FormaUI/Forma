@@ -38,8 +38,8 @@ public sealed class BrowserHost : IAsyncLifetime
     public BrowserHost()
     {
         var headless = Environment.GetEnvironmentVariable("FORMA_BROWSER_VISIBLE") is null;
-        _chrome = new SharedBrowser("Chrome", () => _playwright!.Chromium.LaunchAsync(new() { Channel = "chrome", Headless = headless, Args = [ChromiumArguments.NoSpellingDictionary] }));
-        _webKit = new SharedBrowser("WebKit", () => _playwright!.Webkit.LaunchAsync(new() { Headless = headless }));
+        _chrome = new SharedBrowser("Chrome", () => RunTimings.TimeAsync("launching Chrome", () => _playwright!.Chromium.LaunchAsync(new() { Channel = "chrome", Headless = headless, Args = [ChromiumArguments.NoSpellingDictionary] })));
+        _webKit = new SharedBrowser("WebKit", () => RunTimings.TimeAsync("launching WebKit", () => _playwright!.Webkit.LaunchAsync(new() { Headless = headless })));
     }
 
     /// <summary>The repository the checks run in.</summary>
@@ -71,12 +71,14 @@ public sealed class BrowserHost : IAsyncLifetime
     /// <remarks>
     /// Every check's expectations wait 30 seconds, one deadline for the run set before any check runs, a guard against a page that stopped
     /// rather than a limit on a slow one; a check never changes it while others run. Chrome launches with the run, so a machine that can't
-    /// launch it fails before any check runs.
+    /// launch it fails before any check runs. What the process took to start, and each launch and host start after it, is written among
+    /// the runner's messages, as <see cref="RunTimings"/> sets out.
     /// </remarks>
     public async ValueTask InitializeAsync()
     {
+        RunTimings.WriteProcessStart();
         Assertions.SetDefaultExpectTimeout(30000);
-        _playwright = await Playwright.CreateAsync().ConfigureAwait(false);
+        _playwright = await RunTimings.TimeAsync("starting Playwright", Playwright.CreateAsync).ConfigureAwait(false);
         await GetChromeAsync().ConfigureAwait(false);
     }
 
@@ -316,7 +318,11 @@ public sealed class BrowserHost : IAsyncLifetime
 
     /// <inheritdoc />
     /// <remarks>A host still starting is awaited first, and each part is then stopped however the one before it ends, so a part that fails to stop leaves no host running after the run, nor a publish it holds locked.</remarks>
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
+        => RunTimings.TimeAsync("stopping the hosts and the browsers", DisposeAllAsync);
+
+    // Every part stopped in turn, a host still starting awaited first.
+    private async ValueTask DisposeAllAsync()
     {
         Task[] hostStarts;
 
@@ -403,7 +409,7 @@ public sealed class BrowserHost : IAsyncLifetime
         {
             if (!_sharedHosts.TryGetValue(name, out sharedHost!))
             {
-                sharedHost = new SharedHost(name, start, _client);
+                sharedHost = new SharedHost(name, () => RunTimings.TimeAsync($"starting the host behind {name}", start), _client);
                 _sharedHosts[name] = sharedHost;
             }
         }
@@ -450,7 +456,7 @@ public sealed class BrowserHost : IAsyncLifetime
                 _android = null;
             }
 
-            return _android ??= AndroidCheckApplication.StartAsync(build);
+            return _android ??= RunTimings.TimeAsync("starting the Android check host", () => AndroidCheckApplication.StartAsync(build));
         }
     }
 
@@ -478,7 +484,7 @@ public sealed class BrowserHost : IAsyncLifetime
                 _webView = null;
             }
 
-            return _webView ??= WebViewCheckHost.StartSharedAsync();
+            return _webView ??= RunTimings.TimeAsync("starting the WebView check host", () => WebViewCheckHost.StartSharedAsync());
         }
     }
 
