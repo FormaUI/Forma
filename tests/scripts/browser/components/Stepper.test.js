@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { install, measure } from '#browser/components/Stepper.js';
+import { install, measure, uninstall } from '#browser/components/Stepper.js';
+import { cleanUp } from '#support/cleanup.js';
 import { stubResizeObserver } from '#support/platform.js';
 
 describe('Stepper', () => {
@@ -23,9 +24,10 @@ describe('Stepper', () => {
         resizes = stubResizeObserver();
     });
 
-    afterEach(() => {
-        resizes.restore();
-    });
+    afterEach(() => cleanUp(
+        () => uninstall(),
+        () => resizes.restore(),
+    ));
 
     it('marks a static stepper compact where its names reach past its list, and full again where they fit', () => {
         const stepper = drawStepper(360, 520);
@@ -36,6 +38,20 @@ describe('Stepper', () => {
         resizes.latest().deliver([{ target: stepper.querySelector('.forma-stepper-list') }]);
 
         expect(isCompactAtFirst).toBe(true);
+        expect(stepper.classList.contains('is-compact')).toBe(false);
+    });
+
+    it('stops measuring once uninstalled, its observer disconnected', () => {
+        const stepper = drawStepper(360, 520);
+        const blazor = new EventTarget();
+        install(blazor);
+        const observer = resizes.latest();
+
+        uninstall();
+        stepper.classList.remove('is-compact');
+        blazor.dispatchEvent(new Event('enhancedload'));
+
+        expect(observer.isConnected).toBe(false);
         expect(stepper.classList.contains('is-compact')).toBe(false);
     });
 

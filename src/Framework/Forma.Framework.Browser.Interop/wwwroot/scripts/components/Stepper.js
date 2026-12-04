@@ -10,13 +10,16 @@
 
 const StaticSelector = '.forma-stepper[data-forma-static-stepper]';
 
-const measuredSteppers = new WeakSet();
+let measuredSteppers = new WeakSet();
 
 let resizeObserver = null;
 
+/** The Blazor object install listens to, and the listener it gave it, removed as the script is uninstalled. */
+let installation = null;
+
 /**
  * Measures the document's statically rendered steppers, now and after each enhanced update the Blazor object reports.
- * @param {{ addEventListener?: (name: string, listener: () => void) => void } | null} blazor
+ * @param {{ addEventListener?: (name: string, listener: () => void) => void, removeEventListener?: (name: string, listener: () => void) => void } | null} blazor
  */
 export function install(blazor = null) {
     if (resizeObserver !== null) {
@@ -33,8 +36,23 @@ export function install(blazor = null) {
         }
     });
 
+    installation = { blazor, observeDocument: () => observe(document) };
     observe(document);
-    blazor?.addEventListener?.('enhancedload', () => observe(document));
+    blazor?.addEventListener?.('enhancedload', installation.observeDocument);
+}
+
+/** Stops measuring the document's statically rendered steppers, until the script is installed again. */
+export function uninstall() {
+    if (resizeObserver === null) {
+        return;
+    }
+
+    const { blazor, observeDocument } = installation;
+    installation = null;
+    blazor?.removeEventListener?.('enhancedload', observeDocument);
+    resizeObserver.disconnect();
+    resizeObserver = null;
+    measuredSteppers = new WeakSet();
 }
 
 /**
