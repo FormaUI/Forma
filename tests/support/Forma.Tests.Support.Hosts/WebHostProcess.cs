@@ -1,9 +1,10 @@
 namespace Forma.Tests.Hosts;
 
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 
-/// <summary>A published web host running in a process of its own, on a free port of this machine.</summary>
-public sealed class WebHostProcess : IAsyncDisposable
+/// <summary>A published web host running in a process of its own, on a port of this machine it chose as it started listening.</summary>
+public sealed partial class WebHostProcess : IAsyncDisposable
 {
     private readonly HostProcess _process;
 
@@ -32,12 +33,15 @@ public sealed class WebHostProcess : IAsyncDisposable
     /// <param name="readyPath">The path, relative to the host's address, that answers once the host is ready.</param>
     /// <param name="environment">The environment variables the host starts with beside its own, by name.</param>
     /// <returns>The host, answering.</returns>
-    /// <remarks>A host that exits or doesn't answer fails with what it wrote, and is stopped.</remarks>
+    /// <remarks>
+    /// The host binds a port the system chooses as it starts listening and writes the address it listens on, which is read from what it
+    /// writes, so no other process can take the port between its choice and the host's listening. A host that exits or doesn't answer
+    /// fails with what it wrote, and is stopped.
+    /// </remarks>
     public static async Task<WebHostProcess> StartAsync(string folder, string assembly, string readyPath, IReadOnlyDictionary<string, string?>? environment = null)
     {
-        var address = new Uri($"http://127.0.0.1:{LocalPorts.GetFree()}/");
         var start = new ProcessStartInfo("dotnet", assembly) { WorkingDirectory = folder };
-        start.Environment["ASPNETCORE_URLS"] = address.ToString().TrimEnd('/');
+        start.Environment["ASPNETCORE_URLS"] = "http://127.0.0.1:0";
         start.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
 
         foreach (var (name, value) in environment ?? new Dictionary<string, string?>())
@@ -49,7 +53,11 @@ public sealed class WebHostProcess : IAsyncDisposable
 
         try
         {
+            var listening = await process.WaitForLineAsync(ListeningLine(), "the address it listens on").ConfigureAwait(false);
+            var address = new Uri($"{listening.Groups["address"].Value.TrimEnd('/')}/");
             await process.WaitForAnswerAsync(new Uri(address, readyPath)).ConfigureAwait(false);
+
+            return new WebHostProcess(process, address);
         }
         catch
         {
@@ -57,11 +65,13 @@ public sealed class WebHostProcess : IAsyncDisposable
 
             throw;
         }
-
-        return new WebHostProcess(process, address);
     }
 
     /// <inheritdoc />
     public ValueTask DisposeAsync()
         => _process.DisposeAsync();
+
+    // The line a host's lifetime writes once it listens, naming the address with the port the system chose.
+    [GeneratedRegex(@"Now listening on: (?<address>http://\S+)")]
+    private static partial Regex ListeningLine();
 }

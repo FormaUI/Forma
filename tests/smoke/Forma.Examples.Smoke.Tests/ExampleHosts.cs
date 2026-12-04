@@ -2,7 +2,7 @@ namespace Forma.Examples.Smoke.Tests;
 
 using Forma.Tests.Shared;
 
-/// <summary>The example hosts the smoke checks drive, published from Forma's packages: the Web Apps running on free ports, the Blazor Hybrid applications' publishes, and the browser the Web Apps' pages open in.</summary>
+/// <summary>The example hosts the smoke checks drive, published from Forma's packages: the Web Apps running on ports of their own choosing, the Blazor Hybrid applications' publishes, and the browser the Web Apps' pages open in.</summary>
 /// <remarks>The gate's browser step publishes every example and names their folder in <c>FORMA_BROWSER_EXAMPLES</c>, the Blazor Hybrid ones on Windows alone, the one platform WebView2 runs on; <c>FORMA_BROWSER_VISIBLE</c> opens a visible window instead of a headless one. A Web App that exited, or the browser once it disconnected, starts anew for the next check that opens a page, whose output says so.</remarks>
 public sealed class ExampleHosts : IAsyncLifetime
 {

@@ -410,10 +410,11 @@ features that own them.
   under a root its own locale config declares, which is what the JSON localization tests read.
 - **`tests/support/Forma.Tests.Support.Hosts`** holds the operations a host's lifecycle needs, which the smoke and E2E
   suites share, each keeping its own fixtures and assertions:
-  - `WebHostProcess` starts a web host, published or from its build output, on a free port, waits until it answers
-    and stops it, cleaning up after a start that failed.
-  - `WebViewApplication` starts a Blazor Hybrid application from its publish with WebView2's DevTools port open and
-    connects to its web views.
+  - `WebHostProcess` starts a web host, published or from its build output, on a port the host chooses as it starts
+    listening and reports, so no other process takes it first, waits until it answers and stops it, cleaning up after
+    a start that failed.
+  - `WebViewApplication` starts a Blazor Hybrid application from its publish with WebView2's DevTools open on a port
+    its browser chooses and writes in its data folder, and connects to its web views.
   - `AndroidDevice` reads the build a run checks, installs, starts and reads an application on the Android device or
     emulator adb reaches, the one `ANDROID_SERIAL` names where it names one, and connects to its web view.
   - Each host starts through one process that keeps what the host writes, for a failure to report, and on Windows

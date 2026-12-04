@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Logging;
 
-/// <summary>The published host the checks drive, running on free ports in each of its modes, the published full client served as a standalone app, the published components host and example hosts, each started as the first check asks for its address, and the browser they drive them in.</summary>
+/// <summary>The published host the checks drive, running on ports of its own choosing in each of its modes, the published full client served as a standalone app, the published components host and example hosts, each started as the first check asks for its address, and the browser they drive them in.</summary>
 /// <remarks>The host runs with islands and culture addresses, with interactive routing and culture addresses, with islands switching the culture state alone, with islands persisting a switch in the culture cookie, with islands and culture addresses beside an independent client culture, and with the recording router in each runtime. The gate publishes the host, the full client, the components host and the example hosts and names their folders in <c>FORMA_BROWSER_HOST</c>, <c>FORMA_BROWSER_FULL</c>, <c>FORMA_BROWSER_COMPONENTS</c> and <c>FORMA_BROWSER_EXAMPLES</c>; <c>FORMA_BROWSER_VISIBLE</c> opens a visible window instead of a headless one.</remarks>
 public sealed class BrowserHost : IAsyncLifetime
 {
@@ -429,13 +429,12 @@ public sealed class BrowserHost : IAsyncLifetime
     }
 
     // The full client's published files, served as a static host serves a standalone app: each file as it is, and the page for
-    // every address that names none.
+    // every address that names none, on a port the system chooses as it starts listening.
     private async Task<StartedHost> StartStandaloneAsync()
     {
-        var address = new Uri($"http://127.0.0.1:{LocalPorts.GetFree()}/");
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { WebRootPath = Path.Combine(FullClientFolder, "wwwroot") });
         builder.Logging.ClearProviders();
-        builder.WebHost.UseUrls(address.ToString());
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
 
         var app = builder.Build();
         app.UseStaticFiles(new StaticFileOptions { ServeUnknownFileTypes = true });
@@ -443,7 +442,7 @@ public sealed class BrowserHost : IAsyncLifetime
         await app.StartAsync().ConfigureAwait(false);
         _standalone = app;
 
-        return new StartedHost(address, Process: null);
+        return new StartedHost(new Uri($"{app.Urls.Single().TrimEnd('/')}/"), Process: null);
     }
 
     // The Android check host running, started where none is or where the last start failed.

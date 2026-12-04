@@ -3,6 +3,7 @@ namespace Forma.Tests.Hosts;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
+using System.Text.RegularExpressions;
 
 /// <summary>A host a check started in a process of its own, in the job of the check's process, with what it writes recorded a line apiece as it writes it.</summary>
 internal sealed class HostProcess : IAsyncDisposable
@@ -11,6 +12,8 @@ internal sealed class HostProcess : IAsyncDisposable
 
     private readonly Process _process;
     private readonly ConcurrentQueue<string> _output = new();
+    private readonly Lock _outputLock = new();
+    private readonly List<(Regex Pattern, TaskCompletionSource<Match> Written)> _lineWaits = [];
 
     private HostProcess(Process process, string name)
     {
@@ -69,6 +72,45 @@ internal sealed class HostProcess : IAsyncDisposable
     public string DescribeOutput()
         => _output.IsEmpty ? " It wrote nothing." : $" It wrote:{Environment.NewLine}{string.Join(Environment.NewLine, _output)}";
 
+    /// <summary>Waits a minute at most for the host to write a line <paramref name="pattern"/> matches, as the address it listens on.</summary>
+    /// <param name="pattern">The line's pattern.</param>
+    /// <param name="description">What the line says, which a failure names it by, as <c>the address it listens on</c>.</param>
+    /// <returns>The match, the first line written that matched.</returns>
+    /// <exception cref="InvalidOperationException">The host exited before it wrote the line.</exception>
+    /// <exception cref="TimeoutException">The host didn't write the line within a minute.</exception>
+    public async Task<Match> WaitForLineAsync(Regex pattern, string description)
+    {
+        ArgumentNullException.ThrowIfNull(pattern);
+
+        var written = new TaskCompletionSource<Match>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        lock (_outputLock)
+        {
+            if (_output.Select(line => pattern.Match(line)).FirstOrDefault(match => match.Success) is { } writtenBefore)
+            {
+                return writtenBefore;
+            }
+
+            _lineWaits.Add((pattern, written));
+        }
+
+        var finished = await Task.WhenAny(written.Task, _process.WaitForExitAsync(), Task.Delay(AnswerTimeout)).ConfigureAwait(false);
+
+        if (finished == written.Task)
+        {
+            return await written.Task.ConfigureAwait(false);
+        }
+
+        lock (_outputLock)
+        {
+            _lineWaits.RemoveAll(lineWait => lineWait.Written == written);
+        }
+
+        throw _process.HasExited
+            ? new InvalidOperationException($"{Name} exited with code {_process.ExitCode} before it wrote {description}.{DescribeOutput()}")
+            : new TimeoutException($"{Name} didn't write {description} within a minute.{DescribeOutput()}");
+    }
+
     /// <summary>Waits a minute at most for <paramref name="address"/> to answer with success, asking again until it does.</summary>
     /// <param name="address">The address the host answers once it is ready.</param>
     /// <returns>A task that completes once the address answered.</returns>
@@ -125,11 +167,26 @@ internal sealed class HostProcess : IAsyncDisposable
         _process.Dispose();
     }
 
+    // Each line is kept, and answers every wait for a line it matches, under the lock a wait looks at the lines written before it under.
     private void Record(string? line)
     {
-        if (line is not null)
+        if (line is null)
+        {
+            return;
+        }
+
+        lock (_outputLock)
         {
             _output.Enqueue(line);
+
+            for (var index = _lineWaits.Count - 1; index >= 0; index--)
+            {
+                if (_lineWaits[index].Pattern.Match(line) is { Success: true } match)
+                {
+                    _lineWaits[index].Written.TrySetResult(match);
+                    _lineWaits.RemoveAt(index);
+                }
+            }
         }
     }
 }

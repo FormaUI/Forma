@@ -12,7 +12,7 @@ using Microsoft.Playwright;
 using Xunit;
 
 /// <summary>A Blazor Hybrid application started from its publish with WebView2's DevTools port open, and the browser connection a check drives its web views through.</summary>
-/// <remarks>An application is published on Windows, the one platform WebView2 runs on; each check starts an application of its own, so no check sees another's culture, and every web view shares one browser process and one data folder of the check's. An application stops once its browser has let go of its DevTools port, which a policy can fix for every start of the application, so the next start finds the port and the data folder free; a start that fails stops what it started the same way.</remarks>
+/// <remarks>An application is published on Windows, the one platform WebView2 runs on; each check starts an application of its own, so no check sees another's culture, and every web view shares one browser process and one data folder of the check's. Its browser opens its DevTools on a port the system chooses as it starts listening and writes in the data folder, so no other process can take the port first, unless a policy fixes the port for every start of the application. An application whose port a policy fixes stops once its browser has let go of the port, so the next start finds it free; a start that fails stops what it started the same way.</remarks>
 public sealed class WebViewApplication : IAsyncDisposable
 {
     /// <summary>How long a web view's page may take to answer a question asked of it before it counts as not answering.</summary>
@@ -22,16 +22,16 @@ public sealed class WebViewApplication : IAsyncDisposable
     private readonly IPlaywright _playwright;
     private readonly PageTracker _pageTracker;
     private readonly TempDirectory _dataFolder;
-    private readonly int _port;
+    private readonly int? _policyPort;
     private int _isDisposed;
 
-    private WebViewApplication(HostProcess process, IPlaywright playwright, IBrowser browser, PageTracker pageTracker, TempDirectory dataFolder, int port, string folder)
+    private WebViewApplication(HostProcess process, IPlaywright playwright, IBrowser browser, PageTracker pageTracker, TempDirectory dataFolder, int? policyPort, string folder)
     {
         _process = process;
         _playwright = playwright;
         _pageTracker = pageTracker;
         _dataFolder = dataFolder;
-        _port = port;
+        _policyPort = policyPort;
         Browser = browser;
         Folder = folder;
     }
@@ -79,14 +79,13 @@ public sealed class WebViewApplication : IAsyncDisposable
         var start = new ProcessStartInfo(Path.Combine(folder, $"{name}.exe")) { WorkingDirectory = folder };
 
         // Where the machine's WebView2 policy names the application's DevTools port, the variables stay unset, since WebView2 reads the
-        // policy only where none is set.
+        // policy only where none is set; elsewhere the browser listens on a port the system chooses.
         var policyPort = GetPolicyPort(name);
-        var port = policyPort ?? LocalPorts.GetFree();
         var dataFolder = new TempDirectory("forma-webview-");
 
         if (policyPort is null)
         {
-            start.Environment["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = $"--remote-debugging-port={port}";
+            start.Environment["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = "--remote-debugging-port=0";
             start.Environment["WEBVIEW2_USER_DATA_FOLDER"] = dataFolder.Root;
         }
 
@@ -102,19 +101,20 @@ public sealed class WebViewApplication : IAsyncDisposable
         {
             // What the host writes, its WebView2 runtime and each web view's initialization among it, read as it writes.
             process = HostProcess.Start(start, name);
+            var port = policyPort ?? await WaitForDevToolsPortAsync(process, dataFolder.Root).ConfigureAwait(false);
             var endpoint = new Uri($"http://127.0.0.1:{port}/");
             await WaitForDevToolsAsync(process, endpoint, dataFolder.Root).ConfigureAwait(false);
             playwright = await Playwright.CreateAsync().ConfigureAwait(false);
             var browser = await playwright.Chromium.ConnectOverCDPAsync(endpoint.ToString()).ConfigureAwait(false);
             var pageTracker = await PageTracker.StartAsync(browser).ConfigureAwait(false);
 
-            return new WebViewApplication(process, playwright, browser, pageTracker, dataFolder, port, folder);
+            return new WebViewApplication(process, playwright, browser, pageTracker, dataFolder, policyPort, folder);
         }
         catch (Exception startFailure)
         {
             try
             {
-                await StopAsync(playwright, process, port, dataFolder).ConfigureAwait(false);
+                await StopAsync(playwright, process, policyPort, dataFolder).ConfigureAwait(false);
             }
             catch (Exception stopFailure)
             {
@@ -198,13 +198,13 @@ public sealed class WebViewApplication : IAsyncDisposable
         }
         finally
         {
-            await StopAsync(_playwright, _process, _port, _dataFolder).ConfigureAwait(false);
+            await StopAsync(_playwright, _process, _policyPort, _dataFolder).ConfigureAwait(false);
         }
     }
 
     // Takes back what a start made, each part however the one before it ends: the driver, the application with every process it
-    // started, the DevTools port its browser holds until it has ended, and the data folder.
-    private static async Task StopAsync(IPlaywright? playwright, HostProcess? process, int port, TempDirectory dataFolder)
+    // started, the DevTools port a policy fixes for every start, which its browser holds until it has ended, and the data folder.
+    private static async Task StopAsync(IPlaywright? playwright, HostProcess? process, int? policyPort, TempDirectory dataFolder)
     {
         try
         {
@@ -217,7 +217,10 @@ public sealed class WebViewApplication : IAsyncDisposable
                 if (process is not null)
                 {
                     await process.DisposeAsync().ConfigureAwait(false);
-                    await WaitForPortReleaseAsync(port).ConfigureAwait(false);
+                    if (policyPort is { } port)
+                    {
+                        await WaitForPortReleaseAsync(port).ConfigureAwait(false);
+                    }
                 }
             }
             finally
@@ -280,6 +283,47 @@ public sealed class WebViewApplication : IAsyncDisposable
         await describeProcess.WaitForExitAsync().ConfigureAwait(false);
 
         return commandLine.Length == 0 ? " WebView2 runs no browser process at all." : $" WebView2's browser process started as:{Environment.NewLine}{commandLine.Trim()}";
+    }
+
+    // WebView2's browser writes the DevTools port it chose on the first line of DevToolsActivePort in its data folder once it listens
+    // there, which a browser that never starts never writes.
+    private static async Task<int> WaitForDevToolsPortAsync(HostProcess process, string dataFolder)
+    {
+        var activePort = Path.Combine(dataFolder, "EBWebView", "DevToolsActivePort");
+        var deadline = DateTime.UtcNow.AddMinutes(1);
+
+        while (DateTime.UtcNow < deadline)
+        {
+            if (process.HasExited)
+            {
+                throw new InvalidOperationException($"{process.Name} exited before its browser opened its DevTools.{process.DescribeOutput()}");
+            }
+
+            if (TryReadPort(activePort) is { } port)
+            {
+                return port;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(250)).ConfigureAwait(false);
+        }
+
+        throw new TimeoutException($"{process.Name}'s browser wrote no DevTools port within a minute.{process.DescribeOutput()}{await DescribeBrowserAsync(dataFolder).ConfigureAwait(false)}");
+    }
+
+    // The port DevToolsActivePort names on its first line, once the browser has written it.
+    private static int? TryReadPort(string activePort)
+    {
+        try
+        {
+            return File.Exists(activePort) && int.TryParse(File.ReadLines(activePort).FirstOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out var port)
+                ? port
+                : null;
+        }
+        catch (IOException)
+        {
+            // The browser is writing it still; the next read finds it written.
+            return null;
+        }
     }
 
     // A DevTools port that never answers fails with what the host wrote and the browser process WebView2 started, which names the
