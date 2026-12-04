@@ -43,15 +43,13 @@ describe('SubmissionHold', () => {
         };
     };
 
-    const settle = () => new Promise(resolve => setTimeout(resolve));
-
     it('holds a submission while an edit of a field in the form is on its way, and makes it again by the same submitter once it arrives', async () => {
         const deliver = delivering(document.querySelector('#field'));
 
         form.requestSubmit(document.querySelector('#save'));
         const heldBack = submissions.length;
         deliver();
-        await settle();
+        await SubmissionHold.holdCompletion;
 
         expect(heldBack).toBe(0);
         expect(submissions).toHaveLength(1);
@@ -95,7 +93,7 @@ describe('SubmissionHold', () => {
         form.requestSubmit();
         const heldBack = submissions.length;
         take();
-        await settle();
+        await SubmissionHold.holdCompletion;
 
         expect(heldBack).toBe(0);
         expect(submissions).toHaveLength(1);
@@ -118,15 +116,15 @@ describe('SubmissionHold', () => {
 
     it('ends a held submission where the reader edits a field of the form while it waits', async () => {
         const field = document.querySelector('#field');
-        const { takeAll } = editsTakenLater(field);
+        const { edits, takeAll } = editsTakenLater(field);
         type(field, 'Ada');
 
         form.requestSubmit();
         type(field, 'Ada!');
         takeAll();
-        await settle();
+        await SubmissionHold.holdCompletion;
         takeAll();
-        await settle();
+        await edits.deliveryCompletion;
 
         expect(submissions).toHaveLength(0);
     });
@@ -139,7 +137,7 @@ describe('SubmissionHold', () => {
         form.requestSubmit();
         edits.write('Ada');
         takeAll();
-        await settle();
+        await SubmissionHold.holdCompletion;
 
         expect(submissions).toHaveLength(1);
     });

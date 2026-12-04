@@ -17,7 +17,18 @@ const trackedEdits = new Set();
 /** @type {AbortController | null} */
 let controller = null;
 
+/**
+ * The submissions held, each until it is made again or ended.
+ * @type {Set<Promise<unknown>>}
+ */
+const heldSubmissions = new Set();
+
 export class SubmissionHold {
+    /** Settles once every submission held when this is read has been made again or ended. */
+    static get holdCompletion() {
+        return Promise.allSettled([...heldSubmissions]);
+    }
+
     /**
      * Holds the submission of the form a field's edits are in while an edit is on its way, until the handle is disposed.
      * @param {HeldEdits} edits
@@ -66,13 +77,15 @@ export class SubmissionHold {
         const submitter = event.submitter ?? null;
         const editCounts = new Map(formEdits.map(edits => [edits, edits.editCount]));
 
-        Promise.allSettled(deliveringEdits.map(edits => edits.deliveryCompletion)).then(() => {
+        const heldSubmission = Promise.allSettled(deliveringEdits.map(edits => edits.deliveryCompletion)).then(() => {
             const isEdited = [...editCounts].some(([edits, editCount]) => edits.editCount !== editCount);
 
             if (form.isConnected && !isEdited) {
                 form.requestSubmit(submitter?.isConnected && submitter.form === form ? submitter : null);
             }
-        });
+        }).finally(() => heldSubmissions.delete(heldSubmission));
+
+        heldSubmissions.add(heldSubmission);
     }
 
     static #isWithin(element, form) {
