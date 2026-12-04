@@ -13,7 +13,9 @@ using Microsoft.JSInterop;
 /// A switch requests the route's pair through the culture switch, which, where culture addresses decide the culture,
 /// navigates to the page the current one leads to in the route, the one the host's <see cref="ICultureDestinationResolver"/>
 /// names or the current page's own address there; the culture state follows the address once the navigation lands, so an
-/// address and the culture it shows never disagree.
+/// address and the culture it shows never disagree. The current page's address is the one the browser shows, so a page a
+/// server renders for the address the reader asked for at another, as a status page a request re-executed renders, is
+/// at the address the reader asked for.
 /// </remarks>
 public sealed class CultureSwitcher
 {
@@ -25,11 +27,12 @@ public sealed class CultureSwitcher
     private readonly ILogger<CultureSwitcher> _logger;
     private readonly ICultureScopeInitializer? _cultureScopeInitializer;
     private readonly ICultureDestinationResolver? _destinationResolver;
+    private readonly IRequestedAddressSource? _requestedAddressSource;
     private int _locationChangeCount;
     private int? _replacedAtLocationChange;
 
-    /// <summary>Creates the switcher over the application's routes and the user scope's culture state, culture switch, navigation, registration with the page's culture coordinator, its culture initializer where its render mode does not initialize the culture itself, and the host's destinations where pages have addresses of their own in each culture.</summary>
-    public CultureSwitcher(CultureRouter cultureRouter, ICultureState cultureState, ICultureSwitch cultureSwitch, NavigationManager navigationManager, CultureCoordinatorRegistration registration, ILogger<CultureSwitcher> logger, ICultureScopeInitializer? cultureScopeInitializer = null, ICultureDestinationResolver? destinationResolver = null)
+    /// <summary>Creates the switcher over the application's routes and the user scope's culture state, culture switch, navigation, registration with the page's culture coordinator, its culture initializer where its render mode does not initialize the culture itself, the host's destinations where pages have addresses of their own in each culture, and the address the reader asked for where a server renders a page for it at another.</summary>
+    public CultureSwitcher(CultureRouter cultureRouter, ICultureState cultureState, ICultureSwitch cultureSwitch, NavigationManager navigationManager, CultureCoordinatorRegistration registration, ILogger<CultureSwitcher> logger, ICultureScopeInitializer? cultureScopeInitializer = null, ICultureDestinationResolver? destinationResolver = null, IRequestedAddressSource? requestedAddressSource = null)
     {
         ArgumentNullException.ThrowIfNull(cultureRouter);
         ArgumentNullException.ThrowIfNull(cultureState);
@@ -46,6 +49,7 @@ public sealed class CultureSwitcher
         _logger = logger;
         _cultureScopeInitializer = cultureScopeInitializer;
         _destinationResolver = destinationResolver;
+        _requestedAddressSource = requestedAddressSource;
     }
 
     /// <summary>The route of the culture state's pair, or the default route where none carries it.</summary>
@@ -248,12 +252,14 @@ public sealed class CultureSwitcher
         return "/" + Uri.UnescapeDataString(end < 0 ? address : address[..end]);
     }
 
-    // The application's root and the current address relative to it.
+    // The application's root and the current address relative to it: the one the browser shows, which is the address the
+    // reader asked for where a server renders the page for it at another.
     private (Uri Root, string Address) ReadAddress()
     {
         var root = ReadRoot();
+        var address = _requestedAddressSource?.GetRequestedUri() ?? new Uri(_navigationManager.Uri);
 
-        return (root, GetRelativeAddress(root, new Uri(_navigationManager.Uri)) ?? string.Empty);
+        return (root, GetRelativeAddress(root, address) ?? string.Empty);
     }
 
     // The application's root, the document's base without the culture segment it ends in: a base in a culture, /app/he/

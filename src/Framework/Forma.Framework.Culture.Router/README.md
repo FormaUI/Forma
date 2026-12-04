@@ -122,6 +122,12 @@ anything changes.
 }
 ```
 
+The current page's address is the one the browser shows. On a server registered through
+`AddFormaServerIntegration()`, a page drawn for a request the server re-executed, a status code's page from
+`UseStatusCodePagesWithReExecute` or a failure's from `UseExceptionHandler`, is at the address the reader asked
+for, so the menu above on a page that wasn't found leads to that address in each route, never to the status
+page's own.
+
 ## Switching in place
 
 `CultureSwitchMode.InPlace` keeps the document and its circuits through a switch, so the user's work stays

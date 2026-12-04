@@ -19,7 +19,8 @@ public sealed class ServiceCollectionExtensionsTests
             () => Assert.Equal(ServiceLifetime.Scoped, Assert.Single(services, descriptor => descriptor.ServiceType == typeof(CultureCoordinatorRegistration)).Lifetime),
             () => Assert.Equal(ServiceLifetime.Scoped, Assert.Single(services, descriptor => descriptor.ServiceType == typeof(ICultureSwitch)).Lifetime),
             () => Assert.Same(CultureSwitchPolicy.Default, Assert.Single(services, descriptor => descriptor.ServiceType == typeof(CultureSwitchPolicy)).ImplementationInstance),
-            () => Assert.Equal(ServiceLifetime.Scoped, Assert.Single(services, descriptor => descriptor.ServiceType == typeof(ICultureState)).Lifetime));
+            () => Assert.Equal(ServiceLifetime.Scoped, Assert.Single(services, descriptor => descriptor.ServiceType == typeof(ICultureState)).Lifetime),
+            () => Assert.Equal(ServiceLifetime.Singleton, Assert.Single(services, descriptor => descriptor.ServiceType == typeof(IRequestedAddressSource)).Lifetime));
     }
 
     [Fact]

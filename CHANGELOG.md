@@ -68,6 +68,13 @@ set out. What Forma gained before its first release, month by month, is in [the 
   the application's own holding no control character, and to the application's root from any other, where a return
   address of a slash, a tab and another host's name led a browser, which strips the tab, to that host, as
   [the theme design](docs/theme-design.md#a-statically-rendered-pickers-posts) sets out.
+- A page a server draws for a request it re-executed, a status code's page from `UseStatusCodePagesWithReExecute` or a
+  failure's from `UseExceptionHandler`, is at the address the reader asked for: `CultureSwitcher`'s `GetUri` and its
+  destinations build that address in each route, its query included, where they built the status page's own, so a
+  language menu on a page that wasn't found led to `/he/status/404`, as
+  [the culture design](docs/culture-design.md#culture-addresses) sets out. `AddFormaCultureServerIntegration()`,
+  which `AddFormaServerIntegration()` calls, registers the `IRequestedAddressSource` that gives the switcher that
+  address.
 
 ## `1.0.0-preview.27`
 

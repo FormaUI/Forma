@@ -12,7 +12,10 @@ fails at once with `InvalidOperationException`, as it does in a static render.
 
 The package comes with `formaui-net.Blazor.Server`, and `AddFormaServerIntegration()` registers it through
 `AddFormaCultureServerIntegration()`, which also registers the culture state, its registration with the coordinator,
-the coordinated switch and the switch's policy. A host without `AddFormaServerIntegration()` makes the same call
+the coordinated switch, the switch's policy, and the `IRequestedAddressSource` that gives culture routing's
+`CultureSwitcher` the address the reader asked for where the server re-executed the request rendering a page: the
+address status code pages or the exception handler took it from, so a status code's page or a failure's links to
+that address in each culture. A host without `AddFormaServerIntegration()` makes the same call
 beside `AddFormaUIServices()`, and names the policy where a switch writes the culture cookie:
 
 ```csharp

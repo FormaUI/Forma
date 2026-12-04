@@ -121,6 +121,7 @@
     <Project Path="tests\unit\Framework\Forma.Framework.State.WebView.Tests\Forma.Framework.State.WebView.Tests.csproj" />
     <Project Path="tests\unit\Framework\Forma.Framework.Culture.Browser.Interop.Tests\Forma.Framework.Culture.Browser.Interop.Tests.csproj" />
     <Project Path="tests\unit\Framework\Forma.Framework.Culture.Blazor.Server.Tests\Forma.Framework.Culture.Blazor.Server.Tests.csproj" />
+    <Project Path="tests\integration\Framework\Forma.Framework.Culture.Blazor.Server.Integration.Tests\Forma.Framework.Culture.Blazor.Server.Integration.Tests.csproj" />
     <Project Path="tests\unit\Framework\Forma.Framework.Resources.Tests\Forma.Framework.Resources.Tests.csproj" />
     <Project Path="tests\unit\Framework\Forma.Framework.Feedback.Tests\Forma.Framework.Feedback.Tests.csproj" />
     <Project Path="tests\unit\Framework\Forma.Framework.Plugins.Tests\Forma.Framework.Plugins.Tests.csproj" />

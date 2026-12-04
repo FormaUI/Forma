@@ -15,10 +15,11 @@ public sealed class CultureSwitcherTests
 {
     private static readonly CultureInfo Hebrew = CultureInfo.GetCultureInfo("he");
 
-    private static ServiceProvider CreateServices(FakeNavigationManager navigationManager, CultureSwitchMode cultureSwitchMode = CultureSwitchMode.FullLoad, ICultureDestinationResolver? destinationResolver = null, IReadOnlyList<CulturePage>? pages = null)
+    private static ServiceProvider CreateServices(FakeNavigationManager navigationManager, CultureSwitchMode cultureSwitchMode = CultureSwitchMode.FullLoad, ICultureDestinationResolver? destinationResolver = null, IReadOnlyList<CulturePage>? pages = null, IRequestedAddressSource? requestedAddressSource = null)
         => new ServiceCollection()
             .AddSingleton<NavigationManager>(navigationManager)
             .AddDestinationResolver(destinationResolver)
+            .AddRequestedAddressSource(requestedAddressSource)
             .AddSingleton<IJSRuntime>(new RecordingJSRuntime((_, _) => null))
             .AddScoped<ICultureSwitch, TestCultureSwitch>()
             .AddFormaCultureRouting(new CultureRouterOptions
@@ -106,6 +107,42 @@ public sealed class CultureSwitcherTests
         }
 
         [Theory]
+        [InlineData("http://localhost/", "http://localhost/nowhere?page=2", "he", "http://localhost/he/nowhere?page=2")]
+        [InlineData("http://localhost/he/", "http://localhost/he/nowhere", "en", "http://localhost/nowhere")]
+        [InlineData("http://localhost/app/", "http://localhost/app/nowhere", "he", "http://localhost/app/he/nowhere")]
+        public async Task Should_give_the_address_the_reader_asked_for_in_another_culture_where_a_server_renders_the_page_for_it_at_another(string baseAddress, string requestedAddress, string token, string expected)
+        {
+            // Arrange
+            using var fixture = new CultureFixture();
+            var statusAddress = new Uri(new Uri(baseAddress), "status/404");
+            await using var provider = CreateServices(new FakeNavigationManager(new Uri(baseAddress), statusAddress), requestedAddressSource: new FixedRequestedAddressSource(new Uri(requestedAddress)));
+            await using var scope = provider.CreateAsyncScope();
+            var switcher = scope.ServiceProvider.GetRequiredService<CultureSwitcher>();
+
+            // Act
+            var switched = switcher.GetUri(GetRoute(scope.ServiceProvider, token));
+
+            // Assert
+            Assert.Equal(expected, switched.AbsoluteUri);
+        }
+
+        [Fact]
+        public async Task Should_give_the_current_pages_address_where_the_page_renders_at_its_own()
+        {
+            // Arrange
+            using var fixture = new CultureFixture();
+            await using var provider = CreateServices(new FakeNavigationManager(new Uri("http://localhost/"), new Uri("http://localhost/about?tab=2")), requestedAddressSource: new FixedRequestedAddressSource(null));
+            await using var scope = provider.CreateAsyncScope();
+            var switcher = scope.ServiceProvider.GetRequiredService<CultureSwitcher>();
+
+            // Act
+            var switched = switcher.GetUri(GetRoute(scope.ServiceProvider, "he"));
+
+            // Assert
+            Assert.Equal("http://localhost/he/about?tab=2", switched.AbsoluteUri);
+        }
+
+        [Theory]
         [InlineData(CultureSwitchMode.FullLoad)]
         [InlineData(CultureSwitchMode.InPlace)]
         public async Task Should_request_the_routes_pair_through_the_culture_switch_and_navigate_nowhere_itself(CultureSwitchMode cultureSwitchMode)
@@ -149,6 +186,23 @@ public sealed class CultureSwitcherTests
             Assert.Multiple(
                 () => Assert.Equal(CultureDestination.Localized("news/the-final?page=2"), destination),
                 () => Assert.Equal("http://localhost/he/news/the-final?page=2", address.AbsoluteUri));
+        }
+
+        [Fact]
+        public async Task Should_lead_from_the_address_the_reader_asked_for_where_a_server_renders_the_page_for_it_at_another()
+        {
+            // Arrange
+            using var fixture = new CultureFixture();
+            var resolver = new NewsResolver();
+            await using var provider = CreateServices(new FakeNavigationManager(new Uri("http://localhost/"), new Uri("http://localhost/error")), destinationResolver: resolver, requestedAddressSource: new FixedRequestedAddressSource(new Uri("http://localhost/news/the-final")));
+            await using var scope = provider.CreateAsyncScope();
+            var switcher = scope.ServiceProvider.GetRequiredService<CultureSwitcher>();
+
+            // Act
+            var destinationAddress = await switcher.GetDestinationUriAsync(GetRoute(scope.ServiceProvider, "he"), TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal("http://localhost/he/hadashot/hagmar", destinationAddress.AbsoluteUri);
         }
 
         [Theory]
@@ -217,9 +271,19 @@ public sealed class CultureSwitcherTests
     }
 }
 
-// Registers the host's destination resolver where a test gives one.
+// Registers the host's destination resolver, and the address the reader asked for, where a test gives one.
 file static class DestinationResolverRegistration
 {
     public static IServiceCollection AddDestinationResolver(this IServiceCollection services, ICultureDestinationResolver? resolver)
         => resolver is null ? services : services.AddSingleton(resolver);
+
+    public static IServiceCollection AddRequestedAddressSource(this IServiceCollection services, IRequestedAddressSource? source)
+        => source is null ? services : services.AddSingleton(source);
+}
+
+// The address the reader asked for, as a server whose request was re-executed gives it, or none.
+file sealed class FixedRequestedAddressSource(Uri? requestedUri) : IRequestedAddressSource
+{
+    public Uri? GetRequestedUri()
+        => requestedUri;
 }

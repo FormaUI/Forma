@@ -614,6 +614,13 @@ A framework request, one under `/_` such as the circuit's negotiation or its dis
 its path without the culture segment: it takes the culture its segment names before the cookie's and writes
 no cookie, so the old page's disconnect beacon, arriving after a switch, can't set the cookie back.
 
+A page the server renders for the address the reader asked for at another, the page status code pages
+re-execute a request at or the exception handler's, stands at the address the reader asked for, which the
+browser shows. The switcher builds that address in each culture, its query included, so a language menu on a
+page that wasn't found leads to the same missing address in another culture, never to the status page's own.
+The server's half gives the switcher the address the request was re-executed from; an interactive render and a
+WebAssembly runtime are already at the address the browser shows.
+
 ### Addresses of their own
 
 A page may have an address of its own in each culture, and one culture may lack a page another has. Where
@@ -839,8 +846,8 @@ as an integration with ASP.NET Core does across .NET:
 | Assembly | Holds |
 | --- | --- |
 | `Forma.Framework.Culture` | The culture state's abstraction, its integration contract and its default, the switch's abstraction, the culture provider's abstraction, the culture version, the local switch and the registrar, with no dependency on ASP.NET Core or navigation |
-| `Forma.Framework.Culture.Browser.Interop` | The document's culture coordinator: its script, which holds every policy, building an address switch's destination and resolving an interactive landing from the published mapping; the initializer that reads the marker and the published policy and releases a closed circuit's registration; the registration that keeps a culture state on the accepted pair and reports a page's landing; the switch that requests through the coordinator; and the culture addressing a page's culture follows, the contract culture routing gives, through which the head publishes the document's base and the mapping and the switch refuses a pair no route carries |
-| `Forma.Framework.Culture.Blazor.Server` | The circuit handler that applies the culture before every inbound activity and registers the circuit's state with the coordinator, and the request step that runs a request in the culture provider's cultures for the names its pipeline chose |
+| `Forma.Framework.Culture.Browser.Interop` | The document's culture coordinator: its script, which holds every policy, building an address switch's destination and resolving an interactive landing from the published mapping; the initializer that reads the marker and the published policy and releases a closed circuit's registration; the registration that keeps a culture state on the accepted pair and reports a page's landing; the switch that requests through the coordinator; and the culture addressing a page's culture follows, the contract culture routing gives, through which the head publishes the document's base and the mapping and the switch refuses a pair no route carries; and the contract for the address the reader asked for, which a server gives where it renders a page for that address at another |
+| `Forma.Framework.Culture.Blazor.Server` | The circuit handler that applies the culture before every inbound activity and registers the circuit's state with the coordinator, the request step that runs a request in the culture provider's cultures for the names its pipeline chose, and the address the reader asked for where a request rendering a page was re-executed |
 | `Forma.Framework.Culture.Blazor.WebAssembly` | The startup that registers the runtime's state with the coordinator, and the application that sets the runtime's current and the process's default cultures on every application of a pair, the local switch's included |
 | `Forma.Framework.Culture.Blazor.WebView` | The application's culture state and its coordinator, which orders every switch across the web views and applies each accepted pair to the state, the process's default cultures and each web view's UI thread; the application's switch; each web view's registration with the coordinator, which its first component starts and its document's coordinator follows; under a culture per web view, each web view's start with its own document's coordinator; and the checks that reject a cookie policy and a full-load switch as the coordinator, or a web view's start, is first resolved |
 | `Forma.Framework.Culture.Router` | The culture routes, their tokens and the mapping between addresses and pairs, `CultureRouter`, which gives the page its culture addressing, the switcher, the page base and the culture route scope, with no dependency on ASP.NET Core, so the server, a WebAssembly runtime and the published mapping share one set of rules |
