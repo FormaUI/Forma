@@ -181,7 +181,8 @@ internal sealed class PageTracker
         private CancellationTokenSource? _stall;
         private volatile bool _isEnded;
 
-        // The reading in the page, the page's changes noted as PageStates notes them.
+        // The reading in the page, the page's changes noted as PageStates notes them, timed in milliseconds since the epoch, a clock every
+        // document the page navigates to shares, so a new document's changes count from the times the one before it answered.
         private string Reading
             => $$"""
                 ([argument, key, since, idleFrom, idle]) => {
@@ -205,13 +206,13 @@ internal sealed class PageTracker
                         ({{PageStates.WatchChanges}})();
                     }
 
-                    const at = globalThis.formaPageChanges.at;
+                    const at = performance.timeOrigin + globalThis.formaPageChanges.at;
 
                     if (at > since) {
                         return { outcome: 'changed', at };
                     }
 
-                    const now = performance.now();
+                    const now = performance.timeOrigin + performance.now();
 
                     return now - Math.max(at, idleFrom) > idle ? { outcome: 'idle', now } : false;
                 }
@@ -254,19 +255,43 @@ internal sealed class PageTracker
             }
         }
 
-        // Reads the page in the page, each change it makes a step of the search's, until it is the one sought, it closes or the search ends.
+        // Reads the page in the page, each change it makes a step of the search's, until it is the one sought, it closes or crashes, or
+        // the search ends. Playwright reads a page's state again in each document it navigates to, but the answer is read from the
+        // document that gave it, so a page that navigates between the two, as a web view does from its blank page to its application's,
+        // fails that one reading and is read again; a page whose reading fails twice running has stopped answering.
         public async Task ReadAsync(IPage page)
         {
             var since = -1d;
             var idleFrom = 0d;
+            var isCrashed = false;
+            var isFailing = false;
+            void Crashed(object? sender, IPage crashed)
+            {
+                isCrashed = true;
+            }
+
+            page.Crash += Crashed;
 
             try
             {
-                while (!_isEnded)
+                while (!_isEnded && !page.IsClosed && !isCrashed)
                 {
-                    var reading = await page.WaitForFunctionAsync(Reading, new object?[] { argument, _key, since, idleFrom, StallTimeout.TotalMilliseconds * 2 }, new() { Timeout = 0, PollingInterval = 100 }).ConfigureAwait(false);
-                    var answer = await reading.JsonValueAsync<JsonElement>().ConfigureAwait(false);
-                    await reading.DisposeAsync().ConfigureAwait(false);
+                    JsonElement answer;
+
+                    try
+                    {
+                        var reading = await page.WaitForFunctionAsync(Reading, new object?[] { argument, _key, since, idleFrom, StallTimeout.TotalMilliseconds * 2 }, new() { Timeout = 0, PollingInterval = 100 }).ConfigureAwait(false);
+                        answer = await reading.JsonValueAsync<JsonElement>().ConfigureAwait(false);
+                        await reading.DisposeAsync().ConfigureAwait(false);
+                    }
+                    catch (PlaywrightException) when (!isFailing)
+                    {
+                        isFailing = true;
+
+                        continue;
+                    }
+
+                    isFailing = false;
 
                     switch (answer.GetProperty("outcome").GetString())
                     {
@@ -288,7 +313,11 @@ internal sealed class PageTracker
             }
             catch (PlaywrightException)
             {
-                // The page closed, or navigated in a way that ended its reading.
+                // The page stopped answering, closed or crashed.
+            }
+            finally
+            {
+                page.Crash -= Crashed;
             }
         }
 
