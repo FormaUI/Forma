@@ -414,7 +414,8 @@ features that own them.
     listening and reports, so no other process takes it first, waits until it answers and stops it, cleaning up after
     a start that failed.
   - `WebViewApplication` starts a Blazor Hybrid application from its publish with WebView2's DevTools open on a port
-    its browser chooses and writes in its data folder, and connects to its web views.
+    its browser chooses and writes in its data folder, and connects to its web views. Only a port a WebView2 policy fixes,
+    as CI's, is waited out as the application stops, and a wait that runs out names what holds the port.
   - `AndroidDevice` reads the build a run checks, installs, starts and reads an application on the Android device or
     emulator adb reaches, the one `ANDROID_SERIAL` names where it names one, and connects to its web view.
   - Each host starts through one process that keeps what the host writes, for a failure to report, and on Windows

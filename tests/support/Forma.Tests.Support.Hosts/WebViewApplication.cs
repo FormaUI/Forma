@@ -239,7 +239,8 @@ public sealed class WebViewApplication : IAsyncDisposable
             .Select(pair => (int?)int.Parse(pair[1], CultureInfo.InvariantCulture))
             .FirstOrDefault();
 
-    // The browser process holds its DevTools port until it has ended, which a stopped application's browser can take a while to.
+    // The browser process holds the DevTools port a policy fixes until it has ended, which a stopped application's browser can take a while
+    // to; a port still held a minute later fails naming what holds it.
     private static async Task WaitForPortReleaseAsync(int port)
     {
         var deadline = DateTime.UtcNow.AddMinutes(1);
@@ -259,7 +260,29 @@ public sealed class WebViewApplication : IAsyncDisposable
             }
         }
 
-        throw new TimeoutException($"The web view's browser still held its DevTools port {port} a minute after its application stopped.");
+        throw new TimeoutException($"The DevTools port {port} a policy fixes was still held a minute after its application stopped: {await DescribePortAsync(port).ConfigureAwait(false)}");
+    }
+
+    // What holds a port of this machine: each connection on it, its state and the process it belongs to, as the system lists them.
+    private static async Task<string> DescribePortAsync(int port)
+    {
+        var query = new ProcessStartInfo("pwsh", ["-NoProfile", "-Command", $"@(Get-NetTCPConnection -LocalPort {port} -ErrorAction SilentlyContinue | ForEach-Object {{ \"$($_.State) with $($_.RemoteAddress):$($_.RemotePort), held by $(if ($_.OwningProcess) {{ \"$((Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName) $($_.OwningProcess)\" }} else {{ 'no process, the system ending it' }})\" }}) -join '; '"])
+        {
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+        };
+
+        using var describeProcess = Process.Start(query);
+
+        if (describeProcess is null)
+        {
+            return "what holds it couldn't be asked.";
+        }
+
+        var connections = (await describeProcess.StandardOutput.ReadToEndAsync().ConfigureAwait(false)).Trim();
+        await describeProcess.WaitForExitAsync().ConfigureAwait(false);
+
+        return connections.Length == 0 ? "the system lists no connection on it." : $"{connections}.";
     }
 
     // The command line of the browser process WebView2 started for the data folder, which names the arguments it took, or of every
