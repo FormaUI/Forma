@@ -284,8 +284,13 @@ describe('ThemeCoordinator', () => {
     it("accepts a standalone app's switch for the document's life where the browser refuses storage", async () => {
         const coordinator = await load({ inStorage: true });
         const registration = await coordinator.register('scope', fakeReceiver(), 'webassembly');
-        vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
-            throw new DOMException('The storage is refused.', 'SecurityError');
+        // The test DOM's storage keeps a spy on its methods for good, so the refusing storage stands in for it whole.
+        vi.stubGlobal('localStorage', {
+            getItem: () => null,
+            setItem() {
+                throw new DOMException('The storage is refused.', 'SecurityError');
+            },
+            clear() {},
         });
 
         const outcome = await registration.request('harbor', 'dark', 1);

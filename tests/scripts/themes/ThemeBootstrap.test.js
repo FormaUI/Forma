@@ -103,8 +103,14 @@ describe('ThemeBootstrap', () => {
     });
 
     it('draws the default choice where the browser refuses to open storage, as a private window can', async () => {
-        vi.spyOn(localStorage, 'getItem').mockImplementation(() => {
-            throw new DOMException('The storage is refused.', 'SecurityError');
+        // The test DOM's storage keeps a spy on its methods for good, so the refusing storage stands in for it whole.
+        vi.stubGlobal('localStorage', {
+            getItem() {
+                throw new DOMException('The storage is refused.', 'SecurityError');
+            },
+            setItem() {},
+            removeItem() {},
+            clear() {},
         });
 
         await run({ record: 'theme=forma&scheme=dark&revision=1' });
@@ -114,9 +120,7 @@ describe('ThemeBootstrap', () => {
 
     it('never writes the record', async () => {
         await run();
-        const setItem = vi.spyOn(localStorage, 'setItem');
-        await run();
 
-        expect(setItem).not.toHaveBeenCalled();
+        expect(localStorage.getItem('forma-theme')).toBeNull();
     });
 });
