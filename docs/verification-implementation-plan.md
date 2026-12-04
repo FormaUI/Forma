@@ -29,8 +29,9 @@ on load or on the tests before it, and each step below takes a part of what it f
      which each check sets to a folder of its own, where every run on the machine shared the user's application data.
    - ✅ CI's WebView2 policy letting the browser choose its DevTools port, which the checks read back from the data folder
      the browser's command line names and clear once the application stops, where CI pinned the ports.
-   - Open: a check stuck on a wait that isn't Playwright's, whose pages and turn are freed though the run can't finish,
-     and a host alive but not answering, left running for the checks still on it.
+   - ✅ A host alive but not answering taking no new check, each check on it failing with the host named and the host
+     started anew once they have ended, where it was left running for the checks still on it.
+   - Open: a check stuck on a wait that isn't Playwright's, whose pages and turn are freed though the run can't finish.
 3. ✅ **The early runs released by the check.** The scripts an early run holds are released by the check once it has
    acted, in place of a timer, so the ordering an early run exists for happens on every run.
 4. ✅ **The script tests isolated, and off real time.** Every test's state reset after it, mocks and globals restored,

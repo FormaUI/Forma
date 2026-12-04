@@ -38,6 +38,39 @@ public static class CheckLifetime
         }
     }
 
+    /// <summary>Runs <paramref name="completed"/> once the check running now has ended, as it finishes or once its limit has ended what it opened, whichever comes first.</summary>
+    /// <param name="completed">What to do once the check has ended, such as letting go of a host it ran on.</param>
+    /// <returns>The check's unique identity, by which <see cref="RecordFailure"/> names it, or <see langword="null"/> where no check is running, in which case <paramref name="completed"/> runs at once.</returns>
+    public static string? OnCompleted(Action completed)
+    {
+        ArgumentNullException.ThrowIfNull(completed);
+
+        if (TestContext.Current is { Test.UniqueID: { } checkId } testContext)
+        {
+            RunningChecks.GetOrAdd(checkId, _ => new RunningCheck(testContext)).OnCompleted(completed);
+
+            return checkId;
+        }
+
+        completed();
+
+        return null;
+    }
+
+    /// <summary>Records <paramref name="message"/> for the running check <paramref name="checkId"/> names, which fails it beside the failure it ends with, as what another check found of what they share.</summary>
+    /// <param name="checkId">The check's unique identity.</param>
+    /// <param name="message">What failed, as a sentence.</param>
+    public static void RecordFailure(string checkId, string message)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(checkId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(message);
+
+        if (RunningChecks.TryGetValue(checkId, out var check))
+        {
+            check.RecordFailure(message);
+        }
+    }
+
     /// <summary>Records a failure in ending what the check running now opened, which fails the check beside the failure it ends with.</summary>
     /// <param name="failure">The failure.</param>
     public static void RecordEndFailure(Exception failure)
@@ -82,6 +115,7 @@ public static class CheckLifetime
         private readonly CancellationTokenSource _limit = new();
         private readonly ConcurrentQueue<(string Description, Func<Task> End)> _ends = new();
         private readonly ConcurrentQueue<string> _failures = new();
+        private readonly ConcurrentQueue<Action> _completions = new();
         private int _isWatching;
 
         public void AddEnd(string description, Func<Task> end)
@@ -97,12 +131,28 @@ public static class CheckLifetime
         public void RecordEndFailure(Exception failure)
             => _failures.Enqueue($"Ending what the check opened failed: {failure}");
 
+        public void RecordFailure(string message)
+            => _failures.Enqueue(message);
+
+        public void OnCompleted(Action completed)
+            => _completions.Enqueue(completed);
+
         public IReadOnlyList<string> Complete()
         {
             _limit.Cancel();
             _limit.Dispose();
+            RunCompletions();
 
             return [.. _failures];
+        }
+
+        // Each completion runs once, as the check finishes or once its limit has ended what it opened.
+        private void RunCompletions()
+        {
+            while (_completions.TryDequeue(out var completed))
+            {
+                completed();
+            }
         }
 
         // Once the limit passes, everything the check opened ends, the latest first, as its own disposals would end them, and the check's
@@ -134,6 +184,7 @@ public static class CheckLifetime
                 }
             }
 
+            RunCompletions();
             testContext.CancelCurrentTest();
         }
 

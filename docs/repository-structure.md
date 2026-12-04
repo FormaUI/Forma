@@ -468,6 +468,9 @@ into the checks after it:
   disconnected, or a WebView or Android check host that stopped answering, starts anew for the next check that asks
   for it, whose output says so and what a host last wrote.
   The examples' smoke checks do the same with their Web Apps and their browser.
+- A host whose process runs but which doesn't answer at its ready address within ten seconds takes no new check:
+  each check on it fails, the failure naming the host, and once the last of them has ended the host starts anew for the
+  checks waiting for it, while the checks on the other hosts run on.
 
 #### Download budgets
 
