@@ -309,6 +309,14 @@ The artwork ships inside the library. A host that wants another set registers it
 a single icon names a provider through a cascading value or the `Provider` parameter, and the library's artwork
 draws whatever that provider declines.
 
+A part that shows one icon in each of many items, a check beside each selected row, draws it as markup rather than an
+icon in each item: `FormaIcon.RenderIcon` reads the artwork once, from the provider the part names and then the
+registered one, as an icon does, and returns the element an icon draws, which every item writes:
+
+```csharp
+_check = FormaIcon.RenderIcon(Glyph.Check, IconSize.Small, cascadingProvider, registeredProvider);
+```
+
 ### Emoji
 
 `FormaEmoji` draws an emoji through `IEmojiProvider`, in the reader's platform font by default. `FormaEmojiPicker`

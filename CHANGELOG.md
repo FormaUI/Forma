@@ -58,6 +58,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   composer's document, again as the host's bound value came back, and anew with each commit that changed nothing.
 - `FormaDataView` draws each item once as it first renders, where its views registering drew every item again, which
   under WebAssembly cost a data view of four thousand items drawn in full more than a second.
+- `FormaIcon.RenderIcon` draws an icon as markup, its artwork read once from the providers an icon reads, for a part that
+  shows one in each of many items without an icon component in each.
 - `GlyphIconProvider` reads a glyph from its set the first time the glyph is drawn, where the first icon a page drew
   read the whole set, under WebAssembly holding the page's main thread for most of a second.
 - `FormaInputInspector` reports the first wheel turn it hears however early in the page's life it comes, where it dropped

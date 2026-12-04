@@ -20,6 +20,12 @@
         <InternalsVisibleTo Include="Forma.Blazor.Server" />
     </ItemGroup>
 
+    <!-- An icon drawn as markup without its component, as a data view writes one into each of its items, carries the icon's scope
+         itself, so the scope is named. -->
+    <ItemGroup>
+        <None Update="Components\Symbols\FormaIcon.razor.css" CssScope="b-forma-icon" />
+    </ItemGroup>
+
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.Components" />
         <PackageReference Include="Microsoft.AspNetCore.Components.Forms" />

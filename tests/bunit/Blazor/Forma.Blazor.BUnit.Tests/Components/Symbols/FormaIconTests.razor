@@ -289,6 +289,41 @@
             Assert.NotEqual(MarkerIconProvider.Data, cut.Find("svg path").GetAttribute("d"));
         }
 
+        [Theory]
+        [InlineData(Glyph.ChevronRight)]
+        [InlineData(Glyph.Check)]
+        public void Should_draw_as_markup_the_element_an_icon_draws(Glyph glyph)
+        {
+            // Arrange
+            using var ctx = new FormaIconTests();
+            var icon = ctx.Render(@<FormaIcon Icon="glyph" Size="IconSize.Small" Class="part-mark" />);
+            var drawn = icon.Find("svg");
+            drawn.RemoveAttribute("data-rid");
+
+            // Act
+            var markup = ctx.Render(FormaIcon.RenderIcon(glyph, IconSize.Small, null, null, "part-mark"));
+
+            // Assert
+            markup.Find("svg").MarkupMatches(drawn.OuterHtml);
+        }
+
+        [Fact]
+        public void Should_draw_as_markup_through_the_nearest_provider_and_the_registered_one_after_it()
+        {
+            // Arrange
+            using var ctx = new FormaIconTests();
+            var marker = new MarkerIconProvider();
+
+            // Act — a glyph the nearest provider answers, and a brand mark it declines
+            var check = ctx.Render(FormaIcon.RenderIcon(Glyph.Check, IconSize.Small, marker, new GlyphIconProvider()));
+            var gitHub = ctx.Render(FormaIcon.RenderIcon(Brand.GitHub, IconSize.Small, marker, new GlyphIconProvider()));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(MarkerIconProvider.Data, check.Find("svg path").GetAttribute("d")),
+                () => Assert.NotEqual(MarkerIconProvider.Data, gitHub.Find("svg path").GetAttribute("d")));
+        }
+
         [Fact]
         public void Should_fall_back_to_the_bundled_artwork_for_what_a_provider_declines()
         {
