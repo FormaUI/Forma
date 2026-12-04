@@ -1,8 +1,9 @@
 @inherits ComponentBase
 
-@* The interactive router over every check page, with the runtime that renders it, which a check waits for before it acts, and the round trip a check makes through that runtime. *@
+@* The interactive router over every check page, with the runtime that renders it, which a check waits for before it acts, the round trip a check makes through that runtime, and the reset of what an application outliving a check keeps. *@
 <output id="runtime">@RendererInfo.Name @RendererInfo.IsInteractive</output>
 <CheckRoundTrip />
+<CheckApplicationReset />
 <Router AppAssembly="typeof(Routes).Assembly">
     <Found Context="routeData">
         <RouteView RouteData="routeData" />

@@ -1,0 +1,24 @@
+@inherits ComponentBase
+@using Forma.Framework.Themes
+@using Microsoft.Extensions.DependencyInjection
+@inject IServiceProvider Services
+
+@* What an application outliving a check keeps from one check to the next, put back where the next check starts from, out of sight and
+   the check pages' scaffolding: its theme choice switched to its default, a press a check in a web view's runtime makes as it opens,
+   and the count it renders once the switch is applied. *@
+<button id="reset-application" type="button" hidden data-check-scaffold @onclick="ResetAsync">Reset Application</button>
+<output id="application-resets" hidden>@_resets</output>
+
+@code {
+    private int _resets;
+
+    private async Task ResetAsync()
+    {
+        if (Services.GetService<IThemeSwitch>() is { } themeSwitch)
+        {
+            await themeSwitch.SwitchAsync(Services.GetRequiredService<ThemeRegistry>().Default);
+        }
+
+        _resets++;
+    }
+}

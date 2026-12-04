@@ -494,7 +494,8 @@ They also run against the full client, served as a standalone app.
 **Check pages.** The checks' Razor class library holds a check page per component, with the services the checked
 components need. The components host and its client render the pages, and the WebView check host renders them too.
 Beside every page, the router renders a round trip a check makes through the runtime before it reads that something
-didn't happen.
+didn't happen, and a reset a check in a web view's runtime makes as it opens, putting the application's theme choice back
+to its default.
 A page's address names the runtime:
 
 - `server`, `webassembly`, `auto`, `webview` or `android`, which the host's `App` renders the interactive router in;
@@ -528,6 +529,9 @@ components to a web view.
   variable says, and embeds culture routes and strings of its own.
 - It renders every component's check page. Each component check opens a native window of its own at its page and
   closes it as it ends, one at a time.
+- Its web views share one profile and one set of the application's choices, so before each check's page opens, what
+  the application's pages stored and its theme choice are put back as it started with them, through scaffolding every
+  check page renders, and the check's end takes back the routes and permissions it added.
 - The browser step publishes it on Windows, the one platform WebView2 runs on. Elsewhere its checks report themselves
   skipped.
 - Each of its checks starts an application of its own and drives its web views through WebView2's DevTools. They run
@@ -548,7 +552,9 @@ component's check page.
 - Each component check connects to its web view afresh through the DevTools socket adb forwards and loads its page
   there, one at a time. It closes the connection as it ends, which takes back what the check added to the page.
 - Each check finds the application answering, its process the one started and its web view's DevTools listing its
-  page, or starts it afresh, its data cleared; so does the check after one whose end failed.
+  page, or starts it afresh, its data cleared; so does the check after one whose end failed. Before the check's page
+  loads, what the application's pages stored and its theme choice are put back as it started with them, and the
+  check's end takes back the permissions it granted.
 
 The Android checks and the MAUI example's smoke check on Android reach the device through `AndroidDevice` in
 `tests/support/Forma.Tests.Support.Hosts`.

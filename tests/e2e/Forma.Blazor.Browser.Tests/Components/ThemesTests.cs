@@ -569,7 +569,7 @@ public sealed class ThemesTests
         }
     }
 
-    /// <summary>A Blazor Hybrid web view, whose application draws its one choice in every document and which the picker switches; the application is every check's in the runtime, so a check leaves it in the default choice.</summary>
+    /// <summary>A Blazor Hybrid web view, whose application draws its one choice in every document and which the picker switches; the application is every check's in the runtime, and each check opens on it in the default choice.</summary>
     public sealed class Hybrid(BrowserHost host)
     {
         [Theory]
@@ -585,24 +585,16 @@ public sealed class ThemesTests
             await Assertions.Expect(html).ToHaveAttributeAsync("data-forma-theme", "forma");
             await Assertions.Expect(html).ToHaveAttributeAsync("data-forma-scheme", "system");
 
-            try
-            {
-                // Act
-                await picker.GetByRole(AriaRole.Button, new() { Name = "Theme", Exact = true }).ClickAsync();
-                await page.GetByRole(AriaRole.Option, new() { Name = "Check", Exact = true }).ClickAsync();
-                await Assertions.Expect(html).ToHaveAttributeAsync("data-forma-theme", "check");
-                await picker.GetByRole(AriaRole.Button, new() { Name = "Color Scheme", Exact = true }).ClickAsync();
-                await page.GetByRole(AriaRole.Option, new() { Name = "Dark", Exact = true }).ClickAsync();
+            // Act
+            await picker.GetByRole(AriaRole.Button, new() { Name = "Theme", Exact = true }).ClickAsync();
+            await page.GetByRole(AriaRole.Option, new() { Name = "Check", Exact = true }).ClickAsync();
+            await Assertions.Expect(html).ToHaveAttributeAsync("data-forma-theme", "check");
+            await picker.GetByRole(AriaRole.Button, new() { Name = "Color Scheme", Exact = true }).ClickAsync();
+            await page.GetByRole(AriaRole.Option, new() { Name = "Dark", Exact = true }).ClickAsync();
 
-                // Assert
-                await Assertions.Expect(html).ToHaveAttributeAsync("data-forma-scheme", "dark");
-                await Assertions.Expect(page.Locator("#theme-choice")).ToHaveTextAsync("check dark");
-            }
-            finally
-            {
-                await page.Locator("#switch-forma-system").ClickAsync();
-                await Assertions.Expect(page.Locator("#theme-choice")).ToHaveTextAsync("forma system");
-            }
+            // Assert
+            await Assertions.Expect(html).ToHaveAttributeAsync("data-forma-scheme", "dark");
+            await Assertions.Expect(page.Locator("#theme-choice")).ToHaveTextAsync("check dark");
         }
     }
 

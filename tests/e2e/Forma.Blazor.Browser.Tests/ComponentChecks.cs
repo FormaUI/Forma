@@ -472,13 +472,15 @@ public static partial class ComponentChecks
     // check's page has in a browser. A page it prepares opens at the check host's blank page, which Blazor never starts on, and loads
     // the check's page once prepared, as a browser's page opens prepared, so Blazor starts once in the web view: a web view keeps the
     // renderer of the page it left until the next page attaches its own, and a render that renderer makes meanwhile reaches the next
-    // page before that page can take it, which ends the check host. Every web view shares the application's context, so the check's
-    // end takes back what it routed and granted, and closes its web view. The check takes its turn before it asks for the application,
-    // which its turn finds answering or starts anew, and names the web view it opens, so it finds its own however late another opens,
-    // and closes it by that name however far the check came; both presses go through the first web view, which takes them in turn, so a
-    // close follows the open it closes. Each step of the end is bounded; an end that fails, or that finds the application stopped, is
-    // reported beside whatever the check failed with and leaves the application to start anew at the next check's turn. Whatever fails
-    // on the way, the turn passes on and no native window stays open, and a check past its limit is ended the same way.
+    // page before that page can take it, which ends the check host. Every web view shares the application's context, so before the
+    // check's page opens, what the pages stored and the application's theme choice are put back as the application started with them,
+    // and the check's end takes back what it routed and granted, and closes its web view. The check takes its turn before it asks for
+    // the application, which its turn finds answering or starts anew, and names the web view it opens, so it finds its own however late
+    // another opens, and closes it by that name however far the check came; both presses go through the first web view, which takes
+    // them in turn, so a close follows the open it closes. Each step of the end is bounded; an end that fails, or that finds the
+    // application stopped, is reported beside whatever the check failed with and leaves the application to start anew at the next
+    // check's turn. Whatever fails on the way, the turn passes on and no native window stays open, and a check past its limit is ended
+    // the same way.
     private static async Task<(IBrowserContext Context, IPage Page)> OpenInWebViewAsync(BrowserHost host, string path, Func<IPage, Task>? prepare)
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "WebView2 runs on Windows alone, so the web view's checks run in the Windows gate.");
@@ -568,6 +570,9 @@ public static partial class ComponentChecks
 
         try
         {
+            // What the application keeps from the check before, what its pages stored and its theme choice, goes before this one's page opens.
+            await ClearStorageAsync(control).ConfigureAwait(false);
+            await ResetApplicationAsync(control).ConfigureAwait(false);
             await control.Locator("#start-path").FillAsync(prepare is null ? $"/webview/{path}" : WebViewCheckHost.GetBlankPath(name)).ConfigureAwait(false);
             await control.Locator("#start-path").BlurAsync().ConfigureAwait(false);
             await control.Locator("#open-as").FillAsync(name).ConfigureAwait(false);
@@ -595,14 +600,16 @@ public static partial class ComponentChecks
         return (WebViewCheckContext.Create(page.Context, EndAsync), page);
     }
 
-    // A check on Android opens its page in the check host's one web view, through a connection of its own, at the size a check's page has in
-    // a browser, loading the page afresh at its address, which starts the web view's scope anew as a new web view's does; checks take the
-    // web view in turn, each taking its turn before it asks for the application, which its turn finds answering or starts afresh, and
-    // closing the connection at the check's end takes back what the check added. An emulator answers a press in
-    // seconds, so what a check expects is waited for as long as a script's first answer is, for every check the run holds, which the
-    // browser step keeps to Android's. A build named that doesn't exist fails the check rather than skipping it. Each step of the end is
-    // bounded, and a failing one is reported beside whatever the check failed with and leaves the application to start afresh at the next
-    // check's turn; the turn passes on however the end goes, and a check past its limit is ended the same way.
+    // A check on Android opens its page in the check host's one web view, through a connection of its own, at the size a check's page
+    // has in a browser, loading the page afresh at its address, which starts the web view's scope anew as a new web view's does. Checks
+    // take the web view in turn, each taking its turn before it asks for the application, which its turn finds answering or starts
+    // afresh. Before the check's page loads, what the pages stored and the application's theme choice are put back as the application
+    // started with them, and closing the connection at the check's end takes back what the check added and the permissions it granted.
+    // An emulator answers a press in seconds, so what a check expects is waited for as long as a script's first answer is, for every
+    // check the run holds, which the browser step keeps to Android's. A build named that doesn't exist fails the check rather than
+    // skipping it. Each step of the end is bounded, and a failing one is reported beside whatever the check failed with and leaves the
+    // application to start afresh at the next check's turn; the turn passes on however the end goes, and a check past its limit is
+    // ended the same way.
     private static async Task<(IBrowserContext Context, IPage Page)> OpenOnAndroidAsync(BrowserHost host, string path, Func<IPage, Task>? prepare)
     {
         var build = AndroidDevice.GetBuild("FORMA_BROWSER_ANDROID_CHECKS");
@@ -642,6 +649,7 @@ public static partial class ComponentChecks
                 if (browser is not null)
                 {
                     await RunEndStepAsync(() => checkPage is null ? Task.CompletedTask : PolicyViolations.CollectAsync(checkPage), failures).ConfigureAwait(false);
+                    await RunEndStepAsync(() => checkPage is null ? Task.CompletedTask : checkPage.Context.ClearPermissionsAsync().WaitAsync(EndStepTimeout), failures).ConfigureAwait(false);
                     await RunEndStepAsync(() => browser.CloseAsync().WaitAsync(EndStepTimeout), failures).ConfigureAwait(false);
                 }
 
@@ -672,6 +680,10 @@ public static partial class ComponentChecks
             await page.EvaluateAsync("() => Blazor.navigateTo('/')").ConfigureAwait(false);
             await page.WaitForFunctionAsync("() => location.pathname === '/'").ConfigureAwait(false);
             await MakeRoundTripAsync(page).ConfigureAwait(false);
+
+            // What the application keeps from the check before, what its pages stored and its theme choice, goes before this one's page loads.
+            await ClearStorageAsync(page).ConfigureAwait(false);
+            await ResetApplicationAsync(page).ConfigureAwait(false);
 
             if (prepare is not null)
             {
@@ -713,6 +725,38 @@ public static partial class ComponentChecks
 
             throw new PlaywrightException($"{ex.Message}{reported}{written}", ex);
         }
+    }
+
+    // Clears what the pages of the page's origin stored, which every page of an application outliving a check shares from one check to the
+    // next: its cookies, its local and session storage, its databases and its caches.
+    private static async Task ClearStorageAsync(IPage page)
+    {
+        var session = await page.Context.NewCDPSessionAsync(page).ConfigureAwait(false);
+
+        try
+        {
+            await session.SendAsync("Storage.clearDataForOrigin", new()
+            {
+                ["origin"] = new Uri(page.Url).GetLeftPart(UriPartial.Authority),
+                ["storageTypes"] = "cookies,local_storage,indexeddb,websql,cache_storage,service_workers,file_systems",
+            }).ConfigureAwait(false);
+        }
+        finally
+        {
+            await session.DetachAsync().ConfigureAwait(false);
+        }
+
+        await page.EvaluateAsync("() => sessionStorage.clear()").ConfigureAwait(false);
+    }
+
+    // Puts back the choices an application outliving a check keeps from one check to the next, its theme choice, through the page's
+    // scaffolding, once the switch is applied.
+    private static async Task ResetApplicationAsync(IPage page)
+    {
+        var resets = page.Locator("#application-resets");
+        var made = int.Parse(await resets.TextContentAsync().ConfigureAwait(false) ?? "0", System.Globalization.CultureInfo.InvariantCulture);
+        await page.Locator("#reset-application").DispatchEventAsync("click").ConfigureAwait(false);
+        await Assertions.Expect(resets).ToHaveTextAsync((made + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)).ConfigureAwait(false);
     }
 
     // Runs one step of a check's end, adding what it failed with to the failures, so each step runs however the one before it went.
