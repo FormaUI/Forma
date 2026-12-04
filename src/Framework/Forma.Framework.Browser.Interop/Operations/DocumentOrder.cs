@@ -9,52 +9,33 @@ public sealed class DocumentOrder(IJSEnvironment js) : IAsyncDisposable
 {
     private readonly JSModule _module = new(js, "./_content/forma/browser/scripts/operations/DocumentOrder.js");
 
-    /// <summary>The places of <paramref name="elements"/> in the order they stand in the document, those no longer in it last.</summary>
-    /// <param name="elements">The elements.</param>
-    /// <returns>The places, or <see langword="null"/> where the browser can't be asked or answers an order that doesn't place each element once.</returns>
-    public async ValueTask<int[]?> SortAsync(IReadOnlyList<ElementReference> elements)
+    /// <summary>The keys of the elements inside <paramref name="container"/> that <paramref name="selector"/> matches, in the order they stand in the document: the value each carries in <paramref name="keyAttribute"/>, those carrying none left out.</summary>
+    /// <remarks>The browser answers in one query however many elements match, so an order of thousands costs one call.</remarks>
+    /// <param name="container">The element the elements stand inside.</param>
+    /// <param name="selector">The CSS selector the elements match.</param>
+    /// <param name="keyAttribute">The attribute each element carries its key in.</param>
+    /// <returns>The keys, none where the container is no longer in the document, or <see langword="null"/> where the browser can't be asked or answers something other than keys.</returns>
+    public async ValueTask<string[]?> ReadAsync(ElementReference container, string selector, string keyAttribute)
     {
-        ArgumentNullException.ThrowIfNull(elements);
+        ArgumentException.ThrowIfNullOrWhiteSpace(selector);
+        ArgumentException.ThrowIfNullOrWhiteSpace(keyAttribute);
 
-        if (await _module.TryInvokeJsonAsync("sort", DomJsonContext.Default.Int32Array, js.TransferOptions.MaximumLength, elements) is not { } places)
+        if (await _module.TryInvokeJsonAsync("read", DomJsonContext.Default.StringArray, js.TransferOptions.MaximumLength, container, selector, keyAttribute) is not { } keys)
         {
             return null;
         }
 
-        if (!IsOrderOf(places, elements.Count))
+        if (Array.Exists(keys, key => key is null))
         {
             DomLog.OrderRefused(js.Logger, js.RuntimeId);
 
             return null;
         }
 
-        return places;
+        return keys;
     }
 
     /// <inheritdoc />
     public ValueTask DisposeAsync()
         => _module.DisposeAsync();
-
-    // An order of count elements names each of their places once.
-    private static bool IsOrderOf(int[] places, int count)
-    {
-        if (places.Length != count)
-        {
-            return false;
-        }
-
-        var isPlaced = new bool[count];
-
-        foreach (var place in places)
-        {
-            if (place < 0 || place >= count || isPlaced[place])
-            {
-                return false;
-            }
-
-            isPlaced[place] = true;
-        }
-
-        return true;
-    }
 }

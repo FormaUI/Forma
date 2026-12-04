@@ -26,6 +26,10 @@ public sealed partial class FormaDropDownMenu : FormaElementBase, IDisableable
     // The items an opening's focus lands on: each the keys reach, which a disabled item showing its reason is too.
     private const string ItemSelector = "[role^=\"menuitem\"]:not(:disabled):not([tabindex=\"-1\"])";
 
+    // Every item of the menu's element, each read by the runtime identity its element carries.
+    private const string ItemRoleSelector = "[role^=\"menuitem\"]";
+    private const string ItemKeyAttribute = "data-rid";
+
     private static readonly InputProfile TriggerProfile = new()
     {
         InputRoutes =
@@ -61,6 +65,7 @@ public sealed partial class FormaDropDownMenu : FormaElementBase, IDisableable
     [Inject] private TypeAhead TypeAhead { get; set; } = default!;
 
     private readonly List<FormaDropDownMenuItem> _items = [];
+    private readonly Dictionary<string, FormaDropDownMenuItem> _itemsByKey = [];
     private FormaDropDownMenuItem? _focusedItem;
     private DocumentOrder _documentOrder = default!;
     private ElementLabels _elementLabels = default!;
@@ -70,6 +75,7 @@ public sealed partial class FormaDropDownMenu : FormaElementBase, IDisableable
     private RenderFragment? _menuContent;
 
     private ElementReference _anchorElement;
+    private ElementReference _menuElement;
     private FormaButton TriggerButton { get; set; } = default!;
 
     // The open menu's keys, a label typed moving to the item it names.
@@ -138,11 +144,15 @@ public sealed partial class FormaDropDownMenu : FormaElementBase, IDisableable
     }
 
     internal void RegisterItem(FormaDropDownMenuItem item)
-        => _items.Add(item);
+    {
+        _items.Add(item);
+        _itemsByKey[item.RuntimeKey] = item;
+    }
 
     internal void UnregisterItem(FormaDropDownMenuItem item)
     {
         _items.Remove(item);
+        _itemsByKey.Remove(item.RuntimeKey);
 
         if (_focusedItem == item)
         {
@@ -207,33 +217,56 @@ public sealed partial class FormaDropDownMenu : FormaElementBase, IDisableable
         await FocusAsync(FindEnabled(items, start, delta));
     }
 
-    // The item whose label the typed characters begin takes the focus, its label read as the page shows it.
+    // The item whose label the typed characters begin takes the focus, its label read as the page shows it, the labels of all the items
+    // read in one query of the menu's element in the order the page holds them.
     private async Task FindAsync(InputKeyInfo key)
     {
-        var items = await GetItemsAsync();
-
-        if (await _elementLabels.ReadAsync([.. items.Select(item => item.RootElement)]) is not { } labels || labels.Length != items.Count)
+        if (await _elementLabels.ReadAsync(_menuElement, ItemRoleSelector, ItemKeyAttribute) is not { } elementLabels)
         {
             return;
         }
 
-        var current = _focusedItem is null ? -1 : items.IndexOf(_focusedItem);
+        List<(FormaDropDownMenuItem Item, string Label)> labeledItems = [];
 
-        if (TypeAhead.Find(key, labels, current, Context.CultureState.Culture, index => items[index].IsReachable) is { } index)
+        foreach (var elementLabel in elementLabels)
         {
-            await FocusAsync(items[index]);
+            if (_itemsByKey.TryGetValue(elementLabel.Key, out var item))
+            {
+                labeledItems.Add((item, elementLabel.Label));
+            }
+        }
+
+        var current = _focusedItem is null ? -1 : labeledItems.FindIndex(labeledItem => labeledItem.Item == _focusedItem);
+
+        if (TypeAhead.Find(key, [.. labeledItems.Select(labeledItem => labeledItem.Label)], current, Context.CultureState.Culture, index => labeledItems[index].Item.IsReachable) is { } index)
+        {
+            await FocusAsync(labeledItems[index].Item);
         }
     }
 
-    // The order is read at each move, since the page can reorder the items it keeps; where the browser can't be asked,
-    // they keep the order they registered in.
+    // The order is read at each move, since the page can reorder the items it keeps, in one query of the menu's element; an item the page
+    // doesn't hold follows the ones it does, and every item keeps the order it registered in where the browser can't be asked.
     private async Task<List<FormaDropDownMenuItem>> GetItemsAsync()
     {
-        List<FormaDropDownMenuItem> items = [.. _items];
+        if (await _documentOrder.ReadAsync(_menuElement, ItemRoleSelector, ItemKeyAttribute) is not { } keys)
+        {
+            return [.. _items];
+        }
 
-        return await _documentOrder.SortAsync([.. items.Select(item => item.RootElement)]) is { } places && places.Length == items.Count
-            ? [.. places.Select(place => items[place])]
-            : items;
+        List<FormaDropDownMenuItem> orderedItems = [];
+        HashSet<FormaDropDownMenuItem> placedItems = [];
+
+        foreach (var key in keys)
+        {
+            if (_itemsByKey.TryGetValue(key, out var item) && placedItems.Add(item))
+            {
+                orderedItems.Add(item);
+            }
+        }
+
+        orderedItems.AddRange(_items.Where(item => !placedItems.Contains(item)));
+
+        return orderedItems;
     }
 
     /// <summary>Finds the first enabled item at or past <paramref name="start"/> in the direction of <paramref name="step"/>, wrapping around the ends.</summary>

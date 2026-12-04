@@ -42,6 +42,10 @@ public sealed partial class FormaDropDownMenuItem : FormaElementBase, IDisableab
     string? IDisableable.DisabledReason
         => DisabledReason;
 
+    /// <summary>The text form of the item's runtime identity, which its element carries in <c>data-rid</c>.</summary>
+    internal string RuntimeKey
+        => Context.RuntimeId.ToString();
+
     /// <summary>Whether the menu's keys reach the item: an enabled one, or one disabled with the reason it shows.</summary>
     internal bool IsReachable
         => !Disabled || ShowsDisabledReason;

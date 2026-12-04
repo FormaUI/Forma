@@ -12,42 +12,56 @@ using Xunit;
 
 public sealed class DocumentOrderTests
 {
-    private static readonly ElementReference[] Items = [new("first"), new("second"), new("third")];
+    private static readonly ElementReference Menu = new("menu");
 
-    private static readonly int[] Places = [2, 0, 1];
+    private static readonly string[] Keys = ["third", "first", "second"];
 
     // A browser importing the module, under an owner logging through the factory.
     private static JSEnvironment CreateEnvironment(RecordingJSObjectReference module, FakeLoggerFactory loggerFactory)
         => new(new RecordingJSRuntime((identifier, _) => identifier == "import" ? module : null), loggerFactory.CreateLogger("Owner"), Guid.CreateVersion7());
 
-    public sealed class Sorting
+    public sealed class Reading
     {
         [Fact]
-        public async Task Should_read_the_places_the_browser_answers()
+        public async Task Should_read_the_keys_the_browser_answers()
         {
             // Arrange
             using var loggerFactory = new FakeLoggerFactory();
-            await using var module = new RecordingJSObjectReference((_, _) => InlineTransfer.Of(Places));
+            await using var module = new RecordingJSObjectReference((_, _) => InlineTransfer.Of(Keys));
             await using var order = new DocumentOrder(CreateEnvironment(module, loggerFactory));
 
             // Act
-            var places = await order.SortAsync(Items);
+            var keys = await order.ReadAsync(Menu, "[role=menuitem]", "data-rid");
 
             // Assert
-            Assert.NotNull(places);
-            Assert.Equal(Places, places);
+            Assert.NotNull(keys);
+            Assert.Equal(Keys, keys);
             Assert.Empty(loggerFactory.Entries);
         }
 
+        [Fact]
+        public async Task Should_ask_the_browser_once_with_the_container_the_selector_and_the_key_attribute()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var module = new RecordingJSObjectReference((_, _) => InlineTransfer.Of(Keys));
+            await using var order = new DocumentOrder(CreateEnvironment(module, loggerFactory));
+
+            // Act
+            await order.ReadAsync(Menu, "[role=menuitem]", "data-rid");
+
+            // Assert
+            var call = Assert.Single(module.Recorder.Calls);
+            Assert.Multiple(
+                () => Assert.Equal("read", call.Identifier),
+                () => Assert.Equal([Menu, "[role=menuitem]", "data-rid"], call.Arguments));
+        }
+
         [Theory]
-        [InlineData("[0, 1]")]
-        [InlineData("[0, 1, 1]")]
-        [InlineData("[0, 1, 3]")]
-        [InlineData("[0, -1, 2]")]
-        [InlineData("[0, 1, 2147483648]")]
-        [InlineData("[0, 1, \"2\"]")]
-        [InlineData("{ \"places\": [0, 1, 2] }")]
-        public async Task Should_refuse_an_order_that_does_not_place_each_element_once_and_log_it_at_debug(string json)
+        [InlineData("[\"first\", null]")]
+        [InlineData("[\"first\", 2]")]
+        [InlineData("{ \"keys\": [\"first\"] }")]
+        public async Task Should_refuse_an_order_holding_something_other_than_a_key_and_log_it_at_debug(string json)
         {
             // Arrange
             using var loggerFactory = new FakeLoggerFactory();
@@ -55,10 +69,10 @@ public sealed class DocumentOrderTests
             await using var order = new DocumentOrder(CreateEnvironment(module, loggerFactory));
 
             // Act
-            var places = await order.SortAsync(Items);
+            var keys = await order.ReadAsync(Menu, "[role=menuitem]", "data-rid");
 
             // Assert
-            Assert.Null(places);
+            Assert.Null(keys);
             var entry = Assert.Single(loggerFactory.Entries);
             Assert.Multiple(
                 () => Assert.Equal(LogLevel.Debug, entry.Level),

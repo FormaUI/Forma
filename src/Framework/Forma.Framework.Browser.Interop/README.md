@@ -181,9 +181,9 @@ wrapper.
 | `Asset` | Loads a module, stylesheet or SVG sprite once per page. |
 | `CheckBox` | Sets whether a checkbox shows as indeterminate. |
 | `Clipboard` | Places text on the clipboard. |
-| `DocumentOrder` | Reads the order elements stand in within the document. |
+| `DocumentOrder` | Reads the order the elements inside an element stand in, by the key each carries, in one query however many there are. |
 | `Download` | Hands the reader a file to save. |
-| `ElementLabels` | Reads the label each element is read by, its own `aria-label` or its text. |
+| `ElementLabels` | Reads the label each element inside an element is read by, its own `aria-label` or its text, beside the key it carries. |
 | `Embedding` | Loads a third-party embed script and has it process the markup rendered since. |
 | `Playback` | Mutes a media element, resuming it if it is paused. |
 | `Print` | Prints the page, or a piece of markup dressed in the page's stylesheets. |

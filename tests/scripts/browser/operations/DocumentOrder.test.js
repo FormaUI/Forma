@@ -1,21 +1,32 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { sort } from '#browser/operations/DocumentOrder.js';
+import { read } from '#browser/operations/DocumentOrder.js';
 
 describe('DocumentOrder', () => {
     beforeEach(() => {
-        document.body.innerHTML = '<ul><li id="a"></li><li id="b"><span id="c"></span></li><li id="d"></li></ul>';
+        document.body.innerHTML = `
+            <div id="menu">
+                <div role="group"><button role="menuitem" data-key="b"></button><button role="menuitem" data-key="c"></button></div>
+                <button role="menuitem" data-key="a"></button>
+                <button role="menuitem"></button>
+                <span data-key="other"></span>
+            </div>`;
     });
 
     const byId = id => document.getElementById(id);
 
-    it('gives the places of the elements in the order the document holds them', () => {
-        expect(sort([byId('d'), byId('a'), byId('c'), byId('b')])).toEqual({ value: [1, 3, 2, 0] });
+    it('gives the keys of the elements the selector matches in the order the document holds them', () => {
+        expect(read(byId('menu'), '[role=menuitem]', 'data-key')).toEqual({ value: ['b', 'c', 'a'] });
     });
 
-    it('puts the elements no longer in the document last, in the order given', () => {
-        const removed = byId('b');
-        removed.remove();
+    it('leaves out an element carrying no key', () => {
+        expect(read(byId('menu'), '[role=menuitem], span', 'data-key')).toEqual({ value: ['b', 'c', 'a', 'other'] });
+    });
 
-        expect(sort([removed, byId('d'), null, byId('a')])).toEqual({ value: [3, 1, 0, 2] });
+    it('gives no keys for a container no longer in the document', () => {
+        const menu = byId('menu');
+        menu.remove();
+
+        expect(read(menu, '[role=menuitem]', 'data-key')).toEqual({ value: [] });
+        expect(read(null, '[role=menuitem]', 'data-key')).toEqual({ value: [] });
     });
 });

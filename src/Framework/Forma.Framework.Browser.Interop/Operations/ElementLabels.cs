@@ -9,26 +9,30 @@ public sealed class ElementLabels(IJSEnvironment js) : IAsyncDisposable
 {
     private readonly JSModule _module = new(js, "./_content/forma/browser/scripts/operations/ElementLabels.js");
 
-    /// <summary>The label each of <paramref name="elements"/> is read by, in the order given: its own <c>aria-label</c>, or its text without what is hidden from assistive technology, and empty for one no longer in the document.</summary>
-    /// <param name="elements">The elements.</param>
-    /// <returns>The labels, or <see langword="null"/> where the browser can't be asked or answers labels that don't label each element.</returns>
-    public async ValueTask<string[]?> ReadAsync(IReadOnlyList<ElementReference> elements)
+    /// <summary>The label each element inside <paramref name="container"/> that <paramref name="selector"/> matches is read by, in the order they stand in the document, beside the key it carries in <paramref name="keyAttribute"/>: its own <c>aria-label</c>, or its text without what is hidden from assistive technology; those carrying no key are left out.</summary>
+    /// <remarks>The browser answers in one query however many elements match, so the labels of thousands cost one call.</remarks>
+    /// <param name="container">The element the elements stand inside.</param>
+    /// <param name="selector">The CSS selector the elements match.</param>
+    /// <param name="keyAttribute">The attribute each element carries its key in.</param>
+    /// <returns>The labels, none where the container is no longer in the document, or <see langword="null"/> where the browser can't be asked or answers something other than a key and a label for each element.</returns>
+    public async ValueTask<ElementLabel[]?> ReadAsync(ElementReference container, string selector, string keyAttribute)
     {
-        ArgumentNullException.ThrowIfNull(elements);
+        ArgumentException.ThrowIfNullOrWhiteSpace(selector);
+        ArgumentException.ThrowIfNullOrWhiteSpace(keyAttribute);
 
-        if (await _module.TryInvokeJsonAsync("read", DomJsonContext.Default.StringArray, js.TransferOptions.MaximumLength, elements) is not { } labels)
+        if (await _module.TryInvokeJsonAsync("read", DomJsonContext.Default.ElementLabelArray, js.TransferOptions.MaximumLength, container, selector, keyAttribute) is not { } labels)
         {
             return null;
         }
 
-        if (labels.Length != elements.Count)
+        if (Array.Exists(labels, label => label is null || label.Key is null || label.Label is null))
         {
             DomLog.LabelsRefused(js.Logger, js.RuntimeId);
 
             return null;
         }
 
-        return [.. labels.Select(label => label ?? string.Empty)];
+        return labels;
     }
 
     /// <inheritdoc />

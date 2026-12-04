@@ -5,13 +5,22 @@
 import { Transfer } from '../../../core/scripts/Transfer.js';
 
 /**
- * The label each of `elements` is read by, in the order given: its own `aria-label`, or its text without what is hidden
- * from assistive technology, its white space collapsed, and empty for one no longer in the document; answered through
- * the transfer.
- * @param {Element[]} elements
+ * The label each element inside `container` that `selector` matches is read by, in the order they stand in the
+ * document, beside the key it carries in `keyAttribute`: its own `aria-label`, or its text without what is hidden from
+ * assistive technology, its white space collapsed; those carrying no key are left out, and a container no longer in the
+ * document holds none. Answered through the transfer.
+ * @param {Element} container
+ * @param {string} selector
+ * @param {string} keyAttribute
  */
-export function read(elements) {
-    return Transfer.of(elements.map(element => element?.isConnected ? labelOf(element) : ''));
+export function read(container, selector, keyAttribute) {
+    if (!container?.isConnected) {
+        return Transfer.of([]);
+    }
+
+    return Transfer.of(Array.from(container.querySelectorAll(selector))
+        .filter(element => element.hasAttribute(keyAttribute))
+        .map(element => ({ key: element.getAttribute(keyAttribute), label: labelOf(element) })));
 }
 
 function labelOf(element) {

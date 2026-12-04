@@ -87,6 +87,12 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaDropDownMenu` draws its items once as it opens, where drawing its trigger open drew every item a second time.
   `FormaPopover` draws its content again only as it opens or closes, as its root changes or as its owner hands it
   content made anew.
+- `FormaDropDownMenu` reads where its items stand, and their labels as the reader types, from its menu in one query,
+  where it handed the browser a reference to each item, which in a menu of four thousand items held the page for
+  most of a second at each arrow key. `DocumentOrder.ReadAsync` and `ElementLabels.ReadAsync` take the element the
+  elements stand in, the selector they match and the attribute each carries its key in, and answer the keys, and each
+  label as an `ElementLabel` beside its key, in the order the document holds them, in place of
+  `DocumentOrder.SortAsync` and `ElementLabels.ReadAsync` taking the elements.
 - `FormaInputInspector` reports the first wheel turn it hears however early in the page's life it comes, where it dropped
   one made within the page's first tenth of a second.
 - `FormaCalendar` and `FormaDateRangePicker` read today from the `TimeProvider` the host registers, the system clock

@@ -3,6 +3,7 @@
 @using Microsoft.Extensions.Logging
 @using Bunit.Rendering
 @using Microsoft.AspNetCore.Components.Web
+@using Forma.Framework.Browser.Interop.Operations
 @using Forma.Framework.Input
 @using Forma.Framework.Input.Keyboard
 @code {
@@ -423,7 +424,6 @@
             // Arrange — opened on Print, then Pin focused by a press
             using var ctx = new FormaDropDownMenuTests();
             var router = new InputRouterProbe(ctx);
-            ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/DocumentOrder.js").Setup<JSTransfer>("sort", _ => true).SetResult(InlineTransfer.Of<int[]>([0, 1, 2]));
             var cut = ctx.Render(
                 @<FormaDropDownMenu>
                     <Trigger>Options</Trigger>
@@ -434,6 +434,7 @@
                     </ChildContent>
                 </FormaDropDownMenu>);
             cut.Find(".forma-dropdown-menu-trigger").Click();
+            ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/DocumentOrder.js").Setup<JSTransfer>("read", _ => true).SetResult(InlineTransfer.Of(GetItemKeys(cut)));
             var popover = cut.FindComponent<FormaPopover>().Instance;
             var items = cut.FindComponents<FormaDropDownMenuItem>().Select(item => item.Instance.RootElement.Id).ToList();
             cut.FindAll("[role=menuitem]")[0].FocusIn();
@@ -450,7 +451,6 @@
         // the opening's focus on Print, whose focus the menu learns of as the page tells it.
         private static (FormaPopover Popover, string PrintId) OpenLabeledMenu(FormaDropDownMenuTests ctx)
         {
-            ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/ElementLabels.js").Setup<JSTransfer>("read", _ => true).SetResult(InlineTransfer.Of<string[]>(["Print", "Pin", "Archive", "Notes"]));
             var cut = ctx.Render(
                 @<FormaDropDownMenu>
                     <Trigger>Options</Trigger>
@@ -462,6 +462,9 @@
                     </ChildContent>
                 </FormaDropDownMenu>);
             cut.Find(".forma-dropdown-menu-trigger").Click();
+            string[] labels = ["Print", "Pin", "Archive", "Notes"];
+            ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/ElementLabels.js").Setup<JSTransfer>("read", _ => true)
+                .SetResult(InlineTransfer.Of<ElementLabel[]>([.. GetItemKeys(cut).Zip(labels, (key, label) => new ElementLabel { Key = key, Label = label })]));
             cut.FindAll("[role=menuitem]")[0].FocusIn();
 
             return (cut.FindComponent<FormaPopover>().Instance, cut.FindComponents<FormaDropDownMenuItem>()[0].Instance.RootElement.Id);
@@ -472,7 +475,6 @@
         {
             // Arrange — a group, which renders its own items after the item beside it, and the browser's answer of where each stands
             using var ctx = new FormaDropDownMenuTests();
-            ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/DocumentOrder.js").Setup<JSTransfer>("sort", _ => true).SetResult(InlineTransfer.Of<int[]>([1, 2, 0]));
             var router = new InputRouterProbe(ctx);
             var cut = ctx.Render(
                 @<FormaDropDownMenu>
@@ -490,6 +492,7 @@
             var popover = cut.FindComponent<FormaPopover>().Instance;
             var items = cut.FindComponents<FormaDropDownMenuItem>().Select(item => item.Instance.RootElement.Id).ToList();
             var opensOnFirst = ctx.JSInterop.Invocations.Any(invocation => invocation.Identifier == "open" && Equals(invocation.Arguments[^1], "first"));
+            ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/DocumentOrder.js").Setup<JSTransfer>("read", _ => true).SetResult(InlineTransfer.Of(GetItemKeys(cut)));
             cut.FindAll("[role=menuitem]")[0].FocusIn();
 
             // Act
@@ -508,7 +511,6 @@
             // Arrange — a menu that has read its order, and an item a condition then adds
             using var ctx = new FormaDropDownMenuTests();
             var order = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/DocumentOrder.js");
-            order.Setup<JSTransfer>("sort", _ => true).SetResult(InlineTransfer.Of<int[]>([0]));
             var router = new InputRouterProbe(ctx);
             var showsNotes = false;
             var cut = ctx.Render(
@@ -524,7 +526,8 @@
                 </FormaDropDownMenu>);
             cut.Find(".forma-dropdown-menu-trigger").Click();
             var popover = cut.FindComponent<FormaPopover>().Instance;
-            var read = order.Invocations.Count(invocation => invocation.Identifier == "sort");
+            order.Setup<JSTransfer>("read", _ => true).SetResult(InlineTransfer.Of(GetItemKeys(cut)));
+            var read = order.Invocations.Count(invocation => invocation.Identifier == "read");
             showsNotes = true;
             cut.FindComponent<FormaDropDownMenu>().Render();
 
@@ -533,7 +536,7 @@
 
             // Assert
             Assert.Equal(2, cut.FindComponents<FormaDropDownMenuItem>().Count);
-            Assert.Equal(read + 1, order.Invocations.Count(invocation => invocation.Identifier == "sort"));
+            Assert.Equal(read + 1, order.Invocations.Count(invocation => invocation.Identifier == "read"));
         }
 
         [Fact]
@@ -543,8 +546,6 @@
             using var ctx = new FormaDropDownMenuTests();
             var reordered = false;
             var order = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/DocumentOrder.js");
-            order.Setup<JSTransfer>("sort", _ => !reordered).SetResult(InlineTransfer.Of<int[]>([0, 1, 2]));
-            order.Setup<JSTransfer>("sort", _ => reordered).SetResult(InlineTransfer.Of<int[]>([2, 0, 1]));
             var router = new InputRouterProbe(ctx);
             string[] names = ["Cut", "Copy", "Paste"];
             var cut = ctx.Render(
@@ -560,9 +561,11 @@
             cut.Find(".forma-dropdown-menu-trigger").Click();
             var popover = cut.FindComponent<FormaPopover>().Instance;
             var items = cut.FindComponents<FormaDropDownMenuItem>().ToDictionary(item => item.Find("[role=menuitem]").TextContent.Trim(), item => item.Instance.RootElement.Id);
+            order.Setup<JSTransfer>("read", _ => !reordered).SetResult(InlineTransfer.Of(GetItemKeys(cut)));
             names = ["Paste", "Cut", "Copy"];
             reordered = true;
             cut.FindComponent<FormaDropDownMenu>().Render();
+            order.Setup<JSTransfer>("read", _ => reordered).SetResult(InlineTransfer.Of(GetItemKeys(cut)));
             var focused = GetFocused(ctx.JSInterop).Count;
 
             // Act
@@ -619,8 +622,8 @@
         {
             // Arrange — the browser's answer of where the items stand held while an item is clicked, which closes the menu
             using var ctx = new FormaDropDownMenuTests();
-            var sort = new HeldCallHandler<JSTransfer>("sort");
-            ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/DocumentOrder.js").AddInvocationHandler(sort);
+            var read = new HeldCallHandler<JSTransfer>("read");
+            ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/DocumentOrder.js").AddInvocationHandler(read);
             var cut = ctx.Render(
                 @<FormaDropDownMenu>
                     <Trigger>Options</Trigger>
@@ -630,14 +633,52 @@
                     </ChildContent>
                 </FormaDropDownMenu>);
             cut.Find(".forma-dropdown-menu-trigger").Click();
+            var keys = GetItemKeys(cut);
             cut.FindAll(".forma-dropdown-menu-item")[1].Click();
 
             // Act
-            await cut.ReleaseAsync(() => sort.SetResult(InlineTransfer.Of<int[]>([0, 1])));
+            await cut.ReleaseAsync(() => read.SetResult(InlineTransfer.Of(keys)));
 
             // Assert
             Assert.Empty(GetFocused(ctx.JSInterop));
         }
+
+        [Fact]
+        public async Task Should_read_where_its_items_stand_in_one_query_of_the_menu_however_many_it_holds()
+        {
+            // Arrange — an open menu of three items, and the browser's answer of where they stand
+            using var ctx = new FormaDropDownMenuTests();
+            var router = new InputRouterProbe(ctx);
+            var order = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/DocumentOrder.js");
+            var cut = ctx.Render(
+                @<FormaDropDownMenu>
+                    <Trigger>Options</Trigger>
+                    <ChildContent>
+                        <FormaDropDownMenuItem>Rename</FormaDropDownMenuItem>
+                        <FormaDropDownMenuItem>Duplicate</FormaDropDownMenuItem>
+                        <FormaDropDownMenuItem>Delete</FormaDropDownMenuItem>
+                    </ChildContent>
+                </FormaDropDownMenu>);
+            cut.Find(".forma-dropdown-menu-trigger").Click();
+            order.Setup<JSTransfer>("read", _ => true).SetResult(InlineTransfer.Of(GetItemKeys(cut)));
+            var popover = cut.FindComponent<FormaPopover>().Instance;
+
+            // Act
+            await router.RouteAsync(popover.RootElement, "menu.last", "End");
+
+            // Assert — one call naming the menu's element, a selector and the attribute its items carry their keys in, rather than an
+            // element of each item
+            var call = Assert.Single(order.Invocations);
+            Assert.Multiple(
+                () => Assert.Equal("read", call.Identifier),
+                () => Assert.Equal(3, call.Arguments.Count),
+                () => Assert.Equal(cut.Find(".forma-dropdown-menu").GetAttribute("blazor:elementReference"), Assert.IsType<ElementReference>(call.Arguments[0]).Id),
+                () => Assert.Equal("data-rid", call.Arguments[2]));
+        }
+
+        // The keys the items' elements carry, in the order the page holds them, which the browser answers the menu's order with.
+        private static string[] GetItemKeys(IRenderedComponent<ContainerFragment> cut)
+            => [.. cut.FindAll("[role^=menuitem]").Select(element => element.GetAttribute("data-rid")!)];
 
         private static List<string> GetFocused(BunitJSInterop js)
             => [.. js.Invocations

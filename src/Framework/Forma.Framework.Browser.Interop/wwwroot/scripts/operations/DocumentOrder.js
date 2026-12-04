@@ -5,19 +5,18 @@
 import { Transfer } from '../../../core/scripts/Transfer.js';
 
 /**
- * The places of `elements` in the order they stand in the document, those no longer in it last, in the order given,
- * answered through the transfer.
- * @param {Element[]} elements
+ * The keys of the elements inside `container` that `selector` matches, in the order they stand in the document: the
+ * value each carries in `keyAttribute`, those carrying none left out, and none for a container no longer in the
+ * document; answered through the transfer.
+ * @param {Element} container
+ * @param {string} selector
+ * @param {string} keyAttribute
  */
-export function sort(elements) {
-    return Transfer.of(elements
-        .map((element, index) => ({ element, index }))
-        .sort((first, second) => {
-            if (!first.element?.isConnected || !second.element?.isConnected) {
-                return Number(!first.element?.isConnected) - Number(!second.element?.isConnected) || first.index - second.index;
-            }
+export function read(container, selector, keyAttribute) {
+    if (!container?.isConnected) {
+        return Transfer.of([]);
+    }
 
-            return first.element.compareDocumentPosition(second.element) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
-        })
-        .map(({ index }) => index));
+    return Transfer.of(Array.from(container.querySelectorAll(selector), element => element.getAttribute(keyAttribute))
+        .filter(key => key !== null));
 }

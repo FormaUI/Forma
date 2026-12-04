@@ -3,7 +3,7 @@
 @{
     // Made once for the parameters the host gives, so the menu drawing again for its trigger's state hands the popover the content it
     // holds, which draws none of the items again.
-    _menuContent ??= @<div class="forma-dropdown-menu" id="@PopoverId" role="menu">
+    _menuContent ??= @<div class="forma-dropdown-menu" id="@PopoverId" role="menu" @ref="_menuElement">
         @if (HeaderContent is not null)
         {
             <div class="forma-dropdown-menu-header">@HeaderContent</div>
