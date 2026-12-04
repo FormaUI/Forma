@@ -86,6 +86,25 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
         return isConfigured;
     }
 
+    /// <summary>Reads the keys each of <paramref name="actions"/> is bound to on <paramref name="element"/>'s scope, as the page's router holds them with the host's bindings in force, in <c>aria-keyshortcuts</c> notation.</summary>
+    /// <param name="element">The scope's root.</param>
+    /// <param name="actions">The actions asked about.</param>
+    /// <returns>The keys of each action in the order asked, an empty text for an action no key raises there, or <see langword="null"/> where the page couldn't answer or answered something else.</returns>
+    /// <remarks>The host's policy is sent first, since its bindings decide which keys are in force.</remarks>
+    public async ValueTask<IReadOnlyList<string>?> GetKeyShortcutsAsync(ElementReference element, IReadOnlyList<string> actions)
+    {
+        ArgumentNullException.ThrowIfNull(actions);
+
+        if (!await ConfigureAsync())
+        {
+            return null;
+        }
+
+        var shortcuts = await _module.TryInvokeAsync("keyShortcuts", InputJsonContext.Default.StringArray, element, actions);
+
+        return shortcuts is not null && shortcuts.Length == actions.Count && shortcuts.All(keys => keys is not null) ? shortcuts : null;
+    }
+
     /// <summary>Performs a host route's action through the host's handler.</summary>
     /// <remarks>An action no host route names, or one carrying an input that can't be read, is refused and logged rather than performed.</remarks>
     [JSInvokable]

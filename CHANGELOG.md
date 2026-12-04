@@ -41,6 +41,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   value of a range so disabled, `FormaSlider`'s among them, are `tooltip.keep-value`, as
   [the tooltip design](docs/tooltip-design.md) sets out, so a host's bindings reach them, where the tooltip's script
   prevented them itself ahead of every scope.
+- `FormaFrame`'s drag region, `FormaToolbar`'s actions and the composer's command bars name in `aria-keyshortcuts` the keys
+  the input router binds their actions to, a host's remapping included, where they named the defaults whatever the host
+  bound, and a shortcut on the platform's shortcut key names Meta on Apple platforms. `InputRouter.GetKeyShortcutsAsync`
+  reads them, as [the input router design](docs/input-router-design.md#queryability) sets out.
 - A key a text field's routes take in, pressed before the field's registration answers, reaches the route once it has,
   where it was lost: `FormaNumberInput`'s and `FormaTimeBox`'s arrows, `FormaSearchBox`'s Enter, `FormaComboBox`'s,
   `FormaCommandPalette`'s and `FormaPagination`'s page entry's keys. The field names them in its `data-forma-route-keys`

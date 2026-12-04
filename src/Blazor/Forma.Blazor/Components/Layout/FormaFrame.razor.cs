@@ -2,6 +2,7 @@ namespace Forma.Blazor.Components.Layout;
 
 using Forma.Framework.Browser.Interop.Components;
 using Forma.Framework.Css;
+using Forma.Framework.Input.Interop;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -25,12 +26,24 @@ public sealed partial class FormaFrame : FormaElementBase
 
     private static readonly string[] Edges = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
 
+    // The actions the arrow keys on the drag region move and resize the frame by, in the order the drag region names their keys, and the
+    // keys each set is bound to by default.
+    private static readonly string[] MoveActions = ["frame.move-up", "frame.move-down", "frame.move-left", "frame.move-right"];
+    private static readonly string[] ResizeActions = ["frame.resize-up", "frame.resize-down", "frame.resize-left", "frame.resize-right"];
+    private const string DefaultMoveKeys = "ArrowUp ArrowDown ArrowLeft ArrowRight";
+    private const string DefaultResizeKeys = "Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight";
+
     private Frame _frame = default!;
     private DotNetObjectReference<FormaFrame> _selfReference = default!;
     private FrameAttachment? _attachment;
 
+    [Inject] private InputRouter InputRouter { get; set; } = default!;
+
     // Whether the frame's script has attached, which takes the drag region's arrow keys.
     private bool _hasAttachAnswered;
+
+    // The keys the drag region names for moving and resizing the frame, as the page's router binds them once the script has attached.
+    private (string Move, string Resize) _keyShortcuts = (DefaultMoveKeys, DefaultResizeKeys);
 
     /// <summary>The name the drag region announces the frame by, where <see langword="null"/> is "the frame".</summary>
     [Parameter] public string? Label { get; set; }
@@ -99,18 +112,25 @@ public sealed partial class FormaFrame : FormaElementBase
 
             var (label, keys) = (Options.Movable, Options.Resizable) switch
             {
-                (true, true) => (L["Move {Name} with the arrow keys; hold Shift to resize it", Name], "ArrowUp ArrowDown ArrowLeft ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight"),
-                (true, false) => (L["Move {Name} with the arrow keys", Name], "ArrowUp ArrowDown ArrowLeft ArrowRight"),
-                _ => (L["Resize {Name} with Shift and the arrow keys", Name], "Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight"),
+                (true, true) => (L["Move {Name} with the arrow keys; hold Shift to resize it", Name], $"{_keyShortcuts.Move} {_keyShortcuts.Resize}"),
+                (true, false) => (L["Move {Name} with the arrow keys", Name], _keyShortcuts.Move),
+                _ => (L["Resize {Name} with Shift and the arrow keys", Name], _keyShortcuts.Resize),
             };
 
-            return new()
+            var attributes = new Dictionary<string, object>
             {
                 ["tabindex"] = "0",
                 ["role"] = "group",
                 ["aria-label"] = label,
-                ["aria-keyshortcuts"] = keys,
             };
+
+            // A host that unbinds every key the region takes leaves it naming none.
+            if (!string.IsNullOrWhiteSpace(keys))
+            {
+                attributes["aria-keyshortcuts"] = keys.Trim();
+            }
+
+            return attributes;
         }
     }
 
@@ -167,12 +187,30 @@ public sealed partial class FormaFrame : FormaElementBase
             await _frame.MeasureAsync();
         }
 
+        if (isAttached)
+        {
+            _keyShortcuts = await ReadKeyShortcutsAsync();
+        }
+
         if (isAttached && !IsDisposed)
         {
             _hasAttachAnswered = true;
             StateHasChanged();
         }
     }
+
+    // The keys the page's router binds the drag region's actions to, the host's bindings in force, or the defaults where it couldn't say.
+    private async Task<(string Move, string Resize)> ReadKeyShortcutsAsync()
+    {
+        var shortcuts = await InputRouter.GetKeyShortcutsAsync(RootElement, [.. MoveActions, .. ResizeActions]);
+
+        return shortcuts is null
+            ? (DefaultMoveKeys, DefaultResizeKeys)
+            : (JoinKeys(shortcuts.Take(MoveActions.Length)), JoinKeys(shortcuts.Skip(MoveActions.Length)));
+    }
+
+    private static string JoinKeys(IEnumerable<string> keys)
+        => string.Join(' ', keys.Where(key => key.Length > 0));
 
     /// <summary>Takes the box's placement as the browser reports it.</summary>
     /// <remarks>A placement no box can take, at a distance or of a size past any number or of a negative size, is refused and logged.</remarks>

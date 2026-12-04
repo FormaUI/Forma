@@ -1,6 +1,7 @@
 namespace Forma.Blazor.Components.Composer;
 
 using Forma.Framework.Composer.Editing;
+using Forma.Framework.Composer.Plugins;
 using Forma.Framework.Icons;
 using Forma.Framework.Toolbar;
 
@@ -38,6 +39,9 @@ public sealed partial class FormaComposerCommandBar : FormaComponentBase, IDisab
 
     /// <summary>The context of the composer the bar belongs to.</summary>
     [CascadingParameter] public ComposerContext? Composer { get; set; }
+
+    // The keys the input router binds the composer's commands to, which the bar names in place of the catalog's once the composer has them.
+    [CascadingParameter] private ComposerKeyShortcuts? KeyShortcuts { get; set; }
 
     bool IDisableable.IsDisabled
         => Disabled;
@@ -98,9 +102,13 @@ public sealed partial class FormaComposerCommandBar : FormaComponentBase, IDisab
             Command = command,
             IsDisabled = isDisabled,
             ShortcutDisplay = shortcut?.Display,
-            ShortcutAriaKeys = shortcut?.AriaKeyShortcuts,
+            ShortcutAriaKeys = GetAriaKeyShortcuts(command, shortcut),
         };
     }
+
+    // The keys a command is named by: those the input router binds it to, where the composer has them, else the catalog's binding.
+    private string? GetAriaKeyShortcuts(string command, ComposerKeyBinding? shortcut)
+        => shortcut is null ? null : KeyShortcuts?.Find(command) is { } keys ? (keys.Length > 0 ? keys : null) : shortcut.AriaKeyShortcuts;
 
     // Adds each action's current shortcut.
     private ToolbarItem Patch(ToolbarItem item) => item switch
@@ -109,7 +117,7 @@ public sealed partial class FormaComposerCommandBar : FormaComponentBase, IDisab
         ToolbarAction action => action with
         {
             ShortcutDisplay = KeyBindings.FindByCommand(action.Command)?.Display,
-            ShortcutAriaKeys = KeyBindings.FindByCommand(action.Command)?.AriaKeyShortcuts,
+            ShortcutAriaKeys = GetAriaKeyShortcuts(action.Command, KeyBindings.FindByCommand(action.Command)),
         },
         _ => item,
     };

@@ -41,6 +41,9 @@ public sealed partial class FormaComposer(
     private ComposerPluginCatalog _pluginCatalog = default!;
     private ComposerKeyBindingCatalog _keyBindingCatalog = ComposerKeyBindingCatalog.Empty;
     private InputRegistration _inputRegistration = default!;
+
+    // The keys the page's router binds the composer's commands to, which its bars name, once its shortcuts' registration has answered.
+    private ComposerKeyShortcuts? _keyShortcuts;
     private static readonly FocusInteractionOptions TabOrderOptions = new() { RegionSelectors = [".forma-composer-canvas"] };
     private JSComposerAssetLoader _assetLoader = default!;
     private IComposerHistory _history = default!;
@@ -297,7 +300,20 @@ public sealed partial class FormaComposer(
         }
 
         await _inputRegistration.SyncAsync(RootElement, RootProfile);
+        await ReadKeyShortcutsAsync();
         await LoadSurfaceAssetsAsync();
+    }
+
+    // The keys the page's router binds each of the composer's commands to on its root, the host's bindings in force, which its bars name;
+    // answers whether they differ from the catalog's, which the bars name until then.
+    private async Task<bool> ReadKeyShortcutsAsync()
+    {
+        List<string> commands = [.. _keyBindingCatalog.Bindings.Select(binding => binding.Command).Distinct(StringComparer.Ordinal)];
+        var keys = commands.Count == 0 ? null : await InputRouter.GetKeyShortcutsAsync(RootElement, commands);
+
+        _keyShortcuts = keys is null ? null : new ComposerKeyShortcuts(commands.Zip(keys).ToDictionary(pair => pair.First, pair => pair.Second, StringComparer.Ordinal));
+
+        return _keyShortcuts is { } shortcuts && commands.Exists(command => shortcuts.Find(command) != _keyBindingCatalog.FindByCommand(command)?.AriaKeyShortcuts);
     }
 
     // Every plugin in play on the active surface has its assets, those loaded eagerly at start among them.
@@ -356,6 +372,11 @@ public sealed partial class FormaComposer(
         if (IsDisposed)
         {
             return;
+        }
+
+        if (await ReadKeyShortcutsAsync())
+        {
+            StateHasChanged();
         }
 
         // The canvas is where focus lands first; Tab then reaches the composer's own commands before leaving it.

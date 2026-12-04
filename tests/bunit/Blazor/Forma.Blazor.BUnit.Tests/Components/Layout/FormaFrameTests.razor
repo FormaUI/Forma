@@ -1,10 +1,14 @@
 @inherits FormaBunitContext
 @using Forma.Blazor.Components.Layout
+@using System.Text.Json
 @using Microsoft.Extensions.Logging
 
 @code {
     public sealed class Component
     {
+        // The keys a host binds the frame's actions to: H beside the arrow to the step to the left, and none to the resize to the right.
+        private static readonly string[] RemappedKeys = ["ArrowUp", "ArrowDown", "ArrowLeft H", "ArrowRight", "Shift+ArrowUp", "Shift+ArrowDown", "Shift+ArrowLeft", ""];
+
         [Fact]
         public void Should_hold_its_content_in_a_raised_backdrop()
         {
@@ -180,6 +184,22 @@
                 () => Assert.Equal("0", dragRegion.GetAttribute("tabindex")),
                 () => Assert.Equal("group", dragRegion.GetAttribute("role")),
                 () => Assert.Contains("Shift+ArrowUp", dragRegion.GetAttribute("aria-keyshortcuts")));
+        }
+
+        [Fact]
+        public void Should_name_the_keys_the_input_router_binds_its_actions_to_once_its_script_has_attached()
+        {
+            // Arrange — a host that binds H beside the arrow to the step to the left and unbinds the resize to the right
+            using var ctx = new FormaFrameTests();
+            ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js")
+                .Setup<JsonElement>("keyShortcuts", invocation => invocation.Arguments[0] is ElementReference)
+                .SetResult(InteropAnswer.Of(RemappedKeys));
+
+            // Act
+            var cut = ctx.Render(@<FormaFrame Placement="new(40, 30, 500, 300)"><DragRegion>Grip</DragRegion></FormaFrame>);
+
+            // Assert
+            Assert.Equal("ArrowUp ArrowDown ArrowLeft H ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft", cut.Find($".{FormaFrame.DragRegionClass}").GetAttribute("aria-keyshortcuts"));
         }
 
         [Fact]

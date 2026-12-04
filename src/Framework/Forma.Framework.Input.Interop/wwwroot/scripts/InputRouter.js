@@ -362,6 +362,41 @@ export function describe(element) {
     };
 }
 
+/**
+ * The keys each action is bound to on the element's scope, the host's bindings in force, written as `aria-keyshortcuts` writes them:
+ * the modifiers a binding requires before its key, the platform's shortcut key as Meta on Apple platforms and Control elsewhere,
+ * one binding apart from the next by a space, and an empty text for an action no key raises there.
+ * @param {Element} element The scope's root.
+ * @param {string[]} actions The actions asked about.
+ * @returns {string[]} The keys of each action, in the order asked.
+ */
+export function keyShortcuts(element, actions) {
+    const routes = scopes.get(element)?.routes ?? [];
+
+    return actions.map(action => [...new Set(routes
+        .filter(route => route.action === action)
+        .flatMap(route => route.bindings)
+        .filter(binding => binding.type === 'keydown' && binding.typing !== true && typeof binding.key === 'string')
+        .map(writeKeys))].join(' '));
+}
+
+/** The keys a key binding requires, as `aria-keyshortcuts` writes one shortcut. */
+function writeKeys(binding) {
+    const modifiers = binding.modifiers ?? {};
+    const isPrimary = modifiers.primary === true;
+    const names = [
+        (modifiers.control === true || (isPrimary && !isApplePlatform)) && 'Control',
+        modifiers.alt === true && 'Alt',
+        modifiers.shift === true && 'Shift',
+        (modifiers.meta === true || (isPrimary && isApplePlatform)) && 'Meta',
+    ].filter(Boolean);
+
+    // A key of one character is written in capitals, as a shortcut is named.
+    const key = binding.key === ' ' ? 'Space' : binding.key.length === 1 ? binding.key.toUpperCase() : binding.key;
+
+    return [...names, key].join('+');
+}
+
 /** The active ordering, foremost last, with the rule that placed each registration above the one before. */
 export function stack() {
     const orderedEntries = getOrderedActiveEntries();

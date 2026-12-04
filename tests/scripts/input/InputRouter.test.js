@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { register, registerHost, resolve, requestDismiss, owns, ownerOf, describe as describeScope, stack, configure, install, uninstall, replayed, delivered } from '#input/InputRouter.js';
+import { register, registerHost, resolve, requestDismiss, owns, ownerOf, describe as describeScope, keyShortcuts, stack, configure, install, uninstall, replayed, delivered } from '#input/InputRouter.js';
 import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { fakeOwner } from '#support/owner.js';
 import { sizeScroller } from '#support/platform.js';
@@ -1607,6 +1607,23 @@ describe('InputRouter queries', () => {
         expect(describeScope(popup())).toMatchObject({ active: true, layer: 1, foremost: true, parent: grid(), entries: [{ escape: { value: 'cancel', source: 'registration' }, foremost: true }] });
         expect(describeScope(grid())).toMatchObject({ active: false, layer: null, parent: null, entries: [], routes: [expect.objectContaining({ action: 'test.next' }), expect.objectContaining({ action: 'test.previous' })] });
         expect(describeScope(elsewhere())).toBeNull();
+    });
+
+    it('writes the keys each action is bound to on a scope as aria-keyshortcuts writes them, the host\'s bindings in force', () => {
+        scope(list(), {
+            routes: [
+                route('test.next', vi.fn(), keyBinding('ArrowDown', { shift: false }), keyBinding('j')),
+                route('test.grow', vi.fn(), keyBinding('ArrowDown', { shift: true })),
+                route('test.bold', vi.fn(), keyBinding('b', { primary: true, alt: true })),
+                route('test.pick', vi.fn(), keyBinding(' '), { type: 'click' }),
+            ],
+        });
+        configure({ bindings: { 'test.next': { add: [keyBinding('n', { control: true, meta: true })] }, 'test.grow': null } });
+
+        const shortcuts = keyShortcuts(list(), ['test.next', 'test.grow', 'test.bold', 'test.pick', 'test.absent']);
+
+        expect(shortcuts).toEqual(['ArrowDown J Control+Meta+N', '', 'Control+Alt+B', 'Space', '']);
+        expect(keyShortcuts(elsewhere(), ['test.next'])).toEqual(['']);
     });
 
     it('takes the layer from a scope once its registration is disposed or released', () => {

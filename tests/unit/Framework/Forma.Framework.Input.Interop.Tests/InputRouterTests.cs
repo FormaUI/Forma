@@ -150,6 +150,68 @@ public sealed class InputRouterTests
         }
     }
 
+    public sealed class KeyShortcuts
+    {
+        // The keys the page answers for two actions, the first bound to two keys and the second to none, and for one action alone.
+        private static readonly string[] TwoActionsKeys = ["ArrowUp h", ""];
+        private static readonly string[] OneActionKeys = ["ArrowUp"];
+
+        [Fact]
+        public async Task Should_read_the_keys_each_action_is_bound_to_on_a_scope_from_the_page_once_the_host_s_policy_is_there()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var handle = new FakeJSObjectReference((_, _) => null);
+            await using var module = new RecordingJSObjectReference((identifier, _) => identifier == "keyShortcuts" ? TwoActionsKeys : null);
+            var runtime = CreateRuntime(module, handle);
+            await using var router = CreateRouter(runtime, loggerFactory, new InputRouterOptions());
+
+            // Act
+            var shortcuts = await router.GetKeyShortcutsAsync(Element, ["test.up", "test.down"]);
+
+            // Assert
+            var call = Assert.Single(module.Recorder.GetCalls("keyShortcuts"));
+            Assert.Multiple(
+                () => Assert.Equal(["ArrowUp h", ""], shortcuts),
+                () => Assert.Equal(["test.up", "test.down"], (IReadOnlyList<string>)call.Arguments[1]!),
+                () => Assert.Single(runtime.Recorder.GetCalls(Configure)));
+        }
+
+        [Fact]
+        public async Task Should_answer_nothing_where_the_page_answers_another_number_of_actions()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var handle = new FakeJSObjectReference((_, _) => null);
+            await using var module = new RecordingJSObjectReference((identifier, _) => identifier == "keyShortcuts" ? OneActionKeys : null);
+            var runtime = CreateRuntime(module, handle);
+            await using var router = CreateRouter(runtime, loggerFactory, new InputRouterOptions());
+
+            // Act
+            var shortcuts = await router.GetKeyShortcutsAsync(Element, ["test.up", "test.down"]);
+
+            // Assert
+            Assert.Null(shortcuts);
+        }
+
+        [Fact]
+        public async Task Should_ask_the_page_nothing_where_the_host_s_policy_did_not_reach_it()
+        {
+            // Arrange — a page whose entry is missing, as one that never ran the startup module
+            using var loggerFactory = new FakeLoggerFactory();
+            var runtime = new RecordingJSRuntime((identifier, _) => throw new JSException($"Could not find '{identifier}'."));
+            await using var router = CreateRouter(runtime, loggerFactory, new InputRouterOptions());
+
+            // Act
+            var shortcuts = await router.GetKeyShortcutsAsync(Element, ["test.up"]);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Null(shortcuts),
+                () => Assert.Empty(runtime.Recorder.GetCalls("import")));
+        }
+    }
+
     private static InputRouter CreateRouter(RecordingJSRuntime runtime, FakeLoggerFactory loggerFactory, InputRouterOptions options)
         => new(runtime, loggerFactory.CreateLogger<InputRouter>(), options, new IgnoringActionHandler());
 

@@ -487,6 +487,7 @@ owns(element, event)      // is element's scope the resolved owner
 ownerOf(event)            // the resolved owner
 requestDismiss(element, reason)   // offers a close request raised at element to the foremost registration, and says whether it was forwarded
 describe(element)         // the routes with default and effective bindings, the active registrations, and the place in the ordering
+keyShortcuts(element, actions)   // the keys each action is bound to on element's scope, the host's bindings in force, as aria-keyshortcuts writes them
 stack()                   // the active ordering, foremost last, with the rule that placed each registration
 delivered()               // settles once every action and dismissal delivered to a .NET owner before it has been answered
 ```
@@ -502,6 +503,13 @@ to its .NET owner as a call of its own, which can still be on its way once the r
 answered the page's later events, so `delivered()` tells a browser check when everything
 the router delivered has been answered, and a check reads that an input did nothing only
 then.
+
+A component that names the keys it takes in `aria-keyshortcuts` names those the router binds its
+actions to, since a host may have remapped them: `keyShortcuts` writes each action's keys on a scope
+as the attribute does, the modifiers a binding requires before its key, a key of one character in
+capitals, and the platform's shortcut key as Meta on Apple platforms and Control elsewhere, and `InputRouter.GetKeyShortcutsAsync` asks it
+from .NET once the host's policy has reached the page. Until the component's registration has
+answered, it names its default keys.
 
 ## Conflict resolution matrix
 

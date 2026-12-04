@@ -1465,6 +1465,27 @@
         }
 
         [Fact]
+        public async Task Should_name_the_keys_the_input_router_binds_a_command_to_once_its_shortcuts_have_registered()
+        {
+            // Arrange — the router's answer held, from a host that binds Alt+Backspace in place of Undo's shortcut
+            using var ctx = new FormaComposerTests();
+            var shortcuts = new HeldCallHandler<JsonElement>("keyShortcuts");
+            ctx.Router.AddInvocationHandler(shortcuts);
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
+            var whileAsking = cut.Find("button[aria-label=Undo]").GetAttribute("aria-keyshortcuts");
+            var commands = (IReadOnlyList<string>)Assert.Single(shortcuts.HeldCalls).Arguments[1]!;
+
+            // Act
+            await cut.ReleaseAsync(() => shortcuts.SetResult(InteropAnswer.Of(commands.Select(command => command == ComposerCommands.Undo ? "Alt+Backspace" : string.Empty).ToArray())));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("Control+Z", whileAsking),
+                () => Assert.Equal("Alt+Backspace", cut.Find("button[aria-label=Undo]").GetAttribute("aria-keyshortcuts")));
+        }
+
+        [Fact]
         public void Should_show_a_plugin_shortcut_in_its_toolbar_item_tooltip()
         {
             // Arrange

@@ -26,6 +26,9 @@ public sealed partial class FormaToolbar : FormaElementBase, IDisableable
     private IReadOnlyList<(string Command, string Shortcut)> _shortcuts = [];
     private IReadOnlyList<(string Command, string Shortcut)> _answeredShortcuts = [];
     private InputProfile? _shortcutProfile;
+
+    // The keys the page's router binds each shortcut's action to on the target, by command, once the shortcuts' registration has answered.
+    private IReadOnlyDictionary<string, string> _routedShortcuts = new Dictionary<string, string>();
     private static readonly FocusInteractionOptions RovingOptions = new() { RovingOrientation = FocusOrientation.Horizontal };
 
     private DomInteraction<FocusInteractionOptions>? _rovingFocus;
@@ -133,8 +136,14 @@ public sealed partial class FormaToolbar : FormaElementBase, IDisableable
 
         if (!ReferenceEquals(_answeredShortcuts, syncedShortcuts) && ReferenceEquals(_shortcuts, syncedShortcuts))
         {
-            _answeredShortcuts = syncedShortcuts;
-            StateHasChanged();
+            var routedShortcuts = await ReadRoutedShortcutsAsync(syncedShortcuts);
+
+            if (ReferenceEquals(_shortcuts, syncedShortcuts))
+            {
+                _routedShortcuts = routedShortcuts;
+                _answeredShortcuts = syncedShortcuts;
+                StateHasChanged();
+            }
         }
     }
 
@@ -199,6 +208,31 @@ public sealed partial class FormaToolbar : FormaElementBase, IDisableable
 
     private static string GetAction(string command)
         => InputRoute.Qualify(ActionOwner, command);
+
+    // The keys the page's router binds each shortcut's action to on the target, the host's bindings in force, by command; none where the
+    // shortcuts answer nowhere or the router couldn't say.
+    private async Task<IReadOnlyDictionary<string, string>> ReadRoutedShortcutsAsync(IReadOnlyList<(string Command, string Shortcut)> shortcuts)
+    {
+        var routedShortcuts = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        if (Target is not { } target || Hidden || shortcuts.Count == 0)
+        {
+            return routedShortcuts;
+        }
+
+        var keys = await InputRouter.GetKeyShortcutsAsync(target, [.. shortcuts.Select(shortcut => GetAction(shortcut.Command))]);
+
+        for (var index = 0; keys is not null && index < shortcuts.Count; index++)
+        {
+            routedShortcuts.TryAdd(shortcuts[index].Command, keys[index]);
+        }
+
+        return routedShortcuts;
+    }
+
+    // The keys an action's shortcut is named by: those the router binds its action to once the registration has answered, else its own.
+    private string? GetShortcutAriaKeys(ToolbarAction action)
+        => action.ShortcutAriaKeys is not null && _routedShortcuts.TryGetValue(action.Command, out var keys) ? (keys.Length > 0 ? keys : null) : action.ShortcutAriaKeys;
 
     /// <summary>The input routes that bind each shortcut to its qualified action.</summary>
     private static IReadOnlyList<InputRoute> ToRoutes(IReadOnlyList<(string Command, string Shortcut)> shortcuts)

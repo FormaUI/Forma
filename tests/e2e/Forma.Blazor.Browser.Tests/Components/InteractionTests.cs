@@ -125,8 +125,9 @@ public sealed class InteractionTests
             // Act
             await dragRegion.PressAsync("h");
 
-            // Assert — the frame a step to the left
+            // Assert — the frame a step to the left, its drag region naming the key beside the arrow
             await Assertions.Expect(result).ToHaveTextAsync(FormatPlacement(viewport.Width - 336));
+            await Assertions.Expect(dragRegion).ToHaveAttributeAsync("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft H ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight");
         }
 
         // The frame check page's placement of its frame at the left given, at its first top and size.

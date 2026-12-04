@@ -7,6 +7,9 @@
 @code {
     public sealed class Component
     {
+        // The keys a host binds the toolbar's Bold to, H beside its own shortcut, and Italic's, none.
+        private static readonly string[] RemappedShortcuts = ["Control+B H", ""];
+
         private static IReadOnlyList<ToolbarItem> Group(params ToolbarItem[] items)
             => [new ToolbarGroup { Id = "group", Title = "Group", Items = items }];
 
@@ -860,6 +863,25 @@
             Assert.Multiple(
                 () => Assert.Equal([("Bold", true), ("Italic", false)], whileRegistering),
                 () => Assert.All(cut.FindAll("button"), button => Assert.False(button.HasAttribute("disabled"))));
+        }
+
+        [Fact]
+        public void Should_name_the_keys_the_input_router_binds_each_shortcut_s_action_to_once_the_shortcuts_have_registered()
+        {
+            // Arrange — a host that binds H beside the shortcut to Bold and unbinds Italic
+            using var ctx = new FormaToolbarTests();
+            ctx.Router.Setup<JsonElement>("keyShortcuts", invocation => invocation.Arguments[1] is IReadOnlyList<string> { Count: 2 } actions && actions[0] == "toolbar.bold" && actions[1] == "toolbar.italic")
+                .SetResult(InteropAnswer.Of(RemappedShortcuts));
+            var groups = Group(
+                new ToolbarCommand { Id = "bold", Title = "Bold", Command = "bold", ShortcutAriaKeys = "Control+B" },
+                new ToolbarCommand { Id = "italic", Title = "Italic", Command = "italic", ShortcutAriaKeys = "Control+I" });
+            var target = new ElementReference("toolbar-target");
+
+            // Act
+            var cut = ctx.Render(@<FormaToolbar Label="Formatting" Items="groups" Target="target" />);
+
+            // Assert
+            Assert.Equal([("Bold", "Control+B H"), ("Italic", null)], cut.FindAll("button").Select(button => (button.TextContent.Trim(), (string?)button.GetAttribute("aria-keyshortcuts"))).ToList());
         }
 
         [Fact]
