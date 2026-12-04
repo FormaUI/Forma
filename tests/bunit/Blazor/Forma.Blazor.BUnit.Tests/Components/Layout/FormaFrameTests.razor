@@ -160,6 +160,29 @@
         }
 
         [Fact]
+        public async Task Should_draw_its_drag_region_as_a_static_render_does_until_its_script_has_attached()
+        {
+            // Arrange — the frame's attach held in the browser
+            using var ctx = new FormaFrameTests();
+            var attach = new HeldObjectReferenceHandler("attach");
+            ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/components/Frame.js").AddInvocationHandler(attach);
+            var cut = ctx.Render(@<FormaFrame Label="Folders" Placement="new(40, 30, 500, 300)"><DragRegion>Grip</DragRegion></FormaFrame>);
+            var held = cut.Find($".{FormaFrame.DragRegionClass}");
+            var whileAttaching = (held.GetAttribute("tabindex"), held.GetAttribute("role"), held.GetAttribute("aria-keyshortcuts"));
+
+            // Act
+            await cut.ReleaseAsync(() => attach.Answer(Assert.Single(attach.HeldCalls), new FakeJSObjectReference((_, _) => null)));
+
+            // Assert
+            var dragRegion = cut.Find($".{FormaFrame.DragRegionClass}");
+            Assert.Multiple(
+                () => Assert.Equal((null, null, null), whileAttaching),
+                () => Assert.Equal("0", dragRegion.GetAttribute("tabindex")),
+                () => Assert.Equal("group", dragRegion.GetAttribute("role")),
+                () => Assert.Contains("Shift+ArrowUp", dragRegion.GetAttribute("aria-keyshortcuts")));
+        }
+
+        [Fact]
         public void Should_announce_the_drag_region_as_the_frame_without_a_label()
         {
             // Arrange

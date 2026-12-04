@@ -24,6 +24,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaToolbar`'s controls stay disabled until the arrows between them have attached, where the arrows pressed on a
   control reached as the page became interactive went unanswered; the search and selection toolbars, the status strip,
   a window's chrome and the composer's command bar, each drawn with one, follow.
+- `FormaFrame`'s drag region, a `FormaWindow`'s title bar among them, joins the tab order and names its arrow keys once
+  the frame's script has attached, where the arrows pressed on a drag region reached as the page became interactive went
+  unanswered; under a static render it stays out of the tab order.
 - A key a text field's routes take in, pressed before the field's registration answers, reaches the route once it has,
   where it was lost: `FormaNumberInput`'s and `FormaTimeBox`'s arrows, `FormaSearchBox`'s Enter, `FormaComboBox`'s,
   `FormaCommandPalette`'s and `FormaPagination`'s page entry's keys. The field names them in its `data-forma-route-keys`

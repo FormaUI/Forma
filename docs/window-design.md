@@ -370,7 +370,9 @@ activated, minimized, closed, stacked or blocked, because those are what a windo
 
 Its browser side does the drag, the handles, the keys, and the fit within its bounds
 whenever the frame or its bounds are laid out again, reporting where the box came to rest
-once.
+once. Until that side has attached, the drag region is drawn as a static render draws it,
+out of the tab order and naming no keys, so a reader never reaches a region that ignores
+the arrows pressed on it.
 
 The box the frame writes is its own element, or the parent that presents it. Which one is
 the presenter's to say, not the frame's or a chrome's: a parent that presents a frame

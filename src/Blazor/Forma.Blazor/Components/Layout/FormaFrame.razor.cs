@@ -29,6 +29,9 @@ public sealed partial class FormaFrame : FormaElementBase
     private DotNetObjectReference<FormaFrame> _selfReference = default!;
     private FrameAttachment? _attachment;
 
+    // Whether the frame's script has attached, which takes the drag region's arrow keys.
+    private bool _hasAttachAnswered;
+
     /// <summary>The name the drag region announces the frame by, where <see langword="null"/> is "the frame".</summary>
     [Parameter] public string? Label { get; set; }
 
@@ -75,8 +78,9 @@ public sealed partial class FormaFrame : FormaElementBase
     private bool ShowsHandles
         => IsInteractive && Options.Resizable && !IsHeld;
 
+    // The drag region takes the arrow keys once the script that answers them has attached, and is drawn as a static render draws it until then.
     private bool TakesArrowKeys
-        => IsInteractive && !IsHeld && (Options.Movable || Options.Resizable);
+        => IsInteractive && _hasAttachAnswered && !IsHeld && (Options.Movable || Options.Resizable);
 
     private bool IsPlaced
         => Box is FrameBox.Self && Placement is not null;
@@ -141,6 +145,7 @@ public sealed partial class FormaFrame : FormaElementBase
         }
 
         _attachment = attachment;
+        _hasAttachAnswered = false;
         await _frame.DetachAsync();
 
         if (!IsInteractive)
@@ -151,9 +156,21 @@ public sealed partial class FormaFrame : FormaElementBase
         var box = Box is FrameBox.Parent ? "parent" : "self";
         var isAttached = await _frame.AttachAsync(RootElement, _selfReference, box, DragRegionClass, HandleClass, StepPixels, BoundsElement);
 
+        // An attach a later one superseded answers for an attachment no longer the frame's.
+        if (_attachment != attachment)
+        {
+            return;
+        }
+
         if (isAttached && !Maximized)
         {
             await _frame.MeasureAsync();
+        }
+
+        if (isAttached && !IsDisposed)
+        {
+            _hasAttachAnswered = true;
+            StateHasChanged();
         }
     }
 
