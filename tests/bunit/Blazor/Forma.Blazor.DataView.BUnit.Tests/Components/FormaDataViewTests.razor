@@ -1802,6 +1802,9 @@
 
             public TaskCompletionSource? Gate { get; set; }
 
+            // Whether a slice held on the gate keeps waiting once its run is canceled, answering when the gate opens.
+            public bool IgnoresCancellation { get; set; }
+
             public bool Fails { get; set; }
 
             public bool CountsShown { get; set; } = true;
@@ -1814,7 +1817,7 @@
 
                 if (Gate is { } gate)
                 {
-                    await gate.Task.WaitAsync(request.CancellationToken);
+                    await (IgnoresCancellation ? gate.Task : gate.Task.WaitAsync(request.CancellationToken));
                 }
 
                 if (Fails)
@@ -1919,24 +1922,27 @@
         [Fact]
         public async Task Should_add_nothing_from_a_page_a_new_run_replaced_while_it_was_on_its_way()
         {
-            // Arrange — the next page of the old source held
+            // Arrange — the next page of the old source held by a source that answers even once its run is canceled
             using var ctx = new FormaDataViewTests();
             var source = new Source(Shown("a", "b", "c", "d"));
             var cut = Render(ctx, source);
             cut.WaitForState(() => GetNames(cut).Count == 2);
             var engine = cut.FindComponent<FormaDataView<Entry>>();
             var gate = source.Gate = new TaskCompletionSource();
+            source.IgnoresCancellation = true;
             var pending = engine.InvokeAsync(() => engine.Instance.LoadMoreAsync());
 
             // Act — a new source starts a run, and the old page then answers
             var replacement = new Source(Shown("x", "y", "z"));
             engine.Render(parameters => parameters.Add(view => view.ItemsProvider, replacement.ProvideAsync));
-            cut.WaitForState(() => GetNames(cut).SequenceEqual(["x", "y"]));
+            var beforeAnswer = GetNames(cut);
             await cut.ReleaseAsync(gate.SetResult);
             await pending;
 
             // Assert
-            Assert.Equal(["x", "y"], GetNames(cut));
+            Assert.Multiple(
+                () => Assert.Equal(["x", "y"], beforeAnswer),
+                () => Assert.Equal(["x", "y"], GetNames(cut)));
         }
 
         [Fact]

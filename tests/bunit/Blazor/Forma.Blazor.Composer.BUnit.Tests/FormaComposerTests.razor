@@ -269,14 +269,11 @@
             public ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken = default) => ValueTask.FromResult(true);
         }
 
-        private sealed class SlowPlugin : IComposerFeaturePlugin
+        // Answers whether it is available once the test completes its availability.
+        private sealed class SlowPlugin(TaskCompletionSource<bool> availability) : IComposerFeaturePlugin
         {
             public string Id => "slow";
-            public async ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
-            {
-                await Task.Yield();
-                return true;
-            }
+            public ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken = default) => new(availability.Task);
         }
 
         private sealed class ScopedPlugin : IComposerFeaturePlugin
@@ -392,18 +389,23 @@
         }
 
         [Fact]
-        public void Should_render_while_plugin_availability_is_still_resolving()
+        public async Task Should_render_while_plugin_availability_is_still_resolving()
         {
-            // Arrange
+            // Arrange — a plugin's availability held until the test answers it
             using var ctx = new FormaComposerTests();
             var model = new TestModel();
-            var plugins = ComposerDefinition.Create(composer => composer.AddFeaturePlugin<SlowPlugin>());
+            var availability = new TaskCompletionSource<bool>();
+            var plugins = ComposerDefinition.Create(composer => composer.AddFeaturePlugin(_ => new SlowPlugin(availability)));
 
-            // Act
+            // Act — the catalog resumes off the renderer, so the answer is given off it
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="plugins" />);
+            var whileResolving = (Roots: cut.FindAll(".forma-composer").Count, Editors: cut.FindAll("textarea").Count);
+            await cut.ReleaseOffRendererAsync(() => availability.SetResult(true));
 
             // Assert
-            cut.WaitForAssertion(() => Assert.Single(cut.FindAll("textarea")));
+            Assert.Multiple(
+                () => Assert.Equal((1, 0), whileResolving),
+                () => Assert.Single(cut.FindAll("textarea")));
         }
 
         [Fact]

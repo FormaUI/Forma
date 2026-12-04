@@ -3794,7 +3794,7 @@
             Assert.Equal("Loading media", cut.Find(".forma-explorer-empty p").TextContent);
 
             // Act
-            await OpenGateAsync(cut, provider);
+            await cut.ReleaseOffRendererAsync(provider.Gate!.SetResult);
 
             // Assert
             Assert.Multiple(
@@ -3819,7 +3819,7 @@
             explorer.Render(parameters => parameters.Add(p => p.CurrentFolder, (ICatalogFolderItem)folders[1]));
             await provider.WhenAskedForAsync("races").WaitAsync(TestContext.Current.CancellationToken);
             await cut.InvokeAsync(static () => { });
-            await OpenGateAsync(cut, provider);
+            await cut.ReleaseOffRendererAsync(provider.Gate!.SetResult);
 
             // Assert
             Assert.Multiple(
@@ -3837,21 +3837,12 @@
             await ctx.DisposeComponentsAsync();
 
             // Act
-            await OpenGateAsync(cut, provider);
+            await cut.ReleaseOffRendererAsync(provider.Gate!.SetResult);
 
             // Assert
             Assert.Multiple(
                 () => Assert.Single(provider.Queries),
                 () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted));
-        }
-
-        // Opens the store's gate off the renderer, as the explorer's provider resumes off it, so the answer is queued on the renderer by
-        // the time the gate is open, and passes a turn on the renderer, which draws it.
-        private static async Task OpenGateAsync<TComponent>(Bunit.IRenderedComponent<TComponent> cut, FakeCatalogProvider provider)
-            where TComponent : Microsoft.AspNetCore.Components.IComponent
-        {
-            await Task.Run(provider.Gate!.SetResult, TestContext.Current.CancellationToken);
-            await cut.InvokeAsync(static () => { });
         }
     }
 
