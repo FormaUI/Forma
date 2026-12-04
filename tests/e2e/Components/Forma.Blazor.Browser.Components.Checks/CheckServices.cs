@@ -25,11 +25,13 @@ public static class CheckServices
     /// <summary>The check theme the theme checks draw pages and parts of pages in, beside Forma's two.</summary>
     public static ThemeDefinition CheckTheme { get; } = new("check", LocalizableText.For<ThemesCheck>("Check"), ColorSchemes.Light | ColorSchemes.Dark, "_content/Forma.Blazor.Browser.Components.Checks/check-theme.css");
 
-    /// <summary>Registers the data view, the composer with its default plugins, the emoji pack, the social networks a share menu offers, the check theme, the store uploads are written to, the catalog the composer's stored-files dialog browses, the providers resolving the checks' own documents and player, and the handler of the host's own shortcuts.</summary>
+    /// <summary>Registers the clock each user scope's components measure time on, which a check holds and advances, the data view, the composer with its default plugins, the emoji pack, the social networks a share menu offers, the check theme, the store uploads are written to, the catalog the composer's stored-files dialog browses, the providers resolving the checks' own documents and player, and the handler of the host's own shortcuts.</summary>
     /// <param name="services">The collection to register into.</param>
     /// <returns>The same collection.</returns>
     public static IServiceCollection AddCheckedComponents(this IServiceCollection services)
         => services
+            .AddScoped<CheckClock>()
+            .AddScoped<TimeProvider>(provider => provider.GetRequiredService<CheckClock>())
             .AddFormaDataViewServices()
             .AddFormaComposer(composer => composer
                 .AddRichTextEditor(editor => editor.TryAddDefaultFeatures())

@@ -402,8 +402,13 @@ public sealed class PickersTests
             await ComponentChecks.WaitForInteractionAsync(page, "#member", "edits");
             await ComponentChecks.WaitForObservationAsync(page, "#member", "focus");
 
-            // Act — once typing pauses, the search answers two of the three members whose name holds "mar", which Enter takes the first of
+            // Act — on the page's clock, held, "mar" waits for typing to pause, and once it has, the search answers two of the three
+            // members whose name holds it, which Enter takes the first of
+            await ComponentChecks.HoldClockAsync(page);
             await field.FillAsync("mar");
+            await Assertions.Expect(field).ToHaveAttributeAsync("aria-busy", "true");
+            await Assertions.Expect(page.Locator("#member-list")).ToHaveTextAsync("Searching…");
+            await ComponentChecks.AdvanceClockAsync(page, TimeSpan.FromMilliseconds(300));
             await Assertions.Expect(page.Locator("#member-list [role=option]")).ToHaveTextAsync(["Marta López", "Mario Rossi"]);
             await Assertions.Expect(page.Locator("#member-list + .forma-combo-box-more")).ToHaveTextAsync("Showing 2 of 3 matches. Type more to narrow them.");
             await ComponentChecks.WaitForInputRouteAsync(page, "#member", "combobox.choose");

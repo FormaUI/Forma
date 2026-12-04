@@ -1,0 +1,14 @@
+@inherits ComponentBase
+@inject CheckClock Clock
+
+@* The clock the page's components measure time on, which a check holds and advances, out of sight and the check pages' scaffolding: a
+   press holding it where it stands, a press advancing it by the milliseconds the press carries as its detail, and the clock's state,
+   which it renders once either press is applied. *@
+<button id="hold-clock" type="button" hidden data-check-scaffold @onclick="Clock.Hold">Hold Clock</button>
+<button id="advance-clock" type="button" hidden data-check-scaffold @onclick="Advance">Advance Clock</button>
+<output id="clock" hidden>@(Clock.IsHeld ? $"held {Clock.Elapsed.TotalMilliseconds.ToString(CultureInfo.InvariantCulture)}" : "flowing")</output>
+
+@code {
+    private void Advance(MouseEventArgs press)
+        => Clock.Advance(TimeSpan.FromMilliseconds(press.Detail));
+}

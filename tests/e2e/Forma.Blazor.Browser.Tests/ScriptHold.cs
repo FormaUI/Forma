@@ -6,13 +6,22 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 
 /// <summary>The hold an early run keeps on a page's Forma scripts: each one the page requests once its runtime starts connecting waits until the check releases them, by default as the page takes the check's first press, key or input.</summary>
-/// <remarks>Blazor starts only once Forma's JavaScript initializers and what they import have loaded, the Server's before its circuit connects and WebAssembly's as its runtime loads, so an initializer passes, and so does each script it imports, directly or through the scripts it imports, read from each one's text as it passes. What's held is what a component imports as it attaches, the input router's, the DOM watcher's and engine's and its own. The page reports its first input from the capture phase of the window's listeners, ahead of any of its own, which releases the scripts once it lands: once the whole of an action of several inputs, as a word typed, has, and not at all where the check said it releases them itself, as one does whose several actions must all land first, or one that acts on nothing. Once released, each script held goes on and then the page's scripts go unrouted, so the modules they import load as in a plain run. As the page closes, the hold writes to the check's output when it took the page's first input, when it released the scripts and which were still loading.</remarks>
+/// <remarks>Blazor starts only once Forma's JavaScript initializers and what they import have loaded, the Server's before its circuit connects and WebAssembly's as its runtime loads, so an initializer passes, and so does each script it imports, directly or through the scripts it imports, read from each one's text as it passes. What's held is what a component imports as it attaches, the input router's, the DOM watcher's and engine's and its own. The page reports its first input from the capture phase of the window's listeners, ahead of any of its own, a press on the check pages' scaffolding, as a round trip, aside, which releases the scripts once it lands: once the whole of an action of several inputs, as a word typed, has, and not at all where the check said it releases them itself, as one does whose several actions must all land first, or one that acts on nothing. Once released, each script held goes on and then the page's scripts go unrouted, so the modules they import load as in a plain run. As the page closes, the hold writes to the check's output when it took the page's first input, when it released the scripts and which were still loading.</remarks>
 public sealed partial class ScriptHold
 {
-    // Reports the page's first press, key or input to the hold, ahead of every listener of the page's own.
+    // Reports the page's first press, key or input to the hold, ahead of every listener of the page's own; a press on the check pages'
+    // scaffolding, as a round trip or the clock's, is the check's and not a reader's, so it reports nothing.
     private const string ReportFirstInput = """
         for (const type of ['pointerdown', 'mousedown', 'click', 'keydown', 'beforeinput', 'input', 'touchstart']) {
-            addEventListener(type, () => globalThis.formaTookInput?.(), { capture: true, once: true });
+            const report = event => {
+                if (event.target instanceof Element && event.target.closest('[data-check-scaffold]') !== null) {
+                    return;
+                }
+
+                removeEventListener(type, report, { capture: true });
+                globalThis.formaTookInput?.();
+            };
+            addEventListener(type, report, { capture: true });
         }
         """;
 

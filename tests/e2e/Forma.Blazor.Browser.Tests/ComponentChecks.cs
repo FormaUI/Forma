@@ -665,6 +665,41 @@ public static partial class ComponentChecks
         await Assertions.Expect(roundTrips).ToHaveTextAsync((made + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)).ConfigureAwait(false);
     }
 
+    /// <summary>Holds the clock the page's components measure time on where it stands, so from then on its time passes only as the check advances it through <see cref="AdvanceClockAsync"/>.</summary>
+    /// <param name="page">The page.</param>
+    /// <returns>A task that completes once the runtime holds the clock.</returns>
+    /// <remarks>A timer a component makes once the clock is held fires as the check advances the clock to its time; one made before goes on in the machine's time. The press is dispatched to the page's clock control, out of sight, so it moves no focus.</remarks>
+    public static async Task HoldClockAsync(IPage page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        await page.Locator("#hold-clock").DispatchEventAsync("click").ConfigureAwait(false);
+        await Assertions.Expect(page.Locator("#clock")).ToHaveTextAsync("held 0").ConfigureAwait(false);
+    }
+
+    /// <summary>Advances the clock the check holds on the page by <paramref name="by"/>, firing the timers the page's components made whose time comes within it.</summary>
+    /// <param name="page">The page.</param>
+    /// <param name="by">The time advanced, in whole milliseconds.</param>
+    /// <returns>A task that completes once the runtime has advanced the clock and rendered where it stands.</returns>
+    /// <remarks>The milliseconds travel as the detail of a press dispatched to the page's clock control, which the runtime handles after every event the page sent before it, so whatever those events started is timed by the clock first.</remarks>
+    public static async Task AdvanceClockAsync(IPage page, TimeSpan by)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        ArgumentOutOfRangeException.ThrowIfLessThan(by, TimeSpan.Zero);
+
+        var clock = page.Locator("#clock");
+        var state = await clock.TextContentAsync().ConfigureAwait(false) ?? string.Empty;
+
+        if (!state.StartsWith("held ", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"The page's clock reads '{state}'; a check advances it once it holds it.");
+        }
+
+        var elapsed = double.Parse(state["held ".Length..], System.Globalization.CultureInfo.InvariantCulture) + Math.Round(by.TotalMilliseconds);
+        await page.Locator("#advance-clock").DispatchEventAsync("click", new { detail = (long)Math.Round(by.TotalMilliseconds) }).ConfigureAwait(false);
+        await Assertions.Expect(clock).ToHaveTextAsync($"held {elapsed.ToString(System.Globalization.CultureInfo.InvariantCulture)}").ConfigureAwait(false);
+    }
+
     /// <summary>Types <paramref name="text"/> as a keyboard does, one key after another, each stamped as it was pressed.</summary>
     /// <remarks>
     /// A type-ahead measures its pause between the times its keys were pressed. Playwright sends a key once the page has taken the
