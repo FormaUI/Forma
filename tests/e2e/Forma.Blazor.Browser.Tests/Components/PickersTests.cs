@@ -360,10 +360,14 @@ public sealed class PickersTests
             var field = page.Locator("#check");
             await ComponentChecks.WaitForInteractionAsync(page, "#check", "edits");
             await ComponentChecks.WaitForObservationAsync(page, "#check", "focus");
-            await field.FillAsync("(utc+01:00) BERLIN");
 
-            // Act — the reader leaving, which reaches .NET ahead of the text, then the text's release
-            await field.PressAsync("Tab");
+            // Act — the text typed and the field left, .NET taking the leave before the text, which is released once it has; the focus
+            // watch reports a leave as it happens once it watches, which in an early run it does once the scripts the text was typed ahead
+            // of are released
+            await field.FillAsync("(utc+01:00) BERLIN");
+            await ComponentChecks.ReleaseScriptsAsync(page);
+            await ComponentChecks.WaitForObservationAsync(page, "#check", "focus");
+            await InteropHold.ActUntilAnsweredAsync(page, InteropHold.FocusLeaving, () => field.PressAsync("Tab"));
             await InteropHold.ReleaseAsync(page);
 
             // Assert

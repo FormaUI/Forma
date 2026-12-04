@@ -159,8 +159,8 @@ public sealed class TransferTests
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_submit_a_text_of_megabytes_with_enter_through_a_form_of_the_host_own(string runtime)
         {
-            // Arrange — three megabytes in the notes, still on their way as the name is submitted with Enter
-            var (context, page) = await OpenAsync(host, runtime, "transfer");
+            // Arrange — three megabytes in the notes, their transfer to .NET held in the page, as a slow connection delivers it late
+            var (context, page) = await OpenAsync(host, runtime, "transfer", InteropHold.InstallOnTransfersAsync);
             await using var _ = context;
             // Three megabytes as words, as a reader's text runs, since WebKit takes half a minute to lay out as much on one unbroken line.
             var notes = string.Join(' ', Enumerable.Repeat("hhhhhhhhh", 300_000));
@@ -169,8 +169,9 @@ public sealed class TransferTests
             await WaitForInteractionAsync(page, "#host-name", "edits");
             await page.Locator("#host-name").FillAsync("Ada");
 
-            // Act
+            // Act — the name submitted with Enter while the notes are still on their way, which reach .NET once Enter has been pressed
             await page.Locator("#host-name").PressAsync("Enter");
+            await InteropHold.ReleaseAsync(page);
 
             // Assert
             await ExpectSavedAsync(page, "#host-saved", $"Ada {Describe(notes)}");
