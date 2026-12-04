@@ -8,10 +8,6 @@ using static Forma.Blazor.Browser.Tests.ComponentChecks;
 /// <summary>Values a reader can make larger than a circuit message, through each channel they take to .NET, and the actions that read them, in every runtime under Blazor's default hub limit.</summary>
 public sealed class TransferTests
 {
-    // A value larger than a circuit message, megabytes of text or a range of thousands of items, reaches .NET in pieces before the
-    // page shows it or its save answers, which the check waits for as it waits for a script's answer.
-    private static readonly LocatorAssertionsToHaveTextOptions Reached = new() { Timeout = 30_000 };
-
     // A document of two megabytes in words and paragraphs, as a reader's document runs, since WebKit takes half a minute to lay out
     // as much on one unbroken line, and Chromium lays out a paragraph that takes its direction from its own text, as the composer's
     // do, in time growing with the square of the paragraph's length.
@@ -213,11 +209,31 @@ public sealed class TransferTests
     {
         private const int Count = 4000;
 
-        // The menu answers its opening, End and a run once it has drawn, ordered or drawn again every one of its items, an answer the
-        // check waits for as it waits for a script's.
-        private static readonly LocatorAssertionsToBeFocusedOptions MenuFocus = new() { Timeout = 30_000 };
+        // Where the page stands on its way to a text: the element the selector names holding it, and otherwise what it holds. A page of
+        // thousands of items, or of a document of megabytes, draws them, orders them or draws them again only as fast as the machine's
+        // load lets its main thread get through them, so each step is waited for as long as the page goes on changing.
+        private const string TextState = """
+            ([selector, text]) => {
+                const shown = document.querySelector(selector)?.textContent ?? null;
 
-        private static readonly LocatorAssertionsToHaveTextOptions MenuRun = new() { Timeout = 30_000 };
+                return shown === text ? { isReached: true } : { isReached: false, description: shown === null ? 'nothing matches it' : `it holds '${shown}'` };
+            }
+            """;
+
+        // Where the menu stands on its way to the focus on an item: the item holding it, and otherwise how many items are drawn and what
+        // holds the focus.
+        private const string MenuFocusState = """
+            selector => {
+                if (document.activeElement?.matches(selector)) {
+                    return { isReached: true };
+                }
+
+                const drawn = document.querySelectorAll('[role=menuitem]').length;
+                const focused = document.activeElement?.id || document.activeElement?.tagName.toLowerCase() || 'nothing';
+
+                return { isReached: false, description: `${drawn} items are drawn and the focus is on ${focused}` };
+            }
+            """;
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
@@ -228,13 +244,14 @@ public sealed class TransferTests
             await using var _ = context;
             await WaitForDataViewAsync(page, "#list");
             await GetName(page, "Item 1").ClickAsync();
-            await Assertions.Expect(page.Locator("#selected")).ToHaveTextAsync("1");
+            await WaitForPageStateAsync(page, TextState, new object[] { "#selected", "1" }, "The first item wasn't counted selected");
 
             // Act
             await GetName(page, $"Item {Count}").ClickAsync(new() { Modifiers = [KeyboardModifier.Shift] });
 
             // Assert
-            await Assertions.Expect(page.Locator("#selected")).ToHaveTextAsync($"{Count}", Reached);
+            await WaitForPageStateAsync(page, TextState, new object[] { "#selected", $"{Count}" }, $"The range across {Count} items wasn't counted selected");
+            await Assertions.Expect(page.Locator("#selected")).ToHaveTextAsync($"{Count}");
         }
 
         [Theory]
@@ -245,16 +262,17 @@ public sealed class TransferTests
             var (context, page) = await OpenAsync(host, runtime, "transfer-menu");
             await using var _ = context;
             await page.Locator("#menu").ClickAsync();
-            await Assertions.Expect(page.Locator("#menu-1")).ToBeFocusedAsync(MenuFocus);
+            await WaitForPageStateAsync(page, MenuFocusState, "#menu-1", "The menu's first item didn't take the focus as the menu opened");
             await WaitForLayerAsync(page.Locator("[popover]").Filter(new() { Has = page.GetByRole(AriaRole.Menu) }));
 
             // Act — End moves by the items' order the browser answers
             await page.Keyboard.PressAsync("End");
-            await Assertions.Expect(page.Locator($"#menu-{Count}")).ToBeFocusedAsync(MenuFocus);
+            await WaitForPageStateAsync(page, MenuFocusState, $"#menu-{Count}", "End didn't move the focus to the menu's last item");
             await page.Keyboard.PressAsync("Enter");
 
             // Assert
-            await Assertions.Expect(page.Locator("#ran")).ToHaveTextAsync($"Item {Count}", MenuRun);
+            await WaitForPageStateAsync(page, TextState, new object[] { "#ran", $"Item {Count}" }, "Enter didn't run the menu's last item");
+            await Assertions.Expect(page.Locator("#ran")).ToHaveTextAsync($"Item {Count}");
         }
 
         [Theory]
@@ -311,7 +329,7 @@ public sealed class TransferTests
             await WaitForCanvasAsync(page, "#forma-body");
             var document = CreateDocument("zzzzzzzzz");
             await canvas.EvaluateAsync("(canvas, html) => { canvas.focus(); canvas.innerHTML = html; canvas.dispatchEvent(new Event('input', { bubbles: true })); }", document);
-            await Assertions.Expect(page.Locator("#forma-body-length")).ToHaveTextAsync(document.Length.ToString(CultureInfo.InvariantCulture), Reached);
+            await WaitForPageStateAsync(page, TextState, new object[] { "#forma-body-length", document.Length.ToString(CultureInfo.InvariantCulture) }, "The composer didn't hand the page the document");
             await page.Locator("#forma-body").GetByRole(AriaRole.Tab, new() { Name = "Preview", Exact = true }).ClickAsync();
             var export = page.Locator("#forma-body .forma-composer-toolbar").GetByRole(AriaRole.Button, new() { Name = "Export HTML", Exact = true });
 
