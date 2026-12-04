@@ -6,6 +6,7 @@ using System.Text.Json.Serialization.Metadata;
 
 using Forma.Framework.JavaScript.Interop;
 using Forma.Tests.Interop;
+using Forma.Tests.Shared;
 
 using Xunit;
 
@@ -102,6 +103,32 @@ public sealed class JSTransferTests
                 () => Assert.Equal(Length, text?.Length),
                 () => Assert.All(stream.ReadLengths, length => Assert.Equal(64 * 1024, length)),
                 () => Assert.Equal((Length / (64 * 1024)) + 1, stream.ReadLengths.Count));
+        }
+
+        [Fact]
+        public async Task Should_yield_after_each_piece_of_a_streamed_text_whose_pieces_answer_at_once()
+        {
+            // Arrange — three pieces answering at once, as WebAssembly's do on the page's main thread, read where what yields waits to be run
+            const int Length = 3 * 64 * 1024;
+            await using var stream = new FakeJSStreamReference(Encoding.UTF8.GetBytes(new string('x', Length)));
+            var transfer = CreateStreamed(stream, isText: true);
+            var context = new QueuedSynchronizationContext();
+            ValueTask<string?> reading;
+
+            // Act
+            using (context.MakeCurrent())
+            {
+                reading = transfer.ReadTextAsync(Length, TestContext.Current.CancellationToken);
+            }
+
+            var readsBeforeYielding = stream.ReadLengths.Count;
+            context.RunPending();
+            var text = await reading;
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(1, readsBeforeYielding),
+                () => Assert.Equal(Length, text?.Length));
         }
 
         [Fact]

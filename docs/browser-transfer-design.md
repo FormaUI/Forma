@@ -70,7 +70,9 @@ either is reported to the receiver, which applies nothing of it.
 Under WebAssembly and in a web view no hub stands between the browser and .NET, and the transfer works there as
 it does on the Server, so a value is carried one way in every runtime and keeps its order with the calls
 around it. There .NET pulls a stream through the runtime one read at a time, a web view's each in a round trip of
-its own, so the receiver reads a stream in pieces of 64 KB.
+its own, so the receiver reads a stream in pieces of 64 KB. Under WebAssembly .NET runs on the page's main thread
+and each piece answers at once, so a text's receiver yields after each piece, and the page goes on answering while
+megabytes arrive.
 
 ## Edits
 

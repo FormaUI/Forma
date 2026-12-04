@@ -201,11 +201,22 @@ public sealed class JSTransfer
         }
     }
 
+    // A text is read a piece at a time, yielding after each: under WebAssembly .NET runs on the page's main thread and each piece answers
+    // at once, so a text of megabytes read in one go holds the page until the whole of it has arrived.
     private static async ValueTask<string?> ReadToEndAsync(Stream stream, CancellationToken cancellationToken)
     {
         using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, PieceLength);
+        var text = new StringBuilder();
+        var piece = new char[PieceLength];
+        int length;
 
-        return await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
+        while ((length = await reader.ReadAsync(piece, cancellationToken).ConfigureAwait(false)) > 0)
+        {
+            text.Append(piece, 0, length);
+            await Task.Yield();
+        }
+
+        return text.ToString();
     }
 
     private static async ValueTask<JsonElement> ReadTextAsJsonAsync(Stream stream, CancellationToken cancellationToken)
