@@ -15,6 +15,7 @@ internal sealed class HostProcess : IAsyncDisposable
     private readonly Lock _outputLock = new();
     private readonly List<(Regex Pattern, TaskCompletionSource<Match> Written)> _lineWaits = [];
     private readonly List<Action> _lineWatches = [];
+    private int _isDisposed;
     private TaskCompletionSource _nextLine = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private HostProcess(Process process, string name)
@@ -175,8 +176,14 @@ internal sealed class HostProcess : IAsyncDisposable
 
     /// <summary>Stops the host, with every process it started, where it still runs.</summary>
     /// <returns>A task that completes once the host's process exited.</returns>
+    /// <remarks>The host stops once, however many times it is disposed, as a host the checks restarted is, and the run's end after it.</remarks>
     public async ValueTask DisposeAsync()
     {
+        if (Interlocked.Exchange(ref _isDisposed, 1) == 1)
+        {
+            return;
+        }
+
         if (!_process.HasExited)
         {
             _process.Kill(entireProcessTree: true);
