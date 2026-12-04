@@ -748,6 +748,10 @@ file missing or unlisted, so a package gains or loses a file only by a change to
   machine's clock or stopwatch, through `eng/BannedSymbols.Components.txt`. A component that reaches for
   `CultureInfo.CurrentCulture` or `DateTime.Today` fails the build, with the culture state or `TimeProvider` member to
   use instead.
+- **bUnit tests can't wait on the clock.** A bUnit test project imports `eng/BUnitTestAnalyzers.targets`, which bans
+  bUnit's `WaitForState` and `WaitForAssertion`, and the support project's waits that record themselves, through
+  `eng/BannedSymbols.BUnitTests.txt`. A test asserts what its render, an action it awaits or a release through
+  `ReleaseAsync` drew.
 - **WebAssembly libraries keep their types once trimmed.** Every library a WebAssembly client loads builds with
   Forma's own analyzers in `eng/Forma.Analyzers`, tested by `eng/Forma.Analyzers.Tests` and shipped in no package.
   Their rules keep each type that crosses the interop boundary serializable once trimmed. Their generator keeps every

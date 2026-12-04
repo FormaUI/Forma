@@ -1,0 +1,13 @@
+<Project>
+
+    <!--
+        A bUnit test asserts what its render, an action it awaits or a release it makes has drawn, so the waits that
+        poll a component's state against the clock are banned in a bUnit test project. The analyzer builds with the
+        project and ships with nothing.
+    -->
+    <ItemGroup>
+        <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+        <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.BUnitTests.txt" />
+    </ItemGroup>
+
+</Project>

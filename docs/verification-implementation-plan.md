@@ -25,12 +25,13 @@ on load or on the tests before it, and each step below takes a part of what it f
      a completion each test could not observe: a paste's, a submission hold's, a page state request's and an asset's.
    - Open: the input router's module state, which a swallowed click leaves for the next test in a shuffled order, its
      `install()` undone, and the promise of its replay of held keys.
-5. **The component and unit tests off the clock.** Each wait on the clock for work the test controls replaced by a
+5. **The component and unit tests off the clock.** ✅ Each wait on the clock for work the test controls replaced by a
    hold the test releases, a `TimeProvider` for the code under test that waits on time, and every state a test changes
    restored whatever its outcome.
-   - Of the component tests' 543 waits for a state, 541 found it already drawn under load and alone, so each becomes
+   - ✅ Of the component tests' 543 waits for a state, 541 found it already drawn under load and alone, so each becomes
      the assertion it waits for. The two that waited, the composer's slow plugin and the data view's cancelled load,
-     hold their work on a gate the test releases, the explorer's gate made a shared helper beside `ReleaseAsync`.
+     hold their work on a gate the test releases, the explorer's gate made a shared helper beside `ReleaseAsync`. A
+     bUnit test project refuses `WaitForState` and `WaitForAssertion` at build.
    - ✅ The two script calls a test meant to leave unanswered, the checkbox's and the window's focus, which bUnit fails
      after a second, held instead.
    - ✅ A `TimeProvider` for the calendar, the date range picker and the file uploader's batches and progress, which read

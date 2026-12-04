@@ -39,4 +39,6 @@
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Themes\Forma.Framework.Themes.csproj" />
     </ItemGroup>
 
+    <Import Project="$(BUnitTestAnalyzersTargets)" />
+
 </Project>

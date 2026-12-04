@@ -20,4 +20,6 @@
         <ProjectReference Include="..\..\..\support\Forma.Tests.Support.Blazor\Forma.Tests.Support.Blazor.csproj" />
     </ItemGroup>
 
+    <Import Project="$(BUnitTestAnalyzersTargets)" />
+
 </Project>

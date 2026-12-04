@@ -22,6 +22,7 @@
     <!-- Repo-root-anchored, so a project imports it correctly whatever depth it sits at. -->
     <PropertyGroup>
         <ComponentAnalyzersTargets>$(MSBuildThisFileDirectory)eng\ComponentAnalyzers.targets</ComponentAnalyzersTargets>
+        <BUnitTestAnalyzersTargets>$(MSBuildThisFileDirectory)eng\BUnitTestAnalyzers.targets</BUnitTestAnalyzersTargets>
     </PropertyGroup>
 
     <!-- The one version every package ships at; a preview, as the framework it targets is. -->
