@@ -510,9 +510,10 @@ function Invoke-BuildStep {
             # from being judged by the one before it.
             $global:LASTEXITCODE = 0
 
-            # Out-Host keeps the command's own output off this function's pipeline, which would otherwise
-            # be read as its return value.
-            & $Command | Out-Host
+            # The command's own output is written to the host as lines, off this function's pipeline, which
+            # would otherwise be read as its return value, and on the information stream a log teeing the run
+            # records, which Out-Host writes past.
+            & $Command | Out-String -Stream | ForEach-Object { Write-Host $_ }
 
             $hasFailed = $LASTEXITCODE -ne 0
         }

@@ -821,8 +821,34 @@ finally {
     Remove-Item -LiteralPath $feedFolder -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# A run is followed through a log teeing every stream it writes, so a step runs for real here and what its command writes,
+# a line and an object alike, has to reach those streams.
+$stepOutputName = "a step's command writes what it prints to the streams a log of the run records"
+
+try {
+    $module = Get-Module Forma.Build
+    $recorded = & {
+        & $module {
+            $null = Invoke-BuildStep -Name 'probe' -Target 'a command' -Description 'write a line and an object' -Command {
+                'a line the command wrote'
+                [pscustomobject]@{ Name = 'an object the command wrote' }
+            }
+        }
+    } *>&1 | Out-String
+
+    $wrong = @(
+        if ($recorded -notmatch 'a line the command wrote') { "the command's line didn't reach the streams" }
+        if ($recorded -notmatch 'an object the command wrote') { "the command's object didn't reach the streams" }
+    )
+
+    $stepOutput = [pscustomobject]@{ Name = $stepOutputName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = $recorded }
+}
+catch {
+    $stepOutput = [pscustomobject]@{ Name = $stepOutputName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
