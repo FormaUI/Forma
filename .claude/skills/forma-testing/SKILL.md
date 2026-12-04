@@ -60,6 +60,7 @@ A test fails only for a bug or a change, as the verification design's determinis
 - Do give a component a contract to inject, as `IEmojiSpriteLoader` beside `EmojiSpriteLoader`, when a test needs to hold its work and the only way in was a pending script call.
 - Don't wait on the clock for a completion the test controls: no `Task.Delay`, and never a widened timeout or a retry, which hide the race rather than remove it. A bUnit test asserts what its render, an action it awaits or a release drew, directly; a bUnit test project refuses `WaitForState` and `WaitForAssertion` at build.
 - Do wait in the page, with `WaitForFunctionAsync` reading the DOM, for a state a browser check's page of hundreds of items has yet to reach, and assert once it has. An assertion that finds its state not yet reached describes the element it reads on every poll, the whole view on such a page, which holds the page from drawing the answer it waits for, for seconds in WebKit under load.
+- Do wait for such a page to stand ready through `ComponentChecks.WaitForPageStateAsync`, which reads the state in the page and fails only once the page stops changing, naming the step it stopped short of, since its renders and its scripts' answers take as long as the machine's load makes them.
 - Do prove a fix by the failure it removes: a test made to meet the losing order, a forced delay or the state left behind fails before the fix and passes after. Then repeat the project while something else loads the machine, as confirmation, never as the proof.
 
 ## JavaScript tests
