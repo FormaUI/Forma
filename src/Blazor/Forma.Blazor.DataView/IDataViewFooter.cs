@@ -1,11 +1,12 @@
 namespace Forma.Blazor.Components.DataView;
 
 using Forma.Blazor.Components.Navigation;
+using Forma.Framework.Events;
 
 using Microsoft.AspNetCore.Components;
 
-/// <summary>What a data view's footer reads and invokes: the paginator over the pages, the status and the offer of the whole set.</summary>
-internal interface IDataViewFooter
+/// <summary>What a data view's footer reads and invokes: the paginator over the pages, the status and the offer of the whole set, announced through <see cref="INotifyStateChanged"/> as they change.</summary>
+internal interface IDataViewFooter : INotifyStateChanged
 {
     /// <summary>Whether the footer has anything to show.</summary>
     bool HasContent { get; }

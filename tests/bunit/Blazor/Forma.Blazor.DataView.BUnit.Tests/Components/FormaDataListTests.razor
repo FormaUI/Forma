@@ -615,6 +615,63 @@
         }
 
         [Fact]
+        public async Task Should_not_draw_the_list_again_for_a_change_of_the_selection_alone()
+        {
+            // Arrange — fifty items under one heading, which the list hands a new toggle each time it draws, and the second item selected
+            using var ctx = new FormaDataListTests();
+            var cut = ctx.Render(
+                @<FormaDataView Items="CreateMany(50)" EnablePagination="false" EnableItemSelection="true" ItemName="@(product => product.Name)" GroupBy="@(DataViewGrouping<Product>.By(product => product.Category))">
+                    <FormaDataList TItem="Product" />
+                </FormaDataView>);
+            Assert.Equal(50, cut.FindAll("[role=listitem]").Count);
+            var engine = cut.FindComponent<FormaDataView<Product>>();
+            var heading = cut.FindComponent<FormaDataGroupHeading<Product>>();
+            var tokens = GetTokens(cut);
+            await cut.InvokeAsync(() => engine.Instance.HandleSelectAsync(tokens[1], isAdditive: false));
+            var headingRenders = heading.RenderCount;
+
+            // Act — the selection moves from the second item to the fifth
+            await cut.InvokeAsync(() => engine.Instance.HandleSelectAsync(tokens[4], isAdditive: false));
+
+            // Assert — the two items drew themselves, and the list around them drew nothing again
+            Assert.Multiple(
+                () => Assert.Equal(["Product 5"], cut.FindAll("[role=listitem][aria-selected=true] .forma-data-list-item-name").Select(name => name.TextContent)),
+                () => Assert.Equal(headingRenders, heading.RenderCount));
+        }
+
+        [Fact]
+        public async Task Should_take_back_the_selection_it_reported_without_reading_its_items_again()
+        {
+            // Arrange — fifty items under a host binding the selection, all of them selected, and each read of an item's key counted
+            using var ctx = new FormaDataListTests();
+            var keyReadCount = 0;
+            Func<Product, object> itemKey = product =>
+            {
+                keyReadCount++;
+                return product.Id;
+            };
+            IReadOnlyList<Product> selectedItems = [];
+            var cut = ctx.Render(
+                @<FormaDataView Items="CreateMany(50)" EnablePagination="false" EnableItemSelection="true" ItemKey="itemKey" ItemName="@(product => product.Name)" SelectedItems="selectedItems" SelectedItemsChanged="@((IReadOnlyList<Product> selected) => selectedItems = selected)">
+                    <FormaDataList TItem="Product" />
+                </FormaDataView>);
+            var engine = cut.FindComponent<FormaDataView<Product>>();
+            var tokens = GetTokens(cut);
+            await cut.InvokeAsync(() => engine.Instance.HandleSelectAsync(tokens[0], isAdditive: false));
+            await cut.InvokeAsync(() => engine.Instance.HandleRangeSelectAsync(InlineTransfer.Of(tokens), isAdditive: false));
+            keyReadCount = 0;
+
+            // Act — the host hands back the list the data view reported
+            engine.Render(parameters => parameters.Add(view => view.SelectedItems, selectedItems));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(50, selectedItems.Count),
+                () => Assert.Equal(50, cut.FindAll("[role=listitem][aria-selected=true]").Count),
+                () => Assert.Equal(0, keyReadCount));
+        }
+
+        [Fact]
         public async Task Should_draw_a_range_across_more_items_than_a_round_holds_a_round_at_a_time_nearest_the_item_reached_first()
         {
             // Arrange — two hundred and fifty items, the first selected

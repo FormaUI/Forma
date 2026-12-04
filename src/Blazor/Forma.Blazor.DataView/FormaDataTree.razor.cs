@@ -78,6 +78,9 @@ public sealed partial class FormaDataTree<TItem>(IIconProvider? iconProvider = n
     private readonly ItemMark _openMark = new(Glyph.ChevronDown, null, iconProvider);
     private readonly ItemMark _closedMark = new(Glyph.ChevronRight, null, iconProvider);
     private int _markRevision;
+
+    // The layout revision the tree last drew, which an announcement of the selection alone leaves where it was.
+    private int _drawnLayoutRevision;
     private InputRegistration _inputRegistration = default!;
     private InputProfile? _inputProfile;
     private bool _profileKeepsFocus;
@@ -196,6 +199,7 @@ public sealed partial class FormaDataTree<TItem>(IIconProvider? iconProvider = n
         _dataViewRegistration = new DataViewRegistration(ViewKey, () => L["Tree"], Glyph.FolderTree, this) { IsCompanion = _isCompanion };
         Interaction.RegisterView(_dataViewRegistration);
         View.Subscribe(HandleViewChangedAsync);
+        _drawnLayoutRevision = View.LayoutRevision;
     }
 
     /// <inheritdoc />
@@ -257,6 +261,14 @@ public sealed partial class FormaDataTree<TItem>(IIconProvider? iconProvider = n
         }
 
         return new InputProfile { InputRoutes = routes, ItemAttribute = FocusOptions.ItemAttribute };
+    }
+
+    /// <inheritdoc />
+    protected override bool ShouldRender()
+    {
+        _drawnLayoutRevision = View.LayoutRevision;
+
+        return true;
     }
 
     /// <inheritdoc />
@@ -872,8 +884,9 @@ public sealed partial class FormaDataTree<TItem>(IIconProvider? iconProvider = n
             : SelectsCurrent ? IsCurrent(node) ? "true" : "false"
             : null;
 
+    // A change of the selection alone draws nothing of the tree's own, the nodes whose state it changed drawing themselves.
     private Task HandleViewChangedAsync()
-        => InvokeAsync(StateHasChanged);
+        => View.LayoutRevision == _drawnLayoutRevision ? Task.CompletedTask : InvokeAsync(StateHasChanged);
 
     /// <inheritdoc />
     protected override void BuildRootClass(CssClassBuilder builder)

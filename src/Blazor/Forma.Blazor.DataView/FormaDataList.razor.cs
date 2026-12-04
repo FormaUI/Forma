@@ -47,6 +47,9 @@ public sealed partial class FormaDataList<TItem>(IIconProvider? iconProvider = n
     private FormaVirtualize<DataViewRow<TItem>>? _virtualizer;
     private bool _isRefreshWanted;
 
+    // The layout revision the list last drew, which an announcement of the selection alone leaves where it was.
+    private int _drawnLayoutRevision;
+
     internal bool HasSelection
         => View.EnableCheckedSelection || View.EnableItemSelection;
 
@@ -112,6 +115,7 @@ public sealed partial class FormaDataList<TItem>(IIconProvider? iconProvider = n
         _dataViewRegistration = new DataViewRegistration(ViewKey, () => L["List"], Glyph.List, this);
         Interaction.RegisterView(_dataViewRegistration);
         View.Subscribe(HandleViewChangedAsync);
+        _drawnLayoutRevision = View.LayoutRevision;
     }
 
     /// <inheritdoc />
@@ -125,6 +129,14 @@ public sealed partial class FormaDataList<TItem>(IIconProvider? iconProvider = n
         }
 
         _isRefreshWanted |= IsVirtualizing && _rows.Update() && _virtualizer is not null;
+    }
+
+    /// <inheritdoc />
+    protected override bool ShouldRender()
+    {
+        _drawnLayoutRevision = View.LayoutRevision;
+
+        return true;
     }
 
     /// <inheritdoc />
@@ -172,9 +184,15 @@ public sealed partial class FormaDataList<TItem>(IIconProvider? iconProvider = n
         }
     }
 
-    // A fold, a new count or a new grouping lays the rows out again, and the rows on screen are fetched again after the render.
+    // A fold, a new count or a new grouping lays the rows out again, and the rows on screen are fetched again after the render; a change of
+    // the selection alone draws nothing of the list's own, the items whose state it changed drawing themselves.
     private Task HandleViewChangedAsync()
     {
+        if (View.LayoutRevision == _drawnLayoutRevision)
+        {
+            return Task.CompletedTask;
+        }
+
         _isRefreshWanted |= IsVirtualizing && _rows.Update() && _virtualizer is not null;
 
         return InvokeAsync(StateHasChanged);

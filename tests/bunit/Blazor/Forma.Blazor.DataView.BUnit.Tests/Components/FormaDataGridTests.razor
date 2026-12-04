@@ -1424,6 +1424,35 @@
         }
 
         [Fact]
+        public async Task Should_show_a_change_of_the_selection_alone_in_the_master_box_without_drawing_the_table_again()
+        {
+            // Arrange — five rows to check, four of them checked
+            using var ctx = new FormaDataGridTests();
+            var items = CreateItems(5).ToArray();
+            var cut = ctx.Render(
+                @<FormaDataView Items="items.AsQueryable()" PageSize="10" EnableCheckedSelection="true" SelectedItems="items[..4]">
+                    <FormaDataGrid>
+                        <Columns>
+                            <FormaPropertyColumn Property="@(item => item.Title)" />
+                        </Columns>
+                    </FormaDataGrid>
+                </FormaDataView>);
+            Assert.Equal(5, cut.FindAll("tbody input[type=checkbox]").Count);
+            var engine = cut.FindComponent<FormaDataView<GridItem>>();
+            var header = cut.FindComponent<FormaDataGridColumnHeader<GridItem>>();
+            var headerRenders = header.RenderCount;
+
+            // Act — the fifth row is checked
+            await cut.InvokeAsync(() => engine.Instance.ToggleSelectionAsync(items[4], isSelected: true));
+
+            // Assert — the master box shows every row checked, and the table around it, whose headers draw with it, drew nothing again
+            Assert.Multiple(
+                () => Assert.True(cut.Find("thead .forma-data-grid-master input[type=checkbox]").HasAttribute("checked")),
+                () => Assert.Equal(5, cut.FindAll("tbody input[type=checkbox]").Count(box => box.HasAttribute("checked"))),
+                () => Assert.Equal(headerRenders, header.RenderCount));
+        }
+
+        [Fact]
         public async Task Should_draw_again_the_rows_that_can_no_longer_be_pressed_when_the_selection_reaches_its_limit()
         {
             // Arrange — with two boxes to check and one checked, the rows that are not checked cannot take a third once the second is

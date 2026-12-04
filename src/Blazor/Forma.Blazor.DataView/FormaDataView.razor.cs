@@ -112,6 +112,13 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
 
     // Whether the selection the host handed over selects other items than the data view drew, which every view's items draw again.
     private bool _isSelectionAdopted;
+
+    // The list of the selected items the data view last reported, which a host binding the selection hands back.
+    private IReadOnlyList<TItem>? _reportedSelection;
+
+    // How many times the data view announced a change, a change of the selection alone apart.
+    private int _layoutRevision;
+
     private int _orderVersion;
     private SelectionBounds _selectionBounds;
     private int _readCount;
@@ -419,6 +426,10 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     /// <inheritdoc />
     public int Revision
         => _parameterRevision.Value + _stateRevision;
+
+    /// <inheritdoc />
+    public int LayoutRevision
+        => _parameterRevision.Value + _layoutRevision;
 
     /// <inheritdoc />
     public bool HasLoaded
@@ -731,8 +742,9 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         }
 
         // The set is rebuilt only when the host hands over a different list; a host that leaves the selection unbound keeps handing over
-        // the list it began with, so the selection made since stays.
-        if (_selectedItemsParameter.Update(SelectedItems) || keyChanged)
+        // the list it began with, so the selection made since stays, and the list the data view reported, which a host binding the
+        // selection hands back, is the selection already.
+        if ((_selectedItemsParameter.Update(SelectedItems) || keyChanged) && (keyChanged || !ReferenceEquals(SelectedItems, _reportedSelection)))
         {
             HashSet<TItem> adoptedItems = new(SelectedItems, _keyComparer);
             var previousSelection = _selectedSet;
@@ -824,8 +836,8 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         }
         else if (_isSelectionAdopted)
         {
-            // A view drawn inside the host's content gets no parameters of its own as the host hands over a selection, so it is told.
-            await NotifyStateAsync(isCounted: false);
+            // What reads the selection beside its items, the master box and the view's menu among it, is told of a selection the host hands over.
+            await NotifySelectionAsync();
         }
 
         _isSelectionAdopted = false;
@@ -1254,7 +1266,8 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         if (wasSelecting != IsSelecting)
         {
             await SelectingChanged.InvokeAsync(IsSelecting);
-            await NotifyStateAsync(isCounted: false);
+            StateHasChanged();
+            await NotifySelectionAsync();
         }
     }
 
@@ -2269,14 +2282,16 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         _selectedSet = updatedSelection;
         RedrawSelectionChanges(previousSelection, reachedItem);
         IReadOnlyList<TItem> reportedItems = [.. updatedSelection];
+        _reportedSelection = reportedItems;
         await SelectedItemsChanged.InvokeAsync(reportedItems);
 
         if (wasSelecting != IsSelecting)
         {
             await SelectingChanged.InvokeAsync(IsSelecting);
+            StateHasChanged();
         }
 
-        await NotifyStateAsync(isCounted: false);
+        await NotifySelectionAsync();
     }
 
     // Only the items whose selection changed draw again, nearest the item the gesture reached first, so the items in front of the reader
@@ -2299,12 +2314,13 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         => (!_selectionBounds.IsSingle && _selectionBounds.CanAdd(previousCount) != _selectionBounds.CanAdd(count))
             || (EnableCheckedSelection && _selectionBounds.CanRemove(previousCount) != _selectionBounds.CanRemove(count));
 
-    // The keys nearest the item reached first, or in the order shown where none was, then the keys of the items not on screen.
+    // The keys nearest the item reached first, or in the order shown where none was, then the keys of the items not on screen; keys one
+    // round draws whole keep the order they came in.
     private List<object> OrderFromReach(IEnumerable<object> keys, TItem? reachedItem)
     {
         List<object> orderedKeys = [.. keys];
 
-        if (orderedKeys.Count <= 1)
+        if (orderedKeys.Count <= ItemRounds.RoundSize)
         {
             return orderedKeys;
         }
@@ -2564,9 +2580,16 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
             _stateRevision++;
         }
 
+        _layoutRevision++;
         await _stateNotifier.NotifyAsync();
         StateHasChanged();
     }
+
+    // A change of the selection alone is announced without a new layout revision, since the items whose state it changed draw themselves
+    // and a view draws nothing of it; what shows the selection beside them, the master box, the view's menu and the footer, draws as it
+    // is told, and the data view draws its own root again only where whether the reader is selecting changed.
+    private Task NotifySelectionAsync()
+        => _stateNotifier.NotifyAsync();
 
     private void ReadAddress()
     {

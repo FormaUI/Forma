@@ -1,0 +1,58 @@
+@namespace Forma.Blazor.Components.DataView
+@inherits FormaComponentBase
+@typeparam TItem where TItem : notnull
+@using Forma.Blazor.Components.Menus
+
+@* The box selecting or clearing the items on screen, or the caption standing in for it, and the menu beside it offering the page, the set
+   and clearing. *@
+<div class="forma-data-grid-master">
+    @if (View.HasMasterControl && !Grid.HasMasterCaption)
+    {
+        <label class="forma-data-view-box-target">
+            <FormaCheckBox aria-label="@L["Select All"]"
+                           Value="@View.IsAllSelected"
+                           ValueExpression="() => MasterSelection"
+                           Indeterminate="@View.IsPartiallySelected"
+                           Disabled="@View.IsMasterControlDisabled"
+                           PreventDefault="true"
+                           OnClick="HandleMasterClickAsync" />
+        </label>
+    }
+    else if (Grid.HasMasterCaption)
+    {
+        @if (View.HasMasterControl && Grid.MasterCaptionInteractive)
+        {
+            <span class="forma-data-grid-master-caption-slot">
+                <FormaButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Mini" class="forma-data-grid-master-caption" Disabled="@View.IsMasterControlDisabled" OnClick="HandleMasterClickAsync">@Grid.MasterCaptionText</FormaButton>
+                @* Holds the column at the width of the longer caption, so swapping captions keeps every column beside it in place. *@
+                <span class="forma-data-grid-master-caption-ghost" aria-hidden="true">@Grid.MasterCaptionAlternateText</span>
+            </span>
+        }
+        else
+        {
+            <span class="forma-data-grid-master-caption forma-data-grid-master-caption-static">@Grid.MasterCaptionText</span>
+        }
+    }
+    @if (View.HasMasterMenu)
+    {
+        <FormaDropDownMenu TriggerOptions="ButtonOptions.MiniGhostIcon" class="forma-data-grid-master-menu" aria-label="@L["Selection Options"]">
+            <Trigger>
+                <FormaIcon Icon="Glyph.ChevronDown" Size="IconSize.Small" />
+            </Trigger>
+            <ChildContent>
+                <FormaDropDownMenuItem Disabled="@(View.IsAllSelected || View.IsMasterControlDisabled)" OnClick="Interaction.SelectPageAsync">
+                    <span>@L["Select Page ({Count})", View.Items.Count]</span>
+                </FormaDropDownMenuItem>
+                @if (View.CanOfferSet)
+                {
+                    <FormaDropDownMenuItem Disabled="@(View.SelectedCount >= (View.TotalItemCount ?? 0))" OnClick="Interaction.SelectAllAsync">
+                        <span>@L["Select All ({Count})", View.TotalItemCount ?? 0]</span>
+                    </FormaDropDownMenuItem>
+                }
+                <FormaDropDownMenuItem Disabled="@(View.SelectedCount == 0)" OnClick="Interaction.ClearSelectionAsync">
+                    <span>@L["Clear Selection"]</span>
+                </FormaDropDownMenuItem>
+            </ChildContent>
+        </FormaDropDownMenu>
+    }
+</div>

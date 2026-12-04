@@ -22,6 +22,7 @@
         <None Update="FormaDataGridTable.razor.css" CssScope="b-forma-data-grid" />
         <None Update="FormaDataGridRow.razor.css" CssScope="b-forma-data-grid" />
         <None Update="FormaDataGridColumnHeader.razor.css" CssScope="b-forma-data-grid" />
+        <None Update="FormaDataGridMaster.razor.css" CssScope="b-forma-data-grid" />
     </ItemGroup>
 
     <!-- A list's item is a part of the list, so it shares the list's scope as the grid's parts share the grid's. -->

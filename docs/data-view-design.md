@@ -734,7 +734,8 @@ its design.
   store through the executor, never after materializing the set, and a provider is asked
   for one slice, once, with a superseded request canceled rather than awaited.
 - **A render costs what changed.** Every item is keyed, so a re-render diffs rows rather
-  than rebuilding them; a selection change touches the rows whose state changed; the
+  than rebuilding them; a selection change touches the rows whose state changed and the
+  parts that show the selection, never the view around them; the
   selection is looked up by key in a set, never by scanning a list; and a column's fit is
   computed when the width changes, not on every render.
 - **An item draws again when what draws it changed, and only that item is asked.** Each view
@@ -787,6 +788,18 @@ again, which change the revision, so every component reads the instance its view
 When what the data view keeps of its items changes, it tells the items whose state changed
 alone. A selection that changes one item draws that item, and one reaching or leaving its
 maximum or its minimum tells every item drawn, since each one's control changes with it.
+
+A change of the selection alone draws nothing around the items. A view draws nothing of the
+selection itself, so as the data view announces a change it draws again only where the
+data view's **layout revision** moved, which counts every change the data view announces but
+a change of the selection alone, and every change of what the host gave it that the
+revision counts. The parts that show the selection beside the items, the grid's master box,
+the view's menu and the footer, draw again for every change announced, and the data view
+draws its own root again only where whether the reader is selecting changed. A host binding
+the selection hands back the list the data view reported, which the data view knows as its
+selection already and reads nothing of again; a host drawing again hands its content its
+parameters again, which a view given parameters by the host draws again for as any component
+does.
 
 What the host gives is judged by value where it has one and by reference where it has not, and
 a property column's member by its path, so a lambda written anew each render is no change. An

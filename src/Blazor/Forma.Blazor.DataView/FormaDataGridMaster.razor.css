@@ -1,0 +1,38 @@
+/* ============================================================
+   FormaDataGridMaster — CSS isolation
+   The master box above the selection column: the box or the
+   caption standing in for it, and the menu beside it on one line.
+   Shares the grid's scope with the table that holds it.
+   ============================================================ */
+
+/* The master control and the menu beside it stand on one line; the column widens to hold the second target. */
+.forma-data-grid-master {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+/* Both captions share one grid cell, so the column takes the width of the wider and keeps it while the box swaps between them. */
+.forma-data-grid-master-caption-slot {
+    display: grid;
+}
+
+.forma-data-grid-master-caption-slot > ::deep * {
+    grid-area: 1 / 1;
+}
+
+.forma-data-grid-master-caption-ghost {
+    visibility: hidden;
+    white-space: nowrap;
+}
+
+/* The caption is a ghost button with no inline padding, so it starts on the gutter the boxes below it sit on. */
+::deep .forma-data-grid-master-caption {
+    --forma-button-ghost-color: var(--primary-ink-color);
+    padding-inline: 0;
+    font-weight: inherit;
+}
+
+.forma-data-grid-master-caption-static {
+    color: var(--text-secondary-color);
+}

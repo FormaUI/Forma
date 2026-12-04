@@ -59,6 +59,9 @@ public sealed partial class FormaDataCards<TItem>(IIconProvider? iconProvider = 
     private bool _isRulerAttached;
     private bool _areColumnsKnown;
     private bool _isRefreshWanted;
+
+    // The layout revision the cards last drew, which an announcement of the selection alone leaves where it was.
+    private int _drawnLayoutRevision;
     private int _initialRowIndex;
 
     internal bool HasSelection
@@ -153,6 +156,7 @@ public sealed partial class FormaDataCards<TItem>(IIconProvider? iconProvider = 
         _dataViewRegistration = new DataViewRegistration(ViewKey, () => L["Cards"], Glyph.GridView, this);
         Interaction.RegisterView(_dataViewRegistration);
         View.Subscribe(HandleViewChangedAsync);
+        _drawnLayoutRevision = View.LayoutRevision;
     }
 
     /// <inheritdoc />
@@ -168,6 +172,14 @@ public sealed partial class FormaDataCards<TItem>(IIconProvider? iconProvider = 
         }
 
         _isRefreshWanted |= IsVirtualizing && _rows.Update() && _virtualizer is not null;
+    }
+
+    /// <inheritdoc />
+    protected override bool ShouldRender()
+    {
+        _drawnLayoutRevision = View.LayoutRevision;
+
+        return true;
     }
 
     /// <inheritdoc />
@@ -233,9 +245,15 @@ public sealed partial class FormaDataCards<TItem>(IIconProvider? iconProvider = 
         }
     }
 
-    // A fold, a new count or a new grouping lays the rows out again, and the rows on screen are fetched again after the render.
+    // A fold, a new count or a new grouping lays the rows out again, and the rows on screen are fetched again after the render; a change of
+    // the selection alone draws nothing of the cards' own, the cards whose state it changed drawing themselves.
     private Task HandleViewChangedAsync()
     {
+        if (View.LayoutRevision == _drawnLayoutRevision)
+        {
+            return Task.CompletedTask;
+        }
+
         _isRefreshWanted |= IsVirtualizing && _rows.Update() && _virtualizer is not null;
 
         return InvokeAsync(StateHasChanged);

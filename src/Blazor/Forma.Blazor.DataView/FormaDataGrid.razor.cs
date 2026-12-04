@@ -115,6 +115,9 @@ public sealed partial class FormaDataGrid<TItem> : FormaElementBase, IDataViewVi
     private DataViewRows<TItem> _rows = default!;
     private bool _isRefreshWanted;
 
+    // The layout revision the grid last drew, which an announcement of the selection alone leaves where it was.
+    private int _drawnLayoutRevision;
+
     private bool IsVirtualizing
         => View.IsVirtualizing;
 
@@ -434,6 +437,7 @@ public sealed partial class FormaDataGrid<TItem> : FormaElementBase, IDataViewVi
         _rows = new DataViewRows<TItem>(View, () => Table?.Virtualizer, InvokeAsync, StateHasChanged);
         _columnFit = new ColumnFit(Context.JS);
         View.Subscribe(HandleViewChangedAsync);
+        _drawnLayoutRevision = View.LayoutRevision;
     }
 
     /// <inheritdoc />
@@ -480,6 +484,14 @@ public sealed partial class FormaDataGrid<TItem> : FormaElementBase, IDataViewVi
 
         _editSession.KeySelector = View.ItemKey;
         _isRefreshWanted |= IsVirtualizing && _rows.Update() && Table?.Virtualizer is not null;
+    }
+
+    /// <inheritdoc />
+    protected override bool ShouldRender()
+    {
+        _drawnLayoutRevision = View.LayoutRevision;
+
+        return true;
     }
 
     /// <inheritdoc />
@@ -826,9 +838,15 @@ public sealed partial class FormaDataGrid<TItem> : FormaElementBase, IDataViewVi
     ValueTask IDataViewPositions<TItem>.ScrollToPositionAsync(int position, CancellationToken cancellationToken)
         => ScrollToItemAsync(position, cancellationToken);
 
-    // A fold, a new count or a new grouping lays the virtualized rows out again, and the rows on screen are fetched again after the render.
+    // A fold, a new count or a new grouping lays the virtualized rows out again, and the rows on screen are fetched again after the render; a
+    // change of the selection alone draws nothing of the grid's own, the rows whose state it changed and the master box drawing themselves.
     private Task HandleViewChangedAsync()
     {
+        if (View.LayoutRevision == _drawnLayoutRevision)
+        {
+            return Task.CompletedTask;
+        }
+
         _isRefreshWanted |= IsVirtualizing && _rows.Update() && Table?.Virtualizer is not null;
 
         return InvokeAsync(StateHasChanged);

@@ -87,6 +87,12 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaDropDownMenu` draws its items once as it opens, where drawing its trigger open drew every item a second time.
   `FormaPopover` draws its content again only as it opens or closes, as its root changes or as its owner hands it
   content made anew.
+- A change of `FormaDataView`'s selection alone draws the items it changed and the parts that show the selection, the
+  grid's master box, the view's menu and the footer, where the view around them drew all its items again: a view
+  draws again only where `IDataView.LayoutRevision` moved, which counts every change the data view announces but one
+  of the selection alone, and the data view draws its own root again only where whether the reader is selecting
+  changed. The data view takes back the list it reported, which a host binding the selection hands it, as its
+  selection already, where it read every item of it again. The grid's master box is `FormaDataGridMaster`.
 - `FormaDropDownMenu` reads where its items stand, and their labels as the reader types, from its menu in one query,
   where it handed the browser a reference to each item, which in a menu of four thousand items held the page for
   most of a second at each arrow key. `DocumentOrder.ReadAsync` and `ElementLabels.ReadAsync` take the element the

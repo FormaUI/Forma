@@ -77,6 +77,10 @@ public interface IDataView<TItem> : INotifyStateChanged
     /// <summary>How many times the view has changed in a way that can change how any item is drawn, a change of one item's own state apart: its selection, its being open or loading its children, a group's folding.</summary>
     int Revision { get; }
 
+    /// <summary>How many times what a view draws around its items has changed: each change the data view announces through <see cref="INotifyStateChanged"/>, a change of the selection alone apart, and each change of what the host gave the data view that <see cref="Revision"/> counts.</summary>
+    /// <remarks>A change of the selection alone is drawn by the items whose state it changed, so a view drawing nothing of the selection around them draws again only for an announcement that moves this revision.</remarks>
+    int LayoutRevision { get; }
+
     /// <summary>Whether the source has answered at least once.</summary>
     bool HasLoaded { get; }
 
