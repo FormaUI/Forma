@@ -36,6 +36,9 @@ public sealed partial class FormaDropDownMenuItem : FormaElementBase, IDisableab
     // The address the item links to, which is none where its kind doesn't allow the one it was given.
     private string? _linkAddress;
 
+    // The text form of the item's runtime identity, written once for the menu to key the item by as it registers and unregisters it.
+    private string? _runtimeKey;
+
     bool IDisableable.IsDisabled
         => Disabled;
 
@@ -44,7 +47,7 @@ public sealed partial class FormaDropDownMenuItem : FormaElementBase, IDisableab
 
     /// <summary>The text form of the item's runtime identity, which its element carries in <c>data-rid</c>.</summary>
     internal string RuntimeKey
-        => Context.RuntimeId.ToString();
+        => _runtimeKey ??= Context.RuntimeId.ToString();
 
     /// <summary>Whether the menu's keys reach the item: an enabled one, or one disabled with the reason it shows.</summary>
     internal bool IsReachable
