@@ -71,8 +71,10 @@ public sealed class VirtualizationTests
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_keep_the_focused_item_s_element_and_its_focus_while_it_scrolls_away_and_back(string runtime)
         {
+            // A focus moved and a box scrolled from the check are no reader's press, key or input, so an early run's scripts go as it opens.
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "virtualize");
             await using var _ = context;
+            await ComponentChecks.ReleaseScriptsAsync(page);
 
             // A list of divs, then the rows of a table
             foreach (var (box, checkbox, neighbor) in new[] { ("#pinned", "#pinned-2", "Item 3"), ("#pinned-rows", "#row-2", "Row 3") })
