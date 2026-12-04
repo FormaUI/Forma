@@ -54,6 +54,113 @@ internal static partial class NativeMethods
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     internal static unsafe partial int GetWindowText(nint window, char* title, int length);
 
+    /// <summary>Has Windows call <paramref name="procedure"/>, on the calling thread as its messages are dispatched, for each event from <paramref name="eventMin"/> to <paramref name="eventMax"/> the process <paramref name="processId"/> names raises.</summary>
+    /// <param name="eventMin">The first event reported.</param>
+    /// <param name="eventMax">The last event reported.</param>
+    /// <param name="module">The module holding the procedure, zero for one called out of the process raising the event.</param>
+    /// <param name="procedure">The procedure, a <see cref="WinEventProcedure"/>'s pointer.</param>
+    /// <param name="processId">The process whose events are reported.</param>
+    /// <param name="threadId">The thread whose events are reported, zero for every thread of the process.</param>
+    /// <param name="flags">How the procedure is called, zero for out of the process raising the event.</param>
+    /// <returns>The hook, zero where it couldn't be set.</returns>
+    [LibraryImport("user32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    internal static partial nint SetWinEventHook(uint eventMin, uint eventMax, nint module, nint procedure, uint processId, uint threadId, uint flags);
+
+    /// <summary>Stops the events <paramref name="hook"/> reports, called on the thread that set it.</summary>
+    /// <param name="hook">The hook.</param>
+    /// <returns>Whether it stopped.</returns>
+    [LibraryImport("user32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool UnhookWinEvent(nint hook);
+
+    /// <summary>Takes the calling thread's next message, waiting for one.</summary>
+    /// <param name="message">The message taken.</param>
+    /// <param name="window">The window whose messages are taken, zero for every one of the thread's.</param>
+    /// <param name="filterMin">The first message taken, zero for every one.</param>
+    /// <param name="filterMax">The last message taken, zero for every one.</param>
+    /// <returns>Zero once the message taken asks the thread to quit, a negative value on an error, and a positive one otherwise.</returns>
+    [LibraryImport("user32.dll", EntryPoint = "GetMessageW")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    internal static partial int GetMessage(out NativeMessage message, nint window, uint filterMin, uint filterMax);
+
+    /// <summary>Looks at the calling thread's messages, which gives a thread that has none yet a queue for them.</summary>
+    /// <param name="message">The message looked at.</param>
+    /// <param name="window">The window whose messages are looked at, zero for every one of the thread's.</param>
+    /// <param name="filterMin">The first message looked at, zero for every one.</param>
+    /// <param name="filterMax">The last message looked at, zero for every one.</param>
+    /// <param name="removal">Whether the message looked at is taken, zero for not.</param>
+    /// <returns>Whether a message was there.</returns>
+    [LibraryImport("user32.dll", EntryPoint = "PeekMessageW")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool PeekMessage(out NativeMessage message, nint window, uint filterMin, uint filterMax, uint removal);
+
+    /// <summary>Dispatches <paramref name="message"/> to its window's procedure, or an event's to its hook's.</summary>
+    /// <param name="message">The message.</param>
+    /// <returns>What the procedure returned.</returns>
+    [LibraryImport("user32.dll", EntryPoint = "DispatchMessageW")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    internal static partial nint DispatchMessage(in NativeMessage message);
+
+    /// <summary>Posts <paramref name="message"/> to the queue of the thread <paramref name="threadId"/> names.</summary>
+    /// <param name="threadId">The thread.</param>
+    /// <param name="message">The message.</param>
+    /// <param name="wParam">The message's first parameter.</param>
+    /// <param name="lParam">The message's second parameter.</param>
+    /// <returns>Whether the message was posted.</returns>
+    [LibraryImport("user32.dll", EntryPoint = "PostThreadMessageW", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool PostThreadMessage(uint threadId, uint message, nint wParam, nint lParam);
+
+    /// <summary>The calling thread's identifier.</summary>
+    /// <returns>The identifier.</returns>
+    [LibraryImport("kernel32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    internal static partial uint GetCurrentThreadId();
+
+    /// <summary>What Windows calls for each event a hook reports.</summary>
+    /// <param name="hook">The hook.</param>
+    /// <param name="eventType">The event.</param>
+    /// <param name="window">The window the event concerns.</param>
+    /// <param name="objectId">The object the event concerns, zero for the window itself.</param>
+    /// <param name="childId">The child the event concerns, zero for the object itself.</param>
+    /// <param name="eventThread">The thread that raised the event.</param>
+    /// <param name="eventTime">When the event was raised.</param>
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+    internal delegate void WinEventProcedure(nint hook, uint eventType, nint window, int objectId, int childId, uint eventThread, uint eventTime);
+
+    /// <summary>A message a thread takes from its queue.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct NativeMessage
+    {
+        /// <summary>The window the message is for.</summary>
+        public nint Window;
+
+        /// <summary>The message.</summary>
+        public uint Message;
+
+        /// <summary>Its first parameter.</summary>
+        public nint WParam;
+
+        /// <summary>Its second parameter.</summary>
+        public nint LParam;
+
+        /// <summary>When it was posted.</summary>
+        public uint Time;
+
+        /// <summary>Where the pointer stood across, as it was posted.</summary>
+        public int PointerX;
+
+        /// <summary>Where the pointer stood down, as it was posted.</summary>
+        public int PointerY;
+
+        /// <summary>What Windows keeps beside it.</summary>
+        public uint Private;
+    }
+
     /// <summary>Posts <paramref name="message"/> to the native window's queue.</summary>
     /// <param name="window">The native window's handle.</param>
     /// <param name="message">The message.</param>

@@ -136,8 +136,9 @@ public sealed class WebViewProbeTests
         // Arrange
         await using var application = await WebViewCheckHost.StartAsync();
 
-        // Act
+        // Act — then a round trip, which reaches the web view after anything its landing sent it
         var webView = await application.GetWebViewAsync("A");
+        await ComponentChecks.MakeRoundTripAsync(webView);
 
         // Assert
         await Assertions.Expect(webView.Locator("#segment")).ToHaveTextAsync("en");
@@ -152,6 +153,7 @@ public sealed class WebViewProbeTests
         await using var application = await WebViewCheckHost.StartAsync();
         var (first, second) = await application.OpenTwoWebViewsAsync();
         await second.Locator("#close").ClickAsync();
+        await WebViewCheckHost.WaitForWindowClosedAsync(application, "B");
         await first.Locator("#open").ClickAsync();
         var third = await application.GetWebViewAsync("C");
 

@@ -104,10 +104,14 @@ public sealed class WebViewCultureTests
         // Arrange
         await using var application = await WebViewCheckHost.StartAsync();
         var (first, second) = await application.OpenTwoWebViewsAsync();
+
+        // Each bound in the second web view before the switch is pressed in the first, whose events reach the application apart.
         await second.Locator("#guard-work").CheckAsync();
+        await Assertions.Expect(second.Locator("#guard-work-value")).ToHaveTextAsync("True");
         var instance = await second.Locator("#instance").TextContentAsync();
         await second.Locator("#draft").FillAsync("kept");
         await second.Locator("#draft").BlurAsync();
+        await Assertions.Expect(second.Locator("#draft-value")).ToHaveTextAsync("kept");
         var entries = await second.EvaluateAsync<int>("() => history.length");
 
         // Act
@@ -171,6 +175,7 @@ public sealed class WebViewCultureTests
         await using var application = await WebViewCheckHost.StartAsync();
         var (first, second) = await application.OpenTwoWebViewsAsync();
         await second.Locator("#refuse").CheckAsync();
+        await Assertions.Expect(second.Locator("#refuse-value")).ToHaveTextAsync("True");
 
         // Act
         await first.Locator("#switch").ClickAsync();
@@ -313,6 +318,7 @@ public sealed class WebViewCultureTests
         await using var application = await WebViewCheckHost.StartAsync();
         var (first, second) = await application.OpenTwoWebViewsAsync();
         await second.Locator("#close").ClickAsync();
+        await WebViewCheckHost.WaitForWindowClosedAsync(application, "B");
         await first.Locator("#switch").ClickAsync();
         await Assertions.Expect(first.Locator("#switched")).ToHaveTextAsync("switched");
         await first.Locator("#culture").FillAsync("he");

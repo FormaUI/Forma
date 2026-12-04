@@ -72,15 +72,14 @@ public static class CulturePages
     /// <summary>Waits until the document's language and direction are <paramref name="document"/>.</summary>
     /// <param name="page">The page read.</param>
     /// <param name="document">The language and the direction, as <c>he/rtl</c>.</param>
-    /// <param name="timeout">How long to wait, in milliseconds, where a failure's description waits less; the run's deadline for a page that has stopped where none is given.</param>
     /// <returns>A task that completes once the document holds them.</returns>
-    public static async Task WaitForDocumentAsync(IPage page, string document, float? timeout = null)
+    public static async Task WaitForDocumentAsync(IPage page, string document)
     {
         ArgumentNullException.ThrowIfNull(page);
 
         try
         {
-            await page.WaitForFunctionAsync("expected => `${document.documentElement.lang}/${document.documentElement.dir}` === expected", document, new() { Timeout = timeout }).ConfigureAwait(false);
+            await page.WaitForFunctionAsync("expected => `${document.documentElement.lang}/${document.documentElement.dir}` === expected", document).ConfigureAwait(false);
         }
         catch (TimeoutException exception)
         {

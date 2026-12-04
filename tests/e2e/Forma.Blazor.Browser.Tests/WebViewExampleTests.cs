@@ -42,7 +42,7 @@ public sealed class WebViewExampleTests(BrowserHost host) : IDisposable
         // Assert
         await ExpectHebrewAsync(application, first);
         await ExpectHebrewAsync(application, second);
-        await WaitForTitlesAsync(windows, HebrewTitle);
+        await WaitForTitlesAsync(application, windows, HebrewTitle);
         Assert.False(Directory.Exists(Path.Combine(application.Folder, ".locales")), "The publish carries no folder of locale files, so the host's strings come from its assembly.");
     }
 
@@ -67,7 +67,7 @@ public sealed class WebViewExampleTests(BrowserHost host) : IDisposable
 
         // Assert
         await ExpectHebrewAsync(application, first);
-        await WaitForTitlesAsync(opened, HebrewTitle);
+        await WaitForTitlesAsync(application, opened, HebrewTitle);
         Assert.False(application.HasExited, $"The application exited as its other native window closed. It wrote:{Environment.NewLine}{application.GetOutput(40)}");
     }
 
@@ -91,7 +91,7 @@ public sealed class WebViewExampleTests(BrowserHost host) : IDisposable
 
         // Assert
         await ExpectHebrewAsync(application, restarted);
-        await WaitForTitlesAsync(await WaitForWindowsAsync(application, 1), HebrewTitle);
+        await WaitForTitlesAsync(application, await WaitForWindowsAsync(application, 1), HebrewTitle);
         await restarted.Locator(".english").ClickAsync();
         await Assertions.Expect(restarted.Locator(".welcome")).ToHaveTextAsync("Welcome");
     }
@@ -112,7 +112,7 @@ public sealed class WebViewExampleTests(BrowserHost host) : IDisposable
         await page.Locator(".english").ClickAsync();
         await Assertions.Expect(page.Locator(".welcome")).ToHaveTextAsync("Welcome");
         await WaitForDocumentAsync(page, "en-US/ltr");
-        await WaitForTitlesAsync(await WaitForWindowsAsync(application, 1), Title);
+        await WaitForTitlesAsync(application, await WaitForWindowsAsync(application, 1), Title);
 
         return page;
     }
@@ -142,11 +142,11 @@ public sealed class WebViewExampleTests(BrowserHost host) : IDisposable
 
         try
         {
-            await page.Locator(".english").ClickAsync(new() { Timeout = 5000 });
-            await Assertions.Expect(page.Locator(".welcome")).ToHaveTextAsync("Welcome", new() { Timeout = 5000 });
-            await page.Locator(".hebrew").ClickAsync(new() { Timeout = 5000 });
-            await Assertions.Expect(page.Locator(".welcome")).ToHaveTextAsync(Welcome, new() { Timeout = 5000 });
-            await WaitForDocumentAsync(page, "he/rtl", 5000);
+            await page.Locator(".english").ClickAsync();
+            await Assertions.Expect(page.Locator(".welcome")).ToHaveTextAsync("Welcome");
+            await page.Locator(".hebrew").ClickAsync();
+            await Assertions.Expect(page.Locator(".welcome")).ToHaveTextAsync(Welcome);
+            await WaitForDocumentAsync(page, "he/rtl");
 
             return $"the native windows' titles read {titles}, and a switch to English and back to Hebrew after it moved the document to he/rtl, so the document missed that one switch";
         }
@@ -160,38 +160,28 @@ public sealed class WebViewExampleTests(BrowserHost host) : IDisposable
         }
     }
 
-    // The application's native windows, once it shows as many as it is asked for.
+    // The application's native windows, once it shows as many as it is asked for, read again as Windows reports each window shown,
+    // hidden, made or gone.
     private static async Task<IReadOnlyList<nint>> WaitForWindowsAsync(WebViewApplication application, int count)
     {
-        var deadline = DateTime.UtcNow.AddSeconds(30);
+        using var events = await NativeWindowEvents.WatchAsync(application.ProcessId);
+        IReadOnlyList<nint> windows = [];
+        await events.WaitAsync(
+            () => (windows = NativeWindows.Find(application.ProcessId)).Count == count,
+            () => $"The application didn't show {count} native windows; it shows {windows.Count}",
+            TestContext.Current.CancellationToken);
 
-        while (DateTime.UtcNow < deadline)
-        {
-            if (NativeWindows.Find(application.ProcessId) is { } windows && windows.Count == count)
-            {
-                return windows;
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken);
-        }
-
-        throw new TimeoutException($"The application didn't show {count} native windows within 30 seconds; it shows {NativeWindows.Find(application.ProcessId).Count}.");
+        return windows;
     }
 
-    // A title follows a switch as the native window's thread gets to it; MAUI's native window keeps its caption in the system's ANSI
-    // code page, while the title bar it draws shows the title whole.
-    private static async Task WaitForTitlesAsync(IReadOnlyList<nint> windows, string title)
+    // A title follows a switch as the native window's thread gets to it, read again as Windows reports each title the windows take;
+    // MAUI's native window keeps its caption in the system's ANSI code page, while the title bar it draws shows the title whole.
+    private static async Task WaitForTitlesAsync(WebViewApplication application, IReadOnlyList<nint> windows, string title)
     {
-        var deadline = DateTime.UtcNow.AddSeconds(15);
-
-        while (windows.Any(window => NativeWindows.GetTitle(window) != NativeWindows.AsKept(window, title)))
-        {
-            if (DateTime.UtcNow > deadline)
-            {
-                throw new TimeoutException($"The native windows' titles read {string.Join(", ", windows.Select(NativeWindows.GetTitle))} rather than {title} after 15 seconds.");
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken);
-        }
+        using var events = await NativeWindowEvents.WatchAsync(application.ProcessId);
+        await events.WaitAsync(
+            () => windows.All(window => NativeWindows.GetTitle(window) == NativeWindows.AsKept(window, title)),
+            () => $"The native windows' titles read {string.Join(", ", windows.Select(NativeWindows.GetTitle))} rather than {title}",
+            TestContext.Current.CancellationToken);
     }
 }

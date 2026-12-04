@@ -15,7 +15,9 @@
 @* One web view's page, a culture route page: the culture it renders in, a string of the host's own, a select reaching its script,
    an event, a binding, work begun before a switch, the ways a culture is applied, the application's switch from a component and from
    native code, the application's theme and its switch from a component and from native code, the web views it opens, under the name a check gives or the next in order, and closes, its own or another by name, the
-   web views whose scopes were released, the guards a navigation handler keeps, and what its navigation saw. *@
+   web views whose scopes were released, the guards a navigation handler keeps, and what its navigation saw; beside each bound
+   control, the value it bound, which a check waits on before it acts in another web view, whose events reach the application
+   apart from this one's. *@
 <output id="segment">@Culture</output>
 <output id="instance">@_instance</output>
 <output id="context">@_context</output>
@@ -34,12 +36,14 @@
 <label>Amount <input id="amount" @bind="_amount" /></label>
 <output id="amount-value">@_amount.ToString(CultureInfo.InvariantCulture)</output>
 <label>Draft <input id="draft" @bind="_draft" /></label>
+<output id="draft-value">@_draft</output>
 
 <button id="begin-work" @onclick="BeginWorkAsync">Begin work</button>
 <button id="end-work" @onclick="EndWork">End work</button>
 <output id="work">@_work</output>
 
 <label>Culture <input id="culture" @bind="_culture" /></label>
+<output id="culture-value">@_culture</output>
 <button id="apply-defaults" @onclick="ApplyToDefaults">Apply to defaults</button>
 <button id="apply-threads" @onclick="ApplyToThreadsAsync">Apply to threads</button>
 <button id="apply-captured" @onclick="ApplyInCapturedFlowAsync">Apply in captured flow</button>
@@ -53,17 +57,22 @@
 <output id="theme-switched">@_themeSwitched</output>
 
 <label>Start path <input id="start-path" @bind="_startPath" /></label>
+<output id="start-path-value">@_startPath</output>
 <label>Open as <input id="open-as" @bind="_openAs" /></label>
+<output id="open-as-value">@_openAs</output>
 <button id="open" @onclick="Open">Open</button>
 <output id="opened">@_opened</output>
 <button id="close" @onclick="() => Shell.Close(WebView, isDisposing: false)">Close</button>
 <button id="close-disposing" @onclick="() => Shell.Close(WebView, isDisposing: true)">Close and dispose</button>
 <label>Web view <input id="other" @bind="_other" /></label>
+<output id="other-value">@_other</output>
 <button id="close-other" @onclick="() => Shell.Close(_other, isDisposing: true)">Close and dispose the web view named</button>
 <output id="released">@_releasedWebViews</output>
 
 <label><input id="guard-work" type="checkbox" @bind="_isGuardingWork" /> Guard work</label>
+<output id="guard-work-value">@_isGuardingWork</output>
 <label><input id="refuse" type="checkbox" @bind="_isRefusing" /> Refuse every navigation</label>
+<output id="refuse-value">@_isRefusing</output>
 <a id="to-entry" href="en/probe?entry=2">entry 2</a>
 <a id="to-es" href="es/probe">es</a>
 <a id="to-he" href="he/probe">he</a>

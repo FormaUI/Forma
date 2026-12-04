@@ -17,6 +17,9 @@ public sealed partial class WebViewApplication : IAsyncDisposable
     /// <summary>How long a web view's page may take to answer a question asked of it before it counts as not answering.</summary>
     public static readonly TimeSpan PageAnswerTimeout = TimeSpan.FromSeconds(10);
 
+    // What a web view's page shows: the name the check host gives it and the runtime rendering it, where the page shows them.
+    private const string DescribeWebView = "() => `the web view ${document.querySelector('#web-view')?.textContent ?? 'unnamed'}, its runtime ${document.querySelector('#runtime, .runtime')?.textContent ?? 'not shown'}`";
+
     private readonly HostProcess _process;
     private readonly IPlaywright _playwright;
     private readonly PageTracker _pageTracker;
@@ -107,7 +110,7 @@ public sealed partial class WebViewApplication : IAsyncDisposable
                 : Path.Combine(dataFolder.Root, "EBWebView");
             var port = await WaitForDevToolsPortAsync(process, browserDataFolder, cancellationToken).ConfigureAwait(false);
             var endpoint = new Uri($"http://127.0.0.1:{port}/");
-            await WaitForDevToolsAsync(process, endpoint, browserDataFolder, cancellationToken).ConfigureAwait(false);
+            await EnsureDevToolsAnswerAsync(process, endpoint, browserDataFolder, cancellationToken).ConfigureAwait(false);
             playwright = await Playwright.CreateAsync().ConfigureAwait(false);
             var browser = await playwright.Chromium.ConnectOverCDPAsync(endpoint.ToString()).ConfigureAwait(false);
             var pageTracker = await PageTracker.StartAsync(browser).ConfigureAwait(false);
@@ -129,41 +132,25 @@ public sealed partial class WebViewApplication : IAsyncDisposable
         }
     }
 
-    /// <summary>Finds the page of the web view <paramref name="predicate"/> picks, once one is there, asking each page again as web views open and load.</summary>
-    /// <param name="predicate">Whether a page is the web view's, asked of a page that may still be loading or may close meanwhile.</param>
+    /// <summary>Finds the page of the web view <paramref name="predicate"/> picks, once one is there, watching each page as the browser reports it open, a page there already among them, for as long as the application and its web views go on progressing.</summary>
+    /// <param name="predicate">A JavaScript function of <paramref name="argument"/> that holds in the web view's page, read in each page as the page goes on, through its loads and renders.</param>
+    /// <param name="argument">What the function reads.</param>
     /// <param name="description">What the web view does, which a failure to find it names it by, as <c>named A rendered interactively</c>.</param>
-    /// <param name="timeout">How long to look.</param>
+    /// <param name="excludedPages">The pages left out of the search, as web views already found.</param>
     /// <param name="cancellationToken">The token that ends the search.</param>
     /// <returns>The web view's page.</returns>
-    /// <exception cref="TimeoutException">No page was the web view's within <paramref name="timeout"/>.</exception>
-    /// <remarks>A page that doesn't answer within <see cref="PageAnswerTimeout"/>, as one whose script never yields, counts as not the web view's, so it holds up the search for no other.</remarks>
-    public async Task<IPage> FindWebViewAsync(Func<IPage, Task<bool>> predicate, string description, TimeSpan timeout, CancellationToken cancellationToken = default)
+    /// <exception cref="TimeoutException">No page was the web view's, and nothing progressed for <see cref="PageTracker.StallTimeout"/>; the exception names each page, what it shows, and what the application wrote.</exception>
+    /// <remarks>Each line the application writes, a web view initializing, its browser started or a file served among them, is a step of the search, beside the steps <see cref="PageTracker.FindAsync"/> sets out, so a web view a busy machine starts slowly is found however long it takes.</remarks>
+    public async Task<IPage> FindWebViewAsync(string predicate, object? argument, string description, IReadOnlyCollection<IPage>? excludedPages = null, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(predicate);
-
-        var deadline = DateTime.UtcNow + timeout;
-
-        while (DateTime.UtcNow < deadline)
+        try
         {
-            foreach (var page in _pageTracker.Pages)
-            {
-                try
-                {
-                    if (await predicate(page).WaitAsync(PageAnswerTimeout, cancellationToken).ConfigureAwait(false))
-                    {
-                        return page;
-                    }
-                }
-                catch (Exception exception) when (exception is PlaywrightException or TimeoutException)
-                {
-                    // A page still loading, one that closed meanwhile, or one that doesn't answer; the next pass asks again.
-                }
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken).ConfigureAwait(false);
+            return await _pageTracker.FindAsync(predicate, argument, DescribeWebView, excludedPages, _process.WatchLines, cancellationToken).ConfigureAwait(false);
         }
-
-        throw new TimeoutException($"No web view {description} within {timeout.TotalSeconds} seconds.{_process.DescribeOutput()}");
+        catch (TimeoutException exception)
+        {
+            throw new TimeoutException($"No web view {description}: {exception.Message}{_process.DescribeOutput()}", exception);
+        }
     }
 
     /// <summary>Finds the page of a web view other than <paramref name="knownPages"/>, once <paramref name="runtime"/> on it reads that it renders interactively.</summary>
@@ -176,9 +163,10 @@ public sealed partial class WebViewApplication : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(knownPages);
 
         return FindWebViewAsync(
-            async page => !knownPages.Contains(page) && await page.EvaluateAsync<string?>("selector => document.querySelector(selector)?.textContent ?? null", runtime).ConfigureAwait(false) == "WebView True",
+            "selector => document.querySelector(selector)?.textContent === 'WebView True'",
+            runtime,
             "other than those found rendered interactively",
-            TimeSpan.FromMinutes(1),
+            knownPages,
             cancellationToken);
     }
 
@@ -346,28 +334,52 @@ public sealed partial class WebViewApplication : IAsyncDisposable
     }
 
     // WebView2's browser writes the DevTools port it chose on the first line of DevToolsActivePort in its data folder once it listens
-    // there, which a browser that never starts never writes.
+    // there, which a browser that never starts never writes. The file is read once the file system reports it written, watched from
+    // the nearest folder that exists, and once as the watch starts, for a file written before it.
     private static async Task<int> WaitForDevToolsPortAsync(HostProcess process, string browserDataFolder, CancellationToken cancellationToken)
     {
         var activePort = Path.Combine(browserDataFolder, "DevToolsActivePort");
-        var deadline = DateTime.UtcNow.AddMinutes(1);
+        var written = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var watchedFolder = browserDataFolder;
 
-        while (DateTime.UtcNow < deadline)
+        while (!Directory.Exists(watchedFolder))
         {
-            if (process.HasExited)
-            {
-                throw new InvalidOperationException($"{process.Name} exited before its browser opened its DevTools.{process.DescribeOutput()}");
-            }
-
-            if (TryReadPort(activePort) is { } port)
-            {
-                return port;
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
+            watchedFolder = Path.GetDirectoryName(watchedFolder) ?? throw new InvalidOperationException($"No folder holding {browserDataFolder} exists.");
         }
 
-        throw new TimeoutException($"{process.Name}'s browser wrote no DevTools port within a minute.{process.DescribeOutput()}{await DescribeBrowserAsync(browserDataFolder, cancellationToken).ConfigureAwait(false)}");
+        void Read()
+        {
+            if (TryReadPort(activePort) is { } port)
+            {
+                written.TrySetResult(port);
+            }
+        }
+
+        using var watcher = new FileSystemWatcher(watchedFolder)
+        {
+            IncludeSubdirectories = true,
+            NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size,
+        };
+        watcher.Created += (_, _) => Read();
+        watcher.Changed += (_, _) => Read();
+        watcher.Renamed += (_, _) => Read();
+        watcher.Error += (_, _) => Read();
+        watcher.EnableRaisingEvents = true;
+        Read();
+
+        var exited = process.WaitForExitAsync(Timeout.InfiniteTimeSpan, cancellationToken);
+        var finished = await Task.WhenAny(written.Task, exited, Task.Delay(TimeSpan.FromMinutes(1), cancellationToken)).ConfigureAwait(false);
+
+        if (finished == written.Task)
+        {
+            return await written.Task.ConfigureAwait(false);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        throw finished == exited
+            ? new InvalidOperationException($"{process.Name} exited before its browser opened its DevTools.{process.DescribeOutput()}")
+            : new TimeoutException($"{process.Name}'s browser wrote no DevTools port within a minute.{process.DescribeOutput()}{await DescribeBrowserAsync(browserDataFolder, cancellationToken).ConfigureAwait(false)}");
     }
 
     // The port DevToolsActivePort names on its first line, once the browser has written it.
@@ -386,17 +398,17 @@ public sealed partial class WebViewApplication : IAsyncDisposable
         }
     }
 
-    // A DevTools port that never answers fails with what the host wrote and the browser process WebView2 started, which names the
-    // arguments it took.
-    private static async Task WaitForDevToolsAsync(HostProcess process, Uri endpoint, string dataFolder, CancellationToken cancellationToken)
+    // The browser listens on the DevTools port once it has written it, so the port answers at once; one that doesn't fails with what
+    // the host wrote and the browser process WebView2 started, which names the arguments it took.
+    private static async Task EnsureDevToolsAnswerAsync(HostProcess process, Uri endpoint, string dataFolder, CancellationToken cancellationToken)
     {
         try
         {
-            await process.WaitForAnswerAsync(new Uri(endpoint, "json/version"), cancellationToken).ConfigureAwait(false);
+            await process.EnsureAnswersAsync(new Uri(endpoint, "json/version"), cancellationToken).ConfigureAwait(false);
         }
-        catch (TimeoutException exception)
+        catch (InvalidOperationException exception)
         {
-            throw new TimeoutException($"{exception.Message}{await DescribeBrowserAsync(dataFolder, cancellationToken).ConfigureAwait(false)}", exception);
+            throw new InvalidOperationException($"{exception.Message}{await DescribeBrowserAsync(dataFolder, cancellationToken).ConfigureAwait(false)}", exception);
         }
     }
 

@@ -6,6 +6,9 @@ using Forma.Tests.Shared;
 /// <remarks>The gate publishes it on Windows, the one platform WebView2 runs on, and names its folder in <c>FORMA_BROWSER_WEBVIEW</c>.</remarks>
 public static class WebViewCheckHost
 {
+    // Whether a page is the one of the web view a name names, rendering interactively.
+    private const string RenderingState = "name => document.querySelector('#web-view')?.textContent === name && document.querySelector('#runtime')?.textContent === 'WebView True'";
+
     /// <summary>Starts a check host of the check running now's own, which stops should the check pass its limit, skipping the check where WebView2 can't run.</summary>
     /// <param name="environment">The environment variables the check host starts with beside its own, by name.</param>
     /// <returns>The application, its first web view <c>A</c> opening.</returns>
@@ -37,7 +40,7 @@ public static class WebViewCheckHost
     {
         ArgumentNullException.ThrowIfNull(application);
 
-        return application.FindWebViewAsync(page => IsRenderingAsync(page, name), $"named {name} rendered interactively", TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        return application.FindWebViewAsync(RenderingState, name, $"named {name} rendered interactively", cancellationToken: TestContext.Current.CancellationToken);
     }
 
     /// <summary>Whether <paramref name="page"/> is the page of the check host's web view <paramref name="name"/> names, rendering interactively.</summary>
@@ -49,7 +52,7 @@ public static class WebViewCheckHost
     {
         ArgumentNullException.ThrowIfNull(page);
 
-        return await page.EvaluateAsync<string>("() => `${document.querySelector('#web-view')?.textContent}|${document.querySelector('#runtime')?.textContent}`").ConfigureAwait(false) == $"{name}|WebView True";
+        return await page.EvaluateAsync<bool>(RenderingState, name).ConfigureAwait(false);
     }
 
     /// <summary>Finds the page of the check host's web view <paramref name="name"/> names, once it shows the blank page <see cref="GetBlankPath"/> gives it.</summary>
@@ -60,7 +63,23 @@ public static class WebViewCheckHost
     {
         ArgumentNullException.ThrowIfNull(application);
 
-        return application.FindWebViewAsync(page => Task.FromResult(page.Url.EndsWith(GetBlankPath(name), StringComparison.Ordinal)), $"named {name} at its blank page", TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        return application.FindWebViewAsync("path => location.href.endsWith(path)", GetBlankPath(name), $"named {name} at its blank page", cancellationToken: TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Waits until the native window of the check host's web view <paramref name="name"/> names has closed, as Windows reports the application's windows changing.</summary>
+    /// <param name="application">The check host.</param>
+    /// <param name="name">The web view's name.</param>
+    /// <returns>A task that completes once the native window is gone.</returns>
+    public static async Task WaitForWindowClosedAsync(this WebViewApplication application, string name)
+    {
+        ArgumentNullException.ThrowIfNull(application);
+
+        var title = $"Forma WebView check {name}";
+        using var events = await NativeWindowEvents.WatchAsync(application.ProcessId).ConfigureAwait(false);
+        await events.WaitAsync(
+            () => !NativeWindows.Find(application.ProcessId).Any(window => NativeWindows.GetTitle(window) == title),
+            () => $"The native window of the web view {name} didn't close; the application shows {string.Join(", ", NativeWindows.Find(application.ProcessId).Select(NativeWindows.GetTitle))}",
+            TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Opens the check host's second web view, <c>B</c>, from its first, <c>A</c>, once both render interactively.</summary>

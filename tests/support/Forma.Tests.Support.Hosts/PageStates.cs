@@ -17,8 +17,8 @@ public static class PageStates
     // as it does.
     private const int StartStallTimeout = 60000;
 
-    // Notes, once per page, when the page last changed: a render, an attribute a script wrote, or a resource it finished loading.
-    private const string WatchChanges = """
+    /// <summary>Notes, once per page, when the page last changed, in <c>globalThis.formaPageChanges.at</c>: a render, an attribute a script wrote, or a resource it finished loading.</summary>
+    internal const string WatchChanges = """
         () => {
             if (globalThis.formaPageChanges) {
                 return;

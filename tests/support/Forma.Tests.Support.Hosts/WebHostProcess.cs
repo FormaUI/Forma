@@ -27,7 +27,7 @@ public sealed partial class WebHostProcess : IAsyncDisposable
     public string GetOutput(int count)
         => _process.GetOutput(count);
 
-    /// <summary>Starts the host <paramref name="assembly"/> names from its publish in <paramref name="folder"/>, in production, once the address <paramref name="readyPath"/> names answers.</summary>
+    /// <summary>Starts the host <paramref name="assembly"/> names from its publish in <paramref name="folder"/>, in production, once it says it has started and the address <paramref name="readyPath"/> names answers.</summary>
     /// <param name="folder">The folder the host was published to.</param>
     /// <param name="assembly">The host's assembly, its file name.</param>
     /// <param name="readyPath">The path, relative to the host's address, that answers once the host is ready.</param>
@@ -36,8 +36,9 @@ public sealed partial class WebHostProcess : IAsyncDisposable
     /// <returns>The host, answering.</returns>
     /// <remarks>
     /// The host binds a port the system chooses as it starts listening and writes the address it listens on, which is read from what it
-    /// writes, so no other process can take the port between its choice and the host's listening. A host that exits or doesn't answer
-    /// fails with what it wrote, and is stopped.
+    /// writes, so no other process can take the port between its choice and the host's listening; it writes that it has started once
+    /// everything it starts with is running, and is asked its ready address once then. A host that exits first, or doesn't answer, fails
+    /// with what it wrote, and is stopped.
     /// </remarks>
     public static async Task<WebHostProcess> StartAsync(string folder, string assembly, string readyPath, IReadOnlyDictionary<string, string?>? environment = null, CancellationToken cancellationToken = default)
     {
@@ -56,7 +57,8 @@ public sealed partial class WebHostProcess : IAsyncDisposable
         {
             var listening = await process.WaitForLineAsync(ListeningLine(), "the address it listens on", cancellationToken).ConfigureAwait(false);
             var address = new Uri($"{listening.Groups["address"].Value.TrimEnd('/')}/");
-            await process.WaitForAnswerAsync(new Uri(address, readyPath), cancellationToken).ConfigureAwait(false);
+            await process.WaitForLineAsync(StartedLine(), "that it has started", cancellationToken).ConfigureAwait(false);
+            await process.EnsureAnswersAsync(new Uri(address, readyPath), cancellationToken).ConfigureAwait(false);
 
             return new WebHostProcess(process, address);
         }
@@ -75,4 +77,8 @@ public sealed partial class WebHostProcess : IAsyncDisposable
     // The line a host's lifetime writes once it listens, naming the address with the port the system chose.
     [GeneratedRegex(@"Now listening on: (?<address>http://\S+)")]
     private static partial Regex ListeningLine();
+
+    // The line a host's lifetime writes once the host and everything it starts with are running.
+    [GeneratedRegex(@"Application started\.")]
+    private static partial Regex StartedLine();
 }

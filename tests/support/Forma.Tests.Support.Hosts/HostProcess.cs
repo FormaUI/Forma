@@ -14,6 +14,7 @@ internal sealed class HostProcess : IAsyncDisposable
     private readonly ConcurrentQueue<string> _output = new();
     private readonly Lock _outputLock = new();
     private readonly List<(Regex Pattern, TaskCompletionSource<Match> Written)> _lineWaits = [];
+    private readonly List<Action> _lineWatches = [];
 
     private HostProcess(Process process, string name)
     {
@@ -114,42 +115,43 @@ internal sealed class HostProcess : IAsyncDisposable
             : new TimeoutException($"{Name} didn't write {description} within a minute.{DescribeOutput()}");
     }
 
-    /// <summary>Waits a minute at most for <paramref name="address"/> to answer with success, asking again until it does.</summary>
-    /// <param name="address">The address the host answers once it is ready.</param>
-    /// <param name="cancellationToken">The token that ends the wait.</param>
-    /// <returns>A task that completes once the address answered.</returns>
-    /// <exception cref="InvalidOperationException">The host exited before the address answered.</exception>
-    /// <exception cref="TimeoutException">The address didn't answer within a minute.</exception>
-    public async Task WaitForAnswerAsync(Uri address, CancellationToken cancellationToken)
+    /// <summary>Has <paramref name="written"/> called for each line the host writes from now on.</summary>
+    /// <param name="written">Called with the line kept, under the lock the host keeps its lines under.</param>
+    /// <returns>What stops the calls.</returns>
+    public IDisposable WatchLines(Action written)
     {
-        using var client = new HttpClient();
-        var deadline = DateTime.UtcNow + AnswerTimeout;
+        ArgumentNullException.ThrowIfNull(written);
 
-        while (DateTime.UtcNow < deadline)
+        lock (_outputLock)
         {
-            if (_process.HasExited)
-            {
-                throw new InvalidOperationException($"{Name} exited with code {_process.ExitCode} before {address} answered.{DescribeOutput()}");
-            }
-
-            try
-            {
-                using var response = await client.GetAsync(address, cancellationToken).ConfigureAwait(false);
-
-                if (response.StatusCode == HttpStatusCode.OK)
-                {
-                    return;
-                }
-            }
-            catch (HttpRequestException)
-            {
-                // Not listening yet; the next attempt asks again.
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
+            _lineWatches.Add(written);
         }
 
-        throw new TimeoutException($"{Name} didn't answer at {address} within a minute.{DescribeOutput()}");
+        return new LineWatch(this, written);
+    }
+
+    /// <summary>Asks <paramref name="address"/>, which the host answers with success once it is ready, as it is once it has said so.</summary>
+    /// <param name="address">The address the host answers once it is ready.</param>
+    /// <param name="cancellationToken">The token that ends the request.</param>
+    /// <returns>A task that completes once the address answered with success.</returns>
+    /// <exception cref="InvalidOperationException">The address answered with a failure, or not at all within a minute; the exception says what the host wrote.</exception>
+    public async Task EnsureAnswersAsync(Uri address, CancellationToken cancellationToken)
+    {
+        using var client = new HttpClient { Timeout = AnswerTimeout };
+
+        try
+        {
+            using var response = await client.GetAsync(address, cancellationToken).ConfigureAwait(false);
+
+            if (response.StatusCode != HttpStatusCode.OK)
+            {
+                throw new InvalidOperationException($"{Name} answered {(int)response.StatusCode} at {address}, which it answers with success once it is ready.{DescribeOutput()}");
+            }
+        }
+        catch (Exception exception) when (exception is HttpRequestException || (exception is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            throw new InvalidOperationException($"{Name} didn't answer at {address} once it was ready: {exception.Message}.{DescribeOutput()}", exception);
+        }
     }
 
     /// <summary>Waits for the host's process to exit, as it does once it is done.</summary>
@@ -184,6 +186,11 @@ internal sealed class HostProcess : IAsyncDisposable
         {
             _output.Enqueue(line);
 
+            foreach (var written in _lineWatches)
+            {
+                written();
+            }
+
             for (var index = _lineWaits.Count - 1; index >= 0; index--)
             {
                 if (_lineWaits[index].Pattern.Match(line) is { Success: true } match)
@@ -191,6 +198,18 @@ internal sealed class HostProcess : IAsyncDisposable
                     _lineWaits[index].Written.TrySetResult(match);
                     _lineWaits.RemoveAt(index);
                 }
+            }
+        }
+    }
+
+    // A watch of the host's lines, which disposing stops.
+    private sealed class LineWatch(HostProcess host, Action written) : IDisposable
+    {
+        public void Dispose()
+        {
+            lock (host._outputLock)
+            {
+                host._lineWatches.Remove(written);
             }
         }
     }
