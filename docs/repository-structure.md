@@ -706,8 +706,9 @@ step's heading gives the time it took the last time it passed, kept under `artif
 
 **Every run records its progress for a watcher.** The gate and each build script write a feed of their own under
 `artifacts/progress/`, keeping the twenty runs started last: the steps planned, each step and phase as it starts and
-ends, the test projects as they finish, and each browser or mobile check as it starts and finishes, by class and
-runtime. `scripts/Watch-Build.ps1` shows the feeds as a page.
+ends, the test projects as they finish, each browser or mobile check as it starts and finishes, by class and runtime,
+and what the checks' process spent beside its checks, its own start, each browser's launch and each host's start, which
+it writes among the runner's messages as a `forma-timing` line. `scripts/Watch-Build.ps1` shows the feeds as a page.
 
 **Every build starts build processes of its own.** `Directory.Build.rsp` at the root turns MSBuild's node reuse off
 for every project or solution built from the command line in the repository, by the gate or by hand, and that keeps
@@ -723,7 +724,7 @@ other case lists a JS initializer twice and stops in its compression.
 | Workflow | Runs | When |
 |----------|------|------|
 | `fast.yml` | The fast gate, on Linux | Every push but `main`'s and `candidate`'s, and every pull request into `dev` |
-| `full.yml` | The full gate on Linux and on Windows; the MAUI example's build and smoke check on Android, and the components in Android's web view, both on an emulator of 1280 by 800 points; every package checked for known vulnerabilities; on the nightly run, the browser check twice more on Linux and on Windows, and a report that files each failing check as an issue | Every push to `candidate`, nightly on `dev`, and a run dispatched by hand |
+| `full.yml` | The full gate on Linux and on Windows, each platform's browser check beside its gate: one job building it and publishing its hosts, six shares of its checks on Windows and three on Linux run on that build side by side, and one job packing the solution and running the examples' checks; the MAUI example's build and smoke check on Android, and the components in Android's web view, both on an emulator of 1280 by 800 points; every package checked for known vulnerabilities; on the nightly run, every share and the examples' checks twice more on Linux and on Windows, and a report that files each failing check as an issue | Every push to `candidate`, nightly on `dev`, and a run dispatched by hand |
 | `canary.yml` | The full gate on Linux against the newest preview SDK in place of the pinned one, then the list of packages with newer versions, as a report alone | Every Monday at 06:00 UTC, and a run dispatched by hand |
 
 The MAUI example's Apple builds, for iOS and Mac Catalyst, need a Mac whose Xcode is the one their workloads name,
@@ -741,6 +742,8 @@ needs one project's tests doesn't wait for the whole gate:
 | `format.ps1` | Verifies formatting |
 | `tasks.ps1` | Builds the task programs written in C# |
 | `browser.ps1` | Builds the browser checks and their hosts once and drives them in a browser; `-Visible` in a window a person can watch, and `-Android` on the Android check host's web view too, on the Android environment's emulator |
+| `loop.ps1` | Reruns the browser checks `-Filter` selects against the components host it keeps running between runs, building only what changed since its last build; `-Stop` stops the host |
+| `affected.ps1` | Lists the browser checks a change set reaches since `-Base`, `dev` by default, each with why, and `-Run` runs them through the loop with their early runs |
 | `mobile.ps1` | Builds the MAUI example host from the packed packages for `-Platform` `Android`, `iOS` or `MacCatalyst`, and drives the Android build on the Android environment's emulator, where the environment is installed |
 | `clean.ps1` | Deletes build output and the runs' temporary folders |
 
@@ -769,6 +772,29 @@ ran it failed it:
 | `-Filter` | Narrows the examples' smoke checks and the browser checks, as `dotnet test` takes a filter; a filter that selects no check is refused before anything is published |
 | `-Times` | Repeats the checks on the hosts the run built or published once, continuing past a failure |
 | `-LoadWith` | Runs test projects over and over beside the checks, from the output already on disk, to load the machine |
+| `-Publish` | Builds the checks and publishes every host an unfiltered run publishes, and runs nothing: the build a split run's shares run on |
+| `-Shard` | Runs one share of the checks, as `2/5`, on the build and the publishes on disk, building and publishing nothing; each share takes whole classes of checks, the largest first, to the share holding the fewest, and the shares together run every check but the examples' |
+| `-Examples` | Packs the solution, publishes the example hosts from it, lints their locales on Windows, and runs the examples' smoke checks and the checks of the example hosts |
+
+**`loop.ps1` keeps what a rerun would start again.** Its first run builds the browser checks, the components host and
+the host the culture checks start, and starts the components host from a copy of its build, on a port of its own; each
+run after it reads from Git what changed since its last build and builds only what that reaches: nothing where
+nothing did, the checks' project alone, unrestored and without its references, where a check alone changed, and the
+kept projects a change reaches, through a solution filter, otherwise. It starts the host again where its build changed
+or it stopped answering, and runs the checks against it. The checks start everything else as in any run, the browsers
+among them. The host stops itself once it has answered nothing for half an hour, and `loop.ps1 -Stop` or a clean stops
+it at once. A filter selecting a check that reads a published host, the examples or a web view is refused, since
+`browser.ps1` runs those. The loop writes its state, its copy of the host and its results under `artifacts/loop/`, and
+takes `-Early`, `-Visible` and `-Times` as `browser.ps1` does.
+
+**`affected.ps1` computes a change set's browser checks.** It reads the files the change set changed since its common
+ancestor with the base, the working tree's among them, and follows each to the checks it reaches: a check's own file
+to its checks; a check page to the checks opening it; a component's markup, code, stylesheet or script to the
+components using it, outward, and to each check opening a page that uses any of them; any other file of a product
+project, or of a project a host is built from, to every check opening a host built from it; and a support project, the
+build's own scripts or a build file outside the projects to every check. The documents, the workflows, the script tests
+and the task scripts reach none. It lists each check with its reasons, then the filter selecting them all, and names
+the web view's rows and the checks the loop doesn't serve with the `browser.ps1` command that runs them.
 
 **Each script is a wrapper.** What an action does lives in `scripts/build/Forma.Build.psm1`, so the gate and a single
 action can't disagree about what a build is.
