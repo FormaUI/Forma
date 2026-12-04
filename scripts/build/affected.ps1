@@ -1,0 +1,49 @@
+#!/usr/bin/env pwsh
+#Requires -Version 7
+
+<#
+.SYNOPSIS
+List the browser checks a change set reaches, each with why, and run them through the check loop where asked.
+
+.DESCRIPTION
+Inner-loop wrapper that works out a change set's browser checks by delegating to the Forma.Build module. The change set
+is what HEAD and the working tree hold since their common ancestor with the base. A change to a component reaches the
+components naming it and each check opening a page that uses any of them; a change that is no one component's reaches
+every check opening a host built from it; a change to what every check reads, or to the build, reaches every check.
+The checks the loop doesn't serve, the web view's rows among them, are named with the browser.ps1 command that runs them.
+
+.PARAMETER Base
+The commit or branch the change set left, dev by default.
+
+.PARAMETER Run
+Runs the checks chosen through the check loop, loop.ps1, with the component checks' early runs.
+
+.PARAMETER Visible
+Opens a visible browser window rather than a headless one, for the checks run.
+
+.PARAMETER Times
+Repeats the checks run, continuing past a failure.
+
+.EXAMPLE
+./scripts/build/affected.ps1
+
+.EXAMPLE
+./scripts/build/affected.ps1 -Base integration/28 -Run
+#>
+
+[CmdletBinding(SupportsShouldProcess)]
+param(
+    [string] $Base = 'dev',
+    [switch] $Run,
+    [switch] $Visible,
+    [ValidateRange(1, 10000)] [int] $Times = 1
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+Import-Module (Join-Path $PSScriptRoot 'Forma.Build.psd1') -Force
+
+$context = Initialize-BuildContext -RepositoryRoot (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) -RecordProgress
+
+exit (Write-BuildSummary -Result @(Invoke-AffectedCheck -Context $context -Base $Base -Run:$Run -Visible:$Visible -Times $Times -WhatIf:$WhatIfPreference))

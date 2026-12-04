@@ -107,6 +107,10 @@ $cases = @(
     @{ Name = 'a loop with no filter is refused'; Script = 'loop.ps1'; Arguments = @(); Fails = $true; Expect = @('browser.ps1 runs them all') }
     @{ Name = 'the loop stops the host it keeps and does no more'; Script = 'loop.ps1'; Arguments = @('-Stop'); Expect = @('-- loop', 'stop the components host the check loop keeps'); Reject = @('run the checks') }
     @{ Name = 'a stop given a run to make is refused'; Script = 'loop.ps1'; Arguments = @('-Stop', '-Filter', 'Runtime=server'); Fails = $true; Expect = @('nothing to say about a run') }
+    @{ Name = 'affected lists the checks a change set reaches and runs none'; Script = 'affected.ps1'; Arguments = @(); Expect = @('-- affected', 'since dev reaches, each with why'); Reject = @('-- loop') }
+    @{ Name = 'affected names the base the change set left'; Script = 'affected.ps1'; Arguments = @('-Base', 'main'); Expect = @('since main reaches') }
+    @{ Name = 'affected runs what it lists through the loop, with the early runs'; Script = 'affected.ps1'; Arguments = @('-Run', '-Times', '2'); Expect = @('-- affected', 'then run them through the check loop', '-- loop', "with the component checks' early runs", '2 times') }
+    @{ Name = 'a window asked of affected without a run is refused'; Script = 'affected.ps1'; Arguments = @('-Visible'); Fails = $true; Expect = @('which -Run asks for') }
     @{ Name = 'mobile builds the MAUI example host for the platform named and does no more'; Script = 'mobile.ps1'; Arguments = @('-Platform', 'Android'); Expect = @('-- mobile', 'for Android'); Reject = @('-- build', '-- test', '-- browser') }
     if ($androidEnvironment.IsReady) {
         @{ Name = 'mobile drives the Android build on the environment''s emulator'; Script = 'mobile.ps1'; Arguments = @('-Platform', 'Android'); Expect = @("then drive it on the Android environment's emulator, $($androidEnvironment.Serial)") }
@@ -980,8 +984,42 @@ catch {
     $loopBuild = [pscustomobject]@{ Name = $loopBuildName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
+# The checks a change reaches are worked out from the repository's own checks, pages and components, so it runs for real here:
+# a check's file, a check page, a component, a document and a build properties file.
+$affectedName = "a change reaches its own checks, the checks opening a page it changed or one using a component it changed, none for a document and every check for a build file"
+
+try {
+    $module = Get-Module Forma.Build
+    $reached = & $module {
+        param($Root)
+
+        $context = Initialize-BuildContext -RepositoryRoot $Root
+        $names = { param($Paths) @(Get-AffectedCheck -Context $context -ChangedPath $Paths) }
+
+        @{
+            Check     = & $names @('tests/e2e/Forma.Blazor.Browser.Tests/Components/MenusTests.cs')
+            Page      = & $names @('tests/e2e/Components/Forma.Blazor.Browser.Components.Checks/Menus/OverflowMenuCheck.razor')
+            Component = & $names @('src/Blazor/Forma.Blazor/Components/Menus/FormaOverflowMenu.razor.cs')
+            Document  = & $names @('docs/verification-design.md')
+            Props     = & $names @('Directory.Build.props')
+        }
+    } $repositoryRoot
+
+    $wrong = @(
+        if (($reached.Check.Name | Sort-Object) -join ',' -ne 'MenusTests+DropDownMenu,MenusTests+OverflowMenu,MenusTests+ShareMenu') { "a check's file reached $($reached.Check.Name -join ', ') rather than its own checks" }
+        if ($reached.Page.Name -notcontains 'MenusTests+OverflowMenu' -or $reached.Page.Name -contains 'MenusTests+DropDownMenu') { "a check page reached $($reached.Page.Name -join ', ') rather than the checks opening it" }
+        if ($reached.Component.Name -notcontains 'MenusTests+OverflowMenu' -or $reached.Component.Name -contains 'MenusTests+ShareMenu') { "a component reached $($reached.Component.Name -join ', ') rather than the checks of the pages using it" }
+        if (@($reached.Document).Count -ne 0) { "a document reached $(@($reached.Document).Name -join ', ')" }
+        if (@($reached.Props).Count -eq 0 -or -not @($reached.Props)[0].Everything) { 'a build properties file did not reach every check' }
+    )
+    $affected = [pscustomobject]@{ Name = $affectedName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $affected = [pscustomobject]@{ Name = $affectedName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome, $exampleOpeners, $loopBuild)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome, $exampleOpeners, $loopBuild, $affected)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
