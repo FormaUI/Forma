@@ -68,9 +68,14 @@ public sealed class BrowserHost : IAsyncLifetime
     public SemaphoreSlim AndroidTurn { get; } = new(1, 1);
 
     /// <inheritdoc />
-    /// <remarks>Chrome launches with the run, so a machine that can't launch it fails before any check runs.</remarks>
+    /// <remarks>
+    /// Every check's expectations wait 30 seconds, one deadline for the run set before any check runs, a guard against a page that stopped
+    /// rather than a limit on a slow one; a check never changes it while others run. Chrome launches with the run, so a machine that can't
+    /// launch it fails before any check runs.
+    /// </remarks>
     public async ValueTask InitializeAsync()
     {
+        Assertions.SetDefaultExpectTimeout(30000);
         _playwright = await Playwright.CreateAsync().ConfigureAwait(false);
         await GetChromeAsync().ConfigureAwait(false);
     }

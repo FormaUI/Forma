@@ -86,8 +86,8 @@ public sealed class BarsTests
             var underline = toolbar.GetByRole(AriaRole.Button, new() { Name = "Underline", Exact = true });
 
             // The toolbar takes the arrow keys once its script has taken every control but one out of the tab order, a script's
-            // first answer, waited for as long as a page's own waits.
-            await Assertions.Expect(italic).ToHaveAttributeAsync("tabindex", "-1", new() { Timeout = 30000 });
+            // first answer.
+            await Assertions.Expect(italic).ToHaveAttributeAsync("tabindex", "-1");
 
             // Act
             await bold.ClickAsync();
@@ -113,9 +113,8 @@ public sealed class BarsTests
             var result = page.Locator("#shortcut-result");
             var shortcuts = page.GetByRole(AriaRole.Toolbar, new() { Name = "Shortcuts", Exact = true });
 
-            // A shortcut answers once its button is enabled, as the registration carrying it has answered, waited for as long as a page's
-            // own waits.
-            await Assertions.Expect(shortcuts.GetByRole(AriaRole.Button, new() { Name = "Bold", Exact = true })).ToBeEnabledAsync(new() { Timeout = 30000 });
+            // A shortcut answers once its button is enabled, as the registration carrying it has answered.
+            await Assertions.Expect(shortcuts.GetByRole(AriaRole.Button, new() { Name = "Bold", Exact = true })).ToBeEnabledAsync();
             await editor.PressAsync("Control+b");
             await Assertions.Expect(result).ToHaveTextAsync("bold");
             await page.Locator("#swap").ClickAsync();

@@ -179,7 +179,7 @@ public sealed class CultureTests(BrowserHost host)
         await page.Locator("#switch-state").ClickAsync();
 
         // Assert — once the host's switch timeout has passed
-        await Assertions.Expect(page.Locator("#switch-outcome")).ToHaveTextAsync("timed out", new() { Timeout = 30000 });
+        await Assertions.Expect(page.Locator("#switch-outcome")).ToHaveTextAsync("timed out");
         await Assertions.Expect(page.Locator("#state")).ToHaveTextAsync("en");
         Assert.EndsWith("/culture", new Uri(page.Url).AbsolutePath, StringComparison.Ordinal);
         Assert.DoesNotContain("/he/", new Uri(page.Url).AbsolutePath, StringComparison.Ordinal);

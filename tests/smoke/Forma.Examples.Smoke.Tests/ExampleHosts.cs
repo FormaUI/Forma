@@ -14,8 +14,12 @@ public sealed class ExampleHosts : IAsyncLifetime
     public string ExamplesFolder { get; } = Path.GetFullPath(Environment.GetEnvironmentVariable("FORMA_BROWSER_EXAMPLES") ?? Path.Combine(RepositoryFolder.Find(), "artifacts", "browser", "examples"));
 
     /// <inheritdoc />
+    /// <remarks>Every check's expectations wait 30 seconds, one deadline for the run set before any check runs, a guard against a page that stopped
+    /// rather than a limit on a slow one.</remarks>
     public async ValueTask InitializeAsync()
     {
+        Assertions.SetDefaultExpectTimeout(30000);
+
         if (!Directory.Exists(ExamplesFolder))
         {
             throw new InvalidOperationException($"{ExamplesFolder} holds no publish; the gate's browser step publishes it first.");

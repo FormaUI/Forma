@@ -558,7 +558,7 @@ public sealed class DataViewTests
             // Act — Reports focused, the focus taken out of the tree, and the tree entered again
             await page.GetByRole(AriaRole.Button, new() { Name = "Open Documents", Exact = true }).ClickAsync();
             await reports.FocusAsync();
-            await Assertions.Expect(reports).ToHaveAttributeAsync("tabindex", "0", new() { Timeout = 30000 });
+            await Assertions.Expect(reports).ToHaveAttributeAsync("tabindex", "0");
             await after.FocusAsync();
             await page.Keyboard.PressAsync("Shift+Tab");
 
@@ -579,7 +579,7 @@ public sealed class DataViewTests
             await WaitForTreeAsync(page, "#check");
             await page.GetByRole(AriaRole.Button, new() { Name = "Open Documents", Exact = true }).ClickAsync();
             await contracts.FocusAsync();
-            await Assertions.Expect(contracts).ToHaveAttributeAsync("tabindex", "0", new() { Timeout = 30000 });
+            await Assertions.Expect(contracts).ToHaveAttributeAsync("tabindex", "0");
 
             // Act — Contracts taken away by a button outside the tree, which holds the focus, pressed from the keyboard since a pointer's
             // press focuses a button in Chromium alone
@@ -606,7 +606,7 @@ public sealed class DataViewTests
             await WaitForTreeAsync(page, "#check");
             await page.GetByRole(AriaRole.Button, new() { Name = "Open Documents", Exact = true }).ClickAsync();
             await reports.FocusAsync();
-            await Assertions.Expect(reports).ToHaveAttributeAsync("tabindex", "0", new() { Timeout = 30000 });
+            await Assertions.Expect(reports).ToHaveAttributeAsync("tabindex", "0");
             await after.FocusAsync();
 
             // Act — Documents closed by a press that leaves the focus where it is, as a pointer press on the disclosure does

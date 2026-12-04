@@ -63,7 +63,7 @@ public sealed class VirtualizationTests
 
                 // Act — scrolled far enough that the item beside it leaves the rendered range, and back until that item shows again
                 await list.EvaluateAsync("box => box.scrollTop = box.scrollHeight / 2");
-                await Assertions.Expect(beside).ToHaveCountAsync(0, new() { Timeout = 30000 });
+                await Assertions.Expect(beside).ToHaveCountAsync(0);
                 var isHeldAway = await focused.EvaluateAsync<bool>(IsConnectedAndFocused);
                 await list.EvaluateAsync("box => box.scrollTop = 0");
                 await ComponentChecks.WaitForInViewportAsync(beside);

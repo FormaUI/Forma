@@ -247,7 +247,7 @@ public sealed class LayoutTests
             }
 
             // Assert
-            await Assertions.Expect(back).ToBeVisibleAsync(new() { Timeout = 30000 });
+            await Assertions.Expect(back).ToBeVisibleAsync();
         }
     }
 

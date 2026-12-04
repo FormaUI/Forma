@@ -24,7 +24,7 @@ public static class CulturePages
 
         try
         {
-            await Assertions.Expect(page).ToHaveURLAsync(address, new() { Timeout = 30000 }).ConfigureAwait(false);
+            await Assertions.Expect(page).ToHaveURLAsync(address).ConfigureAwait(false);
         }
         catch (PlaywrightException exception)
         {
@@ -125,6 +125,6 @@ public static class CulturePages
     {
         ArgumentNullException.ThrowIfNull(page);
 
-        await Assertions.Expect(page.Locator("#interactive")).ToHaveTextAsync("True", new() { Timeout = 30000 }).ConfigureAwait(false);
+        await Assertions.Expect(page.Locator("#interactive")).ToHaveTextAsync("True").ConfigureAwait(false);
     }
 }
