@@ -1,8 +1,6 @@
 namespace Forma.Blazor.Browser.Tests.Components;
 
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.RegularExpressions;
 
 using static Forma.Blazor.Browser.Tests.ComponentChecks;
@@ -20,9 +18,18 @@ public sealed class TransferTests
     private const int ParagraphWords = 100;
     private const int Paragraphs = 2_000;
 
-    // A value as the check page writes it: its length and the start of its SHA-256.
+    // A value as the check page writes it: its length and the 64-bit FNV-1a hash of its UTF-16 code units.
     private static string Describe(string value)
-        => $"{value.Length}:{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)))[..16]}";
+    {
+        var hash = 14695981039346656037UL;
+
+        foreach (var character in value)
+        {
+            hash = (hash ^ character) * 1099511628211UL;
+        }
+
+        return string.Create(CultureInfo.InvariantCulture, $"{value.Length}:{hash:X16}");
+    }
 
     // Each field of the page's two forms, how many characters the browser holds in it and whether its edits listen, and how many saves ran.
     private const string DescribeFields = """

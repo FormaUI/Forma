@@ -1,12 +1,11 @@
 @page "/{Runtime}/transfer"
-@using System.Security.Cryptography
-@using System.Text
+@using System.Globalization
 @using Forma.Blazor.Components.Composer
 @using Forma.Framework.Composer.Documents
 
 @* Values a reader can make larger than a circuit message: a form of Forma's own, saved by its button, with a text area, a box
    accepting eight characters and a rich text composer; and a form of the host's own, on its valid submit alone. What each
-   save saw, as its length and the start of its SHA-256, how many saves ran, and the length of the document the composer
+   save saw, as its length and its FNV-1a hash, how many saves ran, and the length of the document the composer
    has handed the page, are written where the check reads them. *@
 <EditForm id="forma-form" Model="_forma">
     <FormaTextArea Id="forma-notes" @bind-Value="_forma.Notes" Label="Notes" />
@@ -38,9 +37,24 @@
     private string? _hostSaved;
     private int _saves;
 
-    // A value as the check compares it: its length and the start of its SHA-256.
+    // A value as the check compares it: its length and the 64-bit FNV-1a hash of its UTF-16 code units, which WebAssembly's interpreter
+    // computes over megabytes in a tenth of a SHA-256's time.
     private static string Describe(string? value)
-        => value is null ? string.Empty : $"{value.Length}:{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)))[..16]}";
+    {
+        if (value is null)
+        {
+            return string.Empty;
+        }
+
+        var hash = 14695981039346656037UL;
+
+        foreach (var character in value)
+        {
+            hash = (hash ^ character) * 1099511628211UL;
+        }
+
+        return string.Create(CultureInfo.InvariantCulture, $"{value.Length}:{hash:X16}");
+    }
 
     private void SaveForma()
     {
