@@ -684,15 +684,15 @@ and which CI's Windows run installs itself. The step stops at once, naming the c
 missing.
 
 **The gate reports its progress.** The test step shows each test project as it finishes, with how many have finished
-and the time left against the run before, and closes with the totals and the failing tests by name. The browser step
-names each phase as it starts and shows each check as it finishes, with how many of the run's have finished, a failed
-one with its message and stack. Every step's heading gives the time it took the last time it passed, kept under
-`artifacts/build/`.
+and the time left against the run before, and closes with the totals and the failing tests by name. The browser and
+mobile steps name each phase as they start it and show each check as it finishes, with how many of the run's have
+finished, a failed one with its message and stack, and once the checks have run they list each that failed. Every
+step's heading gives the time it took the last time it passed, kept under `artifacts/build/`.
 
 **Every run records its progress for a watcher.** The gate and each build script write a feed of their own under
 `artifacts/progress/`, keeping the twenty runs started last: the steps planned, each step and phase as it starts and
-ends, the test projects as they finish, and each browser check as it starts and finishes, by class and runtime.
-`scripts/Watch-Build.ps1` shows the feeds as a page.
+ends, the test projects as they finish, and each browser or mobile check as it starts and finishes, by class and
+runtime. `scripts/Watch-Build.ps1` shows the feeds as a page.
 
 **Every build starts build processes of its own.** `Directory.Build.rsp` at the root turns MSBuild's node reuse off
 for every project or solution built from the command line in the repository, by the gate or by hand, and that keeps

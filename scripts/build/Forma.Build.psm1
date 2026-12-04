@@ -1855,6 +1855,57 @@ function Get-BrowserCheckOutcome {
 
 <#
 .SYNOPSIS
+Lists how a step's checks went across its runs, once every run has finished.
+
+.DESCRIPTION
+Each result a run didn't write is named, then each check that failed, with how many of the runs that ran it failed it
+and its first error, then each check an unreachable Android device interrupted; where none failed or was interrupted,
+the step says every check passed, in how many executions across how many runs.
+
+.PARAMETER Outcome
+The checks' outcome, as Get-BrowserCheckOutcome reads it.
+
+.PARAMETER RunCount
+The number of runs made.
+#>
+function Write-CheckOutcome {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] [psobject] $Outcome,
+        [Parameter(Mandatory)] [int] $RunCount
+    )
+
+    Write-Host ''
+
+    foreach ($problem in $Outcome.MissingResults) {
+        Write-Host ("   {0}" -f $problem)
+    }
+
+    if ($Outcome.FailingChecks.Count -gt 0) {
+        Write-Host '   failed, in how many of the runs that ran it:'
+
+        foreach ($check in $Outcome.FailingChecks) {
+            Write-Host ("   {0,3} of {1,-3} {2}" -f $check.Failed, $check.Executed, $check.Name)
+            Write-Host ("            {0}" -f $check.Error)
+        }
+    }
+
+    if ($Outcome.InterruptedChecks.Count -gt 0) {
+        Write-Host '   not run, the Android device unreachable, in how many runs:'
+
+        foreach ($check in $Outcome.InterruptedChecks) {
+            Write-Host ("   {0,3}        {1}" -f $check.Interrupted, $check.Name)
+        }
+    }
+
+    if ($Outcome.FailingChecks.Count -eq 0 -and $Outcome.InterruptedChecks.Count -eq 0 -and $Outcome.ExecutionCount -gt 0) {
+        Write-Host ("   every check passed in every run that ran it, {0} {1} across {2} {3}" -f $Outcome.ExecutionCount,
+            $(if ($Outcome.ExecutionCount -eq 1) { 'execution' } else { 'executions' }), $RunCount, $(if ($RunCount -eq 1) { 'run' } else { 'runs' }))
+    }
+}
+
+<#
+.SYNOPSIS
 Publishes the browser check's host, its full client, the components host, the WebView check host and the example hosts, lints the examples' locales, runs the examples' smoke checks and drives them.
 
 .DESCRIPTION
@@ -1970,6 +2021,7 @@ function Test-BrowserCheck {
     $stopTestLoad = ${function:Stop-TestLoad}
     $temporaryFolder = $Context.TemporaryFolder
     $getBrowserCheckOutcome = ${function:Get-BrowserCheckOutcome}
+    $writeCheckOutcome = ${function:Write-CheckOutcome}
     $assertExamplePackagePath = ${function:Assert-ExamplePackagePath}
     $writeBuildPhase = ${function:Write-BuildPhase}
     $convertXunitReport = ${function:ConvertFrom-XunitReport}
@@ -2334,37 +2386,10 @@ function Test-BrowserCheck {
 
         $expectedResults = @(if ($runsSmokeChecks) { 'examples.json' }) + @(if ($runsChecks) { 'checks.json' }) + @(if ($isAndroid) { 'android.json' })
         $outcome = & $getBrowserCheckOutcome -Path $resultsOutput -RunCount $runs -ExpectedResult $expectedResults -Filter $Filter
-
-        Write-Host ''
-
-        foreach ($problem in $outcome.MissingResults) {
-            Write-Host ("   {0}" -f $problem)
-        }
-
-        if ($outcome.FailingChecks.Count -gt 0) {
-            Write-Host '   failed, in how many of the runs that ran it:'
-
-            foreach ($check in $outcome.FailingChecks) {
-                Write-Host ("   {0,3} of {1,-3} {2}" -f $check.Failed, $check.Executed, $check.Name)
-                Write-Host ("            {0}" -f $check.Error)
-            }
-        }
-
-        if ($outcome.InterruptedChecks.Count -gt 0) {
-            Write-Host '   not run, the Android device unreachable, in how many runs:'
-
-            foreach ($check in $outcome.InterruptedChecks) {
-                Write-Host ("   {0,3}        {1}" -f $check.Interrupted, $check.Name)
-            }
-        }
+        & $writeCheckOutcome -Outcome $outcome -RunCount $runs
 
         if ($isExampleLintFailed) {
             Write-Host "   the examples' locale lint failed, as it reported above"
-        }
-
-        if ($outcome.FailingChecks.Count -eq 0 -and $outcome.InterruptedChecks.Count -eq 0 -and $outcome.ExecutionCount -gt 0) {
-            Write-Host ("   every check passed in every run that ran it, {0} {1} across {2} {3}" -f $outcome.ExecutionCount,
-                $(if ($outcome.ExecutionCount -eq 1) { 'execution' } else { 'executions' }), $runs, $(if ($runs -eq 1) { 'run' } else { 'runs' }))
         }
 
         # Each run's code is kept so that every run happens, so the step's own outcome is set here rather than left to
@@ -2421,12 +2446,16 @@ function Test-MobileExample {
     $startAndroidEmulator = ${function:Start-AndroidEmulator}
     $clearExamplePackage = ${function:Clear-ExamplePackage}
     $assertExamplePackagePath = ${function:Assert-ExamplePackagePath}
+    $getBrowserCheckOutcome = ${function:Get-BrowserCheckOutcome}
+    $writeCheckOutcome = ${function:Write-CheckOutcome}
+    $writeBuildPhase = ${function:Write-BuildPhase}
+    $convertXunitReport = ${function:ConvertFrom-XunitReport}
 
     $description = "dotnet pack the solution and build the MAUI example host from it for $Platform"
 
     if ($Platform -eq 'Android') {
         $description += if ($androidEnvironment.IsReady) {
-            ", with the Android environment's JDK, then drive it on the Android environment's emulator, $($androidEnvironment.Serial)"
+            ", with the Android environment's JDK, then drive it on the Android environment's emulator, $($androidEnvironment.Serial), each smoke check reported as it finishes and what failed listed once they have run"
         }
         else {
             ", and not drive it, since $($androidEnvironment.Reason)"
@@ -2443,6 +2472,7 @@ function Test-MobileExample {
         }
 
         # The packages are packed at the version a release would carry, as the browser step packs them.
+        & $writeBuildPhase -Name 'packing the packages the example is built from'
         dotnet pack $solution -c Release -o $packagesOutput --nologo -v:q
 
         if ($LASTEXITCODE -ne 0) {
@@ -2476,6 +2506,7 @@ function Test-MobileExample {
             $arguments += "-p:JavaSdkDirectory=$($androidEnvironment.JavaHome)", "-p:AndroidSdkDirectory=$($androidEnvironment.Sdk)"
         }
 
+        & $writeBuildPhase -Name "building the MAUI example for $Platform"
         dotnet build @arguments
 
         if ($LASTEXITCODE -ne 0) {
@@ -2506,17 +2537,24 @@ function Test-MobileExample {
         $runResults = Join-Path $resultsOutput 'run-1'
         $null = New-Item -ItemType Directory -Path $runResults -Force
 
+        # The smoke checks report as the browser step's do, each as it finishes, and what failed is listed once they have run.
         try {
             $env:FORMA_BROWSER_ANDROID = $build.FullName
             $env:ANDROID_HOME = $androidEnvironment.Sdk
             $env:ANDROID_SERIAL = $androidEnvironment.Serial
-            dotnet run --project $checks -c Release -- -result-ctrf (Join-Path $runResults 'maui.json')
+            & $writeBuildPhase -Name "the MAUI example's smoke checks on Android"
+            dotnet run --project $checks -c Release -- -reporter json -noColor -result-ctrf (Join-Path $runResults 'maui.json') | & $convertXunitReport -Suite 'maui'
+            $isFailed = $LASTEXITCODE -ne 0
         }
         finally {
             $env:FORMA_BROWSER_ANDROID = $previousAndroid
             $env:ANDROID_HOME = $previousAndroidHome
             $env:ANDROID_SERIAL = $previousAndroidSerial
         }
+
+        $outcome = & $getBrowserCheckOutcome -Path $resultsOutput -RunCount 1 -ExpectedResult 'maui.json'
+        & $writeCheckOutcome -Outcome $outcome -RunCount 1
+        $global:LASTEXITCODE = if ($isFailed -or $outcome.FailingChecks.Count -gt 0 -or $outcome.MissingResults.Count -gt 0) { 1 } else { 0 }
     }.GetNewClosure()
 }
 

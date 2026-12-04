@@ -101,6 +101,7 @@ $cases = @(
     @{ Name = 'mobile builds the MAUI example host for the platform named and does no more'; Script = 'mobile.ps1'; Arguments = @('-Platform', 'Android'); Expect = @('-- mobile', 'for Android'); Reject = @('-- build', '-- test', '-- browser') }
     if ($androidEnvironment.IsReady) {
         @{ Name = 'mobile drives the Android build on the environment''s emulator'; Script = 'mobile.ps1'; Arguments = @('-Platform', 'Android'); Expect = @("then drive it on the Android environment's emulator, $($androidEnvironment.Serial)") }
+        @{ Name = 'mobile reports each of the MAUI example''s smoke checks as it finishes and lists what failed'; Script = 'mobile.ps1'; Arguments = @('-Platform', 'Android'); Expect = @('each smoke check reported as it finishes and what failed listed once they have run') }
     }
     else {
         @{ Name = 'mobile builds the Android build and says why it does not drive it'; Script = 'mobile.ps1'; Arguments = @('-Platform', 'Android'); Expect = @('and not drive it, since', $androidEnvironment.Reason); Reject = @('then drive it') }
@@ -648,7 +649,7 @@ finally {
 # runs, a check failing in the second and the tenth, which a listing by name reads first; and a run in which every
 # check was skipped, which is refused, unless a result is missing.
 $outcomeFolder = Join-Path $temporaryFolder "forma-outcome-$([guid]::NewGuid().ToString('N'))"
-$outcomeName = "the browser check's runs are read together in the order they ran, a missing result named, and a step that ran no check refused"
+$outcomeName = "the browser check's runs are read together in the order they ran, a missing result named, a step that ran no check refused, and what failed listed"
 
 try {
     $runFolders = @('mixed/run-1', 'mixed/run-2', 'skipped/run-1', 'unwritten/run-1') | ForEach-Object { Join-Path $outcomeFolder $_ }
@@ -696,8 +697,13 @@ try {
     }
 
     $failingNames = @($mixed.FailingChecks | ForEach-Object { $_.Name })
+    $listing = & { & $module { param($Outcome) Write-CheckOutcome -Outcome $Outcome -RunCount 2 } $mixed } 6>&1 | Out-String
+    $passedListing = & { & $module { param($Outcome) Write-CheckOutcome -Outcome $Outcome -RunCount 10 } ([pscustomobject]@{ MissingResults = @(); FailingChecks = @(); InterruptedChecks = @(); ExecutionCount = 10 }) } 6>&1 | Out-String
 
     $wrong = @(
+        if ($listing -notmatch 'run 2 wrote no checks\.json' -or $listing -notmatch 'failed, in how many of the runs that ran it:\s+2 of 2\s+Checks\.B\s+B failed first\s+1 of 1\s+Checks\.A\s+A failed') { "the steps' listing did not name the missing result and each failing check behind how many runs failed it: $listing" }
+        if ($listing -notmatch 'not run, the Android device unreachable, in how many runs:\s+1\s+Checks\.D' -or $listing -match 'every check passed') { "the steps' listing did not set the interrupted check apart: $listing" }
+        if ($passedListing -notmatch 'every check passed in every run that ran it, 10 executions across 10 runs') { "the steps' listing did not say every check passed: $passedListing" }
         if ((@($mixed.MissingResults) -join '|') -ne 'run 2 wrote no checks.json') { "the missing results read as '$(@($mixed.MissingResults) -join '|')' rather than run 2's checks" }
         if (($failingNames -join '|') -ne 'Checks.B|Checks.A') { "the failing checks read as '$($failingNames -join '|')' rather than the one failing twice ahead of the one failing once" }
         if ($mixed.FailingChecks.Count -gt 0 -and $mixed.FailingChecks[0].Error -ne 'B failed first') { "a check failing twice kept '$($mixed.FailingChecks[0].Error)' rather than its first error" }
