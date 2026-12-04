@@ -32,13 +32,14 @@ public sealed partial class WebHostProcess : IAsyncDisposable
     /// <param name="assembly">The host's assembly, its file name.</param>
     /// <param name="readyPath">The path, relative to the host's address, that answers once the host is ready.</param>
     /// <param name="environment">The environment variables the host starts with beside its own, by name.</param>
+    /// <param name="cancellationToken">The token that ends the start, which stops the host.</param>
     /// <returns>The host, answering.</returns>
     /// <remarks>
     /// The host binds a port the system chooses as it starts listening and writes the address it listens on, which is read from what it
     /// writes, so no other process can take the port between its choice and the host's listening. A host that exits or doesn't answer
     /// fails with what it wrote, and is stopped.
     /// </remarks>
-    public static async Task<WebHostProcess> StartAsync(string folder, string assembly, string readyPath, IReadOnlyDictionary<string, string?>? environment = null)
+    public static async Task<WebHostProcess> StartAsync(string folder, string assembly, string readyPath, IReadOnlyDictionary<string, string?>? environment = null, CancellationToken cancellationToken = default)
     {
         var start = new ProcessStartInfo("dotnet", assembly) { WorkingDirectory = folder };
         start.Environment["ASPNETCORE_URLS"] = "http://127.0.0.1:0";
@@ -53,9 +54,9 @@ public sealed partial class WebHostProcess : IAsyncDisposable
 
         try
         {
-            var listening = await process.WaitForLineAsync(ListeningLine(), "the address it listens on").ConfigureAwait(false);
+            var listening = await process.WaitForLineAsync(ListeningLine(), "the address it listens on", cancellationToken).ConfigureAwait(false);
             var address = new Uri($"{listening.Groups["address"].Value.TrimEnd('/')}/");
-            await process.WaitForAnswerAsync(new Uri(address, readyPath)).ConfigureAwait(false);
+            await process.WaitForAnswerAsync(new Uri(address, readyPath), cancellationToken).ConfigureAwait(false);
 
             return new WebHostProcess(process, address);
         }

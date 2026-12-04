@@ -16,7 +16,7 @@ on load or on the tests before it, and each step below takes a part of what it f
      render that first draws a Forma component, through the router's entry the startup module installs.
    - ✅ The data view's tab order check in WebKit, which the next full run failed, was slow too: a page of hundreds of
      items is waited for through each step it takes, for as long as it goes on changing.
-2. **One failure reaching no other check.** The browser checks' harness closes a page whose opening failed, checks
+2. ✅ **One failure reaching no other check.** The browser checks' harness closes a page whose opening failed, checks
    its hosts, browsers and applications before each use and restarts one that isn't healthy, fails a check that hangs
    and frees the turn it holds, reports a cleanup that fails beside the check's own failure, and gives the checks no
    shared clipboard, culture or port. Every run's expectations wait one deadline, 30 seconds, set once for the run.
@@ -31,7 +31,9 @@ on load or on the tests before it, and each step below takes a part of what it f
      the browser's command line names and clear once the application stops, where CI pinned the ports.
    - ✅ A host alive but not answering taking no new check, each check on it failing with the host named and the host
      started anew once they have ended, where it was left running for the checks still on it.
-   - Open: a check stuck on a wait that isn't Playwright's, whose pages and turn are freed though the run can't finish.
+   - ✅ Every wait outside Playwright, the harness's and the checks', ending with the check's cancellation token, so a
+     check stuck on one ends at its limit and the run goes on, where its pages and turn were freed though the run couldn't
+     finish.
 3. ✅ **The early runs released by the check.** The scripts an early run holds are released by the check once it has
    acted, in place of a timer, so the ordering an early run exists for happens on every run.
 4. ✅ **The script tests isolated, and off real time.** Every test's state reset after it, mocks and globals restored,

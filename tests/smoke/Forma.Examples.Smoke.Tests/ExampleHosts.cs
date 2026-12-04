@@ -79,7 +79,7 @@ public sealed class ExampleHosts : IAsyncLifetime
     /// <param name="settingsFolder">The folder the example keeps its settings in, the culture among them, which the example reads from <c>FORMA_EXAMPLE_SETTINGS</c>.</param>
     /// <returns>The application, its first web view opening.</returns>
     public Task<WebViewApplication> StartApplicationAsync(string name, string settingsFolder)
-        => WebViewApplication.StartAsync(Path.Combine(ExamplesFolder, name), $"Forma.Examples.{name}", new Dictionary<string, string> { ["FORMA_EXAMPLE_SETTINGS"] = settingsFolder });
+        => WebViewApplication.StartAsync(Path.Combine(ExamplesFolder, name), $"Forma.Examples.{name}", new Dictionary<string, string> { ["FORMA_EXAMPLE_SETTINGS"] = settingsFolder }, TestContext.Current.CancellationToken);
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()

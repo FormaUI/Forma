@@ -461,7 +461,8 @@ into the checks after it:
 - A page whose opening fails closes with its context.
 - A check still running five minutes after it opened its first page or application has what it opened ended from
   outside, which fails the call it was waiting on, passes its turn in a web view on and cancels its cancellation
-  token; it fails saying it passed its limit, beside what it was waiting on.
+  token, which every wait outside Playwright observes, a turn, a shared start, a process or a host it waits on; it fails
+  saying it passed its limit, beside what it was waiting on, and the run goes on.
 - Each step of a check's end in a web view, WebView2's or Android's, is bounded, and a step that fails is reported
   beside the check's own failure, never in its place; the check host whose end failed starts anew for the next check.
 - What the checks share for speed is checked before each use: a host whose process exited, a browser that

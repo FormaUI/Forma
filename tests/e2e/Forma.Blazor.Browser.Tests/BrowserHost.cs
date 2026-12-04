@@ -167,16 +167,18 @@ public sealed class BrowserHost : IAsyncLifetime
     /// <summary>Asks a host how many times the delayed switch <paramref name="key"/> names has settled, past the browser, which a check may hold offline.</summary>
     /// <param name="address">The host asked.</param>
     /// <param name="key">The key the culture panel shows for the switch it holds.</param>
+    /// <param name="cancellationToken">The token that ends the wait.</param>
     /// <returns>The times it settled so far.</returns>
-    public async Task<int> GetDelayedSwitchesAsync(Uri address, string key)
-        => int.Parse(await _client.GetStringAsync(new Uri(address, $"_check/delayed?key={Uri.EscapeDataString(key)}")).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
+    public async Task<int> GetDelayedSwitchesAsync(Uri address, string key, CancellationToken cancellationToken)
+        => int.Parse(await _client.GetStringAsync(new Uri(address, $"_check/delayed?key={Uri.EscapeDataString(key)}"), cancellationToken).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Asks a host how many times the delayed switch <paramref name="key"/> names failed as it settled.</summary>
     /// <param name="address">The host asked.</param>
     /// <param name="key">The key the culture panel shows for the switch it holds.</param>
+    /// <param name="cancellationToken">The token that ends the wait.</param>
     /// <returns>The times it failed so far.</returns>
-    public async Task<int> GetDelayedSwitchFailuresAsync(Uri address, string key)
-        => int.Parse(await _client.GetStringAsync(new Uri(address, $"_check/delayed-failures?key={Uri.EscapeDataString(key)}")).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
+    public async Task<int> GetDelayedSwitchFailuresAsync(Uri address, string key, CancellationToken cancellationToken)
+        => int.Parse(await _client.GetStringAsync(new Uri(address, $"_check/delayed-failures?key={Uri.EscapeDataString(key)}"), cancellationToken).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Releases the delayed switch <paramref name="key"/> names, which a host holds past the browser, which a check may hold offline, leaving any other check's held.</summary>
     /// <param name="address">The host asked.</param>
@@ -203,12 +205,12 @@ public sealed class BrowserHost : IAsyncLifetime
 
     // Chrome, launched as the fixture starts, and anew where the one before it disconnected.
     private Task<IBrowser> GetChromeAsync()
-        => _chrome.GetAsync();
+        => _chrome.GetAsync(TestContext.Current.CancellationToken);
 
     // WebKit, launched as the first check asking for it opens its page, so a run selecting none never needs it installed, and anew where
     // the one before it disconnected.
     private Task<IBrowser> GetWebKitAsync()
-        => _webKit.GetAsync();
+        => _webKit.GetAsync(TestContext.Current.CancellationToken);
 
     /// <summary>The WebView check host the component checks open their pages in under the WebView runtime, with the page of its first web view, <c>A</c>, through which each check opens and closes its own, started as the first of them asks for it and started again as one asks for it once it stopped answering.</summary>
     /// <returns>The application and its first web view's page.</returns>
@@ -221,9 +223,10 @@ public sealed class BrowserHost : IAsyncLifetime
     /// </remarks>
     public async Task<(WebViewApplication Application, IPage Control)> GetWebViewApplicationAsync()
     {
-        var application = await GetStartedWebViewApplicationAsync().ConfigureAwait(false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var application = await GetStartedWebViewApplicationAsync().WaitAsync(cancellationToken).ConfigureAwait(false);
 
-        if (!await IsAnsweringAsync(application).ConfigureAwait(false))
+        if (!await IsAnsweringAsync(application, cancellationToken).ConfigureAwait(false))
         {
             TestContext.Current.TestOutputHelper?.WriteLine($"The WebView check host stopped answering, so another starts in its place. It last wrote:{Environment.NewLine}{application.GetOutput(80)}");
 
@@ -235,7 +238,7 @@ public sealed class BrowserHost : IAsyncLifetime
             }
 
             await application.DisposeAsync().ConfigureAwait(false);
-            application = await GetStartedWebViewApplicationAsync().ConfigureAwait(false);
+            application = await GetStartedWebViewApplicationAsync().WaitAsync(cancellationToken).ConfigureAwait(false);
         }
 
         _webViewControl ??= await application.GetWebViewAsync("A").ConfigureAwait(false);
@@ -264,9 +267,10 @@ public sealed class BrowserHost : IAsyncLifetime
     /// </remarks>
     public async Task<AndroidCheckApplication> GetAndroidApplicationAsync(string build)
     {
-        var application = await GetStartedAndroidApplicationAsync(build).ConfigureAwait(false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var application = await GetStartedAndroidApplicationAsync(build).WaitAsync(cancellationToken).ConfigureAwait(false);
 
-        if (!await IsAnsweringAsync(application).ConfigureAwait(false))
+        if (!await IsAnsweringAsync(application, cancellationToken).ConfigureAwait(false))
         {
             WriteOutput("The Android check host stopped answering, so another starts afresh in its place.");
 
@@ -277,7 +281,7 @@ public sealed class BrowserHost : IAsyncLifetime
             }
 
             await application.DisposeAsync().ConfigureAwait(false);
-            application = await GetStartedAndroidApplicationAsync(build).ConfigureAwait(false);
+            application = await GetStartedAndroidApplicationAsync(build).WaitAsync(cancellationToken).ConfigureAwait(false);
         }
 
         return application;
@@ -433,7 +437,7 @@ public sealed class BrowserHost : IAsyncLifetime
     }
 
     // Whether the Android check host still answers: no check's end discarded it, and the application itself answers.
-    private async Task<bool> IsAnsweringAsync(AndroidCheckApplication application)
+    private async Task<bool> IsAnsweringAsync(AndroidCheckApplication application, CancellationToken cancellationToken)
     {
         lock (_androidLock)
         {
@@ -443,7 +447,7 @@ public sealed class BrowserHost : IAsyncLifetime
             }
         }
 
-        return await application.IsAnsweringAsync().ConfigureAwait(false);
+        return await application.IsAnsweringAsync(cancellationToken).ConfigureAwait(false);
     }
 
     // The WebView check host running, started where none is or where the last start failed.
@@ -462,7 +466,7 @@ public sealed class BrowserHost : IAsyncLifetime
 
     // Whether the WebView check host still answers: no check's end discarded it, its process runs, its browser is connected, and its
     // first web view, where it was found, still renders interactively, answering in time.
-    private async Task<bool> IsAnsweringAsync(WebViewApplication application)
+    private async Task<bool> IsAnsweringAsync(WebViewApplication application, CancellationToken cancellationToken)
     {
         lock (_webViewLock)
         {
@@ -479,7 +483,7 @@ public sealed class BrowserHost : IAsyncLifetime
 
         try
         {
-            return _webViewControl is null || await WebViewCheckHost.IsRenderingAsync(_webViewControl, "A").WaitAsync(WebViewApplication.PageAnswerTimeout).ConfigureAwait(false);
+            return _webViewControl is null || await WebViewCheckHost.IsRenderingAsync(_webViewControl, "A").WaitAsync(WebViewApplication.PageAnswerTimeout, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is PlaywrightException or TimeoutException)
         {
@@ -819,14 +823,14 @@ public sealed class BrowserHost : IAsyncLifetime
 
     // A browser the checks share: launched as the first check asks for it, and launched anew where its launch failed or where it
     // disconnected, as one that crashed has, which the asking check's output says; a check that had a page in it when it went fails on
-    // its own.
+    // its own. A check's cancellation token ends its wait for a launch, which goes on for the checks after it.
     private sealed class SharedBrowser(string name, Func<Task<IBrowser>> launch)
     {
         private readonly Lock _lock = new();
         private readonly List<Task<IBrowser>> _launches = [];
         private Task<IBrowser>? _launch;
 
-        public async Task<IBrowser> GetAsync()
+        public async Task<IBrowser> GetAsync(CancellationToken cancellationToken)
         {
             while (true)
             {
@@ -847,9 +851,9 @@ public sealed class BrowserHost : IAsyncLifetime
 
                 try
                 {
-                    browser = await launching.ConfigureAwait(false);
+                    browser = await launching.WaitAsync(cancellationToken).ConfigureAwait(false);
                 }
-                catch
+                catch when (launching.IsFaulted || launching.IsCanceled)
                 {
                     Forget(launching);
 

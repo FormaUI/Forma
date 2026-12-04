@@ -75,10 +75,11 @@ internal sealed class HostProcess : IAsyncDisposable
     /// <summary>Waits a minute at most for the host to write a line <paramref name="pattern"/> matches, as the address it listens on.</summary>
     /// <param name="pattern">The line's pattern.</param>
     /// <param name="description">What the line says, which a failure names it by, as <c>the address it listens on</c>.</param>
+    /// <param name="cancellationToken">The token that ends the wait.</param>
     /// <returns>The match, the first line written that matched.</returns>
     /// <exception cref="InvalidOperationException">The host exited before it wrote the line.</exception>
     /// <exception cref="TimeoutException">The host didn't write the line within a minute.</exception>
-    public async Task<Match> WaitForLineAsync(Regex pattern, string description)
+    public async Task<Match> WaitForLineAsync(Regex pattern, string description, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pattern);
 
@@ -94,7 +95,7 @@ internal sealed class HostProcess : IAsyncDisposable
             _lineWaits.Add((pattern, written));
         }
 
-        var finished = await Task.WhenAny(written.Task, _process.WaitForExitAsync(), Task.Delay(AnswerTimeout)).ConfigureAwait(false);
+        var finished = await Task.WhenAny(written.Task, _process.WaitForExitAsync(cancellationToken), Task.Delay(AnswerTimeout, cancellationToken)).ConfigureAwait(false);
 
         if (finished == written.Task)
         {
@@ -106,6 +107,8 @@ internal sealed class HostProcess : IAsyncDisposable
             _lineWaits.RemoveAll(lineWait => lineWait.Written == written);
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
+
         throw _process.HasExited
             ? new InvalidOperationException($"{Name} exited with code {_process.ExitCode} before it wrote {description}.{DescribeOutput()}")
             : new TimeoutException($"{Name} didn't write {description} within a minute.{DescribeOutput()}");
@@ -113,10 +116,11 @@ internal sealed class HostProcess : IAsyncDisposable
 
     /// <summary>Waits a minute at most for <paramref name="address"/> to answer with success, asking again until it does.</summary>
     /// <param name="address">The address the host answers once it is ready.</param>
+    /// <param name="cancellationToken">The token that ends the wait.</param>
     /// <returns>A task that completes once the address answered.</returns>
     /// <exception cref="InvalidOperationException">The host exited before the address answered.</exception>
     /// <exception cref="TimeoutException">The address didn't answer within a minute.</exception>
-    public async Task WaitForAnswerAsync(Uri address)
+    public async Task WaitForAnswerAsync(Uri address, CancellationToken cancellationToken)
     {
         using var client = new HttpClient();
         var deadline = DateTime.UtcNow + AnswerTimeout;
@@ -130,7 +134,7 @@ internal sealed class HostProcess : IAsyncDisposable
 
             try
             {
-                using var response = await client.GetAsync(address).ConfigureAwait(false);
+                using var response = await client.GetAsync(address, cancellationToken).ConfigureAwait(false);
 
                 if (response.StatusCode == HttpStatusCode.OK)
                 {
@@ -142,7 +146,7 @@ internal sealed class HostProcess : IAsyncDisposable
                 // Not listening yet; the next attempt asks again.
             }
 
-            await Task.Delay(TimeSpan.FromMilliseconds(250)).ConfigureAwait(false);
+            await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
         }
 
         throw new TimeoutException($"{Name} didn't answer at {address} within a minute.{DescribeOutput()}");
@@ -150,9 +154,10 @@ internal sealed class HostProcess : IAsyncDisposable
 
     /// <summary>Waits for the host's process to exit, as it does once it is done.</summary>
     /// <param name="timeout">How long to wait at most.</param>
+    /// <param name="cancellationToken">The token that ends the wait.</param>
     /// <returns>A task that completes once the process exited.</returns>
-    public Task WaitForExitAsync(TimeSpan timeout)
-        => _process.WaitForExitAsync().WaitAsync(timeout);
+    public Task WaitForExitAsync(TimeSpan timeout, CancellationToken cancellationToken)
+        => _process.WaitForExitAsync(cancellationToken).WaitAsync(timeout, cancellationToken);
 
     /// <summary>Stops the host, with every process it started, where it still runs.</summary>
     /// <returns>A task that completes once the host's process exited.</returns>

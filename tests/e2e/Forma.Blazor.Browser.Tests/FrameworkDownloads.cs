@@ -83,7 +83,7 @@ public sealed class FrameworkDownloads
                 }
             }
 
-            if (!await _changed.WaitAsync(StallTimeout).ConfigureAwait(false))
+            if (!await _changed.WaitAsync(StallTimeout, TestContext.Current.CancellationToken).ConfigureAwait(false))
             {
                 string pending;
 

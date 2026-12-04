@@ -24,7 +24,7 @@ public sealed class WebViewExampleTests(ExampleHosts hosts) : IDisposable
     {
         // Arrange
         await using var application = await hosts.StartApplicationAsync(example, _settings.Root);
-        var page = await application.GetOtherWebViewAsync([], Runtime);
+        var page = await application.GetOtherWebViewAsync([], Runtime, TestContext.Current.CancellationToken);
 
         // Act
         var empty = await page.EvaluateAsync<string[]>("() => [...document.styleSheets].filter(sheet => sheet.cssRules.length === 0).map(sheet => sheet.href)");
@@ -44,7 +44,7 @@ public sealed class WebViewExampleTests(ExampleHosts hosts) : IDisposable
         await using var application = await hosts.StartApplicationAsync(example, _settings.Root);
 
         // Act
-        var page = await application.GetOtherWebViewAsync([], Runtime);
+        var page = await application.GetOtherWebViewAsync([], Runtime, TestContext.Current.CancellationToken);
 
         // Assert
         await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-forma-theme", "forma");
@@ -58,7 +58,7 @@ public sealed class WebViewExampleTests(ExampleHosts hosts) : IDisposable
         // Arrange — a browser runs a module only when it is served as JavaScript, which a host's file server decides by
         // the file's extension
         await using var application = await hosts.StartApplicationAsync(example, _settings.Root);
-        var page = await application.GetOtherWebViewAsync([], Runtime);
+        var page = await application.GetOtherWebViewAsync([], Runtime, TestContext.Current.CancellationToken);
         var root = Path.Combine(hosts.ExamplesFolder, example, "wwwroot");
         var scripts = Directory.EnumerateFiles(Path.Combine(root, "_content"), "*", SearchOption.AllDirectories)
             .Where(file => file.EndsWith(".js", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".mjs", StringComparison.OrdinalIgnoreCase))
@@ -85,7 +85,7 @@ public sealed class WebViewExampleTests(ExampleHosts hosts) : IDisposable
     {
         // Arrange
         await using var application = await hosts.StartApplicationAsync(example, _settings.Root);
-        var page = await application.GetOtherWebViewAsync([], Runtime);
+        var page = await application.GetOtherWebViewAsync([], Runtime, TestContext.Current.CancellationToken);
         var next = page.Locator(".forma-pagination-navigation-button-next:visible");
 
         // Act

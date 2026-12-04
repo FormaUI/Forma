@@ -33,7 +33,7 @@ public sealed class WebViewExampleTests(BrowserHost host) : IDisposable
         await using var application = await StartAsync(example);
         var first = await OpenInEnglishAsync(application);
         await first.Locator(".open").ClickAsync();
-        var second = await application.GetOtherWebViewAsync([first], Runtime);
+        var second = await application.GetOtherWebViewAsync([first], Runtime, TestContext.Current.CancellationToken);
         var windows = await WaitForWindowsAsync(application, 2);
 
         // Act
@@ -55,7 +55,7 @@ public sealed class WebViewExampleTests(BrowserHost host) : IDisposable
         var first = await OpenInEnglishAsync(application);
         var opened = await WaitForWindowsAsync(application, 1);
         await first.Locator(".open").ClickAsync();
-        var second = await application.GetOtherWebViewAsync([first], Runtime);
+        var second = await application.GetOtherWebViewAsync([first], Runtime, TestContext.Current.CancellationToken);
         var other = (await WaitForWindowsAsync(application, 2)).Except(opened).Single();
         var closed = new TaskCompletionSource();
         second.Close += (_, _) => closed.TrySetResult();
@@ -82,12 +82,12 @@ public sealed class WebViewExampleTests(BrowserHost host) : IDisposable
             await page.Locator(".hebrew").ClickAsync();
             await ExpectHebrewAsync(previous, page);
             NativeWindows.Close((await WaitForWindowsAsync(previous, 1)).Single());
-            await previous.WaitForExitAsync();
+            await previous.WaitForExitAsync(TestContext.Current.CancellationToken);
         }
 
         // Act
         await using var application = await StartAsync(example);
-        var restarted = await application.GetOtherWebViewAsync([], Runtime);
+        var restarted = await application.GetOtherWebViewAsync([], Runtime, TestContext.Current.CancellationToken);
 
         // Assert
         await ExpectHebrewAsync(application, restarted);
@@ -99,7 +99,7 @@ public sealed class WebViewExampleTests(BrowserHost host) : IDisposable
     // The example, keeping its settings in the check's own folder, which stops should the check pass its limit.
     private async Task<WebViewApplication> StartAsync(string example)
     {
-        var application = await WebViewApplication.StartAsync(Path.Combine(host.ExamplesFolder, example), $"Forma.Examples.{example}", new Dictionary<string, string> { ["FORMA_EXAMPLE_SETTINGS"] = _settings.Root });
+        var application = await WebViewApplication.StartAsync(Path.Combine(host.ExamplesFolder, example), $"Forma.Examples.{example}", new Dictionary<string, string> { ["FORMA_EXAMPLE_SETTINGS"] = _settings.Root }, TestContext.Current.CancellationToken);
         CheckLifetime.AddEnd($"the {example} example", () => application.DisposeAsync().AsTask());
 
         return application;
@@ -108,7 +108,7 @@ public sealed class WebViewExampleTests(BrowserHost host) : IDisposable
     // The application's first web view, switched to English, whatever culture the machine starts it in.
     private static async Task<IPage> OpenInEnglishAsync(WebViewApplication application)
     {
-        var page = await application.GetOtherWebViewAsync([], Runtime);
+        var page = await application.GetOtherWebViewAsync([], Runtime, TestContext.Current.CancellationToken);
         await page.Locator(".english").ClickAsync();
         await Assertions.Expect(page.Locator(".welcome")).ToHaveTextAsync("Welcome");
         await WaitForDocumentAsync(page, "en-US/ltr");

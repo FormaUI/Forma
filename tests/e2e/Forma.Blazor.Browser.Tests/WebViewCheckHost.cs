@@ -11,7 +11,7 @@ public static class WebViewCheckHost
     /// <returns>The application, its first web view <c>A</c> opening.</returns>
     public static async Task<WebViewApplication> StartAsync(IReadOnlyDictionary<string, string>? environment = null)
     {
-        var application = await StartSharedAsync(environment).ConfigureAwait(false);
+        var application = await StartApplicationAsync(environment, TestContext.Current.CancellationToken).ConfigureAwait(false);
         CheckLifetime.AddEnd("its WebView check host", () => application.DisposeAsync().AsTask());
 
         return application;
@@ -21,7 +21,7 @@ public static class WebViewCheckHost
     /// <param name="environment">The environment variables the check host starts with beside its own, by name.</param>
     /// <returns>The application, its first web view <c>A</c> opening.</returns>
     public static Task<WebViewApplication> StartSharedAsync(IReadOnlyDictionary<string, string>? environment = null)
-        => WebViewApplication.StartAsync(Environment.GetEnvironmentVariable("FORMA_BROWSER_WEBVIEW") ?? Path.Combine(RepositoryFolder.Find(), "artifacts", "browser", "webview"), "Forma.Blazor.Browser.WebView", environment);
+        => StartApplicationAsync(environment, CancellationToken.None);
 
     /// <summary>The address of the check host's blank page, which Blazor never starts on, under the name of the web view <paramref name="name"/> names, which the web view is found by.</summary>
     /// <param name="name">The web view's name.</param>
@@ -37,7 +37,7 @@ public static class WebViewCheckHost
     {
         ArgumentNullException.ThrowIfNull(application);
 
-        return application.FindWebViewAsync(page => IsRenderingAsync(page, name), $"named {name} rendered interactively", TimeSpan.FromSeconds(30));
+        return application.FindWebViewAsync(page => IsRenderingAsync(page, name), $"named {name} rendered interactively", TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
     }
 
     /// <summary>Whether <paramref name="page"/> is the page of the check host's web view <paramref name="name"/> names, rendering interactively.</summary>
@@ -60,7 +60,7 @@ public static class WebViewCheckHost
     {
         ArgumentNullException.ThrowIfNull(application);
 
-        return application.FindWebViewAsync(page => Task.FromResult(page.Url.EndsWith(GetBlankPath(name), StringComparison.Ordinal)), $"named {name} at its blank page", TimeSpan.FromSeconds(30));
+        return application.FindWebViewAsync(page => Task.FromResult(page.Url.EndsWith(GetBlankPath(name), StringComparison.Ordinal)), $"named {name} at its blank page", TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
     }
 
     /// <summary>Opens the check host's second web view, <c>B</c>, from its first, <c>A</c>, once both render interactively.</summary>
@@ -76,4 +76,8 @@ public static class WebViewCheckHost
 
         return (first, second);
     }
+
+    // The check host, started from its publish, which FORMA_BROWSER_WEBVIEW names, or the gate's; the token ends the start.
+    private static Task<WebViewApplication> StartApplicationAsync(IReadOnlyDictionary<string, string>? environment, CancellationToken cancellationToken)
+        => WebViewApplication.StartAsync(Environment.GetEnvironmentVariable("FORMA_BROWSER_WEBVIEW") ?? Path.Combine(RepositoryFolder.Find(), "artifacts", "browser", "webview"), "Forma.Blazor.Browser.WebView", environment, cancellationToken);
 }

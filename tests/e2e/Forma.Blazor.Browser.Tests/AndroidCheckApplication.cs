@@ -62,15 +62,17 @@ public sealed class AndroidCheckApplication : IAsyncDisposable
     }
 
     /// <summary>Connects to the web view afresh, for one check.</summary>
+    /// <param name="cancellationToken">The token that ends the wait for the page, which closes the connection.</param>
     /// <returns>The connection, whose closing ends what the check added to the page, and the web view's page.</returns>
-    public Task<(IBrowser Browser, IPage Page)> ConnectAsync()
-        => AndroidDevice.ConnectAsync(_playwright, _port, PageTimeout);
+    public Task<(IBrowser Browser, IPage Page)> ConnectAsync(CancellationToken cancellationToken)
+        => AndroidDevice.ConnectAsync(_playwright, _port, PageTimeout, cancellationToken);
 
     /// <summary>Whether the application still answers: its process is the one started, and its web view's DevTools, forwarded to this machine, list the application's page.</summary>
+    /// <param name="cancellationToken">The token that ends the wait for the answer.</param>
     /// <returns>Whether it does.</returns>
-    public async Task<bool> IsAnsweringAsync()
+    public async Task<bool> IsAnsweringAsync(CancellationToken cancellationToken)
     {
-        if (await AndroidDevice.GetProcessIdAsync(PackageName).ConfigureAwait(false) != _processId)
+        if (await AndroidDevice.GetProcessIdAsync(PackageName, cancellationToken).ConfigureAwait(false) != _processId)
         {
             return false;
         }
@@ -79,11 +81,11 @@ public sealed class AndroidCheckApplication : IAsyncDisposable
 
         try
         {
-            using var pages = JsonDocument.Parse(await client.GetStringAsync(new Uri($"http://127.0.0.1:{_port}/json/list")).ConfigureAwait(false));
+            using var pages = JsonDocument.Parse(await client.GetStringAsync(new Uri($"http://127.0.0.1:{_port}/json/list"), cancellationToken).ConfigureAwait(false));
 
             return pages.RootElement.EnumerateArray().Any(page => page.TryGetProperty("url", out var url) && url.GetString()?.StartsWith("https://0.0.0.", StringComparison.Ordinal) == true);
         }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
+        catch (Exception exception) when (exception is HttpRequestException or JsonException || (exception is TaskCanceledException && !cancellationToken.IsCancellationRequested))
         {
             return false;
         }

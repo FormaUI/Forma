@@ -63,8 +63,9 @@ public sealed partial class WebViewApplication : IAsyncDisposable
     /// <param name="folder">The folder the application was published to.</param>
     /// <param name="name">The application's name, its executable's without the extension.</param>
     /// <param name="environment">The environment variables the application starts with beside its own, by name.</param>
+    /// <param name="cancellationToken">The token that ends the start, which stops what it started.</param>
     /// <returns>The application, its first web view opening.</returns>
-    public static async Task<WebViewApplication> StartAsync(string folder, string name, IReadOnlyDictionary<string, string>? environment = null)
+    public static async Task<WebViewApplication> StartAsync(string folder, string name, IReadOnlyDictionary<string, string>? environment = null, CancellationToken cancellationToken = default)
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "WebView2 runs on Windows alone, so the web view's checks run in the Windows gate.");
 
@@ -102,11 +103,11 @@ public sealed partial class WebViewApplication : IAsyncDisposable
             // What the host writes, its WebView2 runtime and each web view's initialization among it, read as it writes.
             process = HostProcess.Start(start, name);
             var browserDataFolder = isPolicyApplication
-                ? policyDataFolder = await WaitForBrowserDataFolderAsync(process).ConfigureAwait(false)
+                ? policyDataFolder = await WaitForBrowserDataFolderAsync(process, cancellationToken).ConfigureAwait(false)
                 : Path.Combine(dataFolder.Root, "EBWebView");
-            var port = await WaitForDevToolsPortAsync(process, browserDataFolder).ConfigureAwait(false);
+            var port = await WaitForDevToolsPortAsync(process, browserDataFolder, cancellationToken).ConfigureAwait(false);
             var endpoint = new Uri($"http://127.0.0.1:{port}/");
-            await WaitForDevToolsAsync(process, endpoint, browserDataFolder).ConfigureAwait(false);
+            await WaitForDevToolsAsync(process, endpoint, browserDataFolder, cancellationToken).ConfigureAwait(false);
             playwright = await Playwright.CreateAsync().ConfigureAwait(false);
             var browser = await playwright.Chromium.ConnectOverCDPAsync(endpoint.ToString()).ConfigureAwait(false);
             var pageTracker = await PageTracker.StartAsync(browser).ConfigureAwait(false);
@@ -132,10 +133,11 @@ public sealed partial class WebViewApplication : IAsyncDisposable
     /// <param name="predicate">Whether a page is the web view's, asked of a page that may still be loading or may close meanwhile.</param>
     /// <param name="description">What the web view does, which a failure to find it names it by, as <c>named A rendered interactively</c>.</param>
     /// <param name="timeout">How long to look.</param>
+    /// <param name="cancellationToken">The token that ends the search.</param>
     /// <returns>The web view's page.</returns>
     /// <exception cref="TimeoutException">No page was the web view's within <paramref name="timeout"/>.</exception>
     /// <remarks>A page that doesn't answer within <see cref="PageAnswerTimeout"/>, as one whose script never yields, counts as not the web view's, so it holds up the search for no other.</remarks>
-    public async Task<IPage> FindWebViewAsync(Func<IPage, Task<bool>> predicate, string description, TimeSpan timeout)
+    public async Task<IPage> FindWebViewAsync(Func<IPage, Task<bool>> predicate, string description, TimeSpan timeout, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(predicate);
 
@@ -147,7 +149,7 @@ public sealed partial class WebViewApplication : IAsyncDisposable
             {
                 try
                 {
-                    if (await predicate(page).WaitAsync(PageAnswerTimeout).ConfigureAwait(false))
+                    if (await predicate(page).WaitAsync(PageAnswerTimeout, cancellationToken).ConfigureAwait(false))
                     {
                         return page;
                     }
@@ -158,7 +160,7 @@ public sealed partial class WebViewApplication : IAsyncDisposable
                 }
             }
 
-            await Task.Delay(TimeSpan.FromMilliseconds(100)).ConfigureAwait(false);
+            await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken).ConfigureAwait(false);
         }
 
         throw new TimeoutException($"No web view {description} within {timeout.TotalSeconds} seconds.{_process.DescribeOutput()}");
@@ -167,21 +169,24 @@ public sealed partial class WebViewApplication : IAsyncDisposable
     /// <summary>Finds the page of a web view other than <paramref name="knownPages"/>, once <paramref name="runtime"/> on it reads that it renders interactively.</summary>
     /// <param name="knownPages">The web views' pages already found.</param>
     /// <param name="runtime">The selector of the element the page shows its runtime in.</param>
+    /// <param name="cancellationToken">The token that ends the search.</param>
     /// <returns>The web view's page.</returns>
-    public Task<IPage> GetOtherWebViewAsync(IReadOnlyCollection<IPage> knownPages, string runtime)
+    public Task<IPage> GetOtherWebViewAsync(IReadOnlyCollection<IPage> knownPages, string runtime, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(knownPages);
 
         return FindWebViewAsync(
             async page => !knownPages.Contains(page) && await page.EvaluateAsync<string?>("selector => document.querySelector(selector)?.textContent ?? null", runtime).ConfigureAwait(false) == "WebView True",
             "other than those found rendered interactively",
-            TimeSpan.FromMinutes(1));
+            TimeSpan.FromMinutes(1),
+            cancellationToken);
     }
 
     /// <summary>Waits a minute at most for the application's process to exit.</summary>
+    /// <param name="cancellationToken">The token that ends the wait.</param>
     /// <returns>A task that completes once it exited.</returns>
-    public Task WaitForExitAsync()
-        => _process.WaitForExitAsync(TimeSpan.FromMinutes(1));
+    public Task WaitForExitAsync(CancellationToken cancellationToken = default)
+        => _process.WaitForExitAsync(TimeSpan.FromMinutes(1), cancellationToken);
 
     /// <inheritdoc />
     /// <remarks>The application stops once, however many times it is disposed, as a check's limit and the check's own end may each dispose it.</remarks>
@@ -248,7 +253,7 @@ public sealed partial class WebViewApplication : IAsyncDisposable
 
     // The data folder of the browser WebView2 started for the application, which its command line names; a browser that never starts
     // never names one.
-    private static async Task<string> WaitForBrowserDataFolderAsync(HostProcess process)
+    private static async Task<string> WaitForBrowserDataFolderAsync(HostProcess process, CancellationToken cancellationToken)
     {
         var deadline = DateTime.UtcNow.AddMinutes(1);
 
@@ -259,12 +264,12 @@ public sealed partial class WebViewApplication : IAsyncDisposable
                 throw new InvalidOperationException($"{process.Name} exited before WebView2 started its browser.{process.DescribeOutput()}");
             }
 
-            if (UserDataFolder().Match(await ReadBrowserCommandLineAsync(process.Id).ConfigureAwait(false)) is { Success: true } match)
+            if (UserDataFolder().Match(await ReadBrowserCommandLineAsync(process.Id, cancellationToken).ConfigureAwait(false)) is { Success: true } match)
             {
                 return match.Groups["folder"].Value;
             }
 
-            await Task.Delay(TimeSpan.FromMilliseconds(250)).ConfigureAwait(false);
+            await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
         }
 
         throw new TimeoutException($"{process.Name} started no WebView2 browser within a minute.{process.DescribeOutput()}");
@@ -272,19 +277,33 @@ public sealed partial class WebViewApplication : IAsyncDisposable
 
     // The command line of the WebView2 browser process the application's process started, its own and not one of its helpers', or an
     // empty string where none runs yet.
-    private static async Task<string> ReadBrowserCommandLineAsync(int processId)
+    private static Task<string> ReadBrowserCommandLineAsync(int processId, CancellationToken cancellationToken)
+        => ReadBrowserProcessesAsync($"Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe' AND ParentProcessId={processId}\" | Where-Object {{ $_.CommandLine -notlike '*--type=*' }} | Select-Object -First 1 -ExpandProperty CommandLine", cancellationToken);
+
+    // What a PowerShell query of the WebView2 browser processes wrote, trimmed; a query the token ends is stopped.
+    private static async Task<string> ReadBrowserProcessesAsync(string query, CancellationToken cancellationToken)
     {
-        var query = new ProcessStartInfo("pwsh", ["-NoProfile", "-Command", $"Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe' AND ParentProcessId={processId}\" | Where-Object {{ $_.CommandLine -notlike '*--type=*' }} | Select-Object -First 1 -ExpandProperty CommandLine"])
+        var start = new ProcessStartInfo("pwsh", ["-NoProfile", "-Command", query])
         {
             RedirectStandardOutput = true,
             UseShellExecute = false,
         };
 
-        using var queryProcess = Process.Start(query) ?? throw new InvalidOperationException("pwsh didn't start to read the WebView2 browser's command line.");
-        var commandLine = await queryProcess.StandardOutput.ReadToEndAsync().ConfigureAwait(false);
-        await queryProcess.WaitForExitAsync().ConfigureAwait(false);
+        using var queryProcess = Process.Start(start) ?? throw new InvalidOperationException("pwsh didn't start to read the WebView2 browser processes.");
 
-        return commandLine.Trim();
+        try
+        {
+            var output = await queryProcess.StandardOutput.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
+            await queryProcess.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+
+            return output.Trim();
+        }
+        catch (OperationCanceledException)
+        {
+            queryProcess.Kill(entireProcessTree: true);
+
+            throw;
+        }
     }
 
     // Removes the data folder a policy left the browser in, once nothing holds it, a stopped browser letting go of its files a moment
@@ -319,30 +338,16 @@ public sealed partial class WebViewApplication : IAsyncDisposable
 
     // The command line of the browser process WebView2 started for the data folder, which names the arguments it took, or of every
     // WebView2 browser process where none is the data folder's.
-    private static async Task<string> DescribeBrowserAsync(string dataFolder)
+    private static async Task<string> DescribeBrowserAsync(string dataFolder, CancellationToken cancellationToken)
     {
-        var query = new ProcessStartInfo("pwsh", ["-NoProfile", "-Command", $"$browsers = Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | Where-Object {{ $_.CommandLine -notlike '*--type=*' }}; $own = $browsers | Where-Object {{ $_.CommandLine -like '*{dataFolder}*' }}; if ($own) {{ $own.CommandLine }} elseif ($browsers) {{ 'None for its data folder; every WebView2 browser process:'; $browsers.CommandLine }}"])
-        {
-            RedirectStandardOutput = true,
-            UseShellExecute = false,
-        };
+        var commandLine = await ReadBrowserProcessesAsync($"$browsers = Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | Where-Object {{ $_.CommandLine -notlike '*--type=*' }}; $own = $browsers | Where-Object {{ $_.CommandLine -like '*{dataFolder}*' }}; if ($own) {{ $own.CommandLine }} elseif ($browsers) {{ 'None for its data folder; every WebView2 browser process:'; $browsers.CommandLine }}", cancellationToken).ConfigureAwait(false);
 
-        using var describeProcess = Process.Start(query);
-
-        if (describeProcess is null)
-        {
-            return string.Empty;
-        }
-
-        var commandLine = await describeProcess.StandardOutput.ReadToEndAsync().ConfigureAwait(false);
-        await describeProcess.WaitForExitAsync().ConfigureAwait(false);
-
-        return commandLine.Length == 0 ? " WebView2 runs no browser process at all." : $" WebView2's browser process started as:{Environment.NewLine}{commandLine.Trim()}";
+        return commandLine.Length == 0 ? " WebView2 runs no browser process at all." : $" WebView2's browser process started as:{Environment.NewLine}{commandLine}";
     }
 
     // WebView2's browser writes the DevTools port it chose on the first line of DevToolsActivePort in its data folder once it listens
     // there, which a browser that never starts never writes.
-    private static async Task<int> WaitForDevToolsPortAsync(HostProcess process, string browserDataFolder)
+    private static async Task<int> WaitForDevToolsPortAsync(HostProcess process, string browserDataFolder, CancellationToken cancellationToken)
     {
         var activePort = Path.Combine(browserDataFolder, "DevToolsActivePort");
         var deadline = DateTime.UtcNow.AddMinutes(1);
@@ -359,10 +364,10 @@ public sealed partial class WebViewApplication : IAsyncDisposable
                 return port;
             }
 
-            await Task.Delay(TimeSpan.FromMilliseconds(250)).ConfigureAwait(false);
+            await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
         }
 
-        throw new TimeoutException($"{process.Name}'s browser wrote no DevTools port within a minute.{process.DescribeOutput()}{await DescribeBrowserAsync(browserDataFolder).ConfigureAwait(false)}");
+        throw new TimeoutException($"{process.Name}'s browser wrote no DevTools port within a minute.{process.DescribeOutput()}{await DescribeBrowserAsync(browserDataFolder, cancellationToken).ConfigureAwait(false)}");
     }
 
     // The port DevToolsActivePort names on its first line, once the browser has written it.
@@ -383,15 +388,15 @@ public sealed partial class WebViewApplication : IAsyncDisposable
 
     // A DevTools port that never answers fails with what the host wrote and the browser process WebView2 started, which names the
     // arguments it took.
-    private static async Task WaitForDevToolsAsync(HostProcess process, Uri endpoint, string dataFolder)
+    private static async Task WaitForDevToolsAsync(HostProcess process, Uri endpoint, string dataFolder, CancellationToken cancellationToken)
     {
         try
         {
-            await process.WaitForAnswerAsync(new Uri(endpoint, "json/version")).ConfigureAwait(false);
+            await process.WaitForAnswerAsync(new Uri(endpoint, "json/version"), cancellationToken).ConfigureAwait(false);
         }
         catch (TimeoutException exception)
         {
-            throw new TimeoutException($"{exception.Message}{await DescribeBrowserAsync(dataFolder).ConfigureAwait(false)}", exception);
+            throw new TimeoutException($"{exception.Message}{await DescribeBrowserAsync(dataFolder, cancellationToken).ConfigureAwait(false)}", exception);
         }
     }
 

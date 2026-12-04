@@ -579,7 +579,7 @@ public static partial class ComponentChecks
         {
             case "android":
                 // The device's input writes a space as its own %s.
-                await AndroidDevice.RunAdbAsync("shell", "input", "text", text.Replace(" ", "%s", StringComparison.Ordinal)).ConfigureAwait(false);
+                await AndroidDevice.RunAdbAsync(["shell", "input", "text", text.Replace(" ", "%s", StringComparison.Ordinal)], TestContext.Current.CancellationToken).ConfigureAwait(false);
                 break;
             case "webkit":
                 await page.Keyboard.TypeAsync(text).ConfigureAwait(false);
@@ -618,7 +618,7 @@ public static partial class ComponentChecks
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "WebView2 runs on Windows alone, so the web view's checks run in the Windows gate.");
 
-        await host.WebViewTurn.WaitAsync().ConfigureAwait(false);
+        await host.WebViewTurn.WaitAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
         WebViewApplication application;
         IPage control;
 
@@ -745,9 +745,9 @@ public static partial class ComponentChecks
     {
         var build = AndroidDevice.GetBuild("FORMA_BROWSER_ANDROID_CHECKS");
         Assert.SkipWhen(build is null, "No Android build of the check host is named; the browser step builds one where -Android asks for it and names it in FORMA_BROWSER_ANDROID_CHECKS.");
-        Assert.SkipUnless(await AndroidDevice.IsAttachedAsync().ConfigureAwait(false), "No Android device or emulator is attached.");
+        Assert.SkipUnless(await AndroidDevice.IsAttachedAsync(TestContext.Current.CancellationToken).ConfigureAwait(false), "No Android device or emulator is attached.");
 
-        await host.AndroidTurn.WaitAsync().ConfigureAwait(false);
+        await host.AndroidTurn.WaitAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
         AndroidCheckApplication application;
 
         try
@@ -799,7 +799,7 @@ public static partial class ComponentChecks
 
         try
         {
-            (browser, var page) = await application.ConnectAsync().ConfigureAwait(false);
+            (browser, var page) = await application.ConnectAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
             checkPage = page;
             var problems = WatchProblems(page);
             await page.SetViewportSizeAsync(1280, 720).ConfigureAwait(false);

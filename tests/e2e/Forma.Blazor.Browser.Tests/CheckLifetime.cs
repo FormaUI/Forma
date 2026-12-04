@@ -10,9 +10,10 @@ using Xunit.v3;
 /// <remarks>
 /// A check ends what it opens, a page's context, a web view or an application, as it disposes it; each is also added here with how it
 /// ends, so a check still running <see cref="Limit"/> after it opened the first is ended from outside. What it opened ends, which fails
-/// whichever of the check's calls was waiting on it, its turn in a shared web view passes on, and its cancellation token is cancelled;
-/// the check then fails with its limit named beside what it was waiting on. A failure in ending what a check opened is recorded rather
-/// than thrown, and fails the check beside the failure it ended with, never in its place.
+/// whichever of the check's calls was waiting on it, its turn in a shared web view passes on, and its cancellation token is cancelled,
+/// which ends each wait of the check's outside Playwright: a turn, a shared start, a process starting or exiting, a host readying, and
+/// every task, semaphore and polling loop; the check then fails with its limit named beside what it was waiting on. A failure in ending
+/// what a check opened is recorded rather than thrown, and fails the check beside the failure it ended with, never in its place.
 /// </remarks>
 public static class CheckLifetime
 {

@@ -33,19 +33,20 @@ public sealed class AndroidApplication : IAsyncDisposable
     /// <returns>The application.</returns>
     public static async Task<AndroidApplication> StartAsync()
     {
+        var cancellationToken = TestContext.Current.CancellationToken;
         var build = AndroidDevice.GetBuild("FORMA_BROWSER_ANDROID");
         Assert.SkipWhen(build is null, "No Android build of the MAUI example host is named; the mobile step builds one and names it in FORMA_BROWSER_ANDROID.");
-        Assert.SkipUnless(await AndroidDevice.IsAttachedAsync().ConfigureAwait(false), "No Android device or emulator is attached.");
+        Assert.SkipUnless(await AndroidDevice.IsAttachedAsync(cancellationToken).ConfigureAwait(false), "No Android device or emulator is attached.");
         Assertions.SetDefaultExpectTimeout((float)ExpectTimeout.TotalMilliseconds);
 
-        await AndroidDevice.InstallAsync(build).ConfigureAwait(false);
-        var port = await AndroidDevice.StartAsync(PackageName).ConfigureAwait(false);
+        await AndroidDevice.InstallAsync(build, cancellationToken).ConfigureAwait(false);
+        var port = await AndroidDevice.StartAsync(PackageName, cancellationToken).ConfigureAwait(false);
         IPlaywright? playwright = null;
 
         try
         {
             playwright = await Playwright.CreateAsync().ConfigureAwait(false);
-            var (_, page) = await AndroidDevice.ConnectAsync(playwright, port, StartTimeout).ConfigureAwait(false);
+            var (_, page) = await AndroidDevice.ConnectAsync(playwright, port, StartTimeout, cancellationToken).ConfigureAwait(false);
 
             try
             {
@@ -53,9 +54,9 @@ public sealed class AndroidApplication : IAsyncDisposable
             }
             catch (PlaywrightException exception)
             {
-                var log = await AndroidDevice.GetLogAsync(PackageName).ConfigureAwait(false);
+                var log = await AndroidDevice.GetLogAsync(PackageName, cancellationToken).ConfigureAwait(false);
 
-                throw new TimeoutException($"The application's web view never rendered interactively.{await DescribeAsync(page, log).ConfigureAwait(false)}", exception);
+                throw new TimeoutException($"The application's web view never rendered interactively.{await DescribeAsync(page, log, cancellationToken).ConfigureAwait(false)}", exception);
             }
 
             return new AndroidApplication(playwright, port, page);
@@ -86,11 +87,11 @@ public sealed class AndroidApplication : IAsyncDisposable
     }
 
     // What the web view shows, what holds the device's focus, and what the application and its web view's console last wrote.
-    private static async Task<string> DescribeAsync(IPage page, string log)
+    private static async Task<string> DescribeAsync(IPage page, string log, CancellationToken cancellationToken)
     {
         var content = await page.ContentAsync().ConfigureAwait(false);
         var newLine = Environment.NewLine;
 
-        return $"{newLine}The page at {page.Url} holds:{newLine}{content[..Math.Min(content.Length, 1500)]}{newLine}The focus is on {await AndroidDevice.GetFocusedWindowAsync().ConfigureAwait(false)}.{newLine}The application and its web view's console last wrote:{newLine}{log}";
+        return $"{newLine}The page at {page.Url} holds:{newLine}{content[..Math.Min(content.Length, 1500)]}{newLine}The focus is on {await AndroidDevice.GetFocusedWindowAsync(cancellationToken).ConfigureAwait(false)}.{newLine}The application and its web view's console last wrote:{newLine}{log}";
     }
 }
