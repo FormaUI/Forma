@@ -1,20 +1,33 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { attach } from '#composer/BlockAlignment.js';
-import { stubAnimationFrames, stubResizeObserver, stackRows } from '#support/platform.js';
+import { attach as attachBlockAlignment } from '#composer/BlockAlignment.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
+import { recordMutationObservers, stubAnimationFrames, stubResizeObserver, stackRows } from '#support/platform.js';
 
 describe('BlockAlignment', () => {
     /** @type {ReturnType<typeof stubAnimationFrames>} */
     let frames;
     /** @type {ReturnType<typeof stubResizeObserver>} */
     let resizes;
+    /** @type {ReturnType<typeof recordMutationObservers>} */
+    let mutations;
     /** @type {HTMLElement} */
     let gutter;
     /** @type {HTMLElement} */
     let canvas;
 
+    // The alignments attached in a test, whose observers and the canvas's scroll listener stay until they are disposed after it.
+    const handles = [];
+    const attach = (target, options) => {
+        const handle = attachBlockAlignment(target, options);
+        handles.push(handle);
+
+        return handle;
+    };
+
     beforeEach(() => {
         frames = stubAnimationFrames();
         resizes = stubResizeObserver();
+        mutations = recordMutationObservers();
         document.body.innerHTML = `
             <div id="editor">
                 <div id="gutter">
@@ -30,10 +43,12 @@ describe('BlockAlignment', () => {
         stackRows([...canvas.children], { height: 40, top: 216 });
     });
 
-    afterEach(() => {
-        frames.restore();
-        resizes.restore();
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(handles.splice(0)),
+        () => frames.restore(),
+        () => resizes.restore(),
+        () => mutations.restore(),
+    ));
 
     const rows = () => [...gutter.querySelectorAll('.row')];
 
@@ -73,23 +88,23 @@ describe('BlockAlignment', () => {
     });
 
     // The rows follow a change to the document's blocks through observation alone.
-    it('shows a row again once its block exists', async () => {
+    it('shows a row again once its block exists', () => {
         attach(gutter, { source: canvas, rowSelector: '.row' });
         canvas.insertAdjacentHTML('beforeend', '<p>four</p><p>five</p><p>six</p>');
         stackRows([...canvas.children], { height: 40, top: 216 });
 
-        await new Promise(resolve => setTimeout(resolve, 0));
+        mutations.flush();
         frames.flush();
 
         expect(rows()[2].hidden).toBe(false);
         expect(rows()[2].style.insetBlockStart).toBe('216px');
     });
 
-    it('places a row Blazor adds beside its block', async () => {
+    it('places a row Blazor adds beside its block', () => {
         attach(gutter, { source: canvas, rowSelector: '.row' });
         gutter.insertAdjacentHTML('beforeend', '<div class="row" data-block="1" hidden></div>');
 
-        await new Promise(resolve => setTimeout(resolve, 0));
+        mutations.flush();
         frames.flush();
 
         expect(rows()[3].hidden).toBe(false);
