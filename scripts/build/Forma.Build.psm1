@@ -1500,8 +1500,17 @@ Runs the browser script tests.
 A fresh clone carries no modules, and the runner reports their absence as a failure rather than as
 something it can resolve, so they are restored first where they are missing.
 
+A shuffled run takes each file's tests in an order of its seed's, so a test that passes only after the one
+written before it fails there. The runner reports the seed it ran on, which replays the order.
+
 .PARAMETER Context
 The build context.
+
+.PARAMETER Shuffle
+Runs the tests of each file in a shuffled order, on the seed -Seed names or on one the runner picks.
+
+.PARAMETER Seed
+The seed a shuffled run orders each file's tests by.
 
 .OUTPUTS
 The steps' results, which include the restore where one was needed.
@@ -1510,8 +1519,14 @@ function Test-BrowserScript {
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([psobject])]
     param(
-        [Parameter(Mandatory)] [psobject] $Context
+        [Parameter(Mandatory)] [psobject] $Context,
+        [switch] $Shuffle,
+        [Nullable[long]] $Seed
     )
+
+    if ($null -ne $Seed -and -not $Shuffle) {
+        throw '-Seed orders a shuffled run, so it takes -Shuffle.'
+    }
 
     $scriptTests = $Context.ScriptTests
 
@@ -1521,8 +1536,22 @@ function Test-BrowserScript {
         }.GetNewClosure()
     }
 
-    Invoke-BuildStep -Name 'scripts' -Target $scriptTests -Description 'npm test' -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
-        npm test --prefix $scriptTests
+    $order = @(
+        if ($Shuffle) { '--sequence.shuffle.tests' }
+        if ($null -ne $Seed) { "--sequence.seed=$Seed" }
+    )
+    $description = if (-not $Shuffle) {
+        'npm test'
+    }
+    elseif ($null -ne $Seed) {
+        "npm test, each file's tests shuffled on seed $Seed"
+    }
+    else {
+        "npm test, each file's tests shuffled on a seed the runner picks and reports"
+    }
+
+    Invoke-BuildStep -Name 'scripts' -Target $scriptTests -Description $description -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
+        npm test --prefix $scriptTests -- @order
     }.GetNewClosure()
 }
 

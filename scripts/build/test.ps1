@@ -15,9 +15,14 @@ it did and the run continues past a failure, so an intermittent failure surfaces
 a single result that happened to go either way. Other test projects running beside it load the machine, as
 a busy build agent is.
 
+Shuffling the script tests is for finding a test that passes only after the one written before it: each
+file's tests run in an order of the seed's, which the runner reports, and the same seed runs them in the
+same order again.
+
 .PARAMETER Target
 Which tests to run: DotNet, Scripts, or All (default). -Project, -Filter, -NoBuild, -Times and -LoadWith
-shape the .NET run, so they have nothing to say about the script tests.
+shape the .NET run, so they have nothing to say about the script tests, and -Shuffle and -Seed shape the
+script run, so they have nothing to say about the .NET tests.
 
 .PARAMETER Project
 One test project to run instead of the solution, named rather than spelled out as a path. A partial name
@@ -38,6 +43,14 @@ Test projects run over and over while the runs last, so a test that fails only o
 here too. They run from the output already on disk, so this takes -NoBuild after a build, and a project that
 isn't built is refused before any run.
 
+.PARAMETER Shuffle
+Runs the tests of each script test file in a shuffled order, on the seed -Seed names or on one the runner
+picks and reports.
+
+.PARAMETER Seed
+The seed a shuffled run orders each file's tests by, such as one a shuffled run reported, which runs them in
+that run's order again. It takes -Shuffle.
+
 .EXAMPLE
 ./scripts/build/test.ps1
 
@@ -52,6 +65,9 @@ isn't built is refused before any run.
 
 .EXAMPLE
 ./scripts/build/test.ps1 -Target Scripts
+
+.EXAMPLE
+./scripts/build/test.ps1 -Target Scripts -Shuffle -Seed 4
 #>
 
 [CmdletBinding(SupportsShouldProcess)]
@@ -69,7 +85,12 @@ param(
     [ValidateRange(1, 10000)]
     [int] $Times = 1,
 
-    [string[]] $LoadWith
+    [string[]] $LoadWith,
+
+    [switch] $Shuffle,
+
+    [ValidateRange(0, [long]::MaxValue)]
+    [Nullable[long]] $Seed
 )
 
 Set-StrictMode -Version Latest
@@ -79,6 +100,14 @@ $ErrorActionPreference = 'Stop'
 # that has no say in it does not quietly test everything instead.
 if ($Target -eq 'Scripts' -and ($Project -or $Filter -or $NoBuild -or $Times -gt 1 -or $LoadWith)) {
     throw '-Project, -Filter, -NoBuild, -Times and -LoadWith have nothing to say about the script tests.'
+}
+
+if ($Target -eq 'DotNet' -and ($Shuffle -or $null -ne $Seed)) {
+    throw '-Shuffle and -Seed have nothing to say about the .NET tests.'
+}
+
+if ($null -ne $Seed -and -not $Shuffle) {
+    throw '-Seed orders a shuffled run, so it takes -Shuffle.'
 }
 
 Import-Module (Join-Path $PSScriptRoot 'Forma.Build.psd1') -Force
@@ -91,7 +120,7 @@ if ($Target -in 'All', 'DotNet') {
 }
 
 if ($Target -in 'All', 'Scripts') {
-    $results.AddRange([psobject[]]@(Test-BrowserScript -Context $context -WhatIf:$WhatIfPreference))
+    $results.AddRange([psobject[]]@(Test-BrowserScript -Context $context -Shuffle:$Shuffle -Seed $Seed -WhatIf:$WhatIfPreference))
 }
 
 exit (Write-BuildSummary -Result @($results))

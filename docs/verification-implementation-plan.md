@@ -87,7 +87,7 @@ on load or on the tests before it, and each step below takes a part of what it f
    - ✅ The negative reads with nothing to settle on: a superseded switch's late landing read by the newer switch's
      timeout still running, a switch's wait for its state's apply read by the apply's failure failing it, and a timed
      out switch's outcome read before anything could have settled it, dropped.
-8. **A guard against the patterns coming back.** The script tests and the browser checks refuse a wait on elapsed
+8. ✅ **A guard against the patterns coming back.** The script tests and the browser checks refuse a wait on elapsed
    time where one is written, and a run in a shuffled order within each file proves no test depends on the one
    before it.
    - ✅ The script tests refuse a timer, a turn, a frame or a microtask a script of theirs schedules, a promise one
@@ -99,3 +99,5 @@ on load or on the tests before it, and each step below takes a part of what it f
      check runs within keeps its wait, and the files holding a wait step 6 replaces, a runtime's start under a minute
      or more of its own and the polls of the Blazor Hybrid and Android examples' checks, are excepted in
      `tests/.editorconfig` until it does.
+   - ✅ `test.ps1 Scripts -Shuffle` runs each file's tests in the order of a seed the runner reports, which `-Seed`
+     replays; the suite passes in order and shuffled on seeds 1 to 6.

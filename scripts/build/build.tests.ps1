@@ -122,6 +122,10 @@ $cases = @(
     @{ Name = 'a .NET argument given to the script tests is refused'; Script = 'test.ps1'; Arguments = @('Scripts', '-Times', '5'); Fails = $true; Expect = @('nothing to say about') }
     @{ Name = 'a run under load names the projects loading it'; Script = 'test.ps1'; Arguments = @('DotNet', '-NoBuild', '-Times', '3', '-LoadWith', 'Blazor.Explorer'); Expect = @('under load from Forma.Blazor.Explorer.BUnit.Tests') }
     @{ Name = 'a run under load that would build first is refused'; Script = 'test.ps1'; Arguments = @('DotNet', '-LoadWith', 'Blazor.Explorer'); Fails = $true; Expect = @('takes -NoBuild') }
+    @{ Name = 'a shuffled script run orders each file''s tests by the seed it is given'; Script = 'test.ps1'; Arguments = @('Scripts', '-Shuffle', '-Seed', '4'); Expect = @('-- scripts', 'each file''s tests shuffled on seed 4'); Reject = @('-- test') }
+    @{ Name = 'a shuffled script run without a seed leaves the seed to the runner, which reports it'; Script = 'test.ps1'; Arguments = @('Scripts', '-Shuffle'); Expect = @('shuffled on a seed the runner picks and reports') }
+    @{ Name = 'a shuffle given to the .NET tests is refused'; Script = 'test.ps1'; Arguments = @('DotNet', '-Shuffle'); Fails = $true; Expect = @('nothing to say about the .NET tests') }
+    @{ Name = 'a seed without a shuffle is refused'; Script = 'test.ps1'; Arguments = @('Scripts', '-Seed', '4'); Fails = $true; Expect = @('takes -Shuffle') }
 )
 
 function Invoke-Case {

@@ -737,7 +737,7 @@ needs one project's tests doesn't wait for the whole gate:
 `mobile.ps1` reaches what no other step does: each platform needs its MAUI workload, and Apple's need a Mac. CI's full
 workflow runs it on Linux for Android.
 
-**`test.ps1` narrows and repeats a .NET run:**
+**`test.ps1` narrows and repeats a .NET run, and shuffles a script run:**
 
 | Parameter | Does |
 |-----------|------|
@@ -747,6 +747,8 @@ workflow runs it on Linux for Android.
 | `-NoBuild` | Runs against the output already on disk |
 | `-Times` | Repeats the run, continuing past a failure, so a test failing sometimes shows as a rate |
 | `-LoadWith` | Runs other test projects over and over beside it, to load the machine |
+| `-Shuffle` | Runs each script test file's tests in a shuffled order, on a seed the runner reports, so a test that passes only after the one before it fails |
+| `-Seed` | Orders a shuffled run by the seed it names, such as one a shuffled run reported |
 
 **`browser.ps1` narrows and repeats the browser check the same way.** Each run writes its results to
 `artifacts/browser/results`, and the step ends by listing each check that failed, with how many of the runs that
