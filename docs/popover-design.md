@@ -29,6 +29,13 @@ surface. One component owns them so no consumer can leave one out.
   where focus returns, and the consumer hears once the popover is positioned, for content
   that takes focus or attaches a behavior of its own. One positioning path serves every
   browser.
+- **Marked once placed.** A placement measures the popover's size, which content drawn after
+  it opens can change before the browser next lays the page out, so the popover is placed again
+  each time it is laid out at a new size. It carries `data-forma-placed` while it stands where
+  its last placement put it at the size it was last laid out at, and loses it while a placement
+  waits, after a scroll, a resize, or a change of direction or of its own size, so whatever
+  reads where it stands, a browser check among them, reads it once the mark is there. A
+  tooltip, placed the same way, carries the same mark.
 - **Dismissal through the router.** The popover registers an input scope and activates it
   while open, so Escape and a press away are answered by the router wherever focus is, as the
   input router design's [popover integration](input-router-design.md#popover-integration) sets

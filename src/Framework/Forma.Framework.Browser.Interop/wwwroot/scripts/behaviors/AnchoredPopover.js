@@ -3,7 +3,9 @@
  *
  * The handle measures the anchor, applies the popover's position, and keeps the two
  * together for as long as the popover is open, publishing the anchor's inline size on the
- * popover as --forma-popover-anchor-inline-size.
+ * popover as --forma-popover-anchor-inline-size. The popover carries data-forma-placed while
+ * it stands where its last placement put it at the size it was last laid out at, so one whose
+ * size or surroundings changed loses the mark until it is placed again.
  */
 
 import { FocusHeirs } from '../focus/FocusHeirs.js';
@@ -14,6 +16,9 @@ import { FrameScheduler } from '../../../core/scripts/FrameScheduler.js';
 
 /** Distance between the anchor and the popover. */
 const Gap = 4;
+
+/** The attribute a popover carries while it stands where its last placement put it. */
+const PlacedAttribute = 'data-forma-placed';
 
 /**
  * @param {HTMLElement} target The popover.
@@ -46,6 +51,8 @@ class AnchoredPopover {
     #resizeObserver = null;
     #directionObserver = null;
     #scheduler = new FrameScheduler();
+    /** The size the popover was last laid out at, as its resize observation saw it. */
+    #laidOutSize = null;
 
     constructor(popover, { anchor, keepsFocus = false, side = 'below', align = 'auto', focusSelector = null }) {
         this.#popover = popover;
@@ -78,7 +85,12 @@ class AnchoredPopover {
         addEventListener('scroll', place, { capture: true, passive: true, signal });
         addEventListener('resize', place, { passive: true, signal });
 
-        this.#resizeObserver = new ResizeObserver(place);
+        // Laid out at a size its placement didn't measure, as its content grew, the popover is placed again; the first observation, made
+        // once it has first been laid out, is the one that marks it placed.
+        this.#resizeObserver = new ResizeObserver(() => {
+            this.#laidOutSize = this.#measureSize();
+            place();
+        });
         this.#resizeObserver.observe(this.#popover);
 
         // A direction can change while the popover is open with nothing resized or scrolled, so a change to any dir attribute places it again.
@@ -121,6 +133,8 @@ class AnchoredPopover {
         this.#resizeObserver = null;
         this.#directionObserver?.disconnect();
         this.#directionObserver = null;
+        this.#laidOutSize = null;
+        this.#popover.removeAttribute(PlacedAttribute);
 
         if (this.#popover.hidePopover && this.#popover.matches(':popover-open')) {
             this.#popover.hidePopover();
@@ -131,14 +145,19 @@ class AnchoredPopover {
         this.close();
     }
 
+    // A placement waiting for the next frame leaves the popover where it no longer belongs until it runs.
     #schedule() {
+        this.#popover.removeAttribute(PlacedAttribute);
         this.#scheduler.request(() => this.#position());
+    }
+
+    #measureSize() {
+        return { width: this.#popover.offsetWidth, height: this.#popover.offsetHeight };
     }
 
     #position() {
         const anchor = this.#anchor.getBoundingClientRect();
-        const width = this.#popover.offsetWidth;
-        const height = this.#popover.offsetHeight;
+        const { width, height } = this.#measureSize();
 
         const preferredInlineStart = this.#align === 'center'
             ? anchor.left + (anchor.width - width) / 2
@@ -158,6 +177,10 @@ class AnchoredPopover {
 
         // The anchor's width, which a popover that should read as its anchor's own, such as a field's list, keeps as its least.
         this.#popover.style.setProperty('--forma-popover-anchor-inline-size', `${Math.round(anchor.width)}px`);
+
+        // Placed at the size it was last laid out at, the popover stands where it stays until its size or its surroundings change.
+        const laidOut = this.#laidOutSize;
+        this.#popover.toggleAttribute(PlacedAttribute, laidOut !== null && laidOut.width === width && laidOut.height === height);
     }
 
     /**

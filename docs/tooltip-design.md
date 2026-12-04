@@ -25,7 +25,8 @@ keeps, give every control the same way to say why.
 - **Text alone.** A tooltip holds plain text and nothing to press. A surface with controls in it is a popover.
 - **Placed in the top layer.** It hangs from its trigger through the popover's anchored placement, so no scrolling or
   clipping ancestor cuts it off: above the trigger, flipped below where there is no room, clamped into the viewport,
-  and mirrored right to left.
+  and mirrored right to left, marked `data-forma-placed` while it stands where that placement put it, as
+  [the popover's placement](popover-design.md#decision-summary) sets out.
 - **On every page.** Its showing is a script behavior the interop package's initializer attaches on a statically
   rendered page too, as the share menu's commands come alive there; with no script, the description still reaches
   assistive technology through `aria-describedby`. The initializer begins importing the script as it loads, Blazor

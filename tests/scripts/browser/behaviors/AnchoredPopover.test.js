@@ -246,6 +246,64 @@ describe('AnchoredPopover', () => {
         expect(popover.style.top).toBe('496px');
     });
 
+    describe('marking where it stands', () => {
+        const isPlaced = () => popover.hasAttribute('data-forma-placed');
+
+        it('marks the popover placed once a placement has measured the size it was first laid out at', () => {
+            const handle = attach(popover, { anchor });
+
+            handle.open();
+            const isPlacedAsShown = isPlaced();
+            resizes.latest().deliver([{ target: popover }]);
+            const isPlacedWhileWaiting = isPlaced();
+            frames.flush();
+
+            expect(isPlacedAsShown).toBe(false);
+            expect(isPlacedWhileWaiting).toBe(false);
+            expect(isPlaced()).toBe(true);
+        });
+
+        it('takes the mark away while it waits to be placed again, and gives it back once it is', () => {
+            const handle = attach(popover, { anchor });
+            handle.open();
+            resizes.latest().deliver([{ target: popover }]);
+            frames.flush();
+
+            dispatchEvent(new Event('scroll'));
+            const isPlacedWhileWaiting = isPlaced();
+            frames.flush();
+
+            expect(isPlacedWhileWaiting).toBe(false);
+            expect(isPlaced()).toBe(true);
+        });
+
+        it('keeps the mark away from a placement measuring a size it wasn\'t laid out at, until it is laid out and placed at one', () => {
+            const handle = attach(popover, { anchor });
+            handle.open();
+            resizes.latest().deliver([{ target: popover }]);
+
+            setPopupHeight(200);
+            frames.flush();
+            const isPlacedAtAnotherSize = isPlaced();
+            resizes.latest().deliver([{ target: popover }]);
+            frames.flush();
+
+            expect(isPlacedAtAnotherSize).toBe(false);
+            expect(isPlaced()).toBe(true);
+        });
+
+        it('takes the mark away as it closes', () => {
+            const handle = attach(popover, { anchor });
+            handle.open();
+            resizes.latest().deliver([{ target: popover }]);
+            frames.flush();
+
+            handle.close();
+
+            expect(isPlaced()).toBe(false);
+        });
+    });
+
     it('stops observing once closed', () => {
         const handle = attach(popover, { anchor });
         handle.open();

@@ -84,6 +84,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   culture, `FormaLinkTabs` marks that address's tab current, and `FormaDataView` reads its sort, page and view from that
   address's query, where each read the status page's own. This and the two changes before it answer
   [a host's request 41](docs/features-status.md#a-hosts-requests).
+- `FormaPopover` and `FormaTooltip` carry `data-forma-placed` while they stand where their placement put them at the size
+  they were last laid out at, so a test reading where one stands can read it once it is placed, as [the popover
+  design](docs/popover-design.md#decision-summary) sets out.
 
 ## `1.0.0-preview.27`
 
