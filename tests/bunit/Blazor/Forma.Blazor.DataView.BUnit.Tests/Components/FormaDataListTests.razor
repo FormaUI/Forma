@@ -1,7 +1,9 @@
 @inherits FormaBunitContext
 @using System.Globalization
 @using AngleSharp.Dom
+@using Forma.Blazor.Components.Symbols
 @using Forma.Blazor.Components.Virtualization
+@using Forma.Framework.Icons
 @using Microsoft.AspNetCore.Components.Web
 
 @code {
@@ -588,6 +590,90 @@
         }
 
         [Fact]
+        public async Task Should_ask_only_the_items_a_selection_changes_whether_they_are_disabled()
+        {
+            // Arrange — fifty items, the second selected, each asked whether it is disabled as anything reads what it may do
+            using var ctx = new FormaDataListTests();
+            var askedIds = new List<int>();
+            var cut = ctx.Render(
+                @<FormaDataView Items="CreateMany(50)" EnablePagination="false" EnableItemSelection="true" ItemName="@(product => product.Name)" IsItemDisabled="@(product => { askedIds.Add(product.Id); return false; })">
+                    <FormaDataList TItem="Product" />
+                </FormaDataView>);
+            Assert.Equal(50, cut.FindAll("[role=listitem]").Count);
+            var engine = cut.FindComponent<FormaDataView<Product>>();
+            var tokens = GetTokens(cut);
+            await cut.InvokeAsync(() => engine.Instance.HandleSelectAsync(tokens[1], isAdditive: false));
+            askedIds.Clear();
+
+            // Act — the selection moves from the second item to the fifth
+            await cut.InvokeAsync(() => engine.Instance.HandleSelectAsync(tokens[4], isAdditive: false));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal([2, 5], askedIds.Distinct().Order()),
+                () => Assert.Equal(["Product 5"], cut.FindAll("[role=listitem][aria-selected=true] .forma-data-list-item-name").Select(name => name.TextContent)));
+        }
+
+        [Fact]
+        public async Task Should_draw_a_range_across_more_items_than_a_round_holds_a_round_at_a_time_nearest_the_item_reached_first()
+        {
+            // Arrange — two hundred and fifty items, the first selected
+            using var ctx = new FormaDataListTests();
+            IReadOnlyList<Product> reportedSelection = [];
+            var cut = ctx.Render(
+                @<FormaDataView Items="CreateMany(250)" EnablePagination="false" EnableItemSelection="true" ItemName="@(product => product.Name)" SelectedItemsChanged="@((IReadOnlyList<Product> selected) => reportedSelection = selected)">
+                    <FormaDataList TItem="Product" />
+                </FormaDataView>);
+            Assert.Equal(250, cut.FindAll("[role=listitem]").Count);
+            var engine = cut.FindComponent<FormaDataView<Product>>();
+            var tokens = GetTokens(cut);
+            await cut.InvokeAsync(() => engine.Instance.HandleSelectAsync(tokens[0], isAdditive: false));
+
+            // Act — a range from the first item to the last, and each wait for a round to pass
+            await cut.InvokeAsync(() => engine.Instance.HandleRangeSelectAsync(InlineTransfer.Of(tokens), isAdditive: false));
+            var firstRoundIds = GetSelectedIds(cut);
+            var reportedCount = reportedSelection.Count;
+            await cut.ReleaseAsync(() => ctx.Clock.Advance(TimeSpan.FromMilliseconds(1)));
+            var secondRoundIds = GetSelectedIds(cut);
+            await cut.ReleaseAsync(() => ctx.Clock.Advance(TimeSpan.FromMilliseconds(1)));
+            var thirdRoundIds = GetSelectedIds(cut);
+
+            // Assert — the whole range is selected at once, and its items are drawn a hundred at a time, nearest the last first
+            Assert.Multiple(
+                () => Assert.Equal(250, reportedCount),
+                () => Assert.Equal([1, .. Enumerable.Range(151, 100)], firstRoundIds),
+                () => Assert.Equal([1, .. Enumerable.Range(51, 200)], secondRoundIds),
+                () => Assert.Equal(Enumerable.Range(1, 250), thirdRoundIds));
+
+            static IReadOnlyList<int> GetSelectedIds(IRenderedComponent<IComponent> cut)
+                => [.. cut.FindAll("[role=listitem][aria-selected=true] .forma-data-list-item-name").Select(name => int.Parse(name.TextContent["Product ".Length..], CultureInfo.InvariantCulture)).Order()];
+        }
+
+        [Fact]
+        public async Task Should_draw_a_selected_item_s_check_from_the_subtree_s_icon_provider_without_an_icon_for_each_item()
+        {
+            // Arrange — the subtree's provider answers every glyph with a path of its own
+            using var ctx = new FormaDataListTests();
+            var cut = ctx.Render(
+                @<CascadingValue TValue="IIconProvider" Value="new MarkerIconProvider()" IsFixed="true">
+                    <FormaDataView Items="CreateMany(4)" EnablePagination="false" EnableItemSelection="true" ItemName="@(product => product.Name)">
+                        <FormaDataList TItem="Product" />
+                    </FormaDataView>
+                </CascadingValue>);
+            Assert.Equal(4, cut.FindAll("[role=listitem]").Count);
+            var engine = cut.FindComponent<FormaDataView<Product>>();
+            var tokens = GetTokens(cut);
+
+            // Act
+            await cut.InvokeAsync(() => engine.Instance.HandleSelectAsync(tokens[1], isAdditive: false));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(MarkerIconProvider.Data, cut.Find("[role=listitem][aria-selected=true] .forma-data-list-item-check path").GetAttribute("d")),
+                () => Assert.Empty(cut.FindComponents<FormaIcon>()));
+        }
+
+        [Fact]
         public async Task Should_still_act_on_an_item_that_was_not_drawn_again_through_several_selections()
         {
             // Arrange
@@ -688,5 +774,26 @@
         }
 
         private sealed record Product(int Id, string Name, string Category);
+
+        /// <summary>Answers every glyph with one recognizable path, and declines everything else.</summary>
+        private sealed class MarkerIconProvider : IIconProvider
+        {
+            public const string Data = "M 0 0 L 24 24";
+
+            public bool TryGetArtwork(Icon icon, IconSize size, out IconArtwork artwork)
+            {
+                if (icon is GlyphIcon)
+                {
+                    artwork = IconArtwork.Vector("0 0 24 24", [new IconPath { Data = Data, StrokeWidth = 2 }]);
+                    return true;
+                }
+
+                artwork = IconArtwork.None;
+                return false;
+            }
+
+            public IconArtwork GetArtwork(Icon icon, IconSize size)
+                => TryGetArtwork(icon, size, out var artwork) ? artwork : IconArtwork.None;
+        }
     }
 }

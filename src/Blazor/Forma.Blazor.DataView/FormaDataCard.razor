@@ -42,7 +42,7 @@
                 }
                 @if (!View.EnableCheckedSelection && View.IsSelected(Item))
                 {
-                    <span class="forma-data-card-check" aria-hidden="true"><FormaIcon Icon="Glyph.Check" Size="IconSize.Small" /></span>
+                    <span class="forma-data-card-check" aria-hidden="true">@Cards.CheckMark</span>
                 }
             </span>
         }

@@ -350,6 +350,10 @@ described by:
 </FormaDataView>
 ```
 
+An item reads the rules as it draws, and draws again only where its own state or what the data view
+is given changed, so a rule that comes to answer otherwise for an item because what it reads changed
+shows once the data view is refreshed with `RefreshDataAsync`.
+
 `TabOrder="DataViewTabOrder.ActiveItem"` takes every item's own controls out of the Tab sequence but the
 active item's, the one holding the focus or the collection's tab stop, so Tab enters a collection of
 hundreds of items once and leaves it after one item's controls. A control inside an item that carries

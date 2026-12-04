@@ -12,42 +12,44 @@
         SettleRows();
     }
 
-    <div id="@Id"
-         data-rid="@Context.RuntimeId"
-         class="@RootClass"
-         style="@RootStyle"
-         @attributes="_collectionName.RootAttributes"
-         @ref="RootElement"
-         tabindex="@(_holdsFocus ? "-1" : null)"
-         data-focus-heir="@(_focusesSelf ? string.Empty : null)">
-        @if (!View.AreRootsLoaded)
-        {
-            <div class="forma-data-tree-state">@View.LoadingContent</div>
-        }
-        else if (GetRoots().Count == 0)
-        {
-            <div class="forma-data-tree-state">@View.EmptyContent</div>
-        }
-        else if (IsVirtualizing)
-        {
-            @* Virtualizing, the visible nodes stand in one run, each carrying its level and its place among its siblings. *@
-            <div class="forma-data-tree-level" role="tree" aria-label="@_collectionName.Label" aria-labelledby="@_collectionName.LabelledBy" aria-disabled="@(IsAttaching ? "true" : null)">
-                <FormaVirtualize @ref="_virtualizer" TItem="VisibleNode" Items="_visibleRows" ItemKey="GetRowKey" ItemSize="View.ItemHeight" OverscanCount="View.OverscanCount" PinnedKeys="GetPinnedKeys()">
-                    <ItemContent Context="row">
-                        <div class="forma-data-tree-item" role="none">
-                            @RenderNode(row, null)
-                        </div>
-                    </ItemContent>
-                </FormaVirtualize>
-            </div>
-        }
-        else
-        {
-            <ul class="forma-data-tree-level" role="tree" aria-label="@_collectionName.Label" aria-labelledby="@_collectionName.LabelledBy" aria-disabled="@(IsAttaching ? "true" : null)">
-                @RenderLevel(GetRoots(), 1)
-            </ul>
-        }
-    </div>
+    <CascadingValue TValue="FormaDataTree<TItem>" Value="this" IsFixed="true">
+        <div id="@Id"
+             data-rid="@Context.RuntimeId"
+             class="@RootClass"
+             style="@RootStyle"
+             @attributes="_collectionName.RootAttributes"
+             @ref="RootElement"
+             tabindex="@(_holdsFocus ? "-1" : null)"
+             data-focus-heir="@(_focusesSelf ? string.Empty : null)">
+            @if (!View.AreRootsLoaded)
+            {
+                <div class="forma-data-tree-state">@View.LoadingContent</div>
+            }
+            else if (GetRoots().Count == 0)
+            {
+                <div class="forma-data-tree-state">@View.EmptyContent</div>
+            }
+            else if (IsVirtualizing)
+            {
+                @* Virtualizing, the visible nodes stand in one run, each carrying its level and its place among its siblings. *@
+                <div class="forma-data-tree-level" role="tree" aria-label="@_collectionName.Label" aria-labelledby="@_collectionName.LabelledBy" aria-disabled="@(IsAttaching ? "true" : null)">
+                    <FormaVirtualize @ref="_virtualizer" TItem="VisibleNode" Items="_visibleRows" ItemKey="GetRowKey" ItemSize="View.ItemHeight" OverscanCount="View.OverscanCount" PinnedKeys="GetPinnedKeys()">
+                        <ItemContent Context="row">
+                            <div class="forma-data-tree-item" role="none">
+                                @RenderNode(row, null)
+                            </div>
+                        </ItemContent>
+                    </FormaVirtualize>
+                </div>
+            }
+            else
+            {
+                <ul class="forma-data-tree-level" role="tree" aria-label="@_collectionName.Label" aria-labelledby="@_collectionName.LabelledBy" aria-disabled="@(IsAttaching ? "true" : null)">
+                    @RenderLevel(GetRoots(), 1)
+                </ul>
+            }
+        </div>
+    </CascadingValue>
 }
 
 @code {
@@ -72,10 +74,11 @@
         }
     };
 
-    // A node's row, which draws again only when its own state, its place or what every node is drawn by changed, so the tree gives it the
-    // token the selection behavior knows it by on every pass, which is what keeps the token from being retired.
+    // A node's row, handed plain values alone, its token, its place, what the tree keeps of it and what every node is drawn by, so a render
+    // of the tree passes nothing to a node whose values stayed the same; the node reads itself by its token, which the tree asks for on every
+    // pass, so it is never retired.
     private RenderFragment RenderNode(VisibleNode row, string? ownsId) => __builder =>
     {
-        <FormaDataTreeNode TItem="TItem" Tree="this" Item="row.Node" Depth="row.Depth" SiblingPosition="row.Position" SetSize="row.SetSize" Position="row.Row" OwnsId="@ownsId" Token="View.GetItemToken(row.Node)" ViewRevision="NodeRevision" />
+        <FormaDataTreeNode TItem="TItem" Token="View.GetItemToken(row.Node)" Depth="row.Depth" SiblingPosition="row.Position" SetSize="row.SetSize" Position="row.Row" OwnsId="@ownsId" TreeState="GetTreeState(row.Node)" ViewRevision="NodeRevision" />
     };
 }

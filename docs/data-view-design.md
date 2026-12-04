@@ -737,19 +737,18 @@ its design.
   than rebuilding them; a selection change touches the rows whose state changed; the
   selection is looked up by key in a set, never by scanning a list; and a column's fit is
   computed when the width changes, not on every render.
-- **An item draws again when what draws it changed.** Each view draws an item through a
-  component of its own, which draws again only when the item, its place, its own state, or
-  what every item of the view is drawn by has changed. An item's own state is whether it is
-  selected, whether its control can act, and in a tree whether it is open, loading, current
-  or the tab stop. What every item is drawn by is the data view's revision, which counts a
-  load, a change of what the host gave the data view, and a change of view, together with
-  what the view itself was given and, in a grid, what its columns were given; a change of
-  selection, of a node's opening or of a group's folding is not counted, nor are the views
-  registering as the data view first renders, which the items drawn then have read. What the
-  host gives is judged by value where it has one and by reference where it has not, and a property
-  column's member by its path, so a lambda written anew each render is no change; a template that
-  stays the same delegate while the state it reads changes is not noticed, and an item changed
-  in place is drawn again once the data view is refreshed or given its items again.
+- **An item draws again when what draws it changed, and only that item is asked.** Each view
+  draws an item through a component of its own, which a change reaches only where it changes
+  what that item is drawn by, as [drawing items again](#drawing-items-again) sets out.
+- **Many items draw again in rounds.** A change reaching thousands of items draws a hundred of
+  them in a render and the rest in the renders after it, so the page answers the reader
+  between them.
+- **The marks every item shows are made once for the view.** The check a selected item shows
+  in the list and the cards, and the disclosure a tree node opens and closes by, are drawn as
+  the icon component draws them, from the artwork the host's icon provider answers, the
+  subtree's first and the registered one after it. The view makes each mark once, as it is
+  given its parameters, and writes it into every item that shows it as markup, since an icon
+  component in each of thousands of items costs more to make than the item around it.
 - **Measurement is observed, not polled.** Each measurement, the width the grid's fit
   reads and the heights virtualization needs, is a behavior with an observer of its own,
   attached once and released on disposal, never a call per row.
@@ -764,6 +763,52 @@ its design.
   token while any view draws it, so one view's renders never leave the items another drew
   unnamed; a token lasts a pass for the item asking for it, so a view asks for every drawn
   item's token on every pass, an item that skips its own render among them.
+
+
+### Drawing items again
+
+An item is drawn by the item itself, its place, its own state and what every item of its view
+is drawn by. Its own state is what the data view keeps of it, whether it is selected and
+whether its control can act, and in a tree what the tree keeps of a node, whether it is open,
+loading, current or the tab stop. What every item is drawn by is the data view's revision,
+which counts a load, a node's children read again, a change of what the host gave the data view
+and a change of view, together with what the view itself was given and, in a grid, what its
+columns were given. A change of selection, of a node's opening or of a group's folding is not
+counted, nor are the views registering as the data view first renders, which the items drawn
+then have read.
+
+A view hands each item's component what the view decides as plain values: the item's token,
+its place, the revision, and in a tree the node's level and what the tree keeps of it. A view
+drawing again therefore passes nothing to an item whose values are the same, and asks it
+nothing, however many items the view holds. The component reads its item by its token as the
+values reach it; a new instance of an item only ever comes with a load or a node's children read
+again, which change the revision, so every component reads the instance its view now draws.
+
+When what the data view keeps of its items changes, it tells the items whose state changed
+alone. A selection that changes one item draws that item, and one reaching or leaving its
+maximum or its minimum tells every item drawn, since each one's control changes with it.
+
+What the host gives is judged by value where it has one and by reference where it has not, and
+a property column's member by its path, so a lambda written anew each render is no change. An
+item reads the host's rules and templates as it draws, so a rule or a template that stays the
+same delegate while the state it reads changes is not noticed, and an item changed in place is
+drawn again once the data view is refreshed or given its items again.
+
+A change that draws more items again than a **round** holds, a range selected across
+thousands, a select-all or a new revision, draws a hundred of them in one render and the rest
+in the renders after it. Each round comes a moment after the last on the data view's clock, so
+the page goes on answering the reader between rounds however many items changed. The rounds
+start at the item the gesture reached and spread outward from it, nearest first, so the items
+in front of the reader change first; a change no gesture reached, a select-all or a selection
+the host hands over, draws in the order the items stand. A change made while rounds are still
+landing draws ahead of the items waiting, so what the reader did last shows first.
+
+While the rounds land, the selection is already the new one everywhere but in the items still
+waiting: the host is told it, the count, the footer and the master box show it, and every
+gesture acts on it, while an item not yet drawn shows the state it was last drawn in. An item
+whose state changes again before its round draws once, in the state it holds when its round
+comes, so the last change to it is the one that lands, and an item already drawn as it stands
+is passed over.
 
 ## Accessibility, keyboard and direction
 

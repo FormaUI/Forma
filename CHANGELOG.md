@@ -58,6 +58,18 @@ set out. What Forma gained before its first release, month by month, is in [the 
   composer's document, again as the host's bound value came back, and anew with each commit that changed nothing.
 - `FormaDataView` draws each item once as it first renders, where its views registering drew every item again, which
   under WebAssembly cost a data view of four thousand items drawn in full more than a second.
+- `FormaDataView` draws again only the items a change reaches. A selection tells only the items whose state it
+  changed, where every item was handed its parameters and asked whether it had changed; and a change reaching more
+  items than a round holds, a range across thousands of items or a select-all, draws a hundred of them in a render,
+  nearest the item the gesture reached first, and the rest in the renders after it, so the page answers between them,
+  where under WebAssembly the whole change held the page's main thread for seconds. The selection itself, what the host
+  is told and what the count and the master box show, is the new one at once. An item reads the host's rules as it
+  draws, so a rule that comes to answer otherwise for an item shows once the data view is refreshed. A host's own view
+  takes part through `IDataViewItem`, `IDataViewInteraction.RegisterItem`, `UnregisterItem` and `TryJoinRound`, and
+  reads an item by its token through `IDataView.TryGetItem`.
+- The check a selected item shows in `FormaDataList` and `FormaDataCards`, and the disclosures of `FormaDataTree`'s
+  nodes, are drawn from the icon provider as markup made once for the view and written into each item, where each item
+  made an icon component of its own.
 - `FormaIcon.RenderIcon` draws an icon as markup, its artwork read once from the providers an icon reads, for a part that
   shows one in each of many items without an icon component in each.
 - `GlyphIconProvider` reads a glyph from its set the first time the glyph is drawn, where the first icon a page drew

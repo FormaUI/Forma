@@ -41,7 +41,7 @@
             <FormaButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Mini" IconOnly="true" class="forma-data-tree-disclosure-button"
                          aria-label="@(isOpen ? L["Close {Name}", name] : L["Open {Name}", name])" tabindex="-1"
                          OnClick="() => Tree.ToggleNodeAsync(Item)">
-                <FormaIcon Icon="@(isOpen ? Glyph.ChevronDown : Glyph.ChevronRight)" Size="IconSize.Small" />
+                @(isOpen ? Tree.OpenMark : Tree.ClosedMark)
             </FormaButton>
         </span>
     }

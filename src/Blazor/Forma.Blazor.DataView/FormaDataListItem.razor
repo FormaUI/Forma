@@ -37,7 +37,7 @@
             }
             @if (!View.EnableCheckedSelection && View.IsSelected(Item))
             {
-                <FormaIcon Icon="Glyph.Check" Size="IconSize.Small" Class="forma-data-list-item-check" />
+                @List.CheckMark
             }
         </span>
     }

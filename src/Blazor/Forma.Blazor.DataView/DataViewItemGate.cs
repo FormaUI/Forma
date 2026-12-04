@@ -44,6 +44,38 @@ internal struct DataViewItemGate
     /// <summary>How many bits the shared state takes, which a view's own bits stand above.</summary>
     public const int SharedBitCount = 5;
 
+    /// <summary>Reads the item <paramref name="token"/> names for the component drawing it, keeping the component registered with the data view under the item's key.</summary>
+    /// <typeparam name="TItem">The item.</typeparam>
+    /// <param name="view">The data view.</param>
+    /// <param name="interaction">The data view, which the component registers with.</param>
+    /// <param name="component">The component drawing the item.</param>
+    /// <param name="token">The token its view handed it.</param>
+    /// <param name="registeredKey">The key the component is registered under, which its own key reads, and which a new key replaces.</param>
+    /// <returns>The item.</returns>
+    public static TItem ReadItem<TItem>(IDataView<TItem> view, IDataViewInteraction<TItem> interaction, IDataViewItem component, int token, ref object? registeredKey)
+        where TItem : notnull
+    {
+        if (!view.TryGetItem(token, out var item))
+        {
+            throw new InvalidOperationException($"The token {token} names no item the data view holds; a view hands its items the tokens it asked for as it drew them.");
+        }
+
+        var key = view.ItemKey(item);
+
+        if (!Equals(key, registeredKey))
+        {
+            if (registeredKey is not null)
+            {
+                interaction.UnregisterItem(component);
+            }
+
+            registeredKey = key;
+            interaction.RegisterItem(component);
+        }
+
+        return item;
+    }
+
     /// <summary>The state bits shared by every view's items: whether the item is selected, whether its own selection control can act, whether it is drawn muted, whether it can be selected, and whether it can take the focus.</summary>
     /// <typeparam name="TItem">The item.</typeparam>
     /// <param name="view">The view the item is shown by.</param>

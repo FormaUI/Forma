@@ -13,7 +13,8 @@ using Microsoft.JSInterop;
 
 /// <summary>A view over a data view drawing each item as a card, its thumbnail, its name and what the caller places beneath, packed across the width; at its compact density, the thumbnail and the name alone.</summary>
 /// <typeparam name="TItem">The item a card shows.</typeparam>
-public sealed partial class FormaDataCards<TItem> : FormaElementBase, IDataViewViewport, IDataViewPositions<TItem>
+/// <param name="iconProvider">The registered icon provider, which draws the check a selected card shows where the cards' subtree gives none.</param>
+public sealed partial class FormaDataCards<TItem>(IIconProvider? iconProvider = null) : FormaElementBase, IDataViewViewport, IDataViewPositions<TItem>
     where TItem : notnull
 {
     private const string ViewKey = "cards";
@@ -43,7 +44,11 @@ public sealed partial class FormaDataCards<TItem> : FormaElementBase, IDataViewV
 
     [CascadingParameter] private IDataViewInteraction<TItem> Interaction { get; set; } = default!;
 
+    [CascadingParameter] private IIconProvider? IconProvider { get; set; }
+
     private readonly ParameterRevision _parameterRevision = new(_parametersLeftOut);
+    private readonly ItemMark _checkMark = new(Glyph.Check, null, iconProvider);
+    private int _markRevision;
     private DataViewRegistration _dataViewRegistration = default!;
     private CollectionName _collectionName = CollectionName.None;
     private DataViewRows<TItem> _rows = default!;
@@ -59,9 +64,13 @@ public sealed partial class FormaDataCards<TItem> : FormaElementBase, IDataViewV
     internal bool HasSelection
         => View.EnableCheckedSelection || View.EnableItemSelection;
 
+    /// <summary>The check a selected card shows on its thumbnail where no box draws its selection.</summary>
+    internal RenderFragment CheckMark
+        => _checkMark.Content;
+
     // What every card is drawn by: it changes when the data view or the cards' own parameters changed in a way a card draws differently for.
     private int CardRevision
-        => View.Revision + _parameterRevision.Value;
+        => View.Revision + _parameterRevision.Value + _markRevision;
 
     private bool IsActive
         => View.ActiveViewKey == ViewKey;
@@ -152,6 +161,12 @@ public sealed partial class FormaDataCards<TItem> : FormaElementBase, IDataViewV
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(CardSize.Value, nameof(CardSize));
 
         _collectionName = CollectionName.From(AdditionalAttributes);
+
+        if (_checkMark.Update(IconProvider))
+        {
+            _markRevision++;
+        }
+
         _isRefreshWanted |= IsVirtualizing && _rows.Update() && _virtualizer is not null;
     }
 

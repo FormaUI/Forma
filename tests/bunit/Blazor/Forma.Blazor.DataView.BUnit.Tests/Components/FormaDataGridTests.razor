@@ -1397,6 +1397,33 @@
         }
 
         [Fact]
+        public async Task Should_ask_only_the_rows_a_selection_changes_whether_they_are_disabled()
+        {
+            // Arrange — forty rows, the second selected, each asked whether it is disabled as anything reads what it may do
+            using var ctx = new FormaDataGridTests();
+            var askedIds = new List<int>();
+            var cut = ctx.Render(
+                @<FormaDataView Items="CreateItems(40)" PageSize="50" EnableItemSelection="true" IsItemDisabled="@(item => { askedIds.Add(item.Id); return false; })">
+                    <FormaDataGrid>
+                        <Columns>
+                            <FormaPropertyColumn Property="@(item => item.Title)" />
+                        </Columns>
+                    </FormaDataGrid>
+                </FormaDataView>);
+            Assert.Equal(40, cut.FindAll("tbody .forma-data-grid-row-marker").Count);
+            var engine = cut.FindComponent<FormaDataView<GridItem>>();
+            var tokens = GetRowTokens(engine);
+            await cut.InvokeAsync(() => engine.Instance.HandleSelectAsync(tokens[1], isAdditive: false));
+            askedIds.Clear();
+
+            // Act — a press on another row moves the selection from the second to the fifth
+            await cut.InvokeAsync(() => engine.Instance.HandleSelectAsync(tokens[4], isAdditive: false));
+
+            // Assert
+            Assert.Equal([2, 5], askedIds.Distinct().Order());
+        }
+
+        [Fact]
         public async Task Should_draw_again_the_rows_that_can_no_longer_be_pressed_when_the_selection_reaches_its_limit()
         {
             // Arrange — with two boxes to check and one checked, the rows that are not checked cannot take a third once the second is

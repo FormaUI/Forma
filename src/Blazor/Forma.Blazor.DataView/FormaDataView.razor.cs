@@ -1,5 +1,6 @@
 namespace Forma.Blazor.Components.DataView;
 
+using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Text.Json;
 
@@ -47,6 +48,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     private readonly ParameterRevision _parameterRevision = new(_parametersLeftOut);
     private int _stateRevision;
     private readonly ItemTokenTable<TItem> _itemTokens = new();
+    private ItemRounds _itemRounds = default!;
     private readonly List<DataViewRegistration> _registrations = [];
     private readonly ParameterState<string?> _viewParameter = new();
     private readonly ParameterState<TItem?> _currentItemParameter = new();
@@ -677,6 +679,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     {
         _selectionInteraction = new SelectionInteraction(Context.JS);
         _heightReservation = new HeightReservation(Context.JS);
+        _itemRounds = new ItemRounds(Clock, RendererInfo.IsInteractive);
         _pendingOpenKeys = InitialOpenKeys is { Count: > 0 } keys ? [.. keys] : null;
     }
 
@@ -732,8 +735,15 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         if (_selectedItemsParameter.Update(SelectedItems) || keyChanged)
         {
             HashSet<TItem> adoptedItems = new(SelectedItems, _keyComparer);
-            _isSelectionAdopted |= !adoptedItems.SetEquals(_selectedSet);
+            var previousSelection = _selectedSet;
+            var isAdopted = !adoptedItems.SetEquals(previousSelection);
+            _isSelectionAdopted |= isAdopted;
             _selectedSet = adoptedItems;
+
+            if (isAdopted)
+            {
+                RedrawSelectionChanges(previousSelection, default);
+            }
         }
 
         // The address speaks first, once; after that a page the host sets is the page shown.
@@ -1436,6 +1446,34 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         => _itemTokens.GetToken(ItemKey(item), item, view);
 
     /// <inheritdoc />
+    public bool TryGetItem(int token, [MaybeNullWhen(false)] out TItem item)
+        => _itemTokens.TryGetItem(token, out item);
+
+    /// <inheritdoc />
+    public void RegisterItem(IDataViewItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        _itemRounds.Register(item);
+    }
+
+    /// <inheritdoc />
+    public void UnregisterItem(IDataViewItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        _itemRounds.Unregister(item);
+    }
+
+    /// <inheritdoc />
+    public bool TryJoinRound(IDataViewItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        return _itemRounds.TryJoin(item);
+    }
+
+    /// <inheritdoc />
     public Task ToggleGroupAsync(DataViewGroup<TItem> group)
     {
         ArgumentNullException.ThrowIfNull(group);
@@ -1471,6 +1509,8 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
             return;
         }
 
+        // Children read again, as a refresh reads an open node's, are new instances of the items its nodes draw, which is counted.
+        var isReread = node.Children is not null;
         node.Item = parent;
         node.IsLoading = true;
         await NotifyStateAsync(isCounted: false);
@@ -1488,7 +1528,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
             node.IsLoading = false;
         }
 
-        await NotifyStateAsync(isCounted: false);
+        await NotifyStateAsync(isCounted: isReread);
 
         // An answer for a state a new source replaced is asked for again, and opens what it holds then.
         if (_nodes.TryGetValue(key, out var liveNode) && ReferenceEquals(liveNode, node))
@@ -1958,7 +1998,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
             return;
         }
 
-        await ReplaceSelectionAsync(updatedSelection);
+        await ReplaceSelectionAsync(updatedSelection, reachedItem);
     }
 
     /// <inheritdoc />
@@ -1992,6 +2032,13 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
 
     private void RenderDefaultEmpty(RenderTreeBuilder builder)
         => builder.AddContent(0, L["No items."]);
+
+    // The part each round of items draws again in; it has no parameters, so the data view drawing again passes it nothing.
+    private static void RenderRoundHost(RenderTreeBuilder builder)
+    {
+        builder.OpenComponent<FormaDataViewRoundHost>(0);
+        builder.CloseComponent();
+    }
 
     private void RenderDefaultLoading(RenderTreeBuilder builder)
     {
@@ -2214,11 +2261,13 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         return groups;
     }
 
-    private async Task ReplaceSelectionAsync(HashSet<TItem> updatedSelection)
+    private async Task ReplaceSelectionAsync(HashSet<TItem> updatedSelection, TItem? reachedItem = default)
     {
         // Selecting a check started ends once nothing is checked; selecting a command started lasts until a command stops it.
         var wasSelecting = IsSelecting;
+        var previousSelection = _selectedSet;
         _selectedSet = updatedSelection;
+        RedrawSelectionChanges(previousSelection, reachedItem);
         IReadOnlyList<TItem> reportedItems = [.. updatedSelection];
         await SelectedItemsChanged.InvokeAsync(reportedItems);
 
@@ -2228,6 +2277,48 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         }
 
         await NotifyStateAsync(isCounted: false);
+    }
+
+    // Only the items whose selection changed draw again, nearest the item the gesture reached first, so the items in front of the reader
+    // change first; a selection reaching or leaving one of its bounds changes whether every item's control can act, and draws them all.
+    private void RedrawSelectionChanges(HashSet<TItem> previousSelection, TItem? reachedItem)
+    {
+        if (IsBoundCrossed(previousSelection.Count, _selectedSet.Count))
+        {
+            _itemRounds.Redraw(OrderFromReach(_itemRounds.ItemKeys, reachedItem));
+            return;
+        }
+
+        IEnumerable<TItem> changedItems = [.. previousSelection.Where(item => !_selectedSet.Contains(item)), .. _selectedSet.Where(item => !previousSelection.Contains(item))];
+        _itemRounds.Redraw(OrderFromReach(changedItems.Select(ItemKey), reachedItem));
+    }
+
+    // Whether an item's control can act differs between the two counts: checking more stops at the maximum, beside a choice of
+    // one, which a new choice replaces, and unchecking a box stops at the minimum.
+    private bool IsBoundCrossed(int previousCount, int count)
+        => (!_selectionBounds.IsSingle && _selectionBounds.CanAdd(previousCount) != _selectionBounds.CanAdd(count))
+            || (EnableCheckedSelection && _selectionBounds.CanRemove(previousCount) != _selectionBounds.CanRemove(count));
+
+    // The keys nearest the item reached first, or in the order shown where none was, then the keys of the items not on screen.
+    private List<object> OrderFromReach(IEnumerable<object> keys, TItem? reachedItem)
+    {
+        List<object> orderedKeys = [.. keys];
+
+        if (orderedKeys.Count <= 1)
+        {
+            return orderedKeys;
+        }
+
+        Dictionary<object, int> positions = [];
+
+        for (var position = 0; position < _items.Count; position++)
+        {
+            positions.TryAdd(ItemKey(_items[position]), position);
+        }
+
+        var reachedPosition = reachedItem is not null && positions.TryGetValue(ItemKey(reachedItem), out var reached) ? reached : 0;
+
+        return [.. orderedKeys.OrderBy(key => positions.TryGetValue(key, out var keyPosition) ? Math.Abs(keyPosition - reachedPosition) : int.MaxValue)];
     }
 
     private Task RejectSelectionAsync(SelectionBoundary boundary)

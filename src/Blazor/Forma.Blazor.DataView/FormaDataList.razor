@@ -8,103 +8,105 @@
 {
     var revision = ItemRevision;
 
-    // An item draws again only when its own state, its place or what every item is drawn by changed, so the list gives it the token the
-    // selection behavior knows it by on every pass, which is what keeps the token from being retired.
+    // An item is handed plain values alone, its token, its place and what every item is drawn by, so a render of the list passes nothing to
+    // an item whose values stayed the same; the item reads itself by its token, which the list asks for on every pass, so it is never retired.
     RenderFragment<(TItem Item, int? Position)> entry = row =>
-        @<FormaDataListItem TItem="TItem" List="this" Item="row.Item" Position="row.Position" Token="View.GetItemToken(row.Item)" ViewRevision="revision" @key="View.ItemKey(row.Item)" />;
+        @<FormaDataListItem TItem="TItem" Token="View.GetItemToken(row.Item)" Position="row.Position" ViewRevision="revision" @key="View.ItemKey(row.Item)" />;
 
-    <div id="@Id"
-         data-rid="@Context.RuntimeId"
-         class="@RootClass"
-         style="@RootStyle"
-         @attributes="_collectionName.RootAttributes"
-         @ref="RootElement">
-        @* The view's menu stands at the head of a narrow view, in place of the actions it would draw beside each item. *@
-        @if (View.HasViewMenu)
-        {
-            <div class="forma-data-list-head"><FormaDataViewMenu TItem="TItem" /></div>
-        }
-        @if (!View.HasLoaded)
-        {
-            <div class="forma-data-list-state">@View.LoadingContent</div>
-        }
-        else if (IsVirtualizing)
-        {
-            <div class="forma-data-list-rows" role="list" aria-label="@_collectionName.Label" aria-labelledby="@_collectionName.LabelledBy">
-                @if (View.ItemCount == 0)
-                {
-                    <div class="forma-data-list-state" role="none" data-empty-state>@View.EmptyContent</div>
-                }
-                else
-                {
-                    <FormaVirtualize @ref="_virtualizer"
-                                     TItem="DataViewRow<TItem>"
-                                     ItemsProvider="_rows.ProvideAsync"
-                                     ItemKey="_rows.GetRowKey"
-                                     PinnedKeys="_rows.GetPinnedKeys()"
-                                     ItemComparer="_rows.Comparer"
-                                     ItemSize="View.ItemHeight"
-                                     OverscanCount="View.OverscanCount"
-                                     AnchorMode="View.AnchorMode"
-                                     InitialItemIndex="_rows.GetRowIndex(View.InitialItemIndex)">
-                        <ItemContent Context="row">
-                            @if (row.Group is { } group)
+    <CascadingValue TValue="FormaDataList<TItem>" Value="this" IsFixed="true">
+        <div id="@Id"
+             data-rid="@Context.RuntimeId"
+             class="@RootClass"
+             style="@RootStyle"
+             @attributes="_collectionName.RootAttributes"
+             @ref="RootElement">
+            @* The view's menu stands at the head of a narrow view, in place of the actions it would draw beside each item. *@
+            @if (View.HasViewMenu)
+            {
+                <div class="forma-data-list-head"><FormaDataViewMenu TItem="TItem" /></div>
+            }
+            @if (!View.HasLoaded)
+            {
+                <div class="forma-data-list-state">@View.LoadingContent</div>
+            }
+            else if (IsVirtualizing)
+            {
+                <div class="forma-data-list-rows" role="list" aria-label="@_collectionName.Label" aria-labelledby="@_collectionName.LabelledBy">
+                    @if (View.ItemCount == 0)
+                    {
+                        <div class="forma-data-list-state" role="none" data-empty-state>@View.EmptyContent</div>
+                    }
+                    else
+                    {
+                        <FormaVirtualize @ref="_virtualizer"
+                                         TItem="DataViewRow<TItem>"
+                                         ItemsProvider="_rows.ProvideAsync"
+                                         ItemKey="_rows.GetRowKey"
+                                         PinnedKeys="_rows.GetPinnedKeys()"
+                                         ItemComparer="_rows.Comparer"
+                                         ItemSize="View.ItemHeight"
+                                         OverscanCount="View.OverscanCount"
+                                         AnchorMode="View.AnchorMode"
+                                         InitialItemIndex="_rows.GetRowIndex(View.InitialItemIndex)">
+                            <ItemContent Context="row">
+                                @if (row.Group is { } group)
+                                {
+                                    <div class="forma-data-list-heading-row" role="listitem" @key="group.Key">
+                                        <FormaDataGroupHeading TItem="TItem" Group="group" IsFolded="View.IsFolded(group)" OnToggle="() => Interaction.ToggleGroupAsync(group)" />
+                                    </div>
+                                }
+                                else
+                                {
+                                    @foreach (var item in row.Items)
+                                    {
+                                        @entry((item, row.FirstItemIndex))
+                                    }
+                                }
+                            </ItemContent>
+                            <Placeholder>
+                                <div class="forma-data-list-placeholder-row" role="none" style="@PlaceholderStyle"><span class="forma-data-view-placeholder" aria-hidden="true"></span></div>
+                            </Placeholder>
+                        </FormaVirtualize>
+                    }
+                </div>
+            }
+            else if (View.Items.Count == 0)
+            {
+                <div class="forma-data-list-state" data-empty-state>@View.EmptyContent</div>
+            }
+            else if (View.IsGrouped)
+            {
+                <div class="forma-data-list-groups" role="group" aria-label="@_collectionName.Label" aria-labelledby="@_collectionName.LabelledBy">
+                    @foreach (var (index, group) in View.Groups.Index())
+                    {
+                        var isFolded = View.IsFolded(group);
+                        var nameId = GetGroupNameId(index);
+
+                        <section class="forma-data-list-group" @key="group.Key">
+                            <FormaDataGroupHeading TItem="TItem" Group="group" NameId="@nameId" IsFolded="isFolded" OnToggle="() => Interaction.ToggleGroupAsync(group)" />
+                            @if (!isFolded)
                             {
-                                <div class="forma-data-list-heading-row" role="listitem" @key="group.Key">
-                                    <FormaDataGroupHeading TItem="TItem" Group="group" IsFolded="View.IsFolded(group)" OnToggle="() => Interaction.ToggleGroupAsync(group)" />
+                                <div class="forma-data-list-flow" role="list" aria-labelledby="@nameId">
+                                    @foreach (var item in group.Items)
+                                    {
+                                        @entry((item, null))
+                                    }
                                 </div>
                             }
-                            else
-                            {
-                                @foreach (var item in row.Items)
-                                {
-                                    @entry((item, row.FirstItemIndex))
-                                }
-                            }
-                        </ItemContent>
-                        <Placeholder>
-                            <div class="forma-data-list-placeholder-row" role="none" style="@PlaceholderStyle"><span class="forma-data-view-placeholder" aria-hidden="true"></span></div>
-                        </Placeholder>
-                    </FormaVirtualize>
-                }
-            </div>
-        }
-        else if (View.Items.Count == 0)
-        {
-            <div class="forma-data-list-state" data-empty-state>@View.EmptyContent</div>
-        }
-        else if (View.IsGrouped)
-        {
-            <div class="forma-data-list-groups" role="group" aria-label="@_collectionName.Label" aria-labelledby="@_collectionName.LabelledBy">
-                @foreach (var (index, group) in View.Groups.Index())
-                {
-                    var isFolded = View.IsFolded(group);
-                    var nameId = GetGroupNameId(index);
-
-                    <section class="forma-data-list-group" @key="group.Key">
-                        <FormaDataGroupHeading TItem="TItem" Group="group" NameId="@nameId" IsFolded="isFolded" OnToggle="() => Interaction.ToggleGroupAsync(group)" />
-                        @if (!isFolded)
-                        {
-                            <div class="forma-data-list-flow" role="list" aria-labelledby="@nameId">
-                                @foreach (var item in group.Items)
-                                {
-                                    @entry((item, null))
-                                }
-                            </div>
-                        }
-                    </section>
-                }
-            </div>
-        }
-        else
-        {
-            <div class="forma-data-list-flow" role="list" aria-label="@_collectionName.Label" aria-labelledby="@_collectionName.LabelledBy">
-                @foreach (var item in View.Items)
-                {
-                    @entry((item, null))
-                }
-            </div>
-        }
-        @View.MoreContent
-    </div>
+                        </section>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="forma-data-list-flow" role="list" aria-label="@_collectionName.Label" aria-labelledby="@_collectionName.LabelledBy">
+                    @foreach (var item in View.Items)
+                    {
+                        @entry((item, null))
+                    }
+                </div>
+            }
+            @View.MoreContent
+        </div>
+    </CascadingValue>
 }

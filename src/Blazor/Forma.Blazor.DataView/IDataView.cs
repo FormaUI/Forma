@@ -1,5 +1,7 @@
 namespace Forma.Blazor.Components.DataView;
 
+using System.Diagnostics.CodeAnalysis;
+
 using Forma.Framework.Events;
 
 using Microsoft.AspNetCore.Components;
@@ -251,6 +253,11 @@ public interface IDataView<TItem> : INotifyStateChanged
     /// <param name="item">The item on screen.</param>
     /// <param name="view">The view drawing it.</param>
     int GetItemToken(TItem item, IDataViewViewport view);
+
+    /// <summary>Finds the item a token stands for, as the view drawing it last named it.</summary>
+    /// <param name="token">The token.</param>
+    /// <param name="item">The item it stands for.</param>
+    bool TryGetItem(int token, [MaybeNullWhen(false)] out TItem item);
 
     /// <summary>Reads one slice of the items.</summary>
     /// <param name="startIndex">The index of the first item asked for.</param>

@@ -1,7 +1,9 @@
 @inherits FormaBunitContext
 @using System.Globalization
 @using AngleSharp.Dom
+@using Forma.Blazor.Components.Symbols
 @using Forma.Framework.Browser
+@using Forma.Framework.Icons
 @using Forma.Framework.Input
 @using Forma.Framework.Input.Keyboard
 @using Forma.Framework.Input.Pointer
@@ -1857,6 +1859,30 @@
         }
 
         [Fact]
+        public async Task Should_draw_the_disclosures_from_the_subtree_s_icon_provider_without_an_icon_for_each_node()
+        {
+            // Arrange — the subtree's provider answers every glyph with a path of its own
+            using var ctx = new FormaDataTreeTests();
+            var cut = ctx.Render(
+                @<CascadingValue TValue="IIconProvider" Value="new MarkerIconProvider()" IsFixed="true">
+                    <FormaDataView Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
+                        <FormaDataTree TItem="Entry" />
+                    </FormaDataView>
+                </CascadingValue>);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
+
+            // Act — Documents opens
+            await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
+
+            // Assert — the open node's disclosure points down and a closed one's along the line, both the provider's, and no icon component drew either
+            Assert.Equal(4, cut.FindAll("[role=treeitem]").Count);
+            Assert.Multiple(
+                () => Assert.Equal(MarkerIconProvider.GetData(Glyph.ChevronDown), cut.Find("[role=treeitem][aria-expanded=true] .forma-data-tree-disclosure-button path").GetAttribute("d")),
+                () => Assert.Equal(MarkerIconProvider.GetData(Glyph.ChevronRight), cut.Find("[role=treeitem][aria-expanded=false] .forma-data-tree-disclosure-button path").GetAttribute("d")),
+                () => Assert.Empty(cut.FindComponents<FormaIcon>()));
+        }
+
+        [Fact]
         public void Should_make_the_same_script_calls_however_many_nodes_it_draws()
         {
             // Arrange
@@ -1884,6 +1910,28 @@
     }
 
     private sealed record Entry(int Id, int? ParentId, string Name, bool IsFolder);
+
+    /// <summary>Answers every glyph with a path naming it, and declines everything else.</summary>
+    private sealed class MarkerIconProvider : IIconProvider
+    {
+        public static string GetData(Glyph glyph)
+            => $"M 0 0 L {(int)glyph} 1";
+
+        public bool TryGetArtwork(Icon icon, IconSize size, out IconArtwork artwork)
+        {
+            if (icon is GlyphIcon glyph)
+            {
+                artwork = IconArtwork.Vector("0 0 24 24", [new IconPath { Data = GetData(glyph.Glyph), StrokeWidth = 2 }]);
+                return true;
+            }
+
+            artwork = IconArtwork.None;
+            return false;
+        }
+
+        public IconArtwork GetArtwork(Icon icon, IconSize size)
+            => TryGetArtwork(icon, size, out var artwork) ? artwork : IconArtwork.None;
+    }
 
     // Documents opened, in a tree whose markers carry the focus, or whose rows do where it has no markers.
     private static async Task<IRenderedComponent<IComponent>> RenderOpenDocumentsAsync(FormaDataTreeTests ctx, DomProbe<FocusState> probe, bool hasMarkers = true)

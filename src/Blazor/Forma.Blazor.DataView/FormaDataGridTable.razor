@@ -9,6 +9,7 @@
     Grid.FinishCollectingColumns();
     Interaction.BeginItemPass(Grid);
     var rowRevision = Grid.GetRowRevision();
+    var editPass = BeginEditPass();
 
     RenderFragment<DataViewGroup<TItem>> groupHeading = group =>
     {
@@ -148,7 +149,7 @@
                 {
                     @foreach (var item in group.Items)
                     {
-                        <FormaDataGridRow TItem="TItem" Item="item" Token="View.GetItemToken(item, Grid)" ViewRevision="rowRevision" @key="View.ItemKey(item)" />
+                        <FormaDataGridRow TItem="TItem" Token="View.GetItemToken(item, Grid)" ViewRevision="rowRevision" EditPass="GetEditPass(item, editPass)" @key="View.ItemKey(item)" />
                     }
                 }
             </tbody>
@@ -183,7 +184,7 @@
                     }
                     else
                     {
-                        <FormaDataGridRow TItem="TItem" Item="row.Items[0]" Position="row.FirstItemIndex" Token="View.GetItemToken(row.Items[0], Grid)" ViewRevision="rowRevision" @key="View.ItemKey(row.Items[0])" />
+                        <FormaDataGridRow TItem="TItem" Token="View.GetItemToken(row.Items[0], Grid)" Position="row.FirstItemIndex" ViewRevision="rowRevision" EditPass="GetEditPass(row.Items[0], editPass)" @key="View.ItemKey(row.Items[0])" />
                     }
                 </ItemContent>
                 <Placeholder>
@@ -231,7 +232,7 @@
         {
             @foreach (var item in View.Items)
             {
-                <FormaDataGridRow TItem="TItem" Item="item" Token="View.GetItemToken(item, Grid)" ViewRevision="rowRevision" @key="View.ItemKey(item)" />
+                <FormaDataGridRow TItem="TItem" Token="View.GetItemToken(item, Grid)" ViewRevision="rowRevision" EditPass="GetEditPass(item, editPass)" @key="View.ItemKey(item)" />
             }
         }
     </tbody>

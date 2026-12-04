@@ -20,6 +20,9 @@ public sealed partial class FormaDataGridTable<TItem> : FormaElementBase
     // The field the master box names to the input base as its value expression.
     private bool MasterSelection { get; }
 
+    // Counts the table's renders while a row is edited.
+    private int _editPass;
+
     /// <summary>The virtualization the table renders its rows through.</summary>
     internal FormaVirtualize<DataViewRow<TItem>>? Virtualizer { get; private set; }
 
@@ -40,6 +43,14 @@ public sealed partial class FormaDataGridTable<TItem> : FormaElementBase
 
     private Task HandleMasterClickAsync()
         => Interaction.ToggleMasterAsync();
+
+    // A render while a row is edited starts a pass of its own, which the edited row is handed, so it draws with every render of the table.
+    private int BeginEditPass()
+        => Grid.EditingItem is null ? 0 : ++_editPass;
+
+    // The pass the row is drawn in, which changes with every render while it is edited and is none otherwise.
+    private int GetEditPass(TItem item, int editPass)
+        => editPass > 0 && Grid.IsEditing(item) ? editPass : 0;
 
     /// <inheritdoc />
     protected override void BuildRootClass(CssClassBuilder builder)

@@ -27,6 +27,11 @@
                         {
                             <FormaDataViewFooter />
                         }
+
+                        @* Draws nothing; the items a round draws again draw in its render. *@
+                        <CascadingValue TValue="ItemRounds" Value="_itemRounds" IsFixed="true">
+                            @RenderRoundHost
+                        </CascadingValue>
                     </CascadingValue>
                 </CascadingValue>
             </CascadingValue>

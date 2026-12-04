@@ -21,7 +21,8 @@ using Microsoft.JSInterop;
 
 /// <summary>A view over a data view drawing the hierarchy as nodes under their parents, each opened, closed and selected from the keyboard, with a busy state while its children load.</summary>
 /// <typeparam name="TItem">The item a node shows.</typeparam>
-public sealed partial class FormaDataTree<TItem> : FormaElementBase, IDataViewViewport, IDataViewPositions<TItem>
+/// <param name="iconProvider">The registered icon provider, which draws the disclosures the nodes show where the tree's subtree gives none.</param>
+public sealed partial class FormaDataTree<TItem>(IIconProvider? iconProvider = null) : FormaElementBase, IDataViewViewport, IDataViewPositions<TItem>
     where TItem : notnull
 {
     private const string ViewKey = "tree";
@@ -62,6 +63,8 @@ public sealed partial class FormaDataTree<TItem> : FormaElementBase, IDataViewVi
 
     [CascadingParameter] private IDataViewInteraction<TItem> Interaction { get; set; } = default!;
 
+    [CascadingParameter] private IIconProvider? IconProvider { get; set; }
+
     private CollectionName _collectionName = CollectionName.None;
 
     [Inject] private InputRouter InputRouter { get; set; } = default!;
@@ -72,6 +75,9 @@ public sealed partial class FormaDataTree<TItem> : FormaElementBase, IDataViewVi
     private readonly Dictionary<object, ElementReference> _nodeElements = [];
     private readonly Dictionary<object, FormaCheckBox> _nodeMarkers = [];
     private readonly ParameterRevision _parameterRevision = new(_parametersLeftOut);
+    private readonly ItemMark _openMark = new(Glyph.ChevronDown, null, iconProvider);
+    private readonly ItemMark _closedMark = new(Glyph.ChevronRight, null, iconProvider);
+    private int _markRevision;
     private InputRegistration _inputRegistration = default!;
     private InputProfile? _inputProfile;
     private bool _profileKeepsFocus;
@@ -110,7 +116,7 @@ public sealed partial class FormaDataTree<TItem> : FormaElementBase, IDataViewVi
 
     // What every node is drawn by: it changes when the data view or the tree's own parameters changed in a way a node draws differently for.
     private int NodeRevision
-        => View.Revision + _parameterRevision.Value;
+        => View.Revision + _parameterRevision.Value + _markRevision;
 
     private bool IsActive
         => _isCompanion || View.ActiveViewKey == ViewKey;
@@ -123,6 +129,14 @@ public sealed partial class FormaDataTree<TItem> : FormaElementBase, IDataViewVi
     // A sidebar's choice is the current node, so its rows carry no marker of the data view's selection.
     internal bool HasSelection
         => !SelectsCurrent && (View.EnableCheckedSelection || View.EnableItemSelection);
+
+    /// <summary>The disclosure an open node shows.</summary>
+    internal RenderFragment OpenMark
+        => _openMark.Content;
+
+    /// <summary>The disclosure a closed node that can open shows.</summary>
+    internal RenderFragment ClosedMark
+        => _closedMark.Content;
 
     // Without a marker to carry the focus, the rows carry it themselves, one of them the tab stop.
     private bool KeepsFocus
@@ -188,6 +202,14 @@ public sealed partial class FormaDataTree<TItem> : FormaElementBase, IDataViewVi
     protected override void OnParametersSet()
     {
         _collectionName = CollectionName.From(AdditionalAttributes);
+
+        var isOpenMarkRemade = _openMark.Update(IconProvider);
+        var isClosedMarkRemade = _closedMark.Update(IconProvider);
+
+        if (isOpenMarkRemade || isClosedMarkRemade)
+        {
+            _markRevision++;
+        }
 
         // Whether the tree stands beside the other views is fixed when it registers.
         if (SelectsCurrent != _isCompanion)
@@ -663,22 +685,21 @@ public sealed partial class FormaDataTree<TItem> : FormaElementBase, IDataViewVi
     internal string? GetNodeTabIndex(object key)
         => KeepsFocus ? Equals(_tabStopKey, key) ? "0" : "-1" : null;
 
-    // A node is drawn by these, one bit each: those the other views share, then above them whether it is the current node, can open, is open, is
-    // loading its children, is the tab stop or a row that is not, and takes the focus when the node holding it goes away, by its row or by its box.
-    internal int GetNodeState(TItem node)
+    // What the tree keeps of a node, one bit each, which the tree hands the node as it draws it: whether it is the current node, can open, is
+    // open, is loading its children, is the tab stop or a row that is not, and takes the focus when the node holding it goes away, by its row
+    // or by its box.
+    private int GetTreeState(TItem node)
     {
         var key = View.ItemKey(node);
         var canOpen = CanOpen(node);
 
-        var treeState = (IsCurrent(node) ? 1 : 0)
+        return (IsCurrent(node) ? 1 : 0)
             | (canOpen ? 2 : 0)
             | (canOpen && View.IsOpen(node) ? 4 : 0)
             | (View.IsLoadingChildren(node) ? 8 : 0)
             | (KeepsFocus ? Equals(_tabStopKey, key) ? 16 : 32 : 0)
             | (GetHeirMark(key, marker: false) is not null ? 64 : 0)
             | (GetHeirMark(key, marker: true) is not null ? 128 : 0);
-
-        return DataViewItemGate.GetState(View, node) | (treeState << DataViewItemGate.SharedBitCount);
     }
 
     // A node taking the focus draws the tree again, which pins the node it holds.

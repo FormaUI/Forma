@@ -22,6 +22,19 @@ public interface IDataViewInteraction<TItem>
     /// <param name="view">The view drawing.</param>
     void BeginItemPass(IDataViewViewport view);
 
+    /// <summary>Registers the component drawing an item, which the data view tells to draw again when what it keeps of the item changes.</summary>
+    /// <param name="item">The component, under the key of the item it draws.</param>
+    void RegisterItem(IDataViewItem item);
+
+    /// <summary>Removes the registration of the component drawing an item, under the key it registered with.</summary>
+    /// <param name="item">The component.</param>
+    void UnregisterItem(IDataViewItem item);
+
+    /// <summary>Whether the component drawing an item, which has to draw it again, draws in the round being drawn; a component finding the round full is told to draw again in a later round.</summary>
+    /// <param name="item">The component.</param>
+    /// <remarks>A round draws a share of the items that have to draw again in one render, and the next waits a moment, so the page answers between rounds however many items changed.</remarks>
+    bool TryJoinRound(IDataViewItem item);
+
     /// <summary>Sorts by <paramref name="sort"/> under <paramref name="name"/>, in <paramref name="direction"/>.</summary>
     /// <param name="name">The name the sort is known and written to the address by.</param>
     /// <param name="sort">The sort to apply.</param>
