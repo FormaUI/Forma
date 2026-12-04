@@ -86,8 +86,7 @@ describe('DomWatcher', () => {
 
     it('waits for the receiver to take a state before sending the next', async () => {
         let take;
-        let held;
-        receiver.invokeMethodAsync.mockImplementationOnce(() => held = new Promise(resolve => { take = resolve; }));
+        receiver.invokeMethodAsync.mockImplementationOnce(() => new Promise(resolve => { take = resolve; }));
         await attach(runtimeKey, receiver, request());
         await nextTask();
 
@@ -95,8 +94,9 @@ describe('DomWatcher', () => {
         scrollTo(600);
         expect(receiver.invokeMethodAsync).toHaveBeenCalledOnce();
 
+        const sentNext = whenCalled(receiver.invokeMethodAsync);
         take();
-        await held;
+        await sentNext;
 
         expect(receiver.invokeMethodAsync).toHaveBeenCalledTimes(2);
         expect(receiver.invokeMethodAsync).toHaveBeenLastCalledWith('NotifyAsync', '1', 1, { value: expect.objectContaining({ canScrollForward: false }) });
