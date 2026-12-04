@@ -228,6 +228,7 @@ public sealed partial class NavigationTests
             var options = page.GetByRole(AriaRole.Option);
             await OpenFromAsync(page, opener);
             await Assertions.Expect(field).ToBeFocusedAsync();
+            await ComponentChecks.WaitForInteractionAsync(page, "#palette-search", "edits");
 
             // Act
             await field.PressSequentiallyAsync("ord");
@@ -252,6 +253,7 @@ public sealed partial class NavigationTests
             var opener = page.Locator("#open");
             var field = GetField(page);
             await OpenFromAsync(page, opener);
+            await ComponentChecks.WaitForInteractionAsync(page, "#palette-search", "edits");
             await field.PressSequentiallyAsync("ord");
 
             await Assertions.Expect(page.Locator(".forma-command-palette-name")).ToHaveTextAsync(["Orders", "Refresh the Orders"]);
@@ -262,7 +264,8 @@ public sealed partial class NavigationTests
             // Assert
             await Assertions.Expect(page.Locator("#palette")).ToBeHiddenAsync();
             await Assertions.Expect(opener).ToBeFocusedAsync();
-            Assert.Equal("none", await page.Locator("#result").TextContentAsync());
+            await ComponentChecks.SettleAsync(page);
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("none");
         }
 
         [Theory]
@@ -274,7 +277,7 @@ public sealed partial class NavigationTests
             await using var _ = context;
             await page.Locator("#open").ClickAsync();
             await Assertions.Expect(GetField(page)).ToBeFocusedAsync();
-            await page.WaitForFunctionAsync(IsSettled);
+            await ComponentChecks.WaitInPageAsync(page, IsSettled, "() => `the palette stands transformed by ${getComputedStyle(document.querySelector('#palette')).transform}`", null, "The palette's opening didn't settle");
 
             // Act
             var fill = await page.EvaluateAsync<string>(ReadFill);
@@ -371,7 +374,7 @@ public sealed partial class NavigationTests
             var entry = page.Locator("#entry .forma-pagination-navigation-input-box");
             await ComponentChecks.WaitForInputRouteAsync(page, "#entry .forma-pagination-navigation-input-box", "pagination.go");
             await entry.FocusAsync();
-            await page.WaitForFunctionAsync("entry => entry.value.length > 0 && entry.selectionStart === 0 && entry.selectionEnd === entry.value.length", await entry.ElementHandleAsync());
+            await ComponentChecks.WaitInPageAsync(page, "entry => entry.value.length > 0 && entry.selectionStart === 0 && entry.selectionEnd === entry.value.length", "entry => `the entry holds '${entry.value}', selected from ${entry.selectionStart} to ${entry.selectionEnd}`", await entry.ElementHandleAsync(), "The entry's text wasn't all selected as it took the focus");
             await ComponentChecks.WaitForInteractionAsync(page, "#entry .forma-pagination-navigation-input-box", "edits");
 
             // Act

@@ -9,12 +9,14 @@ public sealed class VirtualizationTests
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_draw_the_items_scrolled_to_in_place_of_those_scrolled_away(string runtime)
         {
-            // Arrange
+            // Arrange — the list's script attached, which has the list draw the items past the first few it draws before it knows its box
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "virtualize");
             await using var _ = context;
+            await ComponentChecks.ReleaseScriptsAsync(page);
             var first = page.Locator("#check").GetByText("Item 0", new() { Exact = true });
             var middle = page.Locator("#check").GetByText("Item 500", new() { Exact = true });
             await Assertions.Expect(first).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator("#check").GetByText("Item 7", new() { Exact = true })).ToHaveCountAsync(1);
             await Assertions.Expect(middle).ToHaveCountAsync(0);
 
             // Act
@@ -23,6 +25,27 @@ public sealed class VirtualizationTests
             // Assert
             await ComponentChecks.WaitForInViewportAsync(middle);
             await Assertions.Expect(first).ToHaveCountAsync(0);
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_draw_the_items_scrolled_to_before_its_script_attached_once_it_has(string runtime)
+        {
+            // Arrange — the lists' scripts held from attaching in the page, as a busy page answers them late, and the box scrolled meanwhile
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "virtualize", page => InteropHold.InstallAsync(page, InteropHold.VirtualizeAttach));
+            await using var _ = context;
+            await ComponentChecks.ReleaseScriptsAsync(page);
+            var middle = page.Locator("#check").GetByText("Item 500", new() { Exact = true });
+            await Assertions.Expect(page.Locator("#check").GetByText("Item 0", new() { Exact = true })).ToBeVisibleAsync();
+            await page.Locator("#check").EvaluateAsync("box => box.scrollTop = 500 * 40");
+            await ComponentChecks.MakeRoundTripAsync(page);
+            await Assertions.Expect(middle).ToHaveCountAsync(0);
+
+            // Act
+            await InteropHold.ReleaseAsync(page);
+
+            // Assert — the script reads where the box stands as it attaches
+            await ComponentChecks.WaitForInViewportAsync(middle);
         }
 
         [Theory]
@@ -37,11 +60,11 @@ public sealed class VirtualizationTests
 
             // Act — an item far past those drawn, then one already drawn
             await page.Locator("#to-700").ClickAsync();
-            await page.WaitForFunctionAsync(IsAtTop, new object[] { await box.ElementHandleAsync(), "opened-700" });
+            await ComponentChecks.WaitInPageAsync(page, IsAtTop, DescribeTop, new object[] { await box.ElementHandleAsync(), "opened-700" }, "Item 700 didn't come to the top of its box");
             await page.Locator("#to-302").ClickAsync();
 
             // Assert
-            await page.WaitForFunctionAsync(IsAtTop, new object[] { await box.ElementHandleAsync(), "opened-302" });
+            await ComponentChecks.WaitInPageAsync(page, IsAtTop, DescribeTop, new object[] { await box.ElementHandleAsync(), "opened-302" }, "Item 302 didn't come to the top of its box");
         }
 
         [Theory]
@@ -81,5 +104,8 @@ public sealed class VirtualizationTests
 
         // Whether the item named by its id stands at the top of the box's viewport.
         private const string IsAtTop = "([box, id]) => { const item = document.getElementById(id); return item !== null && Math.abs(item.getBoundingClientRect().top - box.getBoundingClientRect().top) <= 1; }";
+
+        // Where the item named by its id stands from the top of the box's viewport, and where the box stands scrolled.
+        private const string DescribeTop = "([box, id]) => { const item = document.getElementById(id); return `${item === null ? 'the item isn\'t drawn' : `the item stands ${item.getBoundingClientRect().top - box.getBoundingClientRect().top}px from the box's top`}, the box scrolled ${box.scrollTop}px`; }";
     }
 }

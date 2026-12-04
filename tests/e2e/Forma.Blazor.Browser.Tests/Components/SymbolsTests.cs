@@ -40,7 +40,7 @@ public sealed class SymbolsTests
             await using var _ = context;
             await ComponentChecks.ReleaseScriptsAsync(page);
             var emoji = page.Locator("#emoji");
-            await page.WaitForFunctionAsync(IsDrawnFromItsSheet, "#emoji");
+            await WaitForSpriteAsync(page, "#emoji");
             await Assertions.Expect(emoji).ToHaveAccessibleNameAsync("grinning face");
             var drawn = await emoji.Locator("use").GetAttributeAsync("href");
 
@@ -49,7 +49,7 @@ public sealed class SymbolsTests
 
             // Assert
             await Assertions.Expect(emoji.Locator("use")).Not.ToHaveAttributeAsync("href", drawn!);
-            await page.WaitForFunctionAsync(IsDrawnFromItsSheet, "#emoji");
+            await WaitForSpriteAsync(page, "#emoji");
             await Assertions.Expect(emoji).ToHaveRoleAsync(AriaRole.Img);
             await Assertions.Expect(emoji).ToHaveAccessibleNameAsync("party popper");
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("party popper");
@@ -88,7 +88,7 @@ public sealed class SymbolsTests
             await ComponentChecks.ReleaseScriptsAsync(page);
             var panel = page.Locator("#picker .forma-emoji-picker-panel");
             var cells = page.Locator("#picker .forma-emoji-picker-emoji");
-            await page.WaitForFunctionAsync(IsDrawnFromItsSheet, "#picker .forma-emoji-picker-emoji svg");
+            await WaitForSpriteAsync(page, "#picker .forma-emoji-picker-emoji svg");
             var first = await cells.CountAsync();
 
             // Act — the panel scrolled to its end until nothing is left to load
@@ -99,11 +99,18 @@ public sealed class SymbolsTests
 
             // Assert
             Assert.True(await cells.CountAsync() > first);
-            await page.WaitForFunctionAsync(IsDrawnFromItsSheet, "#picker .forma-emoji-picker-grid button:last-of-type svg");
+            await WaitForSpriteAsync(page, "#picker .forma-emoji-picker-grid button:last-of-type svg");
             await Assertions.Expect(panel).ToBeVisibleAsync();
         }
     }
 
     // Whether the sprite the element names stands in the document, which its sheet's arrival puts there.
     private const string IsDrawnFromItsSheet = "selector => { const href = document.querySelector(selector)?.querySelector('use')?.getAttribute('href'); return href != null && document.getElementById(href.slice(1)) !== null; }";
+
+    // The sprite the element names, and whether it stands in the document.
+    private const string DescribeSprite = "selector => { const element = document.querySelector(selector); const href = element?.querySelector('use')?.getAttribute('href'); return element === null ? 'nothing on the page matches it' : href == null ? 'it names no sprite' : `it names ${href}, which ${document.getElementById(href.slice(1)) === null ? \"isn't in the document\" : 'stands in the document'}`; }";
+
+    // Waits until the element the selector finds is drawn from its sheet.
+    private static Task WaitForSpriteAsync(IPage page, string selector)
+        => ComponentChecks.WaitInPageAsync(page, IsDrawnFromItsSheet, DescribeSprite, selector, $"{selector} wasn't drawn from its sheet");
 }

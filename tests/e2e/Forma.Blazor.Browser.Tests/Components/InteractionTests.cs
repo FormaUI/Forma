@@ -15,7 +15,8 @@ public sealed class InteractionTests
             var (context, page) = await OpenAsync(host, runtime, "input-scope");
             await using var _ = context;
             var inside = page.Locator("#inside");
-            await WaitForInputScopeAsync(page, "#scope");
+            await WaitForInputRouteAsync(page, "#scope", "check.next");
+            await WaitForInputRouteAsync(page, "#scope", "check.end");
 
             // Act — Enter last, an action no earlier press makes, so the actions read in full only once every press was answered
             await page.Locator("#outside").PressAsync("ArrowDown");

@@ -153,7 +153,7 @@ public sealed partial class InputsTests
             await using var _ = context;
             await ComponentChecks.WaitForInteractionAsync(page, "#committed", "edits");
             await page.Locator("#committed").PressSequentiallyAsync("Quarterly");
-            await ComponentChecks.MakeRoundTripAsync(page);
+            await ComponentChecks.SettleAsync(page);
             await Assertions.Expect(page.Locator("#title")).ToHaveTextAsync(string.Empty);
 
             // Act
@@ -294,7 +294,7 @@ public sealed partial class InputsTests
             await ComponentChecks.WaitForInteractionAsync(page, "#committed", "edits");
             await textArea.PressSequentiallyAsync("Draft");
             await Assertions.Expect(page.Locator("#committed-count-value")).ToHaveTextAsync("5 / 100");
-            await ComponentChecks.MakeRoundTripAsync(page);
+            await ComponentChecks.SettleAsync(page);
             await Assertions.Expect(page.Locator("#body")).ToHaveTextAsync(string.Empty);
 
             // Act
@@ -326,13 +326,14 @@ public sealed partial class InputsTests
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_save_the_text_as_typed_from_a_shortcut_pressed_in_the_area_when_it_updates_on_change(string runtime)
         {
-            // Arrange — the area holding the focus and the text typed, the scope's shortcut routed
+            // Arrange — the area holding the focus and the text typed, then the scope's shortcut routed, which a key with a modifier the
+            // router holds for no scope needs before it is pressed
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "text-area");
             await using var _ = context;
-            await ComponentChecks.WaitForInputScopeAsync(page, "#scope");
             var textArea = page.Locator("#committed");
             await ComponentChecks.WaitForInteractionAsync(page, "#committed", "edits");
             await textArea.PressSequentiallyAsync("Shortcut");
+            await ComponentChecks.WaitForInputRouteAsync(page, "#scope", "check.save");
 
             // Act
             await textArea.PressAsync("Control+s");

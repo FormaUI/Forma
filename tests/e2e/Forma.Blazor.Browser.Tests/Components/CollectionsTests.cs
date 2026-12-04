@@ -39,7 +39,7 @@ public sealed class CollectionsTests
             var (context, page) = await OpenAsync(host, runtime, "sortable-list");
             await using var _ = context;
             SkipGestureInEarlyRun(page);
-            await WaitForInputScopeAsync(page, "#check");
+            await WaitForReorderingAsync(page, "#check");
             var items = page.Locator("#check .forma-sortable-list-item");
 
             // Act
@@ -58,7 +58,7 @@ public sealed class CollectionsTests
             var (context, page) = await OpenAsync(host, runtime, "sortable-list");
             await using var _ = context;
             SkipGestureInEarlyRun(page);
-            await WaitForInputScopeAsync(page, "#rows");
+            await WaitForReorderingAsync(page, "#rows");
             var rows = page.Locator("#rows .forma-sortable-list-item");
 
             // Act
@@ -76,8 +76,8 @@ public sealed class CollectionsTests
             var (context, page) = await OpenAsync(host, runtime, "sortable-list");
             await using var _ = context;
             SkipGestureInEarlyRun(page);
-            await WaitForInputScopeAsync(page, "#sections");
-            await WaitForInputScopeAsync(page, "#fruit");
+            await WaitForReorderingAsync(page, "#sections");
+            await WaitForReorderingAsync(page, "#fruit");
             var fruit = page.Locator("#fruit .forma-sortable-list-item");
 
             // Act
@@ -88,16 +88,27 @@ public sealed class CollectionsTests
             await Assertions.Expect(page.Locator("#sections-result")).ToHaveTextAsync("Fruit, Vegetables");
         }
 
-        // A drag from the middle of what is held to the lower half of the item it lands after.
+        // A list's items take a drag once their handles are enabled, as the reordering's script has attached, a list whose rows are dragged
+        // whole drawing handles too; its first item's handle stands ahead of any list nested in that item.
+        private static Task WaitForReorderingAsync(IPage page, string selector)
+            => Assertions.Expect(page.Locator($"{selector} .forma-sortable-list-handle").First).ToBeEnabledAsync();
+
+        // A drag from the middle of what is held to the lower half of the item it lands after, each step of it shown before the next: the
+        // held item dragging once the pointer moves, the item it lands after marked as the place it drops, and the drag over once let go.
         private static async Task DragAsync(IPage page, ILocator held, ILocator target)
         {
             var from = (await held.BoundingBoxAsync())!;
             var to = (await target.BoundingBoxAsync())!;
+            var dragging = page.Locator(".forma-sortable-list-dragging");
 
             await page.Mouse.MoveAsync(from.X + (from.Width / 2), from.Y + (from.Height / 2));
             await page.Mouse.DownAsync();
+            await page.Mouse.MoveAsync(from.X + (from.Width / 2), from.Y + (from.Height / 2) + 8);
+            await Assertions.Expect(held.Locator("xpath=ancestor::li[contains(@class, 'forma-sortable-list-item')][1]")).ToContainClassAsync("forma-sortable-list-dragging");
             await page.Mouse.MoveAsync(to.X + (to.Width / 2), to.Y + (to.Height * 0.75f), new() { Steps = 8 });
+            await Assertions.Expect(target).ToContainClassAsync("forma-sortable-list-drop-after");
             await page.Mouse.UpAsync();
+            await Assertions.Expect(dragging).ToHaveCountAsync(0);
         }
     }
 }

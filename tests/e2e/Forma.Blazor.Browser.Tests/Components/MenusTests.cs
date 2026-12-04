@@ -202,7 +202,7 @@ public sealed class MenusTests
 
             // Assert — the page's script ran the command no renderer could, closing the sheet first
             await Assertions.Expect(page.Locator(".forma-share-menu-sheet")).Not.ToBeVisibleAsync();
-            await page.WaitForFunctionAsync("address => (window.formaCopied ?? []).includes(address)", await copy.GetAttributeAsync("data-forma-share-url"));
+            await WaitInPageAsync(page, "address => (window.formaCopied ?? []).includes(address)", DescribeCopies, await copy.GetAttributeAsync("data-forma-share-url"), "The sheet didn't copy its link");
         }
         private static readonly string[] Networks = ["Facebook", "X", "WhatsApp", "Telegram", "Bluesky", "Reddit", "Snapchat", "LinkedIn"];
 
@@ -211,6 +211,9 @@ public sealed class MenusTests
 
         // A print standing in for the browser's dialog, counting its calls.
         private const string CountingPrint = "window.print = () => { window.formaPrints = (window.formaPrints ?? 0) + 1; };";
+
+        // What the page copied.
+        private const string DescribeCopies = "() => `the page copied ${JSON.stringify(window.formaCopied ?? [])}`";
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
@@ -232,7 +235,7 @@ public sealed class MenusTests
             if (runtime is "webview" or "android")
             {
                 await network.ClickAsync();
-                await page.WaitForFunctionAsync("composer => window.formaOpenedExternally.includes(composer)", Composer);
+                await WaitInPageAsync(page, "composer => window.formaOpenedExternally.includes(composer)", "() => `the page opened ${JSON.stringify(window.formaOpenedExternally)} outside it`", Composer, "X's composer didn't open outside the web view");
             }
             else
             {
@@ -286,7 +289,7 @@ public sealed class MenusTests
             await share.ClickAsync();
 
             // Assert
-            await page.WaitForFunctionAsync("() => window.formaShared?.length === 1");
+            await WaitInPageAsync(page, "() => window.formaShared?.length === 1", "() => `the page was handed to the share surface ${window.formaShared?.length ?? 0} times`", null, "The item wasn't handed to the share surface once");
             Assert.Equal("Quarterly Report|https://example.com/reports/quarterly", await page.EvaluateAsync<string>("() => `${window.formaShared[0].title}|${window.formaShared[0].url}`"));
             await Assertions.Expect(menu).ToBeHiddenAsync();
         }
@@ -303,10 +306,11 @@ public sealed class MenusTests
             await page.Locator("#share").ClickAsync();
 
             // Act
+            await WaitForLayerAsync(page.Locator("[popover]").Filter(new() { Has = menu }));
             await menu.GetByRole(AriaRole.Menuitem, new() { Name = "Copy Link", Exact = true }).ClickAsync();
 
             // Assert
-            await page.WaitForFunctionAsync("() => (window.formaCopied ?? []).includes('https://example.com/reports/quarterly')");
+            await WaitInPageAsync(page, "() => (window.formaCopied ?? []).includes('https://example.com/reports/quarterly')", DescribeCopies, null, "The item's link wasn't copied");
             await Assertions.Expect(menu).ToBeHiddenAsync();
         }
 
@@ -321,10 +325,11 @@ public sealed class MenusTests
             await page.Locator("#share").ClickAsync();
 
             // Act
+            await WaitForLayerAsync(page.Locator("[popover]").Filter(new() { Has = menu }));
             await menu.GetByRole(AriaRole.Menuitem, new() { Name = "Print", Exact = true }).ClickAsync();
 
             // Assert
-            await page.WaitForFunctionAsync("() => window.formaPrints === 1");
+            await WaitInPageAsync(page, "() => window.formaPrints === 1", "() => `the page printed ${window.formaPrints ?? 0} times`", null, "The page wasn't printed once");
             await Assertions.Expect(menu).ToBeHiddenAsync();
         }
     }

@@ -136,10 +136,10 @@ public sealed class NavigationBoundaryTests(BrowserHost host)
         await WaitForLogAsync(page, entries => entries.Contains("accepted 1"));
     }
 
+    // Reads the log each time it grows until it holds what the condition asks for, failing with the log as it stood once it stops growing
+    // for the run's deadline.
     private static async Task<IReadOnlyList<string>> WaitForLogAsync(IPage page, Func<IReadOnlyList<string>, bool> condition)
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-
         while (true)
         {
             var entries = await page.Locator("#nav-log li").AllTextContentsAsync();
@@ -149,8 +149,12 @@ public sealed class NavigationBoundaryTests(BrowserHost host)
                 return entries;
             }
 
-            await page.WaitForFunctionAsync("count => document.querySelectorAll('#nav-log li').length !== count", entries.Count, new() { Timeout = 30000 });
-            timeout.Token.ThrowIfCancellationRequested();
+            await ComponentChecks.WaitInPageAsync(
+                page,
+                "count => document.querySelectorAll('#nav-log li').length !== count",
+                "() => `the log holds ${[...document.querySelectorAll('#nav-log li')].map(entry => entry.textContent).join(' | ') || 'nothing'}`",
+                entries.Count,
+                "The navigation log stopped short of what the check waits for");
         }
     }
 }

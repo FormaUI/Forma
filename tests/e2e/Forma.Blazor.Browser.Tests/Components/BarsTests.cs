@@ -130,7 +130,7 @@ public sealed class BarsTests
             await page.Locator("#hide").ClickAsync();
             await ComponentChecks.WaitForNoInputScopeAsync(page, "#editor");
             await editor.PressAsync("Control+i");
-            await ComponentChecks.MakeRoundTripAsync(page);
+            await ComponentChecks.SettleAsync(page);
 
             // Assert
             await Assertions.Expect(result).ToHaveTextAsync("bold italic italic");

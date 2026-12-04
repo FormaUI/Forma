@@ -18,8 +18,9 @@ public sealed class DataViewTests
     private static Task<string?> FocusedItemAsync(IPage page)
         => page.EvaluateAsync<string?>(FocusedItem);
 
-    private static async Task WaitForFocusedItemAsync(IPage page, string name)
-        => await page.WaitForFunctionAsync($"name => ({FocusedItem})() === name", name);
+
+    private static Task WaitForFocusedItemAsync(IPage page, string name)
+        => WaitInPageAsync(page, $"name => ({FocusedItem})() === name", DescribeFocus, name, $"The focus didn't come to {name}");
 
     public sealed class DataGrid(BrowserHost host)
     {
@@ -60,7 +61,7 @@ public sealed class DataViewTests
             await ReleaseScriptsAsync(page);
             var region = page.Locator("#check .forma-data-view-region");
             await Assertions.Expect(page.Locator("#check tbody tr")).ToHaveCountAsync(3);
-            await page.WaitForFunctionAsync("region => region.style.minBlockSize !== ''", await region.ElementHandleAsync());
+            await WaitInPageAsync(page, "region => region.style.minBlockSize !== ''", "region => `the region holds ${region.querySelectorAll('tbody tr').length} rows and reserves no height`", await region.ElementHandleAsync(), "The data view didn't reserve its later pages' height");
             var reserved = await region.EvaluateAsync<string>("region => region.style.minBlockSize");
             var height = (await region.BoundingBoxAsync())!.Height;
 
@@ -474,7 +475,7 @@ public sealed class DataViewTests
             await page.SetViewportSizeAsync(360, page.ViewportSize!.Height);
 
             // Assert
-            await page.WaitForFunctionAsync("count => document.querySelector('#check .forma-data-cards-row').querySelectorAll('[role=listitem]').length < count", wide);
+            await WaitInPageAsync(page, "count => document.querySelector('#check .forma-data-cards-row').querySelectorAll('[role=listitem]').length < count", "() => `its first row holds ${document.querySelector('#check .forma-data-cards-row')?.querySelectorAll('[role=listitem]').length ?? 0} cards`", wide, $"The cards didn't fold to fewer than {wide} a row");
         }
     }
 
@@ -645,7 +646,7 @@ public sealed class DataViewTests
             var after = page.Locator("#after");
             await WaitForTreeAsync(page, "#check");
             await page.GetByRole(AriaRole.Treeitem, new() { Name = "Readme.txt", Exact = true }).FocusAsync();
-            await MakeRoundTripAsync(page);
+            await SettleAsync(page);
             await after.FocusAsync();
 
             // Act
@@ -702,8 +703,9 @@ public sealed class DataViewTests
             await page.Locator("#check [role=listitem]", new() { HasText = "Q1.pdf" }).Locator(".forma-data-list-item-name").ClickAsync();
             await Assertions.Expect(page.Locator("#footer .forma-data-view-status")).ToHaveTextAsync("1 selected");
 
-            // Act — the sidebar widened from the keyboard, then stacked above the content
-            await WaitForInputScopeAsync(page, "#splitter");
+            // Act — the sidebar widened from the keyboard once the bar is in the tab order, as the registration carrying its keys has
+            // answered, then stacked above the content
+            await Assertions.Expect(page.Locator("#splitter")).ToHaveAttributeAsync("tabindex", "0");
             await page.Locator("#splitter").PressAsync("ArrowRight");
             await Assertions.Expect(page.Locator("#width")).ToHaveTextAsync("13");
             await page.Locator("#stack").ClickAsync();
@@ -744,7 +746,7 @@ public sealed class DataViewTests
             await Assertions.Expect(page.Locator("#paged-result")).ToHaveTextAsync("True");
 
             // Assert
-            Assert.Equal("Row 15, in view", await page.EvaluateAsync<string>(ReadFocusedRow, null));
+            await WaitForFocusedRowAsync(page, "Row 15, in view", null);
         }
 
         [Theory]
@@ -762,8 +764,12 @@ public sealed class DataViewTests
             await Assertions.Expect(page.Locator("#scrolled-result")).ToHaveTextAsync("True");
 
             // Assert
-            Assert.Equal("Row 150, in view", await page.EvaluateAsync<string>(ReadFocusedRow, "box"));
+            await WaitForFocusedRowAsync(page, "Row 150, in view", "box");
         }
+
+        // Waits until the row holding the focus reads as expected, standing in view once it is scrolled there after the focus landed.
+        private static Task WaitForFocusedRowAsync(IPage page, string expected, string? box)
+            => WaitInPageAsync(page, $"([id, expected]) => ({ReadFocusedRow})(id) === expected", $"([id]) => `the focus stands on ${{({ReadFocusedRow})(id)}}`", new[] { box, expected }, $"The focus didn't stand on {expected}");
     }
 
     public sealed class DataViewPage(BrowserHost host)
@@ -775,6 +781,7 @@ public sealed class DataViewTests
             // Arrange — the pointer over a row of a view as tall as its rows
             var (context, page) = await OpenAsync(host, runtime, "data-view-page");
             await using var _ = context;
+            SkipGestureInEarlyRun(page);
             await WaitForDataViewAsync(page, "#check");
             await page.Locator("#check tbody tr").Nth(2).HoverAsync();
 
@@ -782,7 +789,7 @@ public sealed class DataViewTests
             await page.Mouse.WheelAsync(0, 300);
 
             // Assert
-            await page.WaitForFunctionAsync("() => window.scrollY > 0");
+            await WaitInPageAsync(page, "() => window.scrollY > 0", "() => `the page stands at ${window.scrollY}, ${document.documentElement.scrollHeight - window.innerHeight} from its end`", null, "The wheel didn't scroll the page");
         }
     }
 
@@ -894,8 +901,8 @@ public sealed class DataViewTests
         }
 
         // Read in the page, since an assertion that finds another text describes the whole page, eight hundred items here, and holds it from drawing the answer it waits for.
-        private static async Task WaitForCommandAsync(IPage page, string command)
-            => await page.WaitForFunctionAsync("command => document.getElementById('result')?.textContent === command", command);
+        private static Task WaitForCommandAsync(IPage page, string command)
+            => WaitInPageAsync(page, "command => document.getElementById('result')?.textContent === command", "() => `the page's last command reads '${document.getElementById('result')?.textContent}'`", command, $"The command {command} didn't run");
 
         // Counted in the page for the same reason, an assertion that finds another count describing the whole page as it draws, for as long as
         // the page goes on drawing.
@@ -946,7 +953,7 @@ public sealed class DataViewTests
             }
 
             // Assert — four items left, the focus on the item after the one removed
-            await page.WaitForFunctionAsync("() => document.getElementById('count')?.textContent === '4'");
+            await WaitInPageAsync(page, "() => document.getElementById('count')?.textContent === '4'", "() => `${document.getElementById('count')?.textContent} items are left`", null, "The item wasn't removed");
             await WaitForFocusedItemAsync(page, "Item 4");
         }
     }
@@ -1002,12 +1009,14 @@ public sealed class DataViewTests
             await WaitForFocusedItemAsync(page, "Row 1");
             await page.Keyboard.PressAsync(next);
             await WaitForFocusedItemAsync(page, "Row 2");
+            await SettleAsync(page);
             await Assertions.Expect(opened).ToHaveTextAsync(string.Empty);
             await page.Keyboard.PressAsync("Enter");
             await Assertions.Expect(opened).ToHaveTextAsync("Row 2");
             await items.Nth(2).GetByText("Row 3", new() { Exact = true }).ClickAsync();
             await Assertions.Expect(opened).ToHaveTextAsync("Row 3");
             await WaitForFocusedItemAsync(page, "Row 3");
+            await SettleAsync(page);
             await Assertions.Expect(selected).ToHaveTextAsync("0");
 
             // Act — the selection mode on, the focus staying on the third item's box and the items leaving the Tab sequence to their boxes,
@@ -1033,6 +1042,7 @@ public sealed class DataViewTests
             // Assert — the press checked the fifth, its box drawn checked, and opened nothing
             await Assertions.Expect(selected).ToHaveTextAsync("2");
             await Assertions.Expect(items.Nth(4).Locator("input[type=checkbox]")).ToBeCheckedAsync();
+            await SettleAsync(page);
             await Assertions.Expect(opened).ToHaveTextAsync("Row 4");
         }
 
@@ -1052,8 +1062,8 @@ public sealed class DataViewTests
             return null;
         }
 
-        private static async Task WaitForFocusedItemAsync(IPage page, string name)
-            => await page.WaitForFunctionAsync($"name => ({FocusedItem})() === name", name);
+        private static Task WaitForFocusedItemAsync(IPage page, string name)
+            => WaitInPageAsync(page, $"name => ({FocusedItem})() === name", DescribeFocus, name, $"The focus didn't come to {name}");
     }
 
     public sealed class DataListAppend(BrowserHost host)

@@ -139,7 +139,7 @@ public sealed class ComposerTests
             await canvas.PressSequentiallyAsync("Hello");
             await Assertions.Expect(result).ToContainTextAsync("Hello");
             await canvas.PressAsync("ControlOrMeta+A");
-            await page.WaitForFunctionAsync("() => getSelection().toString() === 'Hello'");
+            await WaitInPageAsync(page, "() => getSelection().toString() === 'Hello'", DescribeSelection, null, "The canvas's text wasn't all selected");
             await GetCommand(page, "Bold").ClickAsync();
             await Assertions.Expect(canvas.Locator("b")).ToHaveTextAsync("Hello");
 
@@ -312,7 +312,7 @@ public sealed class ComposerTests
             var download = await page.RunAndWaitForDownloadAsync(() => GetCommand(page, "Export HTML").ClickAsync());
 
             // Assert
-            await page.WaitForFunctionAsync("() => window.formaPrinted?.html.includes('<b>Hello</b>') === true && window.formaPrinted.title === 'Document Preview'");
+            await WaitInPageAsync(page, "() => window.formaPrinted?.html.includes('<b>Hello</b>') === true && window.formaPrinted.title === 'Document Preview'", "() => window.formaPrinted ? `the page printed '${window.formaPrinted.title}', ${window.formaPrinted.html.length} characters ${window.formaPrinted.html.includes('<b>Hello</b>') ? 'holding' : 'without'} the bold text` : 'the page printed nothing'", null, "The document wasn't printed");
             Assert.Equal("document.html", download.SuggestedFilename);
             Assert.Contains("<b>Hello</b>", await ReadOfferedTextAsync(page, download), StringComparison.Ordinal);
         }
@@ -336,7 +336,7 @@ public sealed class ComposerTests
             var download = await page.RunAndWaitForDownloadAsync(() => GetCommand(page, "Download Source").ClickAsync());
 
             // Assert
-            await page.WaitForFunctionAsync("() => (window.formaCopied ?? []).some(text => text.includes('<b>Hello</b>'))");
+            await WaitInPageAsync(page, "() => (window.formaCopied ?? []).some(text => text.includes('<b>Hello</b>'))", DescribeCopies, null, "The document's source wasn't copied");
             Assert.Equal("document.html", download.SuggestedFilename);
             Assert.Contains("<b>Hello</b>", await ReadOfferedTextAsync(page, download), StringComparison.Ordinal);
         }
@@ -354,7 +354,7 @@ public sealed class ComposerTests
 
             // Act
             await page.Keyboard.PressAsync("Tab");
-            await page.WaitForFunctionAsync("() => document.getElementById('check').contains(document.activeElement) && !document.activeElement.closest('.forma-composer-canvas')");
+            await WaitInPageAsync(page, "() => document.getElementById('check').contains(document.activeElement) && !document.activeElement.closest('.forma-composer-canvas')", DescribeFocus, null, "Tab didn't take the focus from the canvas to the composer's commands");
             await page.Keyboard.PressAsync("ControlOrMeta+/");
 
             // Assert
@@ -376,7 +376,7 @@ public sealed class ComposerTests
             var stylesheets = page.Locator("link[rel=stylesheet][href$='composer-plugin.css']");
 
             // Assert
-            await page.WaitForFunctionAsync("() => window.formaCheckModule === 1");
+            await WaitInPageAsync(page, "() => window.formaCheckModule === 1", "() => `the plugin's module loaded ${window.formaCheckModule ?? 0} times`", null, "The plugin's module didn't load once");
             await Assertions.Expect(stylesheets).ToHaveCountAsync(1);
         }
 
@@ -396,7 +396,7 @@ public sealed class ComposerTests
 
             // Act
             await marker.GetByRole(AriaRole.Button).ClickAsync();
-            await page.WaitForFunctionAsync("() => { const selection = getSelection(); const second = document.querySelector('#check .forma-composer-rich-text-canvas').children[1]; return selection.isCollapsed && second.contains(selection.anchorNode); }");
+            await WaitInPageAsync(page, "() => { const selection = getSelection(); const second = document.querySelector('#check .forma-composer-rich-text-canvas').children[1]; return selection.isCollapsed && second.contains(selection.anchorNode); }", DescribeSelection, null, "The caret didn't come to the second paragraph");
             await page.Keyboard.TypeAsync("X");
 
             // Assert
@@ -614,8 +614,9 @@ public sealed class ComposerTests
             var (context, page) = await OpenAsync(host, runtime, "composer-plain");
             await using var _ = context;
             var editor = page.Locator("#committed textarea");
+            await WaitForInteractionAsync(page, "#committed textarea", "edits");
             await editor.PressSequentiallyAsync("abc");
-            await MakeRoundTripAsync(page);
+            await SettleAsync(page);
             await Assertions.Expect(page.Locator("#committed-result")).ToHaveTextAsync(string.Empty);
 
             // Act
@@ -699,8 +700,15 @@ public sealed class ComposerTests
     {
         await canvas.PressSequentiallyAsync(text);
         await canvas.PressAsync("ControlOrMeta+A");
-        await page.WaitForFunctionAsync("text => getSelection().toString() === text", text);
+        await WaitInPageAsync(page, "text => getSelection().toString() === text", DescribeSelection, text, $"The canvas's '{text}' wasn't all selected");
     }
+
+    // What the page's selection holds and where it stands.
+    private const string DescribeSelection = "() => { const selection = getSelection(); return `the selection ${selection.isCollapsed ? 'is collapsed' : `holds '${selection.toString()}'`} in ${selection.anchorNode?.parentElement?.outerHTML.slice(0, 120) ?? 'nothing'}`; }";
+
+    // What the page copied.
+    private const string DescribeCopies = "() => `the page copied ${JSON.stringify((window.formaCopied ?? []).map(text => text.slice(0, 120)))}`";
+
 
     // A command of the composer the page's element of that id holds in its toolbar.
     private static ILocator GetCommand(IPage page, string name, string composer = "check")

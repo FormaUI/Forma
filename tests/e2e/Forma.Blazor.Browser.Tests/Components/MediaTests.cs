@@ -56,7 +56,7 @@ public sealed class MediaTests
 
             // Assert
             await Assertions.Expect(page.Locator("#markup .check-post")).ToHaveTextAsync("A post");
-            await page.WaitForFunctionAsync("() => window.formaEmbedLoads === 1");
+            await ComponentChecks.WaitInPageAsync(page, "() => window.formaEmbedLoads === 1", "() => `the service's script loaded ${window.formaEmbedLoads ?? 0} times`", null, "The service's script didn't load once");
         }
     }
 }

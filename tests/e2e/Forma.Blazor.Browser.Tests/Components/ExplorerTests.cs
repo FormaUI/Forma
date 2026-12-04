@@ -70,6 +70,7 @@ public sealed class ExplorerTests
 
             // Act — the review opened on both, each with its folder, cover.txt removed from it, the review closed, and Races chosen
             await review.ClickAsync();
+            await ComponentChecks.WaitForLayerAsync(picker.Locator("[popover]").Filter(new() { Has = page.Locator(".forma-explorer-review") }));
             var reviewed = picker.Locator(".forma-explorer-review-item");
             await Assertions.Expect(reviewed).ToHaveTextAsync([new Regex(@"cover\.txt\s*Covers"), new Regex(@"lap-times\.txt\s*Races")]);
             await picker.GetByRole(AriaRole.Button, new() { Name = "Remove cover.txt" }).ClickAsync();
@@ -152,7 +153,7 @@ public sealed class ExplorerTests
             // checked by a press and Races by Space
             await select.ClickAsync();
             await Assertions.Expect(boxes).ToHaveCountAsync(RootItemNames.Length);
-            await page.WaitForFunctionAsync($"expected => ({TabIndexes})() === expected", "null -1, null 0, null -1, null -1");
+            await ComponentChecks.WaitInPageAsync(page, $"expected => ({TabIndexes})() === expected", $"() => `the cards' tab indexes and their boxes' read ${{({TabIndexes})()}}`", "null -1, null 0, null -1, null -1", "The cards didn't leave the Tab sequence to their boxes");
             await cards.Nth(0).Locator(".forma-data-card-name").ClickAsync();
             await Assertions.Expect(boxes.Nth(0)).ToBeCheckedAsync();
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync(string.Empty);
@@ -209,6 +210,18 @@ public sealed class ExplorerTests
         // Whether the focus stands within one of the content's items.
         private const string IsWithinItems = "() => document.activeElement?.closest('#check .forma-explorer-content-backdrop [data-item-root]') != null";
 
+
+        // How many of the items' actions are drawn, and how many of them stand in the Tab sequence.
+        private const string DescribeGathering = """
+            () => {
+                const actions = [...document.querySelectorAll('#check .forma-explorer-content-backdrop [data-item-root] [data-item-actions]')];
+                return `${actions.length} items' actions are drawn, ${actions.filter(action => action.tabIndex >= 0).length} of them in the Tab sequence`;
+            }
+            """;
+
+        // What each of the content's freeze panes carries.
+        private const string DescribePanes = "() => [...document.querySelectorAll('#check .forma-explorer-content-backdrop .forma-freeze-pane')].map(pane => `a pane carrying ${pane.className}, ${pane.querySelector(':scope > .forma-freeze-pane-edge') === null ? 'no' : 'its'} frozen edge drawn`).join('; ') || 'no freeze pane is drawn'";
+
         // Whether the selection behavior has gathered the controls of every one of the top level's four items but the one at the tab stop
         // out of the Tab sequence, which it does once a view's items are drawn.
         private const string IsGathered = """
@@ -252,9 +265,9 @@ public sealed class ExplorerTests
             var viewButton = page.Locator("#check .forma-explorer-header-wide").GetByRole(AriaRole.Button, new() { Name = view, Exact = true });
             await viewButton.ClickAsync();
             await Assertions.Expect(viewButton).ToHaveAttributeAsync("aria-pressed", "true");
-            await page.WaitForFunctionAsync(IsGathered);
-            await page.WaitForFunctionAsync(IsMeasured);
-            await page.WaitForFunctionAsync(IsEdgeDrawn);
+            await ComponentChecks.WaitInPageAsync(page, IsGathered, DescribeGathering, null, "The items' actions didn't leave the Tab sequence");
+            await ComponentChecks.WaitInPageAsync(page, IsMeasured, DescribePanes, null, "The content's freeze panes weren't measured");
+            await ComponentChecks.WaitInPageAsync(page, IsEdgeDrawn, DescribePanes, null, "The content's freeze panes didn't draw their frozen edges");
             await page.Locator("#check .forma-explorer-splitter").FocusAsync();
 
             // Act — into the items past what the view draws before them, through the first item's actions and out
@@ -262,6 +275,7 @@ public sealed class ExplorerTests
             await page.Keyboard.PressAsync("Tab");
             await ComponentChecks.ExpectFocusedAsync(page, items.Nth(0).Locator("[data-item-actions]"));
             await page.Keyboard.PressAsync("Tab");
+            await ComponentChecks.SettleAsync(page);
             var isLeft = !await page.EvaluateAsync<bool>(IsWithinItems);
 
             // Act — back in, on to Races, its Rename run from its actions and dismissed
@@ -305,8 +319,8 @@ public sealed class ExplorerTests
             return null;
         }
 
-        private static async Task WaitForFocusedItemAsync(IPage page, string name)
-            => await page.WaitForFunctionAsync($"name => ({FocusedItem})() === name", name);
+        private static Task WaitForFocusedItemAsync(IPage page, string name)
+            => ComponentChecks.WaitInPageAsync(page, $"name => ({FocusedItem})() === name", ComponentChecks.DescribeFocus, name, $"The focus didn't come to {name}");
     }
 
     public sealed class ExplorerLoading(BrowserHost host)
@@ -408,13 +422,13 @@ public sealed class ExplorerTests
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "explorer-header");
             await using var _ = context;
             var viewport = page.ViewportSize!;
-            await page.WaitForFunctionAsync(MediaOverflow);
+            await ComponentChecks.WaitInPageAsync(page, MediaOverflow, "() => { const scroll = document.querySelector('#check .forma-explorer-scroll'); return scroll === null ? 'the explorer draws no list' : `its list holds ${scroll.scrollHeight}px in ${scroll.clientHeight}px`; }", null, "The explorer's media didn't overflow its list");
             var wide = await page.EvaluateAsync<double>(HeaderOverflow);
 
             // Act — the page as narrow as a phone, which folds the header into one row
             await page.SetViewportSizeAsync(390, viewport.Height);
             await Assertions.Expect(page.Locator("#check .forma-explorer-header-compact")).ToHaveCountAsync(1);
-            await page.WaitForFunctionAsync(MediaOverflow);
+            await ComponentChecks.WaitInPageAsync(page, MediaOverflow, "() => { const scroll = document.querySelector('#check .forma-explorer-scroll'); return scroll === null ? 'the explorer draws no list' : `its list holds ${scroll.scrollHeight}px in ${scroll.clientHeight}px`; }", null, "The explorer's media didn't overflow its list");
             var narrow = await page.EvaluateAsync<double>(HeaderOverflow);
 
             // Assert
@@ -431,6 +445,9 @@ public sealed class ExplorerTests
 
         // Whether every frame the page draws has decoded and every still has loaded.
         private const string Drawn = $"() => [...document.querySelectorAll('.forma-explorer-thumbnail-marked video')].every(video => video.readyState >= 2 && video.videoWidth > 0) && ({Loaded})()";
+
+        // How far each video has decoded and each still has loaded.
+        private const string DescribeMedia = "() => [...document.querySelectorAll('.forma-explorer-thumbnail-marked video, img.forma-explorer-thumbnail, .forma-explorer-thumbnail-marked img')].map(media => media.localName === 'video' ? `a video ready to ${media.readyState}, ${media.videoWidth}px wide` : `an image ${media.complete ? 'loaded' : 'loading'}, ${media.naturalWidth}px wide`).join('; ')";
 
         // Whether every video stands over its kind's glyph, which shows wherever the browser draws no frame.
         private const string OverGlyph = "() => [...document.querySelectorAll('.forma-explorer-thumbnail-marked video')].every(video => video.previousElementSibling?.matches('.forma-explorer-thumbnail-glyph') && video.previousElementSibling.firstElementChild !== null)";
@@ -459,7 +476,7 @@ public sealed class ExplorerTests
             // Act — WebKit's Windows build decodes a clip through the machine's own media decoders, which a Windows server can
             // lack, so there the frame is awaited no further than the video drawn over its glyph
             await Assertions.Expect(page.Locator(".forma-explorer-thumbnail-marked video")).ToHaveCountAsync(2);
-            await page.WaitForFunctionAsync(runtime == "webkit" && OperatingSystem.IsWindows() ? Loaded : Drawn);
+            await ComponentChecks.WaitInPageAsync(page, runtime == "webkit" && OperatingSystem.IsWindows() ? Loaded : Drawn, DescribeMedia, null, "The thumbnails' frames and stills weren't drawn");
             var isOverGlyph = await page.EvaluateAsync<bool>(OverGlyph);
             var tiles = await page.EvaluateAsync<string[]>(Thumbnails, "thumbnails");
             var cells = await page.EvaluateAsync<string[]>(Thumbnails, "details");
@@ -490,17 +507,16 @@ public sealed class ExplorerTests
 
             // The explorer loads its next page while its end lies within 200px of the list's, and how many pages that takes
             // depends on when its tiles reach their height, so the list is read once its end lies beyond that, no page loading.
-            await page.WaitForFunctionAsync(
+            await ComponentChecks.WaitInPageAsync(
+                page,
                 "() => { const scroll = document.querySelector('#check .forma-explorer-scroll'); const more = scroll?.querySelector('.forma-data-view-more'); return more !== null && more !== undefined && more.querySelector('[role=status], .forma-spinner') === null && more.getBoundingClientRect().top - scroll.getBoundingClientRect().bottom > 200; }",
+                "() => { const scroll = document.querySelector('#check .forma-explorer-scroll'); const more = scroll?.querySelector('.forma-data-view-more'); return !more ? 'the list draws no more to load' : `its end stands ${more.getBoundingClientRect().top - scroll.getBoundingClientRect().bottom}px past the list's, ${more.querySelector('[role=status], .forma-spinner') === null ? 'loading nothing' : 'loading a page'}`; }",
                 null,
-                new() { PollingInterval = 100 });
+                "The explorer didn't stop loading pages with its end beyond the list's");
             await Assertions.Expect(status).Not.ToHaveTextAsync("Showing 12 of 12");
 
-            // Act — the list scrolled to its end each time a page arrives, until the last has
-            await page.WaitForFunctionAsync(
-                "() => { const scroll = document.querySelector('#check .forma-explorer-scroll'); scroll.scrollTop = scroll.scrollHeight; return document.querySelector('#check .forma-data-view-status')?.textContent.trim() === 'Showing 12 of 12'; }",
-                null,
-                new() { PollingInterval = 200 });
+            // Act — the list scrolled to its end once each page has arrived, until the last has
+            await ScrollToEndPageByPageAsync(page, "() => { const scroll = document.querySelector('#check .forma-explorer-scroll'); scroll.scrollTop = scroll.scrollHeight; }", "Showing 12 of 12");
 
             // Assert
             await Assertions.Expect(status).ToHaveTextAsync("Showing 12 of 12");
@@ -508,17 +524,35 @@ public sealed class ExplorerTests
         }
     }
 
+    // Scrolls the explorer to its end, then waits until the page it loads arrives, which changes its status, again and again until its
+    // status reads the last page's.
+    private static async Task ScrollToEndPageByPageAsync(IPage page, string scrollToEnd, string last)
+    {
+        var status = page.Locator("#check .forma-data-view-status");
+
+        for (var shown = (await status.TextContentAsync())?.Trim(); shown != last; shown = (await status.TextContentAsync())?.Trim())
+        {
+            await page.EvaluateAsync(scrollToEnd);
+            await ComponentChecks.WaitInPageAsync(
+                page,
+                "shown => { const now = document.querySelector('#check .forma-data-view-status')?.textContent.trim(); return now !== shown && document.querySelector('#check .forma-data-view-more [role=status], #check .forma-data-view-more .forma-spinner') === null; }",
+                "() => `its status reads '${document.querySelector('#check .forma-data-view-status')?.textContent.trim()}', ${document.querySelector('#check .forma-data-view-more [role=status], #check .forma-data-view-more .forma-spinner') === null ? 'loading nothing' : 'loading a page'}`",
+                shown,
+                $"The explorer, scrolled to its end at '{shown}', didn't load its next page");
+        }
+    }
+
     public sealed class ExplorerPage(BrowserHost host)
     {
         // Scrolls an item's actions button until its top stands just inside the stuck header's bottom edge, and names what stands
-        // there over the header, which an item passing beneath it must not.
+        // there over the header, which an item passing beneath it must not; reading where the button stands lays out the page as
+        // scrolled, the stuck header among it, which CSS alone holds.
         private const string ReadOverHeader = """
-            async () => {
+            () => {
                 const header = document.querySelector('#check .forma-explorer-header-backdrop');
                 const actions = document.querySelectorAll('#check .forma-explorer-card-actions button')[4];
                 const height = header.getBoundingClientRect().height;
                 window.scrollTo({ top: actions.getBoundingClientRect().top + scrollY - height + 6, behavior: 'instant' });
-                await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
                 const button = actions.getBoundingClientRect();
                 const element = document.elementFromPoint(button.left + (button.width / 2), header.getBoundingClientRect().bottom - 3);
                 return element === null || header.contains(element) ? [] : [`${element.localName}.${[...element.classList].join('.')}`];
@@ -552,18 +586,17 @@ public sealed class ExplorerTests
 
             // The explorer loads its next page while its end lies within 200px of the viewport's, so the list is read once its end
             // lies beyond that, no page loading
-            await page.WaitForFunctionAsync(
+            await ComponentChecks.WaitInPageAsync(
+                page,
                 "() => { const more = document.querySelector('#check .forma-data-view-more'); return more !== null && more.querySelector('[role=status], .forma-spinner') === null && more.getBoundingClientRect().top - window.innerHeight > 200; }",
+                "() => { const more = document.querySelector('#check .forma-data-view-more'); return !more ? 'the list draws no more to load' : `its end stands ${more.getBoundingClientRect().top - window.innerHeight}px past the viewport's, ${more.querySelector('[role=status], .forma-spinner') === null ? 'loading nothing' : 'loading a page'}`; }",
                 null,
-                new() { PollingInterval = 100 });
+                "The explorer didn't stop loading pages with its end beyond the viewport's");
             await Assertions.Expect(status).Not.ToHaveTextAsync("Showing 200 of 200");
             var before = await page.EvaluateAsync<double[]>(ReadPlacement);
 
-            // Act — the page scrolled to its end each time a page arrives, until the last has
-            await page.WaitForFunctionAsync(
-                "() => { window.scrollTo({ top: document.scrollingElement.scrollHeight, behavior: 'instant' }); return document.querySelector('#check .forma-data-view-status')?.textContent.trim() === 'Showing 200 of 200'; }",
-                null,
-                new() { PollingInterval = 200 });
+            // Act — the page scrolled to its end once each page has arrived, until the last has
+            await ScrollToEndPageByPageAsync(page, "() => window.scrollTo({ top: document.scrollingElement.scrollHeight, behavior: 'instant' })", "Showing 200 of 200");
             var after = await page.EvaluateAsync<double[]>(ReadPlacement);
             var overHeader = await page.EvaluateAsync<string[]>(ReadOverHeader);
 
@@ -584,6 +617,7 @@ public sealed class ExplorerTests
             // Arrange — the pointer over an item of the explorer flowing in a phone's page
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "explorer-page");
             await using var _ = context;
+            ComponentChecks.SkipGestureInEarlyRun(page);
             await page.SetViewportSizeAsync(360, 640);
             await ComponentChecks.WaitForDataViewAsync(page, "#check");
             await page.Locator("#check .forma-data-card-name").First.HoverAsync();
@@ -592,7 +626,7 @@ public sealed class ExplorerTests
             await page.Mouse.WheelAsync(0, 300);
 
             // Assert
-            await page.WaitForFunctionAsync("() => window.scrollY > 0");
+            await ComponentChecks.WaitInPageAsync(page, "() => window.scrollY > 0", "() => `the page stands at ${window.scrollY}, ${document.documentElement.scrollHeight - window.innerHeight} from its end`", null, "The wheel didn't scroll the page");
         }
     }
 }

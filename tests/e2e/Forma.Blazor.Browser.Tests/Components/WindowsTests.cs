@@ -8,6 +8,12 @@ public sealed class WindowsTests
         // Whether the window named by its id is the topmost element at a point where Alpha and Beta overlap.
         private const string IsInFrontAtOverlap = "id => document.elementFromPoint(320, 280)?.closest('[role=dialog]')?.id === id";
 
+        // The window topmost where Alpha and Beta overlap.
+        private const string DescribeFrontAtOverlap = "() => `${document.elementFromPoint(320, 280)?.closest('[role=dialog]')?.id ?? 'no window'} stands in front where they overlap`";
+
+        // Whether the focus stands within the element the id names.
+        private const string IsFocusWithin = "id => document.getElementById(id)?.contains(document.activeElement) === true";
+
         [Theory]
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_bring_the_window_pressed_to_the_front_and_fall_back_to_the_other_once_it_closes(string runtime)
@@ -26,12 +32,12 @@ public sealed class WindowsTests
             await Assertions.Expect(beta).ToBeVisibleAsync();
             await ComponentChecks.WaitForInputScopeAsync(page, "#beta");
             await Assertions.Expect(result).ToHaveTextAsync("Beta");
-            await page.WaitForFunctionAsync(IsInFrontAtOverlap, "beta");
+            await ComponentChecks.WaitInPageAsync(page, IsInFrontAtOverlap, DescribeFrontAtOverlap, "beta", "Beta didn't come to the front");
 
             // Act
             await alpha.ClickAsync(new() { Position = new() { X = 60, Y = 180 } });
             await Assertions.Expect(result).ToHaveTextAsync("Alpha");
-            await page.WaitForFunctionAsync(IsInFrontAtOverlap, "alpha");
+            await ComponentChecks.WaitInPageAsync(page, IsInFrontAtOverlap, DescribeFrontAtOverlap, "alpha", "Alpha didn't come to the front");
             await alpha.GetByRole(AriaRole.Button, new() { Name = "Close", Exact = true }).ClickAsync();
 
             // Assert
@@ -49,7 +55,7 @@ public sealed class WindowsTests
             await using var _ = context;
             var alpha = page.Locator("#alpha");
             await page.Locator("#open-alpha").ClickAsync();
-            await page.WaitForFunctionAsync("() => document.getElementById('alpha')?.contains(document.activeElement) === true");
+            await ComponentChecks.WaitInPageAsync(page, IsFocusWithin, ComponentChecks.DescribeFocus, "alpha", "Alpha didn't take the focus as it opened");
 
             // The frame takes hold of a drag as its own script attaches, apart from the window's, which can hand the focus first.
             await ComponentChecks.WaitForInputScopeAsync(page, "#alpha .forma-frame");
@@ -57,11 +63,13 @@ public sealed class WindowsTests
             var x = title.X + (title.Width / 2);
             var y = title.Y + (title.Height / 2);
 
-            // Act
+            // Act — the frame dragging once the pointer moves, and no longer once let go
             await page.Mouse.MoveAsync(x, y);
             await page.Mouse.DownAsync();
             await page.Mouse.MoveAsync(x + 60, y + 40, new() { Steps = 4 });
+            await Assertions.Expect(alpha.Locator(".forma-frame")).ToContainClassAsync("is-dragging");
             await page.Mouse.UpAsync();
+            await Assertions.Expect(alpha.Locator(".forma-frame")).Not.ToContainClassAsync("is-dragging");
 
             // Assert
             await Assertions.Expect(page.Locator("#placement")).ToHaveTextAsync("100,160,360,240");
@@ -77,15 +85,19 @@ public sealed class WindowsTests
             var modal = page.Locator("#modal");
             await page.Locator("#open-modal").ClickAsync();
             await Assertions.Expect(modal).ToHaveAttributeAsync("aria-modal", "true");
-            await page.WaitForFunctionAsync("() => document.querySelector('.forma-window-scrim')?.matches(':popover-open') === true");
-            await page.WaitForFunctionAsync("() => document.getElementById('modal')?.contains(document.activeElement) === true");
+            await ComponentChecks.WaitInPageAsync(page, "() => document.querySelector('.forma-window-scrim')?.matches(':popover-open') === true", "() => document.querySelector('.forma-window-scrim') === null ? 'no scrim is drawn' : 'its scrim is drawn but not shown'", null, "The modal window didn't stand on its scrim");
+            await ComponentChecks.WaitInPageAsync(page, IsFocusWithin, ComponentChecks.DescribeFocus, "modal", "The modal window didn't take the focus");
+            await ComponentChecks.WaitForInputRouteAsync(page, "#modal", "focus.next");
+
+            // The title bar, the window's first control, joins the tab order once the frame's script has attached.
+            await Assertions.Expect(modal.Locator(".forma-frame-drag-region")).ToHaveAttributeAsync("tabindex", "0");
             await page.Locator("#modal-last").FocusAsync();
 
             // Act
             await page.Keyboard.PressAsync("Tab");
 
-            // Assert
-            await page.WaitForFunctionAsync("() => document.getElementById('modal')?.contains(document.activeElement) === true");
+            // Assert — on from the last control to the first, within the window
+            await ComponentChecks.ExpectFocusedAsync(page, modal.Locator(".forma-frame-drag-region"));
         }
     }
 

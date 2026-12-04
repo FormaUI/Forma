@@ -338,9 +338,31 @@ public sealed class PickersTests
             await ComponentChecks.WaitForInteractionAsync(page, "#check", "edits");
             await ComponentChecks.WaitForObservationAsync(page, "#check", "focus");
 
-            // Act
+            // Act — the text reaching .NET, then the reader leaving
             await field.FillAsync("(utc+01:00) BERLIN");
+            await ComponentChecks.SettleAsync(page);
             await field.PressAsync("Tab");
+
+            // Assert
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("4");
+            await Assertions.Expect(field).ToHaveValueAsync("(UTC+01:00) Berlin");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_commit_on_leaving_text_that_names_one_option_exactly_whose_edits_reach_it_after_the_leave(string runtime)
+        {
+            // Arrange — the field's edits held in the page on their way to .NET, as a busy connection carries them late
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "combo-box", page => InteropHold.InstallDeliveryAsync(page, InteropHold.EditDelivery));
+            await using var _ = context;
+            var field = page.Locator("#check");
+            await ComponentChecks.WaitForInteractionAsync(page, "#check", "edits");
+            await ComponentChecks.WaitForObservationAsync(page, "#check", "focus");
+            await field.FillAsync("(utc+01:00) BERLIN");
+
+            // Act — the reader leaving, which reaches .NET ahead of the text, then the text's release
+            await field.PressAsync("Tab");
+            await InteropHold.ReleaseAsync(page);
 
             // Assert
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("4");
@@ -409,7 +431,7 @@ public sealed class PickersTests
             await field.EvaluateAsync("field => field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true }))");
 
             // Assert — nothing committed, and the list still open
-            await ComponentChecks.MakeRoundTripAsync(page);
+            await ComponentChecks.SettleAsync(page);
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("2");
             await Assertions.Expect(page.Locator("#check-list")).ToBeVisibleAsync();
         }
@@ -545,7 +567,7 @@ public sealed class PickersTests
             await ComponentChecks.WaitForInteractionAsync(page, "#check-time", "edits");
             await page.Locator("#check-time").FillAsync(string.Empty);
             await page.Locator("#check-date").FocusAsync();
-            await ComponentChecks.MakeRoundTripAsync(page);
+            await ComponentChecks.SettleAsync(page);
             await Assertions.Expect(message).ToHaveCountAsync(0);
 
             // Act

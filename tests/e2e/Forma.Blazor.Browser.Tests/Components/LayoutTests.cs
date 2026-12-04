@@ -110,8 +110,10 @@ public sealed class LayoutTests
             var dragRegion = page.Locator("#frame .forma-frame-drag-region");
             var result = page.Locator("#result");
 
-            // The frame's script, once attached, pulls the frame placed past the viewport's end back within it.
+            // The frame's script, once attached, pulls the frame placed past the viewport's end back within it, and its drag region takes
+            // the arrow keys, joining the tab order.
             await Assertions.Expect(result).ToHaveTextAsync(FormatPlacement(viewport.Width - 320, 96, 320, 192));
+            await Assertions.Expect(dragRegion).ToHaveAttributeAsync("tabindex", "0");
 
             // Act
             await dragRegion.PressAsync("ArrowLeft");
@@ -122,6 +124,29 @@ public sealed class LayoutTests
 
             // Assert
             await Assertions.Expect(result).ToHaveTextAsync(FormatPlacement(viewport.Width - 336, 112, 320, 208));
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_stay_out_of_the_tab_order_until_its_script_has_attached_and_move_by_its_arrows_once_it_has(string runtime)
+        {
+            // Arrange — the frame's attach held in the page, as a busy page answers it late
+            var (context, page) = await OpenAsync(host, runtime, "frame", page => InteropHold.InstallAsync(page, InteropHold.FrameAttach));
+            await using var _ = context;
+            await ReleaseScriptsAsync(page);
+            var viewport = page.ViewportSize!;
+            var dragRegion = page.Locator("#frame .forma-frame-drag-region");
+            await Assertions.Expect(dragRegion).ToBeVisibleAsync();
+            await Assertions.Expect(dragRegion).Not.ToHaveAttributeAsync("tabindex", "0");
+            await Assertions.Expect(dragRegion).Not.ToHaveAttributeAsync("aria-keyshortcuts", new System.Text.RegularExpressions.Regex("."));
+
+            // Act
+            await InteropHold.ReleaseAsync(page);
+            await Assertions.Expect(dragRegion).ToHaveAttributeAsync("tabindex", "0");
+            await dragRegion.PressAsync("ArrowLeft");
+
+            // Assert — the frame, pulled back within the viewport as its script attached, a step to the left
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync(FormatPlacement(viewport.Width - 336, 96, 320, 192));
         }
 
         [Theory]
@@ -164,17 +189,20 @@ public sealed class LayoutTests
             await Assertions.Expect(result).ToHaveTextAsync(FormatPlacement(viewport.Width - 520, 96, 320, 192));
         }
 
-        // A drag from the middle of the element by the distance given.
+        // A drag from the middle of the element by the distance given, the frame dragging once the pointer moves and no longer once let go.
         private static async Task DragAsync(IPage page, ILocator held, float x, float y)
         {
             var box = (await held.BoundingBoxAsync())!;
             var startX = box.X + (box.Width / 2);
             var startY = box.Y + (box.Height / 2);
+            var frame = page.Locator("#frame");
 
             await page.Mouse.MoveAsync(startX, startY);
             await page.Mouse.DownAsync();
             await page.Mouse.MoveAsync(startX + x, startY + y, new() { Steps = 4 });
+            await Assertions.Expect(frame).ToContainClassAsync("is-dragging");
             await page.Mouse.UpAsync();
+            await Assertions.Expect(frame).Not.ToContainClassAsync("is-dragging");
         }
 
         private static string FormatPlacement(int left, int top, int width, int height)
@@ -225,14 +253,16 @@ public sealed class LayoutTests
             var connections = new List<(IWebSocketRoute Page, IWebSocketRoute Server)>();
             var (context, page) = await OpenAsync(host, runtime, "freeze-pane", page => page.RouteWebSocketAsync("**/_blazor**", connection => connections.Add((connection, connection.ConnectToServer()))));
             await using var _ = context;
-            var viewport = page.Locator("#freeze-pane .forma-freeze-pane-viewport");
+            const string Viewport = "#freeze-pane .forma-freeze-pane-viewport";
+            var viewport = page.Locator(Viewport);
             var back = page.Locator("#freeze-pane .forma-freeze-pane-arrow-back");
             await WaitForInputScopeAsync(page, "#freeze-pane .forma-freeze-pane-arrow-forward");
+            await WaitForObservationAsync(page, Viewport, "scroll");
             await Assertions.Expect(back).ToBeHiddenAsync();
             var (pageSide, serverSide) = connections[^1];
 
             // Act — the connection dropped and the pane scrolled while nothing can tell the circuit: the page's reconnection is held at its
-            // negotiation until the pane's script has heard the scroll and had the frame it reports in, then the page reconnects on its own
+            // negotiation until the pane's script has measured the scroll, the state the circuit can't take, then the page reconnects on its own
             var scrolled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             await page.RouteAsync("**/_blazor/negotiate**", async route =>
             {
@@ -244,7 +274,13 @@ public sealed class LayoutTests
 
             try
             {
-                await viewport.EvaluateAsync("viewport => new Promise(resolve => { viewport.addEventListener('scroll', () => requestAnimationFrame(() => requestAnimationFrame(resolve)), { once: true }); viewport.scrollLeft = viewport.scrollWidth; })");
+                await viewport.EvaluateAsync("viewport => { viewport.scrollLeft = viewport.scrollWidth; }");
+                await WaitInPageAsync(
+                    page,
+                    "selector => window.formaDomWatcher.describe(document.querySelector(selector)).states.scroll?.canScrollBack === true",
+                    "selector => { const viewport = document.querySelector(selector); return `the pane's script last measured ${JSON.stringify(window.formaDomWatcher.describe(viewport).states.scroll ?? null)} of a viewport scrolled ${viewport.scrollLeft} of ${viewport.scrollWidth - viewport.clientWidth}`; }",
+                    Viewport,
+                    "The pane's script didn't measure the scroll made while its circuit was away");
             }
             finally
             {
@@ -304,6 +340,7 @@ public sealed class LayoutTests
             await page.Mouse.MoveAsync(x, y);
             await page.Mouse.DownAsync();
             await page.Mouse.MoveAsync(x + 64, y, new() { Steps = 4 });
+            await Assertions.Expect(splitter).ToContainClassAsync("is-resizing");
             await page.Mouse.MoveAsync(x + 64, y + 200);
             await page.Mouse.UpAsync();
 
@@ -331,6 +368,7 @@ public sealed class LayoutTests
             await page.Mouse.MoveAsync(x, y);
             await page.Mouse.DownAsync();
             await page.Mouse.MoveAsync(x, y + 64, new() { Steps = 4 });
+            await Assertions.Expect(splitter).ToContainClassAsync("is-resizing");
             await page.Mouse.UpAsync();
 
             // Assert

@@ -434,6 +434,7 @@ public sealed class FeedbackTests
             await Assertions.Expect(page.Locator("#publish-disabled-reason")).ToBeVisibleAsync();
             await page.Keyboard.PressAsync("Enter");
             await publish.ClickAsync(new() { Force = true });
+            await SettleAsync(page);
 
             // Assert — nothing ran, and its reason describes it
             await Assertions.Expect(publish).ToHaveAttributeAsync("aria-disabled", "true");
@@ -463,6 +464,7 @@ public sealed class FeedbackTests
             await page.Locator("#plan").PressAsync("Enter");
             await page.Locator("#newsletter").PressAsync("Space");
             await page.Locator("#seats").PressAsync("ArrowRight");
+            await SettleAsync(page);
 
             // Assert — each as it was, and the select's list never opened
             await Assertions.Expect(page.Locator("#club-name")).ToHaveValueAsync("Harbor FC");

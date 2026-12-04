@@ -140,7 +140,7 @@ public sealed partial class FilesTests
             // Assert
             await Assertions.Expect(page.Locator("#image .forma-file-viewer-zoom-level")).Not.ToHaveTextAsync("100%");
             await Assertions.Expect(frame).ToContainClassAsync("zoomed");
-            await page.WaitForFunctionAsync(IsCentred, await frame.ElementHandleAsync());
+            await WaitInPageAsync(page, IsCentred, DescribeScroll, await frame.ElementHandleAsync(), "The zoomed image didn't stand centred in its frame");
         }
 
         [Theory]
@@ -153,7 +153,7 @@ public sealed partial class FilesTests
             var frame = page.Locator("#image .forma-file-viewer-image-frame");
             await WaitForInputRouteAsync(page, "#image .forma-file-viewer-image-frame", "file-viewer.pan");
             await page.Locator("#image").GetByRole(AriaRole.Button, new() { Name = "Zoom In", Exact = true }).ClickAsync();
-            await page.WaitForFunctionAsync(IsCentred, await frame.ElementHandleAsync());
+            await WaitInPageAsync(page, IsCentred, DescribeScroll, await frame.ElementHandleAsync(), "The zoomed image didn't stand centred in its frame");
             var start = await frame.EvaluateAsync<double>("frame => frame.scrollLeft");
             var box = (await frame.BoundingBoxAsync())!;
             var x = box.X + (box.Width / 2);
@@ -166,7 +166,7 @@ public sealed partial class FilesTests
             await page.Mouse.UpAsync();
 
             // Assert
-            await page.WaitForFunctionAsync("([frame, start]) => Math.abs(frame.scrollLeft - start - 40) <= 1", new object[] { await frame.ElementHandleAsync(), start });
+            await WaitInPageAsync(page, "([frame, start]) => Math.abs(frame.scrollLeft - start - 40) <= 1", "([frame, start]) => `the frame scrolled ${frame.scrollLeft - start}px from where the drag began`", new object[] { await frame.ElementHandleAsync(), start }, "The drag didn't pan the image 40px");
         }
 
         [Theory]
@@ -187,7 +187,7 @@ public sealed partial class FilesTests
             await page.Keyboard.DownAsync("Control");
             await page.Mouse.WheelAsync(0, -100);
             await page.Keyboard.UpAsync("Control");
-            await MakeRoundTripAsync(page);
+            await SettleAsync(page);
 
             // Assert
             await Assertions.Expect(page.Locator("#image .forma-file-viewer-zoom-level")).ToHaveTextAsync("100%");
@@ -216,6 +216,9 @@ public sealed partial class FilesTests
 
         // Whether the frame's view sits at the middle of what it can scroll across.
         private const string IsCentred = "frame => frame.scrollWidth > frame.clientWidth && Math.abs(frame.scrollLeft - (frame.scrollWidth - frame.clientWidth) / 2) <= 1";
+
+        // How far the frame's view stands across what it can scroll.
+        private const string DescribeScroll = "frame => `the frame stands scrolled ${frame.scrollLeft}px of ${frame.scrollWidth - frame.clientWidth}px`";
 
         // The image the viewer shows, wider than it is tall, is a file the check pages' library serves in every host, and the check acts
         // once it has loaded, so an image the host can't serve fails the check rather than leaving the viewer an empty frame to zoom; a

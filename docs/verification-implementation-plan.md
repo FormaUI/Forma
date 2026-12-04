@@ -67,6 +67,15 @@ on load or on the tests before it, and each step below takes a part of what it f
    group's keys, a frame's keys and a window's focus trap, a popover's and a tooltip's placement, a static page's
    enhancements, the culture and theme coordinators settled, and the clocks a check page runs on, its toast's and its
    search's, under the check's control. A check of several steps waits on each, failing with what the page held.
+   - ✅ A settle point on each script channel, the input router's, the DOM engine's and the DOM watcher's `delivered()`,
+     which `ComponentChecks.SettleAsync` awaits after its round trip before a check reads that something didn't happen;
+     `ComponentChecks.WaitInPageAsync`, failing with what the page held, for every wait on a page function in the
+     component checks; a route or a reader-visible signal awaited in place of a scope's registration; a drag's steps
+     awaited each in turn.
+   - ✅ A frame's drag region drawn out of the tab order until its script has attached, the state a watch last measured in
+     the DOM watcher's description, which the freeze pane's check awaits while its circuit is away, and checks holding a
+     frame's and a virtualized list's attach and a combo box's edits, so a key, a scroll and a leave reach each before
+     what answers them on every run.
 7. **The remaining script-test waits.** The waits on a turn, a frame or a count of microtasks, which the event loop
    orders but a change in a module's depth of awaits breaks, replaced by what the test asserts about, the input
    router's held keys among them.
