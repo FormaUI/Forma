@@ -27,8 +27,8 @@ on load or on the tests before it, and each step below takes a part of what it f
      deadline.
    - ✅ Each example's settings, the reader's culture among them, kept in the folder an environment variable names,
      which each check sets to a folder of its own, where every run on the machine shared the user's application data.
-   - Next: CI's WebView2 policy lets the browser choose its DevTools port, which the checks read back from the run's own
-     data folder as they do locally, where CI pins the ports.
+   - ✅ CI's WebView2 policy letting the browser choose its DevTools port, which the checks read back from the data folder
+     the browser's command line names and clear once the application stops, where CI pinned the ports.
    - Open: a check stuck on a wait that isn't Playwright's, whose pages and turn are freed though the run can't finish,
      and a host alive but not answering, left running for the checks still on it.
 3. ✅ **The early runs released by the check.** The scripts an early run holds are released by the check once it has

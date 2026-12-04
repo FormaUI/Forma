@@ -162,18 +162,19 @@ jobs:
         run: dotnet workload install maui-windows
 
       # WebView2 on the runner ignores the environment variables the check opens an application's DevTools through; its policy for each
-      # example host's executable names the port instead, and the check reads the ports back.
+      # example host's executable opens them instead, on a port the browser chooses, which the check reads back from the browser's data
+      # folder, the one its command line names, and clears once the application stops.
       - name: Open the example hosts' DevTools through WebView2's policy
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
           New-Item -Path $key -Force | Out-Null
-          $ports = [ordered]@{ 'Forma.Examples.Wpf' = 9311; 'Forma.Examples.WinForms' = 9312; 'Forma.Examples.Maui' = 9313 }
-          foreach ($example in $ports.Keys) {
-              Set-ItemProperty -Path $key -Name "$example.exe" -Value "--remote-debugging-port=$($ports[$example])"
+          $examples = 'Forma.Examples.Wpf', 'Forma.Examples.WinForms', 'Forma.Examples.Maui'
+          foreach ($example in $examples) {
+              Set-ItemProperty -Path $key -Name "$example.exe" -Value '--remote-debugging-port=0'
           }
-          "FORMA_WEBVIEW_POLICY_PORTS=$(($ports.Keys | ForEach-Object { "$_=$($ports[$_])" }) -join ';')" >> $env:GITHUB_ENV
+          "FORMA_WEBVIEW_POLICY_APPS=$($examples -join ';')" >> $env:GITHUB_ENV
 
       - name: Run the gate
         if: matrix.attempt == 1

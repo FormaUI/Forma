@@ -2,8 +2,7 @@ namespace Forma.Tests.Hosts;
 
 using System.Diagnostics;
 using System.Globalization;
-using System.Net;
-using System.Net.Sockets;
+using System.Text.RegularExpressions;
 
 using Forma.Tests.Shared;
 
@@ -12,8 +11,8 @@ using Microsoft.Playwright;
 using Xunit;
 
 /// <summary>A Blazor Hybrid application started from its publish with WebView2's DevTools port open, and the browser connection a check drives its web views through.</summary>
-/// <remarks>An application is published on Windows, the one platform WebView2 runs on; each check starts an application of its own, so no check sees another's culture, and every web view shares one browser process and one data folder of the check's. Its browser opens its DevTools on a port the system chooses as it starts listening and writes in the data folder, so no other process can take the port first, unless a policy fixes the port for every start of the application. An application whose port a policy fixes stops once its browser has let go of the port, so the next start finds it free; a start that fails stops what it started the same way.</remarks>
-public sealed class WebViewApplication : IAsyncDisposable
+/// <remarks>An application is published on Windows, the one platform WebView2 runs on; each check starts an application of its own, so no check sees another's culture, and every web view shares one browser process and one data folder of the check's. Its browser opens its DevTools on a port it chooses as it starts listening and writes in its data folder, so no other process can take the port first. Where a WebView2 policy supplies the application's browser arguments instead, as CI's does, which WebView2 reads only where no variable is set, the browser keeps the data folder the application's own default names, which its command line gives; the application clears it once it stops, so the next start finds none of what this one kept. A start that fails stops what it started the same way.</remarks>
+public sealed partial class WebViewApplication : IAsyncDisposable
 {
     /// <summary>How long a web view's page may take to answer a question asked of it before it counts as not answering.</summary>
     public static readonly TimeSpan PageAnswerTimeout = TimeSpan.FromSeconds(10);
@@ -22,16 +21,16 @@ public sealed class WebViewApplication : IAsyncDisposable
     private readonly IPlaywright _playwright;
     private readonly PageTracker _pageTracker;
     private readonly TempDirectory _dataFolder;
-    private readonly int? _policyPort;
+    private readonly string? _policyDataFolder;
     private int _isDisposed;
 
-    private WebViewApplication(HostProcess process, IPlaywright playwright, IBrowser browser, PageTracker pageTracker, TempDirectory dataFolder, int? policyPort, string folder)
+    private WebViewApplication(HostProcess process, IPlaywright playwright, IBrowser browser, PageTracker pageTracker, TempDirectory dataFolder, string? policyDataFolder, string folder)
     {
         _process = process;
         _playwright = playwright;
         _pageTracker = pageTracker;
         _dataFolder = dataFolder;
-        _policyPort = policyPort;
+        _policyDataFolder = policyDataFolder;
         Browser = browser;
         Folder = folder;
     }
@@ -78,12 +77,12 @@ public sealed class WebViewApplication : IAsyncDisposable
 
         var start = new ProcessStartInfo(Path.Combine(folder, $"{name}.exe")) { WorkingDirectory = folder };
 
-        // Where the machine's WebView2 policy names the application's DevTools port, the variables stay unset, since WebView2 reads the
-        // policy only where none is set; elsewhere the browser listens on a port the system chooses.
-        var policyPort = GetPolicyPort(name);
+        // Where a WebView2 policy supplies the application's browser arguments, the variables stay unset, since WebView2 reads the policy
+        // only where none is set; either way the browser listens on a port it chooses.
+        var isPolicyApplication = IsPolicyApplication(name);
         var dataFolder = new TempDirectory("forma-webview-");
 
-        if (policyPort is null)
+        if (!isPolicyApplication)
         {
             start.Environment["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = "--remote-debugging-port=0";
             start.Environment["WEBVIEW2_USER_DATA_FOLDER"] = dataFolder.Root;
@@ -96,25 +95,29 @@ public sealed class WebViewApplication : IAsyncDisposable
 
         HostProcess? process = null;
         IPlaywright? playwright = null;
+        string? policyDataFolder = null;
 
         try
         {
             // What the host writes, its WebView2 runtime and each web view's initialization among it, read as it writes.
             process = HostProcess.Start(start, name);
-            var port = policyPort ?? await WaitForDevToolsPortAsync(process, dataFolder.Root).ConfigureAwait(false);
+            var browserDataFolder = isPolicyApplication
+                ? policyDataFolder = await WaitForBrowserDataFolderAsync(process).ConfigureAwait(false)
+                : Path.Combine(dataFolder.Root, "EBWebView");
+            var port = await WaitForDevToolsPortAsync(process, browserDataFolder).ConfigureAwait(false);
             var endpoint = new Uri($"http://127.0.0.1:{port}/");
-            await WaitForDevToolsAsync(process, endpoint, dataFolder.Root).ConfigureAwait(false);
+            await WaitForDevToolsAsync(process, endpoint, browserDataFolder).ConfigureAwait(false);
             playwright = await Playwright.CreateAsync().ConfigureAwait(false);
             var browser = await playwright.Chromium.ConnectOverCDPAsync(endpoint.ToString()).ConfigureAwait(false);
             var pageTracker = await PageTracker.StartAsync(browser).ConfigureAwait(false);
 
-            return new WebViewApplication(process, playwright, browser, pageTracker, dataFolder, policyPort, folder);
+            return new WebViewApplication(process, playwright, browser, pageTracker, dataFolder, policyDataFolder, folder);
         }
         catch (Exception startFailure)
         {
             try
             {
-                await StopAsync(playwright, process, policyPort, dataFolder).ConfigureAwait(false);
+                await StopAsync(playwright, process, policyDataFolder, dataFolder).ConfigureAwait(false);
             }
             catch (Exception stopFailure)
             {
@@ -198,13 +201,13 @@ public sealed class WebViewApplication : IAsyncDisposable
         }
         finally
         {
-            await StopAsync(_playwright, _process, _policyPort, _dataFolder).ConfigureAwait(false);
+            await StopAsync(_playwright, _process, _policyDataFolder, _dataFolder).ConfigureAwait(false);
         }
     }
 
     // Takes back what a start made, each part however the one before it ends: the driver, the application with every process it
-    // started, the DevTools port a policy fixes for every start, which its browser holds until it has ended, and the data folder.
-    private static async Task StopAsync(IPlaywright? playwright, HostProcess? process, int? policyPort, TempDirectory dataFolder)
+    // started, the data folder a policy left the browser in, and the start's own data folder.
+    private static async Task StopAsync(IPlaywright? playwright, HostProcess? process, string? policyDataFolder, TempDirectory dataFolder)
     {
         try
         {
@@ -217,72 +220,101 @@ public sealed class WebViewApplication : IAsyncDisposable
                 if (process is not null)
                 {
                     await process.DisposeAsync().ConfigureAwait(false);
-                    if (policyPort is { } port)
-                    {
-                        await WaitForPortReleaseAsync(port).ConfigureAwait(false);
-                    }
                 }
             }
             finally
             {
-                dataFolder.Dispose();
+                try
+                {
+                    if (policyDataFolder is not null)
+                    {
+                        await ClearAsync(policyDataFolder).ConfigureAwait(false);
+                    }
+                }
+                finally
+                {
+                    dataFolder.Dispose();
+                }
             }
         }
     }
 
-    // The DevTools port a WebView2 policy names for the application, from FORMA_WEBVIEW_POLICY_PORTS, as name=port pairs separated by ';'.
-    private static int? GetPolicyPort(string name)
-        => (Environment.GetEnvironmentVariable("FORMA_WEBVIEW_POLICY_PORTS") ?? string.Empty)
+    // Whether a WebView2 policy supplies the application's browser arguments, as FORMA_WEBVIEW_POLICY_APPS says by naming it among the
+    // applications it lists, separated by ';'.
+    private static bool IsPolicyApplication(string name)
+        => (Environment.GetEnvironmentVariable("FORMA_WEBVIEW_POLICY_APPS") ?? string.Empty)
             .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(pair => pair.Split('=', 2))
-            .Where(pair => pair.Length == 2 && pair[0] == name && int.TryParse(pair[1], NumberStyles.None, CultureInfo.InvariantCulture, out _))
-            .Select(pair => (int?)int.Parse(pair[1], CultureInfo.InvariantCulture))
-            .FirstOrDefault();
+            .Contains(name, StringComparer.OrdinalIgnoreCase);
 
-    // The browser process holds the DevTools port a policy fixes until it has ended, which a stopped application's browser can take a while
-    // to; a port still held a minute later fails naming what holds it.
-    private static async Task WaitForPortReleaseAsync(int port)
+    // The data folder of the browser WebView2 started for the application, which its command line names; a browser that never starts
+    // never names one.
+    private static async Task<string> WaitForBrowserDataFolderAsync(HostProcess process)
     {
         var deadline = DateTime.UtcNow.AddMinutes(1);
 
         while (DateTime.UtcNow < deadline)
         {
-            try
+            if (process.HasExited)
             {
-                using var listener = new TcpListener(IPAddress.Loopback, port);
-                listener.Start();
+                throw new InvalidOperationException($"{process.Name} exited before WebView2 started its browser.{process.DescribeOutput()}");
+            }
 
-                return;
-            }
-            catch (SocketException)
+            if (UserDataFolder().Match(await ReadBrowserCommandLineAsync(process.Id).ConfigureAwait(false)) is { Success: true } match)
             {
-                await Task.Delay(TimeSpan.FromMilliseconds(250)).ConfigureAwait(false);
+                return match.Groups["folder"].Value;
             }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(250)).ConfigureAwait(false);
         }
 
-        throw new TimeoutException($"The DevTools port {port} a policy fixes was still held a minute after its application stopped: {await DescribePortAsync(port).ConfigureAwait(false)}");
+        throw new TimeoutException($"{process.Name} started no WebView2 browser within a minute.{process.DescribeOutput()}");
     }
 
-    // What holds a port of this machine: each connection on it, its state and the process it belongs to, as the system lists them.
-    private static async Task<string> DescribePortAsync(int port)
+    // The command line of the WebView2 browser process the application's process started, its own and not one of its helpers', or an
+    // empty string where none runs yet.
+    private static async Task<string> ReadBrowserCommandLineAsync(int processId)
     {
-        var query = new ProcessStartInfo("pwsh", ["-NoProfile", "-Command", $"@(Get-NetTCPConnection -LocalPort {port} -ErrorAction SilentlyContinue | ForEach-Object {{ \"$($_.State) with $($_.RemoteAddress):$($_.RemotePort), held by $(if ($_.OwningProcess) {{ \"$((Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName) $($_.OwningProcess)\" }} else {{ 'no process, the system ending it' }})\" }}) -join '; '"])
+        var query = new ProcessStartInfo("pwsh", ["-NoProfile", "-Command", $"Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe' AND ParentProcessId={processId}\" | Where-Object {{ $_.CommandLine -notlike '*--type=*' }} | Select-Object -First 1 -ExpandProperty CommandLine"])
         {
             RedirectStandardOutput = true,
             UseShellExecute = false,
         };
 
-        using var describeProcess = Process.Start(query);
+        using var queryProcess = Process.Start(query) ?? throw new InvalidOperationException("pwsh didn't start to read the WebView2 browser's command line.");
+        var commandLine = await queryProcess.StandardOutput.ReadToEndAsync().ConfigureAwait(false);
+        await queryProcess.WaitForExitAsync().ConfigureAwait(false);
 
-        if (describeProcess is null)
+        return commandLine.Trim();
+    }
+
+    // Removes the data folder a policy left the browser in, once nothing holds it, a stopped browser letting go of its files a moment
+    // after its process ends; only a browser's data folder, which WebView2 names EBWebView, is ever removed.
+    private static async Task ClearAsync(string policyDataFolder)
+    {
+        if (!string.Equals(Path.GetFileName(policyDataFolder.TrimEnd(Path.DirectorySeparatorChar)), "EBWebView", StringComparison.OrdinalIgnoreCase))
         {
-            return "what holds it couldn't be asked.";
+            throw new InvalidOperationException($"The browser's data folder {policyDataFolder} isn't one WebView2 names, so it is left as it is.");
         }
 
-        var connections = (await describeProcess.StandardOutput.ReadToEndAsync().ConfigureAwait(false)).Trim();
-        await describeProcess.WaitForExitAsync().ConfigureAwait(false);
+        for (var attempt = 1; attempt <= 50; attempt++)
+        {
+            try
+            {
+                Directory.Delete(policyDataFolder, recursive: true);
 
-        return connections.Length == 0 ? "the system lists no connection on it." : $"{connections}.";
+                return;
+            }
+            catch (DirectoryNotFoundException)
+            {
+                return;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(100)).ConfigureAwait(false);
+            }
+        }
+
+        throw new IOException($"The browser's data folder {policyDataFolder} was still held five seconds after its application stopped.");
     }
 
     // The command line of the browser process WebView2 started for the data folder, which names the arguments it took, or of every
@@ -310,9 +342,9 @@ public sealed class WebViewApplication : IAsyncDisposable
 
     // WebView2's browser writes the DevTools port it chose on the first line of DevToolsActivePort in its data folder once it listens
     // there, which a browser that never starts never writes.
-    private static async Task<int> WaitForDevToolsPortAsync(HostProcess process, string dataFolder)
+    private static async Task<int> WaitForDevToolsPortAsync(HostProcess process, string browserDataFolder)
     {
-        var activePort = Path.Combine(dataFolder, "EBWebView", "DevToolsActivePort");
+        var activePort = Path.Combine(browserDataFolder, "DevToolsActivePort");
         var deadline = DateTime.UtcNow.AddMinutes(1);
 
         while (DateTime.UtcNow < deadline)
@@ -330,7 +362,7 @@ public sealed class WebViewApplication : IAsyncDisposable
             await Task.Delay(TimeSpan.FromMilliseconds(250)).ConfigureAwait(false);
         }
 
-        throw new TimeoutException($"{process.Name}'s browser wrote no DevTools port within a minute.{process.DescribeOutput()}{await DescribeBrowserAsync(dataFolder).ConfigureAwait(false)}");
+        throw new TimeoutException($"{process.Name}'s browser wrote no DevTools port within a minute.{process.DescribeOutput()}{await DescribeBrowserAsync(browserDataFolder).ConfigureAwait(false)}");
     }
 
     // The port DevToolsActivePort names on its first line, once the browser has written it.
@@ -362,4 +394,8 @@ public sealed class WebViewApplication : IAsyncDisposable
             throw new TimeoutException($"{exception.Message}{await DescribeBrowserAsync(dataFolder).ConfigureAwait(false)}", exception);
         }
     }
+
+    // The data folder a WebView2 browser's command line names.
+    [GeneratedRegex("--user-data-dir=\"(?<folder>[^\"]+)\"")]
+    private static partial Regex UserDataFolder();
 }
