@@ -273,6 +273,24 @@ describe('DomWatcher', () => {
         expect(describeElement(null).capabilities).toEqual([]);
     });
 
+    it('describes the state each observation last measured of an element, one its owner failed to take among them, until it is released', async () => {
+        receiver.invokeMethodAsync.mockRejectedValue(new Error('The circuit dropped.'));
+        await attach(runtimeKey, receiver, request());
+        const attached = describeElement(track).states;
+        await nextTask();
+        const delivering = describeElement(track).states;
+
+        scrollTo(300);
+        const scrolled = describeElement(track).states;
+        detach(runtimeKey, '1', 1);
+
+        expect(attached).toEqual({});
+        expect(delivering).toEqual({ scroll: expect.objectContaining({ canScrollBack: false }) });
+        expect(scrolled).toEqual({ scroll: expect.objectContaining({ canScrollBack: true }) });
+        expect(describeElement(track).states).toEqual({});
+        expect(describeElement(null).states).toEqual({});
+    });
+
     it('describes an observation while any owner still makes it', async () => {
         await attach(runtimeKey, receiver, request());
         await attach('owner-2', fakeOwner(), request());

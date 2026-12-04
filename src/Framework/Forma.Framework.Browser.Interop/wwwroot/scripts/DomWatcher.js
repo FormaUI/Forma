@@ -3,7 +3,7 @@
  */
 
 import { DomSessionRegistry } from './DomSessionRegistry.js';
-import { describeObserved, statesAnswered } from './OwnerWatcher.js';
+import { describeMeasured, describeObserved, statesAnswered } from './OwnerWatcher.js';
 
 /** @typedef {import('./OwnerWatcher.js').Receiver} Receiver */
 /** @typedef {import('./OwnerWatcher.js').Request} Request */
@@ -19,11 +19,11 @@ export function attach(runtimeKey, receiver, request) {
 }
 
 /**
- * The observations made of `target`, by capability, once they deliver its changes.
+ * The observations made of `target`, by capability, once they deliver its changes, and the state each last measured of it.
  * @param {Element | null} target
  */
 export function describe(target) {
-    return { capabilities: describeObserved(target) };
+    return { capabilities: describeObserved(target), states: describeMeasured(target) };
 }
 
 /** Settles once every state the owners' observations measured before it, a field's focus among them, has been answered. */

@@ -17,12 +17,32 @@ const observedCapabilities = new CapabilityCounts();
 // The deliveries of every observation installed, across every owner.
 const deliveries = new Set();
 
+/** @type {WeakMap<Element, Map<string, unknown>>} The state each capability last measured of each element, across every owner. */
+const measuredStates = new WeakMap();
+
 /**
  * The capabilities observed on `target`, their observers in place and delivering.
  * @param {Element | null} target
  */
 export function describeObserved(target) {
     return observedCapabilities.capabilitiesOf(target);
+}
+
+/**
+ * The state each capability observed on `target` last measured of it, by capability, whether or not its owner has taken it.
+ * @param {Element | null} target
+ */
+export function describeMeasured(target) {
+    const states = target instanceof Element ? measuredStates.get(target) : undefined;
+
+    return Object.fromEntries(describeObserved(target).filter(capability => states?.has(capability)).map(capability => [capability, states.get(capability)]));
+}
+
+// Notes the state a capability measured of an element.
+function noteMeasured(target, capability, state) {
+    const states = measuredStates.get(target) ?? new Map();
+    states.set(capability, state);
+    measuredStates.set(target, states);
 }
 
 /** Settles once every state an observation offered its owner before it, across every owner, has been answered. */
@@ -80,7 +100,10 @@ export class OwnerWatcher {
             state => receiver.invokeMethodAsync('NotifyAsync', token, generation, Transfer.of(state)),
             error => console.error(`Forma: the ${capability} state of owner ${this.#runtimeKey}, registration ${token}.${generation}, could not be delivered; delivery waits for a refresh.`, error),
             { deliversEveryState: Observer.deliversEveryState === true });
-        const observer = new Observer(target, options, state => delivery.offer(state));
+        const observer = new Observer(target, options, state => {
+            noteMeasured(target, capability, state);
+            delivery.offer(state);
+        });
         const hold = this.#elements.get(target).hold(() => this.#registrations.remove(token, generation));
         let isCounted = false;
         deliveries.add(delivery);
@@ -101,6 +124,7 @@ export class OwnerWatcher {
         });
 
         const baseline = observer.read();
+        noteMeasured(target, capability, baseline);
 
         // Counted once its delivery opens, so whatever acts on the description finds each later state sent as it is measured; a release
         // before then, a refused install's among them, closes the delivery and has no count to take back.
