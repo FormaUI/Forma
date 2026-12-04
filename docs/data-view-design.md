@@ -742,8 +742,9 @@ its design.
   or the tab stop. What every item is drawn by is the data view's revision, which counts a
   load, a change of what the host gave the data view, and a change of view, together with
   what the view itself was given and, in a grid, what its columns were given; a change of
-  selection, of a node's opening or of a group's folding is not counted. What the host gives
-  is judged by value where it has one and by reference where it has not, and a property
+  selection, of a node's opening or of a group's folding is not counted, nor are the views
+  registering as the data view first renders, which the items drawn then have read. What the
+  host gives is judged by value where it has one and by reference where it has not, and a property
   column's member by its path, so a lambda written anew each render is no change; a template that
   stays the same delegate while the state it reads changes is not noticed, and an item changed
   in place is drawn again once the data view is refreshed or given its items again.

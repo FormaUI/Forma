@@ -519,6 +519,27 @@
         }
 
         [Fact]
+        public void Should_draw_each_item_once_as_the_data_view_first_renders()
+        {
+            // Arrange
+            using var ctx = new FormaDataListTests();
+            var drawn = new Dictionary<int, int>();
+
+            // Act — the list registering with the data view as it first renders
+            var cut = ctx.Render(
+                @<FormaDataView Items="CreateMany(4)" EnablePagination="false" ItemName="@(product => product.Name)">
+                    <FormaDataList TItem="Product">
+                        <ThumbnailTemplate Context="product">@Draw(drawn, product)</ThumbnailTemplate>
+                    </FormaDataList>
+                </FormaDataView>);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(4, cut.FindAll("[role=listitem]").Count),
+                () => Assert.Equal([1, 1, 1, 1], drawn.OrderBy(entry => entry.Key).Select(entry => entry.Value)));
+        }
+
+        [Fact]
         public void Should_draw_no_item_again_when_the_data_view_renders_with_nothing_changed()
         {
             // Arrange

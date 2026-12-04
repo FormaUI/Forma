@@ -814,7 +814,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         else if (_isSelectionAdopted)
         {
             // A view drawn inside the host's content gets no parameters of its own as the host hands over a selection, so it is told.
-            await NotifyStateAsync(isItemStateOnly: true);
+            await NotifyStateAsync(isCounted: false);
         }
 
         _isSelectionAdopted = false;
@@ -825,10 +825,11 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // The views register while the data view first renders, so whatever reads them, the switch above all, is told once they have.
+        // The views register while the data view first renders, so whatever reads them, the switch above all, is told once they have; the
+        // items a view drew had read them already.
         if (firstRender && _registrations.Count > 0)
         {
-            await NotifyStateAsync();
+            await NotifyStateAsync(isCounted: false);
         }
 
         // The behavior answers every press on an item: under item selection a press selects and a double press activates, and
@@ -877,7 +878,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
             if (!_hasSelectionAnswered)
             {
                 _hasSelectionAnswered = true;
-                await NotifyStateAsync(isItemStateOnly: true);
+                await NotifyStateAsync(isCounted: false);
             }
         }
 
@@ -911,12 +912,12 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     /// <summary>Folds the group keyed <paramref name="key"/> away under its heading, its items hidden until it opens again.</summary>
     /// <param name="key">The group's key.</param>
     public Task FoldGroupAsync(object? key)
-        => _foldedGroupKeys.Add(key) ? NotifyStateAsync(isItemStateOnly: true) : Task.CompletedTask;
+        => _foldedGroupKeys.Add(key) ? NotifyStateAsync(isCounted: false) : Task.CompletedTask;
 
     /// <summary>Opens the group keyed <paramref name="key"/> again, its items shown under its heading.</summary>
     /// <param name="key">The group's key.</param>
     public Task UnfoldGroupAsync(object? key)
-        => _foldedGroupKeys.Remove(key) ? NotifyStateAsync(isItemStateOnly: true) : Task.CompletedTask;
+        => _foldedGroupKeys.Remove(key) ? NotifyStateAsync(isCounted: false) : Task.CompletedTask;
 
     /// <summary>Brings the item at <paramref name="index"/> on screen: a paged data view moves to its page, a virtualizing view scrolls it to the start of its viewport.</summary>
     /// <param name="index">The index of the item in the whole set.</param>
@@ -1242,7 +1243,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         if (wasSelecting != IsSelecting)
         {
             await SelectingChanged.InvokeAsync(IsSelecting);
-            await NotifyStateAsync(isItemStateOnly: true);
+            await NotifyStateAsync(isCounted: false);
         }
     }
 
@@ -1471,7 +1472,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
 
         node.Item = parent;
         node.IsLoading = true;
-        await NotifyStateAsync(isItemStateOnly: true);
+        await NotifyStateAsync(isCounted: false);
         List<TItem> children;
 
         try
@@ -1486,7 +1487,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
             node.IsLoading = false;
         }
 
-        await NotifyStateAsync(isItemStateOnly: true);
+        await NotifyStateAsync(isCounted: false);
 
         // An answer for a state a new source replaced is asked for again, and opens what it holds then.
         if (_nodes.TryGetValue(key, out var liveNode) && ReferenceEquals(liveNode, node))
@@ -1587,7 +1588,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
 
         GetNodeState(node).IsOpen = true;
         await LoadChildrenCoreAsync(node);
-        await NotifyStateAsync(isItemStateOnly: true);
+        await NotifyStateAsync(isCounted: false);
     }
 
     /// <inheritdoc />
@@ -1604,7 +1605,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         state.IsOpen = false;
         _revealsCurrent = false;
 
-        return NotifyStateAsync(isItemStateOnly: true);
+        return NotifyStateAsync(isCounted: false);
     }
 
     /// <inheritdoc />
@@ -2225,7 +2226,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
             await SelectingChanged.InvokeAsync(IsSelecting);
         }
 
-        await NotifyStateAsync(isItemStateOnly: true);
+        await NotifyStateAsync(isCounted: false);
     }
 
     private Task RejectSelectionAsync(SelectionBoundary boundary)
@@ -2461,11 +2462,12 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         await TotalItemCountChanged.InvokeAsync(totalItemCount);
     }
 
-    // A change of one item's own state, its selection, its being open or loading its children, or a group's folding, leaves the revision as it
-    // was, since each item is drawn by its own state and only the items that changed draw again; any other change counts.
-    private async Task NotifyStateAsync(bool isItemStateOnly = false)
+    // A change of one item's own state, its selection, its being open or loading its children, or a group's folding, isn't counted in the
+    // revision, since each item is drawn by its own state and only the items that changed draw again, and neither are the views
+    // registering as the data view first renders, since the items drawn then read them; any other change counts.
+    private async Task NotifyStateAsync(bool isCounted = true)
     {
-        if (!isItemStateOnly)
+        if (isCounted)
         {
             _stateRevision++;
         }

@@ -50,6 +50,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   render, which under WebAssembly cost each render of a field holding two megabytes a tenth of a second.
 - `FormaComposer` sanitizes a document its rich text canvas commits once, where it sanitized it again as it became the
   composer's document, again as the host's bound value came back, and anew with each commit that changed nothing.
+- `FormaDataView` draws each item once as it first renders, where its views registering drew every item again, which
+  under WebAssembly cost a data view of four thousand items drawn in full more than a second.
 - `FormaInputInspector` reports the first wheel turn it hears however early in the page's life it comes, where it dropped
   one made within the page's first tenth of a second.
 - `FormaCalendar` and `FormaDateRangePicker` read today from the `TimeProvider` the host registers, the system clock
