@@ -4,6 +4,7 @@ import { attach as watch, detach as unwatch, refresh } from '#browser/DomWatcher
 import { describe as describeScope } from '#input/InputRouter.js';
 import { fakeOwner } from '#support/owner.js';
 import { sizeScroller, stubAnimationFrames, stubMutationObserver, stubResizeObserver } from '#support/platform.js';
+import { whenCalled } from '#support/spies.js';
 
 describe('DomEngine', () => {
     /** @type {ReturnType<typeof stubAnimationFrames>} */
@@ -279,14 +280,13 @@ describe('DomEngine', () => {
 
         it('rejects a report where the owner attached no receiver, rather than throwing into the field', async () => {
             const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const reported = whenCalled(error);
             await attach(runtimeKey, null, edits());
 
             type('Ada L');
-            await Promise.resolve();
-            await Promise.resolve();
+            await reported;
 
             expect(error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(`owner ${runtimeKey}, registration 4.1`), expect.any(Error));
-            error.mockRestore();
         });
     });
 

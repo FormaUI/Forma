@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { attach, describe as describeElement, detach, refresh, refreshAll, release } from '#browser/DomWatcher.js';
 import { fakeOwner } from '#support/owner.js';
 import { sizeScroller, stubAnimationFrames, stubIntersectionObserver, stubMutationObserver, stubResizeObserver } from '#support/platform.js';
+import { whenCalled } from '#support/spies.js';
 
 describe('DomWatcher', () => {
     /** @type {ReturnType<typeof stubAnimationFrames>} */
@@ -85,7 +86,8 @@ describe('DomWatcher', () => {
 
     it('waits for the receiver to take a state before sending the next', async () => {
         let take;
-        receiver.invokeMethodAsync.mockImplementationOnce(() => new Promise(resolve => { take = resolve; }));
+        let held;
+        receiver.invokeMethodAsync.mockImplementationOnce(() => held = new Promise(resolve => { take = resolve; }));
         await attach(runtimeKey, receiver, request());
         await nextTask();
 
@@ -94,7 +96,7 @@ describe('DomWatcher', () => {
         expect(receiver.invokeMethodAsync).toHaveBeenCalledOnce();
 
         take();
-        await nextTask();
+        await held;
 
         expect(receiver.invokeMethodAsync).toHaveBeenCalledTimes(2);
         expect(receiver.invokeMethodAsync).toHaveBeenLastCalledWith('NotifyAsync', '1', 1, { value: expect.objectContaining({ canScrollForward: false }) });
@@ -105,9 +107,10 @@ describe('DomWatcher', () => {
         receiver.invokeMethodAsync.mockRejectedValueOnce(failure);
         await attach(runtimeKey, receiver, request(2));
         await nextTask();
+        const failed = whenCalled(reported);
 
         scrollTo(300);
-        await nextTask();
+        await failed;
 
         expect(reported).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(`scroll state of owner ${runtimeKey}, registration 1.2`), failure);
     });
@@ -116,8 +119,9 @@ describe('DomWatcher', () => {
         receiver.invokeMethodAsync.mockRejectedValueOnce(new Error('The circuit dropped.'));
         await attach(runtimeKey, receiver, request());
         await nextTask();
+        const failed = whenCalled(reported);
         scrollTo(300);
-        await nextTask();
+        await failed;
 
         const isRefreshed = refresh(runtimeKey, '1', 1);
 
@@ -290,13 +294,14 @@ describe('DomWatcher', () => {
 
     it('observes whether a target is in view of its root, sending each change the native observer reports', async () => {
         const intersections = stubIntersectionObserver();
-        track.getBoundingClientRect = () => ({ top: 0, bottom: 300, left: 0, right: 300 });
-        const sentinel = document.createElement('div');
-        track.appendChild(sentinel);
-        sentinel.getBoundingClientRect = () => ({ top: 500, bottom: 510, left: 0, right: 300 });
-        sentinel.getClientRects = () => [{}];
 
         try {
+            track.getBoundingClientRect = () => ({ top: 0, bottom: 300, left: 0, right: 300 });
+            const sentinel = document.createElement('div');
+            track.appendChild(sentinel);
+            sentinel.getBoundingClientRect = () => ({ top: 500, bottom: 510, left: 0, right: 300 });
+            sentinel.getClientRects = () => [{}];
+
             const baseline = await attach(runtimeKey, receiver, { token: '2', generation: 1, capability: 'intersection', target: sentinel, options: { root: track, rootMargin: 0 } });
             await nextTask();
             intersections.latest().deliver([{ target: sentinel, isIntersecting: true }]);
