@@ -80,6 +80,7 @@ public sealed class BarsTests
             // Arrange
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "toolbar");
             await using var _ = context;
+            await ComponentChecks.ReleaseScriptsAsync(page);
             var toolbar = page.GetByRole(AriaRole.Toolbar, new() { Name = "Formatting", Exact = true });
             var bold = toolbar.GetByRole(AriaRole.Button, new() { Name = "Bold", Exact = true });
             var italic = toolbar.GetByRole(AriaRole.Button, new() { Name = "Italic", Exact = true });
@@ -109,6 +110,7 @@ public sealed class BarsTests
             // Arrange — Bold's shortcut run in the text area, then the toolbar's items swapped for Italic's
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "toolbar");
             await using var _ = context;
+            await ComponentChecks.ReleaseScriptsAsync(page);
             var editor = page.Locator("#editor");
             var result = page.Locator("#shortcut-result");
             var shortcuts = page.GetByRole(AriaRole.Toolbar, new() { Name = "Shortcuts", Exact = true });

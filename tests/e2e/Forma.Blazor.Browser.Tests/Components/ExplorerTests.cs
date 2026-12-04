@@ -174,6 +174,7 @@ public sealed class ExplorerTests
             // Arrange — the header laid out for a wide page
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "explorer");
             await using var _ = context;
+            await ComponentChecks.ReleaseScriptsAsync(page);
             var viewport = page.ViewportSize!;
             var wide = page.Locator("#check .forma-explorer-header-wide");
             var compact = page.Locator("#check .forma-explorer-header-compact");
@@ -484,6 +485,7 @@ public sealed class ExplorerTests
             // Arrange
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "explorer-scroll");
             await using var _ = context;
+            await ComponentChecks.ReleaseScriptsAsync(page);
             var status = page.Locator("#check .forma-data-view-status");
 
             // The explorer loads its next page while its end lies within 200px of the list's, and how many pages that takes
@@ -544,6 +546,7 @@ public sealed class ExplorerTests
             // Arrange
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "explorer-page");
             await using var _ = context;
+            await ComponentChecks.ReleaseScriptsAsync(page);
             await page.SetViewportSizeAsync(360, 640);
             var status = page.Locator("#check .forma-data-view-status");
 

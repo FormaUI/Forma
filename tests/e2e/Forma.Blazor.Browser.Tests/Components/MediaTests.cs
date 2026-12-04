@@ -33,6 +33,7 @@ public sealed class MediaTests
             // Arrange
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "video-player");
             await using var _ = context;
+            await ComponentChecks.ReleaseScriptsAsync(page);
 
             // Act
             var video = page.Locator("#native video");

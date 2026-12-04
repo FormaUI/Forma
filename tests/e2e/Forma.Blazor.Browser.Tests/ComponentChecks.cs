@@ -80,7 +80,10 @@ public static partial class ComponentChecks
         try
         {
             var problems = WatchProblems(page);
-            var hold = isEarly ? await ScriptHold.InstallAsync(page).ConfigureAwait(false) : null;
+            if (isEarly)
+            {
+                await ScriptHold.InstallAsync(page).ConfigureAwait(false);
+            }
 
             if (prepare is not null)
             {
@@ -100,7 +103,6 @@ public static partial class ComponentChecks
             // the wait for its renderer following either way.
             await page.GotoAsync($"{mode}/{path}", new() { WaitUntil = runtime == "webkit" ? WaitUntilState.DOMContentLoaded : WaitUntilState.Load }).ConfigureAwait(false);
             await WaitForRendererAsync(page, renderer, problems).ConfigureAwait(false);
-            hold?.ReleaseWhenIdle();
 
             return (context, page);
         }
@@ -111,6 +113,18 @@ public static partial class ComponentChecks
             throw;
         }
     }
+
+    /// <summary>Releases the Forma scripts an early run holds, where the check says it does: as it opens, in a check that acts on nothing, or after the last of several inputs that must all land while the scripts are held; in any other run it does nothing.</summary>
+    /// <param name="page">The page.</param>
+    /// <returns>A task that completes once every script held has gone on.</returns>
+    /// <remarks>By default an early run's scripts are released once the check's first press, key or input has landed, as <see cref="ScriptHold"/> sets out.</remarks>
+    public static Task ReleaseScriptsAsync(IPage page)
+        => ScriptHold.ReleaseAsync(page);
+
+    /// <summary>Keeps the Forma scripts an early run holds past the check's first input, until the check calls <see cref="ReleaseScriptsAsync"/>, as a check does whose several inputs must all land while the scripts are held; in any other run it does nothing.</summary>
+    /// <param name="page">The page.</param>
+    public static void HoldScriptsUntilReleased(IPage page)
+        => ScriptHold.HoldUntilReleased(page);
 
     // Keeps each file the page offers for download, by the address the page offers it at, as the page makes it.
     private const string KeepOfferedFiles = """
@@ -167,8 +181,14 @@ public static partial class ComponentChecks
     /// <summary>Waits until <paramref name="item"/> stands in the page's viewport, which a script brings it into, as a list opening on it or scrolling to it does.</summary>
     /// <param name="item">The element.</param>
     /// <returns>A task that completes once the element is in view.</returns>
-    public static Task WaitForInViewportAsync(ILocator item)
-        => Assertions.Expect(item).ToBeInViewportAsync();
+    /// <remarks>In an early run it releases the scripts held first, since what it waits for is theirs to draw.</remarks>
+    public static async Task WaitForInViewportAsync(ILocator item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        await ScriptHold.ReleaseAsync(item.Page).ConfigureAwait(false);
+        await Assertions.Expect(item).ToBeInViewportAsync().ConfigureAwait(false);
+    }
 
     /// <summary>Waits until the element <paramref name="selector"/> names stands whole within the view of the strip that scrolls it, to within the pixel a browser scrolling by whole pixels can leave past the strip's end.</summary>
     /// <param name="page">The page read.</param>
@@ -298,12 +318,13 @@ public static partial class ComponentChecks
     /// <returns>A task that completes once the region is no longer busy.</returns>
     /// <remarks>
     /// It reads the region in the page, since an assertion that finds it still busy describes the whole view, hundreds of items on
-    /// some pages, and holds the page from drawing the answer it waits for.
+    /// some pages, and holds the page from drawing the answer it waits for. In an early run it releases the scripts held first, since what it waits for is theirs to draw.
     /// </remarks>
     public static async Task WaitForDataViewAsync(IPage page, string selector)
     {
         ArgumentNullException.ThrowIfNull(page);
 
+        await ScriptHold.ReleaseAsync(page).ConfigureAwait(false);
         await page.WaitForFunctionAsync("selector => { const region = document.querySelector(selector)?.querySelector('.forma-data-view-region'); return region != null && region.getAttribute('aria-busy') !== 'true'; }", selector).ConfigureAwait(false);
     }
 
@@ -313,12 +334,13 @@ public static partial class ComponentChecks
     /// <returns>A task that completes once the tree's first node is enabled.</returns>
     /// <remarks>
     /// It reads the node in the page, as <see cref="WaitForDataViewAsync"/> reads its region, a node disabled by itself or by any
-    /// element holding it.
+    /// element holding it. In an early run it releases the scripts held first, since what it waits for is theirs to draw.
     /// </remarks>
     public static async Task WaitForTreeAsync(IPage page, string selector)
     {
         ArgumentNullException.ThrowIfNull(page);
 
+        await ScriptHold.ReleaseAsync(page).ConfigureAwait(false);
         await page.WaitForFunctionAsync("selector => { const node = document.querySelector(selector)?.querySelector('[role=treeitem]'); return node != null && node.closest('[aria-disabled=true]') === null; }", selector).ConfigureAwait(false);
     }
 
@@ -326,11 +348,13 @@ public static partial class ComponentChecks
     /// <param name="page">The page read.</param>
     /// <param name="selector">The selector of the element holding the canvas.</param>
     /// <returns>A task that completes once the canvas is enabled.</returns>
-    public static Task WaitForCanvasAsync(IPage page, string selector)
+    /// <remarks>In an early run it releases the scripts held first, since what it waits for is theirs to draw.</remarks>
+    public static async Task WaitForCanvasAsync(IPage page, string selector)
     {
         ArgumentNullException.ThrowIfNull(page);
 
-        return Assertions.Expect(page.Locator(selector).Locator(".forma-composer-rich-text-canvas").First).ToBeEnabledAsync();
+        await ScriptHold.ReleaseAsync(page).ConfigureAwait(false);
+        await Assertions.Expect(page.Locator(selector).Locator(".forma-composer-rich-text-canvas").First).ToBeEnabledAsync().ConfigureAwait(false);
     }
 
     /// <summary>Skips a check of a gesture in an early run.</summary>
@@ -383,14 +407,26 @@ public static partial class ComponentChecks
     /// <summary>Waits until the input router has placed <paramref name="scope"/> among the page's layers, which it does as an open surface registers.</summary>
     /// <param name="scope">The surface's element.</param>
     /// <returns>A task that completes once the surface carries its layer.</returns>
-    public static Task WaitForLayerAsync(ILocator scope)
-        => Assertions.Expect(scope).ToHaveAttributeAsync("data-forma-layer", LayerPattern());
+    /// <remarks>In an early run it releases the scripts held first, since what it waits for is theirs to draw.</remarks>
+    public static async Task WaitForLayerAsync(ILocator scope)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+
+        await ScriptHold.ReleaseAsync(scope.Page).ConfigureAwait(false);
+        await Assertions.Expect(scope).ToHaveAttributeAsync("data-forma-layer", LayerPattern()).ConfigureAwait(false);
+    }
 
     /// <summary>Waits until an input inspector's listeners are attached to <paramref name="inspector"/>, which the inspector marks while they are.</summary>
     /// <param name="inspector">The inspector's element.</param>
     /// <returns>A task that completes once the inspector listens.</returns>
-    public static Task WaitForInspectingAsync(ILocator inspector)
-        => Assertions.Expect(inspector).ToHaveAttributeAsync("data-forma-inspecting", string.Empty);
+    /// <remarks>In an early run it releases the scripts held first, since what it waits for is theirs to draw.</remarks>
+    public static async Task WaitForInspectingAsync(ILocator inspector)
+    {
+        ArgumentNullException.ThrowIfNull(inspector);
+
+        await ScriptHold.ReleaseAsync(inspector.Page).ConfigureAwait(false);
+        await Assertions.Expect(inspector).ToHaveAttributeAsync("data-forma-inspecting", string.Empty).ConfigureAwait(false);
+    }
 
     /// <summary>Makes a round trip through the runtime rendering the page: a press on the page's round trip, which the runtime handles after every event the page sent before it, and the count it renders in answer.</summary>
     /// <param name="page">The page.</param>
@@ -413,7 +449,8 @@ public static partial class ComponentChecks
     /// opens, the keys of one word stand further apart than the pause. In Chromium and WebView2 the keys go through the browser's
     /// own protocol instead, stamped a typist's interval apart from when typing starts, whenever the page takes them. Each key
     /// Playwright sends to Android's web view is a round trip through adb, so there the device's own input queues the keys at once,
-    /// each stamped as it was pressed, as a hardware keyboard's are. WebKit's protocol takes no stamp, so there Playwright types.
+    /// each stamped as it was pressed, as a hardware keyboard's are. WebKit's protocol takes no stamp, so there Playwright types. In an early
+    /// run the whole text is one action, which releases the scripts held once all of it has landed.
     /// </remarks>
     /// <param name="page">The page typed into.</param>
     /// <param name="runtime">The runtime the page runs in.</param>
@@ -431,6 +468,12 @@ public static partial class ComponentChecks
             throw new InvalidOperationException($"\"{text}\" holds a character a check doesn't type; a check types letters, digits and spaces.");
         }
 
+        await ScriptHold.ActAsync(page, () => TypeKeysAsync(page, runtime, text)).ConfigureAwait(false);
+    }
+
+    // Types each key of the text in the runtime, as TypeAsync sets out.
+    private static async Task TypeKeysAsync(IPage page, string runtime, string text)
+    {
         switch (runtime)
         {
             case "android":

@@ -38,6 +38,7 @@ public sealed class SymbolsTests
             // Arrange
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "emoji");
             await using var _ = context;
+            await ComponentChecks.ReleaseScriptsAsync(page);
             var emoji = page.Locator("#emoji");
             await page.WaitForFunctionAsync(IsDrawnFromItsSheet, "#emoji");
             await Assertions.Expect(emoji).ToHaveAccessibleNameAsync("grinning face");
@@ -84,6 +85,7 @@ public sealed class SymbolsTests
             // Arrange — the first of the group drawn from its sheet
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "emoji-picker");
             await using var _ = context;
+            await ComponentChecks.ReleaseScriptsAsync(page);
             var panel = page.Locator("#picker .forma-emoji-picker-panel");
             var cells = page.Locator("#picker .forma-emoji-picker-emoji");
             await page.WaitForFunctionAsync(IsDrawnFromItsSheet, "#picker .forma-emoji-picker-emoji svg");

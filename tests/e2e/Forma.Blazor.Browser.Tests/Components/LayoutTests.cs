@@ -38,6 +38,7 @@ public sealed class LayoutTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "chrome");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             var chrome = page.Locator("#chrome");
             await Assertions.Expect(chrome).ToHaveRoleAsync(AriaRole.Region);
             await Assertions.Expect(chrome).ToHaveAccessibleNameAsync("Report");
@@ -103,6 +104,7 @@ public sealed class LayoutTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "frame");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             var viewport = page.ViewportSize;
             Assert.NotNull(viewport);
             var dragRegion = page.Locator("#frame .forma-frame-drag-region");
@@ -129,6 +131,7 @@ public sealed class LayoutTests
             // Arrange — the frame pulled back within the viewport by its script
             var (context, page) = await OpenAsync(host, runtime, "frame");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             var viewport = page.ViewportSize!;
             var result = page.Locator("#result");
             await Assertions.Expect(result).ToHaveTextAsync(FormatPlacement(viewport.Width - 320, 96, 320, 192));
@@ -149,6 +152,7 @@ public sealed class LayoutTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "frame");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             var viewport = page.ViewportSize!;
             var result = page.Locator("#result");
             await Assertions.Expect(result).ToHaveTextAsync(FormatPlacement(viewport.Width - 320, 96, 320, 192));
@@ -186,6 +190,7 @@ public sealed class LayoutTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "freeze-pane");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             var viewport = page.Locator("#freeze-pane .forma-freeze-pane-viewport");
             await WaitForInputScopeAsync(page, "#freeze-pane .forma-freeze-pane-arrow-forward");
             var isCoarse = await page.EvaluateAsync<bool>("() => matchMedia('(pointer: coarse)').matches");
@@ -260,6 +265,7 @@ public sealed class LayoutTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "splitter");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             var splitter = page.Locator("#splitter");
 
             // The bar takes its keys once it is in the tab order, as the registration carrying them has answered.
@@ -367,6 +373,7 @@ public sealed class LayoutTests
             // Arrange — the input router's registrations held in the page, as a busy page answers them late
             var (context, page) = await OpenAsync(host, runtime, "splitter", page => InteropHold.InstallAsync(page, InteropHold.ScopeRegistration));
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             var splitter = page.Locator("#splitter");
             await Assertions.Expect(splitter).ToHaveAttributeAsync("aria-disabled", "true");
             await Assertions.Expect(splitter).Not.ToHaveAttributeAsync("tabindex", "0");
@@ -418,6 +425,7 @@ public sealed class LayoutTests
             // Act
             var (context, page) = await OpenAsync(host, runtime, "tabs");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
 
             // Assert — the strip scrolls rather than the tab standing past its end
             await WaitForInStripViewAsync(page, "#tab-audit");
@@ -431,6 +439,7 @@ public sealed class LayoutTests
             // Arrange — the narrow strip scrolled to its last tab, so its tabs continue past its start
             var (context, page) = await OpenAsync(host, runtime, "tabs");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             await WaitForInStripViewAsync(page, "#tab-audit");
             var strip = page.Locator("#narrow-tabs .forma-freeze-pane");
             await Assertions.Expect(page.Locator("#narrow-tabs .forma-freeze-pane.is-scrolled")).ToHaveCountAsync(1);

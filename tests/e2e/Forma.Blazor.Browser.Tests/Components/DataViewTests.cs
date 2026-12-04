@@ -57,6 +57,7 @@ public sealed class DataViewTests
             // Arrange — the first page of three rows, its height reserved for the pages after it
             var (context, page) = await OpenAsync(host, runtime, "data-grid-pages");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             var region = page.Locator("#check .forma-data-view-region");
             await Assertions.Expect(page.Locator("#check tbody tr")).ToHaveCountAsync(3);
             await page.WaitForFunctionAsync("region => region.style.minBlockSize !== ''", await region.ElementHandleAsync());
@@ -79,6 +80,7 @@ public sealed class DataViewTests
             // Arrange — every column shown on a wide page
             var (context, page) = await OpenAsync(host, runtime, "data-grid-fit");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             var viewport = page.ViewportSize!;
             var notes = page.GetByRole(AriaRole.Columnheader, new() { Name = "Notes", Exact = true });
             var count = page.GetByRole(AriaRole.Columnheader, new() { Name = "Count", Exact = true });
@@ -106,6 +108,7 @@ public sealed class DataViewTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "data-view-narrow");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
 
             // Act — the width the grid's script reports, which turns each grid narrow
             await Assertions.Expect(page.Locator("#ltr-box td.forma-data-grid-narrow-cell, #rtl-box td.forma-data-grid-narrow-cell")).ToHaveCountAsync(6, new() { Timeout = 30_000 });
@@ -148,6 +151,7 @@ public sealed class DataViewTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "data-view-narrow");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
 
             // Act — the phone-width grids turned narrow, so the widths have been reported
             await Assertions.Expect(page.Locator("#ltr-box td.forma-data-grid-narrow-cell")).ToHaveCountAsync(3, new() { Timeout = 30_000 });
@@ -164,6 +168,7 @@ public sealed class DataViewTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "data-view-narrow");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             var grid = page.Locator("#desktop-grid");
 
             // Act — the phone-width grids turned narrow, so the widths have been reported
@@ -182,6 +187,7 @@ public sealed class DataViewTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "data-view-narrow");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             var rows = page.Locator("#short-grid td.forma-data-grid-narrow-cell");
 
             // Act
@@ -202,6 +208,7 @@ public sealed class DataViewTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "data-view-narrow");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
 
             // Act
             await Assertions.Expect(page.Locator("#selecting-box th.forma-data-grid-narrow-head button, #short-box th.forma-data-grid-narrow-head button")).ToHaveCountAsync(2, new() { Timeout = 30_000 });
@@ -243,6 +250,7 @@ public sealed class DataViewTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "data-view-narrow");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             var rows = await OpenSelectingAsync(page);
             var name = rows.First.Locator(".forma-data-grid-narrow-name");
 
@@ -264,6 +272,7 @@ public sealed class DataViewTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "data-view-narrow");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             var rows = await OpenSelectingAsync(page);
             var row = page.Locator("#selecting-grid tbody tr").Nth(1);
             var name = rows.Nth(1).Locator(".forma-data-grid-narrow-name");
@@ -290,6 +299,7 @@ public sealed class DataViewTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "data-view-narrow");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             var rows = await OpenSelectingAsync(page);
             var menuButton = page.Locator("#selecting-grid").GetByRole(AriaRole.Button, new() { Name = "View Actions", Exact = true });
 
@@ -454,6 +464,7 @@ public sealed class DataViewTests
             // Arrange — the cards laid out on a wide page, once their columns are measured
             var (context, page) = await OpenAsync(host, runtime, "data-cards-long");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             var firstRow = page.Locator("#check .forma-data-cards-row").First;
             await Assertions.Expect(firstRow.Locator("[role=listitem]").First).ToBeVisibleAsync();
             var wide = await firstRow.Locator("[role=listitem]").CountAsync();
@@ -476,6 +487,7 @@ public sealed class DataViewTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "data-tree");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             var folder = page.GetByRole(AriaRole.Treeitem, new() { Name = "Documents", Exact = true });
             var child = page.GetByRole(AriaRole.Treeitem, new() { Name = "Reports", Exact = true });
             await Assertions.Expect(folder).ToHaveAttributeAsync("aria-expanded", "false");
@@ -524,6 +536,7 @@ public sealed class DataViewTests
             // Arrange — a node inside the open folder focused
             var (context, page) = await OpenAsync(host, runtime, "data-tree");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             var folder = page.GetByRole(AriaRole.Treeitem, new() { Name = "Documents", Exact = true });
             await page.GetByRole(AriaRole.Button, new() { Name = "Open Documents", Exact = true }).ClickAsync();
             var reports = page.GetByRole(AriaRole.Treeitem, new() { Name = "Reports", Exact = true });
@@ -653,6 +666,7 @@ public sealed class DataViewTests
             // Arrange — Documents named open, and Reports, inside it, current
             var (context, page) = await OpenAsync(host, runtime, "data-tree-open");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             var documents = page.GetByRole(AriaRole.Treeitem, new() { Name = "Documents", Exact = true });
             await Assertions.Expect(documents).ToHaveAttributeAsync("aria-expanded", "true");
             await Assertions.Expect(page.GetByRole(AriaRole.Treeitem, new() { Name = "Reports", Exact = true })).ToHaveAttributeAsync("aria-selected", "true");
@@ -724,6 +738,7 @@ public sealed class DataViewTests
             // Arrange — the page asks for the fifteenth row, on the second page, as it opens
             var (context, page) = await OpenAsync(host, runtime, "data-view-return");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
 
             // Act
             await Assertions.Expect(page.Locator("#paged-result")).ToHaveTextAsync("True");
@@ -739,6 +754,7 @@ public sealed class DataViewTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "data-view-return");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             await Assertions.Expect(page.Locator("#paged-result")).ToHaveTextAsync("True");
 
             // Act — the hundred and fiftieth row, far below what the box shows
@@ -1058,6 +1074,7 @@ public sealed class DataViewTests
             // Arrange — sixty rows, ten at a time, in a box showing a few, its end watched and every page asked for answered
             var (context, page) = await OpenAsync(host, runtime, "data-list-append");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             var names = page.Locator("#automatic tbody tr.forma-data-grid-row");
             var more = page.Locator("#automatic .forma-data-view-more");
             await WaitForObservationAsync(page, "#automatic .forma-data-view-more", "intersection");

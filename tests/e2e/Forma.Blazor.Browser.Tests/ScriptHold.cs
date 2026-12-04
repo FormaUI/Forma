@@ -5,8 +5,8 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 
-/// <summary>The hold an early run keeps on a page's Forma scripts: each one the page requests once its runtime starts connecting waits until half a second after the page takes its first press, key or input, or two seconds after the page becomes interactive where it takes none.</summary>
-/// <remarks>Blazor starts only once Forma's JavaScript initializers and what they import have loaded, the Server's before its circuit connects and WebAssembly's as its runtime loads, so an initializer passes, and so does each script it imports, directly or through the scripts it imports, read from each one's text as it passes. What's held is what a component imports as it attaches, the input router's, the DOM watcher's and engine's and its own. The page reports its first input from the capture phase of the window's listeners, ahead of any of its own. Once released, each script held goes on and then the page's scripts go unrouted, so the modules they import load as in a plain run. As the page closes, the hold writes to the check's output when it took the page's first input, when it released the scripts and which were still loading.</remarks>
+/// <summary>The hold an early run keeps on a page's Forma scripts: each one the page requests once its runtime starts connecting waits until the check releases them, by default as the page takes the check's first press, key or input.</summary>
+/// <remarks>Blazor starts only once Forma's JavaScript initializers and what they import have loaded, the Server's before its circuit connects and WebAssembly's as its runtime loads, so an initializer passes, and so does each script it imports, directly or through the scripts it imports, read from each one's text as it passes. What's held is what a component imports as it attaches, the input router's, the DOM watcher's and engine's and its own. The page reports its first input from the capture phase of the window's listeners, ahead of any of its own, which releases the scripts once it lands: once the whole of an action of several inputs, as a word typed, has, and not at all where the check said it releases them itself, as one does whose several actions must all land first, or one that acts on nothing. Once released, each script held goes on and then the page's scripts go unrouted, so the modules they import load as in a plain run. As the page closes, the hold writes to the check's output when it took the page's first input, when it released the scripts and which were still loading.</remarks>
 public sealed partial class ScriptHold
 {
     // Reports the page's first press, key or input to the hold, ahead of every listener of the page's own.
@@ -15,12 +15,6 @@ public sealed partial class ScriptHold
             addEventListener(type, () => globalThis.formaTookInput?.(), { capture: true, once: true });
         }
         """;
-
-    // How long the scripts stay held once the page takes its first input, so a word typed and the key after it land first.
-    private static readonly TimeSpan InputGrace = TimeSpan.FromMilliseconds(500);
-
-    // How long the scripts stay held once the page becomes interactive, where the check takes no input.
-    private static readonly TimeSpan IdleGrace = TimeSpan.FromSeconds(2);
 
     private static readonly ConditionalWeakTable<IPage, ScriptHold> Holds = [];
 
@@ -32,6 +26,8 @@ public sealed partial class ScriptHold
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private int _isConnecting;
     private int _hasTakenInput;
+    private int _isReleasedByCheck;
+    private int _actionCount;
     private long _firstInputAt = -1;
     private long _releasedAt = -1;
 
@@ -92,9 +88,58 @@ public sealed partial class ScriptHold
         return hold;
     }
 
-    /// <summary>Releases the held scripts two seconds from now, unless the page takes an input first, which releases them half a second after it.</summary>
-    public void ReleaseWhenIdle()
-        => _ = ReleaseWhenIdleAsync();
+    /// <summary>Releases the Forma scripts <paramref name="page"/>'s hold keeps, where it has one.</summary>
+    /// <param name="page">The page.</param>
+    /// <returns>A task that completes once every script held has gone on.</returns>
+    public static Task ReleaseAsync(IPage page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return Holds.TryGetValue(page, out var hold) ? hold.ReleaseAsync() : Task.CompletedTask;
+    }
+
+    /// <summary>Has <paramref name="page"/>'s hold keep its scripts until the check releases them, its first input releasing nothing.</summary>
+    /// <param name="page">The page.</param>
+    public static void HoldUntilReleased(IPage page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        if (Holds.TryGetValue(page, out var hold))
+        {
+            Interlocked.Exchange(ref hold._isReleasedByCheck, 1);
+        }
+    }
+
+    /// <summary>Makes an action of several inputs on <paramref name="page"/>, as a word typed, which releases the scripts held only once the whole of it has landed.</summary>
+    /// <param name="page">The page.</param>
+    /// <param name="act">The action.</param>
+    /// <returns>A task that completes once the action is made, and the scripts released where its input releases them.</returns>
+    public static async Task ActAsync(IPage page, Func<Task> act)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        ArgumentNullException.ThrowIfNull(act);
+
+        if (!Holds.TryGetValue(page, out var hold))
+        {
+            await act().ConfigureAwait(false);
+
+            return;
+        }
+
+        Interlocked.Increment(ref hold._actionCount);
+
+        try
+        {
+            await act().ConfigureAwait(false);
+        }
+        finally
+        {
+            if (Interlocked.Decrement(ref hold._actionCount) == 0 && hold.IsReleasedByInput())
+            {
+                await hold.ReleaseAsync().ConfigureAwait(false);
+            }
+        }
+    }
 
     // Whether an address is the Server's circuit negotiating or WebAssembly's runtime loading, the runtime starting to connect.
     private static bool IsRuntimeConnecting(string address)
@@ -149,30 +194,24 @@ public sealed partial class ScriptHold
         await route.FallbackAsync().ConfigureAwait(false);
     }
 
+    // The page's first input releases the scripts as it lands, unless an action of several inputs is still landing, which releases them
+    // once it has, or the check releases them itself.
     private void TakeInput()
     {
         if (Interlocked.Exchange(ref _hasTakenInput, 1) == 0)
         {
             Interlocked.Exchange(ref _firstInputAt, _clock.ElapsedMilliseconds);
-            _ = ReleaseAfterAsync(InputGrace);
+
+            if (Volatile.Read(ref _actionCount) == 0 && IsReleasedByInput())
+            {
+                _ = ReleaseAsync();
+            }
         }
     }
 
-    private async Task ReleaseWhenIdleAsync()
-    {
-        await Task.Delay(IdleGrace).ConfigureAwait(false);
-
-        if (Volatile.Read(ref _hasTakenInput) == 0)
-        {
-            await ReleaseAsync().ConfigureAwait(false);
-        }
-    }
-
-    private async Task ReleaseAfterAsync(TimeSpan delay)
-    {
-        await Task.Delay(delay).ConfigureAwait(false);
-        await ReleaseAsync().ConfigureAwait(false);
-    }
+    // Whether the page's input releases the scripts: it has taken some, and the check didn't say it releases them itself.
+    private bool IsReleasedByInput()
+        => Volatile.Read(ref _hasTakenInput) == 1 && Volatile.Read(ref _isReleasedByCheck) == 0;
 
     // The scripts held go on, and once each has, every script requested after them goes unrouted, the page closing meanwhile ending
     // nothing; a route taken away while a script held still waits on it would leave that script unanswered.

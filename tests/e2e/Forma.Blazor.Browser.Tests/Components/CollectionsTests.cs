@@ -16,6 +16,7 @@ public sealed class CollectionsTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "sortable-list");
             await using var _ = context;
+            await ReleaseScriptsAsync(page);
             var handle = page.Locator("#check .forma-sortable-list-handle").First;
 
             // The handle takes its keys once it is enabled, as the reordering's script has attached.

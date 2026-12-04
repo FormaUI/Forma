@@ -54,6 +54,7 @@ public sealed partial class NavigationTests
             // Act
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "link-tabs/settings");
             await using var _ = context;
+            await ComponentChecks.ReleaseScriptsAsync(page);
 
             // Assert — the overview matches only its own address, so a page beneath it leaves it unmarked, and the narrow strip scrolls
             // its last tab into view
@@ -118,6 +119,7 @@ public sealed partial class NavigationTests
             // Arrange
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "stepper");
             await using var _ = context;
+            await ComponentChecks.ReleaseScriptsAsync(page);
 
             // Act — once the narrow stepper has measured that its names don't fit
             await Assertions.Expect(page.Locator("#narrow .forma-stepper")).ToHaveClassAsync(IsCompact());
@@ -137,6 +139,7 @@ public sealed partial class NavigationTests
             // Arrange
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "stepper");
             await using var _ = context;
+            await ComponentChecks.ReleaseScriptsAsync(page);
             var narrow = page.Locator("#narrow");
             var stepper = narrow.Locator(".forma-stepper");
             await Assertions.Expect(stepper).ToHaveClassAsync(IsCompact());
@@ -159,6 +162,7 @@ public sealed partial class NavigationTests
             // Arrange
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "stepper");
             await using var _ = context;
+            await ComponentChecks.ReleaseScriptsAsync(page);
             await Assertions.Expect(page.Locator("#narrow .forma-stepper")).ToHaveClassAsync(IsCompact());
 
             // Act
@@ -363,6 +367,7 @@ public sealed partial class NavigationTests
             // Arrange — the entry focused, its whole text selected so the first key replaces it
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "pagination");
             await using var _ = context;
+            await ComponentChecks.ReleaseScriptsAsync(page);
             var entry = page.Locator("#entry .forma-pagination-navigation-input-box");
             await ComponentChecks.WaitForInputRouteAsync(page, "#entry .forma-pagination-navigation-input-box", "pagination.go");
             await entry.FocusAsync();
