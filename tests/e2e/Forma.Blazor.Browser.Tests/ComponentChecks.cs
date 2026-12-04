@@ -704,26 +704,24 @@ public static partial class ComponentChecks
     }
 
     // A page that never becomes interactive fails with what it reported, its errors and the requests that failed, and in a web view with what
-    // the check host last wrote, beside the wait's own message. A machine out of socket buffers fails a script's request before Blazor can
-    // start, which no wait recovers, so a page that reported it loads once more, and what it reports then is what the check fails with.
-    private static async Task WaitForRendererAsync(IPage page, string renderer, System.Collections.Concurrent.ConcurrentQueue<string> problems, Func<string>? readHostOutput = null, bool canReload = true)
+    // the check host last wrote, beside the wait's own message. A machine out of socket buffers, as one whose ports other processes'
+    // connections spent, fails a script's request before Blazor can start; the page isn't loaded again, and the failure names that cause,
+    // the check's output holding the machine's connections as the request failed.
+    private static async Task WaitForRendererAsync(IPage page, string renderer, System.Collections.Concurrent.ConcurrentQueue<string> problems, Func<string>? readHostOutput = null)
     {
         try
         {
             await Assertions.Expect(page.Locator("#runtime")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex($"^{renderer} True$"), new() { Timeout = 60000 }).ConfigureAwait(false);
         }
-        catch (PlaywrightException) when (canReload && problems.Any(problem => problem.Contains("ERR_NO_BUFFER_SPACE", StringComparison.Ordinal)))
-        {
-            problems.Clear();
-            await page.ReloadAsync().ConfigureAwait(false);
-            await WaitForRendererAsync(page, renderer, problems, readHostOutput, canReload: false).ConfigureAwait(false);
-        }
         catch (PlaywrightException ex) when (!problems.IsEmpty || readHostOutput is not null)
         {
+            var cause = problems.Any(problem => problem.Contains("ERR_NO_BUFFER_SPACE", StringComparison.Ordinal))
+                ? $"{Environment.NewLine}The machine ran out of socket buffers, which a request of the page's met before Blazor could start; the check's output says which connections held the machine's ports."
+                : string.Empty;
             var reported = problems.IsEmpty ? string.Empty : $"{Environment.NewLine}The page reported:{Environment.NewLine}{string.Join(Environment.NewLine, problems)}";
             var written = readHostOutput is null ? string.Empty : $"{Environment.NewLine}The check host last wrote:{Environment.NewLine}{readHostOutput()}";
 
-            throw new PlaywrightException($"{ex.Message}{reported}{written}", ex);
+            throw new PlaywrightException($"{ex.Message}{cause}{reported}{written}", ex);
         }
     }
 
