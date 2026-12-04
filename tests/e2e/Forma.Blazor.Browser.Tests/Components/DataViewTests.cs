@@ -809,6 +809,7 @@ public sealed class DataViewTests
                 await WaitForTreeAsync(page, "#tree");
             }
 
+            await WaitForItemActionsAsync(page, $"#{view} [data-item-root]", 2);
             await page.Locator($"#before-{view}").FocusAsync();
 
             // Act — into the view past the controls a view draws before its items, a grid's header, then through the first item's and out
@@ -867,6 +868,15 @@ public sealed class DataViewTests
         // Counted in the page for the same reason, an assertion that finds another count describing the whole page as it draws.
         private static async Task WaitForItemCountAsync(IPage page, string selector, int count)
             => await page.WaitForFunctionAsync("([selector, count]) => document.querySelectorAll(selector).length === count", new object[] { selector, count });
+
+        // An item's actions show they can open once their menu's keys are registered, which the view being ready doesn't wait for, so
+        // the first items' are waited for before the keys that reach them; read in the page, as the view's other waits are, as long as
+        // a script's first answer.
+        private static async Task WaitForItemActionsAsync(IPage page, string selector, int count)
+            => await page.WaitForFunctionAsync(
+                "([selector, count]) => { const items = [...document.querySelectorAll(selector)].slice(0, count); return items.length === count && items.every(item => item.querySelector('[data-item-actions]:enabled') !== null); }",
+                new object[] { selector, count },
+                new() { Timeout = 30000 });
     }
 
     public sealed class DataViewRemoval(BrowserHost host)
