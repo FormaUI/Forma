@@ -163,6 +163,7 @@ export function resolve(event) { … }
 - Do keep state at module level, because there is one service per document and the registrations are its records; this is the one kind where a module-level `Map` is the design.
 - Do let many registrations coexist, each disposed on its own, and let the service outlive any one of them.
 - Do install the service's own listeners on first registration and remove them when the last registration goes.
+- Do keep scripts off the page's global object, save where .NET has to reach a module the page has already loaded in order with a render, which only a name the runtime looks up on the page allows; there publish only the members .NET calls, frozen, under the one `Forma` namespace, as the input router's startup install publishes `Forma.InputRouter` with its `configure` and `registerHost`, and take them away again on uninstall.
 - Don't turn a behavior into a service because two components share it; a service exists only where the page needs one arbiter.
 
 ## Reaching a script from C#
