@@ -1,13 +1,16 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { install, hide, findTooltip } from '#browser/components/Tooltip.js';
+import { install, uninstall, findTooltip } from '#browser/components/Tooltip.js';
 import { configure } from '#input/InputRouter.js';
-import { pointerEvent, stubAnimationFrames, stubResizeObserver } from '#support/platform.js';
+import { cleanUp } from '#support/cleanup.js';
+import { pointerEvent, recordMutationObservers, stubAnimationFrames, stubResizeObserver } from '#support/platform.js';
 
 describe('Tooltip', () => {
     /** @type {ReturnType<typeof stubResizeObserver>} */
     let resizes;
     /** @type {ReturnType<typeof stubAnimationFrames>} */
     let frames;
+    /** @type {ReturnType<typeof recordMutationObservers>} */
+    let mutations;
     /** @type {HTMLElement} */
     let control;
     /** @type {HTMLElement} */
@@ -33,6 +36,7 @@ describe('Tooltip', () => {
         vi.useFakeTimers();
         resizes = stubResizeObserver();
         frames = stubAnimationFrames();
+        mutations = recordMutationObservers();
         document.body.innerHTML = `
             <button id="save" aria-describedby="hint save-tip">Save</button>
             <p id="hint">Saves the draft.</p>
@@ -44,13 +48,14 @@ describe('Tooltip', () => {
         install();
     });
 
-    afterEach(() => {
-        hide();
-        configure({ bindings: {} });
-        resizes.restore();
-        frames.restore();
-        vi.useRealTimers();
-    });
+    afterEach(() => cleanUp(
+        () => uninstall(),
+        () => configure({ bindings: {} }),
+        () => resizes.restore(),
+        () => frames.restore(),
+        () => mutations.restore(),
+        () => vi.useRealTimers(),
+    ));
 
     it('finds the tooltip a control names among its descriptions', () => {
         const found = findTooltip(control);
@@ -124,11 +129,11 @@ describe('Tooltip', () => {
         expect(isShown()).toBe(false);
     });
 
-    it('hides the tooltip once a render takes its control away', async () => {
+    it('hides the tooltip once a render takes its control away', () => {
         point('pointerdown', control, { pointerType: 'touch' });
 
         control.remove();
-        await Promise.resolve();
+        mutations.flush();
 
         expect(tooltip.hidePopover).toHaveBeenCalled();
     });
@@ -170,8 +175,8 @@ describe('Tooltip', () => {
         control.getBoundingClientRect = () => ({ top: 300, bottom: 330, left: 100, right: 180, width: 80, height: 30 });
         Object.defineProperty(tooltip, 'offsetWidth', { value: 120, configurable: true });
         Object.defineProperty(tooltip, 'offsetHeight', { value: 24, configurable: true });
-        globalThis.innerWidth = 1024;
-        globalThis.innerHeight = 768;
+        vi.stubGlobal('innerWidth', 1024);
+        vi.stubGlobal('innerHeight', 768);
 
         point('pointerdown', control, { pointerType: 'touch' });
         frames.flush();
@@ -180,31 +185,36 @@ describe('Tooltip', () => {
         expect(tooltip.style.left).toBe('80px');
     });
 
-    // The last two, since the script each loads afresh keeps its listeners on the document for any test after it.
-    it('shows the tooltip of a control the keyboard reached before the script arrived', async () => {
+    it('shows the tooltip of a control the keyboard reached before the script arrived', () => {
+        uninstall();
         control.focus();
-        vi.resetModules();
-        const arriving = await import('#browser/components/Tooltip.js');
 
-        arriving.install();
+        install();
 
         expect(control.matches(':focus-visible')).toBe(true);
         expect(isShown()).toBe(true);
-        arriving.hide();
     });
 
-    it('shows the tooltip of a control the pointer rests on as the script arrives, once the delay passes', async () => {
+    it('shows the tooltip of a control the pointer rests on as the script arrives, once the delay passes', () => {
+        uninstall();
         const matches = control.matches.bind(control);
         control.matches = selector => selector === ':hover' || matches(selector);
-        vi.resetModules();
-        const arriving = await import('#browser/components/Tooltip.js');
 
-        arriving.install();
+        install();
 
         vi.advanceTimersByTime(499);
         expect(isShown()).toBe(false);
         vi.advanceTimersByTime(1);
         expect(isShown()).toBe(true);
-        arriving.hide();
+    });
+
+    it('shows nothing once uninstalled, hiding the tooltip it showed', () => {
+        point('pointerdown', control, { pointerType: 'touch' });
+
+        uninstall();
+        point('pointerover', control);
+        vi.advanceTimersByTime(500);
+
+        expect(isShown()).toBe(false);
     });
 });

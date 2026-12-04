@@ -21,7 +21,8 @@ const HoverDelay = 500;
 /** The keys that change a range's value. */
 const RangeKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End']);
 
-let isInstalled = false;
+/** The listeners installed on the document, removed together as the script is uninstalled; null while it isn't installed. */
+let controller = null;
 
 /** The tooltip showing, the control it describes, and what places it and takes Escape for it. */
 let shown = null;
@@ -31,18 +32,19 @@ let pending = null;
 
 /** Starts showing tooltips on the page, once. */
 export function install() {
-    if (isInstalled) {
+    if (controller !== null) {
         return;
     }
 
-    isInstalled = true;
-    document.addEventListener('pointerover', handlePointerOver);
-    document.addEventListener('pointerout', handlePointerOut);
-    document.addEventListener('pointerdown', handlePointerDown, { capture: true });
-    document.addEventListener('focusin', handleFocusIn);
-    document.addEventListener('focusout', handleFocusOut);
-    document.addEventListener('click', handleClick, { capture: true });
-    document.addEventListener('keydown', handleKeyDown, { capture: true });
+    controller = new AbortController();
+    const { signal } = controller;
+    document.addEventListener('pointerover', handlePointerOver, { signal });
+    document.addEventListener('pointerout', handlePointerOut, { signal });
+    document.addEventListener('pointerdown', handlePointerDown, { capture: true, signal });
+    document.addEventListener('focusin', handleFocusIn, { signal });
+    document.addEventListener('focusout', handleFocusOut, { signal });
+    document.addEventListener('click', handleClick, { capture: true, signal });
+    document.addEventListener('keydown', handleKeyDown, { capture: true, signal });
 
     // A control the keyboard reached before the script arrived, as on a page still loading, shows its tooltip as it arrives, and
     // one the pointer already rests on shows it once the delay passes, as one the pointer arrives on does.
@@ -58,6 +60,17 @@ export function install() {
     if (rested !== undefined) {
         showOnceRested(rested);
     }
+}
+
+/** Stops showing tooltips on the page, hiding the one showing, until the script is installed again. */
+export function uninstall() {
+    if (controller === null) {
+        return;
+    }
+
+    hide();
+    controller.abort();
+    controller = null;
 }
 
 /**

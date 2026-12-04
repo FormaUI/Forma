@@ -82,6 +82,70 @@ export const stubIntersectionObserver = () => stubObserver('IntersectionObserver
 export const stubResizeObserver = () => stubObserver('ResizeObserver');
 export const stubMutationObserver = () => stubObserver('MutationObserver');
 
+/**
+ * Keeps the mutation observers the page makes, so a test hands each connected one what it recorded at once, as the
+ * browser does a microtask later; an observer disconnected meanwhile is handed nothing, as in the browser.
+ */
+export function recordMutationObservers() {
+    const original = globalThis.MutationObserver;
+    const connected = new Set();
+
+    globalThis.MutationObserver = class extends original {
+        #callback;
+
+        constructor(callback) {
+            super(callback);
+            this.#callback = callback;
+        }
+
+        observe(target, options) {
+            super.observe(target, options);
+            connected.add(this);
+        }
+
+        disconnect() {
+            super.disconnect();
+            connected.delete(this);
+        }
+
+        /** Hands the callback what was recorded since it was last handed any, returning whether there was any. */
+        deliver() {
+            const records = this.takeRecords();
+
+            if (records.length > 0) {
+                this.#callback(records, this);
+            }
+
+            return records.length > 0;
+        }
+    };
+
+    return {
+        /** Hands every connected observer what it recorded, again while what they do records more. */
+        flush() {
+            for (let round = 0; round < 100; round++) {
+                let isDelivered = false;
+
+                // One disconnected by another's callback is handed nothing more.
+                for (const observer of [...connected]) {
+                    if (connected.has(observer) && observer.deliver()) {
+                        isDelivered = true;
+                    }
+                }
+
+                if (!isDelivered) {
+                    return;
+                }
+            }
+
+            throw new Error('The mutation observers went on recording what each other did.');
+        },
+        restore() {
+            globalThis.MutationObserver = original;
+        },
+    };
+}
+
 /** Gives an element the scroll geometry a headless DOM reports as zero. */
 export function sizeScroller(element, metrics) {
     for (const [name, value] of Object.entries(metrics)) {
