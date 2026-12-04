@@ -45,8 +45,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   the input router binds their actions to, a host's remapping included, where they named the defaults whatever the host
   bound, and a shortcut on the platform's shortcut key names Meta on Apple platforms. `InputRouter.GetKeyShortcutsAsync`
   reads them, as [the input router design](docs/input-router-design.md#queryability) sets out.
-- A binding a host removes from an action takes out each default that takes the same input, its type, key and
-  modifiers, whatever predicate the component gave it, as
+- A binding a host removes from an action takes out each default it describes, the type, key and modifiers it states
+  agreeing with the default's and those it leaves unstated with any, whatever predicate the component gave the default,
+  so `new KeyBinding("ArrowLeft")` removes `frame.move-left`'s arrow, as
   [the input router design](docs/input-router-design.md#actions-and-bindings) sets out, where a default a component's
   script declares, `FormaFrame`'s arrows among them, was never removed.
 - `FormaToolbar`'s and the composer's command bars' tooltips, the composer's keyboard shortcuts dialog and the name

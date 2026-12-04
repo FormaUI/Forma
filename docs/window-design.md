@@ -378,9 +378,10 @@ The press that drags the frame and the arrow keys on its drag region are the fra
 on the input router: `frame.drag` takes hold of the drag region or an edge; `frame.move-left`,
 `frame.move-right`, `frame.move-up` and `frame.move-down`, bound to the arrows without Shift,
 step the box; and `frame.resize-left` to `frame.resize-down`, bound to the arrows with Shift,
-grow it. A host remaps them by action, as it does any component's, and the drag region names
-the keys in force; a control inside the drag region keeps the presses and keys it takes, and a
-frame inside the frame takes those on its own drag region and edges.
+grow it. A host remaps them by action, as it does any component's, removing a step by its arrow
+alone, and the drag region names the keys in force; a control inside the drag region keeps the
+presses and keys it takes, and a frame inside the frame takes those on its own drag region and
+edges.
 
 The box the frame writes is its own element, or the parent that presents it. Which one is
 the presenter's to say, not the frame's or a chrome's: a parent that presents a frame

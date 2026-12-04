@@ -31,7 +31,7 @@ public static class CheckServices
             ["frame.move-left"] = new()
             {
                 Add = [new KeyBinding("h")],
-                Remove = [new KeyBinding("ArrowLeft") { Modifiers = new ModifierRequirement { Shift = false } }],
+                Remove = [new KeyBinding("ArrowLeft")],
             },
         },
     };

@@ -161,11 +161,14 @@ configure({
 });
 ```
 
-A binding the host removes takes out each default that takes the same input, which is all a host
-can name: the same type and key, the key compared without regard to case, the same fields a pointer,
-wheel or drop binding narrows by, and the same modifiers required, a modifier left unstated and the
-platform's shortcut key not required reading alike. A component's `when` predicate is no part of
-it, so a host removes a default whatever predicate the component gave it.
+A binding the host removes takes out each of the action's defaults it describes. Every field the
+removal states must agree with the default's, the type always and the key compared without regard to
+case, and a field it leaves unstated agrees with any, so `{ type: 'keydown', key: 'ArrowLeft' }` takes
+out an action's ArrowLeft whatever modifiers the default requires. A modifier the removal states
+agrees with a default that requires the same or matches either way: on a key binding, Control, Alt
+and Meta are required up unless stated, and Shift matches either way unless stated. The removal
+states the platform's shortcut key only by requiring it. A component's `when` predicate is no part
+of what a host names, so a host removes a default whatever predicate the component gave it.
 
 `describe` reports each route's default bindings, its effective bindings, and which of the
 two is in force.

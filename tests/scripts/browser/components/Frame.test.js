@@ -315,8 +315,8 @@ describe('Frame', () => {
     });
 
     it('takes the arrow its host removes from its step to the left no more, and names the keys left in force', () => {
-        // The arrow without Shift, as a host's .NET bindings name it.
-        configure({ bindings: { 'frame.move-left': { add: [{ type: 'keydown', key: 'h' }], remove: [{ type: 'keydown', key: 'ArrowLeft', modifiers: { control: null, alt: null, shift: false, meta: null, primary: false } }] } } });
+        // The arrow alone, as a host's .NET binding of the key names it.
+        configure({ bindings: { 'frame.move-left': { add: [{ type: 'keydown', key: 'h' }], remove: [{ type: 'keydown', key: 'ArrowLeft', modifiers: { control: null, alt: null, shift: null, meta: null, primary: false } }] } } });
         attachFrame(box, options());
 
         const isArrowTaken = press('.grip', 'ArrowLeft');

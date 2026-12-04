@@ -642,12 +642,12 @@ describe('InputRouter host bindings', () => {
         expect(next).toHaveBeenCalledTimes(2);
     });
 
-    it('removes a default by the input a host names, whatever predicate the default carries', () => {
+    it('removes a default by the key a host names, its modifiers left unstated, whatever predicate the default carries', () => {
         const next = vi.fn();
         scope(list(), { routes: [route('test.next', next, { ...keyBinding('ArrowDown', { shift: false }), when: () => true }, keyBinding('j'))] });
 
-        // As a host's .NET bindings arrive: every modifier named, the shortcut key not required.
-        configure({ bindings: { 'test.next': { remove: [{ type: 'keydown', key: 'ArrowDown', modifiers: { control: null, alt: null, shift: false, meta: null, primary: false }, matchesRelease: false }] } } });
+        // As a host's .NET binding of the key alone arrives: every modifier left unstated, the shortcut key not required.
+        configure({ bindings: { 'test.next': { remove: [{ type: 'keydown', key: 'ArrowDown', modifiers: { control: null, alt: null, shift: null, meta: null, primary: false }, matchesRelease: false }] } } });
         key(option(), 'ArrowDown');
         key(option(), 'j');
 
@@ -655,12 +655,20 @@ describe('InputRouter host bindings', () => {
         expect(describeScope(list()).routes[0].bindings).toEqual([keyBinding('j')]);
     });
 
-    it('keeps a default whose modifiers differ from those of the binding a host removes', () => {
-        scope(list(), { routes: [route('test.next', vi.fn(), keyBinding('ArrowDown', { shift: false }))] });
+    it('keeps a default whose modifiers a removal states otherwise', () => {
+        scope(list(), { routes: [route('test.next', vi.fn(), keyBinding('ArrowDown', { shift: false }), keyBinding('k', { alt: true }))] });
 
-        configure({ bindings: { 'test.next': { remove: [keyBinding('ArrowDown', { shift: true }), keyBinding('ArrowDown')] } } });
+        configure({ bindings: { 'test.next': { remove: [keyBinding('ArrowDown', { shift: true }), keyBinding('ArrowDown', { control: true }), keyBinding('k', { alt: false })] } } });
 
-        expect(describeScope(list()).routes[0].bindings).toEqual([keyBinding('ArrowDown', { shift: false })]);
+        expect(describeScope(list()).routes[0].bindings).toEqual([keyBinding('ArrowDown', { shift: false }), keyBinding('k', { alt: true })]);
+    });
+
+    it('removes a default that takes Shift either way by a removal stating Shift, and one that requires Alt up by a removal stating it', () => {
+        scope(list(), { routes: [route('test.next', vi.fn(), keyBinding('ArrowUp'), keyBinding('k'), keyBinding('j'))] });
+
+        configure({ bindings: { 'test.next': { remove: [keyBinding('ArrowUp', { shift: false }), keyBinding('k', { alt: false })] } } });
+
+        expect(describeScope(list()).routes[0].bindings).toEqual([keyBinding('j')]);
     });
 
     it('unbinds an action the host removes', () => {
