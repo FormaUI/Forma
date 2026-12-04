@@ -7,8 +7,10 @@ public sealed class PickersTests
 {
     public sealed class Select(BrowserHost host)
     {
-        // A page the first key typed into holds busy for a second, twice the type-ahead's pause, so each key after it reaches the page late.
-        private const string HoldingFirstKey = "let isHeld = false; addEventListener('keydown', () => { if (!isHeld) { isHeld = true; const end = performance.now() + 1000; while (performance.now() < end) { } } }, { capture: true });";
+        // The type-ahead's pause the late keys' check names in its page's address, and a page the first key typed into holds busy for twice
+        // that pause, so each key after it reaches the page late.
+        private const int LateKeysPause = 500;
+        private static readonly string HoldingFirstKey = FormattableString.Invariant($"let isHeld = false; addEventListener('keydown', () => {{ if (!isHeld) {{ isHeld = true; const end = performance.now() + {LateKeysPause * 2}; while (performance.now() < end) {{ }} }} }}, {{ capture: true }});");
 
         [Theory]
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
@@ -31,8 +33,8 @@ public sealed class PickersTests
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_open_on_the_option_a_typed_label_names_and_choose_it_only_on_enter(string runtime)
         {
-            // Arrange — the select focused on Open
-            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "select");
+            // Arrange — the select focused on Open, its type-ahead's pause one no check outlasts, since the order of the keys is what it reads
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, $"select?{ComponentChecks.LongTypeAheadPause}");
             await using var _ = context;
             var trigger = page.Locator("#check");
 
@@ -56,8 +58,8 @@ public sealed class PickersTests
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_go_on_through_a_space_a_typed_label_holds(string runtime)
         {
-            // Arrange — the select focused on Open
-            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "select");
+            // Arrange — the select focused on Open, its type-ahead's pause one no check outlasts, since the order of the keys is what it reads
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, $"select?{ComponentChecks.LongTypeAheadPause}");
             await using var _ = context;
             var trigger = page.Locator("#check");
 
@@ -81,7 +83,7 @@ public sealed class PickersTests
         public async Task Should_go_on_through_a_typed_label_whose_keys_reach_a_busy_page_late(string runtime)
         {
             // Arrange — the select focused on Open, on a page the first key typed holds busy past the type-ahead's pause
-            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "select", page => page.AddInitScriptAsync(HoldingFirstKey));
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, $"select?type-ahead-pause={LateKeysPause}", page => page.AddInitScriptAsync(HoldingFirstKey));
             await using var _ = context;
             var trigger = page.Locator("#check");
 

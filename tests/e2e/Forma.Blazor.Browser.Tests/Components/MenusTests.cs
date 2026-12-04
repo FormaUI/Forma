@@ -116,8 +116,8 @@ public sealed class MenusTests
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_move_to_the_item_whose_label_the_typed_characters_begin(string runtime)
         {
-            // Arrange — the menu opened on Rename
-            var (context, page) = await OpenAsync(host, runtime, "drop-down-menu");
+            // Arrange — the menu opened on Rename, its type-ahead's pause one no check outlasts, since the order of the keys is what it reads
+            var (context, page) = await OpenAsync(host, runtime, $"drop-down-menu?{LongTypeAheadPause}");
             await using var _ = context;
             await page.Locator("#menu").ClickAsync();
             await WaitForLayerAsync(page.Locator("[popover]").Filter(new() { Has = page.GetByRole(AriaRole.Menu) }));

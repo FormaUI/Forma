@@ -8,6 +8,9 @@ public static partial class ComponentChecks
     /// <summary>A script recording, in <c>window.formaCopied</c>, each text the page writes to the clipboard once the write lands, so a check reads its own copy rather than a clipboard every browser on the machine shares.</summary>
     public const string RecordingClipboard = "const writeText = Clipboard.prototype.writeText; Clipboard.prototype.writeText = function (text) { return writeText.call(this, text).then(() => { (window.formaCopied ??= []).push(text); }); };";
 
+    /// <summary>The query a check page's address carries to give its type-ahead a pause of an hour, which no check outlasts, so the keys of a label build one prefix however far apart the page takes them, as WebKit, which stamps each key as it arrives, takes them on a busy machine.</summary>
+    public const string LongTypeAheadPause = "type-ahead-pause=3600000";
+
     // The time from one key's press to the next one's, a quick typist's.
     private static readonly TimeSpan KeyInterval = TimeSpan.FromMilliseconds(40);
 
