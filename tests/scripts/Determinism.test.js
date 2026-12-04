@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseAst } from 'vitest/node';
 
@@ -144,9 +145,11 @@ function findScripts(folder = '') {
 }
 
 describe('The script tests', () => {
-    it('wait for what they assert about, never on time', () => {
+    it('wait for what they assert about, never on time', async () => {
+        // Read side by side, since a file's opening waits on the disk more than its reading on the processor.
         const scripts = findScripts();
-        const waits = scripts.flatMap(file => findWaitsOnTime(readFileSync(join(projectPath, file), 'utf8'))
+        const sources = await Promise.all(scripts.map(file => readFile(join(projectPath, file), 'utf8')));
+        const waits = scripts.flatMap((file, index) => findWaitsOnTime(sources[index])
             .map(({ line, wait }) => `${file}:${line} ${wait}`));
 
         expect(scripts).toEqual(expect.arrayContaining(['Determinism.test.js', 'support/platform.js']));

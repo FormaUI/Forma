@@ -87,6 +87,10 @@ on load or on the tests before it, and each step below takes a part of what it f
    - ✅ The negative reads with nothing to settle on: a superseded switch's late landing read by the newer switch's
      timeout still running, a switch's wait for its state's apply read by the apply's failure failing it, and a timed
      out switch's outcome read before anything could have settled it, dropped.
+   - ✅ The selection interaction's range past the transfer's budget drawn in thirty rows, under a budget the test
+     stands in for the transfer's, where six thousand rows took most of a test's five seconds, so a slower or busier
+     machine timed it out; the guard reads the project's scripts side by side, since opening each in turn waited on a
+     busy disk for a second.
 8. ✅ **A guard against the patterns coming back.** The script tests and the browser checks refuse a wait on elapsed
    time where one is written, and a run in a shuffled order within each file proves no test depends on the one
    before it.
