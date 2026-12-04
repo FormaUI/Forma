@@ -1,15 +1,29 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { attach } from '#browser/components/Dialog.js';
 import { FocusHeirs } from '#browser/focus/FocusHeirs.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
+import { stubAnimationFrames } from '#support/platform.js';
 
 describe('Dialog', () => {
     /** @type {HTMLDialogElement} */
     let dialog;
+    /** @type {ReturnType<typeof stubAnimationFrames>} */
+    let frames;
+
+    // The heirs a test registers, disposed after it.
+    const registrations = [];
 
     beforeEach(() => {
+        frames = stubAnimationFrames();
         document.body.innerHTML = '<dialog><p>Body</p></dialog>';
         dialog = document.querySelector('dialog');
     });
+
+    // A frame the dialog asked for and the test didn't run is dropped with the stub.
+    afterEach(() => cleanUp(
+        () => disposeEach(registrations.splice(0)),
+        () => frames.restore(),
+    ));
 
     const clickScrim = () => dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
@@ -103,41 +117,40 @@ describe('Dialog', () => {
     });
 
     describe('handing the focus back', () => {
-        const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
-
-        // The dialog closing, its close event delivered, and the focus left on nothing, as the browser leaves it where it can't hand it back.
-        const closeOnto = async (handle, focus = () => document.body.focus()) => {
+        // The dialog closing, its close event delivered, the focus left on nothing, as the browser leaves it where it can't hand it
+        // back, and the frame after.
+        const closeOnto = (handle, focus = () => document.body.focus()) => {
             handle.close();
             dialog.dispatchEvent(new Event('close'));
             focus();
-            await nextFrame();
+            frames.flush();
         };
 
-        it('hands the focus back to the element that held it as the dialog opened', async () => {
+        it('hands the focus back to the element that held it as the dialog opened', () => {
             document.body.insertAdjacentHTML('afterbegin', '<button id="opener">Rename</button>');
             const opener = document.querySelector('#opener');
             opener.focus();
             const handle = attach(dialog);
             handle.open();
 
-            await closeOnto(handle);
+            closeOnto(handle);
 
             expect(document.activeElement).toBe(opener);
         });
 
-        it('hands the focus to the nearest ancestor that can take it once a menu holding the opener has gone', async () => {
+        it('hands the focus to the nearest ancestor that can take it once a menu holding the opener has gone', () => {
             document.body.insertAdjacentHTML('afterbegin', '<div id="item" tabindex="-1"><div popover><button id="rename">Rename</button></div></div>');
             document.querySelector('#rename').focus();
             const handle = attach(dialog);
             handle.open();
             document.querySelector('[popover]').remove();
 
-            await closeOnto(handle);
+            closeOnto(handle);
 
             expect(document.activeElement).toBe(document.querySelector('#item'));
         });
 
-        it('hands the focus back from a control of the closed dialog still holding it, as WebKit leaves it', async () => {
+        it('hands the focus back from a control of the closed dialog still holding it, as WebKit leaves it', () => {
             dialog.innerHTML = '<input id="name" />';
             document.body.insertAdjacentHTML('afterbegin', '<div id="item" tabindex="-1"><div popover><button id="rename">Rename</button></div></div>');
             document.querySelector('#rename').focus();
@@ -145,19 +158,19 @@ describe('Dialog', () => {
             handle.open();
             document.querySelector('[popover]').remove();
 
-            await closeOnto(handle, () => document.querySelector('#name').focus());
+            closeOnto(handle, () => document.querySelector('#name').focus());
 
             expect(document.activeElement).toBe(document.querySelector('#item'));
         });
 
-        it('leaves the focus in the dialog once it opens again', async () => {
+        it('leaves the focus in the dialog once it opens again', () => {
             dialog.innerHTML = '<input id="name" />';
             document.body.insertAdjacentHTML('afterbegin', '<button id="opener">Rename</button>');
             document.querySelector('#opener').focus();
             const handle = attach(dialog);
             handle.open();
 
-            await closeOnto(handle, () => {
+            closeOnto(handle, () => {
                 handle.open();
                 document.querySelector('#name').focus();
             });
@@ -165,7 +178,7 @@ describe('Dialog', () => {
             expect(document.activeElement).toBe(document.querySelector('#name'));
         });
 
-        it('hands the focus back once disposed after its owner took it away while open', async () => {
+        it('hands the focus back once disposed after its owner took it away while open', () => {
             document.body.insertAdjacentHTML('afterbegin', '<div id="item" tabindex="-1"><div popover><button id="rename">Rename</button></div></div>');
             document.querySelector('#rename').focus();
             const handle = attach(dialog);
@@ -175,40 +188,39 @@ describe('Dialog', () => {
 
             handle.dispose();
             document.body.focus();
-            await nextFrame();
+            frames.flush();
 
             expect(document.activeElement).toBe(document.querySelector('#item'));
         });
 
-        it('hands the focus to the heir the surface that took the opener away names', async () => {
+        it('hands the focus to the heir the surface that took the opener away names', () => {
             document.body.insertAdjacentHTML('afterbegin', '<div id="list"><div id="item" tabindex="-1"><button id="delete">Delete</button></div><button id="next">Next</button></div>');
             const item = document.querySelector('#item');
-            const registration = FocusHeirs.register(element => {
+            registrations.push(FocusHeirs.register(element => {
                 if (item.isConnected || !item.contains(element)) {
                     return false;
                 }
 
                 document.querySelector('#next').focus();
                 return true;
-            });
+            }));
             document.querySelector('#delete').focus();
             const handle = attach(dialog);
             handle.open();
             item.remove();
 
-            await closeOnto(handle);
-            registration.dispose();
+            closeOnto(handle);
 
             expect(document.activeElement).toBe(document.querySelector('#next'));
         });
 
-        it('leaves a focus that has gone somewhere where it went', async () => {
+        it('leaves a focus that has gone somewhere where it went', () => {
             document.body.insertAdjacentHTML('afterbegin', '<button id="opener">Rename</button><input id="elsewhere" />');
             document.querySelector('#opener').focus();
             const handle = attach(dialog);
             handle.open();
 
-            await closeOnto(handle, () => document.querySelector('#elsewhere').focus());
+            closeOnto(handle, () => document.querySelector('#elsewhere').focus());
 
             expect(document.activeElement).toBe(document.querySelector('#elsewhere'));
         });
