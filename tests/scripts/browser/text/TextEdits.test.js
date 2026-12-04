@@ -137,11 +137,10 @@ describe('TextEdits', () => {
 
         it('reports an edit that could not be delivered, naming its registration', async () => {
             const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-            follow({}, { report: vi.fn().mockRejectedValue(new Error('The circuit is down.')) });
+            const textEdits = follow({}, { report: vi.fn().mockRejectedValue(new Error('The circuit is down.')) });
 
             type('Lost');
-            await Promise.resolve();
-            await Promise.resolve();
+            await textEdits.deliveryCompletion;
 
             expect(error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('owner o, registration 1.1'), expect.any(Error));
         });
@@ -324,6 +323,7 @@ describe('TextEdits', () => {
                 },
             };
             const handle = TextSources.provide(canvas, source);
+            edits.push(handle);
 
             return { canvas, source, handle };
         };
