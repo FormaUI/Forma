@@ -15,11 +15,15 @@ using Xunit;
 /// <remarks>An application is published on Windows, the one platform WebView2 runs on; each check starts an application of its own, so no check sees another's culture, and every web view shares one browser process and one data folder of the check's. An application stops once its browser has let go of its DevTools port, which a policy can fix for every start of the application, so the next start finds the port and the data folder free; a start that fails stops what it started the same way.</remarks>
 public sealed class WebViewApplication : IAsyncDisposable
 {
+    /// <summary>How long a web view's page may take to answer a question asked of it before it counts as not answering.</summary>
+    public static readonly TimeSpan PageAnswerTimeout = TimeSpan.FromSeconds(10);
+
     private readonly HostProcess _process;
     private readonly IPlaywright _playwright;
     private readonly PageTracker _pageTracker;
     private readonly TempDirectory _dataFolder;
     private readonly int _port;
+    private int _isDisposed;
 
     private WebViewApplication(HostProcess process, IPlaywright playwright, IBrowser browser, PageTracker pageTracker, TempDirectory dataFolder, int port, string folder)
     {
@@ -127,6 +131,7 @@ public sealed class WebViewApplication : IAsyncDisposable
     /// <param name="timeout">How long to look.</param>
     /// <returns>The web view's page.</returns>
     /// <exception cref="TimeoutException">No page was the web view's within <paramref name="timeout"/>.</exception>
+    /// <remarks>A page that doesn't answer within <see cref="PageAnswerTimeout"/>, as one whose script never yields, counts as not the web view's, so it holds up the search for no other.</remarks>
     public async Task<IPage> FindWebViewAsync(Func<IPage, Task<bool>> predicate, string description, TimeSpan timeout)
     {
         ArgumentNullException.ThrowIfNull(predicate);
@@ -139,14 +144,14 @@ public sealed class WebViewApplication : IAsyncDisposable
             {
                 try
                 {
-                    if (await predicate(page).ConfigureAwait(false))
+                    if (await predicate(page).WaitAsync(PageAnswerTimeout).ConfigureAwait(false))
                     {
                         return page;
                     }
                 }
-                catch (PlaywrightException)
+                catch (Exception exception) when (exception is PlaywrightException or TimeoutException)
                 {
-                    // A page still loading, or one that closed meanwhile; the next pass asks again.
+                    // A page still loading, one that closed meanwhile, or one that doesn't answer; the next pass asks again.
                 }
             }
 
@@ -176,8 +181,14 @@ public sealed class WebViewApplication : IAsyncDisposable
         => _process.WaitForExitAsync(TimeSpan.FromMinutes(1));
 
     /// <inheritdoc />
+    /// <remarks>The application stops once, however many times it is disposed, as a check's limit and the check's own end may each dispose it.</remarks>
     public async ValueTask DisposeAsync()
     {
+        if (Interlocked.Exchange(ref _isDisposed, 1) == 1)
+        {
+            return;
+        }
+
         try
         {
             if (Browser.IsConnected)

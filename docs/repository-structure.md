@@ -450,6 +450,18 @@ The browser check drives the components in a real browser, headless, in each run
 | `tests/e2e/Components/Forma.Blazor.Browser.WebView` | The WebView check host, a WPF application |
 | `tests/e2e/Components/Forma.Blazor.Browser.Android` | The Android check host, a MAUI application for Android |
 
+#### What a check leaves behind
+
+A check ends what it opened, a page's context, a web view or an application, however it ends, so nothing of it runs on
+into the checks after it:
+
+- A page whose opening fails closes with its context.
+- A check still running five minutes after it opened its first page or application has what it opened ended from
+  outside, which fails the call it was waiting on, passes its turn in a web view on and cancels its cancellation
+  token; it fails saying it passed its limit, beside what it was waiting on.
+- Each step of a check's end in a web view is bounded, and a step that fails is reported beside the check's own
+  failure, never in its place; the WebView check host whose end failed starts anew for the next check.
+
 #### Download budgets
 
 The check holds each client's compressed download, by dependency group, to the budgets in its `budgets.json`, which

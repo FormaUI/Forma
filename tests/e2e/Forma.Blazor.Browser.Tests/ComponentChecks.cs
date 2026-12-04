@@ -11,6 +11,9 @@ public static partial class ComponentChecks
     // The time from one key's press to the next one's, a quick typist's.
     private static readonly TimeSpan KeyInterval = TimeSpan.FromMilliseconds(40);
 
+    // How long one step of a check's end in a web view may take, past every wait of its own.
+    private static readonly TimeSpan EndStepTimeout = TimeSpan.FromMinutes(1);
+
     /// <summary>The runtimes every component is checked in: the Server, WebAssembly, Auto on a first visit, which runs on the Server, and once WebAssembly has downloaded, which runs there, the Server in WebKit, the engine of Safari and of Apple's web views, Blazor Hybrid's web view, WebView2's and Android's, and the early runs of the Server and WebAssembly.</summary>
     /// <remarks>Each row carries its runtime as the <c>Runtime</c> trait, which a run that enumerates theories selects or leaves out by the runner's trait filters. An early run, <c>server-early</c> or <c>webassembly-early</c>, holds the Forma scripts a component imports as it attaches while the check acts, as <see cref="ScriptHold"/> sets out, and runs where <c>FORMA_BROWSER_EARLY</c> asks for it.</remarks>
     public static TheoryData<string> Runtimes { get; } = [.. ((string[])["server", "webassembly", "auto-server", "auto-webassembly", "webkit", "webview", "android", "server-early", "webassembly-early"]).Select(runtime => new TheoryDataRow<string>(runtime).WithTrait("Runtime", runtime))];
@@ -473,8 +476,9 @@ public static partial class ComponentChecks
     // end takes back what it routed and granted, and closes its web view. The check takes its turn before it asks for the application,
     // which its turn finds answering or starts anew, and names the web view it opens, so it finds its own however late another opens,
     // and closes it by that name however far the check came; both presses go through the first web view, which takes them in turn, so a
-    // close follows the open it closes. A check whose application stops before its end fails with what the application last wrote.
-    // Whatever fails on the way, the turn passes on and no native window stays open.
+    // close follows the open it closes. Each step of the end is bounded; an end that fails, or that finds the application stopped, is
+    // reported beside whatever the check failed with and leaves the application to start anew at the next check's turn. Whatever fails
+    // on the way, the turn passes on and no native window stays open, and a check past its limit is ended the same way.
     private static async Task<(IBrowserContext Context, IPage Page)> OpenInWebViewAsync(BrowserHost host, string path, Func<IPage, Task>? prepare)
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "WebView2 runs on Windows alone, so the web view's checks run in the Windows gate.");
@@ -496,8 +500,9 @@ public static partial class ComponentChecks
 
         var name = $"check-{Guid.NewGuid().ToString("N", System.Globalization.CultureInfo.InvariantCulture)[..8]}";
         var hasEnded = 0;
+        IPage? page = null;
 
-        async Task CloseAsync(IPage? page)
+        async Task CloseAsync()
         {
             var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -520,12 +525,12 @@ public static partial class ComponentChecks
                 }
                 catch (TimeoutException exception)
                 {
-                    throw new TimeoutException($"The web view {name} didn't close within 30 seconds of its check's end. The check host last wrote:{Environment.NewLine}{application.GetOutput(80)}", exception);
+                    throw new TimeoutException($"The web view {name} didn't close within 30 seconds of its check's end.", exception);
                 }
             }
         }
 
-        async Task EndAsync(IPage? page)
+        async Task EndAsync()
         {
             if (Interlocked.Exchange(ref hasEnded, 1) == 1)
             {
@@ -534,28 +539,23 @@ public static partial class ComponentChecks
 
             try
             {
-                Exception? closeFailure = null;
+                var failures = new List<Exception>();
 
-                try
+                if (!application.HasStopped)
                 {
-                    if (!application.HasStopped)
-                    {
-                        if (page is not null)
-                        {
-                            await PolicyViolations.CollectAsync(page).ConfigureAwait(false);
-                        }
-
-                        await CloseAsync(page).ConfigureAwait(false);
-                    }
-                }
-                catch (Exception exception) when (application.HasStopped)
-                {
-                    closeFailure = exception;
+                    await RunEndStepAsync(() => page is null ? Task.CompletedTask : PolicyViolations.CollectAsync(page), failures).ConfigureAwait(false);
+                    await RunEndStepAsync(() => CloseAsync().WaitAsync(EndStepTimeout), failures).ConfigureAwait(false);
                 }
 
                 if (application.HasStopped)
                 {
-                    throw new InvalidOperationException($"The check host stopped before the check in its web view {name} ended. It last wrote:{Environment.NewLine}{application.GetOutput(80)}", closeFailure);
+                    failures.Add(new InvalidOperationException($"The check host stopped before the check in its web view {name} ended."));
+                }
+
+                if (failures.Count > 0)
+                {
+                    host.DiscardWebViewApplication(application);
+                    CheckLifetime.RecordEndFailure(new AggregateException($"The check's end in its web view {name} failed, so the check host starts anew for the next check. It last wrote:{Environment.NewLine}{application.GetOutput(80)}", failures));
                 }
             }
             finally
@@ -564,7 +564,7 @@ public static partial class ComponentChecks
             }
         }
 
-        IPage? page = null;
+        CheckLifetime.AddEnd($"its web view {name}", EndAsync);
 
         try
         {
@@ -587,19 +587,21 @@ public static partial class ComponentChecks
         }
         catch
         {
-            await EndAsync(page).ConfigureAwait(false);
+            await EndAsync().ConfigureAwait(false);
 
             throw;
         }
 
-        return (WebViewCheckContext.Create(page.Context, () => EndAsync(page)), page);
+        return (WebViewCheckContext.Create(page.Context, EndAsync), page);
     }
 
     // A check on Android opens its page in the check host's one web view, through a connection of its own, at the size a check's page has in
     // a browser, loading the page afresh at its address, which starts the web view's scope anew as a new web view's does; checks take the
     // web view in turn, and closing the connection at the check's end takes back what the check added. An emulator answers a press in
     // seconds, so what a check expects is waited for as long as a script's first answer is, for every check the run holds, which the
-    // browser step keeps to Android's. A build named that doesn't exist fails the check rather than skipping it.
+    // browser step keeps to Android's. A build named that doesn't exist fails the check rather than skipping it. Each step of the end is
+    // bounded and a failing one is reported beside whatever the check failed with; the turn passes on however the end goes, and a check
+    // past its limit is ended the same way.
     private static async Task<(IBrowserContext Context, IPage Page)> OpenOnAndroidAsync(BrowserHost host, string path, Func<IPage, Task>? prepare)
     {
         var build = AndroidDevice.GetBuild("FORMA_BROWSER_ANDROID_CHECKS");
@@ -622,14 +624,17 @@ public static partial class ComponentChecks
 
             try
             {
+                var failures = new List<Exception>();
+
                 if (browser is not null)
                 {
-                    if (checkPage is not null)
-                    {
-                        await PolicyViolations.CollectAsync(checkPage).ConfigureAwait(false);
-                    }
+                    await RunEndStepAsync(() => checkPage is null ? Task.CompletedTask : PolicyViolations.CollectAsync(checkPage), failures).ConfigureAwait(false);
+                    await RunEndStepAsync(() => browser.CloseAsync().WaitAsync(EndStepTimeout), failures).ConfigureAwait(false);
+                }
 
-                    await browser.CloseAsync().ConfigureAwait(false);
+                if (failures.Count > 0)
+                {
+                    CheckLifetime.RecordEndFailure(new AggregateException("The check's end in the Android check host failed.", failures));
                 }
             }
             finally
@@ -637,6 +642,8 @@ public static partial class ComponentChecks
                 host.AndroidTurn.Release();
             }
         }
+
+        CheckLifetime.AddEnd("its page in the Android check host", EndAsync);
 
         try
         {
@@ -691,6 +698,22 @@ public static partial class ComponentChecks
             var written = readHostOutput is null ? string.Empty : $"{Environment.NewLine}The check host last wrote:{Environment.NewLine}{readHostOutput()}";
 
             throw new PlaywrightException($"{ex.Message}{reported}{written}", ex);
+        }
+    }
+
+    // Runs one step of a check's end, adding what it failed with to the failures, so each step runs however the one before it went.
+    private static async Task RunEndStepAsync(Func<Task> step, List<Exception> failures)
+    {
+        var running = step();
+        await running.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+        if (running.Exception is { } exception)
+        {
+            failures.Add(exception.InnerExceptions is [var single] ? single : exception);
+        }
+        else if (running.IsCanceled)
+        {
+            failures.Add(new OperationCanceledException("A step of the check's end was cancelled."));
         }
     }
 

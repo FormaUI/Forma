@@ -87,8 +87,14 @@ public sealed class WebViewExampleTests(BrowserHost host)
         await Assertions.Expect(restarted.Locator(".welcome")).ToHaveTextAsync("Welcome");
     }
 
-    private Task<WebViewApplication> StartAsync(string example)
-        => WebViewApplication.StartAsync(Path.Combine(host.ExamplesFolder, example), $"Forma.Examples.{example}");
+    // The example, which stops should the check pass its limit.
+    private async Task<WebViewApplication> StartAsync(string example)
+    {
+        var application = await WebViewApplication.StartAsync(Path.Combine(host.ExamplesFolder, example), $"Forma.Examples.{example}");
+        CheckLifetime.AddEnd($"the {example} example", () => application.DisposeAsync().AsTask());
+
+        return application;
+    }
 
     // The application's first web view, switched to English, which a run before may have left in another culture.
     private static async Task<IPage> OpenInEnglishAsync(WebViewApplication application)

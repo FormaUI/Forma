@@ -6,10 +6,21 @@ using Forma.Tests.Shared;
 /// <remarks>The gate publishes it on Windows, the one platform WebView2 runs on, and names its folder in <c>FORMA_BROWSER_WEBVIEW</c>.</remarks>
 public static class WebViewCheckHost
 {
-    /// <summary>Starts the check host, skipping the check where WebView2 can't run.</summary>
+    /// <summary>Starts a check host of the check running now's own, which stops should the check pass its limit, skipping the check where WebView2 can't run.</summary>
     /// <param name="environment">The environment variables the check host starts with beside its own, by name.</param>
     /// <returns>The application, its first web view <c>A</c> opening.</returns>
-    public static Task<WebViewApplication> StartAsync(IReadOnlyDictionary<string, string>? environment = null)
+    public static async Task<WebViewApplication> StartAsync(IReadOnlyDictionary<string, string>? environment = null)
+    {
+        var application = await StartSharedAsync(environment).ConfigureAwait(false);
+        CheckLifetime.AddEnd("its WebView check host", () => application.DisposeAsync().AsTask());
+
+        return application;
+    }
+
+    /// <summary>Starts a check host that outlives the check that asks for it, as the one the component checks share, skipping the check where WebView2 can't run.</summary>
+    /// <param name="environment">The environment variables the check host starts with beside its own, by name.</param>
+    /// <returns>The application, its first web view <c>A</c> opening.</returns>
+    public static Task<WebViewApplication> StartSharedAsync(IReadOnlyDictionary<string, string>? environment = null)
         => WebViewApplication.StartAsync(Environment.GetEnvironmentVariable("FORMA_BROWSER_WEBVIEW") ?? Path.Combine(RepositoryFolder.Find(), "artifacts", "browser", "webview"), "Forma.Blazor.Browser.WebView", environment);
 
     /// <summary>The address of the check host's blank page, which Blazor never starts on, under the name of the web view <paramref name="name"/> names, which the web view is found by.</summary>

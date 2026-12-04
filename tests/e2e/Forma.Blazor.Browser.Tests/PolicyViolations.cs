@@ -45,6 +45,7 @@ public static class PolicyViolations
     /// <summary>Reports for the check running now the violations a web view's page recorded, which a page served by a native application records itself.</summary>
     /// <param name="page">The page, still open.</param>
     /// <returns>A task that completes once the violations are reported.</returns>
+    /// <exception cref="TimeoutException">The page didn't answer within half a minute, as one whose script never yields.</exception>
     public static async Task CollectAsync(IPage page)
     {
         ArgumentNullException.ThrowIfNull(page);
@@ -55,8 +56,9 @@ public static class PolicyViolations
         }
 
         var violations = ViolationsByCheck.GetOrAdd(checkId, _ => new ConcurrentQueue<string>());
+        var recorded = await page.EvaluateAsync<string[]>("() => window.formaPolicyViolations ?? []").WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
 
-        foreach (var violation in await page.EvaluateAsync<string[]>("() => window.formaPolicyViolations ?? []").ConfigureAwait(false))
+        foreach (var violation in recorded)
         {
             violations.Enqueue(violation);
         }

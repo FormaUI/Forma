@@ -20,6 +20,7 @@ public sealed class BrowserHost : IAsyncLifetime
     private readonly Lock _androidLock = new();
     private readonly Lock _webKitLock = new();
     private Task<WebViewApplication>? _webView;
+    private WebViewApplication? _discardedWebView;
     private IPage? _webViewControl;
     private Task<AndroidCheckApplication>? _android;
     private Task<IBrowser>? _webKit;
@@ -202,9 +203,10 @@ public sealed class BrowserHost : IAsyncLifetime
     /// <returns>The application and its first web view's page.</returns>
     /// <remarks>
     /// A check asks for it in its <see cref="WebViewTurn"/>, so an application stopped here has no check left in it. An application stops
-    /// answering once its process exits, its browser disconnects, or its first web view, once found, no longer renders interactively; it is
-    /// stopped, what it last wrote goes to the output of the check that asked, and another starts in its place. While its first web view
-    /// has never been found, as in an application still starting, each check that asks looks for it again.
+    /// answering once its process exits, its browser disconnects, its first web view, once found, no longer renders interactively or
+    /// doesn't answer within <see cref="WebViewApplication.PageAnswerTimeout"/>, or a check's end discarded it; it is stopped, what it last
+    /// wrote goes to the output of the check that asked, and another starts in its place. While its first web view has never been found,
+    /// as in an application still starting, each check that asks looks for it again, and a start that failed starts again.
     /// </remarks>
     public async Task<(WebViewApplication Application, IPage Control)> GetWebViewApplicationAsync()
     {
@@ -217,6 +219,7 @@ public sealed class BrowserHost : IAsyncLifetime
             lock (_webViewLock)
             {
                 _webView = null;
+                _discardedWebView = null;
                 _webViewControl = null;
             }
 
@@ -227,6 +230,16 @@ public sealed class BrowserHost : IAsyncLifetime
         _webViewControl ??= await application.GetWebViewAsync("A").ConfigureAwait(false);
 
         return (application, _webViewControl);
+    }
+
+    /// <summary>Has the next check that asks for the WebView check host start another in place of <paramref name="application"/>, which a check's end couldn't bring back to where the next check starts from.</summary>
+    /// <param name="application">The application.</param>
+    public void DiscardWebViewApplication(WebViewApplication application)
+    {
+        lock (_webViewLock)
+        {
+            _discardedWebView = application;
+        }
     }
 
     /// <summary>The Android check host the component checks open their pages in under the android runtime, started as the first of them asks for it.</summary>
@@ -369,19 +382,32 @@ public sealed class BrowserHost : IAsyncLifetime
         return address;
     }
 
-    // The WebView check host running, started where none is.
+    // The WebView check host running, started where none is or where the last start failed.
     private Task<WebViewApplication> GetStartedWebViewApplicationAsync()
     {
         lock (_webViewLock)
         {
-            return _webView ??= WebViewCheckHost.StartAsync();
+            if (_webView is { IsFaulted: true } or { IsCanceled: true })
+            {
+                _webView = null;
+            }
+
+            return _webView ??= WebViewCheckHost.StartSharedAsync();
         }
     }
 
-    // Whether the WebView check host still answers: its process runs, its browser is connected, and its first web view, where it was
-    // found, still renders interactively.
+    // Whether the WebView check host still answers: no check's end discarded it, its process runs, its browser is connected, and its
+    // first web view, where it was found, still renders interactively, answering in time.
     private async Task<bool> IsAnsweringAsync(WebViewApplication application)
     {
+        lock (_webViewLock)
+        {
+            if (ReferenceEquals(application, _discardedWebView))
+            {
+                return false;
+            }
+        }
+
         if (application.HasStopped)
         {
             return false;
@@ -389,18 +415,21 @@ public sealed class BrowserHost : IAsyncLifetime
 
         try
         {
-            return _webViewControl is null || await WebViewCheckHost.IsRenderingAsync(_webViewControl, "A").ConfigureAwait(false);
+            return _webViewControl is null || await WebViewCheckHost.IsRenderingAsync(_webViewControl, "A").WaitAsync(WebViewApplication.PageAnswerTimeout).ConfigureAwait(false);
         }
-        catch (PlaywrightException)
+        catch (Exception exception) when (exception is PlaywrightException or TimeoutException)
         {
             return false;
         }
     }
 
     // A context's page, watched for the policy violations it raises and for the connections the machine refuses it, the engine's text
-    // for which is connectionFailure; the context closes where watching or opening fails, so no page of it stays open.
+    // for which is connectionFailure; the context closes where watching or opening fails, so no page of it stays open, and once the
+    // check that opened it passes its limit.
     private static async Task<(IBrowserContext Context, IPage Page)> OpenPageAsync(IBrowserContext context, string connectionFailure)
     {
+        CheckLifetime.AddEnd("its browser context", () => context.CloseAsync());
+
         try
         {
             await PolicyViolations.WatchAsync(context).ConfigureAwait(false);
