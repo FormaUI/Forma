@@ -1,7 +1,5 @@
 namespace Forma.Framework.Files;
 
-using System.Diagnostics;
-
 using Forma.Framework.Resources;
 
 /// <summary>One file moving into a store, with how far its transfer has come.</summary>
@@ -9,13 +7,16 @@ using Forma.Framework.Resources;
 /// <param name="TotalBytes">How many bytes the file holds.</param>
 public sealed record UploadFile(string Name, long TotalBytes)
 {
+    /// <summary>The clock the transfer is measured on.</summary>
+    public required TimeProvider Clock { get; init; }
+
     /// <summary>How long the finished transfer ran.</summary>
     public TimeSpan? Duration { get; init; }
 
     /// <summary>How much of the file has reached the store, as a whole percentage.</summary>
     public int ProgressPercentage { get; init; }
 
-    /// <summary>When the transfer began, as a stopwatch timestamp.</summary>
+    /// <summary>When the transfer began, as a timestamp of <see cref="Clock"/>.</summary>
     public long StartTimestamp { get; init; }
 
     /// <summary>Where this file has reached.</summary>
@@ -29,7 +30,7 @@ public sealed record UploadFile(string Name, long TotalBytes)
 
     /// <summary>How long the transfer has been running, or ran in total.</summary>
     public TimeSpan Elapsed
-        => Duration ?? (StartTimestamp == 0 ? TimeSpan.Zero : Stopwatch.GetElapsedTime(StartTimestamp));
+        => Duration ?? (StartTimestamp == 0 ? TimeSpan.Zero : Clock.GetElapsedTime(StartTimestamp));
 
     /// <summary>How fast the bytes are moving, in bytes per second.</summary>
     public double BytesPerSecond

@@ -1,12 +1,12 @@
 namespace Forma.Framework.Files;
 
-using System.Diagnostics;
-
 using Forma.Framework.Resources;
 
 /// <summary>The files of one upload run as a whole: its clock, its aggregates, and each file's place in it.</summary>
-public sealed class UploadBatch
+/// <param name="clock">The clock the run and each of its files are measured on.</param>
+public sealed class UploadBatch(TimeProvider clock)
 {
+    private readonly TimeProvider _clock = clock ?? throw new ArgumentNullException(nameof(clock));
     private readonly List<UploadFile> _files = [];
     private long _startTimestamp;
     private TimeSpan? _duration;
@@ -45,7 +45,7 @@ public sealed class UploadBatch
 
     /// <summary>How long the run has been going, or ran in total.</summary>
     public TimeSpan Elapsed
-        => _duration ?? (_startTimestamp == 0 ? TimeSpan.Zero : Stopwatch.GetElapsedTime(_startTimestamp));
+        => _duration ?? (_startTimestamp == 0 ? TimeSpan.Zero : _clock.GetElapsedTime(_startTimestamp));
 
     /// <summary>How fast the batch's bytes are moving, in bytes per second.</summary>
     public double BytesPerSecond
@@ -63,20 +63,20 @@ public sealed class UploadBatch
         _duration = null;
     }
 
-    /// <summary>Adds a file waiting to upload.</summary>
+    /// <summary>Adds a file waiting to upload, measured on the batch's clock.</summary>
     public void Add(string name, long size)
-        => _files.Add(new UploadFile(name, size));
+        => _files.Add(new UploadFile(name, size) { Clock = _clock });
 
     /// <summary>Starts the run's clock.</summary>
     public void BeginUpload()
     {
-        _startTimestamp = Stopwatch.GetTimestamp();
+        _startTimestamp = _clock.GetTimestamp();
         _duration = null;
     }
 
     /// <summary>Stops the run's clock.</summary>
     public void EndUpload()
-        => _duration = _startTimestamp == 0 ? TimeSpan.Zero : Stopwatch.GetElapsedTime(_startTimestamp);
+        => _duration = _startTimestamp == 0 ? TimeSpan.Zero : _clock.GetElapsedTime(_startTimestamp);
 
     /// <summary>Records how far one file's transfer has come.</summary>
     public void UpdateFileProgress(int index, int percent, long bytesTransferred)
@@ -93,8 +93,8 @@ public sealed class UploadBatch
         {
             State = state,
             ProgressPercentage = percent ?? file.ProgressPercentage,
-            StartTimestamp = isStarting ? Stopwatch.GetTimestamp() : file.StartTimestamp,
-            Duration = isStarting || file.StartTimestamp == 0 ? null : Stopwatch.GetElapsedTime(file.StartTimestamp)
+            StartTimestamp = isStarting ? _clock.GetTimestamp() : file.StartTimestamp,
+            Duration = isStarting || file.StartTimestamp == 0 ? null : _clock.GetElapsedTime(file.StartTimestamp)
         };
     }
 

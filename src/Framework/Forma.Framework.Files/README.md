@@ -103,10 +103,11 @@ it. A host storing larger files raises the cap:
 ## Upload progress
 
 `FormaFileUploader` tracks each run in an `UploadBatch`, the files of one upload in the order they
-upload, and draws a row for each `UploadFile` in it.
+upload, measured on the `TimeProvider` the host registers, and draws a row for each `UploadFile` in it.
 
 | Member | What it is |
 | --- | --- |
+| `new UploadBatch(clock)` | A run measured on `clock`, as each file added to it is. |
 | `UploadBatch.Files`, `Count`, the indexer | The files in the run. |
 | `UploadBatch.HasPending`, `StartedCount`, `CompletedCount` | Whether any file still waits; how many have started; how many were stored. |
 | `UploadBatch.TotalBytes`, `BytesTransferred` | The bytes in the run and the bytes stored so far. |
@@ -117,7 +118,7 @@ upload, and draws a row for each `UploadFile` in it.
 | `UploadBatch.RefuseFile(index, refusal)` | Moves one file to `Refused`, with the store's refusal of it. |
 | `UploadBatch.UpdateFileProgress(index, percent, transferred)` | Records how far one file's transfer has come. |
 | `UploadBatch.TransitionPendingFiles(startIndex, state)` | Moves every waiting file from a position on to a state. |
-| `UploadFile` | One file's `Name`, `TotalBytes`, `State`, `ProgressPercentage`, `BytesTransferred`, `Elapsed`, `BytesPerSecond`, `EstimatedTimeRemaining` and the store's `Refusal` of it. |
+| `UploadFile` | One file's `Name`, `TotalBytes`, `State`, `ProgressPercentage`, `BytesTransferred`, `Elapsed`, `BytesPerSecond`, `EstimatedTimeRemaining` and the store's `Refusal` of it, measured on its `Clock`. |
 
 | `UploadState` | What it means |
 | --- | --- |

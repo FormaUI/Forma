@@ -1,6 +1,5 @@
 namespace Forma.Blazor.Components.Files;
 
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 
 using Forma.Framework.Css;
@@ -55,7 +54,7 @@ public sealed partial class FormaFileUploader(IFileStore? registeredStore = null
 
     private long _lastProgressTimestamp;
 
-    private readonly UploadBatch _batch = new();
+    private UploadBatch _batch = default!;
 
     private Task _uploadTask = Task.CompletedTask;
 
@@ -114,6 +113,10 @@ public sealed partial class FormaFileUploader(IFileStore? registeredStore = null
             return L["Stored {Stored} of {Total}.", _batch.CompletedCount, _batch.Count];
         }
     }
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+        => _batch = new UploadBatch(Clock);
 
     /// <inheritdoc />
     protected override async Task OnParametersSetAsync()
@@ -193,7 +196,7 @@ public sealed partial class FormaFileUploader(IFileStore? registeredStore = null
             return;
         }
 
-        _lastProgressTimestamp = Stopwatch.GetTimestamp();
+        _lastProgressTimestamp = Clock.GetTimestamp();
 
         // Progress arrives on whichever thread the store's read continuation resumed on, and the renderer enumerates the set.
         _ = InvokeAsync(() =>
@@ -204,7 +207,7 @@ public sealed partial class FormaFileUploader(IFileStore? registeredStore = null
     }
 
     private bool IsByteCountDue()
-        => Options.ShowByteCount && Stopwatch.GetElapsedTime(_lastProgressTimestamp) >= ProgressInterval;
+        => Options.ShowByteCount && Clock.GetElapsedTime(_lastProgressTimestamp) >= ProgressInterval;
 
     /// <summary>How much of one file has reached the store, against its total.</summary>
     private string FormatFileByteCount(UploadFile upload)

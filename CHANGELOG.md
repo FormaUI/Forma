@@ -42,6 +42,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaCalendar` and `FormaDateRangePicker` read today from the `TimeProvider` the host registers, the system clock
   unless the host registered its own, where they read the machine's date: the months a calendar first shows, the day it
   marks as today, the years its selectors reach and the picker's presets follow that clock's day in its time zone.
+- `FormaFileUploader` measures its runs and paces its byte count on the `TimeProvider` the host registers, where it
+  read the machine's stopwatch. `UploadBatch` takes the `TimeProvider` it measures its run and its files on, and
+  `UploadFile` carries it in `Clock`, a required member: a batch made outside the uploader passes a clock,
+  `new UploadBatch(TimeProvider.System)` for the machine's, and an `UploadFile` made by hand sets `Clock`.
 
 ## `1.0.0-preview.27`
 

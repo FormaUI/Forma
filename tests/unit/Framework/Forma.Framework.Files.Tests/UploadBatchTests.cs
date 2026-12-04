@@ -2,13 +2,18 @@ namespace Forma.Framework.Files.Tests;
 
 using Forma.Framework.Resources;
 
+using Microsoft.Extensions.Time.Testing;
+
 using Xunit;
 
 public sealed class UploadBatchTests
 {
     private static UploadBatch CreateSet(params (string Name, long Size)[] files)
+        => CreateSet(new FakeTimeProvider(), files);
+
+    private static UploadBatch CreateSet(TimeProvider clock, params (string Name, long Size)[] files)
     {
-        var set = new UploadBatch();
+        var set = new UploadBatch(clock);
 
         foreach (var (name, size) in files)
         {
@@ -114,18 +119,22 @@ public sealed class UploadBatchTests
     public void Should_run_its_clock_between_begin_and_end()
     {
         // Arrange
-        var set = CreateSet(("one.png", 100));
-        Assert.Equal(TimeSpan.Zero, set.Elapsed);
+        var clock = new FakeTimeProvider();
+        var set = CreateSet(clock, ("one.png", 100));
+        var beforeBegin = set.Elapsed;
+        set.BeginUpload();
+        clock.Advance(TimeSpan.FromSeconds(3));
+        var running = set.Elapsed;
 
         // Act
-        set.BeginUpload();
         set.EndUpload();
+        clock.Advance(TimeSpan.FromSeconds(5));
 
         // Assert
-        var frozen = set.Elapsed;
         Assert.Multiple(
-            () => Assert.True(frozen >= TimeSpan.Zero),
-            () => Assert.Equal(frozen, set.Elapsed));
+            () => Assert.Equal(TimeSpan.Zero, beforeBegin),
+            () => Assert.Equal(TimeSpan.FromSeconds(3), running),
+            () => Assert.Equal(TimeSpan.FromSeconds(3), set.Elapsed));
     }
 
     [Fact]
@@ -150,16 +159,23 @@ public sealed class UploadBatchTests
     public void Should_estimate_only_while_a_rate_and_a_remainder_exist()
     {
         // Arrange
-        var untouched = new UploadFile("one.png", 100);
+        var clock = new FakeTimeProvider();
+        var set = CreateSet(clock, ("one.png", 100));
+        var untouched = set[0];
+        set.SetFileState(0, UploadState.Uploading, percent: 0);
+        clock.Advance(TimeSpan.FromSeconds(2));
 
         // Act
-        var moving = untouched with { StartTimestamp = 1, BytesTransferred = 50 };
-        var done = untouched with { StartTimestamp = 1, BytesTransferred = 100 };
+        set.UpdateFileProgress(0, percent: 50, bytesTransferred: 50);
+        var moving = set[0];
+        set.UpdateFileProgress(0, percent: 100, bytesTransferred: 100);
+        var done = set[0];
 
         // Assert
         Assert.Multiple(
             () => Assert.Null(untouched.EstimatedTimeRemaining),
-            () => Assert.NotNull(moving.EstimatedTimeRemaining),
+            () => Assert.Equal(25, moving.BytesPerSecond),
+            () => Assert.Equal(TimeSpan.FromSeconds(2), moving.EstimatedTimeRemaining),
             () => Assert.Null(done.EstimatedTimeRemaining));
     }
 }
