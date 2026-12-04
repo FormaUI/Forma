@@ -6,15 +6,30 @@ on load or on the tests before it, and each step below takes a part of what it f
 
 ## Steps
 
-1. **The two checks the browser suite failed.** The host route's check in `server-early`, a key pressed before a
+1. ✅ **The two checks the browser suite failed.** The host route's check in `server-early`, a key pressed before a
    plain input scope or its host routes are in place, and the paste of megabytes into the rich-text editor in the web
    view. Each is fixed at the ordering that lost its input, with a check forcing that ordering, and the same mechanism
    fixed in the input scope's and the debugging inspector's checks.
+   - ✅ The paste was slow, not lost: a text streamed to .NET is read 64 KB at a time, where a web view pulled it a
+     kilobyte at a time.
+   - ✅ A scope holds the keys its routes take in until it registers, and the host's routes reach the page ahead of the
+     render that first draws a Forma component, through the router's entry the startup module installs.
+   - ✅ The data view's tab order check in WebKit, which the next full run failed, was slow too: a page of hundreds of
+     items is waited for through each step it takes, for as long as it goes on changing.
 2. **One failure reaching no other check.** The browser checks' harness closes a page whose opening failed, checks
    its hosts, browsers and applications before each use and restarts one that isn't healthy, fails a check that hangs
    and frees the turn it holds, reports a cleanup that fails beside the check's own failure, and gives the checks no
    shared clipboard, culture or port. Every run's expectations wait one deadline, 30 seconds, set once for the run.
-3. **The early runs released by the check.** The scripts an early run holds are released by the check once it has
+   - ✅ A page whose opening failed closed, a check that hangs ended at five minutes with its turn passed on, a crashed
+     host or a disconnected browser started anew, the Android check host checked before each check, a hybrid host's
+     storage, cookies and theme put back before each check's page opens, the share menu's copies recorded in the page,
+     every host and web view on a port its own process binds, a held culture switch keyed to its check, and the one
+     deadline.
+   - Open: the examples' saved culture, which they keep in the user's application data however many runs share the
+     machine; the WebView2 policy's fixed DevTools ports in CI; a check stuck on a wait that isn't Playwright's, whose
+     pages and turn are freed though the run can't finish; and a host alive but not answering, left running for the
+     checks still on it.
+3. ✅ **The early runs released by the check.** The scripts an early run holds are released by the check once it has
    acted, in place of a timer, so the ordering an early run exists for happens on every run.
 4. ✅ **The script tests isolated, and off real time.** Every test's state reset after it, mocks and globals restored,
    handles disposed whether it passed or failed, an install a test can undo, and the waits on elapsed time replaced by
