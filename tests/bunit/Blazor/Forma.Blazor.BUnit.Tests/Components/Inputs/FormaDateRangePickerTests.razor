@@ -10,6 +10,15 @@
         private static string FormatDate(DateOnly date)
             => date.ToDateTime(TimeOnly.MinValue).ToString("d", CultureInfo.CurrentCulture);
 
+        // The context's clock a minute before midnight on a fixed day, in its own time zone.
+        private static DateOnly SetToday(FormaDateRangePickerTests ctx)
+        {
+            ctx.Clock.SetLocalTimeZone(TimeZoneInfo.Utc);
+            ctx.Clock.AdjustTime(new DateTimeOffset(2026, 3, 15, 23, 59, 0, TimeSpan.Zero));
+
+            return new DateOnly(2026, 3, 15);
+        }
+
         private static IElement FindDay<TComponent>(IRenderedComponent<TComponent> cut, string dayOfMonth)
             where TComponent : IComponent
             => cut.FindAll(".forma-calendar-day").First(day => day.TextContent.Trim() == dayOfMonth && !day.ClassList.Contains("empty") && !day.HasAttribute("disabled"));
@@ -193,8 +202,9 @@
         {
             // Arrange
             using var ctx = new FormaDateRangePickerTests();
+            var today = SetToday(ctx);
             var model = new RangeModel();
-            var minDate = DateOnly.FromDateTime(DateTime.Today.AddDays(-3));
+            var minDate = today.AddDays(-3);
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaDateRangePicker @bind-Value="model.Range" Label="Period" MinDate="minDate" />
             </FakeFormHost>);
@@ -206,7 +216,7 @@
             // Assert
             Assert.Multiple(
                 () => Assert.Equal(minDate, model.Range!.Value.Start),
-                () => Assert.Equal(DateOnly.FromDateTime(DateTime.Today), model.Range!.Value.End));
+                () => Assert.Equal(today, model.Range!.Value.End));
         }
 
         [Fact]
@@ -214,9 +224,10 @@
         {
             // Arrange
             using var ctx = new FormaDateRangePickerTests();
+            var today = SetToday(ctx);
             var model = new RangeModel();
-            var futureMin = DateOnly.FromDateTime(DateTime.Today.AddDays(30));
-            var futureMax = DateOnly.FromDateTime(DateTime.Today.AddDays(60));
+            var futureMin = today.AddDays(30);
+            var futureMax = today.AddDays(60);
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaDateRangePicker @bind-Value="model.Range" Label="Period" MinDate="futureMin" MaxDate="futureMax" />
             </FakeFormHost>);

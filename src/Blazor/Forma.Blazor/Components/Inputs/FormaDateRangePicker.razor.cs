@@ -41,6 +41,8 @@ public sealed partial class FormaDateRangePicker : FormaInputBase<DateRange?>, I
     /// <summary>Whether months come from the culture's non-Gregorian calendar, such as the Hebrew calendar for <c>he</c>.</summary>
     [Parameter] public bool UseNonGregorianMonths { get; set; }
 
+    [Inject] private TimeProvider Clock { get; set; } = default!;
+
     private ElementReference _anchorElement;
     private FormaPopover Popover { get; set; } = default!;
     private readonly DateRangeDraft _draft = new();
@@ -57,6 +59,10 @@ public sealed partial class FormaDateRangePicker : FormaInputBase<DateRange?>, I
 
     private CultureInfo Culture => Context.CultureState.Culture;
     private string TextDirection => Context.CultureState.IsRightToLeft ? "rtl" : "ltr";
+
+    // The day the clock stands at in its time zone.
+    private DateOnly Today
+        => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
 
     private bool HasValue
         => Value is not null;
@@ -77,7 +83,7 @@ public sealed partial class FormaDateRangePicker : FormaInputBase<DateRange?>, I
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(Label);
 
-        _calendarMonthRange = CalendarMonthRange.Create(Culture, UseNonGregorianMonths, MinDate, MaxDate);
+        _calendarMonthRange = CalendarMonthRange.Create(Culture, UseNonGregorianMonths, MinDate, MaxDate, Today);
 
         if (MinDate is { } minDate && MaxDate is { } maxDate)
         {
@@ -149,8 +155,7 @@ public sealed partial class FormaDateRangePicker : FormaInputBase<DateRange?>, I
     // The preset's span held within the allowed dates, or null when nothing of it remains.
     private DateRange? GetPresetRange(Preset preset)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
-        var (start, end) = ComputePresetRange(preset, today);
+        var (start, end) = ComputePresetRange(preset, Today);
 
         if (MinDate.HasValue && start < MinDate.Value)
         {

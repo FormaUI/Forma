@@ -10,12 +10,10 @@ internal sealed class CalendarMonthRange
     private readonly Calendar _calendar;
     private readonly DateTimeFormatInfo _dateFormat;
 
-    private CalendarMonthRange(Calendar calendar, DateTimeFormatInfo format, DateOnly? minDate, DateOnly? maxDate)
+    private CalendarMonthRange(Calendar calendar, DateTimeFormatInfo format, DateOnly? minDate, DateOnly? maxDate, DateOnly today)
     {
         _calendar = calendar;
         _dateFormat = format;
-
-        var today = DateOnly.FromDateTime(DateTime.Today);
 
         MinYear = minDate?.Year ?? today.Year - DefaultYearRadius;
         MaxYear = maxDate?.Year ?? today.Year + DefaultYearRadius;
@@ -27,8 +25,8 @@ internal sealed class CalendarMonthRange
         MaxMonth = GetMonthStart(GetYear(maxReference), GetMonth(maxReference));
     }
 
-    /// <summary>Creates the month range on a culture's calendar, or on its non-Gregorian calendar where one is asked for.</summary>
-    public static CalendarMonthRange Create(CultureInfo culture, bool useNonGregorianMonths, DateOnly? minDate, DateOnly? maxDate)
+    /// <summary>Creates the month range on a culture's calendar, or on its non-Gregorian calendar where one is asked for, reaching ten years either side of <paramref name="today"/> where no bound is given.</summary>
+    public static CalendarMonthRange Create(CultureInfo culture, bool useNonGregorianMonths, DateOnly? minDate, DateOnly? maxDate, DateOnly today)
     {
         var calendar = useNonGregorianMonths
             ? (culture.OptionalCalendars.FirstOrDefault(candidate => candidate is not GregorianCalendar)
@@ -43,7 +41,7 @@ internal sealed class CalendarMonthRange
             format.Calendar = calendar;
         }
 
-        return new CalendarMonthRange(calendar, format, minDate, maxDate);
+        return new CalendarMonthRange(calendar, format, minDate, maxDate, today);
     }
 
     /// <summary>The first Gregorian year the range reaches.</summary>

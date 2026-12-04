@@ -31,6 +31,8 @@ public sealed partial class FormaCalendar : FormaComponentBase
     /// <summary>Raised with the day the pointer crosses.</summary>
     [Parameter] public EventCallback<DateOnly> OnDayHovered { get; set; }
 
+    [Inject] private TimeProvider Clock { get; set; } = default!;
+
     private DateOnly _leftMonth;
     private DateOnly _rightMonth;
     private CalendarMonthRange _calendarMonthRange = default!;
@@ -41,13 +43,17 @@ public sealed partial class FormaCalendar : FormaComponentBase
     private CultureInfo Culture => Context.CultureState.Culture;
     private string TextDirection => Context.CultureState.IsRightToLeft ? "rtl" : "ltr";
 
+    // The day the clock stands at in its time zone.
+    private DateOnly Today
+        => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(MonthCount, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(MonthCount, 2);
 
-        _calendarMonthRange = CalendarMonthRange.Create(Culture, UseNonGregorianMonths, MinDate, MaxDate);
+        _calendarMonthRange = CalendarMonthRange.Create(Culture, UseNonGregorianMonths, MinDate, MaxDate, Today);
 
         if (MinDate is { } minDate && MaxDate is { } maxDate)
         {
@@ -83,7 +89,7 @@ public sealed partial class FormaCalendar : FormaComponentBase
     // The months first shown: the highlight's last day on the right and its first day on the left, or today.
     private void ShowHighlightedMonths()
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = Today;
 
         if (ShowsTwoMonths)
         {
@@ -224,7 +230,7 @@ public sealed partial class FormaCalendar : FormaComponentBase
 
     private string GetDayClasses(DateOnly date)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = Today;
         var classes = string.Empty;
 
         if (date == today)

@@ -39,6 +39,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   made some two thousand round trips through its runtime, one after another, where it now makes 32.
 - `FormaInputInspector` reports the first wheel turn it hears however early in the page's life it comes, where it dropped
   one made within the page's first tenth of a second.
+- `FormaCalendar` and `FormaDateRangePicker` read today from the `TimeProvider` the host registers, the system clock
+  unless the host registered its own, where they read the machine's date: the months a calendar first shows, the day it
+  marks as today, the years its selectors reach and the picker's presets follow that clock's day in its time zone.
 
 ## `1.0.0-preview.27`
 
