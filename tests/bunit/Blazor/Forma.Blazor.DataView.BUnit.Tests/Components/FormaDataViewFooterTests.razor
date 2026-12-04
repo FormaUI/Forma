@@ -23,7 +23,7 @@
                         <FormaDataViewFooter class="placed" />
                     </div>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=listitem]").Count);
 
             // Assert
             Assert.Multiple(
@@ -44,7 +44,7 @@
                         <FormaDataViewFooter />
                     </div>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=listitem]").Count);
 
             // Act
             await cut.Find(".forma-pagination-navigation-input .forma-pagination-navigation-button-next").ClickAsync(new MouseEventArgs());
@@ -65,7 +65,7 @@
                         <FormaDataViewFooter />
                     </div>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=listitem]").Count);
 
             // Act
             cut.FindComponent<FormaDataView<Product>>().Render(parameters => parameters.Add(view => view.Status, (RenderFragment)(builder => builder.AddContent(0, "After"))));
@@ -85,7 +85,7 @@
                 @<FormaDataView Items="CreateProducts()" PageSize="2" Layout="DataViewLayout.Host" ItemName="@(product => product.Name)" Status="@((RenderFragment)(builder => builder.AddContent(0, "Five products")))">
                     <FormaDataList TItem="Product" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=listitem]").Count);
 
             // Assert
             Assert.Empty(cut.FindAll(".forma-data-view-footer"));

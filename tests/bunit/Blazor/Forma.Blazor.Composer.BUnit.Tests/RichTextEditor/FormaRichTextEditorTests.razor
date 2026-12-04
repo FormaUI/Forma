@@ -79,8 +79,8 @@
             var plugins = ComposerDefinition.Create(composer => composer
                 .AddRichTextEditor(editor => editor.AddFeaturePlugin(_ => plugin)));
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="plugins" />);
-            cut.WaitForAssertion(() => cut.Find("button[aria-label='Plugin Commands']").Click());
-            cut.WaitForAssertion(() => cut.Find("button[aria-label='Flag']"));
+            cut.Find("button[aria-label='Plugin Commands']").Click();
+            cut.Find("button[aria-label='Flag']");
 
             return cut;
         }
@@ -95,7 +95,7 @@
 
             // Act
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichText" Description="Headings and lists only." />);
-            cut.WaitForAssertion(() => cut.Find("[role=textbox]"));
+            cut.Find("[role=textbox]");
 
             // Assert
             Assert.Contains(cut.Find(".forma-composer-description").Id, cut.Find("[role=textbox]").GetAttribute("aria-describedby")!.Split(' '));
@@ -110,7 +110,7 @@
             editor.SetupModule("attach", _ => true);
             var model = new TestModel();
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichText" />);
-            cut.WaitForAssertion(() => Assert.Contains(editor.Invocations, invocation => invocation.Identifier == "attach"));
+            Assert.Contains(editor.Invocations, invocation => invocation.Identifier == "attach");
             var composer = cut.FindComponent<FormaComposer>();
 
             // Act
@@ -135,7 +135,7 @@
             cut.Find("button[aria-label='Flag']").Click();
 
             // Assert
-            cut.WaitForAssertion(() => Assert.NotNull(cut.Find(".forma-composer-rich-text-gutter")));
+            Assert.NotNull(cut.Find(".forma-composer-rich-text-gutter"));
             Assert.Multiple(
                 () => Assert.NotNull(cut.Find(".forma-composer-rich-text-gutter-row[data-block='0'] button[aria-label='Too long']")),
                 () => Assert.NotNull(cut.Find(".forma-composer-rich-text-gutter-row[data-block='2'] [role='img'][aria-label='Marker']")),
@@ -150,13 +150,13 @@
             var plugin = new MarkerPushingPlugin();
             var cut = RenderWithMarkers(ctx, plugin, new TestModel());
             cut.Find("button[aria-label='Flag']").Click();
-            cut.WaitForAssertion(() => cut.Find("button[aria-label='Too long']"));
+            cut.Find("button[aria-label='Too long']");
 
             // Act
             cut.Find("button[aria-label='Too long']").Click();
 
             // Assert
-            cut.WaitForAssertion(() => Assert.Contains("demo.reveal", plugin.Commands));
+            Assert.Contains("demo.reveal", plugin.Commands);
         }
 
         [Fact]
@@ -167,13 +167,13 @@
             var plugin = new MarkerPushingPlugin();
             var cut = RenderWithMarkers(ctx, plugin, new TestModel());
             cut.Find("button[aria-label='Flag']").Click();
-            cut.WaitForAssertion(() => cut.Find(".forma-composer-rich-text-gutter"));
+            cut.Find(".forma-composer-rich-text-gutter");
 
             // Act
             cut.Find("button[aria-label='Unflag']").Click();
 
             // Assert
-            cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".forma-composer-rich-text-gutter")));
+            Assert.Empty(cut.FindAll(".forma-composer-rich-text-gutter"));
             Assert.DoesNotContain("has-gutter", cut.Find(".forma-composer-rich-text-editor").ClassName);
         }
 
@@ -341,7 +341,7 @@
             cut.Find("button[aria-label='Bold']").Click();
 
             // Assert
-            cut.WaitForAssertion(() => Assert.Equal("Bold on", cut.Find(".forma-composer-rich-text-announcer").TextContent));
+            Assert.Equal("Bold on", cut.Find(".forma-composer-rich-text-announcer").TextContent);
         }
 
         [Fact]
@@ -688,7 +688,7 @@
         }
 
         [Fact]
-        public void Should_render_no_selection_bar_while_the_engine_hides_it()
+        public async Task Should_render_no_selection_bar_while_the_engine_hides_it()
         {
             // Arrange
             using var ctx = new FormaRichTextEditorTests();
@@ -699,10 +699,10 @@
             Assert.NotNull(cut.Find(".forma-composer-selection-bar"));
 
             // Act
-            cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.SelectionBar));
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.SelectionBar));
 
             // Assert
-            cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".forma-composer-selection-bar")));
+            Assert.Empty(cut.FindAll(".forma-composer-selection-bar"));
         }
 
         [Fact]

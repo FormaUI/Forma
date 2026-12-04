@@ -412,7 +412,7 @@
         }
 
         [Fact]
-        public void Should_apply_validation_classes_when_invalid()
+        public async Task Should_apply_validation_classes_when_invalid()
         {
             // Arrange
             using var ctx = new FormaTextBoxTests();
@@ -425,14 +425,14 @@
                 <FormaTextBox @bind-Value="model.Text" />
             </FakeFormHost>);
 
-            cut.InvokeAsync(() =>
+            await cut.InvokeAsync(() =>
             {
                 messages.Add(editContext.Field(nameof(FakeModel.Text)), "Required field");
                 editContext.NotifyValidationStateChanged();
             });
 
             // Assert
-            cut.WaitForAssertion(() => Assert.Contains("invalid", cut.Find("input").ClassList));
+            Assert.Contains("invalid", cut.Find("input").ClassList);
         }
 
         [Fact]
@@ -835,7 +835,7 @@
         }
 
         [Fact]
-        public void Should_report_invalid_without_being_modified()
+        public async Task Should_report_invalid_without_being_modified()
         {
             // Arrange
             using var ctx = new FormaTextBoxTests();
@@ -848,19 +848,16 @@
                 <FormaTextBox @bind-Value="model.Text" />
             </FakeFormHost>);
 
-            cut.InvokeAsync(() =>
+            await cut.InvokeAsync(() =>
             {
                 messages.Add(editContext.Field(nameof(FakeModel.Text)), "Required field");
                 editContext.NotifyValidationStateChanged();
             });
 
             // Assert
-            cut.WaitForAssertion(() =>
-            {
-                var classes = cut.Find("input").ClassList;
-                Assert.Contains("invalid", classes);
-                Assert.DoesNotContain("modified", classes);
-            });
+            var classes = cut.Find("input").ClassList;
+            Assert.Contains("invalid", classes);
+            Assert.DoesNotContain("modified", classes);
         }
 
         [Fact]

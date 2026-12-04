@@ -37,7 +37,7 @@
 
             // Act
             var cut = ctx.Render(CreateThreeViews());
-            cut.WaitForState(() => cut.FindAll(".forma-data-view-switch button").Count == 3);
+            Assert.Equal(3, cut.FindAll(".forma-data-view-switch button").Count);
 
             // Assert
             var buttons = cut.FindAll(".forma-data-view-switch button");
@@ -62,7 +62,7 @@
             });
             ctx.Services.AddSingleton<IStringLocaleFactory>(new StubStringLocaleFactory(entries));
             var cut = ctx.Render(CreateThreeViews());
-            cut.WaitForState(() => cut.FindAll(".forma-data-view-switch button").Count == 3);
+            Assert.Equal(3, cut.FindAll(".forma-data-view-switch button").Count);
 
             // Act
             await ctx.ChangeCultureAsync("en", "he");
@@ -78,7 +78,7 @@
             using var ctx = new FormaDataViewSwitchTests();
             string? reported = null;
             var cut = ctx.Render(CreateThreeViews(viewChanged: EventCallback.Factory.Create<string?>(ctx, (string? key) => reported = key)));
-            cut.WaitForState(() => cut.FindAll(".forma-data-view-switch button").Count == 3);
+            Assert.Equal(3, cut.FindAll(".forma-data-view-switch button").Count);
 
             // Act
             await cut.FindAll(".forma-data-view-switch button")[2].ClickAsync(new MouseEventArgs());
@@ -99,7 +99,7 @@
 
             // Act
             var cut = ctx.Render(CreateThreeViews(view: "list"));
-            cut.WaitForState(() => cut.FindAll(".forma-data-list [role=listitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll(".forma-data-list [role=listitem]").Count);
 
             // Assert
             Assert.Empty(cut.FindAll("table.forma-data-grid"));
@@ -113,7 +113,7 @@
             using var ctx = new FormaDataViewSwitchTests();
             var navigation = ctx.Services.GetRequiredService<NavigationManager>();
             var cut = ctx.Render(CreateThreeViews(address: new DataViewAddressOptions("shop")));
-            cut.WaitForState(() => cut.FindAll(".forma-data-view-switch button").Count == 3);
+            Assert.Equal(3, cut.FindAll(".forma-data-view-switch button").Count);
 
             // Act
             await cut.FindAll(".forma-data-view-switch button")[1].ClickAsync(new MouseEventArgs());
@@ -123,7 +123,7 @@
 
             // Act — a fresh data view opened on that address
             var reopened = ctx.Render(CreateThreeViews(address: new DataViewAddressOptions("shop")));
-            reopened.WaitForState(() => reopened.FindAll(".forma-data-list [role=listitem]").Count == 2);
+            Assert.Equal(2, reopened.FindAll(".forma-data-list [role=listitem]").Count);
 
             // Assert
             Assert.Empty(reopened.FindAll("table.forma-data-grid"));
@@ -136,7 +136,7 @@
             using var ctx = new FormaDataViewSwitchTests();
             var navigation = ctx.Services.GetRequiredService<NavigationManager>();
             var cut = ctx.Render(CreateThreeViews(address: new DataViewAddressOptions("shop")));
-            cut.WaitForState(() => cut.FindAll(".forma-data-view-switch button").Count == 3);
+            Assert.Equal(3, cut.FindAll(".forma-data-view-switch button").Count);
             await cut.FindAll(".forma-data-view-switch button")[1].ClickAsync(new MouseEventArgs());
 
             // Act
@@ -152,7 +152,7 @@
             // Arrange
             using var ctx = new FormaDataViewSwitchTests();
             var dataView = ctx.Render(CreateThreeViews());
-            dataView.WaitForState(() => dataView.FindAll(".forma-data-view-switch button").Count == 3);
+            Assert.Equal(3, dataView.FindAll(".forma-data-view-switch button").Count);
             var engine = dataView.FindComponent<FormaDataView<Product>>().Instance;
 
             // Act

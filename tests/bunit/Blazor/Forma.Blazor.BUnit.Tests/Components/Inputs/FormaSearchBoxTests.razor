@@ -296,7 +296,7 @@
 
             // Assert
             Assert.Equal(string.Empty, bound);
-            cut.WaitForAssertion(() => Assert.Equal([string.Empty], searched));
+            Assert.Equal([string.Empty], searched);
         }
 
         [Fact]
@@ -316,7 +316,7 @@
             await router.RouteAsync("search-box.search", "Enter");
 
             // Assert
-            cut.WaitForAssertion(() => Assert.Equal(["cover"], searched));
+            Assert.Equal(["cover"], searched);
         }
 
         [Fact]

@@ -41,10 +41,10 @@
             await manager.ActivateAsync(new WindowSelector { Title = "First" });
 
             // Assert
-            area.WaitForAssertion(() => Assert.Multiple(
+            Assert.Multiple(
                 () => Assert.Equal("true", area.FindAll(".forma-rest-area-handle")[0].GetAttribute("aria-pressed")),
                 () => Assert.Equal("false", area.FindAll(".forma-rest-area-handle")[1].GetAttribute("aria-pressed")),
-                () => Assert.Equal(["First", "Second"], GetLabels(area))));
+                () => Assert.Equal(["First", "Second"], GetLabels(area)));
         }
 
         [Fact]
@@ -56,16 +56,16 @@
             var window = ctx.Render(@<FormaWindow Title="Folders" />);
             var area = ctx.Render(@<FormaRestArea />);
             await manager.MinimizeAsync(new WindowSelector { Title = "Folders" });
-            area.WaitForAssertion(() => Assert.Equal("Minimized", area.Find(".forma-rest-area-handle").GetAttribute("aria-description")));
+            Assert.Equal("Minimized", area.Find(".forma-rest-area-handle").GetAttribute("aria-description"));
 
             // Act
             area.Find(".forma-rest-area-handle").Click();
 
             // Assert
-            area.WaitForAssertion(() => Assert.Multiple(
+            Assert.Multiple(
                 () => Assert.False(window.Find(".forma-window").HasAttribute("hidden")),
                 () => Assert.Equal("Folders", manager.CurrentWindow?.Title),
-                () => Assert.Null(area.Find(".forma-rest-area-handle").GetAttribute("aria-description"))));
+                () => Assert.Null(area.Find(".forma-rest-area-handle").GetAttribute("aria-description")));
         }
 
         [Fact]
@@ -83,9 +83,9 @@
             await manager.MinimizeAsync(new WindowSelector { Title = "Parent" });
 
             // Assert
-            area.WaitForAssertion(() => Assert.Multiple(
+            Assert.Multiple(
                 () => Assert.Contains("is-minimized", area.FindAll(".forma-rest-area-handle")[1].ClassList),
-                () => Assert.Equal("Minimized", area.FindAll(".forma-rest-area-handle")[1].GetAttribute("aria-description"))));
+                () => Assert.Equal("Minimized", area.FindAll(".forma-rest-area-handle")[1].GetAttribute("aria-description")));
         }
 
         [Fact]
@@ -127,7 +127,7 @@
             await manager.CloseAsync(new WindowSelector { Title = "A" });
 
             // Assert
-            area.WaitForAssertion(() => Assert.Equal(["Explorer 2"], area.FindAll(".forma-rest-area-group").Select(group => group.GetAttribute("aria-label")).ToList()));
+            Assert.Equal(["Explorer 2"], area.FindAll(".forma-rest-area-group").Select(group => group.GetAttribute("aria-label")).ToList());
         }
 
         [Fact]
@@ -160,7 +160,7 @@
             window.Render(parameters => parameters.Add(p => p.Title, "Final"));
 
             // Assert
-            area.WaitForAssertion(() => Assert.Equal(["Final"], GetLabels(area)));
+            Assert.Equal(["Final"], GetLabels(area));
         }
 
         [Fact]

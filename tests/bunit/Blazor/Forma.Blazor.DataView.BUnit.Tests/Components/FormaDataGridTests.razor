@@ -205,7 +205,7 @@
             // Arrange
             using var ctx = new FormaDataGridTests();
             var cut = RenderWithParts(ctx);
-            cut.WaitForState(() => cut.FindAll("tbody tr.forma-data-grid-row").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody tr.forma-data-grid-row").Count);
             await FitAsync(cut, availableWidth: 1000);
 
             // Act — a width below 36rem
@@ -229,7 +229,7 @@
             // Arrange
             using var ctx = new FormaDataGridTests();
             var cut = RenderWithParts(ctx);
-            cut.WaitForState(() => cut.FindAll("tbody tr.forma-data-grid-row").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody tr.forma-data-grid-row").Count);
             await FitAsync(cut, availableWidth: 1000);
 
             // Act — 500 pixels, more than the 400 the columns and the columns menu want, short of 36rem's 576
@@ -247,7 +247,7 @@
             // Arrange — each column and the columns menu wanting 200 pixels
             using var ctx = new FormaDataGridTests();
             var cut = RenderWithParts(ctx);
-            cut.WaitForState(() => cut.FindAll("tbody tr.forma-data-grid-row").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody tr.forma-data-grid-row").Count);
             await FitAsync(cut, availableWidth: 1000, columnWidth: 200);
 
             // Act — 700 pixels, short of the 800 every column wants, past the 600 the title, the number and the menu do
@@ -266,7 +266,7 @@
             // Arrange — each column and the columns menu wanting 400 pixels
             using var ctx = new FormaDataGridTests();
             var cut = RenderWithParts(ctx);
-            cut.WaitForState(() => cut.FindAll("tbody tr.forma-data-grid-row").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody tr.forma-data-grid-row").Count);
             await FitAsync(cut, availableWidth: 2000, columnWidth: 400);
 
             // Act — 700 pixels, past 36rem, short of the 800 the title and the menu want
@@ -282,7 +282,7 @@
             // Arrange — narrow below 36rem
             using var ctx = new FormaDataGridTests();
             var cut = RenderWithParts(ctx);
-            cut.WaitForState(() => cut.FindAll("tbody tr.forma-data-grid-row").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody tr.forma-data-grid-row").Count);
             await FitAsync(cut, availableWidth: 1000);
             await FitAsync(cut, availableWidth: 200);
 
@@ -314,7 +314,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr.forma-data-grid-row").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody tr.forma-data-grid-row").Count);
             await FitAsync(cut, availableWidth: 1000);
 
             // Act — a width below the 400 pixels the columns and the columns menu want, above the 300 the title, the number and the menu do
@@ -345,7 +345,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tr.forma-data-grid-row").Count == 6);
+            Assert.Equal(6, cut.FindAll("tr.forma-data-grid-row").Count);
 
             // Assert
             Assert.All(cut.FindAll(".forma-data-grid-shell, table, tr.forma-data-grid-row, th"), part => Assert.True(part.HasAttribute("b-forma-data-grid"), part.ClassName));
@@ -366,7 +366,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("Item 3", StringComparison.Ordinal));
+            Assert.Contains("Item 3", cut.Markup, StringComparison.Ordinal);
 
             // Assert
             Assert.Single(cut.FindAll(".forma-data-view-region table"));
@@ -390,7 +390,7 @@
                     </ChildContent>
                     <Status>25 rows</Status>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll(".forma-data-view-footer").Count == 1);
+            Assert.Single(cut.FindAll(".forma-data-view-footer"));
 
             // Assert
             Assert.Empty(cut.FindAll(".forma-data-view-region .forma-data-view-footer"));
@@ -412,7 +412,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody tr").Count);
 
             // Assert
             Assert.Equal("inline-size: 6rem;", cut.Find("thead th").GetAttribute("style"));
@@ -433,7 +433,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody tr").Count);
 
             // Assert
             var table = cut.Find("table");
@@ -461,7 +461,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody.forma-data-grid-group").Count == 2);
+            Assert.Equal(2, cut.FindAll("tbody.forma-data-grid-group").Count);
 
             // Assert — the groups come smallest key first
             var groups = cut.FindAll("tbody.forma-data-grid-group");
@@ -487,11 +487,11 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody.forma-data-grid-group").Count == 2);
+            Assert.Equal(2, cut.FindAll("tbody.forma-data-grid-group").Count);
 
             // Act
             await cut.Find("thead button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.Find("thead th").GetAttribute("aria-sort") == "ascending");
+            Assert.Equal("ascending", cut.Find("thead th").GetAttribute("aria-sort"));
 
             // Assert
             var titles = cut.FindAll("tbody.forma-data-grid-group tr.forma-data-grid-row td:last-child").Select(cell => cell.TextContent).ToList();
@@ -511,7 +511,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody.forma-data-grid-group").Count == 2);
+            Assert.Equal(2, cut.FindAll("tbody.forma-data-grid-group").Count);
 
             // Act
             await cut.Find("tbody.forma-data-grid-group button").ClickAsync(new MouseEventArgs());
@@ -542,12 +542,12 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody.forma-data-grid-group").Count == 2);
+            Assert.Equal(2, cut.FindAll("tbody.forma-data-grid-group").Count);
             await cut.Find("tbody.forma-data-grid-group button").ClickAsync(new MouseEventArgs());
 
             // Act
             await cut.Find("thead button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.Find("thead th").GetAttribute("aria-sort") == "ascending");
+            Assert.Equal("ascending", cut.Find("thead th").GetAttribute("aria-sort"));
 
             // Assert
             Assert.Equal("false", cut.Find("tbody.forma-data-grid-group button").GetAttribute("aria-expanded"));
@@ -566,13 +566,13 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody.forma-data-grid-group").Count == 2);
+            Assert.Equal(2, cut.FindAll("tbody.forma-data-grid-group").Count);
             await cut.Find("tbody.forma-data-grid-group button").ClickAsync(new MouseEventArgs());
 
             // Act
             var dataView = cut.FindComponent<FormaDataView<Product>>();
             dataView.Render(parameters => parameters.Add(p => p.GroupBy, DataViewGrouping<Product>.By(product => product.Category, category => category.ToUpperInvariant())));
-            cut.WaitForState(() => cut.Find(".forma-data-grid-group-name").TextContent == "BOOKS");
+            Assert.Equal("BOOKS", cut.Find(".forma-data-grid-group-name").TextContent);
 
             // Assert
             Assert.Equal("true", cut.Find("tbody.forma-data-grid-group button").GetAttribute("aria-expanded"));
@@ -604,7 +604,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tr.forma-data-grid-row").Count == 6);
+            Assert.Equal(6, cut.FindAll("tr.forma-data-grid-row").Count);
 
             // Act
             var dataView = cut.FindComponent<FormaDataView<Product>>();
@@ -641,11 +641,11 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody.forma-data-grid-group").Count == 2);
+            Assert.Equal(2, cut.FindAll("tbody.forma-data-grid-group").Count);
 
             // Act
             await cut.Find("thead button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.Find("thead th").GetAttribute("aria-sort") == "ascending");
+            Assert.Equal("ascending", cut.Find("thead th").GetAttribute("aria-sort"));
 
             // Assert
             Assert.Collection(properties!,
@@ -669,7 +669,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tr.forma-data-grid-group-row").Count == 2);
+            Assert.Equal(2, cut.FindAll("tr.forma-data-grid-group-row").Count);
 
             // Assert
             Assert.Multiple(
@@ -691,11 +691,11 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tr.forma-data-grid-row").Count == 6);
+            Assert.Equal(6, cut.FindAll("tr.forma-data-grid-row").Count);
 
             // Act
             await cut.Find(".forma-data-grid-group-heading").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("tr.forma-data-grid-row").Count == 3);
+            Assert.Equal(3, cut.FindAll("tr.forma-data-grid-row").Count);
 
             // Assert
             Assert.Multiple(
@@ -729,7 +729,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tr.forma-data-grid-row").Count == 6);
+            Assert.Equal(6, cut.FindAll("tr.forma-data-grid-row").Count);
 
             // Assert
             Assert.Multiple(
@@ -816,7 +816,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("Item 3", StringComparison.Ordinal));
+            Assert.Contains("Item 3", cut.Markup, StringComparison.Ordinal);
 
             // Assert
             Assert.Empty(cut.FindAll("input[type=checkbox]"));
@@ -837,7 +837,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody input[type=checkbox]").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody input[type=checkbox]").Count);
 
             // Assert
             Assert.Equal(3, cut.FindAll("tbody input[type=checkbox]").Count);
@@ -859,7 +859,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody input[type=checkbox]").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody input[type=checkbox]").Count);
 
             // Act
             await cut.FindAll("tbody input[type=checkbox]")[0].ClickAsync(new MouseEventArgs());
@@ -884,7 +884,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("thead input[type=checkbox]").Count == 1);
+            Assert.Single(cut.FindAll("thead input[type=checkbox]"));
 
             // Act
             await cut.Find("thead input[type=checkbox]").ClickAsync(new MouseEventArgs());
@@ -908,7 +908,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody input[type=checkbox]").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody input[type=checkbox]").Count);
 
             // Assert
             Assert.All(cut.FindAll("input[type=checkbox]"), box => Assert.Equal("forma-data-view-box-target", box.ParentElement!.ClassName));
@@ -929,7 +929,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("thead input[type=checkbox]").Count == 1);
+            Assert.Single(cut.FindAll("thead input[type=checkbox]"));
 
             // Act
             await cut.Find("thead input[type=checkbox]").ClickAsync(new MouseEventArgs());
@@ -952,7 +952,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("thead input[type=checkbox]").Count == 1);
+            Assert.Single(cut.FindAll("thead input[type=checkbox]"));
 
             // Act
             await cut.Find("thead .forma-data-grid-master-menu").ClickAsync(new MouseEventArgs());
@@ -979,7 +979,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("thead input[type=checkbox]").Count == 1);
+            Assert.Single(cut.FindAll("thead input[type=checkbox]"));
             await cut.Find("thead .forma-data-grid-master-menu").ClickAsync(new MouseEventArgs());
 
             // Act
@@ -1003,7 +1003,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("thead input[type=checkbox]").Count == 1);
+            Assert.Single(cut.FindAll("thead input[type=checkbox]"));
             await cut.Find("thead .forma-data-grid-master-menu").ClickAsync(new MouseEventArgs());
 
             // Act
@@ -1026,7 +1026,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("thead input[type=checkbox]").Count == 1);
+            Assert.Single(cut.FindAll("thead input[type=checkbox]"));
 
             // Act
             await cut.Find("thead .forma-data-grid-master-menu").ClickAsync(new MouseEventArgs());
@@ -1051,7 +1051,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("thead input[type=checkbox]").Count == 1);
+            Assert.Single(cut.FindAll("thead input[type=checkbox]"));
 
             // Act
             await cut.Find("thead input[type=checkbox]").ClickAsync(new MouseEventArgs());
@@ -1075,7 +1075,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("thead input[type=checkbox]").Count == 1);
+            Assert.Single(cut.FindAll("thead input[type=checkbox]"));
 
             // Act
             await cut.Find("thead input[type=checkbox]").ClickAsync(new MouseEventArgs());
@@ -1098,7 +1098,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("thead input[type=checkbox]").Count == 1);
+            Assert.Single(cut.FindAll("thead input[type=checkbox]"));
             Assert.Empty(cut.FindAll(".forma-data-view-select-set"));
 
             // Act
@@ -1126,7 +1126,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody input[type=checkbox]").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody input[type=checkbox]").Count);
 
             // Assert
             Assert.Empty(cut.FindAll("thead input[type=checkbox]"));
@@ -1150,7 +1150,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("thead input[type=checkbox]").Count == 1);
+            Assert.Single(cut.FindAll("thead input[type=checkbox]"));
 
             // Act
             await cut.Find("thead input[type=checkbox]").ClickAsync(new MouseEventArgs());
@@ -1175,7 +1175,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("thead input[type=checkbox]").Count == 1);
+            Assert.Single(cut.FindAll("thead input[type=checkbox]"));
 
             // Act
             await cut.Find("thead .forma-data-grid-master-menu").ClickAsync(new MouseEventArgs());
@@ -1202,11 +1202,11 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("nav.forma-pagination").Count == 1);
+            Assert.Single(cut.FindAll("nav.forma-pagination"));
 
             // Act
             await cut.Find(".forma-pagination-navigation-input .forma-pagination-navigation-button-next").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.Markup.Contains("Fresh Item 11", StringComparison.Ordinal));
+            Assert.Contains("Fresh Item 11", cut.Markup, StringComparison.Ordinal);
 
             // Assert
             Assert.Equal("true", cut.FindAll("tbody tr")[0].GetAttribute("aria-selected"));
@@ -1226,7 +1226,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("thead input[type=checkbox]").Count == 1);
+            Assert.Single(cut.FindAll("thead input[type=checkbox]"));
             await cut.Find("thead input[type=checkbox]").ClickAsync(new MouseEventArgs());
             await cut.Find(".forma-pagination-navigation-input .forma-pagination-navigation-button-next").ClickAsync(new MouseEventArgs());
             Assert.Contains("Item 11", cut.Markup, StringComparison.Ordinal);
@@ -1253,7 +1253,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("thead input[type=checkbox]").Count == 1);
+            Assert.Single(cut.FindAll("thead input[type=checkbox]"));
 
             // Act
             await cut.Find("thead input[type=checkbox]").ClickAsync(new MouseEventArgs());
@@ -1281,7 +1281,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("1,234.5", StringComparison.Ordinal));
+            Assert.Contains("1,234.5", cut.Markup, StringComparison.Ordinal);
 
             // Act
             await ctx.ChangeCultureAsync("de-DE");
@@ -1308,7 +1308,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll(".forma-data-grid-group-name").Count == 1);
+            Assert.Single(cut.FindAll(".forma-data-grid-group-name"));
 
             // Act
             await ctx.ChangeCultureAsync("de-DE");
@@ -1332,7 +1332,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => drawn.Count == 3);
+            Assert.Equal(3, drawn.Count);
             var before = new Dictionary<int, int>(drawn);
 
             // Act
@@ -1359,7 +1359,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody input[type=checkbox]").Count == 6);
+            Assert.Equal(6, cut.FindAll("tbody input[type=checkbox]").Count);
             var before = new Dictionary<int, int>(drawn);
 
             // Act
@@ -1383,7 +1383,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody .forma-data-grid-row-marker").Count == 6);
+            Assert.Equal(6, cut.FindAll("tbody .forma-data-grid-row-marker").Count);
             var engine = cut.FindComponent<FormaDataView<GridItem>>();
             var tokens = GetRowTokens(engine);
             await cut.InvokeAsync(() => engine.Instance.HandleSelectAsync(tokens[1], isAdditive: false));
@@ -1410,7 +1410,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody input[type=checkbox]").Count == 4);
+            Assert.Equal(4, cut.FindAll("tbody input[type=checkbox]").Count);
             var before = new Dictionary<int, int>(drawn);
 
             // Act
@@ -1434,7 +1434,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr.forma-data-grid-row").Count == 4);
+            Assert.Equal(4, cut.FindAll("tbody tr.forma-data-grid-row").Count);
             var before = new Dictionary<int, int>(drawn);
 
             // Act — the column is given a new template, and the grid draws as it does when its host renders
@@ -1462,7 +1462,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr.forma-data-grid-row").Count == 4);
+            Assert.Equal(4, cut.FindAll("tbody tr.forma-data-grid-row").Count);
             var before = new Dictionary<int, int>(drawn);
 
             // Act — the data view is rendered again with the same items, the same member and the same cell content
@@ -1498,8 +1498,8 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            fewCut.WaitForState(() => fewCut.FindAll("tbody tr.forma-data-grid-row").Count == 4);
-            manyCut.WaitForState(() => manyCut.FindAll("tbody tr.forma-data-grid-row").Count == 40);
+            Assert.Equal(4, fewCut.FindAll("tbody tr.forma-data-grid-row").Count);
+            Assert.Equal(40, manyCut.FindAll("tbody tr.forma-data-grid-row").Count);
 
             // Assert — each kind of observer attached once for the data view, and no call for a row
             static IEnumerable<string> Calls(FormaDataGridTests ctx)
@@ -1522,7 +1522,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody .forma-data-grid-row-marker").Count == 6);
+            Assert.Equal(6, cut.FindAll("tbody .forma-data-grid-row-marker").Count);
             var engine = cut.FindComponent<FormaDataView<GridItem>>();
             var tokens = GetRowTokens(engine);
 
@@ -1559,7 +1559,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("Item 10", StringComparison.Ordinal));
+            Assert.Contains("Item 10", cut.Markup, StringComparison.Ordinal);
 
             // Assert
             Assert.Contains("Item 1", cut.Markup, StringComparison.Ordinal);
@@ -1628,7 +1628,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => calls > 0);
+            Assert.True(calls > 0);
             var before = calls;
             var grid = cut.FindComponent<FormaDataView<GridItem>>().Instance;
 
@@ -1657,7 +1657,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("Item 3", StringComparison.Ordinal));
+            Assert.Contains("Item 3", cut.Markup, StringComparison.Ordinal);
 
             // Assert
             Assert.Empty(cut.FindAll("nav.forma-pagination"));
@@ -1678,7 +1678,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("nav.forma-pagination").Count == 1);
+            Assert.Single(cut.FindAll("nav.forma-pagination"));
 
             // Assert
             Assert.Single(cut.FindAll("nav.forma-pagination"));
@@ -1702,7 +1702,7 @@
                     </ChildContent>
                     <Status>3 rows</Status>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll(".forma-data-view-status").Count == 1);
+            Assert.Single(cut.FindAll(".forma-data-view-status"));
 
             // Assert
             Assert.Equal("3 rows", cut.Find(".forma-data-view-status").TextContent);
@@ -1723,7 +1723,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("Item 3", StringComparison.Ordinal));
+            Assert.Contains("Item 3", cut.Markup, StringComparison.Ordinal);
 
             // Assert
             Assert.Empty(cut.FindAll(".forma-data-view-footer"));
@@ -1747,7 +1747,7 @@
                     </ChildContent>
                     <Status>3 rows</Status>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll(".forma-data-view-status").Count == 1);
+            Assert.Single(cut.FindAll(".forma-data-view-status"));
 
             // Assert
             Assert.Empty(cut.FindAll("nav.forma-pagination"));
@@ -1768,7 +1768,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("Item 25", StringComparison.Ordinal));
+            Assert.Contains("Item 25", cut.Markup, StringComparison.Ordinal);
 
             // Assert
             Assert.Empty(cut.FindAll("nav.forma-pagination"));
@@ -1787,12 +1787,12 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("nav.forma-pagination").Count == 1);
+            Assert.Single(cut.FindAll("nav.forma-pagination"));
             var dataView = cut.FindComponent<FormaDataView<GridItem>>().Instance;
 
             // Act — the sixteenth item sits on the second page
             await cut.InvokeAsync(() => dataView.ScrollToItemAsync(15));
-            cut.WaitForState(() => cut.Markup.Contains("Item 16", StringComparison.Ordinal));
+            Assert.Contains("Item 16", cut.Markup, StringComparison.Ordinal);
 
             // Assert
             Assert.Equal("Item 11", cut.Find("tbody tr td:last-child").TextContent);
@@ -1813,7 +1813,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("Item 3", StringComparison.Ordinal));
+            Assert.Contains("Item 3", cut.Markup, StringComparison.Ordinal);
 
             // Assert
             Assert.Equal(3, cut.FindAll("tbody tr").Count);
@@ -1849,16 +1849,16 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll(".forma-pagination-navigation-input .forma-pagination-navigation-button-next").Count == 1);
+            Assert.Single(cut.FindAll(".forma-pagination-navigation-input .forma-pagination-navigation-button-next"));
             await cut.Find(".forma-pagination-navigation-input .forma-pagination-navigation-button-next").ClickAsync(new MouseEventArgs());
             await cut.Find(".forma-pagination-navigation-input .forma-pagination-navigation-button-next").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.Markup.Contains("Item 25", StringComparison.Ordinal));
+            Assert.Contains("Item 25", cut.Markup, StringComparison.Ordinal);
 
             // Act
             var grid = cut.FindComponent<FormaDataView<GridItem>>();
             grid.Render(parameters => parameters.Add(p => p.EnablePagination, false));
             grid.Render(parameters => parameters.Add(p => p.EnablePagination, true));
-            cut.WaitForState(() => cut.FindAll("tbody tr").Count == 10);
+            Assert.Equal(10, cut.FindAll("tbody tr").Count);
 
             // Assert
             Assert.Contains("Item 1", cut.Markup, StringComparison.Ordinal);
@@ -1878,10 +1878,10 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("nav.forma-pagination").Count == 1);
+            Assert.Single(cut.FindAll("nav.forma-pagination"));
             var pager = cut.FindComponent<FormaPagination>();
             await cut.InvokeAsync(() => pager.Instance.OnPageChanged.InvokeAsync(2));
-            cut.WaitForState(() => cut.Markup.Contains("Item 11", StringComparison.Ordinal));
+            Assert.Contains("Item 11", cut.Markup, StringComparison.Ordinal);
 
             // Act
             var dataView = cut.FindComponent<FormaDataView<GridItem>>();
@@ -1907,7 +1907,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("nav.forma-pagination").Count == 1);
+            Assert.Single(cut.FindAll("nav.forma-pagination"));
 
             // Assert
             Assert.NotEmpty(cut.FindAll(".forma-pagination-navigation-steps"));
@@ -1929,7 +1929,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("nav.forma-pagination").Count == 1);
+            Assert.Single(cut.FindAll("nav.forma-pagination"));
 
             // Assert
             Assert.Empty(cut.FindAll(".forma-pagination-navigation-steps"));
@@ -1958,7 +1958,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tr.forma-data-grid-row[data-item]").Count > 0);
+            Assert.NotEmpty(cut.FindAll("tr.forma-data-grid-row[data-item]"));
             await ReportViewportAsync(cut, 0, 200, 40);
 
             // Act — scrolled far past the rows the first slice answered
@@ -1997,8 +1997,8 @@
                 @<FormaDataView Items="CreateItems(5)" EnablePagination="false" Virtualize="true" EnableCheckedSelection="true">
                     <FormaDataGrid><Columns><FormaPropertyColumn Property="@(item => item.Title)" /></Columns></FormaDataGrid>
                 </FormaDataView>);
-            paged.WaitForState(() => paged.FindAll("tbody input[data-row-key]").Count == 5);
-            virtualizing.WaitForState(() => virtualizing.FindAll("tbody input[data-row-key]").Count == 5);
+            Assert.Equal(5, paged.FindAll("tbody input[data-row-key]").Count);
+            Assert.Equal(5, virtualizing.FindAll("tbody input[data-row-key]").Count);
 
             // Assert
             Assert.Multiple(
@@ -2021,7 +2021,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr").Count > 0);
+            Assert.NotEmpty(cut.FindAll("tbody tr"));
 
             // Assert — each row says which row of the set it is
             Assert.Contains("Item 1", cut.Markup, StringComparison.Ordinal);
@@ -2043,7 +2043,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr").Count > 0);
+            Assert.NotEmpty(cut.FindAll("tbody tr"));
 
             // Assert — each row holds one item, so the initial item opens the row that holds it
             var virtualization = cut.FindComponents<IComponent>().Single(component => component.Instance.GetType().IsGenericType && component.Instance.GetType().GetGenericTypeDefinition() == typeof(FormaVirtualize<>)).Instance;
@@ -2064,7 +2064,7 @@
                 @<FormaDataView Items="CreateItems(50)" EnablePagination="false" Virtualize="true" EnableCheckedSelection="true" ItemHeight="40" OverscanCount="2">
                     <FormaDataGrid><Columns><FormaPropertyColumn Property="@(item => item.Title)" /></Columns></FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody input[data-row-key]").Count > 0);
+            Assert.NotEmpty(cut.FindAll("tbody input[data-row-key]"));
             await ReportViewportAsync(cut, 0, 200, 40);
             cut.FindAll("tbody input[data-row-key]")[0].FocusIn();
             await ReportViewportAsync(cut, 1200, 200, 40);
@@ -2088,7 +2088,7 @@
                 @<FormaDataView Items="CreateItems(50)" EnablePagination="false" Virtualize="true" EnableCheckedSelection="true" ItemHeight="40" OverscanCount="2">
                     <FormaDataGrid><Columns><FormaPropertyColumn Property="@(item => item.Title)" /></Columns></FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody input[data-row-key]").Count > 0);
+            Assert.NotEmpty(cut.FindAll("tbody input[data-row-key]"));
             await ReportViewportAsync(cut, 0, 200, 40);
 
             // Act — Item 3's box takes the focus, and the grid scrolls thirty rows past it
@@ -2109,7 +2109,7 @@
                 @<FormaDataView Items="CreateItems(50)" EnablePagination="false" Virtualize="true" EnableCheckedSelection="true" ItemHeight="40" OverscanCount="2">
                     <FormaDataGrid><Columns><FormaPropertyColumn Property="@(item => item.Title)" /></Columns></FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody input[data-row-key]").Count > 0);
+            Assert.NotEmpty(cut.FindAll("tbody input[data-row-key]"));
             await ReportViewportAsync(cut, 0, 200, 40);
             Box(cut, "Item 3").FocusIn();
             await ReportViewportAsync(cut, 1200, 200, 40);
@@ -2134,7 +2134,7 @@
                 @<FormaDataView Items="CreateItems(50)" EnablePagination="false" Virtualize="true" EnableCheckedSelection="true" ItemHeight="40" OverscanCount="2">
                     <FormaDataGrid><Columns><FormaPropertyColumn Property="@(item => item.Title)" /></Columns></FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody input[data-row-key]").Count > 0);
+            Assert.NotEmpty(cut.FindAll("tbody input[data-row-key]"));
             await ReportViewportAsync(cut, 0, 200, 40);
             cut.FindAll("tbody tr.forma-data-grid-row").Single(row => row.TextContent.Trim() == "Item 3").QuerySelector("input")!.FocusIn();
             await ReportViewportAsync(cut, 1200, 200, 40);
@@ -2142,7 +2142,7 @@
             // Act — the rows either side of Item 3 are replaced, and the rows are read again
             var replaced = CreateItems(50).ToArray().Select(item => item.Id switch { 2 => new GridItem(100, "Item 100"), 4 => new GridItem(101, "Item 101"), _ => item }).AsQueryable();
             cut.FindComponent<FormaDataView<GridItem>>().Render(parameters => parameters.Add(view => view.Items, replaced));
-            cut.WaitForState(() => cut.FindAll("tbody tr.forma-data-grid-row").All(row => row.TextContent.Trim() != "Item 2"));
+            Assert.True(cut.FindAll("tbody tr.forma-data-grid-row").All(row => row.TextContent.Trim() != "Item 2"));
 
             // Assert — the rows now beside Item 3 are the ones drawn with it
             var drawn = cut.FindAll("tbody tr.forma-data-grid-row").Select(row => row.TextContent.Trim()).ToList();
@@ -2186,7 +2186,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody input[type=checkbox]").Count > 0);
+            Assert.NotEmpty(cut.FindAll("tbody input[type=checkbox]"));
 
             // Assert
             Assert.Empty(cut.FindAll("thead input[type=checkbox]"));
@@ -2207,7 +2207,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("thead input[type=checkbox]").Count == 1);
+            Assert.Single(cut.FindAll("thead input[type=checkbox]"));
 
             // Act
             await cut.Find("thead input[type=checkbox]").ClickAsync(new MouseEventArgs());
@@ -2240,12 +2240,12 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr").Count > 0);
+            Assert.NotEmpty(cut.FindAll("tbody tr"));
             var before = sliceRequests;
 
             // Act
             await cut.Find("thead button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => sliceRequests > before);
+            Assert.True(sliceRequests > before);
 
             // Assert
             Assert.True(sliceRequests > before);
@@ -2264,7 +2264,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr").Count > 0);
+            Assert.NotEmpty(cut.FindAll("tbody tr"));
             var dataView = cut.FindComponent<FormaDataView<GridItem>>().Instance;
             var before = ctx.JSInterop.Invocations.Count;
 
@@ -2291,7 +2291,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("thead button").Count == 1);
+            Assert.Single(cut.FindAll("thead button"));
 
             // Act
             await cut.Find("thead button").ClickAsync(new MouseEventArgs());
@@ -2314,7 +2314,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("thead button").Count == 1);
+            Assert.Single(cut.FindAll("thead button"));
 
             // Act
             await cut.Find("thead button").ClickAsync(new MouseEventArgs());
@@ -2343,9 +2343,9 @@
                 </FormaDataView>);
 
             // Assert — the rows draw once before the columns name the sort, and sorted once they have
-            cut.WaitForAssertion(() => Assert.Multiple(
+            Assert.Multiple(
                 () => Assert.Equal(["Item 3", "Item 2", "Item 1"], cut.FindAll("tbody tr.forma-data-grid-row td").Select(cell => cell.TextContent).ToList()),
-                () => Assert.Equal("descending", cut.Find("thead th").GetAttribute("aria-sort"))));
+                () => Assert.Equal("descending", cut.Find("thead th").GetAttribute("aria-sort")));
         }
 
         [Fact]
@@ -2384,7 +2384,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr.forma-data-grid-row").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody tr.forma-data-grid-row").Count);
 
             // Assert
             Assert.Equal(["Double"], cut.FindAll("thead button").Select(button => button.TextContent.Trim()).Where(text => text.Length > 0).ToList());
@@ -2424,11 +2424,11 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("thead button").Count == 1);
+            Assert.Single(cut.FindAll("thead button"));
 
             // Act
             await cut.Find("thead button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.Find("thead th").GetAttribute("aria-sort") == "descending");
+            Assert.Equal("descending", cut.Find("thead th").GetAttribute("aria-sort"));
 
             // Assert
             Assert.Equal("Item 3", cut.FindAll("tbody tr")[0].TextContent.Trim());
@@ -2452,7 +2452,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody input[type=checkbox]").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody input[type=checkbox]").Count);
 
             // Assert
             Assert.Equal(3, cut.FindAll("tbody .forma-data-grid-row-marker").Count);
@@ -2474,7 +2474,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody .forma-data-grid-row-marker").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody .forma-data-grid-row-marker").Count);
             var grid = cut.FindComponent<FormaDataView<GridItem>>().Instance;
             var token = int.Parse(cut.FindAll("tbody .forma-data-grid-row-marker")[1].GetAttribute("data-row-key")!, CultureInfo.InvariantCulture);
 
@@ -2501,7 +2501,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody .forma-data-grid-row-marker").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody .forma-data-grid-row-marker").Count);
             var grid = cut.FindComponent<FormaDataView<GridItem>>().Instance;
             var token = int.Parse(cut.FindAll("tbody .forma-data-grid-row-marker")[2].GetAttribute("data-row-key")!, CultureInfo.InvariantCulture);
 
@@ -2529,7 +2529,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody .forma-data-grid-row-marker").Count == 5);
+            Assert.Equal(5, cut.FindAll("tbody .forma-data-grid-row-marker").Count);
             var grid = cut.FindComponent<FormaDataView<GridItem>>().Instance;
             var markers = cut.FindAll("tbody .forma-data-grid-row-marker");
             var tokens = new[] { 1, 2, 3 }
@@ -2561,7 +2561,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody .forma-data-grid-row-marker").Count == 5);
+            Assert.Equal(5, cut.FindAll("tbody .forma-data-grid-row-marker").Count);
             var grid = cut.FindComponent<FormaDataView<GridItem>>().Instance;
             var tokens = cut.FindAll("tbody .forma-data-grid-row-marker")
                 .Select(marker => int.Parse(marker.GetAttribute("data-row-key")!, CultureInfo.InvariantCulture))
@@ -2592,7 +2592,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody .forma-data-grid-row-marker").Count == 5);
+            Assert.Equal(5, cut.FindAll("tbody .forma-data-grid-row-marker").Count);
             var grid = cut.FindComponent<FormaDataView<GridItem>>().Instance;
             await using var stream = new FakeJSStreamReference([], length: JSTransferOptions.Default.MaximumLength + 1);
 
@@ -2619,7 +2619,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody .forma-data-grid-row-marker").Count == 5);
+            Assert.Equal(5, cut.FindAll("tbody .forma-data-grid-row-marker").Count);
             var grid = cut.FindComponent<FormaDataView<GridItem>>().Instance;
             await using var stream = new FakeJSStreamReference([], length: 1024);
 
@@ -2647,7 +2647,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody .forma-data-grid-row-marker").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody .forma-data-grid-row-marker").Count);
             var grid = cut.FindComponent<FormaDataView<GridItem>>();
             var before = GetRowTokens(grid);
 
@@ -2674,7 +2674,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody .forma-data-grid-row-marker").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody .forma-data-grid-row-marker").Count);
             var grid = cut.FindComponent<FormaDataView<GridItem>>();
             var token = GetRowTokens(grid)[1];
 
@@ -2704,14 +2704,14 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody .forma-data-grid-row-marker").Count == 2);
+            Assert.Equal(2, cut.FindAll("tbody .forma-data-grid-row-marker").Count);
             var grid = cut.FindComponent<FormaDataView<GridItem>>();
             var staleToken = GetRowTokens(grid)[0];
 
             // Act — paging retires the first page's rows, the next pass drops them
             var pager = cut.FindComponent<FormaPagination>();
             await cut.InvokeAsync(() => pager.Instance.OnPageChanged.InvokeAsync(2));
-            grid.WaitForState(() => grid.Markup.Contains("Item 3", StringComparison.Ordinal));
+            Assert.Contains("Item 3", grid.Markup, StringComparison.Ordinal);
             grid.Render();
             await cut.InvokeAsync(() => grid.Instance.HandleSelectAsync(staleToken, isAdditive: false));
 
@@ -2738,7 +2738,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody .forma-data-grid-row-marker").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody .forma-data-grid-row-marker").Count);
             var grid = cut.FindComponent<FormaDataView<GridItem>>().Instance;
             var token = int.Parse(cut.FindAll("tbody .forma-data-grid-row-marker")[2].GetAttribute("data-row-key")!, CultureInfo.InvariantCulture);
 
@@ -2767,7 +2767,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody input[type=checkbox]").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody input[type=checkbox]").Count);
             var rows = cut.FindAll("tbody tr");
 
             // Assert
@@ -2791,7 +2791,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody input[type=checkbox]").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody input[type=checkbox]").Count);
 
             // Act — unchecking the only selected row would drop below the minimum
             await cut.FindAll("tbody input[type=checkbox]")[0].ClickAsync(new MouseEventArgs());
@@ -2815,7 +2815,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("thead input[type=checkbox]").Count == 1);
+            Assert.Single(cut.FindAll("thead input[type=checkbox]"));
 
             // Act
             await cut.Find("thead input[type=checkbox]").ClickAsync(new MouseEventArgs());
@@ -2840,7 +2840,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody input[type=checkbox]").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody input[type=checkbox]").Count);
 
             // Assert
             Assert.Equal("Select All", cut.Find(".forma-data-grid-master-caption").TextContent);
@@ -2863,7 +2863,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody input[type=checkbox]").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody input[type=checkbox]").Count);
 
             // Assert
             Assert.Equal("Deselect all", cut.Find("button.forma-data-grid-master-caption").TextContent);
@@ -2885,7 +2885,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody input[type=checkbox]").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody input[type=checkbox]").Count);
             var ghost = cut.Find(".forma-data-grid-master-caption-ghost");
 
             // Assert
@@ -2908,7 +2908,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("thead input[type=checkbox]").Count == 1);
+            Assert.Single(cut.FindAll("thead input[type=checkbox]"));
 
             // Assert
             Assert.True(cut.Find("thead input[type=checkbox]").HasAttribute("disabled"));
@@ -2929,7 +2929,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody input[type=checkbox]").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody input[type=checkbox]").Count);
 
             // Act
             await cut.FindAll("tbody input[type=checkbox]")[0].ClickAsync(new MouseEventArgs());
@@ -2955,7 +2955,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody .forma-data-grid-row-marker").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody .forma-data-grid-row-marker").Count);
 
             // Assert — a plain row click replaces the selection, so the floor never binds here
             Assert.All(cut.FindAll("tbody tr"), row => Assert.DoesNotContain("forma-data-grid-row-disabled", row.ClassName));
@@ -3009,7 +3009,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody tr").Count);
             await FitAsync(cut, availableWidth: 320);
             var grid = cut.FindComponent<FormaDataGrid<GridItem>>().Instance;
 
@@ -3038,7 +3038,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody tr").Count);
 
             // Act
             await FitAsync(cut, availableWidth: 320);
@@ -3064,7 +3064,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody tr").Count);
 
             // Act — narrower than any one column
             await FitAsync(cut, availableWidth: 50);
@@ -3088,7 +3088,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody tr").Count);
             await FitAsync(cut, availableWidth: 320);
 
             // Act
@@ -3120,7 +3120,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody tr").Count);
             await FitAsync(cut, availableWidth: 320);
             await cut.Find(".forma-data-grid-columns-menu").ClickAsync(new MouseEventArgs());
 
@@ -3151,7 +3151,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody tr").Count);
             await FitAsync(cut, availableWidth: 1000);
             await cut.Find(".forma-data-grid-columns-menu").ClickAsync(new MouseEventArgs());
 
@@ -3178,7 +3178,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody tr").Count);
 
             // Assert — with the title out, every column left shares the highest priority, so there is no menu either
             Assert.Equal(["Id"], GetHeaderTitles(cut));
@@ -3202,7 +3202,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody tr").Count);
 
             // Assert
             Assert.Empty(cut.FindAll(".forma-data-grid-columns-menu"));
@@ -3223,7 +3223,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr").Count == 3);
+            Assert.Equal(3, cut.FindAll("tbody tr").Count);
 
             // Act — every measured cell is forty wide
             await FitAsync(cut, availableWidth: 1000, columnWidth: 40);
@@ -3287,7 +3287,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("Bob", StringComparison.Ordinal));
+            Assert.Contains("Bob", cut.Markup, StringComparison.Ordinal);
 
             // Assert
             Assert.Empty(cut.FindAll("tbody input"));
@@ -3308,7 +3308,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("Bob", StringComparison.Ordinal));
+            Assert.Contains("Bob", cut.Markup, StringComparison.Ordinal);
             var grid = cut.FindComponent<FormaDataGrid<Employee>>();
 
             // Act
@@ -3334,7 +3334,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("Bob", StringComparison.Ordinal));
+            Assert.Contains("Bob", cut.Markup, StringComparison.Ordinal);
             var grid = cut.FindComponent<FormaDataGrid<Employee>>();
 
             // Act
@@ -3363,7 +3363,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("Bob", StringComparison.Ordinal));
+            Assert.Contains("Bob", cut.Markup, StringComparison.Ordinal);
             var grid = cut.FindComponent<FormaDataGrid<Employee>>();
 
             // Act
@@ -3399,7 +3399,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("200", StringComparison.Ordinal));
+            Assert.Contains("200", cut.Markup, StringComparison.Ordinal);
             var grid = cut.FindComponent<FormaDataGrid<Employee>>();
             await cut.InvokeAsync(() => grid.Instance.BeginEdit(employees[0]));
 
@@ -3431,7 +3431,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("Bob", StringComparison.Ordinal));
+            Assert.Contains("Bob", cut.Markup, StringComparison.Ordinal);
             var grid = cut.FindComponent<FormaDataGrid<Employee>>();
             await cut.InvokeAsync(() => grid.Instance.BeginEdit(employees[0]));
 
@@ -3468,7 +3468,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("Bob", StringComparison.Ordinal));
+            Assert.Contains("Bob", cut.Markup, StringComparison.Ordinal);
             var grid = cut.FindComponent<FormaDataGrid<Employee>>();
             await cut.InvokeAsync(() => grid.Instance.BeginEdit(employees[0]));
 
@@ -3504,7 +3504,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("2021", StringComparison.Ordinal));
+            Assert.Contains("2021", cut.Markup, StringComparison.Ordinal);
             var grid = cut.FindComponent<FormaDataGrid<Employee>>();
 
             // Act
@@ -3538,7 +3538,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("2021", StringComparison.Ordinal));
+            Assert.Contains("2021", cut.Markup, StringComparison.Ordinal);
             var grid = cut.FindComponent<FormaDataGrid<Employee>>();
             await cut.InvokeAsync(() => grid.Instance.BeginEdit(employees[0]));
 
@@ -3571,7 +3571,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("2021", StringComparison.Ordinal));
+            Assert.Contains("2021", cut.Markup, StringComparison.Ordinal);
             var grid = cut.FindComponent<FormaDataGrid<Employee>>();
             await cut.InvokeAsync(() => grid.Instance.BeginEdit(employees[0]));
 
@@ -3602,7 +3602,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("Bob", StringComparison.Ordinal));
+            Assert.Contains("Bob", cut.Markup, StringComparison.Ordinal);
             var grid = cut.FindComponent<FormaDataGrid<Employee>>();
 
             // Act
@@ -3629,7 +3629,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("Bob", StringComparison.Ordinal));
+            Assert.Contains("Bob", cut.Markup, StringComparison.Ordinal);
             var grid = cut.FindComponent<FormaDataGrid<Employee>>();
             await cut.InvokeAsync(() => grid.Instance.BeginEdit(employees[0]));
 
@@ -3660,7 +3660,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("Bob", StringComparison.Ordinal));
+            Assert.Contains("Bob", cut.Markup, StringComparison.Ordinal);
             var grid = cut.FindComponent<FormaDataGrid<Employee>>();
             await cut.InvokeAsync(() => grid.Instance.BeginEdit(employees[0]));
 
@@ -3690,7 +3690,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("Bob", StringComparison.Ordinal));
+            Assert.Contains("Bob", cut.Markup, StringComparison.Ordinal);
             var grid = cut.FindComponent<FormaDataGrid<Employee>>();
             await cut.InvokeAsync(() => grid.Instance.BeginEdit(employees[0]));
             await fields.TypeAsync(cut.Find("tbody input"), "Discarded");
@@ -3719,7 +3719,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody .forma-data-grid-row-marker").Count == 2);
+            Assert.Equal(2, cut.FindAll("tbody .forma-data-grid-row-marker").Count);
             var grid = cut.FindComponent<FormaDataGrid<Employee>>();
 
             // Act
@@ -3744,7 +3744,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("Bob", StringComparison.Ordinal));
+            Assert.Contains("Bob", cut.Markup, StringComparison.Ordinal);
 
             // Assert
             Assert.Contains("Name", cut.Find("thead").TextContent, StringComparison.Ordinal);
@@ -3765,7 +3765,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("Morning", StringComparison.Ordinal));
+            Assert.Contains("Morning", cut.Markup, StringComparison.Ordinal);
 
             // Act
             await ctx.ChangeCultureAsync("en", "he");
@@ -3803,7 +3803,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("200", StringComparison.Ordinal));
+            Assert.Contains("200", cut.Markup, StringComparison.Ordinal);
 
             // Assert
             Assert.Contains("100.00", cut.Find("tbody").TextContent, StringComparison.Ordinal);
@@ -3845,7 +3845,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("Bob", StringComparison.Ordinal));
+            Assert.Contains("Bob", cut.Markup, StringComparison.Ordinal);
             var grid = cut.FindComponent<FormaDataGrid<Employee>>();
 
             // Act
@@ -3872,7 +3872,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.Markup.Contains("Bob", StringComparison.Ordinal));
+            Assert.Contains("Bob", cut.Markup, StringComparison.Ordinal);
             var grid = cut.FindComponent<FormaDataGrid<Employee>>();
 
             // Act

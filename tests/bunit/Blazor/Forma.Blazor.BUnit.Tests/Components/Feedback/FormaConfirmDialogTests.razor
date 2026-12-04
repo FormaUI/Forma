@@ -56,7 +56,7 @@
 
             // Act
             _ = service.ConfirmAsync("Delete this item?", "Confirm", "Cancel", TestContext.Current.CancellationToken);
-            cut.WaitForState(() => cut.FindAll(".forma-confirm-dialog-message").Count > 0);
+            Assert.NotEmpty(cut.FindAll(".forma-confirm-dialog-message"));
             var message = cut.Find(".forma-confirm-dialog-message");
 
             // Assert
@@ -73,7 +73,7 @@
 
             // Act
             _ = service.ConfirmAsync("Are you sure?", "Confirm", "Cancel", TestContext.Current.CancellationToken);
-            cut.WaitForState(() => cut.FindAll(".forma-button-danger").Count > 0);
+            Assert.NotEmpty(cut.FindAll(".forma-button-danger"));
             var confirmBtn = cut.Find(".forma-button-danger");
             var cancelBtn = cut.Find(".forma-button-secondary");
 
@@ -95,7 +95,7 @@
 
             // Act
             _ = service.ConfirmAsync("Remove?", "מחק", "חזור", TestContext.Current.CancellationToken);
-            cut.WaitForState(() => cut.FindAll(".forma-button-danger").Count > 0);
+            Assert.NotEmpty(cut.FindAll(".forma-button-danger"));
             var confirmBtn = cut.Find(".forma-button-danger");
             var cancelBtn = cut.Find(".forma-button-secondary");
 
@@ -117,7 +117,7 @@
 
             // Act
             _ = service.ConfirmAsync("Proceed?", "Confirm", "Cancel", TestContext.Current.CancellationToken);
-            cut.WaitForState(() => cut.FindAll(".forma-button-danger").Count > 0);
+            Assert.NotEmpty(cut.FindAll(".forma-button-danger"));
 
             // Assert
             Assert.Empty(cut.FindAll(".forma-dialog-action"));
@@ -133,7 +133,7 @@
             var resultTask = service.ConfirmAsync("Proceed?", "Confirm", "Cancel", TestContext.Current.CancellationToken);
 
             // Act
-            cut.WaitForState(() => cut.FindAll(".forma-button-danger").Count > 0);
+            Assert.NotEmpty(cut.FindAll(".forma-button-danger"));
             await cut.Find(".forma-button-danger").ClickAsync(new());
             var result = await resultTask;
 
@@ -151,7 +151,7 @@
             var resultTask = service.ConfirmAsync("Proceed?", "Confirm", "Cancel", TestContext.Current.CancellationToken);
 
             // Act
-            cut.WaitForState(() => cut.FindAll(".forma-button-secondary").Count > 0);
+            Assert.NotEmpty(cut.FindAll(".forma-button-secondary"));
             await cut.Find(".forma-button-secondary").ClickAsync(new());
             var result = await resultTask;
 
@@ -169,7 +169,7 @@
             var resultTask = service.ConfirmAsync("Proceed?", "Confirm", "Cancel", TestContext.Current.CancellationToken);
 
             // Act
-            cut.WaitForState(() => cut.FindAll(".forma-confirm-dialog-message").Count > 0);
+            Assert.NotEmpty(cut.FindAll(".forma-confirm-dialog-message"));
             await cut.Find("dialog").TriggerEventAsync("onclose", new EventArgs());
             var result = await resultTask;
 
@@ -192,7 +192,7 @@
             // Act
             var secondTask = service.ConfirmAsync("Second?", "Confirm", "Cancel", TestContext.Current.CancellationToken);
             var firstResult = await firstTask;
-            cut.WaitForState(() => cut.Find(".forma-confirm-dialog-message").TextContent == "Second?");
+            Assert.Equal("Second?", cut.Find(".forma-confirm-dialog-message").TextContent);
             await cut.Find(".forma-button-danger").ClickAsync(new());
             var secondResult = await secondTask;
 

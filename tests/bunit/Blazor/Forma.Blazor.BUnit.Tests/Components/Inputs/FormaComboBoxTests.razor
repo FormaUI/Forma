@@ -449,10 +449,10 @@
             await leaving;
 
             // Assert
-            cut.WaitForAssertion(() => Assert.Multiple(
+            Assert.Multiple(
                 () => Assert.Equal(4, model.Status),
                 () => Assert.Equal("(UTC+01:00) Berlin", cut.Find("input").GetAttribute("value")),
-                () => Assert.Equal("false", cut.Find("input").GetAttribute("aria-expanded"))));
+                () => Assert.Equal("false", cut.Find("input").GetAttribute("aria-expanded")));
         }
 
         [Fact]

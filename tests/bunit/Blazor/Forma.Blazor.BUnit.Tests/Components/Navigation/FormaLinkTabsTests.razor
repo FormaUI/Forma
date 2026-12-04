@@ -365,7 +365,7 @@
             navigation.NavigateTo("store/customers");
 
             // Assert
-            cut.WaitForAssertion(() => Assert.Equal([null, null, "page"], GetCurrentMarks(cut)));
+            Assert.Equal([null, null, "page"], GetCurrentMarks(cut));
         }
 
         [Fact]

@@ -1036,7 +1036,7 @@
                                                 Folders="@(CatalogItem.ForAll([folder]))"
                                                 OnDrop="@(_ => Task.CompletedTask)" />);
 
-            cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".forma-data-card")));
+            Assert.NotEmpty(cut.FindAll(".forma-data-card"));
             var asked = provider.Queries.Count;
 
             // Act
@@ -1044,7 +1044,7 @@
             await DropOnAsync(cut, GetFolderRow(cut, "Vacation"));
 
             // Assert
-            cut.WaitForAssertion(() => Assert.True(provider.Queries.Count > asked));
+            Assert.True(provider.Queries.Count > asked);
         }
 
         [Fact]
@@ -2730,7 +2730,7 @@
             watcher.AddInvocationHandler(attach);
             IReadOnlyList<FolderResourceInfo> folders = [new FolderResourceInfo("races") { Name = "Races" }];
             var cut = ctx.Render(@<FormaExplorer Items="[]" Folders="@(CatalogItem.ForAll(folders))" />);
-            cut.WaitForState(() => GetFolderRows(cut).Count == 2);
+            Assert.Equal(2, GetFolderRows(cut).Count);
             var whileRouting = cut.Find(".forma-explorer-sidebar [role=tree]").GetAttribute("aria-disabled");
 
             // Act
@@ -3384,7 +3384,7 @@
             var cut = ctx.Render(@<FormaExplorer ItemsProvider="provider"
                                                 PageSize="2"
                                                 Options="@(new ExplorerOptions { InfiniteScroll = ExplorerInfiniteScrollMode.Manual })" />);
-            cut.WaitForState(() => cut.FindAll(".forma-data-card").Count == 2);
+            Assert.Equal(2, cut.FindAll(".forma-data-card").Count);
             provider.Gate = new TaskCompletionSource();
 
             // Act - a second press lands while the first page is still on its way

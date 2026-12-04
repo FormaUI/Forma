@@ -50,7 +50,7 @@
             // Arrange
             using var ctx = new FormaDataSortMenuTests();
             var cut = ctx.Render(CreateList());
-            cut.WaitForState(() => GetNames(cut).Count == 3);
+            Assert.Equal(3, GetNames(cut).Count);
 
             // Act
             await cut.Find(".forma-data-sort-menu").ClickAsync(new MouseEventArgs());
@@ -71,7 +71,7 @@
             // Arrange
             using var ctx = new FormaDataSortMenuTests();
             var cut = ctx.Render(CreateList());
-            cut.WaitForState(() => GetNames(cut).Count == 3);
+            Assert.Equal(3, GetNames(cut).Count);
 
             // Act — price opens descending
             await ChooseAsync(cut, "[data-sort=price]");
@@ -88,7 +88,7 @@
             // Arrange
             using var ctx = new FormaDataSortMenuTests();
             var cut = ctx.Render(CreateList());
-            cut.WaitForState(() => GetNames(cut).Count == 3);
+            Assert.Equal(3, GetNames(cut).Count);
             await ChooseAsync(cut, "[data-sort=name]");
 
             // Act
@@ -107,7 +107,7 @@
             using var ctx = new FormaDataSortMenuTests();
             var navigation = ctx.Services.GetRequiredService<NavigationManager>();
             var cut = ctx.Render(CreateList(new DataViewAddressOptions("shop")));
-            cut.WaitForState(() => GetNames(cut).Count == 3);
+            Assert.Equal(3, GetNames(cut).Count);
 
             // Act
             await ChooseAsync(cut, "[data-sort=price]");
@@ -118,7 +118,8 @@
 
             // Act — a fresh data view opened on that address
             var reopened = ctx.Render(CreateList(new DataViewAddressOptions("shop")));
-            reopened.WaitForState(() => GetNames(reopened).Count == 3 && GetNames(reopened)[0] == "Atlas");
+            Assert.Equal(3, GetNames(reopened).Count);
+            Assert.Equal("Atlas", GetNames(reopened)[0]);
 
             // Assert
             Assert.Equal(["Atlas", "Hammer", "Wrench"], GetNames(reopened));
@@ -142,7 +143,8 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr.forma-data-grid-row").Count == 3 && cut.Find("tbody tr.forma-data-grid-row td").TextContent == "Wrench");
+            Assert.Equal(3, cut.FindAll("tbody tr.forma-data-grid-row").Count);
+            Assert.Equal("Wrench", cut.Find("tbody tr.forma-data-grid-row td").TextContent);
 
             // Assert — the menu applied the price, ascending, and the data view's default did not overtake it
             Assert.Equal(["Wrench", "Hammer", "Atlas"], cut.FindAll("tbody tr.forma-data-grid-row td").Select(cell => cell.TextContent).ToList());

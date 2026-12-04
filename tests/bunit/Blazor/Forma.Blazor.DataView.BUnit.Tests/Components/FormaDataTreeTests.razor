@@ -66,7 +66,7 @@
                 @<FormaDataView Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
 
             // Assert
             var nodes = cut.FindAll("[role=treeitem]");
@@ -90,7 +90,7 @@
                 @<FormaDataView Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
 
             // Assert
             Assert.All(cut.FindAll("[role=treeitem], .forma-data-tree-disclosure, .forma-data-tree-node-name"), part => Assert.True(part.HasAttribute("b-forma-data-tree"), part.ClassName));
@@ -111,8 +111,8 @@
                 @<FormaDataView Items="CreateEntries()" EnablePagination="false" EnableItemSelection="true" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            plain.WaitForState(() => plain.FindAll("[role=treeitem]").Count == 2);
-            selecting.WaitForState(() => selecting.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, plain.FindAll("[role=treeitem]").Count);
+            Assert.Equal(2, selecting.FindAll("[role=treeitem]").Count);
 
             // Assert
             Assert.All(plain.FindAll("[role=treeitem]").Concat(selecting.FindAll("[role=treeitem]")), node => Assert.True(node.HasAttribute("data-item-root")));
@@ -150,7 +150,7 @@
                 @<FormaDataView Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
                     <FormaDataTree TItem="Entry" aria-label="Folders" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
 
             // Assert
             Assert.Multiple(
@@ -167,11 +167,11 @@
                 @<FormaDataView Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
 
             // Act
             await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 4);
+            Assert.Equal(4, cut.FindAll("[role=treeitem]").Count);
 
             // Assert
             var documents = cut.FindAll("[role=treeitem]")[0];
@@ -201,11 +201,11 @@
                 @<FormaDataView Items="CreateEntries()" EnablePagination="false" Virtualize="true" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
 
             // Act
             await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 4);
+            Assert.Equal(4, cut.FindAll("[role=treeitem]").Count);
 
             // Assert — no group holds the children, so each node says its level, its siblings' count and its place among them
             var nodes = cut.FindAll("[role=treeitem]");
@@ -228,7 +228,7 @@
                 @<FormaDataView TItem="Entry" Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             var tree = cut.FindComponent<FormaDataTree<Entry>>();
             var disposal = tree.InvokeAsync(() => tree.Instance.DisposeAsync().AsTask());
 
@@ -252,7 +252,7 @@
                 @<FormaDataView TItem="Entry" Items="CreateEntries()" EnablePagination="false" Virtualize="true" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)" CurrentItemChanged="@((Entry? entry) => current = entry)">
                     <FormaDataTree TItem="Entry" SelectsCurrent="true" NodeFilter="@(entry => entry.IsFolder)" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             await ReportFocusAsync(probe, cut, cut.Find(".forma-data-tree-node"));
 
             // Act
@@ -274,10 +274,10 @@
                 @<FormaDataView TItem="Entry" Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)" CurrentItemChanged="@((Entry? entry) => current = entry)">
                     <FormaDataTree TItem="Entry" SelectsCurrent="true" NodeFilter="@(entry => entry.IsFolder)" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             await ReportFocusAsync(probe, cut, null);
             await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=treeitem]").Count);
             await ReportFocusAsync(probe, cut, cut.Find(".forma-data-tree-node"));
 
             // Act — two presses in a burst, the focus the first moves not yet reported back when the second arrives
@@ -300,10 +300,10 @@
                 @<FormaDataView TItem="Entry" Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)" CurrentItemChanged="@((Entry? entry) => current = entry)">
                     <FormaDataTree TItem="Entry" SelectsCurrent="true" NodeFilter="@(entry => entry.IsFolder)" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             await ReportFocusAsync(probe, cut, null);
             await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=treeitem]").Count);
             await ReportFocusAsync(probe, cut, cut.Find(".forma-data-tree-node"));
 
             // Act — down to Reports and on to Pictures, then the report of the focus reaching Reports, then up
@@ -325,15 +325,15 @@
                 @<FormaDataView Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 4);
+            Assert.Equal(4, cut.FindAll("[role=treeitem]").Count);
 
             // Act — the same entries as a new queryable, then with a file added under the open folder
             cut.FindComponent<FormaDataView<Entry>>().Render(parameters => parameters.Add(view => view.Items, CreateEntries()));
             var names = cut.FindAll(".forma-data-tree-node-name").Select(name => name.TextContent).ToList();
             cut.FindComponent<FormaDataView<Entry>>().Render(parameters => parameters.Add(view => view.Items, CreateEntries().Append(new Entry(7, 1, "Budget.xlsx", false)).AsQueryable()));
-            cut.WaitForState(() => cut.Markup.Contains("Budget.xlsx", StringComparison.Ordinal));
+            Assert.Contains("Budget.xlsx", cut.Markup, StringComparison.Ordinal);
 
             // Assert
             Assert.Multiple(
@@ -353,9 +353,9 @@
                 @<FormaDataView Items="source" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 4);
+            Assert.Equal(4, cut.FindAll("[role=treeitem]").Count);
 
             // Act — a file added under the open folder and a folder at the root
             entries.Add(new Entry(7, 1, "Budget.xlsx", false));
@@ -383,9 +383,9 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 4);
+            Assert.Equal(4, cut.FindAll("[role=treeitem]").Count);
 
             // Act — Pictures, the second page's only root, goes, and a file is added under the open folder
             entries.RemoveAll(entry => entry.Id is 2 or 5);
@@ -408,13 +408,13 @@
                 @<FormaDataView Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 4);
+            Assert.Equal(4, cut.FindAll("[role=treeitem]").Count);
 
             // Act — the file opens, comes back with nothing, and becomes a leaf
             await cut.FindAll("button.forma-data-tree-disclosure-button")[2].ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]")[2].GetAttribute("aria-expanded") is null);
+            Assert.True(cut.FindAll("[role=treeitem]")[2].GetAttribute("aria-expanded") is null);
 
             // Assert
             Assert.Null(cut.FindAll("[role=treeitem]")[2].QuerySelector("button.forma-data-tree-disclosure-button"));
@@ -429,11 +429,11 @@
                 @<FormaDataView Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
                     <FormaDataTree TItem="Entry" NodeFilter="@(entry => entry.IsFolder)" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
 
             // Act
             await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=treeitem]").Count);
 
             // Assert
             Assert.Equal(["Documents", "Reports", "Pictures"], cut.FindAll(".forma-data-tree-node-name").Select(name => name.TextContent).ToList());
@@ -450,12 +450,12 @@
                 @<FormaDataView Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)" EnableItemSelection="true">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             await ReportFocusAsync(probe, cut, cut.Find(".forma-data-tree-node"));
 
             // Act
             await router.RouteAsync("tree.open", "ArrowRight");
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 4);
+            Assert.Equal(4, cut.FindAll("[role=treeitem]").Count);
 
             // Assert
             Assert.Equal("true", cut.Find("[role=treeitem]").GetAttribute("aria-expanded"));
@@ -481,7 +481,7 @@
                 @<FormaDataView Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)" EnableItemSelection="true">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
 
             // Assert
             Assert.Equal(["tree.open:ArrowLeft", "tree.close:ArrowRight", "tree.find:typing"], InputRouterProbe.GetRoutes(router.Registrations.Last()));
@@ -499,7 +499,7 @@
                 @<FormaDataView Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)" EnableItemSelection="true">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
 
             // Act
             await ctx.ChangeCultureAsync("he");
@@ -522,7 +522,7 @@
                 @<FormaDataView Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)" EnableItemSelection="true" SelectedItemsChanged="@((IReadOnlyList<Entry> selected) => changedTo = selected)">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
 
             // Act — from Documents, "p" reaches Pictures
             await ReportFocusAsync(probe, cut, cut.Find(".forma-data-tree-node"));
@@ -549,7 +549,8 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2 && cut.FindAll("tbody tr.forma-data-grid-row").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
+            Assert.Equal(2, cut.FindAll("tbody tr.forma-data-grid-row").Count);
 
             // Assert
             Assert.Multiple(
@@ -575,12 +576,12 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr.forma-data-grid-row").Count == 2);
+            Assert.Equal(2, cut.FindAll("tbody tr.forma-data-grid-row").Count);
 
             // Act — a press on the row, which the press has focused
             await ReportFocusAsync(probe, cut, cut.Find(".forma-data-tree-node"));
             await PressNodeAsync(router, cut, 0);
-            cut.WaitForState(() => cut.Markup.Contains("Notes.txt", StringComparison.Ordinal));
+            Assert.Contains("Notes.txt", cut.Markup, StringComparison.Ordinal);
 
             // Assert — the current node is the selected node of a single-select tree and its tab stop
             Assert.Multiple(
@@ -604,7 +605,7 @@
                 @<FormaDataView TItem="Entry" Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
                     <FormaDataTree TItem="Entry" SelectsCurrent="true" NodeFilter="@(entry => entry.IsFolder)" RootsItem="Everything" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=treeitem]").Count);
 
             // Assert — first, at the top level, current and the tab stop, and never opening
             var roots = cut.FindAll("[role=treeitem]")[0];
@@ -635,15 +636,15 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=treeitem]").Count);
             await ReportFocusAsync(probe, cut, cut.FindAll(".forma-data-tree-node")[1]);
             await PressNodeAsync(router, cut, 1);
-            cut.WaitForState(() => cut.Markup.Contains("Notes.txt", StringComparison.Ordinal));
+            Assert.Contains("Notes.txt", cut.Markup, StringComparison.Ordinal);
 
             // Act — a press on Everything
             await ReportFocusAsync(probe, cut, cut.FindAll(".forma-data-tree-node")[0]);
             await PressNodeAsync(router, cut, 0);
-            cut.WaitForState(() => !cut.Markup.Contains("Notes.txt", StringComparison.Ordinal));
+            Assert.DoesNotContain("Notes.txt", cut.Markup, StringComparison.Ordinal);
 
             // Assert — the roots current, their row selected, the grid showing them
             Assert.Multiple(
@@ -664,7 +665,7 @@
                 @<FormaDataView TItem="Entry" Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
                     <FormaDataTree TItem="Entry" RootsItem="Everything" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
 
             // Assert
             Assert.Equal(["Documents", "Pictures"], Names(cut));
@@ -682,7 +683,7 @@
                 @<FormaDataView TItem="Entry" Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)" CurrentItemChanged="@((Entry? entry) => current = entry)">
                     <FormaDataTree TItem="Entry" SelectsCurrent="true" NodeFilter="@(entry => entry.IsFolder)" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             await ReportFocusAsync(probe, cut, null);
 
             // Act — a press on Pictures, its route naming the row it landed on
@@ -709,10 +710,10 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             await ReportFocusAsync(probe, cut, null);
             await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=treeitem]").Count);
             var grid = cut.FindComponent<FormaDataGrid<Entry>>();
             grid.Render();
             grid.Render();
@@ -736,7 +737,7 @@
                 @<FormaDataView TItem="Entry" Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)" CurrentItemChanged="@((Entry? entry) => current = entry)">
                     <FormaDataTree TItem="Entry" SelectsCurrent="true" NodeFilter="@(entry => entry.IsFolder)" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             await ReportFocusAsync(probe, cut, cut.Find(".forma-data-tree-node"));
             await ReportFocusAsync(probe, cut, null);
 
@@ -759,7 +760,7 @@
                 @<FormaDataView TItem="Entry" Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)" CurrentItemChanged="@((Entry? entry) => current = entry)">
                     <FormaDataTree TItem="Entry" SelectsCurrent="true" NodeFilter="@(entry => entry.IsFolder)" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             await ReportFocusAsync(probe, cut, cut.Find(".forma-data-tree-node"));
 
             // Act — down from Documents reaches Pictures
@@ -793,7 +794,7 @@
                 @<FormaDataView TItem="Entry" Items="entries" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)" CanFocusItem="@(entry => entry.Name != "Hidden")" CurrentItemChanged="@((Entry? entry) => current = entry)">
                     <FormaDataTree TItem="Entry" SelectsCurrent="true" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=treeitem]").Count);
             await ReportFocusAsync(probe, cut, cut.Find(".forma-data-tree-node"));
 
             // Act — down from Documents, then End and Home from Pictures
@@ -824,13 +825,14 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2 && cut.FindAll("tbody tr.forma-data-grid-row").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
+            Assert.Equal(2, cut.FindAll("tbody tr.forma-data-grid-row").Count);
 
             // Act — into Documents, then into Reports
             await PressRowAsync(cut, 0);
-            cut.WaitForState(() => cut.Markup.Contains("Notes.txt", StringComparison.Ordinal));
+            Assert.Contains("Notes.txt", cut.Markup, StringComparison.Ordinal);
             await PressRowAsync(cut, 0);
-            cut.WaitForState(() => cut.FindAll(".forma-data-tree-node-current").Count == 1);
+            Assert.Single(cut.FindAll(".forma-data-tree-node-current"));
 
             // Assert
             Assert.Multiple(
@@ -854,11 +856,11 @@
                 @<FormaDataView ItemsProvider="provider" EnablePagination="false" ItemName="@(entry => entry.Name)" HasChildren="@(entry => entry.IsFolder)">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
 
             // Act
             await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 4);
+            Assert.Equal(4, cut.FindAll("[role=treeitem]").Count);
 
             // Assert
             Assert.Contains(asked, parent => parent is null);
@@ -889,7 +891,8 @@
                     <FormaDataTree TItem="Entry" SelectsCurrent="true" />
                     <FormaDataList TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2 && cut.FindAll(".forma-data-list-item-name").Count == 3);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
+            Assert.Equal(3, cut.FindAll(".forma-data-list-item-name").Count);
 
             // Assert
             Assert.Multiple(
@@ -917,7 +920,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr.forma-data-grid-row").Count == 2);
+            Assert.Equal(2, cut.FindAll("tbody tr.forma-data-grid-row").Count);
 
             // Assert
             Assert.Equal(["Documents", "Pictures"], cut.FindAll("tbody tr.forma-data-grid-row td").Select(cell => cell.TextContent).ToList());
@@ -937,11 +940,11 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr.forma-data-grid-row").Count == 2);
+            Assert.Equal(2, cut.FindAll("tbody tr.forma-data-grid-row").Count);
 
             // Act — into Documents
             await PressRowAsync(cut, 0);
-            cut.WaitForState(() => cut.Markup.Contains("Notes.txt", StringComparison.Ordinal));
+            Assert.Contains("Notes.txt", cut.Markup, StringComparison.Ordinal);
 
             // Assert
             Assert.Null(clicked);
@@ -968,11 +971,11 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr.forma-data-grid-row").Count == 2);
+            Assert.Equal(2, cut.FindAll("tbody tr.forma-data-grid-row").Count);
 
             // Act — a double press on Documents moves into it
             await PressRowAsync(cut, 0);
-            cut.WaitForState(() => cut.Markup.Contains("Notes.txt", StringComparison.Ordinal));
+            Assert.Contains("Notes.txt", cut.Markup, StringComparison.Ordinal);
 
             // Assert
             Assert.Equal(["Reports", "Notes.txt"], cut.FindAll("tbody tr.forma-data-grid-row td:last-child").Select(cell => cell.TextContent).ToList());
@@ -981,7 +984,7 @@
             var marker = cut.Find("tbody tr.forma-data-grid-row input[data-row-key]");
             var token = int.Parse(marker.GetAttribute("data-row-key")!, CultureInfo.InvariantCulture);
             await cut.InvokeAsync(() => cut.FindComponent<FormaDataView<Entry>>().Instance.HandleActivateAsync(token));
-            cut.WaitForState(() => cut.Markup.Contains("Q1.pdf", StringComparison.Ordinal));
+            Assert.Contains("Q1.pdf", cut.Markup, StringComparison.Ordinal);
             await PressRowAsync(cut, 0);
 
             // Assert
@@ -1005,7 +1008,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr.forma-data-grid-row").Count == 2);
+            Assert.Equal(2, cut.FindAll("tbody tr.forma-data-grid-row").Count);
 
             // Act — into Documents
             await PressRowAsync(cut, 0);
@@ -1034,7 +1037,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr.forma-data-grid-row").Count == 2);
+            Assert.Equal(2, cut.FindAll("tbody tr.forma-data-grid-row").Count);
             var engine = cut.FindComponent<FormaDataView<Entry>>();
             var entries = CreateEntries().ToList();
 
@@ -1066,7 +1069,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("tbody tr.forma-data-grid-row").Count == 1);
+            Assert.Single(cut.FindAll("tbody tr.forma-data-grid-row"));
 
             // Assert
             Assert.Equal("Q1.pdf", cut.Find("tbody tr.forma-data-grid-row td").TextContent);
@@ -1082,7 +1085,7 @@
                 @<FormaDataView Items="CreateLeaves(100)" EnablePagination="false" Virtualize="true" ItemHeight="20" OverscanCount="2" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count > 0);
+            Assert.NotEmpty(cut.FindAll("[role=treeitem]"));
             await ReportFocusAsync(probe, cut, cut.FindAll(".forma-data-tree-node")[2]);
             await ReportFocusAsync(probe, cut, null);
 
@@ -1105,7 +1108,7 @@
                 @<FormaDataView Items="CreateLeaves(100)" EnablePagination="false" Virtualize="true" ItemHeight="20" OverscanCount="2" EnableCheckedSelection="true" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count > 0);
+            Assert.NotEmpty(cut.FindAll("[role=treeitem]"));
             await ReportFocusAsync(probe, cut, cut.FindAll(".forma-data-tree-node")[2]);
             await ReportFocusAsync(probe, cut, null);
 
@@ -1126,7 +1129,7 @@
                 @<FormaDataView Items="CreateLeaves(100)" EnablePagination="false" Virtualize="true" ItemHeight="20" OverscanCount="2" EnableItemSelection="true" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count > 0);
+            Assert.NotEmpty(cut.FindAll("[role=treeitem]"));
             await ReportFocusAsync(probe, cut, cut.FindAll(".forma-data-tree-node")[2]);
 
             // Act
@@ -1147,7 +1150,7 @@
 
             // Act
             Replace(cut, entry => entry.Id is not (3 or 6));
-            cut.WaitForState(() => !Names(cut).Contains("Reports"));
+            Assert.DoesNotContain("Reports", Names(cut));
 
             // Assert — the focus is attached once with its heir, and Notes.txt's marker carries the mark it focuses
             var marked = cut.FindAll("[data-focus-heir]");
@@ -1176,7 +1179,7 @@
             Replace(cut, entry => entry.Id is not (3 or 6));
 
             // Assert
-            cut.WaitForAssertion(() => Assert.Equal("Notes.txt", LastFocused(ctx, cut)));
+            Assert.Equal("Notes.txt", LastFocused(ctx, cut));
         }
 
         [Fact]
@@ -1192,7 +1195,7 @@
             Replace(cut, entry => entry.Id != 4);
 
             // Assert
-            cut.WaitForAssertion(() => Assert.Equal("Reports", LastFocused(ctx, cut)));
+            Assert.Equal("Reports", LastFocused(ctx, cut));
         }
 
         [Fact]
@@ -1205,7 +1208,7 @@
                 @<FormaDataView Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             var pressing = cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
             var whileUnknown = cut.Find("[role=treeitem]").GetAttribute("aria-expanded");
 
@@ -1229,17 +1232,17 @@
                 @<FormaDataView Items="CreateEntries()" EnablePagination="false" EnableCheckedSelection="true" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             await ReportFocusAsync(probe, cut, null);
             await cut.FindAll("button.forma-data-tree-disclosure-button")[1].ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=treeitem]").Count);
             await ReportFocusAsync(probe, cut, cut.FindAll(".forma-data-tree-node")[2]);
 
             // Act
             Replace(cut, entry => entry.Id != 5);
 
             // Assert
-            cut.WaitForAssertion(() => Assert.Equal("Pictures", LastFocused(ctx, cut)));
+            Assert.Equal("Pictures", LastFocused(ctx, cut));
         }
 
         [Fact]
@@ -1250,14 +1253,14 @@
             var probe = new DomProbe<FocusState>(ctx);
             var cut = await RenderOpenDocumentsAsync(ctx, probe);
             await cut.FindAll("button.forma-data-tree-disclosure-button")[1].ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 5);
+            Assert.Equal(5, cut.FindAll("[role=treeitem]").Count);
             await ReportFocusAsync(probe, cut, cut.FindAll(".forma-data-tree-node")[2]);
 
             // Act
             Replace(cut, entry => entry.Id is not (3 or 6));
 
             // Assert — Reports' next sibling
-            cut.WaitForAssertion(() => Assert.Equal("Notes.txt", LastFocused(ctx, cut)));
+            Assert.Equal("Notes.txt", LastFocused(ctx, cut));
         }
 
         [Fact]
@@ -1268,14 +1271,14 @@
             var probe = new DomProbe<FocusState>(ctx);
             var cut = await RenderOpenDocumentsAsync(ctx, probe);
             await cut.FindAll("button.forma-data-tree-disclosure-button")[1].ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 5);
+            Assert.Equal(5, cut.FindAll("[role=treeitem]").Count);
             await ReportFocusAsync(probe, cut, cut.FindAll(".forma-data-tree-node")[2]);
 
             // Act — Documents closed from its disclosure
             await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
 
             // Assert
-            cut.WaitForAssertion(() => Assert.Equal("Documents", LastFocused(ctx, cut)));
+            Assert.Equal("Documents", LastFocused(ctx, cut));
         }
 
         [Fact]
@@ -1298,7 +1301,7 @@
             Replace(cut, _ => false);
 
             // Assert — the tree can take the focus and is marked to, in the render it focuses after
-            cut.WaitForAssertion(() => Assert.Equal("the tree", LastFocused(ctx, cut)));
+            Assert.Equal("the tree", LastFocused(ctx, cut));
             Assert.Equal(("-1", string.Empty), asked);
         }
 
@@ -1312,17 +1315,17 @@
                 @<FormaDataView Items="CreateEntries()" EnablePagination="false" EnableItemSelection="true" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             await ReportFocusAsync(probe, cut, null);
             await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 4);
+            Assert.Equal(4, cut.FindAll("[role=treeitem]").Count);
             await ReportFocusAsync(probe, cut, cut.FindAll(".forma-data-tree-node")[1]);
 
             // Act
             Replace(cut, entry => entry.Id is not (3 or 6));
 
             // Assert
-            cut.WaitForAssertion(() => Assert.Equal("Notes.txt", LastFocused(ctx, cut)));
+            Assert.Equal("Notes.txt", LastFocused(ctx, cut));
             Assert.Empty(cut.FindAll(".forma-data-tree-node-selected"));
         }
     }
@@ -1341,7 +1344,7 @@
                 @<FormaDataView Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)" InitialOpenKeys="openKeys">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 5);
+            Assert.Equal(5, cut.FindAll("[role=treeitem]").Count);
 
             // Assert
             Assert.Multiple(
@@ -1394,7 +1397,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=treeitem]").Count);
 
             // Assert
             Assert.Multiple(
@@ -1413,11 +1416,11 @@
                 @<FormaDataView Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)" InitialOpenKeys="openKeys">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
 
             // Act
             await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 5);
+            Assert.Equal(5, cut.FindAll("[role=treeitem]").Count);
 
             // Assert
             Assert.Equal(["Documents", "Reports", "Q1.pdf", "Notes.txt", "Pictures"], Names(cut));
@@ -1438,16 +1441,16 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 4);
+            Assert.Equal(4, cut.FindAll("[role=treeitem]").Count);
             await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             var engine = cut.FindComponent<FormaDataView<Entry>>();
 
             // Act — a refresh, then the grid and back
             await engine.InvokeAsync(() => engine.Instance.RefreshDataAsync());
             engine.Render(parameters => parameters.Add(view => view.View, "grid"));
             engine.Render(parameters => parameters.Add(view => view.View, "tree"));
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count > 0);
+            Assert.NotEmpty(cut.FindAll("[role=treeitem]"));
 
             // Assert
             Assert.Multiple(
@@ -1476,7 +1479,7 @@
                         </Columns>
                     </FormaDataGrid>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             var engine = cut.FindComponent<FormaDataView<Entry>>();
 
             // Act — the reader closes Documents before its children arrive
@@ -1504,11 +1507,11 @@
                 @<FormaDataView TItem="Entry" ItemsProvider="holding" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" HasChildren="@(entry => entry.IsFolder)" InitialOpenKeys="openKeys">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
 
             // Act — a new provider, then the first one's late answer
             cut.FindComponent<FormaDataView<Entry>>().Render(parameters => parameters.Add(view => view.ItemsProvider, answering));
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 4);
+            Assert.Equal(4, cut.FindAll("[role=treeitem]").Count);
             await cut.ReleaseAsync(() => held.SetResult(new DataViewPage<Entry>([new Entry(9, 1, "Late.txt", false)], 1)));
 
             // Assert
@@ -1524,16 +1527,16 @@
                 @<FormaDataView TItem="Entry" Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 4);
+            Assert.Equal(4, cut.FindAll("[role=treeitem]").Count);
             await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             var reports = CreateEntries().Single(entry => entry.Id == 3);
 
             // Act
             cut.FindComponent<FormaDataView<Entry>>().Render(parameters => parameters.Add(view => view.CurrentItem, reports));
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 4);
+            Assert.Equal(4, cut.FindAll("[role=treeitem]").Count);
 
             // Assert
             Assert.Multiple(
@@ -1555,7 +1558,8 @@
                 @<FormaDataView TItem="Entry" Items="CreateEntries()" EnablePagination="false" Layout="DataViewLayout.Host" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
                     @CreateArrangement(stacked: false)
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2 && cut.FindAll("tbody tr.forma-data-grid-row").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
+            Assert.Equal(2, cut.FindAll("tbody tr.forma-data-grid-row").Count);
 
             // Assert
             Assert.Multiple(
@@ -1592,7 +1596,7 @@
                 @<FormaDataView TItem="Entry" Items="CreateEntries()" EnablePagination="false" Layout="DataViewLayout.Host" EnableItemSelection="true" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
                     @CreateArrangement(stacked: false)
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             var engine = cut.FindComponent<FormaDataView<Entry>>();
             var entries = CreateEntries().ToList();
             await engine.InvokeAsync(() => engine.Instance.OpenNodeAsync(entries.Single(entry => entry.Id == 1)));
@@ -1645,7 +1649,7 @@
                 @<FormaDataView Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)" CurrentItem="pictures">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
 
             // Assert
             Assert.Equal("Pictures", GetTabStop(cut));
@@ -1662,7 +1666,7 @@
                 @<FormaDataView Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
 
             // Assert
             Assert.Equal("Documents", GetTabStop(cut));
@@ -1679,7 +1683,7 @@
                 @<FormaDataView TItem="Entry" Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)" CurrentItem="documents">
                     <FormaDataTree TItem="Entry" SelectsCurrent="true" NodeFilter="@(entry => entry.IsFolder)" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count >= 2);
+            Assert.True(cut.FindAll("[role=treeitem]").Count >= 2);
             await ReportFocusAsync(probe, cut, cut.FindAll(".forma-data-tree-node").Single(node => node.TextContent.Contains("Pictures", StringComparison.Ordinal)));
 
             // Act — the focus gone elsewhere on the page
@@ -1697,7 +1701,7 @@
             var probe = new DomProbe<FocusState>(ctx);
             var cut = await RenderOpenDocumentsAsync(ctx, probe, hasMarkers: false);
             await cut.FindAll("button.forma-data-tree-disclosure-button")[1].ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 5);
+            Assert.Equal(5, cut.FindAll("[role=treeitem]").Count);
             await ReportFocusAsync(probe, cut, cut.FindAll(".forma-data-tree-node")[2]);
             await ReportFocusAsync(probe, cut, null);
             var focuses = CountFocuses(ctx);
@@ -1706,7 +1710,7 @@
             await cut.FindAll("button.forma-data-tree-disclosure-button")[1].ClickAsync(new MouseEventArgs());
 
             // Assert — the page's focus left where it is
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 4);
+            Assert.Equal(4, cut.FindAll("[role=treeitem]").Count);
             Assert.Multiple(
                 () => Assert.Equal("Reports", GetTabStop(cut)),
                 () => Assert.Equal(focuses, CountFocuses(ctx)));
@@ -1727,7 +1731,7 @@
             Replace(cut, entry => entry.Id is not (3 or 6));
 
             // Assert — the page's focus left where it is
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=treeitem]").Count);
             Assert.Multiple(
                 () => Assert.Equal("Notes.txt", GetTabStop(cut)),
                 () => Assert.Equal(focuses, CountFocuses(ctx)));
@@ -1747,7 +1751,7 @@
             Replace(cut, entry => entry.Id is not (3 or 6));
 
             // Assert
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=treeitem]").Count);
             Assert.Empty(cut.FindAll("[role=treeitem][aria-selected=true]"));
         }
 
@@ -1777,9 +1781,9 @@
                         <ThumbnailTemplate Context="entry">@Draw(drawn, entry)</ThumbnailTemplate>
                     </FormaDataTree>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
             await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 4);
+            Assert.Equal(4, cut.FindAll("[role=treeitem]").Count);
 
             return cut;
         }
@@ -1811,7 +1815,7 @@
 
             // Act — Pictures, the fourth node, opens onto Beach.jpg
             await cut.FindAll("button.forma-data-tree-disclosure-button")[2].ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 5);
+            Assert.Equal(5, cut.FindAll("[role=treeitem]").Count);
 
             // Assert
             Assert.Equal([2, 5], DrawnSince(drawn, before));
@@ -1868,8 +1872,8 @@
                 @<FormaDataView Items="CreateLeaves(40)" EnablePagination="false" EnableCheckedSelection="true" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
                     <FormaDataTree TItem="Entry" />
                 </FormaDataView>);
-            fewCut.WaitForState(() => fewCut.FindAll("[role=treeitem]").Count == 4);
-            manyCut.WaitForState(() => manyCut.FindAll("[role=treeitem]").Count == 40);
+            Assert.Equal(4, fewCut.FindAll("[role=treeitem]").Count);
+            Assert.Equal(40, manyCut.FindAll("[role=treeitem]").Count);
 
             // Assert — each kind of observer attached once for the data view, and no call for a node
             static IEnumerable<string> Calls(FormaDataTreeTests ctx)
@@ -1888,10 +1892,10 @@
             @<FormaDataView Items="CreateEntries()" EnablePagination="false" EnableCheckedSelection="hasMarkers" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
                 <FormaDataTree TItem="Entry" />
             </FormaDataView>);
-        cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 2);
+        Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
         await ReportFocusAsync(probe, cut, null);
         await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
-        cut.WaitForState(() => cut.FindAll("[role=treeitem]").Count == 4);
+        Assert.Equal(4, cut.FindAll("[role=treeitem]").Count);
 
         return cut;
     }

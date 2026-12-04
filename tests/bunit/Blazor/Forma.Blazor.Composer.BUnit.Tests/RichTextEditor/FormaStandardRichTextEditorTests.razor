@@ -90,7 +90,7 @@
         }
 
         [Fact]
-        public void Should_turn_a_plugin_command_raised_by_the_selection_bar_into_a_surface_command()
+        public async Task Should_turn_a_plugin_command_raised_by_the_selection_bar_into_a_surface_command()
         {
             // Arrange
             using var ctx = new FormaStandardRichTextEditorTests();
@@ -101,14 +101,11 @@
             var surface = cut.FindComponent<FormaRichTextEditor>().Instance;
 
             // Act
-            cut.InvokeAsync(() => surface.HandleCommand(BasicFormattingPlugin.BoldCommand));
+            await cut.InvokeAsync(() => surface.HandleCommand(BasicFormattingPlugin.BoldCommand));
 
             // Assert
-            cut.WaitForAssertion(() =>
-            {
-                var invocation = Assert.Single(ctx.JSInterop.Invocations["exec"]);
-                Assert.Equal("bold", invocation.Arguments[0]);
-            });
+            var invocation = Assert.Single(ctx.JSInterop.Invocations["exec"]);
+            Assert.Equal("bold", invocation.Arguments[0]);
         }
 
         [Fact]

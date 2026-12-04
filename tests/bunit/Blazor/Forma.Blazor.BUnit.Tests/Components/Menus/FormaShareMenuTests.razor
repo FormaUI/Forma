@@ -609,7 +609,7 @@
             await connections.MarkConnectedAsync("vault");
 
             // Assert
-            cut.WaitForAssertion(() => Assert.DoesNotContain(cut.FindAll(".forma-share-menu-primary button"), button => button.TextContent.Contains("Connect", StringComparison.Ordinal)));
+            Assert.DoesNotContain(cut.FindAll(".forma-share-menu-primary button"), button => button.TextContent.Contains("Connect", StringComparison.Ordinal));
         }
     }
 }

@@ -280,15 +280,12 @@
                 @<FormaDialog Opened="true" OnClose="@(() => { })" />);
 
             // Assert
-            cut.WaitForAssertion(() =>
-            {
-                var profile = Assert.Single(GetRegistrations(ctx));
-                Assert.Multiple(
-                    () => Assert.True(profile.Modal),
-                    () => Assert.Equal(DismissBehavior.Dismiss, profile.Escape),
-                    () => Assert.Equal(DismissBehavior.Dismiss, profile.CloseRequest),
-                    () => Assert.Equal(PressAwayBehavior.Ignore, profile.PressAway));
-            });
+            var profile = Assert.Single(GetRegistrations(ctx));
+            Assert.Multiple(
+                () => Assert.True(profile.Modal),
+                () => Assert.Equal(DismissBehavior.Dismiss, profile.Escape),
+                () => Assert.Equal(DismissBehavior.Dismiss, profile.CloseRequest),
+                () => Assert.Equal(PressAwayBehavior.Ignore, profile.PressAway));
         }
 
         [Fact]
@@ -312,7 +309,7 @@
             using var ctx = new FormaDialogTests();
             var cut = ctx.Render(
                 @<FormaDialog Opened="true" OnClose="@(() => { })" />);
-            cut.WaitForAssertion(() => Assert.Single(GetRegistrations(ctx)));
+            Assert.Single(GetRegistrations(ctx));
 
             // Act
             await ctx.Router.DismissAsync(cut.FindComponent<FormaDialog>().Instance.RootElement, DismissBehavior.Dismiss, DismissReason.Escape);
@@ -329,7 +326,7 @@
             var canceled = false;
             var cut = ctx.Render(
                 @<FormaDialog Opened="true" OnClose="@(() => { })" OnCancel="() => canceled = true" />);
-            cut.WaitForAssertion(() => Assert.Single(GetRegistrations(ctx)));
+            Assert.Single(GetRegistrations(ctx));
 
             // Act
             await ctx.Router.DismissAsync(cut.FindComponent<FormaDialog>().Instance.RootElement, DismissBehavior.Cancel, DismissReason.CloseRequest);
@@ -347,7 +344,7 @@
             using var ctx = new FormaDialogTests();
             var cut = ctx.Render(
                 @<FormaDialog Opened="true" OnClose="@(() => { })" />);
-            cut.WaitForAssertion(() => Assert.Single(GetRegistrations(ctx)));
+            Assert.Single(GetRegistrations(ctx));
 
             // Act
             await ctx.Router.DismissAsync(cut.FindComponent<FormaDialog>().Instance.RootElement, DismissBehavior.Ignore, DismissReason.Escape);
@@ -363,7 +360,7 @@
             using var ctx = new FormaDialogTests();
             var cut = ctx.Render(
                 @<FormaDialog Opened="true" OnClose="@(() => { })" />);
-            cut.WaitForAssertion(() => Assert.Single(GetRegistrations(ctx)));
+            Assert.Single(GetRegistrations(ctx));
 
             // Act
             await cut.Find("dialog").TriggerEventAsync("onclose", new EventArgs());
@@ -383,7 +380,7 @@
             var cut = ctx.Render<FormaDialog>(parameters => parameters
                 .Add(p => p.Opened, true)
                 .Add(p => p.OnClose, () => { }));
-            cut.WaitForAssertion(() => Assert.Single(GetRegistrations(ctx)));
+            Assert.Single(GetRegistrations(ctx));
 
             // Act
             await cut.Find("dialog").TriggerEventAsync("onclose", new EventArgs());
@@ -391,7 +388,7 @@
             cut.Render(parameters => parameters.Add(p => p.Opened, true));
 
             // Assert
-            cut.WaitForAssertion(() => Assert.Equal(2, ctx.Dialog.Invocations.Count(invocation => invocation.Identifier == "open")));
+            Assert.Equal(2, ctx.Dialog.Invocations.Count(invocation => invocation.Identifier == "open"));
         }
 
         /// <summary>The profile of every scope the dialog registered with the router.</summary>

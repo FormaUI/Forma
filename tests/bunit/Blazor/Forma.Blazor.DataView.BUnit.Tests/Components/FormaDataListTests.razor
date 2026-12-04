@@ -28,7 +28,7 @@
                         <ItemTemplate Context="product"><span class="detail">@product.Category</span></ItemTemplate>
                     </FormaDataList>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=listitem]").Count);
 
             // Assert
             var rows = cut.FindAll("[role=listitem]");
@@ -52,7 +52,7 @@
                 @<FormaDataView Items="CreateProducts()" EnablePagination="false" ItemName="@(product => product.Name)">
                     <FormaDataList TItem="Product" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=listitem]").Count);
 
             // Assert
             Assert.All(cut.FindAll("[role=listitem], .forma-data-list-item-name"), part => Assert.True(part.HasAttribute("b-forma-data-list"), part.ClassName));
@@ -69,7 +69,7 @@
                 @<FormaDataView Items="CreateProducts()" EnablePagination="false" ItemName="@(product => product.Name)">
                     <FormaDataList TItem="Product" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=listitem]").Count);
 
             // Assert
             Assert.All(cut.FindAll("[role=listitem]"), item => Assert.True(item.HasAttribute("data-item-root")));
@@ -86,7 +86,7 @@
                 @<FormaDataView Items="CreateProducts()" EnablePagination="false">
                     <FormaDataList TItem="Product" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=listitem]").Count);
 
             // Assert
             Assert.Contains("Hammer", cut.Find(".forma-data-list-item-name").TextContent, StringComparison.Ordinal);
@@ -103,7 +103,7 @@
                 @<FormaDataView Items="CreateProducts()" EnablePagination="false" ItemName="@(product => product.Name)" EnableItemSelection="true" SelectedItems="@(new[] { new Product(2, "Atlas", "Books") })">
                     <FormaDataList TItem="Product" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=listitem]").Count);
 
             // Assert
             var rows = cut.FindAll("[role=listitem]");
@@ -126,7 +126,7 @@
                 @<FormaDataView Items="CreateProducts()" EnablePagination="false" ItemName="@(product => product.Name)" EnableCheckedSelection="true" SelectedItemsChanged="@((IReadOnlyList<Product> selected) => changedTo = selected)">
                     <FormaDataList TItem="Product" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=listitem]").Count);
 
             // Act
             await cut.FindAll("input[type=checkbox]")[2].ClickAsync(new MouseEventArgs());
@@ -151,8 +151,8 @@
                 @<FormaDataView Items="CreateProducts()" EnablePagination="false" ItemName="@(product => product.Name)" EnableItemSelection="true">
                     <FormaDataList TItem="Product" />
                 </FormaDataView>);
-            boxes.WaitForState(() => boxes.FindAll("[role=listitem]").Count == 3);
-            markers.WaitForState(() => markers.FindAll("[role=listitem]").Count == 3);
+            Assert.Equal(3, boxes.FindAll("[role=listitem]").Count);
+            Assert.Equal(3, markers.FindAll("[role=listitem]").Count);
 
             // Assert
             Assert.Multiple(
@@ -171,7 +171,7 @@
                 @<FormaDataView Items="CreateProducts()" EnablePagination="false" ItemName="@(product => product.Name)" EnableCheckedSelection="true">
                     <FormaDataList TItem="Product" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=listitem]").Count);
 
             // Assert
             Assert.Equal(CreateProducts().Select(product => $"Select {product.Name}"), cut.FindAll("input[type=checkbox]").Select(box => box.GetAttribute("aria-label")));
@@ -188,7 +188,7 @@
                 @<FormaDataView Items="CreateProducts()" EnablePagination="false" ItemName="@(product => product.Name)">
                     <FormaDataList TItem="Product" aria-label="Products" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=listitem]").Count);
 
             // Assert
             Assert.Multiple(
@@ -207,7 +207,7 @@
                 @<FormaDataView Items="CreateProducts()" EnablePagination="false" ItemName="@(product => product.Name)" GroupBy="@(DataViewGrouping<Product>.By(product => product.Category))">
                     <FormaDataList TItem="Product" aria-label="Products" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll(".forma-data-list-group").Count == 2);
+            Assert.Equal(2, cut.FindAll(".forma-data-list-group").Count);
 
             // Assert
             var groups = cut.Find(".forma-data-list-groups");
@@ -230,7 +230,7 @@
                 @<FormaDataView Items="CreateProducts()" EnablePagination="false" ItemName="@(product => product.Name)" GroupBy="byMonth">
                     <FormaDataList TItem="Product" aria-label="Products" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll(".forma-data-list-group").Count == 1);
+            Assert.Single(cut.FindAll(".forma-data-list-group"));
 
             // Act
             await ctx.ChangeCultureAsync("he-IL");
@@ -248,7 +248,7 @@
                 @<FormaDataView Items="CreateProducts()" EnablePagination="false" ItemName="@(product => product.Name)" GroupBy="@(DataViewGrouping<Product>.By(product => product.Category))">
                     <FormaDataList TItem="Product" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll(".forma-data-list-group").Count == 2);
+            Assert.Equal(2, cut.FindAll(".forma-data-list-group").Count);
 
             // Act
             await cut.Find(".forma-data-list-group button").ClickAsync(new MouseEventArgs());
@@ -273,7 +273,7 @@
                 @<FormaDataView Items="CreateProducts()" EnablePagination="false">
                     <FormaDataList TItem="Product" Dense="true" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=listitem]").Count);
 
             // Assert
             Assert.Contains("forma-data-list-dense", cut.Find(".forma-data-list").ClassName, StringComparison.Ordinal);
@@ -290,7 +290,7 @@
                 @<FormaDataView Items="CreateProducts()" EnablePagination="false" Virtualize="true" ItemName="@(product => product.Name)">
                     <FormaDataList TItem="Product" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=listitem]").Count);
 
             // Assert
             Assert.Multiple(
@@ -317,7 +317,7 @@
                 @<FormaDataView ItemsProvider="provider" EnablePagination="false" Virtualize="true" ItemName="@(product => product.Name)">
                     <FormaDataList TItem="Product" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem]").Count == 3);
+            Assert.Equal(3, cut.FindAll("[role=listitem]").Count);
 
             // Assert — the count, then the rows on screen, each asked for once
             Assert.Equal([(0, 0), (0, 3)], requests);
@@ -334,7 +334,7 @@
                 @<FormaDataView Items="CreateProducts()" EnablePagination="false" ItemName="@(product => product.Name)" GroupBy="@(DataViewGrouping<Product>.By(product => product.Category))">
                     <FormaDataList TItem="Product" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll(".forma-data-list-item").Count == 3);
+            Assert.Equal(3, cut.FindAll(".forma-data-list-item").Count);
 
             // Assert — the button's own root carries the button's scope, so the heading's rules reach it from the line
             var lines = cut.FindAll(".forma-data-group-heading-line");
@@ -353,11 +353,11 @@
                 @<FormaDataView Items="CreateProducts()" EnablePagination="false" Virtualize="true" ItemName="@(product => product.Name)" GroupBy="@(DataViewGrouping<Product>.By(product => product.Category))">
                     <FormaDataList TItem="Product" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll(".forma-data-list-item").Count == 3);
+            Assert.Equal(3, cut.FindAll(".forma-data-list-item").Count);
 
             // Act
             await cut.Find(".forma-data-group-heading").ClickAsync(new MouseEventArgs());
-            cut.WaitForState(() => cut.FindAll(".forma-data-list-item").Count == 2);
+            Assert.Equal(2, cut.FindAll(".forma-data-list-item").Count);
 
             // Assert
             Assert.Multiple(
@@ -375,7 +375,7 @@
                 @<FormaDataView Items="CreateMany(50)" EnablePagination="false" Virtualize="true" EnableCheckedSelection="true" ItemHeight="40" OverscanCount="2" ItemName="@(product => product.Name)">
                     <FormaDataList TItem="Product" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem] input").Count > 0);
+            Assert.NotEmpty(cut.FindAll("[role=listitem] input"));
             await ReportViewportAsync(cut, 0, 200, 40);
 
             // Act — Product 3's box takes the focus, and the list scrolls thirty items past it
@@ -400,7 +400,7 @@
                 @<FormaDataView Items="CreateMany(5)" EnablePagination="false" EnableCheckedSelection="true" ItemName="@(product => product.Name)">
                     <FormaDataList TItem="Product" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem] input").Count == 5);
+            Assert.Equal(5, cut.FindAll("[role=listitem] input").Count);
 
             // Assert
             Assert.All(cut.FindAll("[role=listitem] input"), box => Assert.False(box.HasAttribute("blazor:onfocusin")));
@@ -415,7 +415,7 @@
                 @<FormaDataView Items="CreateMany(50)" EnablePagination="false" Virtualize="true" EnableCheckedSelection="true" ItemHeight="40" OverscanCount="2" ItemName="@(product => product.Name)">
                     <FormaDataList TItem="Product" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem] input").Count > 0);
+            Assert.NotEmpty(cut.FindAll("[role=listitem] input"));
             await ReportViewportAsync(cut, 0, 200, 40);
             var list = cut.FindComponent<FormaDataList<Product>>();
             Box(cut, "Product 3").FocusIn();
@@ -446,7 +446,7 @@
                     </ChildContent>
                     <ErrorContent><p class="failed">Failed</p></ErrorContent>
                 </ErrorBoundary>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem] input").Count > 0);
+            Assert.NotEmpty(cut.FindAll("[role=listitem] input"));
             await ReportViewportAsync(cut, 0, 200, 40);
 
             // Act
@@ -454,7 +454,7 @@
             cut.FindAll("[role=listitem] input")[2].FocusIn();
 
             // Assert
-            cut.WaitForState(() => cut.FindAll(".failed").Count == 1);
+            Assert.Single(cut.FindAll(".failed"));
         }
 
         // A thumbnail that says each time an item draws it, so what a change draws again can be read.
@@ -483,7 +483,7 @@
                         <ThumbnailTemplate Context="product">@Draw(drawn, product)</ThumbnailTemplate>
                     </FormaDataList>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("input[type=checkbox]").Count == 6);
+            Assert.Equal(6, cut.FindAll("input[type=checkbox]").Count);
             var before = new Dictionary<int, int>(drawn);
 
             // Act
@@ -505,7 +505,7 @@
                         <ThumbnailTemplate Context="product">@Draw(drawn, product)</ThumbnailTemplate>
                     </FormaDataList>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem]").Count == 6);
+            Assert.Equal(6, cut.FindAll("[role=listitem]").Count);
             var engine = cut.FindComponent<FormaDataView<Product>>();
             var tokens = GetTokens(cut);
             await cut.InvokeAsync(() => engine.Instance.HandleSelectAsync(tokens[1], isAdditive: false));
@@ -531,7 +531,7 @@
                         <ThumbnailTemplate Context="product">@Draw(drawn, product)</ThumbnailTemplate>
                     </FormaDataList>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem]").Count == 4);
+            Assert.Equal(4, cut.FindAll("[role=listitem]").Count);
             var before = new Dictionary<int, int>(drawn);
 
             // Act
@@ -555,7 +555,7 @@
                         <ThumbnailTemplate Context="product">@Draw(drawn, product)</ThumbnailTemplate>
                     </FormaDataList>
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem]").Count == 4);
+            Assert.Equal(4, cut.FindAll("[role=listitem]").Count);
             var before = new Dictionary<int, int>(drawn);
 
             // Act
@@ -576,7 +576,7 @@
                 @<FormaDataView Items="CreateMany(6)" EnablePagination="false" EnableItemSelection="true" ItemName="@(product => product.Name)" SelectedItemsChanged="@((IReadOnlyList<Product> selected) => changedTo = selected)">
                     <FormaDataList TItem="Product" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll("[role=listitem]").Count == 6);
+            Assert.Equal(6, cut.FindAll("[role=listitem]").Count);
             var engine = cut.FindComponent<FormaDataView<Product>>();
             var tokens = GetTokens(cut);
 
@@ -609,8 +609,8 @@
                 @<FormaDataView Items="CreateMany(40)" EnablePagination="false" EnableCheckedSelection="true" ItemName="@(product => product.Name)">
                     <FormaDataList TItem="Product" />
                 </FormaDataView>);
-            fewCut.WaitForState(() => fewCut.FindAll("[role=listitem]").Count == 4);
-            manyCut.WaitForState(() => manyCut.FindAll("[role=listitem]").Count == 40);
+            Assert.Equal(4, fewCut.FindAll("[role=listitem]").Count);
+            Assert.Equal(40, manyCut.FindAll("[role=listitem]").Count);
 
             // Assert — each kind of observer attached once for the data view, and no call for an item
             static IEnumerable<string> Calls(FormaDataListTests ctx)
@@ -632,7 +632,7 @@
                 @<FormaDataView TItem="Product" ItemsProvider="provider" EnablePagination="false" Virtualize="true" ItemHeight="40" OverscanCount="2">
                     <FormaDataList TItem="Product" />
                 </FormaDataView>);
-            cut.WaitForState(() => cut.FindAll(".forma-data-list-item").Count > 0);
+            Assert.NotEmpty(cut.FindAll(".forma-data-list-item"));
             await ReportViewportAsync(cut, 0, 200, 40);
 
             // Act — scrolled far past the rows the first slice answered

@@ -804,7 +804,7 @@
                 </div>);
 
             // Assert — the item's own offset, opening the range drawn on it; the real scroll follows once attached
-            cut.WaitForAssertion(() => Assert.Equal("Row 50", Drawn(cut)[0]), TimeSpan.FromSeconds(5));
+            Assert.Equal("Row 50", Drawn(cut)[0]);
             var scrollTo = ctx.JSInterop.Invocations.Last(invocation => invocation.Identifier == "scrollTo");
             Assert.Equal(1000d, scrollTo.Arguments[0]);
         }
@@ -821,7 +821,7 @@
                         <ItemContent Context="row"><div class="row">@row.Name</div></ItemContent>
                     </FormaVirtualize>
                 </div>);
-            cut.WaitForAssertion(() => Assert.Contains("scrollTo", ctx.JSInterop.Invocations.Select(invocation => invocation.Identifier)), TimeSpan.FromSeconds(5));
+            Assert.Contains("scrollTo", ctx.JSInterop.Invocations.Select(invocation => invocation.Identifier));
             var virtualizer = Virtualizer(cut);
 
             // Act — the real room an item takes turns out to be 25, not the 20 estimated

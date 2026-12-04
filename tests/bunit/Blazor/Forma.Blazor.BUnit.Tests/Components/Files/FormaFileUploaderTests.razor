@@ -106,7 +106,7 @@
             var cut = ctx.Render(@<FormaFileUploader Store="store" Files="files" Options="options" />);
 
             // Assert
-            cut.WaitForAssertion(() => Assert.Equal("(2 KB)", cut.Find(".forma-file-uploader-size").TextContent));
+            Assert.Equal("(2 KB)", cut.Find(".forma-file-uploader-size").TextContent);
         }
 
         [Fact]
@@ -122,7 +122,7 @@
             var cut = ctx.Render(@<FormaFileUploader Store="store" Files="files" Options="options" />);
 
             // Assert
-            cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".forma-file-uploader-totals")));
+            Assert.Empty(cut.FindAll(".forma-file-uploader-totals"));
         }
 
         [Fact]
@@ -142,11 +142,8 @@
             var cut = ctx.Render(@<FormaFileUploader Store="store" Files="files" Options="options" />);
 
             // Assert
-            cut.WaitForAssertion(() =>
-            {
-                Assert.Equal("All Files", cut.Find(".forma-file-uploader-totals-label").TextContent);
-                Assert.Equal("(2 KB)", cut.Find(".forma-file-uploader-totals .forma-file-uploader-size").TextContent);
-            });
+            Assert.Equal("All Files", cut.Find(".forma-file-uploader-totals-label").TextContent);
+            Assert.Equal("(2 KB)", cut.Find(".forma-file-uploader-totals .forma-file-uploader-size").TextContent);
         }
 
         [Fact]
@@ -166,7 +163,7 @@
             var cut = ctx.Render(@<FormaFileUploader Store="store" Files="files" Options="options" />);
 
             // Assert
-            cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".forma-file-uploader-totals")));
+            Assert.Empty(cut.FindAll(".forma-file-uploader-totals"));
         }
 
         [Fact]
@@ -182,7 +179,7 @@
             var cut = ctx.Render(@<FormaFileUploader Store="store" Files="files" Options="options" />);
 
             // Assert
-            cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".forma-file-uploader-summary")));
+            Assert.Empty(cut.FindAll(".forma-file-uploader-summary"));
         }
 
         [Fact]
@@ -202,7 +199,7 @@
             var cut = ctx.Render(@<FormaFileUploader Store="store" Files="files" Options="options" />);
 
             // Assert
-            cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".forma-file-uploader-list > li").Count));
+            Assert.Equal(2, cut.FindAll(".forma-file-uploader-list > li").Count);
         }
 
         [Fact]
@@ -537,7 +534,7 @@
             cut.FindComponent<FormaFileUploader>().Render(parameters => parameters
                 .Add(instance => instance.Store, store)
                 .Add(instance => instance.Files, second));
-            cut.WaitForState(() => store.Saved.Count == 2);
+            Assert.Equal(2, store.Saved.Count);
 
             // Assert
             Assert.Multiple(() =>

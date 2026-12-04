@@ -487,7 +487,7 @@
 
         private static void Browse(IRenderedComponent<ContainerFragment> cut)
         {
-            cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button[aria-label='Browse Files']")));
+            Assert.NotNull(cut.Find("button[aria-label='Browse Files']"));
             cut.Find("button[aria-label='Browse Files']").Click();
         }
 
@@ -502,7 +502,7 @@
             var cut = RenderComposer(ctx, new HtmlModel(), new RichTextEditorPlugin());
 
             // Assert
-            cut.WaitForAssertion(() => Assert.NotNull(cut.Find("button[aria-label='עיון בקבצים']")));
+            Assert.NotNull(cut.Find("button[aria-label='עיון בקבצים']"));
             Assert.NotNull(cut.Find("[role=group][aria-label='מדיה']"));
         }
 
@@ -518,7 +518,7 @@
             Browse(cut);
 
             // Assert
-            cut.WaitForAssertion(() => Assert.NotNull(cut.Find(".forma-composer-dialog-form .forma-explorer")));
+            Assert.NotNull(cut.Find(".forma-composer-dialog-form .forma-explorer"));
             Assert.Equal("Browse Files", cut.Find(".forma-composer-dialog-form").Closest("dialog")!.QuerySelector("h5")!.TextContent.Trim());
         }
 
@@ -533,14 +533,14 @@
             richText.CommandRequested += (command, value) => inserted = command == "insertResource" ? value : inserted;
             var cut = RenderComposer(ctx, new HtmlModel(), richText);
             Browse(cut);
-            cut.WaitForAssertion(() => Assert.NotNull(cut.Find(".forma-composer-dialog-form .forma-explorer")));
+            Assert.NotNull(cut.Find(".forma-composer-dialog-form .forma-explorer"));
 
             // Act
             await ChooseAsync(cut, "podium.png");
             cut.FindAll("button").Single(button => button.TextContent.Trim() == "Insert").Click();
 
             // Assert
-            cut.WaitForAssertion(() => Assert.NotNull(inserted));
+            Assert.NotNull(inserted);
             var insertion = Assert.IsType<ResourceInsertion>(inserted);
             Assert.Equal("/media/podium.png", insertion.Source);
             Assert.Empty(cut.FindAll(".forma-composer-dialog-form .forma-explorer"));
@@ -563,14 +563,14 @@
             };
             var cut = RenderComposer(ctx, new HtmlModel(), richText);
             Browse(cut);
-            cut.WaitForAssertion(() => Assert.NotNull(cut.Find(".forma-composer-dialog-form .forma-explorer")));
+            Assert.NotNull(cut.Find(".forma-composer-dialog-form .forma-explorer"));
             await ChooseAsync(cut, "podium.png");
 
             // Act - finish.png activated, as Enter on it does
             await cut.InvokeAsync(() => cut.FindComponent<FormaDataView<ICatalogItem>>().Instance.HandleActivateAsync(GetCardToken(cut, "finish.png")));
 
             // Assert
-            cut.WaitForAssertion(() => Assert.Equal(["/media/finish.png"], inserted));
+            Assert.Equal(["/media/finish.png"], inserted);
             Assert.Empty(cut.FindAll(".forma-composer-dialog-form .forma-explorer"));
         }
 
@@ -585,10 +585,9 @@
             Browse(cut);
 
             // Assert
-            cut.WaitForAssertion(
-                () => Assert.Equal(
+            Assert.Equal(
                     "No stored files are available, because this application registered nowhere to browse.",
-                    cut.Find(".forma-composer-dialog-notice").TextContent.Trim()));
+                    cut.Find(".forma-composer-dialog-notice").TextContent.Trim());
             Assert.Empty(cut.FindAll(".forma-explorer"));
         }
     }
