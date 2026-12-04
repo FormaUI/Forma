@@ -54,6 +54,9 @@ class BuildRun {
             case 'suite':
                 this.#applySuite(event, time);
                 break;
+            case 'cases':
+                this.#applyCases(event);
+                break;
             case 'check':
                 this.#applyCheck(event, time);
                 break;
@@ -90,7 +93,7 @@ class BuildRun {
                 }
             }
 
-            this.suites.set(event.suite, { suite: event.suite, total: event.total, startedAt: time, passed: 0, failed: 0, skipped: 0, finishedAt: null });
+            this.suites.set(event.suite, { suite: event.suite, total: event.total, casesFinished: 0, startedAt: time, passed: 0, failed: 0, skipped: 0, finishedAt: null });
             return;
         }
 
@@ -98,6 +101,18 @@ class BuildRun {
 
         if (suite) {
             suite.finishedAt = time;
+        }
+    }
+
+    // The runner counts a theory as one test case before it runs, though each of its rows runs as a check of its own, so a
+    // suite's progress is the share of its test cases finished.
+    #applyCases(event) {
+        const suite = this.suites.get(event.suite);
+
+        if (suite) {
+            suite.casesFinished = event.finished;
+            suite.total = event.total;
+            suite.isCounted = true;
         }
     }
 
@@ -380,20 +395,21 @@ class Dashboard {
 
         this.#elements.suites.innerHTML = suites.map(suite => {
             const done = suite.passed + suite.failed + suite.skipped;
-            const total = Math.max(suite.total, done);
+            // A feed written before the build counted test cases has the checks alone to go by.
+            const finished = suite.isCounted ? suite.casesFinished : done;
+            const fraction = suite.finishedAt ? 1 : Math.min(finished / Math.max(suite.total, 1), 1);
             const elapsed = ((suite.finishedAt ?? now) - suite.startedAt) / 1000;
-            const rate = done / Math.max(elapsed, 1);
-            const left = !suite.finishedAt && done >= 5 && done < total ? (total - done) / rate : null;
-            const share = count => `${total ? (100 * count) / total : 0}%`;
+            const left = !suite.finishedAt && fraction >= 0.02 ? (elapsed / fraction) - elapsed : null;
+            const share = count => `${done ? 100 * fraction * (count / done) : 0}%`;
             const tail = suite.finishedAt ? `took ${formatDuration(elapsed)}` : left != null ? `about ${formatDuration(left)} left` : `${formatDuration(elapsed)} so far`;
 
             return `
                 <div class="progress">
                     <div class="progress-label">
-                        <span><strong>${escape(SuiteTitles[suite.suite] ?? suite.suite)}</strong> · ${done.toLocaleString()} of ${total.toLocaleString()}${suite.failed ? ` · <strong data-state="failed">${suite.failed} failed</strong>` : ''}${suite.skipped ? ` · ${suite.skipped} skipped` : ''}</span>
+                        <span><strong>${escape(SuiteTitles[suite.suite] ?? suite.suite)}</strong> · ${Math.round(100 * fraction)}% · ${done.toLocaleString()} checks${suite.failed ? ` · <strong data-state="failed">${suite.failed} failed</strong>` : ''}${suite.skipped ? ` · ${suite.skipped} skipped` : ''}</span>
                         <span class="muted">${tail}</span>
                     </div>
-                    <div class="bar" role="img" aria-label="${done} of ${total} checks finished: ${suite.passed} passed, ${suite.failed} failed, ${suite.skipped} skipped">
+                    <div class="bar" role="img" aria-label="${Math.round(100 * fraction)}% done, ${done} checks finished: ${suite.passed} passed, ${suite.failed} failed, ${suite.skipped} skipped">
                         <span class="passed" style="inline-size: ${share(suite.passed)}"></span><span class="failed" style="inline-size: ${share(suite.failed)}"></span><span class="skipped" style="inline-size: ${share(suite.skipped)}"></span>
                     </div>
                 </div>`;
@@ -527,7 +543,8 @@ class Dashboard {
         let progress = step?.name ?? StateNames[state];
 
         if (suite) {
-            progress = `${suite.passed + suite.failed + suite.skipped}/${suite.total}`;
+            const finished = suite.isCounted ? suite.casesFinished : suite.passed + suite.failed + suite.skipped;
+            progress = `${Math.min(Math.round((100 * finished) / Math.max(suite.total, 1)), 100)}%`;
         } else if (step && buildRun.projects && buildRun.projects.finished.length < buildRun.projects.total) {
             progress = `${step.name} ${buildRun.projects.finished.length}/${buildRun.projects.total}`;
         }

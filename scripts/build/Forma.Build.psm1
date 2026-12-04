@@ -245,9 +245,11 @@ function ConvertFrom-XunitReport {
         # The runner names a test case and a test once, as each starts, and by id alone after that.
         $cases = @{}
         $tests = @{}
+        # The runner counts a theory as one test case before it runs, though each of its rows runs as a check of its own, so the
+        # run's progress is the share of its test cases finished.
         $total = 0
-        $finished = 0
-        $read = 'discovery-complete', 'test-case-starting', 'test-starting', 'test-passed', 'test-failed', 'test-skipped', 'test-assembly-finished'
+        $casesFinished = 0
+        $read = 'discovery-complete', 'test-case-starting', 'test-case-finished', 'test-starting', 'test-passed', 'test-failed', 'test-skipped', 'test-assembly-finished'
     }
 
     process {
@@ -280,6 +282,12 @@ function ConvertFrom-XunitReport {
             $tests[$message['TestUniqueID']] = if ($case) { $case } else { @{ class = $null; method = $message['TestDisplayName']; runtime = $null } }
         }
 
+        if ($type -eq 'test-case-finished') {
+            $casesFinished++
+            Write-BuildProgress -ProgressEvent @{ type = 'cases'; suite = $Suite; finished = $casesFinished; total = $total }
+            return
+        }
+
         $id = $message['TestUniqueID']
         $check = if ($id) { $tests[$id] } else { $null }
         $name = if ($check) { "{0}{1}{2}" -f $(if ($check.class) { "$($check.class)." }), $check.method, $(if ($check.runtime) { " [$($check.runtime)]" }) } else { $null }
@@ -288,7 +296,7 @@ function ConvertFrom-XunitReport {
         switch ($type) {
             'discovery-complete' {
                 $total = [int]$message['TestCasesToRun']
-                Write-Host ("   {0} checks to run" -f $total)
+                Write-Host ("   {0} test cases to run" -f $total)
                 Write-BuildProgress -ProgressEvent @{ type = 'suite'; state = 'started'; suite = $Suite; total = $total }
             }
             'test-starting' {
@@ -296,21 +304,19 @@ function ConvertFrom-XunitReport {
                 Write-BuildProgress -ProgressEvent $checkEvent
             }
             'test-passed' {
-                $finished++
-                Write-Host ("   [{0}/{1}] passed   {2}  ({3:N1} s)" -f $finished, $total, $name, $message['ExecutionTime'])
+                Write-Host ("   [{0,3:N0}%] passed   {1}  ({2:N1} s)" -f (100 * $casesFinished / [Math]::Max($total, 1)), $name, $message['ExecutionTime'])
                 $checkEvent['state'] = 'passed'
                 $checkEvent['seconds'] = $message['ExecutionTime']
                 Write-BuildProgress -ProgressEvent $checkEvent
             }
             'test-failed' {
-                $finished++
                 $types = @($message['ExceptionTypes'])
                 $texts = @($message['Messages'])
                 $text = @(for ($index = 0; $index -lt $texts.Count; $index++) {
                         if ($index -lt $types.Count -and $types[$index]) { "$($types[$index]) : $($texts[$index])" } else { "$($texts[$index])" }
                     }) -join [Environment]::NewLine
 
-                Write-Host ("   [{0}/{1}] FAILED   {2}  ({3:N1} s)" -f $finished, $total, $name, $message['ExecutionTime'])
+                Write-Host ("   [{0,3:N0}%] FAILED   {1}  ({2:N1} s)" -f (100 * $casesFinished / [Math]::Max($total, 1)), $name, $message['ExecutionTime'])
 
                 foreach ($detail in @(($text -split '\r?\n') + ((@($message['StackTraces']) -join [Environment]::NewLine) -split '\r?\n') | Where-Object { $_ })) {
                     Write-Host "            $detail"
@@ -322,8 +328,7 @@ function ConvertFrom-XunitReport {
                 Write-BuildProgress -ProgressEvent $checkEvent
             }
             'test-skipped' {
-                $finished++
-                Write-Host ("   [{0}/{1}] skipped  {2}: {3}" -f $finished, $total, $name, $message['Reason'])
+                Write-Host ("   [{0,3:N0}%] skipped  {1}: {2}" -f (100 * $casesFinished / [Math]::Max($total, 1)), $name, $message['Reason'])
                 $checkEvent['state'] = 'skipped'
                 $checkEvent['message'] = $message['Reason']
                 Write-BuildProgress -ProgressEvent $checkEvent

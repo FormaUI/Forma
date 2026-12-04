@@ -736,8 +736,11 @@ try {
             '{"$type":"test-starting","TestCaseUniqueID":"c' + $index + '","TestUniqueID":"t' + $index + '","TestDisplayName":"' + $class + '.Should_move_' + $index + '"}'
         }
         '{"$type":"test-passed","TestUniqueID":"t1","ExecutionTime":1.5}'
+        '{"$type":"test-case-finished","TestCaseUniqueID":"c1"}'
         '{"$type":"test-failed","TestUniqueID":"t2","ExecutionTime":4.25,"ExceptionTypes":["Microsoft.Playwright.PlaywrightException"],"Messages":["Locator expected to be checked"],"StackTraces":["   at Checks.Should_move_2()"]}'
+        '{"$type":"test-case-finished","TestCaseUniqueID":"c2"}'
         '{"$type":"test-skipped","TestUniqueID":"t3","Reason":"WebView2 runs on Windows alone"}'
+        '{"$type":"test-case-finished","TestCaseUniqueID":"c3"}'
         '{"$type":"test-assembly-finished","TestsTotal":3,"TestsFailed":1,"TestsSkipped":1,"ExecutionTime":6}'
     )
 
@@ -786,7 +789,8 @@ try {
         if (@($checks | Where-Object { $_.class -ne 'InputsTests+RadioGroup' -or $_.runtime -ne 'webkit' }).Count -gt 0) { 'a check was not recorded by its class and runtime' }
         if (-not $failedCheck -or $failedCheck.message -ne 'Microsoft.Playwright.PlaywrightException : Locator expected to be checked') { "the failure's message was not recorded with its exception" }
         if ($run.Output -notmatch 'Now listening on') { "the host's line was not shown" }
-        if ($run.Output -notmatch '\[1/3\] passed\s+InputsTests\+RadioGroup\.Should_move_1 \[webkit\]') { 'the passed check was not named with its class and runtime' }
+        if ($run.Output -notmatch '\[\s*0%\] passed\s+InputsTests\+RadioGroup\.Should_move_1 \[webkit\]' -or $run.Output -notmatch '\[\s*67%\] skipped') { 'the checks were not named with their class and runtime behind the share of the test cases finished' }
+        if (-not ($run.Events | Where-Object { $_.type -eq 'cases' -and $_.finished -eq 3 -and $_.total -eq 3 })) { 'the test cases finished were not recorded' }
         if ($run.Output -notmatch 'FAILED\s+InputsTests\+RadioGroup\.Should_move_2' -or $run.Output -notmatch 'at Checks\.Should_move_2') { 'the failed check was not shown with its stack' }
         if ($run.Restarted.Count -lt 2 -or $run.Restarted[0].type -ne 'run' -or $run.Restarted[-1].name -ne 'after the clean') { 'an event after the feed was removed did not start it again' }
         if ($run.IsRecordingUnasked) { 'a context made without recording records the run' }
