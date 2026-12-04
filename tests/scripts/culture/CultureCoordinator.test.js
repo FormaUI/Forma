@@ -749,24 +749,21 @@ describe('CultureCoordinator', () => {
             expect(otherReceiver.deliveries.map(describeDelivery)).toEqual(['en-US/en-US #0', 'he/he #1']);
         });
 
-        it('completes once the requesting state has applied the accepted pair', async () => {
+        it('completes once the requesting state has applied the accepted pair, failing where the apply fails', async () => {
             // Arrange
             const coordinator = await load();
             const receiver = fakeReceiver();
             const registration = await coordinator.register('a', receiver);
             receiver.isHolding = true;
-            let isCompleted = false;
+            const failure = new Error('The circuit dropped.');
 
-            // Act
-            const switching = registration.request('he', 'he', 'rtl', 1).then(() => isCompleted = true);
+            // Act — the state fails to apply the pair, which fails the switch only where the switch waited for the apply
+            const switching = registration.request('he', 'he', 'rtl', 1);
             await receiver.delivered(2);
-            const isCompletedBeforeApplied = isCompleted;
-            receiver.held.forEach(resolve => resolve());
-            await switching;
+            receiver.held.forEach(answer => answer(Promise.reject(failure)));
 
             // Assert
-            expect(isCompletedBeforeApplied).toBe(false);
-            expect(isCompleted).toBe(true);
+            await expect(switching).rejects.toBe(failure);
         });
 
         it('rejects a switch from a released registration', async () => {
@@ -1158,6 +1155,7 @@ describe('CultureCoordinator', () => {
 
         it('takes the page into the pair a superseded switch lands at late, leaving the newer switch waiting for its own', async () => {
             // Arrange
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
             const coordinator = await load({ culture: 'en', lang: 'en', policy: threeRoutePolicy() });
             const blazor = fakeBlazor();
             coordinator.track(blazor);
@@ -1165,19 +1163,17 @@ describe('CultureCoordinator', () => {
             const registration = await coordinator.register('a', receiver);
             registration.request('he', 'he', 'rtl', 1);
             await blazor.navigated(1);
-            let secondOutcome = null;
-            const second = registration.request('es', 'es', 'ltr', 2).then(outcome => secondOutcome = outcome);
+            const second = registration.request('es', 'es', 'ltr', 2);
             await blazor.navigated(2);
 
-            // Act
+            // Act — a switch waits for its landing within its timeout, whose timer stops once it no longer waits
             await registration.reportLanding('he', 1);
-            const outcomeAfterLateLanding = secondOutcome;
+            const timersAfterLateLanding = vi.getTimerCount();
             await registration.reportLanding('es', 2);
-            await second;
 
             // Assert
-            expect(outcomeAfterLateLanding).toBeNull();
-            expect(secondOutcome).toBe('accepted');
+            expect(timersAfterLateLanding).toBe(1);
+            await expect(second).resolves.toBe('accepted');
             expect(receiver.deliveries.map(describeDelivery)).toEqual(['en/en #0', 'he/he #1', 'es/es #2']);
         });
 
@@ -1189,20 +1185,17 @@ describe('CultureCoordinator', () => {
             coordinator.track(blazor);
             const receiver = fakeReceiver();
             const registration = await coordinator.register('a', receiver);
-            let outcome = null;
-            const switching = registration.request('he', 'he', 'rtl', 1).then(result => outcome = result);
+            const switching = registration.request('he', 'he', 'rtl', 1);
             await blazor.navigated(1);
 
-            // Act
+            // Act — a switch waits for its landing within its timeout, whose timer stops once it no longer waits
             vi.advanceTimersByTime(4999);
             const timersBeforeTimeout = vi.getTimerCount();
-            const outcomeBeforeTimeout = outcome;
             vi.advanceTimersByTime(1);
-            await switching;
+            const outcome = await switching;
             await registration.reportLanding('he', 1);
 
             // Assert
-            expect(outcomeBeforeTimeout).toBeNull();
             expect(timersBeforeTimeout).toBe(1);
             expect(outcome).toBe('timed-out');
             expect(receiver.deliveries.map(describeDelivery)).toEqual(['en/en #0', 'he/he #1']);
@@ -1216,21 +1209,17 @@ describe('CultureCoordinator', () => {
             const blazor = fakeBlazor();
             coordinator.track(blazor);
             const registration = await coordinator.register('a', fakeReceiver());
-            let outcome = null;
-            const switching = registration.request('he', 'he', 'rtl', 1).then(result => outcome = result);
+            const switching = registration.request('he', 'he', 'rtl', 1);
             await blazor.navigated(1);
 
             // Act
             vi.advanceTimersByTime(29999);
             const timersBeforeTimeout = vi.getTimerCount();
-            const outcomeBeforeTimeout = outcome;
             vi.advanceTimersByTime(1);
-            await switching;
 
             // Assert
-            expect(outcomeBeforeTimeout).toBeNull();
             expect(timersBeforeTimeout).toBe(1);
-            expect(outcome).toBe('timed-out');
+            await expect(switching).resolves.toBe('timed-out');
         });
 
         it('takes a switch after one that timed out without waiting for it', async () => {
