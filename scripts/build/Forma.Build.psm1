@@ -2062,6 +2062,81 @@ function Test-ExampleCheck {
 
 <#
 .SYNOPSIS
+Splits the browser checks a listing names into shares, by class.
+
+.DESCRIPTION
+Each class's checks stay in one share, so a share starts the hosts and pages a class reads once. The classes holding the
+most checks go first, each to the share holding the fewest checks so far, the first such where several do, and classes
+holding as many are taken in their names' order, so one listing splits the same way on every machine. The examples'
+checks, which run beside the examples, and Android's, which run on its emulator, go to no share, and an early run counts
+only where the run asks for the early runs, since it skips otherwise.
+
+.PARAMETER Check
+The checks, as the runner lists them, a theory's rows with their arguments.
+
+.PARAMETER Count
+The number of shares.
+
+.PARAMETER Early
+Counts the early runs.
+
+.OUTPUTS
+Each share, in order: the classes it takes, by full name, and how many checks they hold.
+#>
+function Get-CheckShare {
+    [CmdletBinding()]
+    [OutputType([psobject])]
+    param(
+        [AllowEmptyCollection()] [string[]] $Check = @(),
+        [Parameter(Mandatory)] [ValidateRange(1, 1000)] [int] $Count,
+        [switch] $Early
+    )
+
+    $classes = @{}
+
+    foreach ($line in $Check) {
+        $name = "$line".Trim()
+
+        if (-not $name -or $name -match '^xUnit\.net |runtime: "android"' -or (-not $Early -and $name -match 'runtime: "\w+-early"')) {
+            continue
+        }
+
+        $method = $name.Split('(', 2)[0]
+        $class = $method.Substring(0, [Math]::Max(0, $method.LastIndexOf('.')))
+
+        if ($class -and $class -notmatch '\.(ExampleHostTests|WebViewExampleTests)$') {
+            $classes[$class] = 1 + $(if ($classes.ContainsKey($class)) { $classes[$class] } else { 0 })
+        }
+    }
+
+    # Ordered by ordinal names, so the order is the same whatever culture the machine runs in.
+    $ordered = [System.Collections.Generic.List[object]]::new()
+
+    foreach ($entry in $classes.GetEnumerator()) {
+        $ordered.Add([pscustomobject]@{ Name = $entry.Key; Count = $entry.Value })
+    }
+
+    $ordered.Sort([System.Comparison[object]] { param($first, $second) if ($first.Count -ne $second.Count) { $second.Count.CompareTo($first.Count) } else { [string]::CompareOrdinal($first.Name, $second.Name) } })
+    $shares = @(for ($index = 0; $index -lt $Count; $index++) { [pscustomobject]@{ Classes = [System.Collections.Generic.List[string]]::new(); Count = 0 } })
+
+    foreach ($class in $ordered) {
+        $fewest = $shares[0]
+
+        foreach ($share in $shares) {
+            if ($share.Count -lt $fewest.Count) {
+                $fewest = $share
+            }
+        }
+
+        $fewest.Count += $class.Count
+        $fewest.Classes.Add($class.Name)
+    }
+
+    $shares
+}
+
+<#
+.SYNOPSIS
 Publishes the browser check's host, its full client, the components host, the WebView check host and the example hosts, lints the examples' locales, runs the examples' smoke checks and drives them.
 
 .DESCRIPTION
@@ -2124,6 +2199,20 @@ Repeats the checks on the hosts published once, continuing past a failure.
 Test projects run over and over while the checks run, from the output already on disk, so a check that fails only
 on a busy machine fails here too. A project that isn't built is refused before anything is built for the checks.
 
+.PARAMETER Publish
+Builds the checks and publishes the hosts an unfiltered run publishes, into emptied folders, and runs nothing: the
+build the shares of a run split across machines run on.
+
+.PARAMETER Shard
+Runs one share of the browser checks, as share/shares, on the checks' build and the hosts' publishes already on disk,
+as a -Publish run leaves them, building and publishing nothing. The checks, those a filter selects where one is given,
+are split by class, the classes holding the most checks first, each to the share holding the fewest so far, so the
+shares of one list are the same on every machine and together run every check but the examples', which -Examples runs.
+
+.PARAMETER Examples
+Packs the solution, publishes the example hosts from its packages, lints their locales where the Blazor Hybrid
+examples publish, and runs the examples' smoke checks and the checks of the example hosts, and does no more.
+
 .OUTPUTS
 The step's result.
 #>
@@ -2137,8 +2226,33 @@ function Test-BrowserCheck {
         [switch] $Early,
         [string] $Filter,
         [ValidateRange(1, 10000)] [int] $Times = 1,
-        [string[]] $LoadWith
+        [string[]] $LoadWith,
+        [switch] $Publish,
+        [ValidatePattern('^([1-9]\d*/[1-9]\d*)?$')] [string] $Shard,
+        [switch] $Examples
     )
+
+    $shareIndex, $shareCount = if ($Shard) { @($Shard.Split('/') | ForEach-Object { [int]$_ }) } else { 0, 0 }
+
+    if ($Shard -and $shareIndex -gt $shareCount) {
+        throw "-Shard names share $shareIndex of $shareCount, which doesn't exist."
+    }
+
+    if (@($Publish, [bool]$Shard, $Examples | Where-Object { $_ }).Count -gt 1) {
+        throw '-Publish, -Shard and -Examples each name a part of the run of its own; give one.'
+    }
+
+    if (($Publish -or $Shard -or $Examples) -and $Android) {
+        throw '-Android runs the components on the Android environment''s emulator in a run of its own, which no part of a split run takes.'
+    }
+
+    if ($Publish -and ($Filter -or $Times -ne 1 -or $LoadWith -or $Visible -or $Early)) {
+        throw '-Publish builds and publishes, and runs no check for a filter, a repeat, a load, a window or an early run to apply to.'
+    }
+
+    if ($Examples -and $Filter) {
+        throw '-Examples runs the examples'' checks, every one of them, which a filter has nothing to narrow.'
+    }
 
     $hostProject = $Context.BrowserHost
     $fullProject = $Context.BrowserFull
@@ -2155,10 +2269,14 @@ function Test-BrowserCheck {
     $isAndroid = $Android.IsPresent
     $androidEnvironment = if ($isAndroid) { Get-AndroidEnvironment -Context $Context } else { $null }
     $startAndroidEmulator = ${function:Start-AndroidEmulator}
-    $examples = $Context.BrowserExamples
-    $exampleSolution = Join-Path $examples 'Forma.Examples.slnx'
+    $examplesFolder = $Context.BrowserExamples
+    $exampleSolution = Join-Path $examplesFolder 'Forma.Examples.slnx'
     $themesMaui = $Context.ThemesMaui
-    $lintsExamples = $isWebViewPublished -and -not $Filter
+    $lintsExamples = $isWebViewPublished -and ($Examples -or -not ($Filter -or $Publish -or $Shard))
+    $isPublishOnly = $Publish.IsPresent
+    $isExamplesPart = $Examples.IsPresent
+    $getCheckShare = ${function:Get-CheckShare}
+    $examplesFilter = 'FullyQualifiedName~Forma.Blazor.Browser.Tests.ExampleHostTests.|FullyQualifiedName~Forma.Blazor.Browser.Tests.WebViewExampleTests.'
     $root = $Context.RepositoryRoot
     $packagesOutput = Join-Path $Context.BrowserOutput 'packages'
     $examplesOutput = Join-Path $Context.BrowserOutput 'examples'
@@ -2183,28 +2301,45 @@ function Test-BrowserCheck {
     $writeBuildPhase = ${function:Write-BuildPhase}
     $convertXunitReport = ${function:ConvertFrom-XunitReport}
     $runs = $Times
-    $description = 'dotnet build the browser checks, the examples'' smoke checks and the hosts they start, once, through a solution filter, then '
-    $description += if ($Filter) { 'start the host and the components host from that build, dotnet publish the full client where a check selected serves it as files, and every host where a download check counts their files' } else { 'dotnet publish the host and the components host from that build, and the full client' }
 
-    if ($isWebViewPublished) {
-        $description += ', and the WebView check host'
+    if ($Shard) {
+        $description = "run share $shareIndex of $shareCount of the browser checks, whole classes of checks split by how many each holds, the examples' left to -Examples, on the build and the published hosts already on disk, building and publishing nothing, and drive them in a browser, the components in Playwright's WebKit as well"
     }
+    else {
+        $description = 'dotnet build the browser checks, the examples'' smoke checks and the hosts they start, once, through a solution filter, then '
 
-    if ($isAndroid) {
-        $description += if ($Filter) { ', dotnet build the Android check host untrimmed, with no ReadyToRun images, as a plain package' } else { ', dotnet build the Android check host' }
+        if ($isExamplesPart) {
+            $description += 'dotnet pack the solution'
+        }
+        else {
+            $description += if ($Filter) { 'start the host and the components host from that build, dotnet publish the full client where a check selected serves it as files, and every host where a download check counts their files' } else { 'dotnet publish the host and the components host from that build, and the full client' }
+
+            if ($isWebViewPublished) {
+                $description += ', and the WebView check host'
+            }
+        }
+
+        if ($isAndroid) {
+            $description += if ($Filter) { ', dotnet build the Android check host untrimmed, with no ReadyToRun images, as a plain package' } else { ', dotnet build the Android check host' }
+        }
+
+        if ($isPublishOnly) {
+            $description += ', into emptied folders, and run nothing'
+        }
+        else {
+            $description += if ($isExamplesPart) { ', check each package''s files against eng/package-files.txt and publish the example hosts from it' } else { ', dotnet pack the solution, check each package''s files against eng/package-files.txt and publish the example hosts from it' }
+
+            if ($isWebViewPublished) {
+                $description += ', the Blazor Hybrid ones among them'
+            }
+
+            if ($lintsExamples) {
+                $description += ', and dotnet locali over the examples'' solution'
+            }
+
+            $description += if ($isExamplesPart) { ', then run the examples'' smoke checks and the checks of the example hosts' } else { ', then run the examples'' smoke checks and drive them in a browser, the components in Playwright''s WebKit as well' }
+        }
     }
-
-    $description += ', dotnet pack the solution, check each package''s files against eng/package-files.txt and publish the example hosts from it'
-
-    if ($isWebViewPublished) {
-        $description += ', the Blazor Hybrid ones among them'
-    }
-
-    if ($lintsExamples) {
-        $description += ', and dotnet locali over the examples'' solution'
-    }
-
-    $description += ', then run the examples'' smoke checks and drive them in a browser, the components in Playwright''s WebKit as well'
 
     if ($isEarly) {
         $description += ", with the component checks' early runs"
@@ -2244,27 +2379,74 @@ function Test-BrowserCheck {
         }
 
         # The checks, the smoke checks and the hosts they start are built once, through a solution filter of the run's own,
-        # so the listing, the publishes and the runs read that one build rather than each building again.
-        $buildFilter = Join-Path $temporaryFolder 'browser.slnf'
-        $null = New-Item -ItemType Directory -Path $temporaryFolder -Force
-        $builtProjects = @($checks, $exampleChecks, $hostProject, $componentsProject | ForEach-Object { [System.IO.Path]::GetRelativePath((Split-Path -Parent $solution), $_) })
-        [ordered]@{ solution = [ordered]@{ path = $solution; projects = $builtProjects } } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $buildFilter
-        & $writeBuildPhase -Name 'building the checks and the hosts they start'
-        dotnet build $buildFilter -c Release --nologo -v:q
+        # so the listing, the publishes and the runs read that one build rather than each building again; a share runs on
+        # the build on disk.
+        if (-not $shareCount) {
+            $buildFilter = Join-Path $temporaryFolder 'browser.slnf'
+            $null = New-Item -ItemType Directory -Path $temporaryFolder -Force
+            $builtProjects = @($checks, $exampleChecks, $hostProject, $componentsProject | ForEach-Object { [System.IO.Path]::GetRelativePath((Split-Path -Parent $solution), $_) })
+            [ordered]@{ solution = [ordered]@{ path = $solution; projects = $builtProjects } } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $buildFilter
+            & $writeBuildPhase -Name 'building the checks and the hosts they start'
+            dotnet build $buildFilter -c Release --nologo -v:q
 
-        if ($LASTEXITCODE -ne 0) {
-            return
+            if ($LASTEXITCODE -ne 0) {
+                return
+            }
         }
 
         # The checks a filter selects are listed before anything is published, so a filter that selects none is refused
         # at once rather than after minutes of publishing, and a filtered run builds what the checks it selects read.
-        $runsSmokeChecks = $true
+        $runsSmokeChecks = -not ($isPublishOnly -or $shareCount)
         $runsChecks = $true
-        $needsExamples = $true
-        $needsWebView = $isWebViewPublished
-        $clearsOutputs = $true
+        $needsExamples = -not ($isPublishOnly -or $shareCount)
+        $needsWebView = $isWebViewPublished -and -not ($isExamplesPart -or $shareCount)
+        $clearsOutputs = -not $shareCount
+        $checksAssembly = $null
+        $shareFilter = $null
 
-        if ($Filter) {
+        if ($shareCount) {
+            # A share may run on a build another machine made and kept, its project's restore never made here, so the checks
+            # are read and run from their assembly rather than through their project.
+            $checksAssembly = (Get-ChildItem -LiteralPath (Join-Path (Split-Path -Parent $checks) 'bin' 'Release') -Recurse -Filter 'Forma.Blazor.Browser.Tests.dll' -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
+
+            if (-not $checksAssembly) {
+                throw 'No build of the browser checks is on disk; browser.ps1 -Publish makes it.'
+            }
+
+            foreach ($folder in @($hostOutput, $componentsOutput, $fullOutput) + @(if ($isWebViewPublished) { $webViewOutput })) {
+                if (-not (Test-Path -LiteralPath $folder)) {
+                    throw "$folder holds no publish; browser.ps1 -Publish makes it."
+                }
+            }
+
+            & $writeBuildPhase -Name 'listing the checks to share'
+            $listArguments = @('-list', 'tests', '-preEnumerateTheories') + @(if ($Filter) { '-filterVSTest', $Filter })
+            $listedChecks = @(dotnet $checksAssembly @listArguments 2>&1 | ForEach-Object { "$_" })
+
+            if ($LASTEXITCODE -ne 0) {
+                $listedChecks | Write-Host
+                return
+            }
+
+            $shares = @(& $getCheckShare -Check $listedChecks -Count $shareCount -Early:$isEarly)
+            $sharedCount = ($shares | Measure-Object -Property Count -Sum).Sum
+
+            if ($sharedCount -eq 0) {
+                throw "$(if ($Filter) { "The filter $Filter selects" } else { 'The browser checks hold' }) no check to share."
+            }
+
+            $mine = $shares[$shareIndex - 1]
+            Write-Host ("   share {0} of {1}: {2} checks in {3} classes, of {4}" -f $shareIndex, $shareCount, $mine.Count, $mine.Classes.Count, $sharedCount)
+
+            if ($mine.Classes.Count -eq 0) {
+                throw "Share $shareIndex of $shareCount holds no class; the checks make fewer shares than $shareCount."
+            }
+
+            $classTerms = ($mine.Classes | ForEach-Object { "FullyQualifiedName~$_." }) -join '|'
+            $shareFilter = "$(if ($Filter) { "($Filter)&" })($classTerms)&Runtime!=android"
+        }
+
+        if ($Filter -and -not $shareCount) {
             $selectedChecks = @{}
             & $writeBuildPhase -Name 'listing the checks the filter selects'
 
@@ -2299,15 +2481,16 @@ function Test-BrowserCheck {
         # A filtered run starts the host and the components host from the build, which serves every library's static files
         # through the endpoints it records, and publishes the full client alone, which the culture checks serve as files;
         # a download check counts a published client's files, so it publishes every host, and the gate publishes them all.
-        $isStartedFromBuild = $Filter -and -not $clearsOutputs
-        $needsFullClient = -not $isStartedFromBuild -or [bool]($selectedChecks -match '\.WebAssemblyCultureTests\b')
+        # A share runs on the publishes on disk, and the examples' part on the example hosts alone.
+        $isStartedFromBuild = $Filter -and -not $clearsOutputs -and -not $shareCount
+        $needsFullClient = -not ($shareCount -or $isExamplesPart) -and (-not $isStartedFromBuild -or [bool]($selectedChecks -match '\.WebAssemblyCultureTests\b'))
 
         # Asked before anything is published, since the step publishes for minutes before it reaches the MAUI example host.
         if ($needsExamples -and $isWebViewPublished -and -not (dotnet workload list | Select-String -Pattern '^\s*maui-windows\s' -Quiet)) {
             throw 'The MAUI example host needs the maui-windows workload: dotnet workload install maui-windows'
         }
 
-        $publishes = @(if ($runsChecks) {
+        $publishes = @(if ($runsChecks -and -not ($shareCount -or $isExamplesPart)) {
                 if (-not $isStartedFromBuild) {
                     @{ Project = $hostProject; Output = $hostOutput; IsBuilt = $true }
                     @{ Project = $componentsProject; Output = $componentsOutput; IsBuilt = $true }
@@ -2322,14 +2505,14 @@ function Test-BrowserCheck {
                 }
             })
 
-        foreach ($publish in $publishes) {
-            if ($clearsOutputs -and (Test-Path -LiteralPath $publish.Output)) {
-                Remove-Item -LiteralPath $publish.Output -Recurse -Force
+        foreach ($publication in $publishes) {
+            if ($clearsOutputs -and (Test-Path -LiteralPath $publication.Output)) {
+                Remove-Item -LiteralPath $publication.Output -Recurse -Force
             }
 
-            $noBuild = @(if ($publish.IsBuilt) { '--no-build' })
-            & $writeBuildPhase -Name ("publishing {0}" -f [System.IO.Path]::GetFileNameWithoutExtension($publish.Project))
-            dotnet publish $publish.Project -c Release -o $publish.Output @noBuild --nologo -v:q
+            $noBuild = @(if ($publication.IsBuilt) { '--no-build' })
+            & $writeBuildPhase -Name ("publishing {0}" -f [System.IO.Path]::GetFileNameWithoutExtension($publication.Project))
+            dotnet publish $publication.Project -c Release -o $publication.Output @noBuild --nologo -v:q
 
             if ($LASTEXITCODE -ne 0) {
                 return
@@ -2338,8 +2521,13 @@ function Test-BrowserCheck {
 
         if ($runsChecks -and $isStartedFromBuild) {
             & $writeBuildPhase -Name "finding the hosts' build"
-            $hostOutput ="$(dotnet msbuild $hostProject -getProperty:TargetDir -p:Configuration=Release)".Trim()
+            $hostOutput = "$(dotnet msbuild $hostProject -getProperty:TargetDir -p:Configuration=Release)".Trim()
             $componentsOutput = "$(dotnet msbuild $componentsProject -getProperty:TargetDir -p:Configuration=Release)".Trim()
+        }
+
+        if ($isPublishOnly) {
+            Write-Host '   published every host the checks start from a publish, and ran nothing'
+            return
         }
 
         $androidBuild = $null
@@ -2392,7 +2580,7 @@ function Test-BrowserCheck {
                 }
             }
 
-            & $clearExamplePackage -Examples $examples -Version $version
+            & $clearExamplePackage -Examples $examplesFolder -Version $version
 
             $exampleNames = @('Coordinated', 'Independent')
 
@@ -2402,14 +2590,14 @@ function Test-BrowserCheck {
 
             foreach ($example in $exampleNames) {
                 & $writeBuildPhase -Name ("publishing the {0} example" -f $example)
-                dotnet publish (Join-Path $examples "Forma.Examples.$example") -c Release -o (Join-Path $examplesOutput $example) "-p:FormaVersion=$version" --force --nologo -v:q
+                dotnet publish (Join-Path $examplesFolder "Forma.Examples.$example") -c Release -o (Join-Path $examplesOutput $example) "-p:FormaVersion=$version" --force --nologo -v:q
 
                 if ($LASTEXITCODE -ne 0) {
                     return
                 }
             }
 
-            & $assertExamplePackagePath -Examples $examples
+            & $assertExamplePackagePath -Examples $examplesFolder
 
             # Every example has restored from the packages just packed, so their solution is linted here, by the linter
             # the tool manifest at the repository's root pins; a failure fails the step once the checks have run.
@@ -2453,6 +2641,16 @@ function Test-BrowserCheck {
             $checkArguments = if ($Filter) { @('-preEnumerateTheories', '-filterVSTest', "($Filter)&(Runtime!=android)") } else { @('-preEnumerateTheories', '-trait-', 'Runtime=android') }
             $androidArguments = if ($Filter) { @('-preEnumerateTheories', '-filterVSTest', "($Filter)&(Runtime=android)") } else { @('-preEnumerateTheories', '-trait', 'Runtime=android') }
         }
+
+        # A share runs its classes, and the examples' part the checks of the example hosts beside every smoke check.
+        if ($shareFilter) {
+            $checkArguments = @('-preEnumerateTheories', '-filterVSTest', $shareFilter)
+        }
+        elseif ($isExamplesPart) {
+            $checkArguments = @('-preEnumerateTheories', '-filterVSTest', $examplesFilter)
+        }
+
+        $checksCommand = @(if ($checksAssembly) { $checksAssembly } else { 'run', '--project', $checks, '-c', 'Release', '--no-build', '--' })
 
         # The components are checked in WebKit too, Playwright's own build of it, which a machine installs once; a Linux CI
         # machine takes the libraries WebKit needs with it.
@@ -2510,7 +2708,7 @@ function Test-BrowserCheck {
 
                 if ($runsChecks) {
                     & $writeBuildPhase -Name 'the component checks'
-                    dotnet run --project $checks -c Release @build -- @checkArguments -reporter json -noColor -result-ctrf (Join-Path $runResults 'checks.json') | & $convertXunitReport -Suite 'checks'
+                    dotnet @checksCommand @checkArguments -reporter json -noColor -result-ctrf (Join-Path $runResults 'checks.json') | & $convertXunitReport -Suite 'checks'
                     $isFailed = $isFailed -or $LASTEXITCODE -ne 0
                 }
 

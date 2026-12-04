@@ -102,6 +102,14 @@ $cases = @(
         @{ Name = 'the browser check leaves the examples'' locale lint out where the Blazor Hybrid examples do not publish'; Script = 'browser.ps1'; Arguments = @(); Reject = @('dotnet locali') }
     }
     @{ Name = 'a filtered browser check leaves the examples'' locale lint out'; Script = 'browser.ps1'; Arguments = @('-Filter', 'FullyQualifiedName~ComposerTests'); Expect = @('-- browser'); Reject = @('dotnet locali') }
+    @{ Name = 'a browser check that publishes alone builds and publishes every host into emptied folders, and runs nothing'; Script = 'browser.ps1'; Arguments = @('-Publish'); Expect = @('dotnet publish the host and the components host from that build, and the full client', 'into emptied folders, and run nothing'); Reject = @('dotnet pack', "then run the examples' smoke checks", 'drive them') }
+    @{ Name = 'a browser check that publishes alone refuses a filter'; Script = 'browser.ps1'; Arguments = @('-Publish', '-Filter', 'FullyQualifiedName~ComposerTests'); Fails = $true; Expect = @('runs no check') }
+    @{ Name = 'a share of the browser check runs on what is on disk, building and publishing nothing'; Script = 'browser.ps1'; Arguments = @('-Shard', '2/5'); Expect = @('run share 2 of 5 of the browser checks', 'building and publishing nothing'); Reject = @('dotnet build the browser checks', 'dotnet publish', 'dotnet pack') }
+    @{ Name = 'a share past the number of shares is refused'; Script = 'browser.ps1'; Arguments = @('-Shard', '6/5'); Fails = $true; Expect = @("doesn't exist") }
+    @{ Name = 'a share written as anything but share/shares is refused'; Script = 'browser.ps1'; Arguments = @('-Shard', 'two'); Fails = $true }
+    @{ Name = 'the examples'' part packs the solution and runs the examples'' checks alone'; Script = 'browser.ps1'; Arguments = @('-Examples'); Expect = @('dotnet pack the solution', 'publish the example hosts from it', "then run the examples' smoke checks and the checks of the example hosts"); Reject = @('dotnet publish the host and the components host', 'the components in Playwright') }
+    @{ Name = 'two parts of a split browser check at once are refused'; Script = 'browser.ps1'; Arguments = @('-Publish', '-Examples'); Fails = $true; Expect = @('give one') }
+    @{ Name = 'a part of a split browser check on Android is refused'; Script = 'browser.ps1'; Arguments = @('-Shard', '1/2', '-Android'); Fails = $true; Expect = @('in a run of its own') }
     @{ Name = 'the loop builds what changed and runs the checks a filter selects against the host it keeps'; Script = 'loop.ps1'; Arguments = @('-Filter', 'FullyQualifiedName~MenusTests'); Expect = @('-- loop', "changed since the loop's last build", 'keep it running between runs', 'filtered by FullyQualifiedName~MenusTests'); Reject = @('early runs', 'visible') }
     @{ Name = 'an early loop with its window says so'; Script = 'loop.ps1'; Arguments = @('-Filter', 'Runtime=server', '-Early', '-Visible', '-Times', '3'); Expect = @("with the component checks' early runs", 'in a visible browser window', '3 times') }
     @{ Name = 'a loop with no filter is refused'; Script = 'loop.ps1'; Arguments = @(); Fails = $true; Expect = @('browser.ps1 runs them all') }
@@ -947,6 +955,42 @@ finally {
     Remove-Item -LiteralPath $openerFolder -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# A share of the browser checks is worked out from the listing of them every machine makes alike, so it runs for real here
+# on a listing made for the purpose: classes of several sizes, a theory's rows, an Android row, an early row, an example
+# host's check and a line the runner writes about itself.
+$sharesName = "the browser checks split into shares by whole classes, the largest first, the same way from one listing, the examples' and Android's left out"
+
+try {
+    $module = Get-Module Forma.Build
+    $listing = @(
+        'xUnit.net v3 In-Process Runner'
+        foreach ($index in 1..5) { "Checks.Big.Should_$index(runtime: `"server`")" }
+        foreach ($index in 1..3) { "Checks.Middle+Nested.Should_$index" }
+        'Checks.Middle+Nested.Should_9(runtime: "android")'
+        'Checks.Small.Should_1(runtime: "server-early")'
+        'Checks.Small.Should_2'
+        'Checks.Small.Should_3'
+        'Checks.Tiny.Should_1'
+        'Forma.Blazor.Browser.Tests.ExampleHostTests.Should_open'
+    )
+    $shares = @(& $module { param($Check) Get-CheckShare -Check $Check -Count 2 } $listing)
+    $sharesEarly = @(& $module { param($Check) Get-CheckShare -Check $Check -Count 2 -Early } $listing)
+    $sharesAgain = @(& $module { param($Check) Get-CheckShare -Check $Check -Count 2 } @($listing | Sort-Object -Descending))
+    $wrong = @(
+        if ($shares.Count -ne 2) { "the checks were split into $($shares.Count) shares rather than 2" }
+        if (($shares[0].Classes -join ',') -ne 'Checks.Big,Checks.Tiny') { "the first share took $($shares[0].Classes -join ', ') rather than the largest class and, the shares then even, the last" }
+        if (($shares[1].Classes -join ',') -ne 'Checks.Middle+Nested,Checks.Small') { "the second share took $($shares[1].Classes -join ', ') rather than the next two classes" }
+        if ($shares[0].Count -ne 6 -or $shares[1].Count -ne 5) { "the shares counted $($shares[0].Count) and $($shares[1].Count) checks rather than 6 and 5, without Android's row or an early run" }
+        if ($sharesEarly[1].Count -ne 6) { 'an early run asked for was not counted' }
+        if ((($sharesAgain | ForEach-Object { $_.Classes -join ',' }) -join ';') -ne (($shares | ForEach-Object { $_.Classes -join ',' }) -join ';')) { 'the listing in another order split another way' }
+        if (@($shares | Where-Object { $_.Classes -match 'ExampleHostTests' }).Count -gt 0) { "the examples' checks went to a share" }
+    )
+    $checkShares = [pscustomobject]@{ Name = $sharesName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $checkShares = [pscustomobject]@{ Name = $sharesName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
 # What the check loop builds is worked out from the files changed, so it runs for real here against the repository's own
 # projects: a check's file alone, a component's, a document, a build properties file, a project file and no comparison.
 $loopBuildName = "the loop builds the checks' project alone for a check's change, what a component reaches, nothing for a document, and everything for a file outside the projects or no comparison"
@@ -1045,7 +1089,7 @@ catch {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome, $exampleOpeners, $loopBuild, $checkMap, $affected)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $checkMap, $affected)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
