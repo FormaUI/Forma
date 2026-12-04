@@ -24,7 +24,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [Blazor Hybrid on phones and Macs](#blazor-hybrid-on-phones-and-macs) | The component suite on iOS and Mac Catalyst |
 | [The DOM watcher and engine](#the-dom-watcher-and-engine) | Steps 5 to 11 open |
 | [The composer's later phases](#the-composers-later-phases) | Planned |
-| [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own and the examples' locale lint; the affected-checks command next |
+| [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own and the examples' locale lint; browser checks in seconds and the affected-checks command next |
 | [Deterministic checks](#deterministic-checks) | Planned in eight steps, the first four under way |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
@@ -182,6 +182,15 @@ DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has
   and classes and the browser check pages each changed path reaches, transitively, with the render modes, engines and
   platforms its reach adds, each check named with why it was chosen, and the set widened where a path's reach isn't
   mapped. Until then, the set is worked out by hand from the same rules.
+- **Browser checks in seconds, next, after `1.0.0-preview.28`.** A filtered browser run spends most of its time before
+  its checks: 3 download checks ran in 2 s of a 7-minute run, 18 multi-select checks in 54 s of 6.4 minutes, building,
+  publishing and starting hosts and browsers each time. The work, in the order of what it saves:
+  - a warm check loop: the hosts built and started once and kept running, and filtered checks run against them again
+    in seconds;
+  - the affected-checks command above;
+  - CI's browser suite split across parallel jobs, where its runs take about an hour and a half;
+  - no more than two heavy runs on one machine at once, and the full gate only on a quiet one;
+  - long-lived worktrees reused for parallel work, so their builds stay incremental rather than cold.
 
 <a id="deterministic-checks"></a>
 
