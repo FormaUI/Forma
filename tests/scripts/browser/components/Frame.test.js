@@ -235,13 +235,14 @@ describe('Frame', () => {
         expect(box.style.left).toBe('100px');
     });
 
-    it('routes its arrows as actions of the frame, so a host can remap them, and takes them back once disposed', () => {
+    it('routes its press and its arrows as actions of the frame, so a host can remap them, and takes them back once disposed', () => {
         const handle = attachFrame(box, options());
         const routed = describeScope(box).routes.map(route => route.action);
 
         handle.dispose();
 
         expect(routed).toEqual([
+            'frame.drag',
             'frame.move-left', 'frame.resize-left', 'frame.move-right', 'frame.resize-right',
             'frame.move-up', 'frame.resize-up', 'frame.move-down', 'frame.resize-down',
         ]);
@@ -273,6 +274,33 @@ describe('Frame', () => {
 
         expect(inner.style.left).toBe('216px');
         expect(box.style.left).toBe('100px');
+    });
+
+    it('leaves a drag of the drag region of a frame inside it to that frame', () => {
+        box.insertAdjacentHTML('beforeend', `
+            <div id="inner" class="is-movable" style="left: 200px; top: 200px; width: 240px; height: 160px;">
+                <div class="grip" id="inner-grip"><span>Inner</span></div>
+            </div>`);
+        const inner = document.querySelector('#inner');
+        measureFromStyles(inner);
+        stubPointerCapture(inner);
+        attachFrame(box, options());
+        attachFrame(inner, options());
+
+        drag('#inner-grip span', { clientX: 300, clientY: 210 }, { clientX: 330, clientY: 230 });
+
+        expect(inner.style.left).toBe('230px');
+        expect(box.style.left).toBe('100px');
+    });
+
+    it('takes no press its host unbinds', () => {
+        configure({ bindings: { 'frame.drag': null } });
+        attachFrame(box, options());
+
+        drag('.grip span', { clientX: 200, clientY: 90 }, { clientX: 230, clientY: 110 });
+
+        expect(box.style.left).toBe('100px');
+        expect(reported()).toEqual([]);
     });
 
     it('steps the box by a key the host binds to one of its actions', () => {

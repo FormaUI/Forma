@@ -4,8 +4,8 @@
  * While the element has focus, and only then, it is an active registration on the input router, so
  * Escape returns focus to its owner through the router's ordering: a drag of its handle in flight
  * stands above it and takes the key first, and a popup opened over it takes the key instead. The
- * arrow keys on its handle are routes on the router, declared on the element, so a host's remapping
- * reaches them.
+ * press that drags its handle and the arrow keys on it are routes on the router, declared on the
+ * element, so a host's remapping reaches them.
  */
 
 import { attach as attachDragGesture } from '../../forma/browser/scripts/behaviors/DragGesture.js';
@@ -107,6 +107,7 @@ class SelectionFollower {
 
         if (this.#handleSelector) {
             this.#gesture = attachDragGesture(target, {
+                action: 'selection-bar.drag',
                 axis: 'any',
                 autoScroll: false,
                 findSubject: event => event.target.closest(this.#handleSelector) ? target : null,

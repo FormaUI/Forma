@@ -270,12 +270,27 @@ describe('SelectionFollower', () => {
         expect(menu.style.top).toBe('128px');
     });
 
-    it('routes the arrows on its handle as actions of the bar, so a host can remap them', () => {
+    it('routes the press and the arrows on its handle as actions of the bar, so a host can remap them', () => {
         attachFollower(menu, editor, { activeClass: 'is-visible', handleSelector: '#handle' });
 
         expect(describeScope(menu).routes.map(route => route.action).filter(action => action.startsWith('selection-bar.'))).toEqual([
-            'selection-bar.move-up', 'selection-bar.move-down', 'selection-bar.move-left', 'selection-bar.move-right',
+            'selection-bar.move-up', 'selection-bar.move-down', 'selection-bar.move-left', 'selection-bar.move-right', 'selection-bar.drag',
         ]);
+    });
+
+    it('takes no press on its handle its host unbinds', () => {
+        configure({ bindings: { 'selection-bar.drag': null } });
+        attachFollower(menu, editor, { activeClass: 'is-visible', handleSelector: '#handle' });
+        select();
+        const handle = document.querySelector('#handle');
+        const pointer = (type, target, clientX, clientY) => target.dispatchEvent(pointerEvent(type, { clientX, clientY }));
+        stubPointerCapture(menu);
+
+        pointer('pointerdown', handle, 50, 140);
+        pointer('pointermove', menu, 50, 180);
+        pointer('pointerup', menu, 50, 180);
+
+        expect(menu.style.top).toBe('128px');
     });
 
     it('nudges the bar by a key the host binds to one of its actions, on the handle alone', () => {

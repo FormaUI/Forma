@@ -5,9 +5,10 @@
  *
  * Built on DragGesture: a press takes hold of the drag region or an edge, the resulting box is
  * applied as the pointer moves, held within its region and size limits, and where it came to
- * rest is reported once. The arrow keys on the drag region are routes on the input router,
- * declared on the frame, so a host's remapping reaches them, a frame inside this one takes the
- * keys on its own drag region, and a control inside the region keeps its own.
+ * rest is reported once. The press that takes hold and the arrow keys on the drag region are
+ * routes on the input router, declared on the frame, so a host's remapping reaches them, a frame
+ * inside this one takes the presses and keys on its own drag region and edges, and a control
+ * inside the region keeps its own.
  */
 
 import { attach as attachDragGesture } from '../behaviors/DragGesture.js';
@@ -81,6 +82,7 @@ class Frame {
         const { signal } = this.#listeners;
 
         this.#gesture = attachDragGesture(frame, {
+            action: 'frame.drag',
             threshold: 0,
             axis: 'any',
             autoScroll: false,

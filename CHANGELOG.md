@@ -27,12 +27,14 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaFrame`'s drag region, a `FormaWindow`'s title bar among them, joins the tab order and names its arrow keys once
   the frame's script has attached, where the arrows pressed on a drag region reached as the page became interactive went
   unanswered; under a static render it stays out of the tab order.
-- A host remaps the arrow keys of `FormaFrame`'s drag region, a `FormaWindow`'s title bar among them, by action, as it
-  does any component's keys: they are the input router's routes `frame.move-left` to `frame.move-down` and, with Shift,
-  `frame.resize-left` to `frame.resize-down`, as [the window design](docs/window-design.md#formaframe) sets out, where
-  the frame's script listened for the arrows itself and a host's bindings never reached them.
-- A host remaps the arrow keys that move the composer's selection bar by its handle by action: they are the input
-  router's routes `selection-bar.move-up` to `selection-bar.move-right`, as
+- A host remaps the press that drags `FormaFrame` and the arrow keys of its drag region, a `FormaWindow`'s title bar
+  among them, by action, as it does any component's: they are the input router's routes `frame.drag`, `frame.move-left`
+  to `frame.move-down` and, with Shift, `frame.resize-left` to `frame.resize-down`, as
+  [the window design](docs/window-design.md#formaframe) sets out, where the frame's script listened for them itself and a
+  host's bindings never reached them. A frame inside another takes the presses and keys on its own drag region, where
+  both frames moved.
+- A host remaps the press and the arrow keys that move the composer's selection bar by its handle by action: they are
+  the input router's routes `selection-bar.drag` and `selection-bar.move-up` to `selection-bar.move-right`, as
   [the composer design](docs/composer-design.md) sets out, where the bar's script listened for them itself.
 - The keys that would change the value of a range disabled with a reason, `FormaSlider`'s among them, are the input
   router's route `tooltip.keep-value` while the range holds the focus, as [the tooltip design](docs/tooltip-design.md)
