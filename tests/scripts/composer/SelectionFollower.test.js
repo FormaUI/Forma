@@ -1,10 +1,10 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { attach } from '#composer/SelectionFollower.js';
 import { stack } from '#input/InputRouter.js';
-import { disposeEach } from '#support/cleanup.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { pointerEvent, stubAnimationFrames, stubPointerCapture, stubResizeObserver } from '#support/platform.js';
 
-// The handles attached in a test, whose drag registrations the input router holds until they are disposed after it.
+// The handles attached in a test, whose drag registrations the input router holds until each describe disposes them after it.
 const handles = [];
 const attachFollower = (target, owner, options) => {
     const handle = attach(target, owner, options);
@@ -12,8 +12,6 @@ const attachFollower = (target, owner, options) => {
 
     return handle;
 };
-
-afterEach(() => disposeEach(handles.splice(0)));
 
 describe('SelectionFollower', () => {
     /** @type {HTMLElement} */
@@ -48,11 +46,15 @@ describe('SelectionFollower', () => {
             y: 0,
         });
 
-        globalThis.innerWidth = 1024;
-        globalThis.innerHeight = 768;
+        vi.stubGlobal('innerWidth', 1024);
+        vi.stubGlobal('innerHeight', 768);
     });
 
-    afterEach(() => frames.restore());
+    afterEach(() => cleanUp(
+        () => disposeEach(handles.splice(0)),
+        () => frames.restore(),
+        () => resizes.restore(),
+    ));
 
     const selectText = (collapsed = false, outside = false) => {
         const textNode = (outside ? document.body : document.querySelector('#text')).firstChild;
@@ -294,15 +296,13 @@ describe('SelectionFollower', () => {
         expect(menu.classList.contains('is-visible')).toBe(true);
 
         const text = document.querySelector('#text');
-        const getSelection = window.getSelection;
         editor.remove();
         // The selection object still answers with the detached range.
-        Object.defineProperty(window, 'getSelection', { value: () => ({ rangeCount: 1, isCollapsed: false, anchorNode: text.firstChild, getRangeAt: () => range }), configurable: true });
+        vi.spyOn(window, 'getSelection').mockReturnValue({ rangeCount: 1, isCollapsed: false, anchorNode: text.firstChild, getRangeAt: () => range });
 
         document.dispatchEvent(new Event('selectionchange'));
         frames.flush();
 
-        Object.defineProperty(window, 'getSelection', { value: getSelection, configurable: true });
         expect(menu.classList.contains('is-visible')).toBe(false);
     });
 
@@ -322,8 +322,11 @@ describe('SelectionFollower', () => {
 });
 
 describe('SelectionFollower holding focus', () => {
+    /** @type {ReturnType<typeof stubResizeObserver>} */
+    let resizes;
+
     beforeEach(() => {
-        stubResizeObserver();
+        resizes = stubResizeObserver();
         document.body.innerHTML = '<div id="editor" contenteditable="true" tabindex="0"><p>Selected content</p></div><div id="bar"><button id="first">First</button><button id="last">Last</button></div><button id="after">After</button>';
     });
 
@@ -333,6 +336,11 @@ describe('SelectionFollower holding focus', () => {
 
         return event;
     }
+
+    afterEach(() => cleanUp(
+        () => disposeEach(handles.splice(0)),
+        () => resizes.restore(),
+    ));
 
     it('wraps Tab from the last control back to the first', () => {
         attachFollower(document.querySelector('#bar'), document.querySelector('#editor'));
