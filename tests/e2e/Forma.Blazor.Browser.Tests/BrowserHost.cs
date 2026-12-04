@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Logging;
 
 /// <summary>The published host the checks drive, running on ports of its own choosing in each of its modes, the published full client served as a standalone app, the published components host and example hosts, each started as the first check asks for its address, and the browser they drive them in.</summary>
-/// <remarks>The host runs with islands and culture addresses, with interactive routing and culture addresses, the same with a switch that times out a second after it navigates, with islands switching the culture state alone, with islands persisting a switch in the culture cookie, with islands and culture addresses beside an independent client culture, and with the recording router in each runtime. The gate publishes the host, the full client, the components host and the example hosts and names their folders in <c>FORMA_BROWSER_HOST</c>, <c>FORMA_BROWSER_FULL</c>, <c>FORMA_BROWSER_COMPONENTS</c> and <c>FORMA_BROWSER_EXAMPLES</c>; <c>FORMA_BROWSER_VISIBLE</c> opens a visible window instead of a headless one.</remarks>
+/// <remarks>The host runs with islands and culture addresses, with interactive routing and culture addresses, the same with a switch that times out a second after it navigates, with islands switching the culture state alone, with islands persisting a switch in the culture cookie, with islands and culture addresses beside an independent client culture, and with the recording router in each runtime. The gate publishes the host, the full client, the components host and the example hosts and names their folders in <c>FORMA_BROWSER_HOST</c>, <c>FORMA_BROWSER_FULL</c>, <c>FORMA_BROWSER_COMPONENTS</c> and <c>FORMA_BROWSER_EXAMPLES</c>, and the check loop names the components host it keeps running in <c>FORMA_BROWSER_COMPONENTS_ADDRESS</c>; <c>FORMA_BROWSER_VISIBLE</c> opens a visible window instead of a headless one.</remarks>
 public sealed class BrowserHost : IAsyncLifetime
 {
     private readonly List<WebHostProcess> _hosts = [];
@@ -125,8 +125,9 @@ public sealed class BrowserHost : IAsyncLifetime
 
     /// <summary>The address of the components host, whose check pages each render one component in the runtime their address names, started as the first check asks for it.</summary>
     /// <returns>The address.</returns>
+    /// <remarks>Where <c>FORMA_BROWSER_COMPONENTS_ADDRESS</c> names the host the check loop keeps running between its runs, and that host answers, the checks take it rather than start one of their own.</remarks>
     public Task<Uri> GetComponentsAddressAsync()
-        => GetStartedHostAsync(nameof(GetComponentsAddressAsync), () => StartProcessAsync(ComponentsFolder, "Forma.Blazor.Browser.Components.dll", "_check/ready", []));
+        => GetStartedHostAsync(nameof(GetComponentsAddressAsync), StartComponentsAsync);
 
     /// <summary>The address of the example host whose client follows the page's culture, started as the first check asks for it.</summary>
     /// <returns>The address.</returns>
@@ -395,6 +396,27 @@ public sealed class BrowserHost : IAsyncLifetime
             ["FORMA_BROWSER_SWITCH_TIMEOUT"] = switchTimeout,
         });
 
+    // The components host the check loop keeps, where one is named and answers at its ready address, and otherwise one started from the
+    // components host's folder; a kept host that stopped answering is left to the loop, which starts it again on its next run.
+    private async Task<StartedHost> StartComponentsAsync()
+    {
+        if (Environment.GetEnvironmentVariable("FORMA_BROWSER_COMPONENTS_ADDRESS") is { Length: > 0 } kept)
+        {
+            var address = new Uri($"{kept.TrimEnd('/')}/");
+            var readyAddress = new Uri(address, "_check/ready");
+            using var stall = new CancellationTokenSource(SharedHost.StallTimeout);
+
+            if (await AnswersAsync(_client, readyAddress, stall.Token).ConfigureAwait(false))
+            {
+                return new StartedHost(address, readyAddress, Process: null);
+            }
+
+            WriteOutput($"The components host the check loop keeps at {address} doesn't answer, so the checks start one of their own.");
+        }
+
+        return await StartProcessAsync(ComponentsFolder, "Forma.Blazor.Browser.Components.dll", "_check/ready", []).ConfigureAwait(false);
+    }
+
     // An example host answers its page alone, as a host built from the README does.
     private Task<StartedHost> StartExampleAsync(string name)
         => StartProcessAsync(Path.Combine(ExamplesFolder, name), $"Forma.Examples.{name}.dll", string.Empty, []);
@@ -538,6 +560,22 @@ public sealed class BrowserHost : IAsyncLifetime
         }
     }
 
+    // Whether a host answers at its ready address, whatever it answers, before the token ends the wait; a connection it refuses is no
+    // answer.
+    private static async Task<bool> AnswersAsync(HttpClient client, Uri readyAddress, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await client.GetAsync(readyAddress, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+
+            return true;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
     // Runs each disposal in turn from the one at index, every one of them whatever an earlier one throws.
     private static async ValueTask DisposeInTurnAsync(IReadOnlyList<Func<ValueTask>> disposals, int index = 0)
     {
@@ -646,7 +684,7 @@ public sealed class BrowserHost : IAsyncLifetime
     {
         // How long a host may go neither answering nor finishing a request before it counts as stopped: the deadline the run keeps for
         // a page that has stopped.
-        private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(30);
+        public static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(30);
 
         private readonly Lock _lock = new();
         private readonly Dictionary<string, Task<StartedHost>> _checksOnHost = new(StringComparer.Ordinal);
@@ -755,13 +793,20 @@ public sealed class BrowserHost : IAsyncLifetime
         }
 
         // Whether the host makes progress: it answers at its ready address, whatever it answers, or finishes a request, before the stall
-        // window passes with neither. A host whose process exited makes none, and the standalone app, in the checks' own process,
-        // always does.
+        // window passes with neither. A host whose process exited makes none, a host the check loop keeps, whose log the checks don't
+        // read, makes progress while it answers, and the standalone app, in the checks' own process, always does.
         private async Task<bool> IsMakingProgressAsync(StartedHost host)
         {
-            if (host.Process is not { } process || host.ReadyAddress is not { } readyAddress)
+            if (host.ReadyAddress is not { } readyAddress)
             {
                 return true;
+            }
+
+            using var stall = new CancellationTokenSource(StallTimeout);
+
+            if (host.Process is not { } process)
+            {
+                return await AnswersAsync(client, readyAddress, stall.Token).ConfigureAwait(false);
             }
 
             if (process.HasExited)
@@ -769,9 +814,8 @@ public sealed class BrowserHost : IAsyncLifetime
                 return false;
             }
 
-            using var stall = new CancellationTokenSource(StallTimeout);
             var finished = process.WaitForFinishedRequestAsync(stall.Token);
-            var answered = AnswerAsync(readyAddress, stall.Token);
+            var answered = AnswersAsync(client, readyAddress, stall.Token);
             var first = await Task.WhenAny(finished, answered).ConfigureAwait(false);
             var hasAnswered = first == answered && await answered.ConfigureAwait(false);
 
@@ -784,21 +828,6 @@ public sealed class BrowserHost : IAsyncLifetime
             return !process.HasExited && (hasAnswered || finished.IsCompletedSuccessfully);
         }
 
-        // Whether the host answers at its ready address, whatever it answers, before the token ends the wait; a connection it refuses is
-        // no answer.
-        private async Task<bool> AnswerAsync(Uri readyAddress, CancellationToken cancellationToken)
-        {
-            try
-            {
-                using var response = await client.GetAsync(readyAddress, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
-
-                return true;
-            }
-            catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
-            {
-                return false;
-            }
-        }
 
         // The host takes no new check, and each check it was handed is told so, under the lock a check letting go of the host takes, so a
         // check that finds the host stopped as it ends has its failure already; one that exited starts anew for the next check asking,

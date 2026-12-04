@@ -33,6 +33,9 @@ builder.AddFormaServerIntegration(options =>
 
 var app = builder.Build();
 
+// Kept running by the check loop between its runs, the host stops itself once it has been idle for the time the loop names.
+IdleStop.Use(app);
+
 // Every check page is served under a strict Content Security Policy, so what Forma emits that it would block fails a check.
 app.UseCheckContentSecurityPolicy();
 

@@ -105,6 +105,7 @@ function Initialize-BuildContext {
         BrowserExamples = Join-Path $RepositoryRoot 'examples'
         ThemesMaui     = Join-Path $RepositoryRoot 'src' 'Framework' 'Forma.Framework.Themes.Blazor.WebView.Maui' 'Forma.Framework.Themes.Blazor.WebView.Maui.csproj'
         BrowserOutput  = Join-Path $RepositoryRoot 'artifacts' 'browser'
+        LoopOutput     = Join-Path $RepositoryRoot 'artifacts' 'loop'
         FastSelection  = Join-Path $RepositoryRoot 'artifacts' 'fast' 'Forma.Fast.slnf'
         Timings        = Join-Path $RepositoryRoot 'artifacts' 'build' 'timings.json'
         TemporaryFolder = Join-Path $RepositoryRoot '.sandbox' 'tmp'
@@ -2557,6 +2558,830 @@ function Test-BrowserCheck {
     }.GetNewClosure()
 }
 
+# ── Change and reach ──────────────────────────────────────────────────────────
+
+<#
+.SYNOPSIS
+Reads the repository's projects, each with its folder and the projects it references.
+
+.DESCRIPTION
+The projects are the ones Git knows of, tracked or not yet added, under src, tests and eng, so build output and ignored
+folders are never read. A reference whose path a property names is left out, since it can't be read without evaluating
+the project.
+
+.PARAMETER Context
+The build context.
+
+.OUTPUTS
+A dictionary from each project's full path to its folder, relative to the repository's root with forward slashes, and
+the full paths of the projects it references.
+#>
+function Get-ProjectGraph {
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param([Parameter(Mandatory)] [psobject] $Context)
+
+    $root = $Context.RepositoryRoot
+    $graph = @{}
+    $projects = @(git -C $root ls-files --cached --others --exclude-standard -- 'src/*.csproj' 'tests/*.csproj' 'eng/*.csproj')
+
+    foreach ($relativePath in $projects) {
+        $path = [System.IO.Path]::GetFullPath((Join-Path $root $relativePath))
+
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+            continue
+        }
+
+        $folder = Split-Path -Parent $path
+        $references = @(foreach ($match in [regex]::Matches((Get-Content -LiteralPath $path -Raw), '<ProjectReference\s+Include="(?<path>[^"$]+)"')) {
+                [System.IO.Path]::GetFullPath((Join-Path $folder ($match.Groups['path'].Value -replace '\\', '/')))
+            })
+
+        $graph[$path] = [pscustomobject]@{
+            Folder     = ([System.IO.Path]::GetRelativePath($root, $folder) -replace '\\', '/') + '/'
+            References = $references
+        }
+    }
+
+    $graph
+}
+
+<#
+.SYNOPSIS
+Lists the projects a set of projects is built from: each of them and every project it references, directly or through another.
+
+.PARAMETER Graph
+The repository's projects, as Get-ProjectGraph reads them.
+
+.PARAMETER Project
+The projects' full paths.
+
+.OUTPUTS
+The full paths of the projects, the ones given among them.
+#>
+function Get-ProjectClosure {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)] [hashtable] $Graph,
+        [Parameter(Mandatory)] [string[]] $Project
+    )
+
+    $reached = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $pending = [System.Collections.Generic.Queue[string]]::new()
+
+    foreach ($path in $Project) {
+        $pending.Enqueue($path)
+    }
+
+    while ($pending.Count -gt 0) {
+        $path = $pending.Dequeue()
+
+        if ($reached.Add($path) -and $Graph.ContainsKey($path)) {
+            foreach ($reference in $Graph[$path].References) {
+                $pending.Enqueue($reference)
+            }
+        }
+    }
+
+    $reached
+}
+
+<#
+.SYNOPSIS
+Reads what the working tree holds now: the commit checked out, and each file that differs from it with its time and size.
+
+.PARAMETER Context
+The build context.
+
+.OUTPUTS
+The commit and a dictionary from each changed or new file's path, relative to the repository's root with forward
+slashes, to its last write time and size, or to deleted where it is gone.
+#>
+function Get-WorkingTreeState {
+    [CmdletBinding()]
+    [OutputType([psobject])]
+    param([Parameter(Mandatory)] [psobject] $Context)
+
+    $root = $Context.RepositoryRoot
+    $head = "$(git -C $root rev-parse HEAD)".Trim()
+    $files = @{}
+    $entries = "$(git -C $root status --porcelain=v1 -z --untracked-files=all)".Split([char]0, [System.StringSplitOptions]::RemoveEmptyEntries)
+
+    for ($index = 0; $index -lt $entries.Count; $index++) {
+        $entry = $entries[$index]
+        $paths = @($entry.Substring(3))
+
+        # A rename or a copy names the path it came from after the one it went to.
+        if ($entry[0] -in 'R', 'C') {
+            $index++
+            $paths += $entries[$index]
+        }
+
+        foreach ($path in $paths) {
+            $item = Get-Item -LiteralPath (Join-Path $root $path) -Force -ErrorAction SilentlyContinue
+            $files[$path] = if ($item -is [System.IO.FileInfo]) { "$($item.LastWriteTimeUtc.Ticks):$($item.Length)" } elseif ($item) { 'folder' } else { 'deleted' }
+        }
+    }
+
+    [pscustomobject]@{ Head = $head; Files = $files }
+}
+
+<#
+.SYNOPSIS
+Lists the files that changed between two states of the working tree.
+
+.DESCRIPTION
+A file changed where the commits between the two states changed it, or where it differs from the commit in either state
+and its time or size isn't what it was. Where the earlier state is unknown, or its commit can't be compared with the
+later one, nothing is returned, which a caller reads as everything having changed.
+
+.PARAMETER Context
+The build context.
+
+.PARAMETER Previous
+The earlier state, as Get-WorkingTreeState reads it.
+
+.PARAMETER Current
+The later state.
+
+.OUTPUTS
+The changed files' paths, relative to the repository's root with forward slashes.
+#>
+function Get-ChangedPath {
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory)] [psobject] $Context,
+        [psobject] $Previous,
+        [Parameter(Mandatory)] [psobject] $Current
+    )
+
+    if (-not $Previous -or -not $Previous.Head) {
+        return $null
+    }
+
+    $changed = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+
+    if ($Previous.Head -ne $Current.Head) {
+        $committed = @(git -C $Context.RepositoryRoot diff --name-only $Previous.Head $Current.Head 2>$null)
+
+        if ($LASTEXITCODE -ne 0) {
+            return $null
+        }
+
+        foreach ($path in $committed) {
+            $null = $changed.Add($path)
+        }
+    }
+
+    foreach ($path in $Current.Files.Keys) {
+        if (-not $Previous.Files.ContainsKey($path) -or $Previous.Files[$path] -ne $Current.Files[$path]) {
+            $null = $changed.Add($path)
+        }
+    }
+
+    foreach ($path in $Previous.Files.Keys) {
+        if (-not $Current.Files.ContainsKey($path)) {
+            $null = $changed.Add($path)
+        }
+    }
+
+    , [string[]]@($changed)
+}
+
+# ── The check loop ────────────────────────────────────────────────────────────
+
+# The projects whose build the check loop keeps: the browser checks, the components host and the host the culture checks
+# start, by the name each goes by in its state.
+$script:LoopRoots = [ordered]@{ checks = 'BrowserChecks'; components = 'BrowserComponents'; host = 'BrowserHost' }
+
+<#
+.SYNOPSIS
+Works out what the check loop builds for a set of changed files: the projects it keeps a build of that the files reach,
+and whether they need restoring first.
+
+.DESCRIPTION
+A file inside a project reaches each kept project built from that project, directly or through another. A file outside
+every project reaches none where nothing is built from it: the documents, the workflows, the script tests, the task
+scripts, the build's own scripts, the examples and the sandbox. Any other file outside a project, a build properties
+file or the SDK's pin among them, reaches every kept project and asks for a restore, as a project file or a properties
+or targets file inside a project does. Where the changed files aren't known, every kept project is built and restored.
+
+.PARAMETER Context
+The build context.
+
+.PARAMETER Graph
+The repository's projects, as Get-ProjectGraph reads them.
+
+.PARAMETER ChangedPath
+The changed files, relative to the repository's root with forward slashes; none where they aren't known.
+
+.OUTPUTS
+The kept projects to build, by name, whether to restore, whether the browser checks' own project is the one project
+changed, and why each kept project is built.
+#>
+function Get-CheckLoopBuild {
+    [CmdletBinding()]
+    [OutputType([psobject])]
+    param(
+        [Parameter(Mandatory)] [psobject] $Context,
+        [Parameter(Mandatory)] [hashtable] $Graph,
+        [AllowNull()] [string[]] $ChangedPath
+    )
+
+    $closures = [ordered]@{}
+
+    foreach ($name in $script:LoopRoots.Keys) {
+        $closures[$name] = @(Get-ProjectClosure -Graph $Graph -Project $Context.($script:LoopRoots[$name]))
+    }
+
+    if ($null -eq $ChangedPath) {
+        return [pscustomobject]@{ Roots = @($closures.Keys); Restores = $true; IsChecksAlone = $false; Reasons = @('the loop has no build to compare with') }
+    }
+
+    # Each project's folder, longest first, so a file is given to the project nearest to it.
+    $folders = @($Graph.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Project = $_.Key; Folder = $_.Value.Folder } } | Sort-Object { $_.Folder.Length } -Descending)
+    $unbuilt = '^(docs|\.github|\.sandbox|\.claude|\.vscode|tests/scripts|scripts|examples)/|\.md$|^(LICENSE|NOTICE|\.gitignore|\.gitattributes|[^/]+\.code-workspace|build\.ps1)$'
+    $reached = [System.Collections.Generic.List[string]]::new()
+    $changedProjects = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $reasons = [System.Collections.Generic.List[string]]::new()
+    $restores = $false
+
+    foreach ($path in $ChangedPath) {
+        $owner = $folders | Where-Object { $path.StartsWith($_.Folder, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+
+        if (-not $owner) {
+            if ($path -match $unbuilt) {
+                continue
+            }
+
+            $restores = $true
+            $reasons.Add("$path, outside every project, reaches every build")
+
+            foreach ($name in $closures.Keys) {
+                if (-not $reached.Contains($name)) { $reached.Add($name) }
+            }
+
+            continue
+        }
+
+        $null = $changedProjects.Add($owner.Project)
+
+        if ($path -match '\.(csproj|props|targets)$') {
+            $restores = $true
+        }
+
+        foreach ($name in $closures.Keys) {
+            if ($closures[$name] -contains $owner.Project -and -not $reached.Contains($name)) {
+                $reached.Add($name)
+                $reasons.Add("$name, built from $([System.IO.Path]::GetFileNameWithoutExtension($owner.Project)), which $path changed")
+            }
+        }
+    }
+
+    [pscustomobject]@{
+        Roots         = @($reached)
+        Restores      = $restores
+        IsChecksAlone = -not $restores -and $changedProjects.Count -eq 1 -and $changedProjects.Contains($Context.BrowserChecks) -and $reached.Count -eq 1
+        Reasons       = @($reasons)
+    }
+}
+
+<#
+.SYNOPSIS
+Reads the check loop's state: the working tree its last build was made from, where each kept project built to, and the
+components host it keeps.
+
+.PARAMETER Path
+The state's file.
+
+.OUTPUTS
+The state, or nothing where the loop has none.
+#>
+function Read-CheckLoopState {
+    [CmdletBinding()]
+    [OutputType([psobject])]
+    param([Parameter(Mandatory)] [string] $Path)
+
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+        return
+    }
+
+    try {
+        $state = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json -AsHashtable
+    }
+    catch {
+        return
+    }
+
+    [pscustomobject]@{
+        Built   = if ($state['built']) { [pscustomobject]@{ Head = $state['built']['head']; Files = $state['built']['files'] ?? @{} } } else { $null }
+        Targets = $state['targets'] ?? @{}
+        Host    = $state['host']
+    }
+}
+
+<#
+.SYNOPSIS
+Writes the check loop's state.
+
+.PARAMETER Path
+The state's file.
+
+.PARAMETER State
+The state, as Read-CheckLoopState reads it.
+#>
+function Write-CheckLoopState {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] [string] $Path,
+        [Parameter(Mandatory)] [psobject] $State
+    )
+
+    $null = New-Item -ItemType Directory -Path (Split-Path -Parent $Path) -Force
+    $built = if ($State.Built) { [ordered]@{ head = $State.Built.Head; files = $State.Built.Files } } else { $null }
+    [ordered]@{ built = $built; targets = $State.Targets; host = $State.Host } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $Path
+}
+
+<#
+.SYNOPSIS
+Finds the components host the check loop keeps running, where it still runs and answers.
+
+.PARAMETER KeptHost
+The host as the loop's state records it: its process, when that process started and its address.
+
+.OUTPUTS
+The host's process, or nothing where the process is gone, is another that took its id, or doesn't answer.
+#>
+function Get-KeptHost {
+    [CmdletBinding()]
+    [OutputType([System.Diagnostics.Process])]
+    param([AllowNull()] [hashtable] $KeptHost)
+
+    if (-not $KeptHost) {
+        return
+    }
+
+    $process = Get-Process -Id $KeptHost['pid'] -ErrorAction SilentlyContinue
+
+    # A process id the system gave another process since is told apart by its start.
+    if (-not $process -or $process.StartTime.ToUniversalTime().Ticks -ne [long]$KeptHost['started']) {
+        return
+    }
+
+    try {
+        $response = Invoke-WebRequest -Uri ("{0}_check/ready" -f $KeptHost['address']) -TimeoutSec 30 -SkipHttpErrorCheck
+    }
+    catch {
+        return
+    }
+
+    if ($response.StatusCode -eq 200) {
+        $process
+    }
+}
+
+<#
+.SYNOPSIS
+Stops the components host the check loop keeps, where it still runs.
+
+.PARAMETER KeptHost
+The host as the loop's state records it.
+
+.OUTPUTS
+Whether a host was stopped.
+#>
+function Stop-KeptHost {
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([bool])]
+    param([AllowNull()] [hashtable] $KeptHost)
+
+    if (-not $KeptHost) {
+        return $false
+    }
+
+    $process = Get-Process -Id $KeptHost['pid'] -ErrorAction SilentlyContinue
+
+    # Only the process the loop started is stopped, never another that took its id since.
+    if (-not $process -or $process.StartTime.ToUniversalTime().Ticks -ne [long]$KeptHost['started']) {
+        return $false
+    }
+
+    if ($PSCmdlet.ShouldProcess("the components host at $($KeptHost['address'])", 'stop')) {
+        # On Windows the process recorded is the shell the host runs under, so the host is waited for as well, until it has
+        # let go of every file it held.
+        $tree = @($process) + @(if ($IsWindows) {
+                Get-CimInstance -ClassName Win32_Process -Filter "ParentProcessId=$($process.Id)" | ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue }
+            })
+        $process.Kill($true)
+
+        foreach ($member in $tree) {
+            $member.WaitForExit()
+        }
+    }
+
+    $true
+}
+
+<#
+.SYNOPSIS
+Starts the components host from a copy of its build, and returns it once it answers.
+
+.DESCRIPTION
+The host runs from a copy of its build output, so a build while it runs writes over nothing it holds open. It listens
+on a port the system chooses, which it writes, and stops itself once it has answered nothing for half an hour, so a
+host the loop never stopped doesn't outlive its use. A host that exits or doesn't answer within a minute is stopped,
+and what it wrote is thrown with the failure.
+
+.PARAMETER Target
+The folder the components host built to.
+
+.PARAMETER HostsFolder
+The folder the hosts run from, each start's copy in a folder of its own within it; a copy no host holds any more is
+removed as the next starts.
+
+.OUTPUTS
+The host as the loop's state records it: its process, when that process started and its address.
+#>
+function Start-KeptHost {
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory)] [string] $Target,
+        [Parameter(Mandatory)] [string] $HostsFolder
+    )
+
+    foreach ($earlier in @(Get-ChildItem -LiteralPath $HostsFolder -Directory -ErrorAction SilentlyContinue)) {
+        Remove-Item -LiteralPath $earlier.FullName -Recurse -Force -ErrorAction SilentlyContinue
+    }
+
+    $folder = Join-Path $HostsFolder ([datetime]::UtcNow.ToString('yyyyMMdd-HHmmss-fff', [cultureinfo]::InvariantCulture))
+    $null = New-Item -ItemType Directory -Path $folder -Force
+    Copy-Item -Path (Join-Path $Target '*') -Destination $folder -Recurse
+    $log = Join-Path $folder 'host.log'
+    $variables = @{ ASPNETCORE_URLS = 'http://127.0.0.1:0'; ASPNETCORE_ENVIRONMENT = 'Production'; FORMA_BROWSER_IDLE_TIMEOUT = '00:30:00' }
+    $previousVariables = @{}
+
+    foreach ($name in $variables.Keys) {
+        $previousVariables[$name] = [Environment]::GetEnvironmentVariable($name)
+        [Environment]::SetEnvironmentVariable($name, $variables[$name])
+    }
+
+    # A process Windows starts with redirected output inherits every handle its parent can pass on, the output a caller of
+    # the loop reads among them, which would then never end; the shell starts the host in a window of its own instead,
+    # handing it no handle of the loop's, and writes what the host writes to the log.
+    try {
+        $process = if ($IsWindows) {
+            Start-Process -FilePath $env:ComSpec -ArgumentList '/d', '/c', 'dotnet Forma.Blazor.Browser.Components.dll > host.log 2> host.errors.log' -WorkingDirectory $folder -WindowStyle Hidden -PassThru
+        }
+        else {
+            Start-Process -FilePath 'dotnet' -ArgumentList 'Forma.Blazor.Browser.Components.dll' -WorkingDirectory $folder -RedirectStandardOutput $log -RedirectStandardError (Join-Path $folder 'host.errors.log') -PassThru
+        }
+    }
+    finally {
+        foreach ($name in $previousVariables.Keys) {
+            [Environment]::SetEnvironmentVariable($name, $previousVariables[$name])
+        }
+    }
+    $address = $null
+    $answers = $false
+
+    # Whatever ends the start before the host answers stops the host, so no host the loop hasn't recorded runs on.
+    try {
+        $deadline = [datetime]::UtcNow.AddMinutes(1)
+
+        # The host writes the address it listens on, then that it has started, and then answers at its ready address.
+        while (-not $address -and -not $process.HasExited -and [datetime]::UtcNow -lt $deadline) {
+            $written = "$(Get-Content -LiteralPath $log -Raw -ErrorAction SilentlyContinue)"
+            $listening = [regex]::Match($written, 'Now listening on: (?<address>http://\S+)')
+
+            if ($listening.Success -and $written.Contains('Application started.', [System.StringComparison]::Ordinal)) {
+                $address = "$($listening.Groups['address'].Value.TrimEnd('/'))/"
+            }
+            else {
+                Start-Sleep -Milliseconds 100
+            }
+        }
+
+        while ($address -and -not $answers -and -not $process.HasExited -and [datetime]::UtcNow -lt $deadline) {
+            try {
+                $answers = (Invoke-WebRequest -Uri "${address}_check/ready" -TimeoutSec 10 -SkipHttpErrorCheck).StatusCode -eq 200
+            }
+            catch {
+                Start-Sleep -Milliseconds 100
+            }
+        }
+    }
+    finally {
+        if (-not $answers -and -not $process.HasExited) {
+            $process.Kill($true)
+            $process.WaitForExit()
+        }
+    }
+
+    if (-not $answers) {
+        throw "The components host didn't start answering within a minute. It wrote:`n$(Get-Content -LiteralPath $log -Raw -ErrorAction SilentlyContinue)"
+    }
+
+    @{ pid = $process.Id; started = $process.StartTime.ToUniversalTime().Ticks; address = $address }
+}
+
+<#
+.SYNOPSIS
+Reruns the browser checks a filter selects against a components host kept running between runs, building and starting
+again only what changed since the last run.
+
+.DESCRIPTION
+The loop keeps a build of the browser checks, of the components host and of the host the culture checks start, and
+the components host itself, running between runs; each run builds what changed since the loop's last build and runs
+the checks against what it keeps, so a run after a change to a check builds that check's project alone and a run after
+no change builds nothing.
+
+What changed is read from Git: the commits since the last build and every file that differs from its commit and isn't
+as it was then. A file reaches each kept project built from the project it belongs to, and a file outside every project
+that a build reads reaches all of them, as Get-CheckLoopBuild sets out. A change to the browser checks' own project
+alone builds that project without its references and without restoring; any other change builds the kept projects it
+reaches, together, through a solution filter, and restores where a project, properties or targets file changed. The
+first run, or a run whose last build can't be compared with the working tree, builds all three.
+
+The components host runs from a copy of its build, on a port the system chooses, and is started again where its build
+changed, its process is gone or it doesn't answer; it stops itself once it has answered nothing for half an hour. The
+checks start everything else as in any run: the browsers, a host the culture checks start, from the loop's build.
+-Stop stops the host now.
+
+The checks run as the browser step runs them, their results under the loop's results folder, one folder for each run.
+A filter selecting a check the loop doesn't serve, one reading a published host, the examples or a web view, is
+refused before any check runs, naming browser.ps1, which serves them; so is a filter that selects no check. One run of
+the loop holds the repository's loop at a time.
+
+.PARAMETER Context
+The build context.
+
+.PARAMETER Filter
+The checks to run, as dotnet test takes a filter.
+
+.PARAMETER Early
+Also runs the component checks' early runs.
+
+.PARAMETER Visible
+Opens a visible browser window rather than a headless one.
+
+.PARAMETER Times
+Repeats the checks, continuing past a failure.
+
+.PARAMETER Stop
+Stops the components host the loop keeps, and does no more.
+
+.OUTPUTS
+The step's result.
+#>
+function Invoke-CheckLoop {
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([psobject])]
+    param(
+        [Parameter(Mandatory)] [psobject] $Context,
+        [string] $Filter,
+        [switch] $Early,
+        [switch] $Visible,
+        [ValidateRange(1, 10000)] [int] $Times = 1,
+        [switch] $Stop
+    )
+
+    $loopOutput = $Context.LoopOutput
+    $statePath = Join-Path $loopOutput 'state.json'
+    $readState = ${function:Read-CheckLoopState}
+    $writeState = ${function:Write-CheckLoopState}
+    $stopKeptHost = ${function:Stop-KeptHost}
+
+    if ($Stop) {
+        if ($Filter -or $Early -or $Visible -or $Times -ne 1) {
+            throw '-Stop stops the components host the loop keeps, and has nothing to say about a run.'
+        }
+
+        return Invoke-BuildStep -Name 'loop' -Target $statePath -Description 'stop the components host the check loop keeps' -WhatIf:$WhatIfPreference -Command {
+            $state = & $readState -Path $statePath
+            $stopped = $state -and (& $stopKeptHost -KeptHost $state.Host)
+            Write-Host $(if ($stopped) { "   stopped the components host at $($state.Host['address'])" } else { '   the loop keeps no components host running' })
+
+            if ($state) {
+                $state.Host = $null
+                & $writeState -Path $statePath -State $state
+            }
+        }.GetNewClosure()
+    }
+
+    if (-not $Filter) {
+        throw 'The loop reruns the checks a filter selects; browser.ps1 runs them all.'
+    }
+
+    $root = $Context.RepositoryRoot
+    $checks = $Context.BrowserChecks
+    $hostsFolder = Join-Path $loopOutput 'hosts'
+    $resultsOutput = Join-Path $loopOutput 'results'
+    $temporaryFolder = $Context.TemporaryFolder
+    $isEarly = $Early.IsPresent
+    $isVisible = $Visible.IsPresent
+    $runs = $Times
+    $projects = [ordered]@{}
+
+    foreach ($name in $script:LoopRoots.Keys) {
+        $projects[$name] = $Context.($script:LoopRoots[$name])
+    }
+
+    $getProjectGraph = ${function:Get-ProjectGraph}
+    $getWorkingTreeState = ${function:Get-WorkingTreeState}
+    $getChangedPath = ${function:Get-ChangedPath}
+    $getCheckLoopBuild = ${function:Get-CheckLoopBuild}
+    $getKeptHost = ${function:Get-KeptHost}
+    $startKeptHost = ${function:Start-KeptHost}
+    $writeBuildPhase = ${function:Write-BuildPhase}
+    $convertXunitReport = ${function:ConvertFrom-XunitReport}
+    $getBrowserCheckOutcome = ${function:Get-BrowserCheckOutcome}
+    $writeCheckOutcome = ${function:Write-CheckOutcome}
+
+    $description = "dotnet build what the browser checks, the components host and the host the culture checks start are built from that changed since the loop's last build, start the components host from a copy of that build where its build changed or it isn't answering and keep it running between runs, then run the checks filtered by $Filter against it"
+
+    if ($isEarly) {
+        $description += ", with the component checks' early runs"
+    }
+
+    if ($isVisible) {
+        $description += ', in a visible browser window'
+    }
+
+    if ($runs -gt 1) {
+        $description += ", $runs times"
+    }
+
+    Invoke-BuildStep -Name 'loop' -Target $checks -Description $description -WhatIf:$WhatIfPreference -Command {
+        $null = New-Item -ItemType Directory -Path $loopOutput -Force
+
+        # One run holds the loop at a time, since two would build and start the same host over each other.
+        try {
+            $lock = [System.IO.File]::Open((Join-Path $loopOutput 'loop.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+        }
+        catch [System.IO.IOException] {
+            throw "Another run of the loop holds $loopOutput; let it finish."
+        }
+
+        try {
+            & $writeBuildPhase -Name 'reading what changed since the last build'
+            $state = & $readState -Path $statePath
+
+            if (-not $state) {
+                $state = [pscustomobject]@{ Built = $null; Targets = @{}; Host = $null }
+            }
+
+            $graph = & $getProjectGraph -Context $Context
+            $current = & $getWorkingTreeState -Context $Context
+            $changed = & $getChangedPath -Context $Context -Previous $state.Built -Current $current
+            $plan = & $getCheckLoopBuild -Context $Context -Graph $graph -ChangedPath $changed
+
+            # Every target is known once each kept project has been built at least once.
+            foreach ($name in $projects.Keys) {
+                if (-not $state.Targets[$name] -and $plan.Roots -notcontains $name) {
+                    $plan.Roots += $name
+                    $plan.IsChecksAlone = $false
+                }
+            }
+
+            if ($plan.Roots.Count -eq 0) {
+                Write-Host '   nothing the checks or their hosts are built from changed since the last build'
+            }
+            else {
+                foreach ($reason in $plan.Reasons) {
+                    Write-Host "   $reason"
+                }
+
+                $restore = @(if (-not $plan.Restores) { '--no-restore' })
+
+                # The checks' project alone builds in one process, which reads its references' outputs without starting a
+                # build process for each, as a build of several projects does.
+                if ($plan.IsChecksAlone) {
+                    & $writeBuildPhase -Name "building the browser checks' project alone"
+                    dotnet build $checks -c Release --nologo -v:q -m:1 @restore -p:BuildProjectReferences=false
+                }
+                else {
+                    & $writeBuildPhase -Name "building $($plan.Roots -join ', ')"
+                    $buildFilter = Join-Path $temporaryFolder 'loop.slnf'
+                    $null = New-Item -ItemType Directory -Path $temporaryFolder -Force
+                    $solution = Join-Path $root 'Forma.slnx'
+                    $builtProjects = @($plan.Roots | ForEach-Object { [System.IO.Path]::GetRelativePath($root, $projects[$_]) })
+                    [ordered]@{ solution = [ordered]@{ path = $solution; projects = $builtProjects } } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $buildFilter
+                    dotnet build $buildFilter -c Release --nologo -v:q @restore
+                }
+
+                if ($LASTEXITCODE -ne 0) {
+                    return
+                }
+
+                foreach ($name in $plan.Roots) {
+                    if (-not $state.Targets[$name] -or $plan.Restores) {
+                        $state.Targets[$name] = "$(dotnet msbuild $projects[$name] -getProperty:TargetDir -p:Configuration=Release)".Trim()
+                    }
+                }
+            }
+
+            $state.Built = $current
+            & $writeState -Path $statePath -State $state
+
+            # The components host is started again where its build changed, and wherever it no longer runs or answers.
+            $keptProcess = if ($plan.Roots -notcontains 'components') { & $getKeptHost -KeptHost $state.Host }
+
+            if (-not $keptProcess) {
+                $null = & $stopKeptHost -KeptHost $state.Host
+                & $writeBuildPhase -Name 'starting the components host'
+                $state.Host = & $startKeptHost -Target $state.Targets['components'] -HostsFolder $hostsFolder
+                & $writeState -Path $statePath -State $state
+            }
+
+            Write-Host "   the components host answers at $($state.Host['address'])"
+            $checksAssembly = Join-Path $state.Targets['checks'] 'Forma.Blazor.Browser.Tests.dll'
+
+            # The checks the filter selects are listed first, so one the loop doesn't serve is refused before any runs.
+            & $writeBuildPhase -Name 'listing the checks the filter selects'
+            $listed = @(dotnet $checksAssembly -list tests -preEnumerateTheories -filterVSTest $Filter 2>&1 | ForEach-Object { "$_" })
+
+            if ($LASTEXITCODE -ne 0) {
+                $listed | Write-Host
+                return
+            }
+
+            $selected = @($listed | Where-Object { $_.Trim() -and $_ -notmatch '^xUnit\.net ' })
+
+            if ($selected.Count -eq 0) {
+                throw "The filter $Filter selects no browser check."
+            }
+
+            $unserved = @($selected | Where-Object { $_ -match 'runtime: "(webview|android)"|\.(DownloadTests|WebAssemblyCultureTests|ExampleHostTests|WebView\w*Tests)\.' })
+
+            if ($unserved.Count -gt 0) {
+                throw "The loop doesn't serve $($unserved.Count) of the checks the filter selects, which read a published host, the examples or a web view; browser.ps1 runs them:`n   $(($unserved | Select-Object -First 10) -join "`n   ")"
+            }
+
+            # WebKit, Playwright's own build of it, is installed once for the driver the checks carry.
+            $browsers = Get-Content -LiteralPath (Join-Path $state.Targets['checks'] '.playwright' 'package' 'browsers.json') -Raw | ConvertFrom-Json
+            $webKitRevision = @($browsers.browsers | Where-Object { $_.name -eq 'webkit' })[0].revision
+            $browserCache = if ($env:PLAYWRIGHT_BROWSERS_PATH) { $env:PLAYWRIGHT_BROWSERS_PATH } elseif ($IsWindows) { Join-Path $env:LOCALAPPDATA 'ms-playwright' } elseif ($IsMacOS) { Join-Path $HOME 'Library' 'Caches' 'ms-playwright' } else { Join-Path $HOME '.cache' 'ms-playwright' }
+
+            if (-not (Test-Path -LiteralPath (Join-Path $browserCache "webkit-$webKitRevision"))) {
+                & $writeBuildPhase -Name 'installing WebKit'
+                pwsh -NoProfile -File (Join-Path $state.Targets['checks'] 'playwright.ps1') install webkit
+
+                if ($LASTEXITCODE -ne 0) {
+                    return
+                }
+            }
+
+            if (Test-Path -LiteralPath $resultsOutput) {
+                Remove-Item -LiteralPath $resultsOutput -Recurse -Force
+            }
+
+            $variables = @{
+                FORMA_BROWSER_HOST                = $state.Targets['host']
+                FORMA_BROWSER_COMPONENTS          = $state.Targets['components']
+                FORMA_BROWSER_COMPONENTS_ADDRESS  = $state.Host['address']
+                FORMA_BROWSER_EARLY               = if ($isEarly) { '1' } else { $null }
+                FORMA_BROWSER_VISIBLE             = if ($isVisible) { '1' } else { $null }
+            }
+            $previousVariables = @{}
+
+            foreach ($name in $variables.Keys) {
+                $previousVariables[$name] = [Environment]::GetEnvironmentVariable($name)
+                [Environment]::SetEnvironmentVariable($name, $variables[$name])
+            }
+
+            $failedRuns = 0
+
+            try {
+                for ($run = 1; $run -le $runs; $run++) {
+                    $runResults = Join-Path $resultsOutput "run-$run"
+                    $null = New-Item -ItemType Directory -Path $runResults -Force
+                    & $writeBuildPhase -Name $(if ($runs -gt 1) { "the component checks, run $run of $runs" } else { 'the component checks' })
+                    dotnet $checksAssembly -preEnumerateTheories -filterVSTest $Filter -reporter json -noColor -result-ctrf (Join-Path $runResults 'checks.json') | & $convertXunitReport -Suite 'checks'
+
+                    if ($LASTEXITCODE -ne 0) {
+                        $failedRuns++
+                    }
+                }
+            }
+            finally {
+                foreach ($name in $previousVariables.Keys) {
+                    [Environment]::SetEnvironmentVariable($name, $previousVariables[$name])
+                }
+            }
+
+            $outcome = & $getBrowserCheckOutcome -Path $resultsOutput -RunCount $runs -ExpectedResult @('checks.json') -Filter $Filter
+            & $writeCheckOutcome -Outcome $outcome -RunCount $runs
+            $global:LASTEXITCODE = if ($failedRuns -gt 0 -or $outcome.FailingChecks.Count -gt 0 -or $outcome.MissingResults.Count -gt 0) { 1 } else { 0 }
+        }
+        finally {
+            $lock.Dispose()
+        }
+    }.GetNewClosure()
+}
+
 <#
 .SYNOPSIS
 Builds the MAUI example host from the solution's packages for Android, iOS or Mac Catalyst, and drives it on the Android environment's emulator.
@@ -2953,15 +3778,25 @@ function Clear-BuildOutput {
     # module's functions.
     $programs = Get-TaskProgram -Context $Context
     $artifacts = if ($All) { Get-RunFileArtifact } else { @() }
+    $loopState = Join-Path $Context.LoopOutput 'state.json'
+    $readState = ${function:Read-CheckLoopState}
+    $stopKeptHost = ${function:Stop-KeptHost}
 
     $description = if ($All) {
-        'delete every bin, obj and artifacts folder and .sandbox/tmp, and everything the SDK left in the temp directory'
+        'stop the components host the check loop keeps, then delete every bin, obj and artifacts folder and .sandbox/tmp, and everything the SDK left in the temp directory'
     }
     else {
-        'delete every bin, obj and artifacts folder and .sandbox/tmp'
+        'stop the components host the check loop keeps, then delete every bin, obj and artifacts folder and .sandbox/tmp'
     }
 
     Invoke-BuildStep -Name 'clean' -Target $root -Description $description -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
+        # The host the check loop keeps runs from its copy of the build under the artifacts, which it holds open.
+        $state = & $readState -Path $loopState
+
+        if ($state -and (& $stopKeptHost -KeptHost $state.Host)) {
+            Write-Host 'Stopped the components host the check loop kept.'
+        }
+
         # A build deletes what the build made. Installed packages under node_modules ship folders of their
         # own called bin, and .sandbox holds a person's work and the environments the checks install, a JDK's
         # bin among them, so neither is the build's to remove however much it looks like output; .sandbox/tmp

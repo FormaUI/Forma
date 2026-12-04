@@ -20,6 +20,7 @@
         'Get-CheckRate',
         'Get-AndroidEnvironment',
         'Get-PlatformCheck',
+        'Invoke-CheckLoop',
         'Invoke-Gate',
         'Test-BrowserCheck',
         'Test-BrowserScript',
