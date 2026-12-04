@@ -3,6 +3,7 @@ import { FocusInteraction } from '#browser/focus/FocusInteraction.js';
 import { FocusSurface } from '#browser/focus/FocusSurface.js';
 import { configure, resolve } from '#input/InputRouter.js';
 import { cleanUp, disposeEach } from '#support/cleanup.js';
+import { recordMutationObservers } from '#support/platform.js';
 
 function tab(shiftKey = false) {
     const event = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true });
@@ -22,9 +23,18 @@ const attachSurface = (target, options) => {
     return interaction;
 };
 
+// The mutation observers the interactions make, which a test hands what they recorded, a render's removal and its
+// mark together.
+let mutations;
+
+beforeEach(() => {
+    mutations = recordMutationObservers();
+});
+
 afterEach(() => cleanUp(
     () => disposeEach(handles.splice(0)),
     () => configure({ bindings: {} }),
+    () => mutations.restore(),
 ));
 
 describe('FocusInteraction wrapping inside a surface', () => {
@@ -246,7 +256,6 @@ describe('FocusInteraction roving inside a surface', () => {
 
     const tabindexOf = id => document.querySelector(`#${id}`).getAttribute('tabindex');
     const start = (rovingOrientation = 'horizontal') => attachSurface(document.querySelector('#toolbar'), { rovingOrientation });
-    const settle = () => new Promise(resolve => setTimeout(resolve));
 
     it('leaves the first control as the one Tab stop and parks the rest', () => {
         start();
@@ -388,26 +397,26 @@ describe('FocusInteraction roving inside a surface', () => {
         expect(document.activeElement.id).toBe('canvas');
     });
 
-    it('parks a control added later and keeps the stop where it was', async () => {
+    it('parks a control added later and keeps the stop where it was', () => {
         start();
         focus('italic');
         const added = document.createElement('button');
         added.id = 'added';
         document.querySelector('#toolbar').append(added);
 
-        await settle();
+        mutations.flush();
 
         expect(tabindexOf('added')).toBe('-1');
         expect(tabindexOf('italic')).toBe('0');
     });
 
-    it('moves the stop to the first control once the one holding it is gone', async () => {
+    it('moves the stop to the first control once the one holding it is gone', () => {
         start();
         focus('italic');
         document.querySelector('#italic').remove();
         document.querySelector('#before').focus();
 
-        await settle();
+        mutations.flush();
 
         expect(tabindexOf('bold')).toBe('0');
     });
@@ -441,82 +450,80 @@ describe('FocusInteraction handing on from an element that goes away', () => {
         surface = document.querySelector('#surface');
     });
 
-    // A render's removal and its mark are seen together once the mutation observer has run.
-    const settle = () => new Promise(resolve => setTimeout(resolve, 0));
     const start = () => attachSurface(surface, { heir: 'data-heir' });
 
-    it('hands the focus to the marked element when the element holding it goes away', async () => {
+    it('hands the focus to the marked element when the element holding it goes away', () => {
         start();
         focus('first');
 
         document.querySelector('#second').setAttribute('data-heir', '');
         document.querySelector('#first').remove();
-        await settle();
+        mutations.flush();
 
         expect(document.activeElement?.id).toBe('second');
     });
 
-    it('hands the focus to the surface itself where the surface is marked', async () => {
+    it('hands the focus to the surface itself where the surface is marked', () => {
         start();
         focus('first');
 
         surface.setAttribute('data-heir', '');
         document.querySelector('#first').remove();
-        await settle();
+        mutations.flush();
 
         expect(document.activeElement).toBe(surface);
     });
 
-    it('leaves a focus the reader took out of the surface where it went', async () => {
+    it('leaves a focus the reader took out of the surface where it went', () => {
         start();
         focus('first');
         focus('outside');
 
         document.querySelector('#second').setAttribute('data-heir', '');
         document.querySelector('#first').remove();
-        await settle();
+        mutations.flush();
 
         expect(document.activeElement?.id).toBe('outside');
     });
 
-    it('hands nothing on while no element is marked', async () => {
+    it('hands nothing on while no element is marked', () => {
         start();
         focus('first');
 
         document.querySelector('#first').remove();
-        await settle();
+        mutations.flush();
 
         expect(document.activeElement).toBe(document.body);
     });
 
-    it('hands nothing on while the element holding the focus stays', async () => {
+    it('hands nothing on while the element holding the focus stays', () => {
         start();
         focus('first');
 
         document.querySelector('#second').setAttribute('data-heir', '');
-        await settle();
+        mutations.flush();
 
         expect(document.activeElement?.id).toBe('first');
     });
 
-    it('hands nothing on without an heir', async () => {
+    it('hands nothing on without an heir', () => {
         attachSurface(surface, { wrap: true });
         focus('first');
 
         document.querySelector('#second').setAttribute('data-heir', '');
         document.querySelector('#first').remove();
-        await settle();
+        mutations.flush();
 
         expect(document.activeElement).toBe(document.body);
     });
 
-    it('stops handing on once disposed', async () => {
+    it('stops handing on once disposed', () => {
         start().dispose();
         focus('first');
 
         document.querySelector('#second').setAttribute('data-heir', '');
         document.querySelector('#first').remove();
-        await settle();
+        mutations.flush();
 
         expect(document.activeElement).toBe(document.body);
     });
