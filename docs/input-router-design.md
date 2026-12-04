@@ -517,6 +517,10 @@ capitals, and the platform's shortcut key as Meta on Apple platforms and Control
 `InputRouter.GetKeyShortcutsAsync` asks it from .NET once the host's policy has reached the page.
 Until the component's registration has answered, it names its default keys.
 
+The same keys are the ones a component shows the reader, in a tooltip or the name a region
+announces, written as a tooltip writes a shortcut, Control as Ctrl, as `AriaKeyShortcuts` writes
+them; an action a remap leaves without keys shows none.
+
 ## Conflict resolution matrix
 
 | Conflict | Mode | Owner |

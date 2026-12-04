@@ -3,6 +3,7 @@ namespace Forma.Blazor.Components.Layout;
 using Forma.Framework.Browser.Interop.Components;
 using Forma.Framework.Css;
 using Forma.Framework.Input.Interop;
+using Forma.Framework.Input.Keyboard;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -110,18 +111,15 @@ public sealed partial class FormaFrame : FormaElementBase
                 return null;
             }
 
-            var (label, keys) = (Options.Movable, Options.Resizable) switch
-            {
-                (true, true) => (L["Move {Name} with the arrow keys; hold Shift to resize it", Name], $"{_keyShortcuts.Move} {_keyShortcuts.Resize}"),
-                (true, false) => (L["Move {Name} with the arrow keys", Name], _keyShortcuts.Move),
-                _ => (L["Resize {Name} with Shift and the arrow keys", Name], _keyShortcuts.Resize),
-            };
+            var moveKeys = Options.Movable ? _keyShortcuts.Move : string.Empty;
+            var resizeKeys = Options.Resizable ? _keyShortcuts.Resize : string.Empty;
+            var keys = $"{moveKeys} {resizeKeys}";
 
             var attributes = new Dictionary<string, object>
             {
                 ["tabindex"] = "0",
                 ["role"] = "group",
-                ["aria-label"] = label,
+                ["aria-label"] = FormatDragRegionLabel(moveKeys, resizeKeys),
             };
 
             // A host that unbinds every key the region takes leaves it naming none.
@@ -132,6 +130,29 @@ public sealed partial class FormaFrame : FormaElementBase
 
             return attributes;
         }
+    }
+
+    // The name the drag region announces: how the arrow keys move and resize the frame where they are its keys, else the keys the router
+    // binds its actions to, written as a tooltip writes them, and the frame's name alone where no key moves or resizes it.
+    private string FormatDragRegionLabel(string moveKeys, string resizeKeys)
+    {
+        if (moveKeys == (Options.Movable ? DefaultMoveKeys : string.Empty) && resizeKeys == (Options.Resizable ? DefaultResizeKeys : string.Empty))
+        {
+            return (Options.Movable, Options.Resizable) switch
+            {
+                (true, true) => L["Move {Name} with the arrow keys; hold Shift to resize it", Name],
+                (true, false) => L["Move {Name} with the arrow keys", Name],
+                _ => L["Resize {Name} with Shift and the arrow keys", Name],
+            };
+        }
+
+        return (AriaKeyShortcuts.FormatShortcuts(moveKeys), AriaKeyShortcuts.FormatShortcuts(resizeKeys)) switch
+        {
+            ({ } move, { } resize) => L["Move {Name} with {MoveKeys}; resize it with {ResizeKeys}", Name, move, resize],
+            ({ } move, null) => L["Move {Name} with {Keys}", Name, move],
+            (null, { } resize) => L["Resize {Name} with {Keys}", Name, resize],
+            _ => Name,
+        };
     }
 
     // The element the frame is held within, once the host's reference to it has been captured.

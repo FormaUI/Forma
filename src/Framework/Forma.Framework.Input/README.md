@@ -63,7 +63,9 @@ An `InputBindingOverride` either replaces an action's bindings, through `Replace
 `InputBindingOverride.ReplaceWith(bindings)`, or adjusts them through `Add` and `Remove`;
 `InputBindingOverride.Unbound` leaves the action with none.
 A binding in `Remove` takes out each default that takes the same input, its type, key and modifiers,
-whatever a component's script narrows the default by beyond them.
+whatever a component's script narrows the default by beyond them. The components name the keys in
+force, the host's included, in their tooltips and accessible names, which `AriaKeyShortcuts` writes
+from the router's `aria-keyshortcuts` notation as a tooltip writes a shortcut, such as Ctrl+Shift+Z.
 
 ## Setting the type-ahead's pause
 

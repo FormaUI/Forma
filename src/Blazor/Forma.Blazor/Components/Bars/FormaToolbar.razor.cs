@@ -230,6 +230,11 @@ public sealed partial class FormaToolbar : FormaElementBase, IDisableable
         return routedShortcuts;
     }
 
+    // The shortcut an action's tooltip shows: the keys the router binds its action to once the registration has answered, written as a
+    // tooltip writes them, none where it binds none, else the action's own.
+    private string? GetShortcutDisplay(ToolbarAction action)
+        => action.ShortcutAriaKeys is not null && _routedShortcuts.TryGetValue(action.Command, out var keys) ? AriaKeyShortcuts.FormatShortcuts(keys) : action.ShortcutDisplay;
+
     // The keys an action's shortcut is named by: those the router binds its action to once the registration has answered, else its own.
     private string? GetShortcutAriaKeys(ToolbarAction action)
         => action.ShortcutAriaKeys is not null && _routedShortcuts.TryGetValue(action.Command, out var keys) ? (keys.Length > 0 ? keys : null) : action.ShortcutAriaKeys;
@@ -311,9 +316,10 @@ public sealed partial class FormaToolbar : FormaElementBase, IDisableable
 
     private string GetTooltip(ToolbarItem item)
     {
-        var label = item.Tooltip ?? (item is ToolbarAction action ? GetEffectiveTitle(action) : item.Title);
+        var action = item as ToolbarAction;
+        var label = item.Tooltip ?? (action is not null ? GetEffectiveTitle(action) : item.Title);
 
-        return item is ToolbarAction { ShortcutDisplay: { } shortcut }
+        return action is not null && GetShortcutDisplay(action) is { } shortcut
             ? $"{label} ({shortcut})"
             : label;
     }

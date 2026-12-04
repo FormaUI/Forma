@@ -131,6 +131,7 @@ public sealed class InteractionTests
             Assert.Equal(viewport.Width - 320, leftAfterArrow);
             await Assertions.Expect(result).ToHaveTextAsync(FormatPlacement(viewport.Width - 336));
             await Assertions.Expect(dragRegion).ToHaveAttributeAsync("aria-keyshortcuts", "ArrowUp ArrowDown H ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight");
+            await Assertions.Expect(dragRegion).ToHaveAttributeAsync("aria-label", "Move Inspector with ArrowUp, ArrowDown, H, ArrowRight; resize it with Shift+ArrowUp, Shift+ArrowDown, Shift+ArrowLeft, Shift+ArrowRight");
         }
 
         // The frame check page's placement of its frame at the left given, at its first top and size.

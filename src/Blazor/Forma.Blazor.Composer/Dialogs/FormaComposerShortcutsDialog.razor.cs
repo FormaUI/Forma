@@ -6,6 +6,7 @@ using Forma.Blazor.Components.Feedback;
 using Forma.Framework.Composer.Editing;
 using Forma.Framework.Composer.Plugins;
 using Forma.Framework.Input;
+using Forma.Framework.Input.Keyboard;
 using Forma.Framework.Localization;
 using Forma.Framework.Toolbar;
 
@@ -31,6 +32,9 @@ public sealed partial class FormaComposerShortcutsDialog : ComposerDialogBase
     [Inject] private IServiceProvider Services { get; set; } = default!;
 
     [Inject] private InputRouterOptions InputRouterOptions { get; set; } = default!;
+
+    // The keys the input router binds the composer's commands to, which the dialog lists in place of the catalog's once the composer has them.
+    [CascadingParameter] private ComposerKeyShortcuts? KeyShortcuts { get; set; }
 
     private IReadOnlyList<ShortcutRow> _rows = [];
     private CultureInfo? _rowsUICulture;
@@ -96,11 +100,11 @@ public sealed partial class FormaComposerShortcutsDialog : ComposerDialogBase
 
         foreach (var command in KeyBindings.Bindings.GroupBy(binding => binding.Command, StringComparer.Ordinal))
         {
-            var reachableBindings = command.Where(binding => !binding.IsClaimedBy(InputRouterOptions)).ToList();
+            var shortcuts = GetReachableShortcuts(command);
 
-            if (reachableBindings.Count > 0 && titles.TryGetValue(command.Key, out var title))
+            if (shortcuts.Count > 0 && titles.TryGetValue(command.Key, out var title))
             {
-                rows.Add(new ShortcutRow(title, [.. reachableBindings.Select(binding => binding.DisplayKeys)]));
+                rows.Add(new ShortcutRow(title, shortcuts));
             }
         }
 
@@ -134,5 +138,23 @@ public sealed partial class FormaComposerShortcutsDialog : ComposerDialogBase
     }
 
     /// <summary>One command and every combination that runs it.</summary>
+    // The shortcuts a command answers to, each as a tooltip writes its keys: those the input router binds it to, where the composer has
+    // them, else the catalog's; one a host's preemptive route claims is left out.
+    private List<IReadOnlyList<string>> GetReachableShortcuts(IGrouping<string, ComposerKeyBinding> command)
+        => KeyShortcuts?.Find(command.Key) is { } keys
+            ? [.. AriaKeyShortcuts.GetDisplayKeys(keys).Where(shortcut => !ToBinding(command.Key, shortcut).IsClaimedBy(InputRouterOptions))]
+            : [.. command.Where(binding => !binding.IsClaimedBy(InputRouterOptions)).Select(binding => binding.DisplayKeys)];
+
+    // A shortcut whose keys are written as a tooltip writes them, read back as a binding, Ctrl and Meta the platform's shortcut key.
+    private static ComposerKeyBinding ToBinding(string command, IReadOnlyList<string> keys)
+        => new()
+        {
+            Command = command,
+            Key = keys[^1],
+            Control = keys.Contains("Ctrl") || keys.Contains("Meta"),
+            Alt = keys.Contains("Alt"),
+            Shift = keys.Contains("Shift"),
+        };
+
     private sealed record ShortcutRow(string Title, IReadOnlyList<IReadOnlyList<string>> Combinations);
 }

@@ -9,6 +9,9 @@
         // The keys a host binds the frame's actions to: H beside the arrow to the step to the left, and none to the resize to the right.
         private static readonly string[] RemappedKeys = ["ArrowUp", "ArrowDown", "ArrowLeft H", "ArrowRight", "Shift+ArrowUp", "Shift+ArrowDown", "Shift+ArrowLeft", ""];
 
+        // The keys a host that unbinds all of them leaves the frame's actions.
+        private static readonly string[] UnboundKeys = ["", "", "", "", "", "", "", ""];
+
         [Fact]
         public void Should_hold_its_content_in_a_raised_backdrop()
         {
@@ -198,8 +201,30 @@
             // Act
             var cut = ctx.Render(@<FormaFrame Placement="new(40, 30, 500, 300)"><DragRegion>Grip</DragRegion></FormaFrame>);
 
+            // Assert — the keys named for assistive technology and in the name the region announces
+            var dragRegion = cut.Find($".{FormaFrame.DragRegionClass}");
+            Assert.Multiple(
+                () => Assert.Equal("ArrowUp ArrowDown ArrowLeft H ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft", dragRegion.GetAttribute("aria-keyshortcuts")),
+                () => Assert.Equal("Move the frame with ArrowUp, ArrowDown, ArrowLeft, H, ArrowRight; resize it with Shift+ArrowUp, Shift+ArrowDown, Shift+ArrowLeft", dragRegion.GetAttribute("aria-label")));
+        }
+
+        [Fact]
+        public void Should_announce_the_frame_by_its_name_alone_where_its_host_unbinds_every_key()
+        {
+            // Arrange — a host that unbinds every step and resize
+            using var ctx = new FormaFrameTests();
+            ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js")
+                .Setup<JsonElement>("keyShortcuts", invocation => invocation.Arguments[0] is ElementReference)
+                .SetResult(InteropAnswer.Of(UnboundKeys));
+
+            // Act
+            var cut = ctx.Render(@<FormaFrame Label="Folders" Placement="new(40, 30, 500, 300)"><DragRegion>Grip</DragRegion></FormaFrame>);
+
             // Assert
-            Assert.Equal("ArrowUp ArrowDown ArrowLeft H ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft", cut.Find($".{FormaFrame.DragRegionClass}").GetAttribute("aria-keyshortcuts"));
+            var dragRegion = cut.Find($".{FormaFrame.DragRegionClass}");
+            Assert.Multiple(
+                () => Assert.Equal("Folders", dragRegion.GetAttribute("aria-label")),
+                () => Assert.Null(dragRegion.GetAttribute("aria-keyshortcuts")));
         }
 
         [Fact]

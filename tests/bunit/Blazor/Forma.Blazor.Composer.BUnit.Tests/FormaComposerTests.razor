@@ -1480,9 +1480,11 @@
             await cut.ReleaseAsync(() => shortcuts.SetResult(InteropAnswer.Of(commands.Select(command => command == ComposerCommands.Undo ? "Alt+Backspace" : string.Empty).ToArray())));
 
             // Assert
+            var undo = cut.Find("button[aria-label=Undo]");
             Assert.Multiple(
                 () => Assert.Equal("Control+Z", whileAsking),
-                () => Assert.Equal("Alt+Backspace", cut.Find("button[aria-label=Undo]").GetAttribute("aria-keyshortcuts")));
+                () => Assert.Equal("Alt+Backspace", undo.GetAttribute("aria-keyshortcuts")),
+                () => Assert.Equal("Undo (Alt+Backspace)", undo.GetAttribute("title")));
         }
 
         [Fact]
@@ -2079,6 +2081,32 @@
                 () => Assert.Equal(["Ctrl", "Shift", "L"], rows["Bulleted List"]),
                 () => Assert.Equal(["Ctrl", "Alt", "4"], rows["Heading 4"]),
                 () => Assert.Equal(["Ctrl", "/"], rows["Keyboard Shortcuts"]));
+        }
+
+        [Fact]
+        public async Task Should_list_the_keys_the_input_router_binds_each_command_to_once_its_shortcuts_have_registered()
+        {
+            // Arrange — a host that binds Alt+B in place of Bold's shortcut and unbinds every other command
+            using var ctx = new FormaComposerTests();
+            var shortcuts = new HeldCallHandler<JsonElement>("keyShortcuts");
+            ctx.Router.AddInvocationHandler(shortcuts);
+            var model = new HtmlModel();
+            var plugins = ComposerDefinition.Create(composer => composer
+                .AddRichTextEditor(editor => editor.TryAddDefaultFeatures())
+                .TryAddDefaultPlugins());
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="plugins" />);
+            var commands = (IReadOnlyList<string>)Assert.Single(shortcuts.HeldCalls).Arguments[1]!;
+            await cut.ReleaseAsync(() => shortcuts.SetResult(InteropAnswer.Of(commands.Select(command => command == BasicFormattingPlugin.BoldCommand ? "Alt+B" : string.Empty).ToArray())));
+
+            // Act
+            cut.Find("button[aria-label='Keyboard Shortcuts']").Click();
+
+            // Assert
+            var rows = cut.FindAll(".forma-composer-shortcuts tbody tr").ToDictionary(
+                row => row.QuerySelector("th")!.TextContent,
+                row => row.QuerySelectorAll("kbd").Select(key => key.TextContent).ToList());
+            Assert.Equal(["Bold"], rows.Keys);
+            Assert.Equal(["Alt", "B"], rows["Bold"]);
         }
 
         [Fact]

@@ -3,6 +3,7 @@ namespace Forma.Blazor.Components.Composer;
 using Forma.Framework.Composer.Editing;
 using Forma.Framework.Composer.Plugins;
 using Forma.Framework.Icons;
+using Forma.Framework.Input.Keyboard;
 using Forma.Framework.Toolbar;
 
 using Microsoft.AspNetCore.Components;
@@ -101,10 +102,15 @@ public sealed partial class FormaComposerCommandBar : FormaComponentBase, IDisab
             Icon = icon,
             Command = command,
             IsDisabled = isDisabled,
-            ShortcutDisplay = shortcut?.Display,
+            ShortcutDisplay = GetShortcutDisplay(command, shortcut),
             ShortcutAriaKeys = GetAriaKeyShortcuts(command, shortcut),
         };
     }
+
+    // The shortcut a command's tooltip shows: the keys the input router binds it to, where the composer has them, written as a tooltip
+    // writes them, else the catalog's binding.
+    private string? GetShortcutDisplay(string command, ComposerKeyBinding? shortcut)
+        => shortcut is null ? null : KeyShortcuts?.Find(command) is { } keys ? AriaKeyShortcuts.FormatShortcuts(keys) : shortcut.Display;
 
     // The keys a command is named by: those the input router binds it to, where the composer has them, else the catalog's binding.
     private string? GetAriaKeyShortcuts(string command, ComposerKeyBinding? shortcut)
@@ -116,7 +122,7 @@ public sealed partial class FormaComposerCommandBar : FormaComponentBase, IDisab
         ToolbarGroup group => group with { Items = [.. group.Items.Select(Patch)] },
         ToolbarAction action => action with
         {
-            ShortcutDisplay = KeyBindings.FindByCommand(action.Command)?.Display,
+            ShortcutDisplay = GetShortcutDisplay(action.Command, KeyBindings.FindByCommand(action.Command)),
             ShortcutAriaKeys = GetAriaKeyShortcuts(action.Command, KeyBindings.FindByCommand(action.Command)),
         },
         _ => item,

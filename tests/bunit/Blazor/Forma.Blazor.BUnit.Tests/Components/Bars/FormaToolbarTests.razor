@@ -881,7 +881,9 @@
             var cut = ctx.Render(@<FormaToolbar Label="Formatting" Items="groups" Target="target" />);
 
             // Assert
-            Assert.Equal([("Bold", "Control+B H"), ("Italic", null)], cut.FindAll("button").Select(button => (button.TextContent.Trim(), (string?)button.GetAttribute("aria-keyshortcuts"))).ToList());
+            Assert.Multiple(
+                () => Assert.Equal([("Bold", "Control+B H"), ("Italic", null)], cut.FindAll("button").Select(button => (button.TextContent.Trim(), (string?)button.GetAttribute("aria-keyshortcuts"))).ToList()),
+                () => Assert.Equal(["Bold (Ctrl+B, H)", null], cut.FindAll("button").Select(button => button.GetAttribute("title")).ToList()));
         }
 
         [Fact]
