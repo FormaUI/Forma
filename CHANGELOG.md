@@ -74,7 +74,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   language menu on a page that wasn't found led to `/he/status/404`, as
   [the culture design](docs/culture-design.md#culture-addresses) sets out. `AddFormaCultureServerIntegration()`,
   which `AddFormaServerIntegration()` calls, registers the `IRequestedAddressSource` that gives the switcher that
-  address.
+  address. `CultureSwitcher`'s constructor takes it as an optional last parameter, so a call compiles unchanged, but an
+  assembly built against an earlier release that calls the constructor no longer finds it; to migrate, build such an
+  assembly again, or take the switcher from the services.
 - On such a page drawn statically, `FormaThemePicker` sends the reader back to the address they asked for, in their
   culture, `FormaLinkTabs` marks that address's tab current, and `FormaDataView` reads its sort, page and view from that
   address's query, where each read the status page's own.
