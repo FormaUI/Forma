@@ -1130,11 +1130,4 @@
             Assert.Null(invoked);
         }
     }
-
-    /// <summary>A host's handler that performs no action.</summary>
-    private sealed class IgnoringInputActions : IInputActionHandler
-    {
-        public Task HandleAsync(string action, InputInfo input)
-            => Task.CompletedTask;
-    }
 }

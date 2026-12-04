@@ -2,6 +2,7 @@ namespace Forma.Blazor.Components.Layout;
 
 using Forma.Framework.Browser.Interop.Components;
 using Forma.Framework.Css;
+using Forma.Framework.Input;
 using Forma.Framework.Input.Interop;
 using Forma.Framework.Input.Keyboard;
 
@@ -39,6 +40,8 @@ public sealed partial class FormaFrame : FormaElementBase
     private FrameAttachment? _attachment;
 
     [Inject] private InputRouter InputRouter { get; set; } = default!;
+
+    [Inject] private InputRouterOptions InputRouterOptions { get; set; } = default!;
 
     // Whether the frame's script has attached, which takes the drag region's arrow keys.
     private bool _hasAttachAnswered;
@@ -226,12 +229,13 @@ public sealed partial class FormaFrame : FormaElementBase
         var shortcuts = await InputRouter.GetKeyShortcutsAsync(RootElement, [.. MoveActions, .. ResizeActions]);
 
         return shortcuts is null
-            ? (DefaultMoveKeys, DefaultResizeKeys)
-            : (JoinKeys(shortcuts.Take(MoveActions.Length)), JoinKeys(shortcuts.Skip(MoveActions.Length)));
+            ? (GetReachableKeys([DefaultMoveKeys]), GetReachableKeys([DefaultResizeKeys]))
+            : (GetReachableKeys(shortcuts.Take(MoveActions.Length)), GetReachableKeys(shortcuts.Skip(MoveActions.Length)));
     }
 
-    private static string JoinKeys(IEnumerable<string> keys)
-        => string.Join(' ', keys.Where(key => key.Length > 0));
+    // The keys of the actions in turn but those a host's preemptive route takes first, since pressing one does the host's action.
+    private string GetReachableKeys(IEnumerable<string> keys)
+        => string.Join(' ', keys.SelectMany(shortcuts => shortcuts.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Where(shortcut => !InputRouterOptions.IsShortcutPreempted(shortcut)));
 
     /// <summary>Takes the box's placement as the browser reports it.</summary>
     /// <remarks>A placement no box can take, at a distance or of a size past any number or of a negative size, is refused and logged.</remarks>

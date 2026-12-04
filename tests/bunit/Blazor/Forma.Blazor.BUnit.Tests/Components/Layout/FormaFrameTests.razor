@@ -1,5 +1,6 @@
 @inherits FormaBunitContext
 @using Forma.Blazor.Components.Layout
+@using Forma.Framework.Input.Keyboard
 @using System.Text.Json
 @using Microsoft.Extensions.Logging
 
@@ -11,6 +12,9 @@
 
         // The keys a host that unbinds all of them leaves the frame's actions.
         private static readonly string[] UnboundKeys = ["", "", "", "", "", "", "", ""];
+
+        // The keys the frame's actions are bound to by default.
+        private static readonly string[] DefaultKeys = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Shift+ArrowUp", "Shift+ArrowDown", "Shift+ArrowLeft", "Shift+ArrowRight"];
 
         [Fact]
         public void Should_hold_its_content_in_a_raised_backdrop()
@@ -225,6 +229,27 @@
             Assert.Multiple(
                 () => Assert.Equal("Folders", dragRegion.GetAttribute("aria-label")),
                 () => Assert.Null(dragRegion.GetAttribute("aria-keyshortcuts")));
+        }
+
+        [Fact]
+        public void Should_name_no_key_a_host_s_preemptive_route_takes_first()
+        {
+            // Arrange — a host whose own ArrowLeft, Shift either way, is taken before any component
+            using var ctx = new FormaFrameTests();
+            ctx.Services.AddSingleton(new InputRouterOptions { PreemptiveRoutes = [new InputRoute("app.back", new KeyBinding("ArrowLeft"))] });
+            ctx.Services.AddSingleton<IInputActionHandler, IgnoringInputActions>();
+            ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js")
+                .Setup<JsonElement>("keyShortcuts", invocation => invocation.Arguments[0] is ElementReference)
+                .SetResult(InteropAnswer.Of(DefaultKeys));
+
+            // Act
+            var cut = ctx.Render(@<FormaFrame Placement="new(40, 30, 500, 300)"><DragRegion>Grip</DragRegion></FormaFrame>);
+
+            // Assert
+            var dragRegion = cut.Find($".{FormaFrame.DragRegionClass}");
+            Assert.Multiple(
+                () => Assert.Equal("ArrowUp ArrowDown ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+ArrowRight", dragRegion.GetAttribute("aria-keyshortcuts")),
+                () => Assert.Equal("Move the frame with ArrowUp, ArrowDown, ArrowRight; resize it with Shift+ArrowUp, Shift+ArrowDown, Shift+ArrowRight", dragRegion.GetAttribute("aria-label")));
         }
 
         [Fact]
