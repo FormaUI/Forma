@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { attach } from '#composer/RichTextEditor.js';
+import { attach as attachRichTextEditor } from '#composer/RichTextEditor.js';
 import { TextSources } from '#browser/text/TextSources.js';
+import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { fakeOwner } from '#support/owner.js';
 
 describe('RichTextEditor', () => {
@@ -9,6 +10,16 @@ describe('RichTextEditor', () => {
     /** @type {ReturnType<typeof fakeOwner>} */
     let owner;
 
+    // The editors attached in a test, whose listeners on the document stay until they are disposed after it.
+    const handles = [];
+    const attach = (target, options) => {
+        const handle = attachRichTextEditor(target, options);
+        handles.push(handle);
+
+        return handle;
+    };
+
+    // A clipboard of the test's own on the navigator, which its prototype's gives way to again after the test.
     function stubClipboard(clipboard) {
         Object.defineProperty(navigator, 'clipboard', { value: clipboard, configurable: true });
         return clipboard;
@@ -21,9 +32,11 @@ describe('RichTextEditor', () => {
         owner = fakeOwner();
     });
 
-    afterEach(() => {
-        vi.useRealTimers();
-    });
+    afterEach(() => cleanUp(
+        () => disposeEach(handles.splice(0)),
+        () => delete navigator.clipboard,
+        () => vi.useRealTimers(),
+    ));
 
     /** Listens as the canvas's edits do, recording the document the canvas holds at each commit. */
     function listenToCommits() {
@@ -229,7 +242,7 @@ describe('RichTextEditor', () => {
         editor.innerHTML = '<p>first</p><p>second</p><p>third</p>';
         const handle = attach(editor, { owner });
         const revealed = [];
-        Element.prototype.scrollIntoView = function () { revealed.push(this); };
+        vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function () { revealed.push(this); });
 
         handle.exec('revealBlock', 2);
         const caret = window.getSelection().getRangeAt(0);
@@ -243,7 +256,7 @@ describe('RichTextEditor', () => {
     it('leaves the caret alone when asked to reveal a block past the last', () => {
         editor.innerHTML = '<p>only</p>';
         const handle = attach(editor, { owner });
-        Element.prototype.scrollIntoView = () => { throw new Error('nothing to reveal'); };
+        vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => { throw new Error('nothing to reveal'); });
 
         expect(() => handle.exec('revealBlock', 4)).not.toThrow();
     });
