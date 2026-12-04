@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { register, registerHost, resolve, requestDismiss, owns, ownerOf, describe as describeScope, stack, configure, install } from '#input/InputRouter.js';
+import { register, registerHost, resolve, requestDismiss, owns, ownerOf, describe as describeScope, stack, configure, install, uninstall } from '#input/InputRouter.js';
 import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { fakeOwner } from '#support/owner.js';
 import { sizeScroller } from '#support/platform.js';
@@ -103,6 +103,7 @@ afterEach(() => cleanUp(
         listening = new AbortController();
     },
     () => disposeEach(handles.splice(0).reverse()),
+    () => uninstall(),
     () => configure({ bindings: {}, closeRequest: null }),
     () => vi.useRealTimers(),
 ));
@@ -1783,5 +1784,17 @@ describe('InputRouter host entry', () => {
         key(elsewhere(), 'F2');
 
         expect(handle).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ action: 'host.open' }));
+    });
+});
+
+describe('InputRouter uninstalled', () => {
+    it('takes its key hold and its entry off the page', () => {
+        install();
+        field().setAttribute('data-forma-route-keys', 'Enter');
+
+        uninstall();
+        const pressed = key(field(), 'Enter');
+
+        expect([pressed.defaultPrevented, globalThis.Forma]).toEqual([false, undefined]);
     });
 });

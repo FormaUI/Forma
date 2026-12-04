@@ -155,6 +155,23 @@ export function install() {
 }
 
 /**
+ * Undoes `install()`: takes the key hold's listener away, drops the keys it holds, and takes the router's entry off the page.
+ */
+export function uninstall() {
+    holdingListener?.abort();
+    holdingListener = null;
+    heldKeys.length = 0;
+
+    if (globalThis.Forma?.InputRouter) {
+        delete globalThis.Forma.InputRouter;
+
+        if (Object.keys(globalThis.Forma).length === 0) {
+            delete globalThis.Forma;
+        }
+    }
+}
+
+/**
  * Sets the host's policy: the ambient defaults a scope inherits, and the bindings that replace,
  * extend, or remove an action's defaults, keyed by action. A `bindings` given replaces the whole
  * set, so an action left out of it returns to its defaults.
