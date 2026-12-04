@@ -29,7 +29,7 @@ be kept anywhere else.
 ## Build
 
 `Forma.Examples.slnx` lists them all, outside the repository's own solution, and restores once their packages are
-packed. Their build properties restore them into a packages folder of their own, `artifacts/browser/restored`, over
+packed. Their build properties restore them into a packages folder of their own, `artifacts/r`, over
 a machine's `NUGET_PACKAGES`, so the machine's package cache never holds what the repository packed. Their build
 makes that folder an `.editorconfig` root, so a package's own sources compiled into an example, as the MAUI
 example's are on Windows, take none of the repository's analyzer rules. The gate's browser step packs the solution
@@ -46,7 +46,7 @@ Mac alone. By hand:
 ```pwsh
 dotnet pack Forma.slnx -c Release -o artifacts/browser/packages
 dotnet pack src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui -c Release -o artifacts/browser/packages -p:FormaMauiPlatforms=windows
-Remove-Item artifacts/browser/restored/formaui-net.* -Recurse -Force -ErrorAction Ignore
+Remove-Item artifacts/r/formaui-net.* -Recurse -Force -ErrorAction Ignore
 dotnet publish examples/Forma.Examples.Coordinated -c Release -o artifacts/browser/examples/Coordinated
 ```
 

@@ -594,11 +594,15 @@ Each is set up as the library's README sets a host up, behind build files of its
 Forma's packages and take nothing from the repository's build. They are listed in a solution of their own,
 `examples/Forma.Examples.slnx`, which restores once the browser or mobile step has packed the packages.
 
-**The examples restore into a packages folder of their own**, `artifacts/browser/restored`, which their build
-properties name over a machine's `NUGET_PACKAGES`, so the machine's package cache never holds what the repository
-packed. The browser step packs the solution at the version the root properties file declares, clears that version
-from the examples' packages folder, publishes the examples and drives them. On Windows, where every example
-publishes, it lints their solution's locale files once they have published, as the locale lint below sets out.
+**The examples restore into a packages folder of their own**, `artifacts/r`, which their build properties name over
+a machine's `NUGET_PACKAGES`, so the machine's package cache never holds what the repository packed. Its name is one
+letter, since a package's longest file lies 163 characters below it, and where Windows' long paths aren't enabled
+MSBuild finds no file past 259 characters, skipping a package's build file there as missing; a checkout too deep for
+that, as a worktree under `.sandbox/worktrees` can be, fails the browser and mobile steps once the examples have
+restored, naming the path. The browser step packs the solution at the version the root properties file declares,
+clears that version from the examples' packages folder, publishes the examples and drives them. On Windows, where
+every example publishes, it lints their solution's locale files once they have published, as the locale lint below
+sets out.
 
 **Each Blazor Hybrid example keeps its settings**, the reader's culture among them, in `culture.txt` in the user's
 application data, or in the folder `FORMA_EXAMPLE_SETTINGS` names, which the smoke and browser checks set to a folder

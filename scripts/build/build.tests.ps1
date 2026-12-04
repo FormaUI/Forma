@@ -591,6 +591,58 @@ finally {
     Remove-Item -LiteralPath $exampleFolder -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# The examples' packages folder is held to the path MSBuild reads for real, against an examples folder made for the
+# purpose whose properties name a packages folder beside it: a package's file at a path Windows takes passes, and one
+# past it fails, naming it, where long paths aren't enabled, as MSBuild would skip it; elsewhere both pass.
+$pathFolder = Join-Path $temporaryFolder "forma-example-paths-$([guid]::NewGuid().ToString('N'))"
+$pathName = "the examples' packages folder holding a file past the path MSBuild reads fails, naming it, where long paths aren't enabled"
+
+try {
+    $examplesRoot = Join-Path $pathFolder 'examples'
+    $restored = Join-Path $pathFolder 'restored'
+    $null = New-Item -ItemType Directory -Path $examplesRoot
+    [System.IO.File]::WriteAllText((Join-Path $examplesRoot 'Directory.Build.props'), '<Project><PropertyGroup><RestorePackagesPath>$(MSBuildThisFileDirectory)../restored/</RestorePackagesPath></PropertyGroup></Project>')
+    $packageFolder = [System.IO.Directory]::CreateDirectory((Join-Path $restored 'other.c' '1.0.0' 'buildTransitive')).FullName
+    [System.IO.File]::WriteAllText((Join-Path $packageFolder 'other.c.targets'), '<Project />')
+
+    $module = Get-Module Forma.Build
+    $assertPath = { param($Examples) Assert-ExamplePackagePath -Examples $Examples }
+    $shortRefusal = $null
+
+    try {
+        & $module $assertPath $examplesRoot
+    }
+    catch {
+        $shortRefusal = $_.Exception.Message
+    }
+
+    $longFile = Join-Path $packageFolder ('a' * [Math]::Max(1, 260 - $packageFolder.Length - 9) + '.targets')
+    [System.IO.File]::WriteAllText($longFile, '<Project />')
+    $longRefusal = $null
+
+    try {
+        & $module $assertPath $examplesRoot
+    }
+    catch {
+        $longRefusal = $_.Exception.Message
+    }
+
+    $isLongPathRead = -not $IsWindows -or (Get-ItemPropertyValue -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -Name 'LongPathsEnabled' -ErrorAction Ignore) -eq 1
+    $wrong = @(
+        if ($shortRefusal) { "a packages folder whose every path Windows takes was refused: $shortRefusal" }
+        if (-not $isLongPathRead -and ($null -eq $longRefusal -or -not $longRefusal.StartsWith("$longFile is $($longFile.Length) characters long", [StringComparison]::Ordinal))) { "a file $($longFile.Length) characters long was not refused by its path: $longRefusal" }
+        if ($isLongPathRead -and $longRefusal) { "a file MSBuild reads where long paths are enabled was refused: $longRefusal" }
+    )
+
+    $examplePaths = [pscustomobject]@{ Name = $pathName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $examplePaths = [pscustomobject]@{ Name = $pathName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+finally {
+    Remove-Item -LiteralPath $pathFolder -Recurse -Force -ErrorAction SilentlyContinue
+}
+
 # The browser check's outcome is read for real off results made for the purpose: two runs, the second of which
 # wrote no checks, a check failing in one run and another in both, and one an unreachable device interrupted; ten
 # runs, a check failing in the second and the tenth, which a listing by name reads first; and a run in which every
@@ -764,7 +816,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $packageFiles, $examplePackages, $checkRates, $checkOutcome)
+$realRuns = @($guard, $cleaning, $progress, $feed, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }

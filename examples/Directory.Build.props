@@ -16,9 +16,12 @@
         The examples restore into a packages folder of their own, so the packages the gate packed never reach the
         machine's cache and one restored there never stands in for one just packed. The property holds the folder
         over the NUGET_PACKAGES variable a machine may set, which takes precedence over the NuGet configuration's.
+        Its name is one letter: a package's longest file lies 163 characters below it, and where long paths aren't
+        enabled MSBuild finds no file past Windows' 259 characters and skips a package's build file there as missing,
+        so a checkout as deep as a worktree under .sandbox/worktrees needs every character the folder can spare.
     -->
     <PropertyGroup>
-        <RestorePackagesPath>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', 'artifacts', 'browser', 'restored'))</RestorePackagesPath>
+        <RestorePackagesPath>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', 'artifacts', 'r'))</RestorePackagesPath>
     </PropertyGroup>
 
 </Project>

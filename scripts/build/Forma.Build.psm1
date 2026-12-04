@@ -1635,19 +1635,21 @@ function Test-PackageFile {
 
 <#
 .SYNOPSIS
-Removes a version of Forma's packages from the packages folder the example hosts restore into.
+Reads the packages folder the example hosts restore into.
 
 .DESCRIPTION
-The example hosts' build properties name a packages folder of their own, read as MSBuild evaluates them, and a
-package of the version found there is removed, so the examples restore the packages just packed rather than an
-earlier run's of the same version.
+The example hosts' build properties name a packages folder of their own, read as MSBuild evaluates them.
+
+.PARAMETER Examples
+The examples' folder.
+
+.OUTPUTS
+The packages folder.
 #>
-function Clear-ExamplePackage {
+function Get-ExamplePackageFolder {
     [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)] [string] $Examples,
-        [Parameter(Mandatory)] [string] $Version
-    )
+    [OutputType([string])]
+    param([Parameter(Mandatory)] [string] $Examples)
 
     $properties = Join-Path $Examples 'Directory.Build.props'
     $folder = @(dotnet msbuild $properties -getProperty:RestorePackagesPath -nologo) | Select-Object -Last 1
@@ -1656,10 +1658,65 @@ function Clear-ExamplePackage {
         throw "The examples' build properties, $properties, name no packages folder to restore into: $folder"
     }
 
-    Get-ChildItem -LiteralPath $folder.Trim() -Directory -Filter 'formaui-net.*' -ErrorAction SilentlyContinue |
+    $folder.Trim()
+}
+
+<#
+.SYNOPSIS
+Removes a version of Forma's packages from the packages folder the example hosts restore into.
+
+.DESCRIPTION
+A package of the version found in the examples' packages folder is removed, so the examples restore the packages
+just packed rather than an earlier run's of the same version.
+#>
+function Clear-ExamplePackage {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] [string] $Examples,
+        [Parameter(Mandatory)] [string] $Version
+    )
+
+    Get-ChildItem -LiteralPath (Get-ExamplePackageFolder -Examples $Examples) -Directory -Filter 'formaui-net.*' -ErrorAction SilentlyContinue |
         ForEach-Object { Join-Path $_.FullName $Version } |
         Where-Object { Test-Path -LiteralPath $_ } |
         ForEach-Object { Remove-Item -LiteralPath $_ -Recurse -Force }
+}
+
+<#
+.SYNOPSIS
+Fails where a file the example hosts restored lies at a path longer than MSBuild reads on this machine.
+
+.DESCRIPTION
+Where long paths aren't enabled, Windows takes a path of 259 characters at most and MSBuild finds no file at a longer
+one, so it skips a package's build file there as missing and the example builds without what that package adds, which
+an Android build shows only once its application fails to start. A checkout deep enough for that fails here, naming
+the longest path, before any example runs. Elsewhere, and where long paths are enabled, every path is read.
+
+.PARAMETER Examples
+The examples' folder.
+#>
+function Assert-ExamplePackagePath {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] [string] $Examples)
+
+    if (-not $IsWindows -or (Get-ItemPropertyValue -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -Name 'LongPathsEnabled' -ErrorAction Ignore) -eq 1) {
+        return
+    }
+
+    $folder = [System.IO.Path]::GetFullPath((Get-ExamplePackageFolder -Examples $Examples))
+    $longest = ''
+
+    if (Test-Path -LiteralPath $folder) {
+        foreach ($file in [System.IO.Directory]::EnumerateFiles($folder, '*', [System.IO.SearchOption]::AllDirectories)) {
+            if ($file.Length -gt $longest.Length) {
+                $longest = $file
+            }
+        }
+    }
+
+    if ($longest.Length -gt 259) {
+        throw "$longest is $($longest.Length) characters long, past the 259 Windows takes where long paths aren't enabled, and MSBuild finds no file there, so the examples build without what a package's file there adds; the examples' packages folder, $folder, lies $($longest.Length - 259) $(if ($longest.Length - 259 -eq 1) { 'character' } else { 'characters' }) too deep, so the checkout must be that much shallower, or long paths enabled."
+    }
 }
 
 <#
@@ -1913,6 +1970,7 @@ function Test-BrowserCheck {
     $stopTestLoad = ${function:Stop-TestLoad}
     $temporaryFolder = $Context.TemporaryFolder
     $getBrowserCheckOutcome = ${function:Get-BrowserCheckOutcome}
+    $assertExamplePackagePath = ${function:Assert-ExamplePackagePath}
     $writeBuildPhase = ${function:Write-BuildPhase}
     $convertXunitReport = ${function:ConvertFrom-XunitReport}
     $runs = $Times
@@ -2140,6 +2198,8 @@ function Test-BrowserCheck {
                 }
             }
 
+            & $assertExamplePackagePath -Examples $examples
+
             # Every example has restored from the packages just packed, so their solution is linted here, by the linter
             # the tool manifest at the repository's root pins; a failure fails the step once the checks have run.
             if ($lintsExamples) {
@@ -2360,6 +2420,7 @@ function Test-MobileExample {
     $androidEnvironment = if ($Platform -eq 'Android') { Get-AndroidEnvironment -Context $Context } else { $null }
     $startAndroidEmulator = ${function:Start-AndroidEmulator}
     $clearExamplePackage = ${function:Clear-ExamplePackage}
+    $assertExamplePackagePath = ${function:Assert-ExamplePackagePath}
 
     $description = "dotnet pack the solution and build the MAUI example host from it for $Platform"
 
@@ -2417,7 +2478,13 @@ function Test-MobileExample {
 
         dotnet build @arguments
 
-        if ($LASTEXITCODE -ne 0 -or $platformName -ne 'android') {
+        if ($LASTEXITCODE -ne 0) {
+            return
+        }
+
+        & $assertExamplePackagePath -Examples $examples
+
+        if ($platformName -ne 'android') {
             return
         }
 
