@@ -74,6 +74,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   shows one in each of many items without an icon component in each.
 - `GlyphIconProvider` reads a glyph from its set the first time the glyph is drawn, where the first icon a page drew
   read the whole set, under WebAssembly holding the page's main thread for most of a second.
+- `FormaDropDownMenu` draws its items once as it opens, where drawing its trigger open drew every item a second time.
+  `FormaPopover` draws its content again only as it opens or closes, as its root changes or as its owner hands it
+  content made anew.
 - `FormaInputInspector` reports the first wheel turn it hears however early in the page's life it comes, where it dropped
   one made within the page's first tenth of a second.
 - `FormaCalendar` and `FormaDateRangePicker` read today from the `TimeProvider` the host registers, the system clock

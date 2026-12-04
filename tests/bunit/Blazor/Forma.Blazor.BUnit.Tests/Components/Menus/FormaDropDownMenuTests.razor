@@ -153,6 +153,39 @@
         }
 
         [Fact]
+        public void Should_draw_each_item_once_as_it_opens()
+        {
+            // Arrange — three items, each counting the times it is drawn
+            using var ctx = new FormaDropDownMenuTests();
+            var drawCounts = new int[3];
+            var cut = ctx.Render(
+                @<FormaDropDownMenu>
+                    <Trigger>Options</Trigger>
+                    <ChildContent>
+                        @foreach (var index in Enumerable.Range(0, 3))
+                        {
+                            <FormaDropDownMenuItem>@CountDraw(drawCounts, index)</FormaDropDownMenuItem>
+                        }
+                    </ChildContent>
+                </FormaDropDownMenu>);
+
+            // Act
+            cut.Find(".forma-dropdown-menu-trigger").Click();
+
+            // Assert — the trigger says the menu is open, which the menu drew again for, and no item drew a second time with it
+            Assert.Multiple(
+                () => Assert.Equal("true", cut.Find(".forma-dropdown-menu-trigger").GetAttribute("aria-expanded")),
+                () => Assert.Equal([1, 1, 1], drawCounts));
+
+            static string CountDraw(int[] drawCounts, int index)
+            {
+                drawCounts[index]++;
+
+                return $"Item {index}";
+            }
+        }
+
+        [Fact]
         public void Should_close_the_popover_on_second_trigger_click()
         {
             // Arrange

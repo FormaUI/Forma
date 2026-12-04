@@ -58,6 +58,37 @@ public sealed partial class FormaPopover : FormaElementBase
     private ElementReference _trigger;
     private PopoverFocus _openingFocus;
     private bool _isClosing;
+    private DrawnPopover? _drawn;
+
+    /// <summary>What the popover drew: whether it was open, its content, its root, and what its render placed and registered it by.</summary>
+    private readonly record struct DrawnPopover(
+        bool IsOpen,
+        RenderFragment? Content,
+        string? RootClass,
+        string? RootStyle,
+        string? Id,
+        IReadOnlyDictionary<string, object>? Attributes,
+        InputProfile Profile,
+        string? AnchorId,
+        bool KeepsFocus,
+        PopoverAlignment Alignment,
+        string? FocusSelector)
+    {
+        // The content, the host's attributes and the profile are compared by reference, since a fragment made anew can draw something new
+        // however alike it is.
+        public bool IsSame(DrawnPopover other)
+            => IsOpen == other.IsOpen
+                && ReferenceEquals(Content, other.Content)
+                && string.Equals(RootClass, other.RootClass, StringComparison.Ordinal)
+                && string.Equals(RootStyle, other.RootStyle, StringComparison.Ordinal)
+                && string.Equals(Id, other.Id, StringComparison.Ordinal)
+                && ReferenceEquals(Attributes, other.Attributes)
+                && ReferenceEquals(Profile, other.Profile)
+                && string.Equals(AnchorId, other.AnchorId, StringComparison.Ordinal)
+                && KeepsFocus == other.KeepsFocus
+                && Alignment == other.Alignment
+                && string.Equals(FocusSelector, other.FocusSelector, StringComparison.Ordinal);
+    }
 
     /// <summary>Whether the popover is open.</summary>
     public bool IsOpen { get; private set; }
@@ -161,6 +192,24 @@ public sealed partial class FormaPopover : FormaElementBase
         IsOpen = isOpen;
         StateHasChanged();
         await OnOpenChanged.InvokeAsync(isOpen);
+    }
+
+    // The popover draws again only where what it draws changed: whether it is open, its content, its root and what it is placed and
+    // registered by, so an owner that draws again for its own state and hands it the content it holds draws none of the content again;
+    // content made anew draws every time.
+    /// <inheritdoc />
+    protected override bool ShouldRender()
+    {
+        var drawn = new DrawnPopover(IsOpen, ChildContent, RootClass, RootStyle, Id, AdditionalAttributes, _inputProfile, Anchor.Id, KeepsFocus, Alignment, FocusSelector);
+
+        if (_drawn is { } last && last.IsSame(drawn))
+        {
+            return false;
+        }
+
+        _drawn = drawn;
+
+        return true;
     }
 
     /// <inheritdoc />

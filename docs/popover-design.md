@@ -51,6 +51,11 @@ surface. One component owns them so no consumer can leave one out.
 - **A popover that keeps focus wraps Tab.** A menu wraps Tab among the popover's controls;
   a list that closes on Tab leaves it unwrapped.
 - **Content decides its own look.** The popover draws no box of its own.
+- **The content draws again only when it changes.** The popover draws again as it opens or
+  closes, as its root changes, or as its owner hands it content made anew, so an owner that
+  draws again for its own state, as a menu's trigger turns open, and hands over the content it
+  made before draws none of the content again: a menu of thousands of items draws them once as
+  it opens.
 - **Beside the dialog.** The dialog is a native `<dialog>` that gets its scrim, focus
   trap, Escape and focus restoration from the browser and makes the page inert; the
   popover is a manual popover that gets the top layer alone from the browser and hangs

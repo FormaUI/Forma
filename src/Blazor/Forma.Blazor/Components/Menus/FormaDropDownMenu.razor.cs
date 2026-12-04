@@ -66,6 +66,9 @@ public sealed partial class FormaDropDownMenu : FormaElementBase, IDisableable
     private ElementLabels _elementLabels = default!;
     private IReadOnlyList<InputRoute>? _menuRoutes;
 
+    // The popover's content, made again once the host gives new parameters.
+    private RenderFragment? _menuContent;
+
     private ElementReference _anchorElement;
     private FormaButton TriggerButton { get; set; } = default!;
 
@@ -116,6 +119,10 @@ public sealed partial class FormaDropDownMenu : FormaElementBase, IDisableable
         _documentOrder = new DocumentOrder(Context.JS);
         _elementLabels = new ElementLabels(Context.JS);
     }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+        => _menuContent = null;
 
     // The trigger's keys route on the trigger, and the menu's on the popover.
     /// <inheritdoc />
