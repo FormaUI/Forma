@@ -17,15 +17,11 @@ using Microsoft.Playwright;
 public static partial class AndroidDevice
 {
     private const string ShareSheetPackage = "com.android.intentresolver";
-    private const int LaunchAttemptCount = 3;
     private const int ShareSheetDismissalCount = 10;
 
-    private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(3);
-    private static readonly TimeSpan ShareSheetPoll = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan CommandTimeout = TimeSpan.FromMinutes(5);
     private static readonly SemaphoreSlim InstallLock = new(1, 1);
     private static readonly HashSet<string> InstalledBuilds = new(StringComparer.Ordinal);
-    private static readonly Lazy<Task<bool>> IsAttached = new(async () => (await RunAdbCoreAsync(["get-state"], CancellationToken.None).ConfigureAwait(false)).Trim() == "device");
 
     /// <summary>The build of an application the environment variable <paramref name="variable"/> names for the run to check.</summary>
     /// <param name="variable">The variable's name.</param>
@@ -50,58 +46,51 @@ public static partial class AndroidDevice
     /// <summary>Connects to the web view whose DevTools socket is forwarded to <paramref name="port"/>, once it shows the application's page.</summary>
     /// <param name="playwright">The driver the connection is made through.</param>
     /// <param name="port">The port of this machine the web view's socket is forwarded to.</param>
-    /// <param name="timeout">How long the web view may take to show the page.</param>
     /// <param name="cancellationToken">The token that ends the wait, which closes the connection.</param>
     /// <returns>The connection, whose closing ends what a check added to the page, and the application's page.</returns>
-    /// <exception cref="TimeoutException">The web view showed no page within <paramref name="timeout"/>.</exception>
-    public static async Task<(IBrowser Browser, IPage Page)> ConnectAsync(IPlaywright playwright, int port, TimeSpan timeout, CancellationToken cancellationToken = default)
+    /// <exception cref="TimeoutException">The web view showed no page at the application's address, and its pages went <see cref="PageTracker.StallTimeout"/> without opening or changing.</exception>
+    /// <remarks>Each of the web view's pages is read in the page, as the browser reports it open, until one stands at the application's address.</remarks>
+    public static async Task<(IBrowser Browser, IPage Page)> ConnectAsync(IPlaywright playwright, int port, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(playwright);
 
         var browser = await playwright.Chromium.ConnectOverCDPAsync($"http://127.0.0.1:{port}/").ConfigureAwait(false);
-        PageTracker pageTracker;
 
         try
         {
-            pageTracker = await PageTracker.StartAsync(browser).ConfigureAwait(false);
+            var pageTracker = await PageTracker.StartAsync(browser).ConfigureAwait(false);
+            var page = await pageTracker.FindAsync("() => location.href.startsWith('https://0.0.0.')", null, "() => document.title", cancellationToken: cancellationToken).ConfigureAwait(false);
+
+            return (browser, page);
+        }
+        catch (TimeoutException exception)
+        {
+            await browser.CloseAsync().ConfigureAwait(false);
+
+            throw new TimeoutException($"The application's web view showed no page at its address: {exception.Message}", exception);
         }
         catch
         {
             await browser.CloseAsync().ConfigureAwait(false);
             throw;
         }
-
-        var stopwatch = Stopwatch.StartNew();
-
-        try
-        {
-            while (stopwatch.Elapsed < timeout)
-            {
-                if (pageTracker.Pages.FirstOrDefault(page => page.Url.StartsWith("https://0.0.0.", StringComparison.Ordinal)) is { } page)
-                {
-                    return (browser, page);
-                }
-
-                await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            await browser.CloseAsync().ConfigureAwait(false);
-            throw;
-        }
-
-        await browser.CloseAsync().ConfigureAwait(false);
-
-        throw new TimeoutException($"The application's web view showed no page within {timeout.TotalMinutes} minutes.");
     }
 
-    /// <summary>Whether adb reached a device or emulator as the run first asked.</summary>
+    /// <summary>Whether adb reaches a device or emulator now.</summary>
     /// <param name="cancellationToken">The token that ends the wait for the answer.</param>
-    /// <returns><see langword="true"/> where one was attached.</returns>
-    /// <remarks>The first answer stands for the run, so a device that drops off adb for a moment later fails the check that reaches for it.</remarks>
-    public static Task<bool> IsAttachedAsync(CancellationToken cancellationToken = default)
-        => IsAttached.Value.WaitAsync(cancellationToken);
+    /// <returns><see langword="true"/> where one is attached.</returns>
+    public static async Task<bool> IsAttachedAsync(CancellationToken cancellationToken = default)
+        => (await RunAdbCoreAsync(["get-state"], cancellationToken).ConfigureAwait(false)).Trim() == "device";
+
+    /// <summary>Starts reading the device's log from now on: the lines of the events log the device writes from this second on, as it writes them, the input focus moving among them.</summary>
+    /// <param name="cancellationToken">The token that ends the start.</param>
+    /// <returns>The log, read until it is disposed.</returns>
+    public static async Task<AndroidLog> WatchEventsAsync(CancellationToken cancellationToken = default)
+    {
+        var now = (await RunAdbAsync(["shell", "date", "+%s"], cancellationToken).ConfigureAwait(false)).Trim();
+
+        return AndroidLog.Start(StartAdb(CreateAdbStart(["logcat", "-b", "events", "-v", "brief", "-T", $"{now}.000"])));
+    }
 
     /// <summary>Installs the build once for the run, quieting the error dialogs an emulator under load shows for its own apps.</summary>
     /// <param name="build">The application's signed package.</param>
@@ -149,7 +138,7 @@ public static partial class AndroidDevice
     /// <param name="package">The application's package name.</param>
     /// <param name="cancellationToken">The token that ends the start.</param>
     /// <returns>The port of this machine the web view's socket is forwarded to.</returns>
-    /// <exception cref="InvalidOperationException">adb didn't start the application.</exception>
+    /// <exception cref="InvalidOperationException">adb didn't start the application, or its web view opened no DevTools socket.</exception>
     public static async Task<int> StartAsync(string package, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(package);
@@ -158,7 +147,7 @@ public static partial class AndroidDevice
         await RunAdbAsync(["shell", "pm", "clear", package], cancellationToken).ConfigureAwait(false);
         await LaunchAsync(package, cancellationToken).ConfigureAwait(false);
 
-        var socket = await WaitForSocketAsync(package, cancellationToken).ConfigureAwait(false);
+        var socket = await FindSocketAsync(package, cancellationToken).ConfigureAwait(false);
 
         return await ForwardAsync(socket, cancellationToken).ConfigureAwait(false);
     }
@@ -230,17 +219,7 @@ public static partial class AndroidDevice
     // Runs adb and returns what it wrote, whatever it says about the device; its output is read until it ends, as adb does.
     private static async Task<string> RunAdbCoreAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
     {
-        var tools = Environment.GetEnvironmentVariable("ANDROID_HOME") is { Length: > 0 } home ? Path.Combine(home, "platform-tools") : null;
-        var name = OperatingSystem.IsWindows() ? "adb.exe" : "adb";
-        var adb = tools is not null && File.Exists(Path.Combine(tools, name)) ? Path.Combine(tools, name) : "adb";
-        var start = new ProcessStartInfo(adb, arguments)
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-        };
-
-        using var process = StartAdb(start);
+        using var process = StartAdb(CreateAdbStart(arguments));
         var output = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
         var error = process.StandardError.ReadToEndAsync(CancellationToken.None);
         using var timeout = new CancellationTokenSource(CommandTimeout);
@@ -263,13 +242,15 @@ public static partial class AndroidDevice
     }
 
     // A share sheet still showing is dismissed with Back, as a reader dismisses it, before its package is stopped, since an
-    // emulator whose share sheet is stopped while it shows can crash.
+    // emulator whose share sheet is stopped while it shows can crash; each Back is followed by the input focus leaving the sheet,
+    // which the device logs.
     private static async Task CloseShareSheetAsync(CancellationToken cancellationToken)
     {
         for (var attempt = 0; attempt < ShareSheetDismissalCount && IsShareSheet(await GetFocusedWindowAsync(cancellationToken).ConfigureAwait(false)); attempt++)
         {
+            using var log = await WatchEventsAsync(cancellationToken).ConfigureAwait(false);
             await RunAdbAsync(["shell", "input", "keyevent", "KEYCODE_BACK"], cancellationToken).ConfigureAwait(false);
-            await Task.Delay(ShareSheetPoll, cancellationToken).ConfigureAwait(false);
+            await log.WaitForLineAsync(line => line.Contains("input_focus", StringComparison.Ordinal) && line.Contains("Focus leaving", StringComparison.Ordinal) && IsShareSheet(line), "the input focus leaving the share sheet", cancellationToken).ConfigureAwait(false);
         }
 
         await RunAdbAsync(["shell", "am", "force-stop", ShareSheetPackage], cancellationToken).ConfigureAwait(false);
@@ -286,56 +267,60 @@ public static partial class AndroidDevice
             : throw new InvalidOperationException($"adb didn't forward the web view's DevTools socket {socket}; it wrote:{Environment.NewLine}{output}");
     }
 
-    // Starts the application's launcher activity, asking again where adb dropped the request before the device ran it.
+    // Starts the application's launcher activity, as the package names it, and waits, as the activity manager does, until the
+    // activity has drawn its first frame.
     private static async Task LaunchAsync(string package, CancellationToken cancellationToken)
     {
-        var outputs = new List<string>();
+        var resolved = await RunAdbAsync(["shell", "cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", package], cancellationToken).ConfigureAwait(false);
+        var activity = resolved.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault(line => line.StartsWith($"{package}/", StringComparison.Ordinal))
+            ?? throw new InvalidOperationException($"{package} names no launcher activity; the package manager wrote:{Environment.NewLine}{resolved}");
+        var output = await RunAdbAsync(["shell", "am", "start", "-W", "-n", activity], cancellationToken).ConfigureAwait(false);
 
-        for (var attempt = 0; attempt < LaunchAttemptCount; attempt++)
+        if (!output.Contains("Status: ok", StringComparison.Ordinal))
         {
-            var output = await RunAdbAsync(["shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1"], cancellationToken).ConfigureAwait(false);
-
-            if (output.Contains("Events injected: 1", StringComparison.Ordinal))
-            {
-                return;
-            }
-
-            outputs.Add(output);
+            throw new InvalidOperationException($"adb didn't start {activity}; it wrote:{Environment.NewLine}{output}");
         }
-
-        throw new InvalidOperationException($"adb didn't start {package} in {LaunchAttemptCount} attempts; it wrote:{Environment.NewLine}{string.Join(Environment.NewLine, outputs)}");
     }
 
-    // The web view opens its socket once the application's first web view initializes, which an emulator's first start takes a while for.
-    private static async Task<string> WaitForSocketAsync(string package, CancellationToken cancellationToken)
+    // The web view opens its socket as the application's first web view initializes, which its activity does before it draws its first
+    // frame, so the socket is there once the activity has started.
+    private static async Task<string> FindSocketAsync(string package, CancellationToken cancellationToken)
     {
-        var stopwatch = Stopwatch.StartNew();
+        var process = (await RunAdbAsync(["shell", "pidof", package], cancellationToken).ConfigureAwait(false)).Trim();
 
-        while (stopwatch.Elapsed < StartTimeout)
+        if (process.Length == 0)
         {
-            var process = (await RunAdbAsync(["shell", "pidof", package], cancellationToken).ConfigureAwait(false)).Trim();
-
-            if (process.Length > 0)
-            {
-                var socket = $"webview_devtools_remote_{process}";
-
-                if ((await RunAdbAsync(["shell", "cat", "/proc/net/unix"], cancellationToken).ConfigureAwait(false)).Contains($"@{socket}", StringComparison.Ordinal))
-                {
-                    return socket;
-                }
-            }
-
-            await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken).ConfigureAwait(false);
+            throw new InvalidOperationException($"{package} isn't running once its activity started; the device's focus is on {await GetFocusedWindowAsync(cancellationToken).ConfigureAwait(false)}.");
         }
 
-        throw new TimeoutException($"{package}'s web view opened no DevTools socket within {StartTimeout.TotalMinutes} minutes.");
+        var socket = $"webview_devtools_remote_{process}";
+        var sockets = await RunAdbAsync(["shell", "cat", "/proc/net/unix"], cancellationToken).ConfigureAwait(false);
+
+        return sockets.Contains($"@{socket}", StringComparison.Ordinal)
+            ? socket
+            : throw new InvalidOperationException($"{package}'s web view opened no DevTools socket by the time its activity drew its first frame; it last wrote:{Environment.NewLine}{await GetLogAsync(package, cancellationToken).ConfigureAwait(false)}");
     }
 
     // What adb says where the device it addresses can't be reached, as each of its versions words it.
     [GeneratedRegex(@"^(?:adb(?:\.exe)?|error): (?<reason>device offline|no devices/emulators found|device '[^']*' not found|device unauthorized|device still authorizing)", RegexOptions.Multiline)]
     private static partial Regex UnreachableDevice();
 
-    // adb is the one in the Android SDK ANDROID_HOME names, or the one on the path; where neither has one, the run fails saying so.
+    // adb is the one in the Android SDK ANDROID_HOME names, or the one on the path, with the arguments given, what it writes read.
+    private static ProcessStartInfo CreateAdbStart(IReadOnlyList<string> arguments)
+    {
+        var tools = Environment.GetEnvironmentVariable("ANDROID_HOME") is { Length: > 0 } home ? Path.Combine(home, "platform-tools") : null;
+        var name = OperatingSystem.IsWindows() ? "adb.exe" : "adb";
+        var adb = tools is not null && File.Exists(Path.Combine(tools, name)) ? Path.Combine(tools, name) : "adb";
+
+        return new ProcessStartInfo(adb, arguments)
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+        };
+    }
+
+    // Where neither the Android SDK nor the path has adb, the run fails saying so.
     private static Process StartAdb(ProcessStartInfo start)
     {
         try

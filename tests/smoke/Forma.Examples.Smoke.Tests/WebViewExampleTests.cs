@@ -25,6 +25,7 @@ public sealed class WebViewExampleTests(ExampleHosts hosts) : IDisposable
         // Arrange
         await using var application = await hosts.StartApplicationAsync(example, _settings.Root);
         var page = await application.GetOtherWebViewAsync([], Runtime, TestContext.Current.CancellationToken);
+        await PageStates.WaitForAsync(page, PageStates.StylesheetsLoadedState, null, "The page's stylesheets didn't load");
 
         // Act
         var empty = await page.EvaluateAsync<string[]>("() => [...document.styleSheets].filter(sheet => sheet.cssRules.length === 0).map(sheet => sheet.href)");

@@ -12,8 +12,6 @@ public sealed class AndroidCheckApplication : IAsyncDisposable
     private const int PageWidth = 1280;
     private const int PageHeight = 720;
 
-    private static readonly TimeSpan PageTimeout = TimeSpan.FromMinutes(3);
-
     // How long the web view's DevTools may take to list its pages before the application counts as not answering.
     private static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(10);
 
@@ -42,7 +40,7 @@ public sealed class AndroidCheckApplication : IAsyncDisposable
         {
             var processId = await AndroidDevice.GetProcessIdAsync(PackageName).ConfigureAwait(false);
             playwright = await Playwright.CreateAsync().ConfigureAwait(false);
-            var (browser, page) = await AndroidDevice.ConnectAsync(playwright, port, PageTimeout).ConfigureAwait(false);
+            var (browser, page) = await AndroidDevice.ConnectAsync(playwright, port).ConfigureAwait(false);
             var screen = await page.EvaluateAsync<int[]>("() => [innerWidth, innerHeight]").ConfigureAwait(false);
             await browser.CloseAsync().ConfigureAwait(false);
 
@@ -65,7 +63,7 @@ public sealed class AndroidCheckApplication : IAsyncDisposable
     /// <param name="cancellationToken">The token that ends the wait for the page, which closes the connection.</param>
     /// <returns>The connection, whose closing ends what the check added to the page, and the web view's page.</returns>
     public Task<(IBrowser Browser, IPage Page)> ConnectAsync(CancellationToken cancellationToken)
-        => AndroidDevice.ConnectAsync(_playwright, _port, PageTimeout, cancellationToken);
+        => AndroidDevice.ConnectAsync(_playwright, _port, cancellationToken);
 
     /// <summary>Whether the application still answers: its process is the one started, and its web view's DevTools, forwarded to this machine, list the application's page.</summary>
     /// <param name="cancellationToken">The token that ends the wait for the answer.</param>

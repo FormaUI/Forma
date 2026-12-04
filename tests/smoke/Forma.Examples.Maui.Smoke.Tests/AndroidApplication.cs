@@ -11,8 +11,6 @@ public sealed class AndroidApplication : IAsyncDisposable
 {
     private const string PackageName = "com.formaui.examples.maui";
 
-    private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(3);
-
     // An emulator without a GPU, as a hosted runner's, renders and answers an order slower than a desktop browser.
     private static readonly TimeSpan ExpectTimeout = TimeSpan.FromSeconds(30);
 
@@ -46,13 +44,13 @@ public sealed class AndroidApplication : IAsyncDisposable
         try
         {
             playwright = await Playwright.CreateAsync().ConfigureAwait(false);
-            var (_, page) = await AndroidDevice.ConnectAsync(playwright, port, StartTimeout, cancellationToken).ConfigureAwait(false);
+            var (_, page) = await AndroidDevice.ConnectAsync(playwright, port, cancellationToken).ConfigureAwait(false);
 
             try
             {
-                await Assertions.Expect(page.Locator(".runtime")).ToHaveTextAsync("WebView True", new() { Timeout = (float)StartTimeout.TotalMilliseconds }).ConfigureAwait(false);
+                await PageStates.WaitForRuntimeAsync(page, ".runtime", "^WebView True$").ConfigureAwait(false);
             }
-            catch (PlaywrightException exception)
+            catch (TimeoutException exception)
             {
                 var log = await AndroidDevice.GetLogAsync(PackageName, cancellationToken).ConfigureAwait(false);
 

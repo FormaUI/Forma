@@ -7,6 +7,16 @@ using Microsoft.Playwright;
 /// <summary>Waits for a state a page reaches, read in the page, for as long as the page goes on changing: a runtime it starts among them, which takes as long as the machine's load makes its download and its start.</summary>
 public static class PageStates
 {
+    /// <summary>The state of a page whose stylesheets have loaded: the document loaded, which waits for the stylesheets its markup links, and every stylesheet linked, one a script added after among them, holding its rules; for <see cref="WaitForAsync"/>, its argument none.</summary>
+    public const string StylesheetsLoadedState = """
+        () => {
+            const waiting = [...document.querySelectorAll('link[rel=stylesheet]')].filter(link => link.sheet === null).map(link => link.href);
+
+            return document.readyState === 'complete' && waiting.length === 0
+                ? { isReached: true }
+                : { isReached: false, description: `the document is ${document.readyState}, and ${waiting.length === 0 ? 'every stylesheet it links holds its rules' : `${waiting.join(', ')} hold no rules yet`}` };
+        }
+        """;
 
     // How long, in milliseconds, a page can go without changing before a wait on its progress counts it stopped: the deadline the run
     // keeps for a page that has stopped.

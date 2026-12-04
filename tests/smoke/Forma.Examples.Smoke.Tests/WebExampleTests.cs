@@ -13,8 +13,8 @@ public sealed class WebExampleTests(ExampleHosts hosts)
         // Arrange
         var (context, page) = await hosts.OpenPageAsync(example);
         await using var _ = context;
-        await Assertions.Expect(page.Locator("#server .runtime")).ToHaveTextAsync("Server True", new() { Timeout = 60000 });
-        await Assertions.Expect(page.Locator("#webassembly .runtime")).ToHaveTextAsync("WebAssembly True", new() { Timeout = 60000 });
+        await PageStates.WaitForRuntimeAsync(page, "#server .runtime", "^Server True$");
+        await PageStates.WaitForRuntimeAsync(page, "#webassembly .runtime", "^WebAssembly True$");
 
         // Act
         foreach (var island in Islands)

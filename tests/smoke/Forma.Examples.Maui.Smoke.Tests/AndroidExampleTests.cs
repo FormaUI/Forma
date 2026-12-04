@@ -8,18 +8,6 @@ public sealed class AndroidExampleTests
     private const string Welcome = "ברוכים הבאים";
     private const string PaginationLabel = "ניווט עמודים";
 
-    private static async Task WaitForShareSheetAsync()
-    {
-        var window = string.Empty;
-
-        for (var attempt = 0; attempt < 60 && !AndroidDevice.IsShareSheet(window); attempt++)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(500), TestContext.Current.CancellationToken);
-            window = await AndroidDevice.GetFocusedWindowAsync(TestContext.Current.CancellationToken);
-        }
-
-        Assert.True(AndroidDevice.IsShareSheet(window), $"The share sheet never came to the front; the focus is on {window}.");
-    }
 
     [Fact]
     public async Task Should_switch_the_web_view_with_strings_from_the_files_its_application_embeds_and_the_library_s_pack()
@@ -58,6 +46,7 @@ public sealed class AndroidExampleTests
     {
         // Arrange
         await using var application = await AndroidApplication.StartAsync();
+        await PageStates.WaitForAsync(application.Page, PageStates.StylesheetsLoadedState, null, "The page's stylesheets didn't load");
 
         // Act
         var empty = await application.Page.EvaluateAsync<string[]>("() => [...document.styleSheets].filter(sheet => sheet.cssRules.length === 0).map(sheet => sheet.href)");
@@ -78,13 +67,15 @@ public sealed class AndroidExampleTests
         await using var application = await AndroidApplication.StartAsync();
         var page = application.Page;
         await page.Locator(".forma-dropdown-menu-anchor button").ClickAsync();
+        await Assertions.Expect(page.Locator("[popover]").Filter(new() { Has = page.GetByRole(AriaRole.Menu) })).ToHaveAttributeAsync("data-forma-layer", new System.Text.RegularExpressions.Regex(@"^\d+$"));
         var item = page.GetByRole(AriaRole.Menuitem, new() { Name = command, Exact = true });
         Assert.False(AndroidDevice.IsShareSheet(await AndroidDevice.GetFocusedWindowAsync(TestContext.Current.CancellationToken)), "A share sheet stood in front before the command ran.");
+        using var log = await AndroidDevice.WatchEventsAsync(TestContext.Current.CancellationToken);
 
         // Act
         await item.ClickAsync();
 
-        // Assert
-        await WaitForShareSheetAsync();
+        // Assert — the device logs the input focus entering the share sheet as it comes to the front
+        await log.WaitForLineAsync(line => line.Contains("input_focus", StringComparison.Ordinal) && line.Contains("Focus entering", StringComparison.Ordinal) && AndroidDevice.IsShareSheet(line), "the input focus entering the share sheet", TestContext.Current.CancellationToken);
     }
 }
