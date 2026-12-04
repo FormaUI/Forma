@@ -590,13 +590,18 @@
             var scrolled = ReportViewportAsync(cut, 10000, 300, 100);
 
             // Assert
-            var rows = cut.FindAll(".forma-data-cards-placeholder-row");
-            Assert.NotEmpty(rows);
-            Assert.All(rows, row => Assert.Equal(3, row.QuerySelectorAll(".forma-data-view-placeholder.forma-data-view-placeholder-card[aria-hidden=true]").Length));
-
-            // The later slices answer, so the scroll's report ends
-            await cut.ReleaseAsync(() => later.SetResult(new DataViewPage<Product>([], 1000)));
-            await scrolled;
+            try
+            {
+                var rows = cut.FindAll(".forma-data-cards-placeholder-row");
+                Assert.NotEmpty(rows);
+                Assert.All(rows, row => Assert.Equal(3, row.QuerySelectorAll(".forma-data-view-placeholder.forma-data-view-placeholder-card[aria-hidden=true]").Length));
+            }
+            finally
+            {
+                // The later slices answer, so the scroll's report ends
+                await cut.ReleaseAsync(() => later.SetResult(new DataViewPage<Product>([], 1000)));
+                await scrolled;
+            }
         }
 
         [Fact]

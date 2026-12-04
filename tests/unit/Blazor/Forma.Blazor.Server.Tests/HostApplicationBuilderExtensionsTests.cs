@@ -151,10 +151,16 @@ public sealed class HostApplicationBuilderExtensionsTests
             var exception = await Record.ExceptionAsync(() => host.StartAsync(TestContext.Current.CancellationToken));
 
             // Assert
-            Assert.Multiple(
-                () => Assert.Null(exception),
-                () => Assert.Equal("false", builder.Configuration[Setting]));
-            await host.StopAsync(TestContext.Current.CancellationToken);
+            try
+            {
+                Assert.Multiple(
+                    () => Assert.Null(exception),
+                    () => Assert.Equal("false", builder.Configuration[Setting]));
+            }
+            finally
+            {
+                await host.StopAsync(TestContext.Current.CancellationToken);
+            }
         }
 
         [Fact]
@@ -170,8 +176,14 @@ public sealed class HostApplicationBuilderExtensionsTests
             var exception = await Record.ExceptionAsync(() => host.StartAsync(TestContext.Current.CancellationToken));
 
             // Assert
-            Assert.Null(exception);
-            await host.StopAsync(TestContext.Current.CancellationToken);
+            try
+            {
+                Assert.Null(exception);
+            }
+            finally
+            {
+                await host.StopAsync(TestContext.Current.CancellationToken);
+            }
         }
 
         [Fact]
@@ -186,8 +198,14 @@ public sealed class HostApplicationBuilderExtensionsTests
             var exception = await Record.ExceptionAsync(() => host.StartAsync(TestContext.Current.CancellationToken));
 
             // Assert
-            Assert.Null(exception);
-            await host.StopAsync(TestContext.Current.CancellationToken);
+            try
+            {
+                Assert.Null(exception);
+            }
+            finally
+            {
+                await host.StopAsync(TestContext.Current.CancellationToken);
+            }
         }
     }
 

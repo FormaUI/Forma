@@ -7,14 +7,23 @@
     private static ChartSeries CreateSeries(string name, params (string Time, double? Value)[] points)
         => new(name, [.. points.Select(point => new ChartPoint(DateTimeOffset.Parse(point.Time, CultureInfo.InvariantCulture), point.Value))]);
 
-    // The context in English, its clock in the time zone named.
+    // The context in English, its clock in the time zone named, disposed where either fails to apply.
     private static async Task<FormaLineChartTests> CreateContextAsync(string timeZoneId = "UTC")
     {
         var ctx = new FormaLineChartTests();
-        ctx.Clock.SetLocalTimeZone(TimeZoneInfo.FindSystemTimeZoneById(timeZoneId));
-        await ctx.ChangeCultureAsync("en-US");
 
-        return ctx;
+        try
+        {
+            ctx.Clock.SetLocalTimeZone(TimeZoneInfo.FindSystemTimeZoneById(timeZoneId));
+            await ctx.ChangeCultureAsync("en-US");
+
+            return ctx;
+        }
+        catch
+        {
+            ctx.Dispose();
+            throw;
+        }
     }
 
     // Each row of the chart's table: its period and each series' value.

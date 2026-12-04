@@ -639,13 +639,18 @@
             var scrolled = ReportViewportAsync(cut, 20000, 200, 40);
 
             // Assert
-            var rows = cut.FindAll(".forma-data-list-placeholder-row");
-            Assert.NotEmpty(rows);
-            Assert.All(rows, row => Assert.NotNull(row.QuerySelector(".forma-data-view-placeholder[aria-hidden=true]")));
-
-            // The later slices answer, so the scroll's report ends
-            await cut.ReleaseAsync(() => later.SetResult(new DataViewPage<Product>([], 1000)));
-            await scrolled;
+            try
+            {
+                var rows = cut.FindAll(".forma-data-list-placeholder-row");
+                Assert.NotEmpty(rows);
+                Assert.All(rows, row => Assert.NotNull(row.QuerySelector(".forma-data-view-placeholder[aria-hidden=true]")));
+            }
+            finally
+            {
+                // The later slices answer, so the scroll's report ends
+                await cut.ReleaseAsync(() => later.SetResult(new DataViewPage<Product>([], 1000)));
+                await scrolled;
+            }
         }
 
         private static IQueryable<Product> CreateMany(int count) => Enumerable.Range(1, count)

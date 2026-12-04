@@ -238,8 +238,14 @@ public sealed class CultureRoutePageTests
             await renderer.RenderAsync(CreatePage("he", lifecycle));
 
             // Assert
-            Assert.Equal(["initialized he he he", "parameters set he he he"], lifecycle);
-            gate.SetResult();
+            try
+            {
+                Assert.Equal(["initialized he he he", "parameters set he he he"], lifecycle);
+            }
+            finally
+            {
+                gate.SetResult();
+            }
         }
 
         [Fact]

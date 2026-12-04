@@ -286,14 +286,20 @@ public sealed class DefaultCultureStateTests
             var change = ApplyAsync(scope, German, Hebrew);
 
             // Assert
-            Assert.Multiple(
-                () => Assert.False(change.IsCompleted),
-                () => Assert.Equal(German, state.Culture),
-                () => Assert.Equal(Hebrew, state.UICulture),
-                () => Assert.Equal(1, state.Revision),
-                () => Assert.Equal(German, CultureInfo.CurrentCulture),
-                () => Assert.Equal(Hebrew, CultureInfo.CurrentUICulture));
-            gate.SetResult();
+            try
+            {
+                Assert.Multiple(
+                    () => Assert.False(change.IsCompleted),
+                    () => Assert.Equal(German, state.Culture),
+                    () => Assert.Equal(Hebrew, state.UICulture),
+                    () => Assert.Equal(1, state.Revision),
+                    () => Assert.Equal(German, CultureInfo.CurrentCulture),
+                    () => Assert.Equal(Hebrew, CultureInfo.CurrentUICulture));
+            }
+            finally
+            {
+                gate.SetResult();
+            }
         }
 
         [Fact]

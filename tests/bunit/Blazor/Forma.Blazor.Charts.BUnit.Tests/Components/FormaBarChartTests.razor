@@ -6,14 +6,23 @@
     private static ChartSeries CreateSeries(string name, params (string Time, double? Value)[] points)
         => new(name, [.. points.Select(point => new ChartPoint(DateTimeOffset.Parse(point.Time, CultureInfo.InvariantCulture), point.Value))]);
 
-    // The context in English, its clock on the universal one.
+    // The context in English, its clock on the universal one, disposed where either fails to apply.
     private static async Task<FormaBarChartTests> CreateContextAsync()
     {
         var ctx = new FormaBarChartTests();
-        ctx.Clock.SetLocalTimeZone(TimeZoneInfo.Utc);
-        await ctx.ChangeCultureAsync("en-US");
 
-        return ctx;
+        try
+        {
+            ctx.Clock.SetLocalTimeZone(TimeZoneInfo.Utc);
+            await ctx.ChangeCultureAsync("en-US");
+
+            return ctx;
+        }
+        catch
+        {
+            ctx.Dispose();
+            throw;
+        }
     }
 
     public sealed class Bars

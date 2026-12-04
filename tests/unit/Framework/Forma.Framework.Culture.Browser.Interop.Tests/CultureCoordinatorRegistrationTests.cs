@@ -179,8 +179,14 @@ public sealed class CultureCoordinatorRegistrationTests
             await browser.LandAsync("he", "he");
 
             // Assert
-            Assert.Equal("he", GetCultureState(scope).UICulture.Name);
-            gate.SetResult();
+            try
+            {
+                Assert.Equal("he", GetCultureState(scope).UICulture.Name);
+            }
+            finally
+            {
+                gate.SetResult();
+            }
         }
 
         [Fact]

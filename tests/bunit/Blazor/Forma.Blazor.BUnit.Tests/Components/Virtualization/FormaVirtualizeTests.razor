@@ -370,9 +370,15 @@
             _ = virtualizer.InvokeAsync(() => virtualizer.Instance.HandleViewportAsync(1600, 200, 20));
 
             // Assert
-            Assert.True(requests[1].CancellationToken.IsCancellationRequested);
-            held.SetCanceled(TestContext.Current.CancellationToken);
-            await moving;
+            try
+            {
+                Assert.True(requests[1].CancellationToken.IsCancellationRequested);
+            }
+            finally
+            {
+                held.SetCanceled(TestContext.Current.CancellationToken);
+                await moving;
+            }
         }
 
         [Fact]
