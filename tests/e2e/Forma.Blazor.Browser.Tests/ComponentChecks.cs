@@ -190,15 +190,32 @@ public static partial class ComponentChecks
         await Assertions.Expect(item).ToBeInViewportAsync().ConfigureAwait(false);
     }
 
+    // What the input router holds for the element the selector finds: nothing on the page, no scope, or the actions its scope routes.
+    private const string DescribeScope = """
+        ([selector]) => {
+            const element = document.querySelector(selector);
+            const scope = element === null ? null : window.formaInputRouter.describe(element);
+            return element === null ? 'nothing on the page matches it'
+                : scope === null ? 'the input router holds no scope for it'
+                : `its scope routes ${scope.routes.map(route => route.action).join(', ') || 'nothing'}`;
+        }
+        """;
+
+    // What the DOM engine or the DOM watcher the module names has established on the element the selector finds.
+    private const string DescribeCapabilities = """
+        ([selector, , module]) => {
+            const element = document.querySelector(selector);
+            return element === null ? 'nothing on the page matches it' : `it holds ${window[module].describe(element).capabilities.join(', ') || 'nothing'}`;
+        }
+        """;
+
     /// <summary>Waits until the element <paramref name="selector"/> names stands whole within the view of the strip that scrolls it, to within the pixel a browser scrolling by whole pixels can leave past the strip's end.</summary>
     /// <param name="page">The page read.</param>
     /// <param name="selector">The element's selector.</param>
     /// <returns>A task that completes once the element is in the strip's view.</returns>
     public static Task WaitForInStripViewAsync(IPage page, string selector)
-    {
-        ArgumentNullException.ThrowIfNull(page);
-
-        return page.WaitForFunctionAsync(
+        => WaitInPageAsync(
+            page,
             """
             selector => {
                 const element = document.querySelector(selector);
@@ -209,8 +226,18 @@ public static partial class ComponentChecks
                 return box.left >= bounds.left - 1 && box.right <= bounds.right + 1;
             }
             """,
-            selector);
-    }
+            """
+            selector => {
+                const element = document.querySelector(selector);
+                const view = element?.closest('.forma-freeze-pane-viewport');
+                if (!view) return element === null ? 'nothing on the page matches it' : 'it stands in no strip';
+                const box = element.getBoundingClientRect();
+                const bounds = view.getBoundingClientRect();
+                return `it spans ${box.left} to ${box.right} in a strip viewing ${bounds.left} to ${bounds.right}, scrolled ${view.scrollLeft}`;
+            }
+            """,
+            selector,
+            $"{selector} didn't come into its strip's view");
 
     /// <summary>Waits until the input router has registered the element <paramref name="selector"/> names, which a component's script does once it answers input.</summary>
     /// <param name="page">The page read.</param>
@@ -226,8 +253,8 @@ public static partial class ComponentChecks
             return;
         }
 
-        await page.EvaluateAsync("async () => { window.formaInputRouter ??= await import(new URL('_content/forma/input/scripts/InputRouter.js', document.baseURI).href); }").ConfigureAwait(false);
-        await page.WaitForFunctionAsync("selector => window.formaInputRouter.describe(document.querySelector(selector)) !== null", selector).ConfigureAwait(false);
+        await ImportInputRouterAsync(page).ConfigureAwait(false);
+        await WaitInPageAsync(page, "([selector]) => window.formaInputRouter.describe(document.querySelector(selector)) !== null", DescribeScope, new[] { selector }, $"The input router didn't register {selector}").ConfigureAwait(false);
     }
 
     /// <summary>Waits until the input router routes <paramref name="action"/> on the element <paramref name="selector"/> names, which the script that answers the action registers.</summary>
@@ -245,8 +272,8 @@ public static partial class ComponentChecks
             return;
         }
 
-        await page.EvaluateAsync("async () => { window.formaInputRouter ??= await import(new URL('_content/forma/input/scripts/InputRouter.js', document.baseURI).href); }").ConfigureAwait(false);
-        await page.WaitForFunctionAsync("([selector, action]) => window.formaInputRouter.describe(document.querySelector(selector))?.routes.some(route => route.action === action) === true", new[] { selector, action }).ConfigureAwait(false);
+        await ImportInputRouterAsync(page).ConfigureAwait(false);
+        await WaitInPageAsync(page, "([selector, action]) => window.formaInputRouter.describe(document.querySelector(selector))?.routes.some(route => route.action === action) === true", DescribeScope, new[] { selector, action }, $"The input router didn't route {action} on {selector}").ConfigureAwait(false);
     }
 
     /// <summary>Waits until the input router holds no scope for the element <paramref name="selector"/> names, which a component's script lets go as it stops answering input.</summary>
@@ -257,8 +284,8 @@ public static partial class ComponentChecks
     {
         ArgumentNullException.ThrowIfNull(page);
 
-        await page.EvaluateAsync("async () => { window.formaInputRouter ??= await import(new URL('_content/forma/input/scripts/InputRouter.js', document.baseURI).href); }").ConfigureAwait(false);
-        await page.WaitForFunctionAsync("selector => window.formaInputRouter.describe(document.querySelector(selector)) === null", selector).ConfigureAwait(false);
+        await ImportInputRouterAsync(page).ConfigureAwait(false);
+        await WaitInPageAsync(page, "([selector]) => window.formaInputRouter.describe(document.querySelector(selector)) === null", DescribeScope, new[] { selector }, $"The input router kept {selector}'s scope").ConfigureAwait(false);
     }
 
     /// <summary>Waits until the input router no longer routes <paramref name="action"/> on the element <paramref name="selector"/> names, which the script that answered the action takes away.</summary>
@@ -270,8 +297,8 @@ public static partial class ComponentChecks
     {
         ArgumentNullException.ThrowIfNull(page);
 
-        await page.EvaluateAsync("async () => { window.formaInputRouter ??= await import(new URL('_content/forma/input/scripts/InputRouter.js', document.baseURI).href); }").ConfigureAwait(false);
-        await page.WaitForFunctionAsync("([selector, action]) => window.formaInputRouter.describe(document.querySelector(selector))?.routes.some(route => route.action === action) !== true", new[] { selector, action }).ConfigureAwait(false);
+        await ImportInputRouterAsync(page).ConfigureAwait(false);
+        await WaitInPageAsync(page, "([selector, action]) => window.formaInputRouter.describe(document.querySelector(selector))?.routes.some(route => route.action === action) !== true", DescribeScope, new[] { selector, action }, $"The input router kept routing {action} on {selector}").ConfigureAwait(false);
     }
 
     /// <summary>Waits until the DOM engine has installed the interaction of <paramref name="capability"/> on the element <paramref name="selector"/> finds, its listeners in place, as a text field's edits are once they listen.</summary>
@@ -290,7 +317,7 @@ public static partial class ComponentChecks
         }
 
         await page.EvaluateAsync("async () => { window.formaDomEngine ??= await import(new URL('_content/forma/browser/scripts/DomEngine.js', document.baseURI).href); }").ConfigureAwait(false);
-        await page.WaitForFunctionAsync("([selector, capability]) => window.formaDomEngine.describe(document.querySelector(selector)).capabilities.includes(capability)", new[] { selector, capability }).ConfigureAwait(false);
+        await WaitInPageAsync(page, "([selector, capability]) => window.formaDomEngine.describe(document.querySelector(selector)).capabilities.includes(capability)", DescribeCapabilities, new[] { selector, capability, "formaDomEngine" }, $"The DOM engine didn't install {selector}'s {capability}").ConfigureAwait(false);
     }
 
     /// <summary>Waits until the DOM watcher observes <paramref name="capability"/> of the element <paramref name="selector"/> finds, delivering its changes, as a field watching whether the reader is within it does once it observes.</summary>
@@ -309,8 +336,12 @@ public static partial class ComponentChecks
         }
 
         await page.EvaluateAsync("async () => { window.formaDomWatcher ??= await import(new URL('_content/forma/browser/scripts/DomWatcher.js', document.baseURI).href); }").ConfigureAwait(false);
-        await page.WaitForFunctionAsync("([selector, capability]) => window.formaDomWatcher.describe(document.querySelector(selector)).capabilities.includes(capability)", new[] { selector, capability }).ConfigureAwait(false);
+        await WaitInPageAsync(page, "([selector, capability]) => window.formaDomWatcher.describe(document.querySelector(selector)).capabilities.includes(capability)", DescribeCapabilities, new[] { selector, capability, "formaDomWatcher" }, $"The DOM watcher didn't observe {selector}'s {capability}").ConfigureAwait(false);
     }
+
+    // Imports the input router into the page's window, where the waits on its scopes read it.
+    private static async Task ImportInputRouterAsync(IPage page)
+        => await page.EvaluateAsync("async () => { window.formaInputRouter ??= await import(new URL('_content/forma/input/scripts/InputRouter.js', document.baseURI).href); }").ConfigureAwait(false);
 
     // How long, in milliseconds, a page can go without changing before a wait on its progress counts it stopped: the deadline the run
     // keeps for a page that has stopped.
@@ -407,6 +438,54 @@ public static partial class ComponentChecks
         if (!reading.GetProperty("isReached").GetBoolean())
         {
             throw new TimeoutException($"{subject}: {reading.GetProperty("description").GetString()}, and the page went {StallTimeout / 1000} seconds without changing.");
+        }
+    }
+
+    /// <summary>A description of where the focus stands, for <see cref="WaitInPageAsync"/>: the element holding it, its markup's start, or that nothing does.</summary>
+    public const string DescribeFocus = "() => document.activeElement === null ? 'nothing holds the focus' : `the focus is on ${document.activeElement.outerHTML.slice(0, 200)}`";
+
+    // How long the page may take to answer a description of what it holds once a wait on it has failed.
+    private static readonly TimeSpan DescriptionTimeout = TimeSpan.FromSeconds(5);
+
+    /// <summary>Waits until <paramref name="predicate"/> holds of the page, failing with what <paramref name="describe"/> reads of it where it doesn't within the run's deadline.</summary>
+    /// <param name="page">The page read.</param>
+    /// <param name="predicate">A JavaScript function of <paramref name="argument"/> answering whether the page has reached the state.</param>
+    /// <param name="describe">A JavaScript function of <paramref name="argument"/> answering, as text, what the page holds in its place.</param>
+    /// <param name="argument">What both functions read.</param>
+    /// <param name="subject">What the wait is for, which its failure opens with.</param>
+    /// <returns>A task that completes once the page reaches the state.</returns>
+    /// <remarks>It reads the state in the page, as Playwright's wait for a function does, and on failure reads the description once, bounded, so a page whose main thread is held fails saying so.</remarks>
+    public static async Task WaitInPageAsync(IPage page, string predicate, string describe, object? argument, string subject)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        ArgumentException.ThrowIfNullOrWhiteSpace(predicate);
+        ArgumentException.ThrowIfNullOrWhiteSpace(describe);
+        ArgumentException.ThrowIfNullOrWhiteSpace(subject);
+
+        try
+        {
+            await page.WaitForFunctionAsync(predicate, argument).ConfigureAwait(false);
+        }
+        catch (TimeoutException exception)
+        {
+            throw new TimeoutException($"{subject}: {await ReadDescriptionAsync(page, describe, argument).ConfigureAwait(false)}.", exception);
+        }
+    }
+
+    // Reads what a description answers of the page, or why it couldn't: its main thread held, or the page gone.
+    private static async Task<string> ReadDescriptionAsync(IPage page, string describe, object? argument)
+    {
+        try
+        {
+            return await page.EvaluateAsync<string>(describe, argument).WaitAsync(DescriptionTimeout).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            return $"the page didn't answer a script within {DescriptionTimeout.TotalSeconds} seconds, its main thread held";
+        }
+        catch (PlaywrightException exception)
+        {
+            return $"the page couldn't be read: {exception.Message}";
         }
     }
 
@@ -529,6 +608,49 @@ public static partial class ComponentChecks
         await Assertions.Expect(inspector).ToHaveAttributeAsync("data-forma-inspecting", string.Empty).ConfigureAwait(false);
     }
 
+    // Waits in the page until the input router, the DOM engine and the DOM watcher have each had answered what it delivered to .NET, in
+    // that order, so what an action the router delivered made the engine or the watcher deliver is answered too, noting which it waits
+    // on. While an early run holds the page's scripts, the engine and the watcher have loaded nothing to deliver from.
+    private const string SettleDeliveries = """
+        async isHolding => {
+            globalThis.formaSettling = 'input router';
+            window.formaInputRouter ??= await import(new URL('_content/forma/input/scripts/InputRouter.js', document.baseURI).href);
+            await window.formaInputRouter.delivered();
+
+            if (!isHolding) {
+                globalThis.formaSettling = 'DOM engine';
+                window.formaDomEngine ??= await import(new URL('_content/forma/browser/scripts/DomEngine.js', document.baseURI).href);
+                await window.formaDomEngine.delivered();
+                globalThis.formaSettling = 'DOM watcher';
+                window.formaDomWatcher ??= await import(new URL('_content/forma/browser/scripts/DomWatcher.js', document.baseURI).href);
+                await window.formaDomWatcher.delivered();
+            }
+
+            globalThis.formaSettling = null;
+        }
+        """;
+
+    /// <summary>Waits until whatever the page sent its runtime before it has been answered: its events, through a round trip, and the actions, edits and states the input router, the DOM engine and the DOM watcher delivered to .NET, so a check reads that something didn't happen only once nothing on its way can still make it happen.</summary>
+    /// <param name="page">The page.</param>
+    /// <returns>A task that completes once the page's deliveries have been answered.</returns>
+    /// <remarks>A round trip orders the runtime's own events, but what a script delivers to .NET, a route's action, a field's edit or a watch's state, is a call of its own, which can still be on its way once the round trip renders. The three scripts are asked in turn, each settling once every delivery it made before it was asked has been answered. A page whose deliveries go unanswered for the run's deadline fails the check, naming the script it waited on.</remarks>
+    public static async Task SettleAsync(IPage page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        await MakeRoundTripAsync(page).ConfigureAwait(false);
+
+        try
+        {
+            await page.EvaluateAsync(SettleDeliveries, ScriptHold.IsHolding(page)).WaitAsync(TimeSpan.FromMilliseconds(StallTimeout), TestContext.Current.CancellationToken).ConfigureAwait(false);
+        }
+        catch (TimeoutException exception)
+        {
+            var waiting = await ReadDescriptionAsync(page, "() => `what the ${globalThis.formaSettling} delivered to .NET went unanswered`", null).ConfigureAwait(false);
+            throw new TimeoutException($"The page didn't settle within {StallTimeout / 1000} seconds: {waiting}.", exception);
+        }
+    }
+
     /// <summary>Makes a round trip through the runtime rendering the page: a press on the page's round trip, which the runtime handles after every event the page sent before it, and the count it renders in answer.</summary>
     /// <param name="page">The page.</param>
     /// <returns>A task that completes once the runtime has rendered its answer.</returns>
@@ -595,11 +717,12 @@ public static partial class ComponentChecks
     /// <param name="selector">The file input's selector.</param>
     /// <returns>A task that completes once the input listens.</returns>
     public static Task WaitForFileInputAsync(IPage page, string selector)
-    {
-        ArgumentNullException.ThrowIfNull(page);
-
-        return page.WaitForFunctionAsync("selector => document.querySelector(selector)?._blazorInputFileNextFileId !== undefined", selector);
-    }
+        => WaitInPageAsync(
+            page,
+            "selector => document.querySelector(selector)?._blazorInputFileNextFileId !== undefined",
+            "selector => document.querySelector(selector) === null ? 'nothing on the page matches it' : 'Blazor never attached its file input to it'",
+            selector,
+            $"Blazor's file input didn't listen on {selector}");
 
     // A check in a web view opens its page in a native window of its own, through the application's first web view, at the size a
     // check's page has in a browser. A page it prepares opens at the check host's blank page, which Blazor never starts on, and loads
