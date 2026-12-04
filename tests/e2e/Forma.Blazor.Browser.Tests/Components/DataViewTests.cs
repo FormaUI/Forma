@@ -248,15 +248,16 @@ public sealed class DataViewTests
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_check_the_row_a_finger_holds_and_draw_every_row_s_box_while_selecting(string runtime)
         {
-            // Arrange
-            var (context, page) = await OpenAsync(host, runtime, "data-view-narrow");
+            // Arrange — the long press's wait for the finger to rest held until the check lets it pass
+            var (context, page) = await OpenAsync(host, runtime, "data-view-narrow", page => TimerHold.InstallAsync(page, "SelectionInteraction"));
             await using var _ = context;
             await ReleaseScriptsAsync(page);
             var rows = await OpenSelectingAsync(page);
             var name = rows.First.Locator(".forma-data-grid-narrow-name");
 
-            // Act — the finger rests until the view reads as selecting, then lifts
+            // Act — the finger rests for the long press, until the view reads as selecting, then lifts
             await TouchAsync(name, "pointerdown");
+            await TimerHold.RunAsync(page);
             await Assertions.Expect(page.Locator("#selecting-grid.forma-data-view-selecting")).ToHaveCountAsync(1);
             await TouchAsync(name, "pointerup");
 

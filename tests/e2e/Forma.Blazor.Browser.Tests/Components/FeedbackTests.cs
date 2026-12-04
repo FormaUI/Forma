@@ -330,13 +330,15 @@ public sealed class FeedbackTests
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_show_a_control_s_tooltip_once_the_pointer_rests_on_it_and_keep_it_while_the_pointer_moves_onto_it(string runtime)
         {
-            // Arrange
-            var (context, page) = await OpenAsync(host, runtime, "tooltip");
+            // Arrange — the tooltip's wait for the pointer to rest held until the check lets it pass
+            var (context, page) = await OpenAsync(host, runtime, "tooltip", page => TimerHold.InstallAsync(page, "Tooltip"));
             await using var _ = context;
             var tooltip = page.Locator("#save-tip");
 
-            // Act — the pointer resting on the button, then moving onto the tooltip
+            // Act — the pointer on the button, the tooltip showing only once it has rested there, then the pointer moving onto the tooltip
             await page.Locator("#save").HoverAsync();
+            await Assertions.Expect(tooltip).ToBeHiddenAsync();
+            await TimerHold.RunAsync(page);
             await Assertions.Expect(tooltip).ToBeVisibleAsync();
             await tooltip.HoverAsync();
             await Assertions.Expect(tooltip).ToBeVisibleAsync();
@@ -391,14 +393,15 @@ public sealed class FeedbackTests
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_hang_a_tooltip_centered_on_its_control_reading_right_to_left_in_a_right_to_left_region(string runtime)
         {
-            // Arrange
-            var (context, page) = await OpenAsync(host, runtime, "tooltip");
+            // Arrange — the tooltip's wait for the pointer to rest held until the check lets it pass
+            var (context, page) = await OpenAsync(host, runtime, "tooltip", page => TimerHold.InstallAsync(page, "Tooltip"));
             await using var _ = context;
             var control = page.Locator("#rtl-save");
             var tooltip = page.Locator("#rtl-save-tip");
 
-            // Act
+            // Act — the pointer resting on the control
             await control.HoverAsync();
+            await TimerHold.RunAsync(page);
             await Assertions.Expect(tooltip).ToBeVisibleAsync();
 
             // Assert — its middle over the control's, its text right to left

@@ -122,8 +122,8 @@ public sealed class TransferTests
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_save_the_last_word_typed_into_the_rich_text_editor_inside_its_pause(string runtime)
         {
-            // Arrange
-            var (context, page) = await OpenAsync(host, runtime, "transfer");
+            // Arrange — the canvas's pause held, so it never ends on its own
+            var (context, page) = await OpenAsync(host, runtime, "transfer", page => TimerHold.InstallAsync(page, "RichTextEditor"));
             await using var _ = context;
             var canvas = page.Locator("#forma-body .forma-composer-rich-text-canvas");
             await WaitForCanvasAsync(page, "#forma-body");
