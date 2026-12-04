@@ -89,4 +89,24 @@ public sealed class ThemeSwitchEndpointTests
         // Assert
         Assert.Equal("/", context.Response.Headers.Location.ToString());
     }
+
+    [Theory]
+    [InlineData("/\t/elsewhere.test/")]
+    [InlineData("/\n/elsewhere.test/")]
+    [InlineData("/\r/elsewhere.test/")]
+    [InlineData("/\0/elsewhere.test/")]
+    [InlineData("/\u007f/elsewhere.test/")]
+    [InlineData("/\u0085/elsewhere.test/")]
+    [InlineData("/settings\t")]
+    public async Task Should_send_the_reader_to_the_application_s_root_from_a_return_address_holding_a_control_character(string returnAddress)
+    {
+        // Arrange
+        using var fixture = new ThemeServerFixture();
+
+        // Act
+        var context = await SwitchAsync(fixture, CreateForm("harbor", "dark", returnAddress));
+
+        // Assert
+        Assert.Equal("/", context.Response.Headers.Location.ToString());
+    }
 }

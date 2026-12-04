@@ -499,6 +499,11 @@ check reads. An application checks a form in one of two ways:
   picker's forms carries it. A token is one reader's, so there a page carrying the picker is never kept for every
   reader.
 
+The endpoint sends the reader back to the page the form names only where that is a path of the application's own: one
+from its root that a browser can't read as another host's, so neither two slashes nor a slash and a backslash open it,
+and that holds no control character, which a browser strips before it reads the address. Any other sends the reader to
+the application's root.
+
 ## A part in a theme of its own
 
 `FormaThemeScope` draws its content in a theme, a scheme, or both, of its own, whatever its surroundings':

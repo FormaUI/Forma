@@ -52,9 +52,10 @@ internal static class ThemeSwitchEndpoint
         }
     }
 
-    // An address of the application's own, so the endpoint never sends a reader elsewhere; the root where the form gives none.
+    // An address of the application's own, so the endpoint never sends a reader elsewhere: a path from its root holding no
+    // control character, which a browser strips, so /<tab>/host would lead to another host; the root where the form gives none.
     private static string GetReturnAddress(string? address)
-        => address is { Length: > 0 } && address[0] == '/' && (address.Length == 1 || (address[1] != '/' && address[1] != '\\'))
+        => address is { Length: > 0 } && address[0] == '/' && (address.Length == 1 || (address[1] != '/' && address[1] != '\\')) && !address.Any(char.IsControl)
             ? address
             : "/";
 }

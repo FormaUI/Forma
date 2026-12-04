@@ -64,6 +64,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   read the machine's stopwatch. `UploadBatch` takes the `TimeProvider` it measures its run and its files on, and
   `UploadFile` carries it in `Clock`, a required member: a batch made outside the uploader passes a clock,
   `new UploadBatch(TimeProvider.System)` for the machine's, and an `UploadFile` made by hand sets `Clock`.
+- The endpoint a statically rendered theme picker posts, `MapFormaThemes()`, sends the reader back only to a path of
+  the application's own holding no control character, and to the application's root from any other, where a return
+  address of a slash, a tab and another host's name led a browser, which strips the tab, to that host, as
+  [the theme design](docs/theme-design.md#a-statically-rendered-pickers-posts) sets out.
 
 ## `1.0.0-preview.27`
 
