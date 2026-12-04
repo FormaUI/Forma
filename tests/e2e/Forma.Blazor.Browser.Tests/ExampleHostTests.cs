@@ -15,7 +15,7 @@ public sealed class ExampleHostTests(BrowserHost host)
     public async Task Should_follow_a_switch_from_either_runtime_in_both_and_the_document_under_coordinated_pages(string switching)
     {
         // Arrange
-        var (context, page) = await OpenAsync(await host.GetCoordinatedExampleAddressAsync());
+        var (context, page) = await OpenAsync(await host.GetCoordinatedExampleAddressAsync(), isClientCoordinated: true);
         await using var _ = context;
 
         // Act
@@ -31,7 +31,7 @@ public sealed class ExampleHostTests(BrowserHost host)
     public async Task Should_switch_each_runtime_alone_under_an_independent_client_culture()
     {
         // Arrange
-        var (context, page) = await OpenAsync(await host.GetIndependentExampleAddressAsync());
+        var (context, page) = await OpenAsync(await host.GetIndependentExampleAddressAsync(), isClientCoordinated: false);
         await using var _ = context;
         var served = await GetDocumentAsync(page);
 
@@ -53,18 +53,22 @@ public sealed class ExampleHostTests(BrowserHost host)
             () => Assert.Equal("Welcome", serverAfterClient));
     }
 
-    // A page that fails to open closes with its context, so neither of its runtimes runs on into later checks.
-    private async Task<(IBrowserContext Context, IPage Page)> OpenAsync(Uri address)
+    // The example's page once both islands are interactive and the culture state of each runtime the page coordinates is registered
+    // with its coordinator, which a switch either island requests goes through, the client's where the page coordinates it. A page
+    // that fails to open closes with its context, so neither of its runtimes runs on into later checks.
+    private async Task<(IBrowserContext Context, IPage Page)> OpenAsync(Uri address, bool isClientCoordinated)
     {
         var (context, page) = await host.OpenPageAsync(address);
 
         try
         {
             await page.GotoAsync(string.Empty);
-            await Assertions.Expect(page.Locator("#server .runtime")).ToHaveTextAsync("Server True", new() { Timeout = 60000 });
-            await Assertions.Expect(page.Locator("#webassembly .runtime")).ToHaveTextAsync("WebAssembly True", new() { Timeout = 60000 });
+            await PageStates.WaitForRuntimeAsync(page, "#server .runtime", "^Server True$");
+            await PageStates.WaitForRuntimeAsync(page, "#webassembly .runtime", "^WebAssembly True$");
             await Assertions.Expect(page.Locator("#server .welcome")).ToHaveTextAsync("Welcome");
             await Assertions.Expect(page.Locator("#webassembly .welcome")).ToHaveTextAsync("Welcome");
+            await WaitForRegistrationAsync(page, "server");
+            await WaitForRegistrationAsync(page, "webassembly", isRegistered: isClientCoordinated);
 
             return (context, page);
         }
