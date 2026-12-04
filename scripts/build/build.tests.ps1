@@ -692,7 +692,8 @@ try {
             '{"$type":"test-case-starting","TestCaseUniqueID":"c' + $index + '","TestClassName":"' + $class + '","TestMethodName":"Should_move_' + $index + '","Traits":{"Runtime":["webkit"]}}'
             '{"$type":"test-starting","TestCaseUniqueID":"c' + $index + '","TestUniqueID":"t' + $index + '","TestDisplayName":"' + $class + '.Should_move_' + $index + '"}'
         }
-        '{"$type":"test-passed","TestUniqueID":"t1","ExecutionTime":1.5}'
+        # A runner writing to a console that takes color, as a CI runner's, wraps its lines in color codes.
+        "`e[0m`e[37m" + '{"$type":"test-passed","TestUniqueID":"t1","ExecutionTime":1.5}' + "`e[0m"
         '{"$type":"test-case-finished","TestCaseUniqueID":"c1"}'
         '{"$type":"test-failed","TestUniqueID":"t2","ExecutionTime":4.25,"ExceptionTypes":["Microsoft.Playwright.PlaywrightException"],"Messages":["Locator expected to be checked"],"StackTraces":["   at Checks.Should_move_2()"]}'
         '{"$type":"test-case-finished","TestCaseUniqueID":"c2"}'

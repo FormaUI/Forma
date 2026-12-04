@@ -224,7 +224,8 @@ function Write-BuildPhase {
 Reads what an xUnit runner reports as JSON, showing each check as it finishes and recording it in the progress feed.
 
 .DESCRIPTION
-A line that isn't one of the runner's messages, what a host the checks start writes among them, is shown as it is.
+A line that isn't one of the runner's messages, what a host the checks start writes among them, is shown as it is; a
+message the runner wrapped in color codes is read as the message.
 A check is shown in a line as it finishes, a failed one with its messages and stack trace, and the run with its
 totals. A check is named by its class, without the namespace, its method and the runtime its Runtime trait names.
 
@@ -253,7 +254,9 @@ function ConvertFrom-XunitReport {
     }
 
     process {
-        $type = if ($Line -match '^\{"\$type":"([a-z-]+)"') { $Matches[1] } else { $null }
+        # A runner writing to a console that takes color wraps each line in color codes, which a CI log keeps.
+        $text = $Line -replace '\x1b\[[0-9;]*m', ''
+        $type = if ($text -match '^\{"\$type":"([a-z-]+)"') { $Matches[1] } else { $null }
 
         if (-not $type) {
             Write-Host $Line
@@ -264,7 +267,7 @@ function ConvertFrom-XunitReport {
             return
         }
 
-        $message = $Line | ConvertFrom-Json -AsHashtable
+        $message = $text | ConvertFrom-Json -AsHashtable
 
         if ($type -eq 'test-case-starting') {
             $traits = $message['Traits']
@@ -2230,13 +2233,13 @@ function Test-BrowserCheck {
                 # run reports, and any one failing fails the step.
                 if ($runsSmokeChecks) {
                     & $writeBuildPhase -Name "the examples' smoke checks"
-                    dotnet run --project $exampleChecks -c Release @build -- @smokeArguments -reporter json -result-ctrf (Join-Path $runResults 'examples.json') | & $convertXunitReport -Suite 'examples'
+                    dotnet run --project $exampleChecks -c Release @build -- @smokeArguments -reporter json -noColor -result-ctrf (Join-Path $runResults 'examples.json') | & $convertXunitReport -Suite 'examples'
                     $isFailed = $LASTEXITCODE -ne 0
                 }
 
                 if ($runsChecks) {
                     & $writeBuildPhase -Name 'the component checks'
-                    dotnet run --project $checks -c Release @build -- @checkArguments -reporter json -result-ctrf (Join-Path $runResults 'checks.json') | & $convertXunitReport -Suite 'checks'
+                    dotnet run --project $checks -c Release @build -- @checkArguments -reporter json -noColor -result-ctrf (Join-Path $runResults 'checks.json') | & $convertXunitReport -Suite 'checks'
                     $isFailed = $isFailed -or $LASTEXITCODE -ne 0
                 }
 
@@ -2245,7 +2248,7 @@ function Test-BrowserCheck {
                 if ($isAndroid) {
                     $env:FORMA_BROWSER_ANDROID_CHECKS = $androidBuild
                     & $writeBuildPhase -Name 'the Android checks'
-                    dotnet run --project $checks -c Release --no-build -- @androidArguments -reporter json -result-ctrf (Join-Path $runResults 'android.json') | & $convertXunitReport -Suite 'android'
+                    dotnet run --project $checks -c Release --no-build -- @androidArguments -reporter json -noColor -result-ctrf (Join-Path $runResults 'android.json') | & $convertXunitReport -Suite 'android'
                     $isFailed = $isFailed -or $LASTEXITCODE -ne 0
                 }
 
