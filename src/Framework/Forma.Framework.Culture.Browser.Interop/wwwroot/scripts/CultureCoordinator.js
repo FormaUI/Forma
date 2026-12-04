@@ -12,9 +12,17 @@ const routeCookieMaxAge = 31536000;
 // What the coordinator read as the document loaded: the switch's policy, or why it can't start.
 let initialization = null;
 
+// The attribute naming the runtimes whose culture states have registered with the document, for a check to wait on; a reader
+// never sees it.
+const RegisteredAttribute = 'data-forma-culture-registered';
+
 // The pairs the page accepts, in the order of its sequence, the marker's pair number zero until a switch, and every runtime's
 // registration.
-const synchronizer = new PageStateSynchronizer({ write: writePair, toArguments: pair => [pair.culture, pair.uiCulture] });
+const synchronizer = new PageStateSynchronizer({
+    write: writePair,
+    toArguments: pair => [pair.culture, pair.uiCulture],
+    markRegistered: runtimes => writeAttribute(RegisteredAttribute, runtimes),
+});
 
 // What the server last served to the document's attributes.
 let servedPair = readPair();
@@ -76,9 +84,10 @@ export function initialize(head = document.head) {
 
 /**
  * Registers the culture state named `identity` with the receiver every accepted pair is delivered to, recovering its live
- * registration where it has one, and completes once the state has adopted the accepted pair. On a page the document's
- * load didn't initialize the coordinator on, a standalone app's, `start` starts it. Where `resolvesDestinations`, the
- * receiver names the address each switch by address navigates to.
+ * registration where it has one, and completes once the state has adopted the accepted pair, from when the document's
+ * `data-forma-culture-registered` names its runtime until it is released. On a page the document's load didn't initialize
+ * the coordinator on, a standalone app's, `start` starts it. Where `resolvesDestinations`, the receiver names the address
+ * each switch by address navigates to.
  */
 export async function register(identity, receiver, runtime = 'server', start = null, resolvesDestinations = false) {
     const { error } = getInitialization(start);
@@ -90,7 +99,7 @@ export async function register(identity, receiver, runtime = 'server', start = n
     const registration = synchronizer.register(identity, () => new CultureCoordinatorRegistration(identity, runtime));
     registration.receiver = receiver;
     registration.resolvesDestinations = resolvesDestinations;
-    await registration.deliver(synchronizer.accepted);
+    await synchronizer.adopt(registration);
 
     return registration;
 }

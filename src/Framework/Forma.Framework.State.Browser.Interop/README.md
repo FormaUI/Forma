@@ -36,8 +36,11 @@ const synchronizer = new PageStateSynchronizer({ write: applyToDocument, toArgum
 ```
 
 A synchronizer `start`s from the value the page started in, `accept`s each change as the next number, and delivers it to
-each registration's receiver as `ApplyAsync(...arguments, documentKey, number)`. `enqueue` runs a request once every
-request before it settled and no navigation holds the document, and `track` follows Blazor's enhanced page updates.
+each registration's receiver as `ApplyAsync(...arguments, documentKey, number)`. A state registering `adopt`s the accepted
+value, after which its runtime counts as registered until its registration is released. `enqueue` runs a request once
+every request before it settled and no navigation holds the document, and `track` follows Blazor's enhanced page updates.
+Given `markRegistered`, the synchronizer names through it the runtimes registered, as `server webassembly`, each time they
+change and after every page update, so a coordinator can show them to a check on the document.
 
 ## In .NET
 

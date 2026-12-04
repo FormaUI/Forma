@@ -112,6 +112,11 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaPopover` and `FormaTooltip` carry `data-forma-placed` while they stand where their placement put them at the size
   they were last laid out at, so a test reading where one stands can read it once it is placed, as [the popover
   design](docs/popover-design.md#decision-summary) sets out.
+- The page's `<html>` names the runtimes whose culture states are registered with its culture coordinator in
+  `data-forma-culture-registered`, as `server webassembly`, from the moment each has adopted the page's pair until it is
+  released, as a circuit is once the client closes it, so a browser check waits for a runtime that has just started,
+  resumed or let its circuit go. The page state synchronizer's `adopt` has a registering state adopt the accepted value and
+  counts its runtime registered, which the synchronizer names through the `markRegistered` a coordinator gives it.
 
 ## `1.0.0-preview.27`
 

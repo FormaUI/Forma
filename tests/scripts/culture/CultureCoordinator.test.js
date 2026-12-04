@@ -222,6 +222,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    root.removeAttribute('data-forma-culture-registered');
     windowListeners.mock.calls.forEach(([type, listener, options]) => window.removeEventListener(type, listener, options));
     vi.restoreAllMocks();
     vi.useRealTimers();
@@ -676,6 +677,42 @@ describe('CultureCoordinator', () => {
             // Assert
             expect(receiver.deliveries.map(describeDelivery)).toEqual(['he/he #1']);
         });
+
+        it('names on the document the runtime of each state once it has adopted the accepted pair', async () => {
+            // Arrange
+            const coordinator = await load();
+            const circuit = fakeReceiver();
+            circuit.isHolding = true;
+            const registering = coordinator.register('a', circuit, 'server');
+            await circuit.delivered(1);
+            const before = root.getAttribute('data-forma-culture-registered');
+
+            // Act
+            circuit.held.forEach(resolve => resolve());
+            await registering;
+            const afterCircuit = root.getAttribute('data-forma-culture-registered');
+            await coordinator.register('b', fakeReceiver(), 'webassembly');
+
+            // Assert
+            expect([before, afterCircuit, root.getAttribute('data-forma-culture-registered')]).toEqual([null, 'server', 'server webassembly']);
+        });
+
+        it('names the registered runtimes on the document again after a navigation patched it', async () => {
+            // Arrange
+            const coordinator = await load();
+            const blazor = fakeBlazor();
+            coordinator.track(blazor);
+            await coordinator.register('a', fakeReceiver(), 'webassembly');
+
+            // Act — the response patches <html>, which carries none of what the coordinator wrote
+            blazor.raise('enhancednavigationstart');
+            root.removeAttribute('data-forma-culture-registered');
+            setHead({ culture: 'en-US', uiCulture: 'en-US' });
+            blazor.raise('enhancedload');
+
+            // Assert
+            expect(root.getAttribute('data-forma-culture-registered')).toBe('webassembly');
+        });
     });
 
     describe('switching', () => {
@@ -1003,6 +1040,21 @@ describe('CultureCoordinator', () => {
             // Assert
             expect(receiver.deliveries.map(describeDelivery)).toEqual(['en-US/en-US #0']);
             expect(readDocument()).toBe('he/rtl');
+        });
+
+        it('takes a runtime off the document once its registrations go', async () => {
+            // Arrange
+            const coordinator = await load();
+            await coordinator.register('a', fakeReceiver(), 'server');
+            const client = await coordinator.register('b', fakeReceiver(), 'webassembly');
+
+            // Act
+            coordinator.releaseCircuit();
+            const afterCircuit = root.getAttribute('data-forma-culture-registered');
+            client.dispose();
+
+            // Assert
+            expect([afterCircuit, root.getAttribute('data-forma-culture-registered')]).toEqual(['webassembly', null]);
         });
     });
 

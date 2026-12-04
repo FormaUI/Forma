@@ -1,13 +1,16 @@
 // The page state synchronizer: one shared state value synchronized across the runtimes on one Blazor page, the culture's
 // and the theme's among them. It holds the accepted value with its number in the document's sequence, every
 // runtime state's registration, which receives each value accepted, and the order changes are accepted in, holding them
-// through an enhanced navigation and setting the accepted value again after any other page update.
+// through an enhanced navigation and setting the accepted value again after any other page update, with the runtimes
+// whose states have registered where the document names them.
 
 /** One shared state value's synchronizer in the document. */
 export class PageStateSynchronizer {
     #write;
     #toArguments;
+    #markRegistered;
     #registrations = new Map();
+    #registered = new Set();
     #queue = Promise.resolve();
     #hold = null;
     #isTracking = false;
@@ -24,11 +27,14 @@ export class PageStateSynchronizer {
 
     /**
      * A synchronizer that sets the document's attributes for an accepted value through `write`, and hands each registration's
-     * receiver the arguments `toArguments` makes of a value, before the document's identity and the value's number.
+     * receiver the arguments `toArguments` makes of a value, before the document's identity and the value's number. Given
+     * `markRegistered`, it names through it the runtimes whose states have registered, separated by spaces in the order of
+     * their names, or null where none has, each time they change and after any page update.
      */
-    constructor({ write, toArguments }) {
+    constructor({ write, toArguments, markRegistered = null }) {
         this.#write = write;
         this.#toArguments = toArguments;
+        this.#markRegistered = markRegistered;
     }
 
     /** Whether a navigation holds the document. */
@@ -64,6 +70,19 @@ export class PageStateSynchronizer {
         return registration;
     }
 
+    /**
+     * Has `registration`'s state adopt the accepted value as it registers, completing once the state has applied it; from
+     * then its runtime is among those registered, for as long as the registration is live.
+     */
+    async adopt(registration) {
+        await this.deliver(registration, this.accepted);
+
+        if (registration.isLive) {
+            this.#registered.add(registration);
+            this.#drawRegistered();
+        }
+    }
+
     /** The first registration `test` accepts, or undefined where it accepts none. */
     findRegistration(test) {
         for (const registration of this.#registrations.values()) {
@@ -84,6 +103,8 @@ export class PageStateSynchronizer {
     release(identity, registration) {
         if (this.isLive(identity, registration)) {
             this.#registrations.delete(identity);
+            this.#registered.delete(registration);
+            this.#drawRegistered();
         }
     }
 
@@ -92,8 +113,11 @@ export class PageStateSynchronizer {
         for (const [identity, registration] of this.#registrations) {
             if (registration.runtime === runtime) {
                 this.#registrations.delete(identity);
+                this.#registered.delete(registration);
             }
         }
+
+        this.#drawRegistered();
     }
 
     /**
@@ -168,6 +192,8 @@ export class PageStateSynchronizer {
             if (this.#hold === null && this.accepted !== null) {
                 this.#write(this.accepted);
             }
+
+            this.#drawRegistered();
         });
 
         blazor.addEventListener('enhancednavigationend', () => {
@@ -188,7 +214,13 @@ export class PageStateSynchronizer {
             this.#write(this.accepted);
         }
 
+        this.#drawRegistered();
         endedHold?.end();
+    }
+
+    // The runtimes whose states have registered, named where the document names them.
+    #drawRegistered() {
+        this.#markRegistered?.([...new Set([...this.#registered].map(registration => registration.runtime))].sort().join(' ') || null);
     }
 }
 

@@ -475,6 +475,11 @@ culture's name, and `dir` its direction.
   document keeps the accepted pair, which the coordinator retains for a runtime that registers later, as
   [the coordinator](#the-coordinator) sets out, and a landing meanwhile is accepted from its record as
   any other is.
+- **The registrations on the document.** `<html>` names the runtimes registered with the coordinator in
+  `data-forma-culture-registered`, as `server webassembly`: a runtime from the moment its state has adopted
+  the accepted pair until its registration is released, named again after each page update as the accepted
+  pair is. It is a signal for a check, which waits on it before acting on a runtime that has just started,
+  resumed or let its circuit go, since nothing a reader sees shows a registration.
 - **Applying a change.** Each registration applies the pairs the coordinator sends in the order of their
   versions, ignoring one its state has applied already. A delivery that fails is recovered by registering
   again, which adopts the current pair, and each connection to the browser registers again, so a

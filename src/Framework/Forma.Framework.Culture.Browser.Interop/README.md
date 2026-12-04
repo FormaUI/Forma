@@ -60,7 +60,9 @@ two made while the runtime registers can, completes as canceled and changes noth
 navigation's landing changes the page's pair to the one its response was rendered in, and a switch
 requested while a navigation is in flight waits for it to land. The package's JavaScript initializer,
 which Blazor loads on its own, starts the coordinator and releases a circuit's registrations as the client
-closes the circuit.
+closes the circuit. The page's `<html>` names the runtimes registered in `data-forma-culture-registered`, as
+`server webassembly`, each from the moment its state has adopted the accepted pair until it is released, which a
+browser check waits on before it acts on a runtime that has just started, resumed or let its circuit go.
 
 ## License
 
