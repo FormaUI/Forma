@@ -27,11 +27,11 @@ public sealed partial class WebHostProcess : IAsyncDisposable
     public string GetOutput(int count)
         => _process.GetOutput(count);
 
-    /// <summary>Waits for the host to write its next line, as a host does with each request it takes and finishes.</summary>
+    /// <summary>Waits for the host to write that it finished answering a request, as ASP.NET Core's hosting log does once a request's answer is sent.</summary>
     /// <param name="cancellationToken">The token that ends the wait.</param>
-    /// <returns>A task that completes once the host has written a line after the wait began.</returns>
-    public Task WaitForNextLineAsync(CancellationToken cancellationToken)
-        => _process.WaitForNextLineAsync(cancellationToken);
+    /// <returns>A task that completes once the host has written that it finished answering a request after the wait began.</returns>
+    public Task WaitForFinishedRequestAsync(CancellationToken cancellationToken)
+        => _process.WaitForNextLineAsync(FinishedRequestLine(), cancellationToken);
 
     /// <summary>Starts the host <paramref name="assembly"/> names from its publish in <paramref name="folder"/>, in production, once it says it has started and the address <paramref name="readyPath"/> names answers.</summary>
     /// <param name="folder">The folder the host was published to.</param>
@@ -87,4 +87,10 @@ public sealed partial class WebHostProcess : IAsyncDisposable
     // The line a host's lifetime writes once the host and everything it starts with are running.
     [GeneratedRegex(@"Application started\.")]
     private static partial Regex StartedLine();
+
+    // The line ASP.NET Core's hosting log writes once it has sent a request's answer, apart from the one it writes as the request starts
+    // and the ones a client ends whether the host works or not: a WebSocket the request opened closing, with the status 101, and a
+    // request the client gave up on, with 499.
+    [GeneratedRegex(@"\bRequest finished \S+ \S+ \S+ - (?!101 |499 )\d{3}\b")]
+    private static partial Regex FinishedRequestLine();
 }

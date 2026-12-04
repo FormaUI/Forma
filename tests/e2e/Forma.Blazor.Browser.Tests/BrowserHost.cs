@@ -628,17 +628,18 @@ public sealed class BrowserHost : IAsyncLifetime
 
     // A host the checks share. It starts as the first check asks for it, and each check asking is handed it once it is making progress
     // and holds it until the check ends, when it lets go of it once the host is again known to make progress. A host makes progress
-    // while it answers at its ready address, whatever it answers, or writes a line, so one slowed by a busy machine, however long one
-    // answer takes, goes on taking checks; it has stopped once its process has exited, or once it has done neither for the stall
-    // window, the deadline the run keeps for a page that has stopped. A host that has stopped takes no new check, and each check it was
+    // while it answers at its ready address, whatever it answers, or finishes a request, which its log says, so one slowed by a busy
+    // machine, however long one answer takes, goes on taking checks, and one that takes requests and finishes none makes none; it has
+    // stopped once its process has exited, or once it has done neither for the stall window, the deadline the run keeps for a page
+    // that has stopped. A host that has stopped takes no new check, and each check it was
     // handed fails naming it beside the check's own failure; one that exited starts anew for the next check that asks, and one still
     // running is stopped once the last check on it has ended, and started anew for the checks waiting for it. One probe of a host's
     // progress runs at a time, which every check asking for it or letting go of it meanwhile waits for. A check on another host never
     // waits for it, and a check whose own host stopped, asking for it again, fails at once rather than waiting for itself.
     private sealed class SharedHost(string name, Func<Task<StartedHost>> start, HttpClient client)
     {
-        // How long a host may go neither answering nor writing a line before it counts as stopped: the deadline the run keeps for a
-        // page that has stopped.
+        // How long a host may go neither answering nor finishing a request before it counts as stopped: the deadline the run keeps for
+        // a page that has stopped.
         private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(30);
 
         private readonly Lock _lock = new();
@@ -747,7 +748,7 @@ public sealed class BrowserHost : IAsyncLifetime
             }
         }
 
-        // Whether the host makes progress: it answers at its ready address, whatever it answers, or writes a line, before the stall
+        // Whether the host makes progress: it answers at its ready address, whatever it answers, or finishes a request, before the stall
         // window passes with neither. A host whose process exited makes none, and the standalone app, in the checks' own process,
         // always does.
         private async Task<bool> IsMakingProgressAsync(StartedHost host)
@@ -763,18 +764,18 @@ public sealed class BrowserHost : IAsyncLifetime
             }
 
             using var stall = new CancellationTokenSource(StallTimeout);
-            var written = process.WaitForNextLineAsync(stall.Token);
+            var finished = process.WaitForFinishedRequestAsync(stall.Token);
             var answered = AnswerAsync(readyAddress, stall.Token);
-            var first = await Task.WhenAny(written, answered).ConfigureAwait(false);
+            var first = await Task.WhenAny(finished, answered).ConfigureAwait(false);
             var hasAnswered = first == answered && await answered.ConfigureAwait(false);
 
-            // A host that refused the connection may still write a line, as one does whose process is about to exit.
+            // A host that refused the connection may still finish a request it took before, as one does whose process is about to exit.
             if (first == answered && !hasAnswered)
             {
-                await written.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                await finished.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             }
 
-            return !process.HasExited && (hasAnswered || written.IsCompletedSuccessfully);
+            return !process.HasExited && (hasAnswered || finished.IsCompletedSuccessfully);
         }
 
         // Whether the host answers at its ready address, whatever it answers, before the token ends the wait; a connection it refuses is
@@ -802,7 +803,7 @@ public sealed class BrowserHost : IAsyncLifetime
             var hasExited = host.HasExited;
             var stop = hasExited
                 ? $"The host behind {name} exited"
-                : $"The host behind {name} neither answered at {host.ReadyAddress} nor wrote a line for {StallTimeout.TotalSeconds} seconds";
+                : $"The host behind {name} neither answered at {host.ReadyAddress} nor finished a request for {StallTimeout.TotalSeconds} seconds";
             var restart = hasExited ? "another starts in its place" : "it starts anew once the checks on it have ended";
             var output = $"It last wrote:{Environment.NewLine}{host.GetOutput(40)}";
 
