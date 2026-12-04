@@ -346,23 +346,9 @@ public static partial class ComponentChecks
     private static async Task ImportInputRouterAsync(IPage page)
         => await page.EvaluateAsync("async () => { window.formaInputRouter ??= await import(new URL('_content/forma/input/scripts/InputRouter.js', document.baseURI).href); }").ConfigureAwait(false);
 
-    // How long, in milliseconds, a page can go without changing before a wait on its progress counts it stopped: the deadline the run
-    // keeps for a page that has stopped.
+    // How long, in milliseconds, a page can go without settling before a wait for it counts it stopped: the deadline the run keeps for
+    // a page that has stopped.
     private const int StallTimeout = 30000;
-
-    // Notes, once per page, when the page last changed: a render, an attribute a script wrote, or a resource it finished loading.
-    private const string WatchChanges = """
-        () => {
-            if (globalThis.formaPageChanges) {
-                return;
-            }
-
-            const changes = globalThis.formaPageChanges = { at: performance.now() };
-            const note = () => { changes.at = performance.now(); };
-            new MutationObserver(note).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
-            new PerformanceObserver(note).observe({ type: 'resource' });
-        }
-        """;
 
     // Where a data view stands on its way to ready: its region drawn, the script acting on its items attached, which the input router
     // then describes for the region, and the region no longer busy, which it is once the data view has the script's answer and its
@@ -412,37 +398,9 @@ public static partial class ComponentChecks
     /// <param name="argument">What the function reads.</param>
     /// <param name="subject">What the wait is for, which its failure opens with.</param>
     /// <returns>A task that completes once the page reaches the state.</returns>
-    /// <remarks>
-    /// The wait bounds how long the page goes without changing rather than how long it takes, since a page drawing hundreds of items
-    /// gets through its renders and its scripts' answers only as fast as a busy machine lets it: it fails once the page has gone the
-    /// run's deadline for a page that has stopped without a render, an attribute a script wrote or a resource it loaded, with the step
-    /// the state names. It reads the state in the page, since an assertion that finds it not yet reached describes the element it
-    /// reads, hundreds of items on such a page, and holds the page from drawing what it waits for.
-    /// </remarks>
-    public static async Task WaitForPageStateAsync(IPage page, string state, object? argument, string subject)
-    {
-        ArgumentNullException.ThrowIfNull(page);
-        ArgumentException.ThrowIfNullOrWhiteSpace(state);
-        ArgumentException.ThrowIfNullOrWhiteSpace(subject);
-
-        await page.EvaluateAsync(WatchChanges).ConfigureAwait(false);
-        var reached = await page.WaitForFunctionAsync(
-            $$"""
-            ([argument, stall]) => {
-                const reading = ({{state}})(argument);
-
-                return reading.isReached || performance.now() - globalThis.formaPageChanges.at > stall ? reading : false;
-            }
-            """,
-            new[] { argument, StallTimeout },
-            new() { Timeout = 0 }).ConfigureAwait(false);
-        var reading = await reached.JsonValueAsync<System.Text.Json.JsonElement>().ConfigureAwait(false);
-
-        if (!reading.GetProperty("isReached").GetBoolean())
-        {
-            throw new TimeoutException($"{subject}: {reading.GetProperty("description").GetString()}, and the page went {StallTimeout / 1000} seconds without changing.");
-        }
-    }
+    /// <remarks>The wait is the one the browser checks share with the examples' smoke checks, <see cref="PageStates.WaitForAsync"/>, which bounds how long the page goes without changing rather than how long it takes.</remarks>
+    public static Task WaitForPageStateAsync(IPage page, string state, object? argument, string subject)
+        => PageStates.WaitForAsync(page, state, argument, subject);
 
     /// <summary>A description of where the focus stands, for <see cref="WaitInPageAsync"/>: the element holding it, its markup's start, or that nothing does.</summary>
     public const string DescribeFocus = "() => document.activeElement === null ? 'nothing holds the focus' : `the focus is on ${document.activeElement.outerHTML.slice(0, 200)}`";
@@ -1057,6 +1015,7 @@ public static partial class ComponentChecks
         await page.Locator("#reset-application").DispatchEventAsync("click").ConfigureAwait(false);
         await Assertions.Expect(resets).ToHaveTextAsync((made + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)).ConfigureAwait(false);
     }
+
 
     // Runs one step of a check's end, adding what it failed with to the failures, so each step runs however the one before it went.
     private static async Task RunEndStepAsync(Func<Task> step, List<Exception> failures)

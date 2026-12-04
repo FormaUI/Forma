@@ -21,12 +21,12 @@
     {
         var sequence = Recorder.Start(context.Path);
 
-        // A path that names itself slow waits, so a navigation started meanwhile can supersede it.
+        // A path that names itself slow waits until a navigation started meanwhile supersedes it, however late that one arrives.
         if (context.Path.Contains("slow", StringComparison.Ordinal))
         {
             try
             {
-                await Task.Delay(TimeSpan.FromSeconds(3), context.CancellationToken);
+                await Task.Delay(Timeout.InfiniteTimeSpan, context.CancellationToken);
             }
             catch (TaskCanceledException)
             {

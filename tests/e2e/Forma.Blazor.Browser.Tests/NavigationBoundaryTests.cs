@@ -3,6 +3,18 @@ namespace Forma.Blazor.Browser.Tests;
 /// <summary>What a runtime observes of a navigation under the Server's router and WebAssembly's, which the culture design's interactive landings rest on.</summary>
 public sealed class NavigationBoundaryTests(BrowserHost host)
 {
+    // Whether the runtime's log holds every entry expected, and where it doesn't, those it lacks and those it holds.
+    private const string LogState = """
+        expected => {
+            const entries = [...document.querySelectorAll('#nav-log li')].map(entry => entry.textContent);
+            const missing = expected.filter(entry => !entries.includes(entry));
+
+            return missing.length === 0
+                ? { isReached: true }
+                : { isReached: false, description: `it lacks ${missing.join(', ')}, holding ${entries.join(' | ') || 'nothing'}` };
+        }
+        """;
+
     /// <summary>The runtimes whose routers are checked.</summary>
     public static TheoryData<string> Runtimes { get; } = ["Server", "WebAssembly"];
 
@@ -19,7 +31,7 @@ public sealed class NavigationBoundaryTests(BrowserHost host)
         await page.Locator("#go-b").ClickAsync();
 
         // Assert
-        var log = await WaitForLogAsync(page, entries => entries.Contains("start 2 /nav/b") && entries.Contains("accepted 2"));
+        var log = await WaitForLogAsync(page, "start 2 /nav/b", "accepted 2");
         var entries = log.ToList();
         Assert.True(entries.IndexOf("start 2 /nav/b") < entries.IndexOf("accepted 2"), string.Join(" | ", log));
     }
@@ -33,11 +45,11 @@ public sealed class NavigationBoundaryTests(BrowserHost host)
         await using var _ = context;
         await OpenAsync(page, runtime);
 
-        // Act — the slow destination waits, and the second navigation supersedes it
+        // Act — the slow destination waits until the second navigation supersedes it
         await page.Locator("#go-slow-then-b").ClickAsync();
 
         // Assert
-        var log = await WaitForLogAsync(page, entries => entries.Contains("canceled 2") && entries.Contains("accepted 3"));
+        var log = await WaitForLogAsync(page, "canceled 2", "accepted 3");
         Assert.Multiple(
             () => Assert.Contains("start 2 /nav/slow", log),
             () => Assert.Contains("start 3 /nav/b", log),
@@ -57,12 +69,19 @@ public sealed class NavigationBoundaryTests(BrowserHost host)
 
         // Act
         await page.Locator("#link-b").ClickAsync();
+        await WaitForLogAsync(page, "prevented /nav/b");
+        var address = new Uri(page.Url).AbsolutePath;
 
-        // Assert
-        var log = await WaitForLogAsync(page, entries => entries.Contains("prevented /nav/b"));
+        // Assert — the navigation the router starts once the guard is gone takes the number the one the guard prevented would have
+        // taken, had it started at all, however late
+        await page.Locator("#guard").UncheckAsync();
+        await Assertions.Expect(page.Locator("#guarded")).ToHaveTextAsync("False");
+        await page.Locator("#go-a").ClickAsync();
+        var log = await WaitForLogAsync(page, "accepted 2");
         Assert.Multiple(
-            () => Assert.DoesNotContain(log, entry => entry.StartsWith("start 2", StringComparison.Ordinal)),
-            () => Assert.EndsWith("/nav/a", new Uri(page.Url).AbsolutePath, StringComparison.Ordinal));
+            () => Assert.Contains("start 2 /nav/a", log),
+            () => Assert.DoesNotContain(log, entry => entry.StartsWith("start", StringComparison.Ordinal) && entry.EndsWith("/nav/b", StringComparison.Ordinal)),
+            () => Assert.EndsWith("/nav/a", address, StringComparison.Ordinal));
     }
 
     [Theory]
@@ -74,15 +93,15 @@ public sealed class NavigationBoundaryTests(BrowserHost host)
         await using var _ = context;
         await OpenAsync(page, runtime);
         await page.Locator("#go-b").ClickAsync();
-        await WaitForLogAsync(page, entries => entries.Contains("accepted 2"));
+        await WaitForLogAsync(page, "accepted 2");
 
         // Act
         await page.GoBackAsync();
-        await WaitForLogAsync(page, entries => entries.Contains("accepted 3"));
+        await WaitForLogAsync(page, "accepted 3");
         await page.GoForwardAsync();
 
         // Assert
-        var log = await WaitForLogAsync(page, entries => entries.Contains("accepted 4"));
+        var log = await WaitForLogAsync(page, "accepted 4");
         Assert.Multiple(
             () => Assert.Contains("location /nav/a intercepted=True", log),
             () => Assert.Contains("start 3 /nav/a", log),
@@ -102,7 +121,7 @@ public sealed class NavigationBoundaryTests(BrowserHost host)
         await page.Locator("#go-missing").ClickAsync();
 
         // Assert
-        await WaitForLogAsync(page, entries => entries.Contains("accepted 2"));
+        await WaitForLogAsync(page, "accepted 2");
         await Assertions.Expect(page.Locator("#nav-page")).ToHaveTextAsync("not found");
     }
 
@@ -115,15 +134,36 @@ public sealed class NavigationBoundaryTests(BrowserHost host)
         await using var _ = context;
         await OpenAsync(page, runtime);
         var before = await page.Locator("#nav-runtime").TextContentAsync();
+        var replaced = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        page.FrameNavigated += (_, frame) =>
+        {
+            if (frame == page.MainFrame && frame.Url.EndsWith("/nav/b", StringComparison.Ordinal))
+            {
+                replaced.TrySetResult();
+            }
+        };
 
-        // Act
+        // Act — the new document stands in place of the old, then its runtime starts
         await page.Locator("#reload-b").ClickAsync();
-        await Assertions.Expect(page.Locator("#nav-runtime")).Not.ToHaveTextAsync(before!, new() { Timeout = 60000 });
-        await Assertions.Expect(page.Locator("#nav-runtime")).ToContainTextAsync(runtime, new() { Timeout = 60000 });
+
+        try
+        {
+            await replaced.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        }
+        catch (TimeoutException exception)
+        {
+            throw new TimeoutException($"No new document replaced the page within 30 seconds; it stands at {page.Url}.", exception);
+        }
+
+        await page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
+        await PageStates.WaitForRuntimeAsync(page, "#nav-runtime", $"^{runtime} ");
 
         // Assert
-        var log = await WaitForLogAsync(page, entries => entries.Contains("accepted 1"));
-        Assert.Equal(["start 1 /nav/b", "accepted 1"], log);
+        var log = await WaitForLogAsync(page, "accepted 1");
+        var after = await page.Locator("#nav-runtime").TextContentAsync();
+        Assert.Multiple(
+            () => Assert.NotEqual(before, after),
+            () => Assert.Equal(["start 1 /nav/b", "accepted 1"], log));
     }
 
     private Task<Uri> GetAddressAsync(string runtime)
@@ -132,29 +172,16 @@ public sealed class NavigationBoundaryTests(BrowserHost host)
     private static async Task OpenAsync(IPage page, string runtime)
     {
         await page.GotoAsync("nav/a");
-        await Assertions.Expect(page.Locator("#nav-runtime")).ToContainTextAsync(runtime, new() { Timeout = 60000 });
-        await WaitForLogAsync(page, entries => entries.Contains("accepted 1"));
+        await PageStates.WaitForRuntimeAsync(page, "#nav-runtime", $"^{runtime} ");
+        await WaitForLogAsync(page, "accepted 1");
     }
 
-    // Reads the log each time it grows until it holds what the condition asks for, failing with the log as it stood once it stops growing
-    // for the run's deadline.
-    private static async Task<IReadOnlyList<string>> WaitForLogAsync(IPage page, Func<IReadOnlyList<string>, bool> condition)
+    // Waits until the runtime's log holds every entry expected, for as long as the page goes on changing, failing with the entries it
+    // lacks and those it holds; then reads the log.
+    private static async Task<IReadOnlyList<string>> WaitForLogAsync(IPage page, params string[] expected)
     {
-        while (true)
-        {
-            var entries = await page.Locator("#nav-log li").AllTextContentsAsync();
+        await ComponentChecks.WaitForPageStateAsync(page, LogState, expected, "The runtime's log didn't record what the navigation should have");
 
-            if (condition(entries))
-            {
-                return entries;
-            }
-
-            await ComponentChecks.WaitInPageAsync(
-                page,
-                "count => document.querySelectorAll('#nav-log li').length !== count",
-                "() => `the log holds ${[...document.querySelectorAll('#nav-log li')].map(entry => entry.textContent).join(' | ') || 'nothing'}`",
-                entries.Count,
-                "The navigation log stopped short of what the check waits for");
-        }
+        return await page.Locator("#nav-log li").AllTextContentsAsync();
     }
 }
