@@ -125,8 +125,9 @@ nothing about why it failed on the first.
 
 ## Gates
 
-- **Fast,** `./build.ps1 Fast`: every unit and bUnit test, the JavaScript unit tests and the task programs'
-  tests. It restores and builds the whole solution and every task program once, analyzers on, so every commit
+- **Fast,** `./build.ps1 Fast`: every link and anchor the documents give, every unit and bUnit test, the JavaScript
+  unit tests and the task programs' tests. A change to prose alone runs the documents check alone. It restores and
+  builds the whole solution and every task program once, analyzers on, so every commit
   leaves everything the solution holds compiling, then runs the unit and bUnit tests without rebuilding,
   leaving out packaging, the examples, which build from the packages, and every check that needs a published
   host. It runs on
@@ -287,7 +288,8 @@ run of the branch it's dispatched on.
 | Event | What runs |
 | --- | --- |
 | A push to `dev` or to a fix or feature branch, and a pull request into `dev` | The fast gate, required of every pull request into `dev`; a feature's branch, its pull request and the integrated `dev` commit are each checked once. |
-| Nightly on `dev` | The full gate, Android's E2E included, so an integration regression surfaces before a candidate is selected; and the browser check twice more on Linux and on Windows, each share of each run and the examples' checks on a runner of its own, so a check that fails sometimes shows as a rate. Every job keeps its checks' results. |
+| Nightly on `dev` | The full gate once, Android's E2E included, so an integration regression surfaces before a candidate is selected, where `dev` moved since the last nightly run that passed; the dependency check every night. Every job keeps its checks' results. |
+| A run of `full.yml` dispatched by hand | The full gate on the branch it's dispatched on, a nightly run of it, which can repeat each share of the browser checks and the examples' checks, each run on a runner of its own, and narrow the shares by a filter, so a check that fails sometimes shows as a rate. |
 | A push to `candidate` | The full gate on the candidate's SHA, packaging, integration, smoke, the browsers, WebView2 and Android's E2E included; its Linux examples job keeps the packages it packed, built the examples from and checked. |
 | A pull request into `main` | Versioning's promotion check, the required check `promotion`. |
 | A release tag | Versioning's release check, then the candidate's packages attached to the tag's GitHub release and published from there to nuget.org and the organization's GitHub feed. |

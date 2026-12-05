@@ -24,8 +24,8 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [Blazor Hybrid on phones and Macs](#blazor-hybrid-on-phones-and-macs) | The component suite on iOS and Mac Catalyst |
 | [The DOM watcher and engine](#the-dom-watcher-and-engine) | Steps 5 to 11 open |
 | [The composer's later phases](#the-composers-later-phases) | Planned |
-| [Deterministic checks](#deterministic-checks) | All eight steps landed in `1.0.0-preview.28`; one WebKit stall left to name |
 | [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own, the examples' locale lint, the check loop, the affected-checks command and CI's browser check split; the split's CI run next |
+| [Deterministic checks](#deterministic-checks) | All eight steps landed in `1.0.0-preview.28`; one WebKit stall left to name |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
 | [A host's requests](#a-hosts-requests) | Five components implemented, forty changes fixed, and one already met |

@@ -723,8 +723,8 @@ other case lists a JS initializer twice and stops in its compression.
 
 | Workflow | Runs | When |
 |----------|------|------|
-| `fast.yml` | The fast gate, on Linux | Every push but `main`'s and `candidate`'s, and every pull request into `dev` |
-| `full.yml` | The full gate on Linux and on Windows, each platform's browser check beside its gate: one job building it and publishing its hosts, six shares of its checks on Windows and three on Linux run on that build side by side, and one job packing the solution and running the examples' checks; the MAUI example's build and smoke check on Android, and the components in Android's web view, both on an emulator of 1280 by 800 points; every package checked for known vulnerabilities; on the nightly run, every share and the examples' checks twice more on Linux and on Windows, and a report that files each failing check as an issue | Every push to `candidate`, nightly on `dev`, and a run dispatched by hand |
+| `fast.yml` | The fast gate, on Linux, or the documents check alone where only prose changed | Every push but `main`'s and `candidate`'s, and every pull request into `dev` |
+| `full.yml` | The full gate on Linux and on Windows, each platform's browser check beside its gate: one job building it and publishing its hosts, six shares of its checks on Windows and three on Linux run on that build side by side, and one job packing the solution and running the examples' checks; the MAUI example's build and smoke check on Android, and the components in Android's web view, both on an emulator of 1280 by 800 points; every package checked for known vulnerabilities; a report that files each failing check as an issue, on the nightly run and a run dispatched by hand, which can repeat the shares and the examples' checks and narrow the shares by a filter | Every push to `candidate`; nightly on `dev`, the checks only where `dev` moved since the last nightly run that passed and the dependency check every night; and a run dispatched by hand |
 | `canary.yml` | The full gate on Linux against the newest preview SDK in place of the pinned one, then the list of packages with newer versions, as a report alone | Every Monday at 06:00 UTC, and a run dispatched by hand |
 
 The MAUI example's Apple builds, for iOS and Mac Catalyst, need a Mac whose Xcode is the one their workloads name,
@@ -878,6 +878,13 @@ approved verb, as PowerShell requires of anything a module exports.
 **Task scripts.** Everything else in `scripts/` is a task script: PowerShell 7, cross-platform, named
 `Verb-Noun.ps1`, such as `Get-TwemojiPack.ps1`, `Build-GlyphPack.ps1` and `Update-PluralRules.ps1`. `BrandMarks.psm1`
 beside them is the module the brand-artwork scripts share.
+
+**`Test-DocumentLink.ps1`** checks every link and anchor the repository's Markdown documents give: each link to a path
+resolves, relative to its document, and each fragment into a Markdown document names a heading's slug, as GitHub makes
+it, or an explicit anchor there. It reads the documents outside their fenced blocks and inline code, leaves web
+addresses to their sites, and names each link that doesn't resolve with its document and line. The gate runs it as its
+`documents` step, in the fast gate too, and the fast workflow runs it alone where only prose changed. `-Path` checks
+another folder's documents.
 
 **`Update-CheckIssue.ps1`** is the nightly run's report, which CI runs: it reads every run's results and files each
 failing check as an issue, as [the verification design](verification-design.md#branches-and-promotion) sets out.
