@@ -5439,6 +5439,20 @@ function Test-LinuxCheck {
     $sdkVersion = $tier.SdkVersion
     $nodeVersion = $tier.NodeVersion
     $isFast = $PSCmdlet.ParameterSetName -eq 'Fast'
+
+    # The fast gate checks the documents through the Dev Workflows release whose instructions the machine installed, so a
+    # fast run takes that release's checkout into the container, read-only, where the machine's install record names one.
+    $devWorkflows = $null
+    $installRecord = Join-Path $HOME '.claude' 'dev-workflows.json'
+
+    if ($isFast -and (Test-Path -LiteralPath $installRecord)) {
+        $checkout = (Get-Content -LiteralPath $installRecord -Raw | ConvertFrom-Json).checkout
+
+        if ($checkout -and (Test-Path -LiteralPath $checkout)) {
+            $devWorkflows = [pscustomobject]@{ Checkout = $checkout; Target = "/root/.dev-workflows/$(Split-Path -Leaf $checkout)" }
+        }
+    }
+
     $dotNetVolume = $tier.DotNetVolume
     $nuGetVolume = $tier.NuGetVolume
     $buildVolume = $tier.BuildVolume
@@ -5487,6 +5501,7 @@ google-chrome --version
     $description += "copy the working tree in, uncommitted changes among it, into the copy its build output is kept beside in $buildVolume, "
     $description += 'changing what changed and deleting what the tree no longer holds, '
     $description += if ($isBrowser) { 'install Google Chrome, ' } elseif ($isFast) { "with Node $nodeVersion for the script tests and the task programs' builds kept in the build volume, " } else { '' }
+    $description += if (-not $isFast) { '' } elseif ($devWorkflows) { "with the Dev Workflows checkout $($devWorkflows.Checkout) mounted for the documents check, " } else { 'with no Dev Workflows checkout, since this machine installed none, for the documents check, ' }
     $description += "and run $runText there, its progress copied into this run's feed"
     $description += if ($isBrowser) { ' and its results to artifacts/browser/results' } else { '' }
     $description += ', then remove the container'
@@ -5513,13 +5528,17 @@ google-chrome --version
             & $writeWorkingTreeArchive -Root $root -Path $archive
 
             & $writeBuildPhase -Name "starting a container of $image"
-            docker run --detach --name $container --cpus 4 --memory 16g --shm-size 2g `
-                --mount "type=volume,source=$dotNetVolume,target=/usr/share/dotnet" `
-                --mount "type=volume,source=$nuGetVolume,target=/root/.nuget/packages" `
-                --mount "type=volume,source=$buildVolume,target=/work" `
-                --mount "type=bind,source=$progressFolder,target=/work/src/artifacts/progress" `
-                --env DOTNET_CLI_TELEMETRY_OPTOUT=1 --env DOTNET_NOLOGO=1 --env TMPDIR=/work/tmp `
-                $image sleep infinity > $null
+            $runArguments = @(
+                'run', '--detach', '--name', $container, '--cpus', '4', '--memory', '16g', '--shm-size', '2g'
+                '--mount', "type=volume,source=$dotNetVolume,target=/usr/share/dotnet"
+                '--mount', "type=volume,source=$nuGetVolume,target=/root/.nuget/packages"
+                '--mount', "type=volume,source=$buildVolume,target=/work"
+                '--mount', "type=bind,source=$progressFolder,target=/work/src/artifacts/progress"
+                if ($devWorkflows) { '--mount', "type=bind,source=$($devWorkflows.Checkout),target=$($devWorkflows.Target),readonly" }
+                '--env', 'DOTNET_CLI_TELEMETRY_OPTOUT=1', '--env', 'DOTNET_NOLOGO=1', '--env', 'TMPDIR=/work/tmp'
+                $image, 'sleep', 'infinity'
+            )
+            docker @runArguments > $null
 
             if ($LASTEXITCODE -ne 0) {
                 throw "A container of $image could not start."
@@ -5543,6 +5562,11 @@ google-chrome --version
             }
 
             docker exec --env "FORMA_COMMIT=$commit, as the working tree stands" $container bash -c $commitTree
+
+            # The documents check finds the release's checkout through the install record, which names it where it is mounted.
+            if ($devWorkflows) {
+                docker exec --env "FORMA_DEV_WORKFLOWS=$($devWorkflows.Target)" $container bash -c 'mkdir -p /root/.claude && printf "{\"checkout\": \"%s\"}\n" "$FORMA_DEV_WORKFLOWS" > /root/.claude/dev-workflows.json'
+            }
 
             if ($isFast) {
                 & $writeBuildPhase -Name "installing Node $nodeVersion where $buildVolume doesn't hold it"
