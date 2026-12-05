@@ -105,8 +105,9 @@ nothing about why it failed on the first.
   happens on every run.
 - **A deadline guards against a stall.** A browser check's expectations wait 30 seconds, one deadline set once for
   the run, for a page that has stopped, so a correct page slowed by load still passes. A page whose main thread
-  doesn't answer at all for a minute has stalled however busy the machine, and the wait fails saying so. Speed is
-  checked where it is the subject, by a budget such as a client's download.
+  doesn't answer at all for a minute has stalled however busy the machine, and the wait fails saying so; a check that
+  has to explain a held thread attaches the debugger as its Chromium page opens, and the failure names the stack
+  holding it. Speed is checked where it is the subject, by a budget such as a client's download.
 - **A failure says what was lost.** A check of several steps waits on each step it depends on, so a failure names
   the step that didn't happen and what the page held.
 - **A test leaves nothing behind.** Its cleanup runs whether it passed or failed, in a `finally` or its fixture's

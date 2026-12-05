@@ -137,7 +137,8 @@ public static class PageStates
     }
 
     // A reading of the page, answered once the state is reached, once the page went the stall window without changing, or once the
-    // interval passed; failing once the page doesn't answer for a minute.
+    // interval passed; failing once the page doesn't answer for a minute, with the stack that holds its main thread where its check
+    // attached the debugger.
     private static async Task<JsonElement> ReadAsync(IPage page, string reading, object?[] arguments, string subject)
     {
         var answer = page.EvaluateAsync<JsonElement>(reading, arguments);
@@ -149,7 +150,9 @@ public static class PageStates
         }
         catch (TimeoutException exception)
         {
-            throw new TimeoutException($"{subject}: the page didn't answer for {AnswerTimeout.TotalSeconds} seconds, its main thread held.", exception);
+            var stack = await HeldThreads.DescribeAsync(page).ConfigureAwait(false) is { } held ? $"; {held}" : string.Empty;
+
+            throw new TimeoutException($"{subject}: the page didn't answer for {AnswerTimeout.TotalSeconds} seconds, its main thread held{stack}.", exception);
         }
     }
 

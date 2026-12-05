@@ -102,8 +102,10 @@ public sealed class TransferTests
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_save_a_text_of_megabytes_through_a_form_of_forma_own(string runtime)
         {
-            // Arrange — two megabytes typed into the text area as the page turns interactive
-            var (context, page) = await OpenAsync(host, runtime, "transfer");
+            // Arrange — two megabytes typed into the text area as the page turns interactive, the debugger attached to the check's own
+            // Chromium page as it opens, so a main thread held as the megabytes reach .NET fails naming the stack that holds it; the
+            // web views, which other checks share, are left without it
+            var (context, page) = await OpenAsync(host, runtime, "transfer", runtime is "webview" or "android" ? null : HeldThreads.WatchAsync);
             await using var _ = context;
             // Two megabytes as words, as a reader's text runs, since WebKit takes half a minute to lay out as much on one unbroken line.
             var notes = string.Join(' ', Enumerable.Repeat("nnnnnnnnn", 200_000));
