@@ -360,7 +360,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: checks-browser-${{ runner.os == 'Windows' && 'windows' || 'linux' }}-${{ (matrix.attempt - 1) * 6 + matrix.share }}
+          name: checks-browser-${{ runner.os == 'Windows' && 'windows' || 'linux' }}-${{ format('{0}{1}', matrix.attempt, matrix.share) }}
           path: artifacts/browser/results
           if-no-files-found: ignore
           retention-days: 14
