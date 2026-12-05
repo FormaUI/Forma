@@ -4,7 +4,8 @@
 # it builds the MAUI example for iOS and Mac Catalyst as well, and reports those builds without holding a release to them,
 # and it checks every package the repository depends on against the advisories as they stand when it runs.
 # It runs on four occasions alone, a push to dev or to a feature branch running nothing. A push to an integration branch
-# runs it on the integrated commit before dev moves to it. A push to candidate runs it on the candidate, whose run a
+# runs it on the integrated commit before dev moves to it, and a push to a long-term line's branch, release/X.Y, on the
+# patch it takes. A push to candidate runs it on the candidate, whose run a
 # promotion to main and a release require to have passed for the exact commit, and whose Linux examples job keeps the
 # packages it packed and checked, which the release publishes as they are. The nightly run on dev surfaces an integration
 # regression before a candidate is selected, checking one commit once, and only where dev moved since the last nightly run
@@ -22,7 +23,7 @@ run-name: ${{ inputs.reason }}
 
 on:
   push:
-    branches: [candidate, 'integration/**']
+    branches: [candidate, 'integration/**', 'release/**']
   schedule:
     # Every night, UTC.
     - cron: '0 2 * * *'
@@ -46,7 +47,9 @@ on:
         default: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  # The nightly run checks dev from the default branch's ref, so it has a group of its own, which a run dispatched on the
+  # default branch never cancels.
+  group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'schedule' || github.ref }}
   # A candidate or an integrated commit superseded before its run finished is no longer the one to approve.
   cancel-in-progress: true
 
@@ -57,8 +60,9 @@ jobs:
   # The commit every job checks, resolved once so a branch moving during the run changes nothing: the one pushed for a
   # push, dev's tip for the nightly run, which GitHub schedules from the default branch's workflow, and the dispatched
   # branch's tip for a run dispatched by hand. Dev Workflows' reach works out which of the workflow's parts the change
-  # reaches, counting from the newest commit the workflow passed on that the change holds: a push to candidate or to an
-  # integration branch, a dispatched run and a change to this file reach every part, and a nightly run names dev's commit
+  # reaches, counting from the newest commit the workflow passed on that the change holds: a push to candidate, to an
+  # integration branch or to a long-term line's branch, a dispatched run and a change to this file reach every part, and
+  # a nightly run names dev's commit
   # and ref, which the action records, so a night dev didn't move since the last passing run reaches none. The runs of
   # the browser checks are one, but where a run dispatched by hand asks for more.
   commit:
@@ -108,7 +112,7 @@ jobs:
       # reach every check.
       - name: Work out what the change reaches
         id: reach
-        uses: AlonSoft-net/Dev-Workflows/actions/reach@556c27378695c73950a62c0d4bb6e57796b5a13e # dev, until v1.0.0-preview.10
+        uses: AlonSoft-net/Dev-Workflows/actions/reach@0d9ff67006e5b41ddae7036eb4231d4d741568df # v1.0.0-preview.10
         with:
           parts: |
             documents: *.md
@@ -764,7 +768,7 @@ jobs:
           ref: ${{ needs.commit.outputs.sha }}
 
       - name: Check the documents' links
-        uses: AlonSoft-net/Dev-Workflows/actions/documents@e4b4950a2c560d5f8fbf28a01db165540280e412 # v1.0.0-preview.9
+        uses: AlonSoft-net/Dev-Workflows/actions/documents@0d9ff67006e5b41ddae7036eb4231d4d741568df # v1.0.0-preview.10
         with:
           exclude: .git .sandbox node_modules artifacts bin obj
 
@@ -817,7 +821,7 @@ jobs:
 
       - name: Pack and publish the daily build
         id: daily
-        uses: AlonSoft-net/Dev-Workflows/actions/daily-build@556c27378695c73950a62c0d4bb6e57796b5a13e # dev, until v1.0.0-preview.10
+        uses: AlonSoft-net/Dev-Workflows/actions/daily-build@0d9ff67006e5b41ddae7036eb4231d4d741568df # v1.0.0-preview.10
         with:
           version-command: |
             Import-Module ./scripts/build/Forma.Build.psd1

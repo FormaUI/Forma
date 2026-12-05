@@ -731,13 +731,14 @@ other case lists a JS initializer twice and stops in its compression.
 | Workflow | Runs | When |
 |----------|------|------|
 | `fast.yml` | The fast gate, on Linux, and the documents check, each where the change reaches it | A pull request into `dev` from a fork, and a run dispatched by hand; a push runs nothing, its author having run the fast gate first |
-| `full.yml` | The full gate on Linux and on Windows, each platform's browser check beside its gate: one job building it and publishing its hosts, six shares of its checks on Windows and three on Linux run on that build side by side, the components' early runs in two more on Linux, and one job packing the solution and running the examples' checks; the MAUI example's build and smoke check on Android, and the components in Android's web view in two shares, each on an emulator of 1280 by 800 points; every package checked for known vulnerabilities; a report naming what failed in the run's summary, which files each failing check as an issue on the nightly run alone; and the documents check, each where the change reaches it; and once the nightly run passes, or a run dispatched with `daily` asks, a daily build of the solution's packages and the theme's MAUI part at `X.Y.Z-daily.YYYYMMDD`, published to the organization's GitHub feed alone | A push to an `integration/` branch and to `candidate`; nightly on `dev`, the checks only where `dev` moved since the last nightly run that passed and the dependency check every night; and a run dispatched by hand for the reason it gives, which can repeat the shares and the examples' checks and narrow the shares by a filter |
+| `full.yml` | The full gate on Linux and on Windows, each platform's browser check beside its gate: one job building it and publishing its hosts, six shares of its checks on Windows and three on Linux run on that build side by side, the components' early runs in two more on Linux, and one job packing the solution and running the examples' checks; the MAUI example's build and smoke check on Android, and the components in Android's web view in two shares, each on an emulator of 1280 by 800 points; every package checked for known vulnerabilities; a report naming what failed in the run's summary, which files each failing check as an issue on the nightly run alone; and the documents check, each where the change reaches it; and once the nightly run passes, or a run dispatched with `daily` asks, a daily build of the solution's packages and the theme's MAUI part at `X.Y.Z-daily.YYYYMMDD`, published to the organization's GitHub feed alone | A push to an `integration/` branch, to a long-term line's `release/` branch and to `candidate`; nightly on `dev`, the checks only where `dev` moved since the last nightly run that passed and the dependency check every night; and a run dispatched by hand for the reason it gives, which can repeat the shares and the examples' checks and narrow the shares by a filter |
 | `canary.yml` | The full gate on Linux against the newest preview SDK in place of the pinned one, then the list of packages with newer versions, as a report alone | Every Monday at 06:00 UTC, and a run dispatched by hand |
 
 **Each workflow runs a job where the change reaches it.** Its first job works it out through Dev Workflows'
 `actions/reach`, counting from the newest commit the workflow passed on: the documents alone reach the documents check,
-and the code, and the documents a package carries or a check reads, reach every other check. A push to `candidate` or
-to an integration branch, a run dispatched by hand and a change to the workflow reach every job, and the nightly run
+and the code, and the documents a package carries or a check reads, reach every other check. A push to `candidate`, to
+an integration branch or to a long-term line's branch, a run dispatched by hand and a change to the workflow reach every
+job, and the nightly run
 names `dev`'s commit, which the action records, so a night `dev` didn't move checks nothing. Each workflow's last job,
 `Gate`, gives its one status: every job the change reached passed.
 
@@ -996,7 +997,7 @@ else run from a single file on the machine.
 
 Work lands on `dev`, and a release reaches `main` by promotion, as
 [the verification design](verification-design.md#branches-and-promotion) sets out after
-[Dev Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/README.md).
+[Dev Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.10/README.md).
 
 **Every package ships at the one version the root properties file holds.** A commit on `dev` sets it before the
 candidate's final run, and the examples read it from that file.
@@ -1010,7 +1011,7 @@ A release takes these steps:
 2. **A pull request from `candidate` into `main`** carries the required `promotion` check, which `promotion.yml` runs
    through Dev Workflows' promotion check.
 3. **The maintainer's release command promotes and tags the candidate.** Dev Workflows'
-   [`commands/New-Release.ps1`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/README.md#the-release-command),
+   [`commands/New-Release.ps1`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.10/README.md#the-release-command),
    run from a checkout of the Dev Workflows release Forma follows, holds the release to the rules, signs the annotated
    tag `vX.Y.Z` on the candidate's exact commit, and pushes `main` and the tag in one atomic push, which marks the pull
    request merged.

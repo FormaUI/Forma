@@ -1,6 +1,6 @@
 # Forma.Blazor
 
-A reusable Blazor component library. Forma follows [Dev Workflows `1.0.0-preview.9`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/README.md), whose documents at that tag govern how it's built, verified, committed, landed and released, and whose instructions every session reads. These are the rules particular to this repository; the repository itself, its structure, build, origins and consumers, is described in [docs/repository-structure.md](docs/repository-structure.md), and its words in [docs/repository-vocabulary.md](docs/repository-vocabulary.md).
+A reusable Blazor component library. Forma follows [Dev Workflows `1.0.0-preview.10`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.10/README.md), whose documents at that tag govern how it's built, verified, committed, landed and released, and whose instructions every session reads. These are the rules particular to this repository; the repository itself, its structure, build, origins and consumers, is described in [docs/repository-structure.md](docs/repository-structure.md), and its words in [docs/repository-vocabulary.md](docs/repository-vocabulary.md).
 
 ## Task guides
 
