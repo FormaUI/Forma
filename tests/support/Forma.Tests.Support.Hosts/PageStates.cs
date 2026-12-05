@@ -27,6 +27,12 @@ public static class PageStates
     // as it does.
     private const int StartStallTimeout = 60000;
 
+    // How long, in milliseconds, a reading of the page goes on in the page before it answers that the state hasn't come yet.
+    private const int AnswerInterval = 5000;
+
+    // How long the page can go without answering a reading before its main thread counts as held: a stall, which no load explains.
+    private static readonly TimeSpan AnswerTimeout = TimeSpan.FromMinutes(1);
+
     /// <summary>Notes, once per page, when the page last changed, in <c>globalThis.formaPageChanges.at</c>: a render, an attribute a script wrote, or a resource it finished loading.</summary>
     internal const string WatchChanges = """
         () => {
@@ -64,8 +70,9 @@ public static class PageStates
     /// The wait bounds how long the page goes without changing rather than how long it takes, since a page drawing hundreds of items
     /// gets through its renders and its scripts' answers only as fast as a busy machine lets it: it fails once the page has gone the
     /// run's deadline for a page that has stopped without a render, an attribute a script wrote or a resource it loaded, with the step
-    /// the state names. It reads the state in the page, since an assertion that finds it not yet reached describes the element it
-    /// reads, hundreds of items on such a page, and holds the page from drawing what it waits for.
+    /// the state names. A page that doesn't answer at all for a minute has its main thread held, which is a stall however busy the
+    /// machine, and the wait fails saying so. It reads the state in the page, since an assertion that finds it not yet reached describes
+    /// the element it reads, hundreds of items on such a page, and holds the page from drawing what it waits for.
     /// </remarks>
     public static Task WaitForAsync(IPage page, string state, object? argument, string subject)
     {
@@ -91,25 +98,82 @@ public static class PageStates
         return WaitAsync(page, RuntimeState, new[] { selector, expected }, $"The page didn't show the runtime {expected} in {selector}", StartStallTimeout);
     }
 
-    // The wait, failing once the page went stall milliseconds without changing.
+    // The wait, failing once the page went stall milliseconds without changing, or didn't answer for a minute. Each reading reads the
+    // state in the page on a timer, answering once it is reached, once the page went the stall window without changing, or once a few
+    // seconds passed, so a page that answers none of it holds its main thread. A reading a navigation ends, or one the state's script
+    // fails, is made again once.
     private static async Task WaitAsync(IPage page, string state, object? argument, string subject, int stall)
     {
-        await page.EvaluateAsync(WatchChanges).ConfigureAwait(false);
-        var reached = await page.WaitForFunctionAsync(
-            $$"""
-            ([argument, stall]) => {
-                const reading = ({{state}})(argument);
+        var reading = Reading(state);
+        var isFailing = false;
 
-                return reading.isReached || performance.now() - globalThis.formaPageChanges.at > stall ? reading : false;
-            }
-            """,
-            new[] { argument, stall },
-            new() { Timeout = 0 }).ConfigureAwait(false);
-        var reading = await reached.JsonValueAsync<JsonElement>().ConfigureAwait(false);
-
-        if (!reading.GetProperty("isReached").GetBoolean())
+        while (true)
         {
-            throw new TimeoutException($"{subject}: {reading.GetProperty("description").GetString()}, and the page went {stall / 1000} seconds without changing.");
+            JsonElement answer;
+
+            try
+            {
+                answer = await ReadAsync(page, reading, [argument, stall, AnswerInterval], subject).ConfigureAwait(false);
+            }
+            catch (PlaywrightException) when (!isFailing && !page.IsClosed)
+            {
+                isFailing = true;
+
+                continue;
+            }
+
+            isFailing = false;
+
+            if (answer.GetProperty("isReached").GetBoolean())
+            {
+                return;
+            }
+
+            if (answer.TryGetProperty("isStalled", out _))
+            {
+                throw new TimeoutException($"{subject}: {answer.GetProperty("description").GetString()}, and the page went {stall / 1000} seconds without changing.");
+            }
         }
     }
+
+    // A reading of the page, answered once the state is reached, once the page went the stall window without changing, or once the
+    // interval passed; failing once the page doesn't answer for a minute.
+    private static async Task<JsonElement> ReadAsync(IPage page, string reading, object?[] arguments, string subject)
+    {
+        var answer = page.EvaluateAsync<JsonElement>(reading, arguments);
+        _ = answer.ContinueWith(read => read.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+
+        try
+        {
+            return await answer.WaitAsync(AnswerTimeout).ConfigureAwait(false);
+        }
+        catch (TimeoutException exception)
+        {
+            throw new TimeoutException($"{subject}: the page didn't answer for {AnswerTimeout.TotalSeconds} seconds, its main thread held.", exception);
+        }
+    }
+
+    // The reading of the state in the page.
+    private static string Reading(string state)
+        => $$"""
+            ([argument, stall, interval]) => new Promise(resolve => {
+                ({{WatchChanges}})();
+                const started = performance.now();
+                const read = () => {
+                    const reading = ({{state}})(argument);
+
+                    if (reading.isReached) {
+                        resolve(reading);
+                    } else if (performance.now() - globalThis.formaPageChanges.at > stall) {
+                        resolve({ ...reading, isStalled: true });
+                    } else if (performance.now() - started > interval) {
+                        resolve({ isReached: false });
+                    } else {
+                        setTimeout(read, 100);
+                    }
+                };
+
+                read();
+            })
+            """;
 }

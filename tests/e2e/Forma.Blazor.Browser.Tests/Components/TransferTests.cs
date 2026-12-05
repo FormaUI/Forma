@@ -66,10 +66,10 @@ public sealed class TransferTests
         => string.Concat(Enumerable.Repeat($"<p>{string.Join(' ', Enumerable.Repeat(word, ParagraphWords))}</p>", Paragraphs));
 
     // Waits in the page for the text a save leaves in the element selector names, the whole of it or a part, for as long as the page goes on
-    // changing, since megabytes reach .NET and are saved only as fast as the machine's load lets the page's main thread get through them,
-    // then asserts it, failing with whether a save ran, what each field holds in the browser and whether its edits listen. An assertion
-    // that finds its text not yet there describes the page on every poll, the megabytes its fields hold among it, which holds the page from
-    // drawing the save it waits for.
+    // changing, since megabytes reach .NET and are saved only as fast as the machine's load lets them, then asserts it, failing with whether
+    // a save ran, what each field holds in the browser and whether its edits listen. A main thread that doesn't answer for a minute has
+    // stalled however busy the machine, and fails the wait saying so. An assertion that finds its text not yet there describes the page on
+    // every poll, the megabytes its fields hold among it, which holds the page from drawing the save it waits for.
     private static async Task ExpectSavedAsync(IPage page, string selector, string text, bool isPart = false)
     {
         try
