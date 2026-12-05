@@ -114,7 +114,7 @@ public sealed class WebViewProbeTests
         var made = await webView.EvaluateAsync<string[]>("() => [...formaProbe.history]");
 
         // Act
-        await webView.GoBackAsync();
+        await PageNavigations.GoBackAsync(webView);
 
         // Assert
         await Assertions.Expect(webView.Locator("#navigations li")).ToHaveTextAsync(

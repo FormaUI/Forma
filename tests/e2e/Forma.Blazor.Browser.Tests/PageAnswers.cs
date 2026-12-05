@@ -4,7 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 
-/// <summary>How each page a check still holds open answers once a Playwright wait of the check has timed out: whether it answers a script, how many animation frames it draws, and in Chromium how much of a core its renderer runs, so the check's failure tells a page that stopped from a held script and from a check waiting on a state that never came.</summary>
+/// <summary>How each page a check still holds open answers once a wait of the check has timed out, Playwright's or one of the checks' own on a page that stopped: whether it answers a script, how many animation frames it draws, and in Chromium how much of a core its renderer runs, so the check's failure tells a page that stopped from a held script and from a check waiting on a state that never came.</summary>
 /// <remarks>
 /// Each page is read on its own, a script's answer beside the count of its frames. A script that answers at all answers within
 /// milliseconds, so one that doesn't within <see cref="AnswerTimeout"/> stands held. The frames are those the page's own animation
@@ -74,7 +74,7 @@ internal static class PageAnswers
             _ => $"drew {frames} frames in {FrameWindow.TotalSeconds} s",
         };
 
-        return $"As the check's Playwright wait timed out, its page at {address} {await answer.ConfigureAwait(false)} and {drawn}{(load is null ? string.Empty : $"; {load}")}.";
+        return $"As the check's wait timed out, its page at {address} {await answer.ConfigureAwait(false)} and {drawn}{(load is null ? string.Empty : $"; {load}")}.";
     }
 
     // How long the page took to answer a script, or that it didn't within the timeout.

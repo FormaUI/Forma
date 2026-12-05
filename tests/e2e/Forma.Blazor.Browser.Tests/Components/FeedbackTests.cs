@@ -475,7 +475,7 @@ public sealed class FeedbackTests
             // Arrange — the page rendered statically, the keyboard on the button before
             var (context, page) = await host.OpenPageAsync(await host.GetComponentsAddressAsync());
             await using var _ = context;
-            await page.GotoAsync("static/tooltip");
+            await PageNavigations.GotoAsync(page, "static/tooltip");
             await Assertions.Expect(page.Locator("#runtime")).ToHaveTextAsync("Static False");
 
             // The page's script that shows the reason no renderer draws is installed once the page says so.

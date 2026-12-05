@@ -87,7 +87,7 @@ public sealed class StaticRenderingTests(BrowserHost host)
         };
 
         // Act
-        var response = await page.GotoAsync($"static/{path}");
+        var response = await PageNavigations.GotoAsync(page, $"static/{path}");
 
         // Assert — a machine out of socket buffers fails a resource's request, which says nothing of the page, so the failure names
         // that cause, the check's output holding the machine's connections as the request failed

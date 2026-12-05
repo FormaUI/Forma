@@ -304,7 +304,7 @@ public sealed class ThemesTests
             await context.AddCookiesAsync([new() { Name = "forma-theme", Value = "theme=check&scheme=dark&revision=4", Url = address.ToString() }]);
 
             // Act
-            var response = await page.GotoAsync("static/themes");
+            var response = await PageNavigations.GotoAsync(page, "static/themes");
             var served = await response!.TextAsync();
             var (theme, scheme, marker) = await ReadDocumentAsync(page);
             var unthemed = await ReadTokensAsync(page, "unthemed");
@@ -327,12 +327,12 @@ public sealed class ThemesTests
             // Arrange
             var (context, page, address) = await OpenAsync(engine);
             await using var _ = context;
-            await page.GotoAsync("static/themes");
+            await PageNavigations.GotoAsync(page, "static/themes");
             var (unrecordedTheme, unrecordedScheme, unrecordedMarker) = await ReadDocumentAsync(page);
             await context.AddCookiesAsync([new() { Name = "forma-theme", Value = "theme=removed&scheme=dark&revision=2", Url = address.ToString() }]);
 
             // Act
-            await page.GotoAsync("static/themes");
+            await PageNavigations.GotoAsync(page, "static/themes");
             var (removedTheme, removedScheme, _) = await ReadDocumentAsync(page);
 
             // Assert
@@ -351,7 +351,7 @@ public sealed class ThemesTests
             await context.AddCookiesAsync([new() { Name = "forma-theme", Value = "theme=forma&scheme=light&revision=1", Url = address.ToString() }]);
 
             // Act
-            var response = await page.GotoAsync("static/themes?given-theme=check");
+            var response = await PageNavigations.GotoAsync(page, "static/themes?given-theme=check");
             var (theme, scheme, marker) = await ReadDocumentAsync(page);
             var cookies = await context.CookiesAsync([address.ToString()]);
             var recorded = await response!.HeaderValueAsync("set-cookie");
@@ -371,7 +371,7 @@ public sealed class ThemesTests
             // Arrange
             var (context, page, address) = await OpenAsync(engine);
             await using var _ = context;
-            await page.GotoAsync("static/themes");
+            await PageNavigations.GotoAsync(page, "static/themes");
             var picker = page.Locator("#theme-picker");
 
             // Act
@@ -397,7 +397,7 @@ public sealed class ThemesTests
             // Arrange
             var (context, page, address) = await OpenAsync(engine);
             await using var _ = context;
-            await page.GotoAsync("static/themes");
+            await PageNavigations.GotoAsync(page, "static/themes");
             var picker = page.Locator("#theme-buttons");
 
             // Act
@@ -626,7 +626,7 @@ public sealed class ThemesTests
             }
 
             // Act
-            await page.GotoAsync("_content/Forma.Blazor.Browser.Components.Checks/standalone-themes.html");
+            await PageNavigations.GotoAsync(page, "_content/Forma.Blazor.Browser.Components.Checks/standalone-themes.html");
 
             // Assert
             Assert.Equal(drawn, await page.EvaluateAsync<string>(ReadDocument));
@@ -641,7 +641,7 @@ public sealed class ThemesTests
             await page.AddInitScriptAsync("Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('The storage is refused.', 'SecurityError'); } })");
 
             // Act
-            await page.GotoAsync("_content/Forma.Blazor.Browser.Components.Checks/standalone-themes.html");
+            await PageNavigations.GotoAsync(page, "_content/Forma.Blazor.Browser.Components.Checks/standalone-themes.html");
 
             // Assert
             Assert.Equal("forma/system", await page.EvaluateAsync<string>(ReadDocument));

@@ -50,7 +50,7 @@ public sealed class PlainFormTests(BrowserHost host)
         // Arrange — the page rendered in de-DE and read in a browser of the same culture
         var (context, page) = await host.OpenPageAsync(await host.GetComponentsAddressAsync(), "de-DE");
         await using var _ = context;
-        await page.GotoAsync("static/plain-form-values?culture=de-DE");
+        await PageNavigations.GotoAsync(page, "static/plain-form-values?culture=de-DE");
         await Assertions.Expect(page.Locator("#runtime")).ToHaveTextAsync("Static False");
         await Assertions.Expect(page.Locator("#culture")).ToHaveTextAsync("de-DE");
         await page.Locator("#price").FillAsync("12.5");
@@ -75,7 +75,7 @@ public sealed class PlainFormTests(BrowserHost host)
         // Arrange
         var (context, page) = await host.OpenPageAsync(await host.GetComponentsAddressAsync());
         await using var _ = context;
-        await page.GotoAsync("static/plain-form");
+        await PageNavigations.GotoAsync(page, "static/plain-form");
         await Assertions.Expect(page.Locator("#runtime")).ToHaveTextAsync("Static False");
         await page.Locator("#name").FillAsync("Ada");
         await page.Locator("#secret").FillAsync("s3cret");

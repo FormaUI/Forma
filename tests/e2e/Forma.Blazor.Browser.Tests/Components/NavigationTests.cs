@@ -74,7 +74,7 @@ public sealed partial class NavigationTests
             await using var _ = context;
 
             // Act
-            await page.GotoAsync("static/stepper");
+            await PageNavigations.GotoAsync(page, "static/stepper");
 
             // Assert — the page's script measures the steppers no renderer does, the one held to 20rem too narrow for its names
             await Assertions.Expect(page.Locator("#runtime")).ToHaveTextAsync("Static False");

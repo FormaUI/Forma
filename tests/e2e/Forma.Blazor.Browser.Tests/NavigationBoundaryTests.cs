@@ -96,9 +96,9 @@ public sealed class NavigationBoundaryTests(BrowserHost host)
         await WaitForLogAsync(page, "accepted 2");
 
         // Act
-        await page.GoBackAsync();
+        await PageNavigations.GoBackAsync(page);
         await WaitForLogAsync(page, "accepted 3");
-        await page.GoForwardAsync();
+        await PageNavigations.GoForwardAsync(page);
 
         // Assert
         var log = await WaitForLogAsync(page, "accepted 4");
@@ -155,7 +155,7 @@ public sealed class NavigationBoundaryTests(BrowserHost host)
             throw new TimeoutException($"No new document replaced the page within 30 seconds; it stands at {page.Url}.", exception);
         }
 
-        await page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
+        await PageNavigations.WaitForLoadStateAsync(page, LoadState.DOMContentLoaded);
         await PageStates.WaitForRuntimeAsync(page, "#nav-runtime", $"^{runtime} ");
 
         // Assert
@@ -171,7 +171,7 @@ public sealed class NavigationBoundaryTests(BrowserHost host)
 
     private static async Task OpenAsync(IPage page, string runtime)
     {
-        await page.GotoAsync("nav/a");
+        await PageNavigations.GotoAsync(page, "nav/a");
         await PageStates.WaitForRuntimeAsync(page, "#nav-runtime", $"^{runtime} ");
         await WaitForLogAsync(page, "accepted 1");
     }

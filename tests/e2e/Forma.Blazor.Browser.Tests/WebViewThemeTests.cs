@@ -87,7 +87,7 @@ public sealed class WebViewThemeTests
         await Assertions.Expect(webView.Locator("#theme-switched")).ToHaveTextAsync("switched");
 
         // Act
-        await webView.ReloadAsync();
+        await PageNavigations.ReloadAsync(webView);
         await Assertions.Expect(webView.Locator("#theme")).ToHaveTextAsync("check dark");
 
         // Assert

@@ -26,7 +26,7 @@ public sealed class CultureTests(BrowserHost host)
         // Arrange
         var (context, page) = await host.OpenPageAsync(await GetAddressAsync(routing));
         await using var _ = context;
-        await page.GotoAsync("culture");
+        await PageNavigations.GotoAsync(page, "culture");
         await WaitForPanelAsync(page);
         await page.Locator("#typed").FillAsync("Ada");
 
@@ -49,7 +49,7 @@ public sealed class CultureTests(BrowserHost host)
         // Arrange
         var (context, page) = await host.OpenPageAsync(await GetAddressAsync(routing));
         await using var _ = context;
-        await page.GotoAsync("culture");
+        await PageNavigations.GotoAsync(page, "culture");
         await WaitForPanelAsync(page);
         await page.Locator("#typed").FillAsync("Ada");
 
@@ -73,7 +73,7 @@ public sealed class CultureTests(BrowserHost host)
         // Arrange — a page at culture/localized in English and culture/meturgam in Hebrew
         var (context, page) = await host.OpenPageAsync(await GetAddressAsync(routing));
         await using var _ = context;
-        await page.GotoAsync("culture/localized");
+        await PageNavigations.GotoAsync(page, "culture/localized");
         await WaitForPanelAsync(page);
         var link = await page.Locator("#localized-he").GetAttributeAsync("href");
 
@@ -95,7 +95,7 @@ public sealed class CultureTests(BrowserHost host)
         // Arrange — a page the host declares at culture/news in English and culture/hadashot in Hebrew
         var (context, page) = await OpenPageAsync(routing, engine);
         await using var _ = context;
-        await page.GotoAsync("culture/news");
+        await PageNavigations.GotoAsync(page, "culture/news");
         await WaitForPanelAsync(page);
         var link = await page.Locator("#news-he").GetAttributeAsync("href");
 
@@ -119,7 +119,7 @@ public sealed class CultureTests(BrowserHost host)
         await using var _ = context;
 
         // Act — the page's English path in Hebrew
-        await page.GotoAsync("he/culture/news?page=2");
+        await PageNavigations.GotoAsync(page, "he/culture/news?page=2");
 
         // Assert
         await WaitForPanelAsync(page);
@@ -134,7 +134,7 @@ public sealed class CultureTests(BrowserHost host)
         // Arrange
         var (context, page) = await OpenPageAsync(routing, engine);
         await using var _ = context;
-        await page.GotoAsync("culture");
+        await PageNavigations.GotoAsync(page, "culture");
         await WaitForPanelAsync(page);
 
         // Act — the page's Hebrew path in English, which lands at its path in English
@@ -153,7 +153,7 @@ public sealed class CultureTests(BrowserHost host)
         // Arrange
         var (context, page) = await host.OpenPageAsync(await GetAddressAsync(routing));
         await using var _ = context;
-        await page.GotoAsync("culture/news");
+        await PageNavigations.GotoAsync(page, "culture/news");
         await WaitForPanelAsync(page);
 
         // Act — the page's Hebrew path in English, from the page itself, which lands at its path in English
@@ -171,7 +171,7 @@ public sealed class CultureTests(BrowserHost host)
         // a second after it navigates
         var (context, page) = await host.OpenPageAsync(await host.GetSwitchTimeoutAddressAsync());
         await using var _ = context;
-        await page.GotoAsync("culture");
+        await PageNavigations.GotoAsync(page, "culture");
         await WaitForPanelAsync(page);
         await page.Locator("#guard-refuse").ClickAsync();
         await Assertions.Expect(page.Locator("#guard-state")).ToHaveTextAsync("refusing");
@@ -193,7 +193,7 @@ public sealed class CultureTests(BrowserHost host)
         // Arrange — a guard asking first, as a handler asking the reader does
         var (context, page) = await host.OpenPageAsync(await host.GetInteractiveAddressAsync());
         await using var _ = context;
-        await page.GotoAsync("culture");
+        await PageNavigations.GotoAsync(page, "culture");
         await WaitForPanelAsync(page);
         await page.Locator("#guard-hold").ClickAsync();
         await Assertions.Expect(page.Locator("#guard-state")).ToHaveTextAsync("holding");
@@ -215,7 +215,7 @@ public sealed class CultureTests(BrowserHost host)
         // Arrange — a switch a guard refused, still waiting for a landing that never comes
         var (context, page) = await host.OpenPageAsync(await host.GetInteractiveAddressAsync());
         await using var _ = context;
-        await page.GotoAsync("culture");
+        await PageNavigations.GotoAsync(page, "culture");
         await WaitForPanelAsync(page);
         await page.Locator("#guard-refuse").ClickAsync();
         await Assertions.Expect(page.Locator("#guard-state")).ToHaveTextAsync("refusing");
@@ -240,7 +240,7 @@ public sealed class CultureTests(BrowserHost host)
         // Arrange
         var (context, page) = await host.OpenPageAsync(await GetAddressAsync(routing));
         await using var _ = context;
-        await page.GotoAsync("culture");
+        await PageNavigations.GotoAsync(page, "culture");
         await WaitForPanelAsync(page);
         await WaitForDocumentAsync(page, "en/ltr");
 
@@ -263,7 +263,7 @@ public sealed class CultureTests(BrowserHost host)
         // Arrange
         var (context, page) = await host.OpenPageAsync();
         await using var _ = context;
-        await page.GotoAsync("he/culture");
+        await PageNavigations.GotoAsync(page, "he/culture");
         await WaitForPanelAsync(page);
         await WaitForDocumentAsync(page, "he/rtl");
 
@@ -282,7 +282,7 @@ public sealed class CultureTests(BrowserHost host)
         // Arrange
         var (context, page) = await host.OpenPageAsync();
         await using var _ = context;
-        await page.GotoAsync("he/culture");
+        await PageNavigations.GotoAsync(page, "he/culture");
         await WaitForPanelAsync(page);
 
         // Act
@@ -303,7 +303,7 @@ public sealed class CultureTests(BrowserHost host)
         // counted, and one coming once they are let go goes on
         var (context, page) = await host.OpenPageAsync(await GetAddressAsync(routing));
         await using var _ = context;
-        await page.GotoAsync("culture");
+        await PageNavigations.GotoAsync(page, "culture");
         await WaitForPanelAsync(page);
         var requests = new List<IRoute>();
         var isReleased = false;
@@ -388,7 +388,7 @@ public sealed class CultureTests(BrowserHost host)
         await using var _ = context;
         var connection = new HeldConnection();
         await page.RouteWebSocketAsync("**/_blazor**", connection.Carry);
-        await page.GotoAsync("state");
+        await PageNavigations.GotoAsync(page, "state");
         await WaitForPanelAsync(page);
         var key = await HoldSwitchAsync(page);
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -419,7 +419,7 @@ public sealed class CultureTests(BrowserHost host)
         await using var _ = context;
         var connection = new HeldConnection();
         await page.RouteWebSocketAsync("**/_blazor**", connection.Carry);
-        await page.GotoAsync("state");
+        await PageNavigations.GotoAsync(page, "state");
         await WaitForPanelAsync(page);
         var served = await GetDocumentAsync(page);
         var servedState = await page.Locator("#state").TextContentAsync();
@@ -460,7 +460,7 @@ public sealed class CultureTests(BrowserHost host)
         // Arrange
         var (context, page) = await host.OpenPageAsync();
         await using var _ = context;
-        await page.GotoAsync("he/culture");
+        await PageNavigations.GotoAsync(page, "he/culture");
         await WaitForPanelAsync(page);
 
         // Act — the paused circuit's registration goes as it resumes, ahead of the resumed circuit's, which the switch waits for
@@ -487,7 +487,7 @@ public sealed class CultureTests(BrowserHost host)
         await using var _ = context;
         var errors = new List<string>();
         page.Console += (_, message) => errors.Add(message.Text);
-        await page.GotoAsync("state");
+        await PageNavigations.GotoAsync(page, "state");
         await WaitForPanelAsync(page);
         var name = isInvariant ? string.Empty : requestCulture;
         var marker = page.Locator("meta[name='forma-culture']");
@@ -511,7 +511,7 @@ public sealed class CultureTests(BrowserHost host)
         // Arrange — the state switched alone, with the server still serving English
         var (context, page) = await host.OpenPageAsync(await host.GetStateAddressAsync());
         await using var _ = context;
-        await page.GotoAsync("state");
+        await PageNavigations.GotoAsync(page, "state");
         await WaitForPanelAsync(page);
         var served = await GetDocumentAsync(page);
         await page.Locator("#switch-state").ClickAsync();

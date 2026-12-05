@@ -62,7 +62,7 @@ public sealed class ExampleHostTests(BrowserHost host)
 
         try
         {
-            await page.GotoAsync(string.Empty);
+            await PageNavigations.GotoAsync(page, string.Empty);
             await PageStates.WaitForRuntimeAsync(page, "#server .runtime", "^Server True$");
             await PageStates.WaitForRuntimeAsync(page, "#webassembly .runtime", "^WebAssembly True$");
             await Assertions.Expect(page.Locator("#server .welcome")).ToHaveTextAsync("Welcome");

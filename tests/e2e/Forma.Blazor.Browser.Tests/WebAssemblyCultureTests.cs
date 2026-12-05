@@ -84,7 +84,7 @@ public sealed class WebAssemblyCultureTests(BrowserHost host)
         await Assertions.Expect(page.Locator("#wasm-state")).ToHaveTextAsync("he/he");
 
         // Act
-        await page.ReloadAsync();
+        await PageNavigations.ReloadAsync(page);
         await PageStates.WaitForRuntimeAsync(page, "#wasm-runtime", "^WebAssembly True$");
 
         // Assert
@@ -104,7 +104,7 @@ public sealed class WebAssemblyCultureTests(BrowserHost host)
         await Assertions.Expect(page.Locator("#wasm-state")).ToHaveTextAsync("he/he");
 
         // Act
-        await page.ReloadAsync();
+        await PageNavigations.ReloadAsync(page);
         await PageStates.WaitForRuntimeAsync(page, "#wasm-runtime", "^WebAssembly True$");
 
         // Assert
@@ -119,12 +119,12 @@ public sealed class WebAssemblyCultureTests(BrowserHost host)
         var (context, page) = await host.OpenPageAsync();
         await using var _ = context;
         var downloads = new FrameworkDownloads(page);
-        await page.GotoAsync("he/auto/culture");
+        await PageNavigations.GotoAsync(page, "he/auto/culture");
         await PageStates.WaitForRuntimeAsync(page, "#wasm-runtime", "^Server True$");
         await downloads.StopOnceDownloadedAsync();
 
         // Act
-        await page.ReloadAsync();
+        await PageNavigations.ReloadAsync(page);
 
         // Assert
         await PageStates.WaitForRuntimeAsync(page, "#wasm-runtime", "^WebAssembly True$");
@@ -165,7 +165,7 @@ public sealed class WebAssemblyCultureTests(BrowserHost host)
         // Arrange — a browser in German, whose language the standalone runtime starts in
         var (context, page) = await host.OpenPageAsync(await host.GetStandaloneAddressAsync(), "de-DE");
         await using var _ = context;
-        await page.GotoAsync(string.Empty);
+        await PageNavigations.GotoAsync(page, string.Empty);
         await PageStates.WaitForRuntimeAsync(page, "#standalone-state", "^de-DE/de-DE$");
         await WaitForRegistrationAsync(page, "webassembly");
         await WaitForDocumentAsync(page, "de-DE/ltr");
@@ -190,7 +190,7 @@ public sealed class WebAssemblyCultureTests(BrowserHost host)
     // culture state is registered with the page's coordinator, which a switch the panel requests goes through.
     private static async Task OpenWebAssemblyPanelAsync(IPage page, string path, bool isCoordinated = true)
     {
-        await page.GotoAsync(path);
+        await PageNavigations.GotoAsync(page, path);
         await PageStates.WaitForRuntimeAsync(page, "#wasm-runtime", "^WebAssembly True$");
 
         if (isCoordinated)

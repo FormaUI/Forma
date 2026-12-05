@@ -15,9 +15,9 @@ using Xunit.v3;
 /// which ends each wait of the check's outside Playwright: a turn, a shared start, a process starting or exiting, a host readying, and
 /// every task, semaphore and polling loop; the check then fails with its limit named beside what it was waiting on. A failure in ending
 /// what a check opened is recorded rather than thrown, and fails the check beside the failure it ended with, never in its place. A
-/// Playwright wait of the check that times out, an action's or an expectation's, starts reading the pages the check opened as it is
-/// thrown, as <see cref="PageAnswers"/> reads them, and what the check opened ends only once the reading is done; a check that fails
-/// then says how each page answered as it timed out.
+/// Playwright wait of the check that times out, an action's or an expectation's, or a wait of the checks' own on a page that stopped,
+/// starts reading the pages the check opened as it is thrown, as <see cref="PageAnswers"/> reads them, and what the check opened ends
+/// only once the reading is done; a check that fails then says how each page answered as it timed out.
 /// </remarks>
 public static class CheckLifetime
 {
@@ -160,17 +160,19 @@ public static class CheckLifetime
     // while they are open.
     private static void ReadPagesOnTimeout(object? sender, FirstChanceExceptionEventArgs args)
     {
-        if (IsPlaywrightTimeout(args.Exception) && TestContext.Current is { Test.UniqueID: { } checkId } && RunningChecks.TryGetValue(checkId, out var check))
+        if (IsPageTimeout(args.Exception) && TestContext.Current is { Test.UniqueID: { } checkId } && RunningChecks.TryGetValue(checkId, out var check))
         {
             check.StartReading();
         }
     }
 
-    // A Playwright action or wait that ran out of time, or an expectation that never came true, each failing with Playwright's call log.
-    private static bool IsPlaywrightTimeout(Exception exception)
-        => exception is TimeoutException or PlaywrightException
-            && exception.Message.Contains("Call log:", StringComparison.Ordinal)
-            && (exception is TimeoutException || exception.Message.Contains("- Expect \"", StringComparison.Ordinal));
+    // A Playwright action or wait that ran out of time, or an expectation that never came true, each failing with Playwright's call log,
+    // or a wait of the checks' own on a page that stopped.
+    private static bool IsPageTimeout(Exception exception)
+        => exception is PageStallException
+            || (exception is TimeoutException or PlaywrightException
+                && exception.Message.Contains("Call log:", StringComparison.Ordinal)
+                && (exception is TimeoutException || exception.Message.Contains("- Expect \"", StringComparison.Ordinal)));
 
     // A check that has opened something: its limit, what ends what it opened, and what failed in ending it.
     private sealed class RunningCheck(ITestContext testContext)
@@ -242,7 +244,7 @@ public static class CheckLifetime
                 }
                 else
                 {
-                    _failures.Enqueue($"As the check's Playwright wait timed out, its pages couldn't be read: {reading.Exception?.InnerException?.Message ?? $"the reading took longer than {ReadingTimeout.TotalMinutes} minute"}.");
+                    _failures.Enqueue($"As the check's wait timed out, its pages couldn't be read: {reading.Exception?.InnerException?.Message ?? $"the reading took longer than {ReadingTimeout.TotalMinutes} minute"}.");
                 }
             }
 

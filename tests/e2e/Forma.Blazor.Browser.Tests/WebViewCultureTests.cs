@@ -221,7 +221,7 @@ public sealed class WebViewCultureTests
         await Assertions.Expect(webView.Locator("#segment")).ToHaveTextAsync("es");
 
         // Act
-        await webView.GoBackAsync();
+        await PageNavigations.GoBackAsync(webView);
 
         // Assert
         await Assertions.Expect(webView.Locator("#navigations li")).ToHaveTextAsync(

@@ -97,14 +97,14 @@ public static partial class ComponentChecks
             if (runtime == "auto-webassembly")
             {
                 var downloads = new FrameworkDownloads(page);
-                await page.GotoAsync($"{mode}/{path}").ConfigureAwait(false);
+                await PageNavigations.GotoAsync(page, $"{mode}/{path}").ConfigureAwait(false);
                 await WaitForRendererAsync(page, "Server", problems).ConfigureAwait(false);
                 await downloads.StopOnceDownloadedAsync().ConfigureAwait(false);
             }
 
             // WebKit holds the load event while a video it can't fetch anything for stays empty, so there the page is opened once parsed,
             // the wait for its renderer following either way.
-            await page.GotoAsync($"{mode}/{path}", new() { WaitUntil = runtime == "webkit" ? WaitUntilState.DOMContentLoaded : WaitUntilState.Load }).ConfigureAwait(false);
+            await PageNavigations.GotoAsync(page, $"{mode}/{path}", new() { WaitUntil = runtime == "webkit" ? WaitUntilState.DOMContentLoaded : WaitUntilState.Load }).ConfigureAwait(false);
             await WaitForRendererAsync(page, renderer, problems).ConfigureAwait(false);
 
             return (context, page);
@@ -408,30 +408,16 @@ public static partial class ComponentChecks
     // How long the page may take to answer a description of what it holds once a wait on it has failed.
     private static readonly TimeSpan DescriptionTimeout = TimeSpan.FromSeconds(5);
 
-    /// <summary>Waits until <paramref name="predicate"/> holds of the page, failing with what <paramref name="describe"/> reads of it where it doesn't within the run's deadline.</summary>
+    /// <summary>Waits until <paramref name="predicate"/> holds of the page, for as long as the page goes on changing, failing with what <paramref name="describe"/> reads of it once it has stopped.</summary>
     /// <param name="page">The page read.</param>
     /// <param name="predicate">A JavaScript function of <paramref name="argument"/> answering whether the page has reached the state.</param>
     /// <param name="describe">A JavaScript function of <paramref name="argument"/> answering, as text, what the page holds in its place.</param>
     /// <param name="argument">What both functions read.</param>
     /// <param name="subject">What the wait is for, which its failure opens with.</param>
     /// <returns>A task that completes once the page reaches the state.</returns>
-    /// <remarks>It reads the state in the page, as Playwright's wait for a function does, and on failure reads the description once, bounded, so a page whose main thread is held fails saying so.</remarks>
-    public static async Task WaitInPageAsync(IPage page, string predicate, string describe, object? argument, string subject)
-    {
-        ArgumentNullException.ThrowIfNull(page);
-        ArgumentException.ThrowIfNullOrWhiteSpace(predicate);
-        ArgumentException.ThrowIfNullOrWhiteSpace(describe);
-        ArgumentException.ThrowIfNullOrWhiteSpace(subject);
-
-        try
-        {
-            await page.WaitForFunctionAsync(predicate, argument).ConfigureAwait(false);
-        }
-        catch (TimeoutException exception)
-        {
-            throw new TimeoutException($"{subject}: {await ReadDescriptionAsync(page, describe, argument).ConfigureAwait(false)}.", exception);
-        }
-    }
+    /// <remarks>The wait is <see cref="PageStates.WaitUntilAsync"/>, which reads the state in the page and bounds how long the page goes without changing or answering rather than how long it takes, so a page a busy machine slows passes and one that has stopped fails naming what it held.</remarks>
+    public static Task WaitInPageAsync(IPage page, string predicate, string describe, object? argument, string subject)
+        => PageStates.WaitUntilAsync(page, predicate, describe, argument, subject);
 
     // Reads what a description answers of the page, or why it couldn't: its main thread held, or the page gone.
     private static async Task<string> ReadDescriptionAsync(IPage page, string describe, object? argument)
@@ -847,7 +833,7 @@ public static partial class ComponentChecks
             if (prepare is not null)
             {
                 await prepare(page).ConfigureAwait(false);
-                await page.GotoAsync(new Uri(new Uri(page.Url), $"/webview/{path}").ToString()).ConfigureAwait(false);
+                await PageNavigations.GotoAsync(page, new Uri(new Uri(page.Url), $"/webview/{path}").ToString()).ConfigureAwait(false);
             }
 
             await WaitForRendererAsync(page, "WebView", problems, () => application.GetOutput(80)).ConfigureAwait(false);
@@ -935,9 +921,9 @@ public static partial class ComponentChecks
 
             // The last check's page moves in-app to the root, which no check page renders, so its renderer is quiet as the next page loads;
             // the first check of a run meets an application just started, whose web view may not have loaded Blazor yet.
-            await page.WaitForFunctionAsync("() => typeof globalThis.Blazor?.navigateTo === 'function'").ConfigureAwait(false);
+            await PageStates.WaitUntilAsync(page, "() => typeof globalThis.Blazor?.navigateTo === 'function'", "() => `Blazor ${globalThis.Blazor ? 'stands without navigateTo' : 'is missing'} at ${location.href}`", null, "The web view's Blazor didn't load").ConfigureAwait(false);
             await page.EvaluateAsync("() => Blazor.navigateTo('/')").ConfigureAwait(false);
-            await page.WaitForFunctionAsync("() => location.pathname === '/'").ConfigureAwait(false);
+            await PageStates.WaitUntilAsync(page, "() => location.pathname === '/'", "() => `the web view stands at ${location.href}`", null, "The web view didn't move to its root").ConfigureAwait(false);
             await MakeRoundTripAsync(page).ConfigureAwait(false);
 
             // What the application keeps from the check before, what its pages stored and its theme choice, goes before this one's page loads.
@@ -949,7 +935,7 @@ public static partial class ComponentChecks
                 await prepare(page).ConfigureAwait(false);
             }
 
-            await page.GotoAsync(new Uri(new Uri(page.Url), $"/android/{path}").ToString()).ConfigureAwait(false);
+            await PageNavigations.GotoAsync(page, new Uri(new Uri(page.Url), $"/android/{path}").ToString()).ConfigureAwait(false);
             await WaitForRendererAsync(page, "WebView", problems).ConfigureAwait(false);
 
             return (CheckContext.Create(page.Context, end), page);

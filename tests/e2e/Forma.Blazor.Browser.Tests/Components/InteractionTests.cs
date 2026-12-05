@@ -223,7 +223,7 @@ public sealed class InteractionTests
 
             try
             {
-                await page.GotoAsync($"static/{path}");
+                await PageNavigations.GotoAsync(page, $"static/{path}");
 
                 return (context, page);
             }

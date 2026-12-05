@@ -190,7 +190,7 @@ public sealed class MenusTests
             await using var _ = context;
             await context.GrantPermissionsAsync(["clipboard-write"]);
             await page.AddInitScriptAsync(RecordingClipboard);
-            await page.GotoAsync("static/share-menu");
+            await PageNavigations.GotoAsync(page, "static/share-menu");
             await Assertions.Expect(page.Locator("#runtime")).ToHaveTextAsync("Static False");
             await page.Locator(".forma-share-menu > button").ClickAsync();
             var copy = page.Locator(".forma-share-menu-sheet button[data-forma-share-command=copy]");
@@ -240,7 +240,7 @@ public sealed class MenusTests
             else
             {
                 var composer = await page.RunAndWaitForPopupAsync(() => network.ClickAsync());
-                await composer.WaitForLoadStateAsync();
+                await PageNavigations.WaitForLoadStateAsync(composer);
                 Assert.Equal(Composer, composer.Url);
             }
 

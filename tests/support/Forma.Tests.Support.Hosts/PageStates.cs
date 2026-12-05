@@ -83,6 +83,24 @@ public static class PageStates
         return WaitAsync(page, state, argument, subject, StallTimeout);
     }
 
+    /// <summary>Waits until <paramref name="predicate"/> holds of the page, for as long as the page goes on changing, failing with what <paramref name="describe"/> reads of it once it has stopped.</summary>
+    /// <param name="page">The page read.</param>
+    /// <param name="predicate">A JavaScript function of <paramref name="argument"/> answering whether the page has reached the state.</param>
+    /// <param name="describe">A JavaScript function of <paramref name="argument"/> answering, as text, what the page holds in its place, read once the wait fails.</param>
+    /// <param name="argument">What both functions read.</param>
+    /// <param name="subject">What the wait is for, which its failure opens with.</param>
+    /// <returns>A task that completes once the predicate holds.</returns>
+    /// <remarks>The wait is <see cref="WaitForAsync"/>'s, bounding how long the page goes without changing or answering rather than how long it takes.</remarks>
+    public static Task WaitUntilAsync(IPage page, string predicate, string describe, object? argument, string subject)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        ArgumentException.ThrowIfNullOrWhiteSpace(predicate);
+        ArgumentException.ThrowIfNullOrWhiteSpace(describe);
+        ArgumentException.ThrowIfNullOrWhiteSpace(subject);
+
+        return WaitAsync(page, PredicateState(predicate, describe), argument, subject, StallTimeout);
+    }
+
     /// <summary>Waits until the element <paramref name="selector"/> names shows the runtime <paramref name="expected"/> matches, for as long as the page goes on changing.</summary>
     /// <param name="page">The page read.</param>
     /// <param name="selector">The element showing the runtime, as <c>#runtime</c>.</param>
@@ -131,7 +149,7 @@ public static class PageStates
 
             if (answer.TryGetProperty("isStalled", out _))
             {
-                throw new TimeoutException($"{subject}: {answer.GetProperty("description").GetString()}, and the page went {stall / 1000} seconds without changing.");
+                throw new PageStallException($"{subject}: {answer.GetProperty("description").GetString()}, and the page went {stall / 1000} seconds without changing.");
             }
         }
     }
@@ -152,9 +170,26 @@ public static class PageStates
         {
             var stack = await HeldThreads.DescribeAsync(page).ConfigureAwait(false) is { } held ? $"; {held}" : string.Empty;
 
-            throw new TimeoutException($"{subject}: the page didn't answer for {AnswerTimeout.TotalSeconds} seconds, its main thread held{stack}.", exception);
+            throw new PageStallException($"{subject}: the page didn't answer for {AnswerTimeout.TotalSeconds} seconds, its main thread held{stack}.", exception);
         }
     }
+
+    // The state a predicate reads, its description read only as a failure names it.
+    private static string PredicateState(string predicate, string describe)
+        => $$"""
+            argument => Boolean(({{predicate}})(argument))
+                ? { isReached: true }
+                : {
+                    isReached: false,
+                    get description() {
+                        try {
+                            return String(({{describe}})(argument));
+                        } catch (error) {
+                            return `what it holds couldn't be read: ${error}`;
+                        }
+                    },
+                }
+            """;
 
     // The reading of the state in the page.
     private static string Reading(string state)

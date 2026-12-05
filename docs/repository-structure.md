@@ -856,7 +856,9 @@ file missing or unlisted, so a package gains or loses a file only by a change to
   `eng/BrowserCheckAnalyzers.targets`, which bans `Task.Delay`, `Thread.Sleep`, `WaitForTimeoutAsync` and the deadline
   an expectation's options carry, through `eng/BannedSymbols.BrowserChecks.txt`. A check waits for a state the page
   shows, and its expectations wait the one deadline the run sets. The limit a check runs within keeps its wait, in a
-  file `tests/.editorconfig` excepts.
+  file `tests/.editorconfig` excepts. The list bans Playwright's own navigations and its waits for a load or an
+  address too, whose deadline is fixed, so a check navigates through `PageNavigations`, which waits for as long as
+  the load goes on progressing.
 - **Browser checks can't act on a control before it answers.** The same list bans Playwright's own focus and press,
   which wait for no state of the element, so a check focuses a control or presses a key on it through
   `ComponentChecks.FocusWhenEnabledAsync` and `PressWhenEnabledAsync`, which wait for it to stand enabled, as a control

@@ -55,7 +55,7 @@ public sealed class ExampleHosts : IAsyncLifetime
         try
         {
             var page = await context.NewPageAsync().ConfigureAwait(false);
-            await page.GotoAsync(string.Empty).ConfigureAwait(false);
+            await PageNavigations.GotoAsync(page, string.Empty).ConfigureAwait(false);
 
             return (context, page);
         }

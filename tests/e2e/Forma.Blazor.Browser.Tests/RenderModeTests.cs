@@ -20,7 +20,7 @@ public sealed class RenderModeTests(BrowserHost host)
         await using var _ = context;
 
         // Act
-        await page.GotoAsync(path);
+        await PageNavigations.GotoAsync(page, path);
         await WaitForInteractiveAsync(page);
 
         // Assert
@@ -34,7 +34,7 @@ public sealed class RenderModeTests(BrowserHost host)
         // Arrange
         var (context, page) = await host.OpenPageAsync();
         await using var _ = context;
-        await page.GotoAsync(path);
+        await PageNavigations.GotoAsync(page, path);
         await WaitForInteractiveAsync(page);
 
         await ComponentChecks.WaitForInteractionAsync(page, "#name-box", "edits");
@@ -54,7 +54,7 @@ public sealed class RenderModeTests(BrowserHost host)
         // Arrange
         var (context, page) = await host.OpenPageAsync();
         await using var _ = context;
-        await page.GotoAsync(path);
+        await PageNavigations.GotoAsync(page, path);
         await WaitForInteractiveAsync(page);
 
         // Act
@@ -73,12 +73,12 @@ public sealed class RenderModeTests(BrowserHost host)
         var (context, page) = await host.OpenPageAsync();
         await using var _ = context;
         var downloads = new FrameworkDownloads(page);
-        await page.GotoAsync("auto");
+        await PageNavigations.GotoAsync(page, "auto");
         await WaitForInteractiveAsync(page);
         await downloads.StopOnceDownloadedAsync();
 
         // Act
-        await page.ReloadAsync();
+        await PageNavigations.ReloadAsync(page);
         await WaitForInteractiveAsync(page);
 
         // Assert
