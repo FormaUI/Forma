@@ -39,7 +39,8 @@ The run's address.
 The repository whose issues are opened and updated, as owner/name.
 
 .PARAMETER Event
-The event that started the run, as GitHub names it: schedule for the nightly run, the one run that files issues.
+The event that started the run, as GitHub names it: schedule for the nightly run, the one run that files issues. A run
+in GitHub Actions takes its own event where none is given.
 
 .PARAMETER OpenIssues
 A file holding the repository's open nightly issues, as gh issue list writes them with --json number,body,labels,
@@ -57,7 +58,7 @@ param(
     [Parameter(Mandatory)] [ValidatePattern('^[0-9a-f]{40}$')] [string] $Commit,
     [Parameter(Mandatory)] [string] $Run,
     [Parameter(Mandatory)] [ValidatePattern('^[\w.-]+/[\w.-]+$')] [string] $Repository,
-    [Parameter(Mandatory)] [ValidatePattern('^[a-z_]+$')] [string] $Event,
+    [ValidatePattern('^[a-z_]+$')] [string] $Event = $env:GITHUB_EVENT_NAME,
     [string] $OpenIssues,
     [string] $Summary
 )
@@ -65,6 +66,10 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'build' 'Forma.Build.psd1') -Force
+
+if (-not $Event -or $Event -cnotmatch '^[a-z_]+$') {
+    throw '-Event names the event that started the run, as GitHub names it, such as schedule for the nightly run.'
+}
 
 $nightly = 'nightly'
 $labels = [ordered]@{
