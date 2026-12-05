@@ -219,8 +219,8 @@ public sealed class ExplorerTests
             }
             """;
 
-        // What each of the content's freeze panes carries.
-        private const string DescribePanes = "() => [...document.querySelectorAll('#check .forma-explorer-content-backdrop .forma-freeze-pane')].map(pane => `a pane carrying ${pane.className}, ${pane.querySelector(':scope > .forma-freeze-pane-edge') === null ? 'no' : 'its'} frozen edge drawn`).join('; ') || 'no freeze pane is drawn'";
+        // What each of the content's freeze panes carries, and where its frozen edge stands.
+        private const string DescribePanes = "() => [...document.querySelectorAll('#check .forma-explorer-content-backdrop .forma-freeze-pane')].map(pane => { const edge = pane.querySelector(':scope > .forma-freeze-pane-edge'); return `a pane carrying ${pane.className}, ${edge === null ? 'no frozen edge drawn' : edge.tabIndex >= 0 ? 'its frozen edge in the Tab sequence' : 'its frozen edge drawn out of the Tab sequence'}`; }).join('; ') || 'no freeze pane is drawn'";
 
         // Whether the selection behavior has gathered the controls of every one of the top level's four items but the one at the tab stop
         // out of the Tab sequence, which it does once a view's items are drawn.
@@ -234,8 +234,10 @@ public sealed class ExplorerTests
         // Whether every freeze pane among the content has been measured, which tells whether it freezes columns.
         private const string IsMeasured = "() => [...document.querySelectorAll('#check .forma-explorer-content-backdrop .forma-freeze-pane')].every(pane => pane.classList.contains('is-measured'))";
 
-        // Whether every freeze pane among the content that freezes columns has drawn its frozen edge, a tab stop after the items.
-        private const string IsEdgeDrawn = "() => [...document.querySelectorAll('#check .forma-explorer-content-backdrop .forma-freeze-pane.has-frozen')].every(pane => pane.querySelector(':scope > .forma-freeze-pane-edge') !== null)";
+        // Whether every freeze pane among the content that freezes columns has drawn its frozen edge and the edge stands in the Tab
+        // sequence, a tab stop after the items, which it joins once its keys and its drag have answered; Tab passes over an edge drawn
+        // before then, and Shift+Tab back would come to it once it has joined.
+        private const string IsEdgeInTabSequence = "() => [...document.querySelectorAll('#check .forma-explorer-content-backdrop .forma-freeze-pane.has-frozen')].every(pane => (pane.querySelector(':scope > .forma-freeze-pane-edge')?.tabIndex ?? -1) >= 0)";
 
         [Theory]
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
@@ -267,7 +269,7 @@ public sealed class ExplorerTests
             await Assertions.Expect(viewButton).ToHaveAttributeAsync("aria-pressed", "true");
             await ComponentChecks.WaitInPageAsync(page, IsGathered, DescribeGathering, null, "The items' actions didn't leave the Tab sequence");
             await ComponentChecks.WaitInPageAsync(page, IsMeasured, DescribePanes, null, "The content's freeze panes weren't measured");
-            await ComponentChecks.WaitInPageAsync(page, IsEdgeDrawn, DescribePanes, null, "The content's freeze panes didn't draw their frozen edges");
+            await ComponentChecks.WaitInPageAsync(page, IsEdgeInTabSequence, DescribePanes, null, "The content's freeze panes' frozen edges didn't join the Tab sequence");
 
             // Tab passes over the first item's actions while their trigger stands disabled, which it does until its registration with the
             // input router has answered.
