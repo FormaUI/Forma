@@ -2643,6 +2643,34 @@ function Test-BrowserCheck {
             }
         }
 
+        # A host's publish compresses the publish assets of every library it references into the library's own folder, so
+        # publishes side by side would compress a library they share at once, one writing a file another reads; the
+        # libraries' publish assets are prepared once first, as each publish would, and the publishes find them up to date.
+        # A WebAssembly client is published by the host that references it, so only its libraries are prepared.
+        if ($publishes.Count -gt 1) {
+            & $writeBuildPhase -Name 'preparing the publish assets of the libraries the hosts reference'
+            $assetsTargets = Join-Path $temporaryFolder 'browser-publish-assets.targets'
+            Set-Content -LiteralPath $assetsTargets -Value @'
+<Project>
+  <Target Name="PrepareReferencedPublishAssets" DependsOnTargets="ResolveReferencedProjectsStaticWebAssetsConfiguration">
+    <ItemGroup>
+      <_PublishAssetsClient Include="@(StaticWebAssetProjectConfiguration)" Condition="$([System.String]::Copy('%(StaticWebAssetProjectConfiguration.AdditionalPublishProperties)').Contains('_PublishingBlazorWasmProject=true'))" />
+      <_PublishAssetsLibrary Include="@(StaticWebAssetProjectConfiguration)" Exclude="@(_PublishAssetsClient)" Condition="'%(StaticWebAssetProjectConfiguration.GetPublishAssetsTargets)' != ''" />
+    </ItemGroup>
+    <MSBuild Condition="'@(_PublishAssetsLibrary)' != ''" Projects="@(_PublishAssetsLibrary)" Targets="%(_PublishAssetsLibrary.GetPublishAssetsTargets)" Properties="%(_PublishAssetsLibrary.AdditionalPublishProperties)" RemoveProperties="%(_PublishAssetsLibrary.AdditionalPublishPropertiesToRemove);$(_GlobalPropertiesToRemoveFromProjectReferences)" BuildInParallel="true" />
+    <MSBuild Condition="'@(_PublishAssetsClient)' != ''" Projects="@(_PublishAssetsClient)" Targets="PrepareReferencedPublishAssets" RemoveProperties="$(_GlobalPropertiesToRemoveFromProjectReferences)" BuildInParallel="true" />
+  </Target>
+</Project>
+'@
+            $assetsFilter = Join-Path $temporaryFolder 'browser-publish-assets.slnf'
+            [ordered]@{ solution = [ordered]@{ path = $solution; projects = @($publishes | ForEach-Object { [System.IO.Path]::GetRelativePath((Split-Path -Parent $solution), $_.Project) }) } } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $assetsFilter
+            dotnet msbuild $assetsFilter -t:PrepareReferencedPublishAssets -p:Configuration=Release "-p:CustomAfterMicrosoftCommonTargets=$assetsTargets" -nologo -v:q
+
+            if ($LASTEXITCODE -ne 0) {
+                return
+            }
+        }
+
         if ($publishes.Count -gt 0) {
             & $writeBuildPhase -Name ("publishing {0} side by side" -f (($publishes | ForEach-Object { [System.IO.Path]::GetFileNameWithoutExtension($_.Project) }) -join ', '))
             $published = @($publishes | ForEach-Object -ThrottleLimit $publishes.Count -Parallel {
