@@ -24,7 +24,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [Blazor Hybrid on phones and Macs](#blazor-hybrid-on-phones-and-macs) | The component suite on iOS and Mac Catalyst |
 | [The DOM watcher and engine](#the-dom-watcher-and-engine) | Steps 5 to 11 open |
 | [The composer's later phases](#the-composers-later-phases) | Planned |
-| [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own and the examples' locale lint; browser checks in seconds and the affected-checks command next |
+| [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own, the examples' locale lint, the check loop and the affected-checks command; CI's browser check split next |
 | [Deterministic checks](#deterministic-checks) | All eight steps landed in `1.0.0-preview.28`; one WebKit stall left to name |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
@@ -177,18 +177,26 @@ DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has
   the Blazor Hybrid examples publish; elsewhere the gate names it among the checks the machine couldn't run. The run
   reads a linting configuration of the examples' own, in `examples/`, which allows the locale files each example's
   build embeds.
-- **The affected-checks command, next.** [The verification design](verification-design.md#what-a-change-runs) runs a
-  change's checks by its affected set. A command is to compute that set from a change set's commits: the test projects
-  and classes and the browser check pages each changed path reaches, transitively, with the render modes, engines and
-  platforms its reach adds, each check named with why it was chosen, and the set widened where a path's reach isn't
-  mapped. Until then, the set is worked out by hand from the same rules.
-- **Browser checks in seconds, next, after `1.0.0-preview.28`.** A filtered browser run spends most of its time before
-  its checks: 3 download checks ran in 2 s of a 7-minute run, 18 multi-select checks in 54 s of 6.4 minutes, building,
-  publishing and starting hosts and browsers each time. The work, in the order of what it saves:
-  - a warm check loop: the hosts built and started once and kept running, and filtered checks run against them again
-    in seconds;
-  - the affected-checks command above;
-  - CI's browser suite split across parallel jobs, where its runs take about an hour and a half;
+- **Browser checks in seconds.** A browser run's feed says where its time goes: each phase of the step, and what the
+  checks' process spends beside its checks, its own start, Playwright's, each browser's launch and each host's start.
+  The menus' 24 checks in the Server and WebAssembly, rerun through `browser.ps1` with nothing changed, spent 108 of 182
+  seconds building, 8 listing the checks, 3 finding the hosts' build and 5 starting the checks' process, Playwright,
+  Chrome and the components host, beside 56 running the checks. `loop.ps1` keeps a build of the checks and their hosts,
+  and the components host itself, running between runs, builds only what changed since its last build, and of the hosts
+  only those the checks it runs open: the same rerun takes 50 seconds, 6 of them beside the checks, and after a change
+  to a check, which builds the checks' project alone, 113 where it took 192; after a change to a component, which builds
+  what the component reaches, 203 where it took 275. One check, the overflow menu's on the Server, reruns in 7 seconds
+  where `browser.ps1` took 176, and after a change to it in 39 where it took 201. Every time was taken on a machine two
+  other browser runs kept busy, its processor near full, as both runs met it. `affected.ps1` computes a change set's
+  browser checks from Git, following each change through the types naming what it changed to the pages and hosts naming
+  them, each check with the chain that chose it, and runs them through the loop. What remains:
+  - CI's browser check split beside each gate, its shares on one build of each platform's, which its branch is proving
+    against the 20 minutes the full gate is held to;
+  - the checks' project compiling for about 25 seconds after a change to a check on a busy machine, which holds the
+    loop above the 30 seconds it is held to there;
+  - the components host's incremental build, two to three minutes after a change to a component;
+  - each WebAssembly check downloading and starting its runtime anew, in a browser context of its own, so it takes about
+    6 seconds where the same check on the Server takes 2;
   - no more than two heavy runs on one machine at once, and the full gate only on a quiet one;
   - long-lived worktrees reused for parallel work, so their builds stay incremental rather than cold.
 

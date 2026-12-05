@@ -706,8 +706,9 @@ step's heading gives the time it took the last time it passed, kept under `artif
 
 **Every run records its progress for a watcher.** The gate and each build script write a feed of their own under
 `artifacts/progress/`, keeping the twenty runs started last: the steps planned, each step and phase as it starts and
-ends, the test projects as they finish, and each browser or mobile check as it starts and finishes, by class and
-runtime. `scripts/Watch-Build.ps1` shows the feeds as a page.
+ends, the test projects as they finish, each browser or mobile check as it starts and finishes, by class and runtime,
+and what the checks' process spent beside its checks, its own start, each browser's launch and each host's start, which
+it writes among the runner's messages as a `forma-timing` line. `scripts/Watch-Build.ps1` shows the feeds as a page.
 
 **Every build starts build processes of its own.** `Directory.Build.rsp` at the root turns MSBuild's node reuse off
 for every project or solution built from the command line in the repository, by the gate or by hand, and that keeps
@@ -741,6 +742,8 @@ needs one project's tests doesn't wait for the whole gate:
 | `format.ps1` | Verifies formatting |
 | `tasks.ps1` | Builds the task programs written in C# |
 | `browser.ps1` | Builds the browser checks and their hosts once and drives them in a browser; `-Visible` in a window a person can watch, and `-Android` on the Android check host's web view too, on the Android environment's emulator |
+| `loop.ps1` | Reruns the browser checks `-Filter` selects against the components host it keeps running between runs, building only what changed since its last build; `-Stop` stops the host |
+| `affected.ps1` | Lists the browser checks a change set reaches since `-Base`, `dev` by default, each with why, and `-Run` runs them through the loop with their early runs |
 | `mobile.ps1` | Builds the MAUI example host from the packed packages for `-Platform` `Android`, `iOS` or `MacCatalyst`, and drives the Android build on the Android environment's emulator, where the environment is installed |
 | `clean.ps1` | Deletes build output and the runs' temporary folders |
 
@@ -769,6 +772,32 @@ ran it failed it:
 | `-Filter` | Narrows the examples' smoke checks and the browser checks, as `dotnet test` takes a filter; a filter that selects no check is refused before anything is published |
 | `-Times` | Repeats the checks on the hosts the run built or published once, continuing past a failure |
 | `-LoadWith` | Runs test projects over and over beside the checks, from the output already on disk, to load the machine |
+
+**`loop.ps1` keeps what a rerun would start again.** It keeps a build of the browser checks, of the components host and
+of the host the culture checks start, and the components host itself running from a copy of its build, on a port of its
+own. Each run reads from Git what changed since its last build and builds the checks first where a change reaches
+them, their project alone, unrestored and without its references, where a check alone changed; it lists the checks the
+filter selects, reads off the checks' sources which hosts they open, and builds a host a change reached only where a
+check selected opens it, leaving the other waiting until a run needs it. It starts the components host again where its
+build changed or it stopped answering, and runs the checks against it; the checks start everything else as in any run,
+the browsers among them. The host stops itself once it has answered nothing for half an hour, and `loop.ps1 -Stop` or a
+clean stops it at once. A filter selecting a web view's or an Android device's row, or a check that reads a published
+host, the full client or the examples, is refused, since `browser.ps1` runs those. The loop writes its state, its copy
+of the host and its results under `artifacts/loop/`, and takes `-Early`, `-Visible` and `-Times` as `browser.ps1` does.
+
+**`affected.ps1` computes a change set's browser checks.** It reads the files the change set changed since its common
+ancestor with the base, the working tree's among them, and follows each to the checks it reaches. A file of the
+product reaches the types it changes: a component by its markup, code, stylesheet or script, a type by the code
+declaring it, and a script by the code naming its file, an interop wrapper's among it; each type reaches every type
+whose code names it, and a service reaches the code naming an interface it implements, outward; a check page or a
+host's code naming a type reached reaches the checks opening that page or host. A check's own file reaches its checks,
+a check page the checks opening it, and a file declaring no type the types of its folder, or every check opening a
+host built from its project where its folder holds none; a support project, the build's own scripts and a build file
+outside the projects reach every check, and the documents, the workflows, the script tests and the task scripts none.
+What each check opens is read off the checks' sources, member by member: the hosts its members reach and the pages its
+string literals name, a theory's data among them. It lists each check with the chain that reached it, then the filter
+selecting them all, and names the web view's rows and the checks the loop doesn't serve with the `browser.ps1` command
+that runs them.
 
 **Each script is a wrapper.** What an action does lives in `scripts/build/Forma.Build.psm1`, so the gate and a single
 action can't disagree about what a build is.

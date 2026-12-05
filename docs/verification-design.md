@@ -147,6 +147,28 @@ nothing about why it failed on the first.
   `test.ps1 Scripts -Shuffle -Seed` replays it, and each new commit tries another order. The fast gate runs them in
   their order alone.
 
+### Tiers and their budgets
+
+Each tier answers a question at its own point, and each has a budget it is held to on an ordinary machine, the time
+spent beside the checks themselves, which a check's own time adds to:
+
+| Tier | Command | Answers | Budget |
+| --- | --- | --- | --- |
+| The check loop | `scripts/build/loop.ps1 -Filter` | Whether the checks being worked on pass, rerun as the work goes | 30 seconds after a change to the checks alone; after a change to a component, the incremental build of what it reaches |
+| A change's affected checks | `scripts/build/affected.ps1 -Run` | Whether every browser check a change reaches passes | Minutes: the loop's budget and the checks the change reaches |
+| The development gate | the steps a change set reaches, in the gate worktree | Whether a change set is finished | The affected checks' time and the steps beside them |
+| The fast gate | `./build.ps1 Fast` | Whether a push left everything compiling and its unit tests passing | Two minutes where practical, five or six acceptable |
+
+- **The loop keeps what a rerun would start again.** It keeps a build of the browser checks and of the hosts they start,
+  and the components host itself running, and each run builds only what the files changed since its last build reach,
+  read from Git, and of the hosts only those the checks it runs open, and starts the host again only where its build
+  changed or it stopped answering. A change to the checks alone builds their project alone. The host it keeps listens on
+  a port of its own, as every host does, and is checked before each run and before each check takes it, as every shared
+  host is, so a run never takes a host that stopped.
+- **The affected checks are computed, never guessed.** The command reads the change set from Git and follows each
+  changed file to the checks it reaches, as [what a change runs](#what-a-change-runs) sets out, naming each check with
+  why it was chosen, and widens to every check where a file's reach isn't mapped.
+
 ### What a change runs
 
 **Verification follows the change, not the product.** It aims at the most useful verification with the least redundant
@@ -158,8 +180,10 @@ the full gate at integration and release.
 depends on them, transitive dependencies and shared foundations included. A change to the component bases,
 `FormaField`, the input router, the DOM watcher and engine, `FormaFreezePane`, the tokens or a shared stylesheet reaches
 every component resting on it; one to the bases, the hosts or the build reaches every component. Where what a change
-reaches can't be determined reliably, the set widens until it can be trusted. The command that computes it names why it
-chose each check.
+reaches can't be determined reliably, the set widens until it can be trusted. The command that computes it,
+`scripts/build/affected.ps1`, names why it chose each check: a change to a component reaches the components using it and
+each check opening a page that uses any of them, a change that is no one component's reaches every check opening a host
+built from it, and a change to what every check reads, or to the build, reaches every check.
 
 **The checks run in stages the work chooses and orders, and stop at the first failure.** Each stage runs only once the
 one before it passes; a stage that fails short-circuits the cycle, the failure is fixed, the fix passes that stage, and
@@ -172,7 +196,9 @@ how far the cycle goes: a fix to a service is proven in the one host it runs in 
 to how a page behaves goes on, one host, render mode, engine or platform at a time, as far as the change applies.
 
 **The browser coverage follows what the change affects.** A change to how a component behaves or looks runs its browser
-checks, `scripts/build/browser.ps1 -Filter`, in the one host the work is about first. Its reach adds the others:
+checks, through the check loop, `scripts/build/loop.ps1 -Filter`, or through `scripts/build/browser.ps1 -Filter` where a
+check reads a published host, the examples or a web view, in the one host the work is about first. Its reach adds the
+others:
 
 - culture routing, navigation, hydration and render-mode-specific behavior add the render modes they differ in, the
   static render, both Auto runtimes and the web view;
@@ -182,7 +208,8 @@ checks, `scripts/build/browser.ps1 -Filter`, in the one host the work is about f
 A change with no UI, a service's or a script's that nothing renders, runs no browser check.
 
 - **Targeted checks while implementing** are the quick tests of what's being changed, by filter, for feedback within
-  minutes. They may run in the working tree where that's safe, nothing else editing or building what they read.
+  minutes, the browser checks among them through the check loop. They may run in the working tree where that's safe,
+  nothing else editing or building what they read.
 - **A coherent change is committed once its checks pass.** Each commit is one change, made as it's completed, never
   accumulated with unrelated changes and split from one working tree afterward.
 - **The development gate** closes a change set. It runs the cumulative affected checks of every commit in the set, not
