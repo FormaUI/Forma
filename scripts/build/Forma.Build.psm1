@@ -5047,13 +5047,15 @@ The image is Microsoft's Playwright image for .NET at the tag of the Playwright 
 Ubuntu CI's Linux runner runs, so its browsers and their dependencies are the ones the checks were written against.
 The SDK is the one global.json pins. It is installed into a volume mounted over the image's .NET folder, which the
 volume takes the image's .NET into the first time it is used, the .NET the image's PowerShell runs on, so the volume is
-named for the image's tag. NuGet's packages are kept in a volume of their own, which any tag shares.
+named for the image's tag. NuGet's packages are kept in a volume of their own, which any tag shares. The working tree's
+copy and the build output it leaves are kept in a volume of the working tree's own, named for where it stands, so each
+worktree builds on the output its last run left.
 
 .PARAMETER Context
 The build context.
 
 .OUTPUTS
-An object carrying the Image, the SdkVersion, the DotNetVolume and the NuGetVolume.
+An object carrying the Image, the SdkVersion, the DotNetVolume, the NuGetVolume and the BuildVolume.
 #>
 function Get-LinuxTier {
     [CmdletBinding()]
@@ -5069,13 +5071,76 @@ function Get-LinuxTier {
 
     $sdk = (Get-Content -LiteralPath (Join-Path $Context.RepositoryRoot 'global.json') -Raw | ConvertFrom-Json).sdk.version
     $tag = "v$($playwright.Version)-noble"
+    $place = [System.IO.Path]::GetFullPath($Context.RepositoryRoot).TrimEnd('\', '/').ToLowerInvariant()
+    $placeHash = [System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes($place))).Substring(0, 12).ToLowerInvariant()
 
     [pscustomobject]@{
         Image        = "mcr.microsoft.com/playwright/dotnet:$tag"
         SdkVersion   = $sdk
         DotNetVolume = "forma-linux-dotnet-$tag"
         NuGetVolume  = 'forma-linux-nuget'
+        BuildVolume  = "forma-linux-build-$placeHash"
     }
+}
+
+<#
+.SYNOPSIS
+Makes a copy of a working tree match the tree exactly, leaving the build output beside it alone.
+
+.DESCRIPTION
+The copy the Linux tier builds is kept between runs, so its build output is too and a run builds incrementally. Each
+file of the tree is copied where the copy doesn't hold it or holds other content, and stamped with the time it was
+copied, so the build takes it as newer than its output whatever the two machines' clocks say; a file the copy already
+holds as it is keeps its time, so the build leaves what it built from it alone. A file the copy took from the tree and
+the tree no longer holds is deleted, as the copy's list of the files it took, kept beside it, names it. A file the copy
+never took from the tree, the build output among them, is left alone.
+
+.PARAMETER Source
+The tree, as extracted.
+
+.PARAMETER Destination
+The copy.
+
+.PARAMETER Manifest
+The list of the files the copy took from the tree, which the sync reads and writes.
+#>
+function Sync-WorkingTreeCopy {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] [string] $Source,
+        [Parameter(Mandatory)] [string] $Destination,
+        [Parameter(Mandatory)] [string] $Manifest
+    )
+
+    $sourceRoot = [System.IO.Path]::GetFullPath($Source)
+    $files = @(Get-ChildItem -LiteralPath $sourceRoot -File -Recurse -Force |
+            ForEach-Object { [System.IO.Path]::GetRelativePath($sourceRoot, $_.FullName) -replace '\\', '/' })
+    $current = [System.Collections.Generic.HashSet[string]]::new([string[]]$files, [System.StringComparer]::Ordinal)
+
+    if (Test-Path -LiteralPath $Manifest) {
+        foreach ($taken in Get-Content -LiteralPath $Manifest) {
+            if ($taken -and -not $current.Contains($taken)) {
+                Remove-Item -LiteralPath (Join-Path $Destination $taken) -Force -ErrorAction SilentlyContinue
+            }
+        }
+    }
+
+    foreach ($file in $files) {
+        $from = Join-Path $sourceRoot $file
+        $to = Join-Path $Destination $file
+        $isSame = (Test-Path -LiteralPath $to -PathType Leaf) -and
+            (Get-Item -LiteralPath $to).Length -eq (Get-Item -LiteralPath $from).Length -and
+            (Get-FileHash -LiteralPath $to -Algorithm SHA256).Hash -eq (Get-FileHash -LiteralPath $from -Algorithm SHA256).Hash
+
+        if (-not $isSame) {
+            $null = New-Item -ItemType Directory -Path (Split-Path -Parent $to) -Force
+            Copy-Item -LiteralPath $from -Destination $to -Force
+            (Get-Item -LiteralPath $to).LastWriteTimeUtc = [datetime]::UtcNow
+        }
+    }
+
+    $null = New-Item -ItemType Directory -Path (Split-Path -Parent $Manifest) -Force
+    Set-Content -LiteralPath $Manifest -Value $files
 }
 
 <#
@@ -5284,8 +5349,10 @@ Linux tier a developer runs locally, which finds such a failure in minutes rathe
 machine's run slots and starts a container of the image Get-LinuxTier names, sized as CI's Linux runner is, four cores
 and 16 GB. The SDK global.json pins is installed into its volume once, and NuGet's packages are kept in theirs, so a
 later run restores from it. The working tree is copied in as git lists it, uncommitted changes among it and what git
-ignores left out, so nothing is built into the Windows build's output, and committed there to a repository of its own,
-since the build reads git. Google Chrome, which the browser checks drive, is installed for them. The run is the one a
+ignores left out, so nothing is built into the Windows build's output. It is synced into the copy the working tree's
+build volume keeps, which Sync-WorkingTreeCopy makes match it exactly, its build output left alone, so the build is
+incremental, and committed there to a repository of its own, since the build reads git. Google Chrome, which the
+browser checks drive, is installed for them. The run is the one a
 Windows run makes, browser.ps1, test.ps1 or build.ps1 Fast, and its progress is copied into this run's feed as it goes;
 the browser checks' results are copied to where a Windows run writes them. The container is removed however the run
 ends, and the volumes and the image are kept.
@@ -5360,6 +5427,7 @@ function Test-LinuxCheck {
     $sdkVersion = $tier.SdkVersion
     $dotNetVolume = $tier.DotNetVolume
     $nuGetVolume = $tier.NuGetVolume
+    $buildVolume = $tier.BuildVolume
 
     # Run in the container by bash, each reading what it needs from the environment it is given rather than from text
     # built around it.
@@ -5373,11 +5441,14 @@ fi
 '@
     $commitTree = @'
 set -euo pipefail
-cd /src
+cd /work/src
 git init -q
 git add -A
 git -c user.name='Forma Linux tier' -c user.email=linux@localhost commit -q -m "$FORMA_COMMIT"
 '@
+    # Run in the container by PowerShell, from the module the tree carries: the copy kept in the build volume is made to
+    # match the tree just extracted, its build output left alone.
+    $syncTree = '& (Import-Module /stage/scripts/build/Forma.Build.psd1 -PassThru) { Sync-WorkingTreeCopy -Source /stage -Destination /work/src -Manifest /work/files }'
     $installChrome = @'
 set -euo pipefail
 curl -sSL https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb -o /tmp/chrome.deb
@@ -5389,7 +5460,8 @@ google-chrome --version
 
     $description = "once one of the machine's run slots is free, start a container of $image, four cores and 16 GB as CI's Linux runner, "
     $description += "with the .NET SDK $sdkVersion installed once into the volume $dotNetVolume and NuGet's packages kept in $nuGetVolume, "
-    $description += "copy the working tree in, uncommitted changes among it, "
+    $description += "copy the working tree in, uncommitted changes among it, into the copy its build output is kept beside in $buildVolume, "
+    $description += 'changing what changed and deleting what the tree no longer holds, '
     $description += if ($isBrowser) { 'install Google Chrome, ' } else { '' }
     $description += "and run $runText there, its progress copied into this run's feed"
     $description += if ($isBrowser) { ' and its results to artifacts/browser/results' } else { '' }
@@ -5420,7 +5492,8 @@ google-chrome --version
             docker run --detach --name $container --cpus 4 --memory 16g --shm-size 2g `
                 --mount "type=volume,source=$dotNetVolume,target=/usr/share/dotnet" `
                 --mount "type=volume,source=$nuGetVolume,target=/root/.nuget/packages" `
-                --mount "type=bind,source=$progressFolder,target=/src/artifacts/progress" `
+                --mount "type=volume,source=$buildVolume,target=/work" `
+                --mount "type=bind,source=$progressFolder,target=/work/src/artifacts/progress" `
                 --env DOTNET_CLI_TELEMETRY_OPTOUT=1 --env DOTNET_NOLOGO=1 `
                 $image sleep infinity > $null
 
@@ -5430,7 +5503,12 @@ google-chrome --version
 
             $isStarted = $true
             docker cp $archive "${container}:/tmp/source.tar" > $null
-            docker exec $container bash -c 'mkdir -p /src && tar -x -f /tmp/source.tar -C /src && rm /tmp/source.tar'
+            docker exec $container bash -c 'rm -rf /stage && mkdir -p /stage /work/src && tar -x -f /tmp/source.tar -C /stage && rm /tmp/source.tar'
+            docker exec $container pwsh -NoProfile -Command $syncTree
+
+            if ($LASTEXITCODE -ne 0) {
+                throw "The working tree could not be copied into $buildVolume."
+            }
 
             & $writeBuildPhase -Name "installing the .NET SDK $sdkVersion where $dotNetVolume doesn't hold it"
             docker exec --env "FORMA_SDK=$sdkVersion" $container bash -c $installSdk
@@ -5452,7 +5530,7 @@ google-chrome --version
 
             & $writeBuildPhase -Name "running $runText on Linux"
             $offset = @{}
-            docker exec --workdir /src $container pwsh -NoProfile -File @run 2>&1 | ForEach-Object {
+            docker exec --workdir /work/src $container pwsh -NoProfile -File @run 2>&1 | ForEach-Object {
                 "$_"
                 & $copyProgressEvent -Folder $progressFolder -Offset $offset
             }
@@ -5468,7 +5546,7 @@ google-chrome --version
                 }
 
                 $null = New-Item -ItemType Directory -Path $browserOutput -Force
-                docker cp "${container}:/src/artifacts/browser/results" $browserOutput *> $null
+                docker cp "${container}:/work/src/artifacts/browser/results" $browserOutput *> $null
             }
         }
         finally {

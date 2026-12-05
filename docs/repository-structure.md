@@ -829,9 +829,11 @@ three runs:
 
 The SDK `global.json` pins is installed into the volume `forma-linux-dotnet-<tag>` the first time, over the image's
 own .NET, and NuGet's packages are kept in `forma-linux-nuget`. The working tree is copied in as git lists it, what it
-tracks or would track and nothing it ignores. The run's progress is copied into the run's feed as it goes, and the
-browser checks' results are copied to `artifacts/browser/results`. The container is removed however the run ends, and
-the volumes and the image are kept.
+tracks or would track and nothing it ignores, and synced into the copy the volume `forma-linux-build-<hash>`, named for
+where the working tree stands, keeps with the build output beside it: a file changed is copied, a file the tree no
+longer holds is deleted, and the build output is left alone, so the build is incremental. The run's progress is copied
+into the run's feed as it goes, and the browser checks' results are copied to `artifacts/browser/results`. The
+container is removed however the run ends, and the volumes and the image are kept.
 
 **Each script is a wrapper.** What an action does lives in `scripts/build/Forma.Build.psm1`, so the gate and a single
 action can't disagree about what a build is.

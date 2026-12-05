@@ -256,8 +256,11 @@ sized as that runner is, four cores and 16 GB, so a run that outgrows the runner
 
 - **It checks the working tree as it stands,** uncommitted changes among it: what git tracks or would track is copied
   in and built there, never into the Windows build's output.
-- **Only a run's build is fresh.** The SDK `global.json` pins is installed into a Docker volume once, NuGet's packages
-  are kept in another, and the image stays, so a run's time goes to building and checking.
+- **Its build is incremental.** Each working tree's copy and the build output beside it are kept in a Docker volume of
+  its own, and each run makes the copy match the tree exactly: a file changed is copied, a file deleted from the tree
+  is deleted from the copy, and the build output is left alone, so the build takes in what changed since the last
+  run. The SDK `global.json` pins is installed into another volume once, NuGet's packages are kept in a third, and
+  the image stays, so a run's time goes to what changed and to checking it.
 - **It is a heavy run,** so it takes one of the machine's run slots. Its progress shows in its run's feed as it goes,
   and the browser checks' results are written where a Windows run writes them. The container is removed however the
   run ends.

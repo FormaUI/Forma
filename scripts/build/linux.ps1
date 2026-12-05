@@ -10,8 +10,10 @@ The Linux tier, which finds a failure only Linux shows in minutes rather than in
 module, which runs browser.ps1, test.ps1 or build.ps1 Fast in a container of Microsoft's Playwright image for .NET at
 the tag of the checks' Playwright package, sized as CI's Linux runner, four cores and 16 GB, once one of the machine's
 run slots is free. The working tree is copied in, uncommitted changes among it, so nothing is built into the Windows
-build's output. The SDK global.json pins is installed into a Docker volume once and NuGet's packages are kept in
-another, so a later run starts from them. The run's progress shows in this run's progress feed as it goes, and the
+build's output, and synced into a copy a Docker volume keeps for this working tree with its build output beside it,
+the copy made to match the tree exactly, so the build is incremental. The SDK global.json pins is installed into
+another volume once and NuGet's packages are kept in a third, so a later run starts from them. The run's progress
+shows in this run's progress feed as it goes, and the
 browser checks' results are written to artifacts/browser/results, as a Windows run writes them. The container is
 removed however the run ends, and the volumes and the image are kept. It needs Docker.
 

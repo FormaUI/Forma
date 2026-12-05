@@ -156,7 +156,7 @@ $cases = @(
 
     @{ Name = 'the Linux tier runs the browser checks in a container of the image the Playwright package names, once a run slot is free'; Script = 'linux.ps1'; Arguments = @('-Browser', '-Filter', 'FullyQualifiedName~TransferTests'); Expect = @('-- linux', "once one of the machine's run slots is free", "a container of $linuxImage", "four cores and 16 GB as CI's Linux runner", "browser.ps1 -Filter 'FullyQualifiedName~TransferTests'", 'install Google Chrome', 'results to artifacts/browser/results', 'then remove the container'); Reject = @('-- browser') }
     @{ Name = 'the Linux tier installs the SDK global.json pins into its volume once and keeps NuGet''s packages'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @("the .NET SDK $linuxSdk installed once into the volume forma-linux-dotnet-", "NuGet's packages kept in forma-linux-nuget") }
-    @{ Name = 'the Linux tier copies the working tree in, uncommitted changes among it'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('copy the working tree in, uncommitted changes among it') }
+    @{ Name = 'the Linux tier copies the working tree in, uncommitted changes among it, into the copy it builds incrementally'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('copy the working tree in, uncommitted changes among it, into the copy its build output is kept beside in forma-linux-build-', 'changing what changed and deleting what the tree no longer holds') }
     @{ Name = 'the Linux tier runs the early runs and repeats them where asked'; Script = 'linux.ps1'; Arguments = @('-Browser', '-Early', '-Times', '3'); Expect = @('browser.ps1 -Early -Times 3') }
     @{ Name = 'the Linux tier runs a test project as test.ps1 does, and installs no browser for it'; Script = 'linux.ps1'; Arguments = @('-Project', 'Sanitization', '-Filter', 'Name~Html'); Expect = @("test.ps1 DotNet -Project Sanitization -Filter 'Name~Html'"); Reject = @('Google Chrome', 'artifacts/browser/results') }
     @{ Name = 'the Linux tier runs the fast gate'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('build.ps1 Fast'); Reject = @('Google Chrome') }
@@ -1221,6 +1221,58 @@ finally {
     Remove-Item -LiteralPath $relayFolder -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# The Linux tier builds on the output its last run left, in a copy of the tree it syncs each run, so the sync and the
+# build after it run for real against a project made for the purpose: built once, then synced from the tree with a file
+# deleted and one changed, and built again on the output the first build left, which must hold neither the deleted
+# file's type nor the old content of the changed one, while the build output beside the copy stays.
+$syncFolder = Join-Path $temporaryFolder "forma-sync-$([guid]::NewGuid().ToString('N'))"
+$syncName = "the Linux tier syncs the tree into the copy it builds, so a file deleted from the tree is gone from the next build and a changed one rebuilt, its output kept"
+
+try {
+    $syncSource = Join-Path $syncFolder 'tree'
+    $syncCopy = Join-Path $syncFolder 'copy'
+    $syncManifest = Join-Path $syncFolder 'files'
+    $null = New-Item -ItemType Directory -Path $syncSource -Force
+
+    # The project stands apart from the repository's build properties, packages and analyzer severities, which it would
+    # otherwise take.
+    Set-Content -LiteralPath (Join-Path $syncSource '.editorconfig') -Value 'root = true'
+    Set-Content -LiteralPath (Join-Path $syncSource 'Directory.Build.props') -Value '<Project />'
+    Set-Content -LiteralPath (Join-Path $syncSource 'Directory.Build.targets') -Value '<Project />'
+    Set-Content -LiteralPath (Join-Path $syncSource 'Directory.Packages.props') -Value '<Project />'
+    Set-Content -LiteralPath (Join-Path $syncSource 'Probe.csproj') -Value '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup></Project>'
+    Set-Content -LiteralPath (Join-Path $syncSource 'Kept.cs') -Value 'public class Kept { }'
+    Set-Content -LiteralPath (Join-Path $syncSource 'Removed.cs') -Value 'public class Removed { }'
+
+    $syncModule = Get-Module Forma.Build
+    $built = Join-Path $syncCopy 'bin' 'Debug' 'net11.0' 'Probe.dll'
+    & $syncModule { param($From, $To, $List) Sync-WorkingTreeCopy -Source $From -Destination $To -Manifest $List } $syncSource $syncCopy $syncManifest
+    $firstBuild = dotnet build (Join-Path $syncCopy 'Probe.csproj') --nologo -v:q 2>&1 | Out-String
+    $firstTypes = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($built))
+    Set-Content -LiteralPath (Join-Path $syncCopy 'bin' 'left.txt') -Value 'output the build left'
+
+    Remove-Item -LiteralPath (Join-Path $syncSource 'Removed.cs')
+    Set-Content -LiteralPath (Join-Path $syncSource 'Kept.cs') -Value 'public class Kept { } public class Changed { }'
+    & $syncModule { param($From, $To, $List) Sync-WorkingTreeCopy -Source $From -Destination $To -Manifest $List } $syncSource $syncCopy $syncManifest
+    $secondBuild = dotnet build (Join-Path $syncCopy 'Probe.csproj') --nologo -v:q 2>&1 | Out-String
+    $secondTypes = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($built))
+
+    $wrong = @(
+        if ($firstTypes -notmatch 'Removed' -or $firstTypes -notmatch 'Kept') { "the first build didn't hold both types: $firstBuild" }
+        if (Test-Path -LiteralPath (Join-Path $syncCopy 'Removed.cs')) { 'the file deleted from the tree was left in the copy' }
+        if ($secondTypes -match 'Removed') { "the build after the sync still held the deleted file's type" }
+        if ($secondTypes -notmatch 'Changed') { "the build after the sync didn't take the changed file's content: $secondBuild" }
+        if (-not (Test-Path -LiteralPath (Join-Path $syncCopy 'bin' 'left.txt'))) { 'the build output beside the copy was removed' }
+    )
+    $sync = [pscustomobject]@{ Name = $syncName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = $secondBuild }
+}
+catch {
+    $sync = [pscustomobject]@{ Name = $syncName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+finally {
+    Remove-Item -LiteralPath $syncFolder -Recurse -Force -ErrorAction SilentlyContinue
+}
+
 # The Linux tier's step runs for real against a docker command of the test's own, first on the path, which records what
 # it is asked and answers the run in the container with the code the test gives it, so the step is seen to take the run's
 # code as its own, a failing one and a passing one, and to remove the container and free its run slot either way.
@@ -1245,7 +1297,7 @@ try {
     git -C $linuxTree -c user.name=check -c user.email=check@localhost commit -q -m 'the tree'
     Set-Content -LiteralPath (Join-Path $tools 'docker.ps1') -Value @'
 Add-Content -LiteralPath $env:FORMA_TEST_DOCKER_LOG -Value ($args -join ' ')
-if ($args[0] -eq 'exec' -and $args -contains 'pwsh') { 'the run in the container'; exit [int]$env:FORMA_TEST_DOCKER_CODE }
+if ($args[0] -eq 'exec' -and $args -contains '-File') { 'the run in the container'; exit [int]$env:FORMA_TEST_DOCKER_CODE }
 if ($args[0] -eq 'run') { 'the container' }
 exit 0
 '@
@@ -1276,7 +1328,7 @@ exit 0
 
     $wrong = @(foreach ($outcome in $outcomes) {
             if ($outcome.Passed -ne ($outcome.Code -eq 0)) { "the step $(if ($outcome.Passed) { 'passed' } else { 'failed' }) where the run in the container ended with $($outcome.Code)" }
-            if (-not ($outcome.Calls | Where-Object { $_ -match '^exec --workdir /src forma-linux-\S+ pwsh -NoProfile -File \./build\.ps1 Fast$' })) { "the run in the container ending with $($outcome.Code) was not build.ps1 Fast in /src" }
+            if (-not ($outcome.Calls | Where-Object { $_ -match '^exec --workdir /work/src forma-linux-\S+ pwsh -NoProfile -File \./build\.ps1 Fast$' })) { "the run in the container ending with $($outcome.Code) was not build.ps1 Fast in /work/src" }
             if (-not ($outcome.Calls | Where-Object { $_ -match '^rm --force forma-linux-' })) { "the container was not removed after a run ending with $($outcome.Code)" }
             if (-not $outcome.IsSlotFree -or $outcome.HolderLeft) { "the run slot was not freed after a run ending with $($outcome.Code)" }
         })
@@ -1293,7 +1345,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $checkMap, $affected, $tree, $relayCheck, $linuxStep)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $checkMap, $affected, $tree, $relayCheck, $linuxStep, $sync)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
