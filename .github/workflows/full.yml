@@ -3,23 +3,26 @@
 # every component's early runs on Linux;
 # it builds the MAUI example for iOS and Mac Catalyst as well, and reports those builds without holding a release to them,
 # and it checks every package the repository depends on against the advisories as they stand when it runs.
-# A push to candidate runs it on the candidate, whose run a promotion to main and a release require to have passed for
-# the exact commit, and whose Linux examples job keeps the packages it packed and checked, which the release publishes as
-# they are; the nightly run on dev surfaces an integration regression before a candidate is selected, checking one commit
-# once, and only where dev moved since the last nightly run that passed, its dependency check alone running every night;
-# and a run dispatched by hand is a nightly run of the branch it's dispatched on, which can repeat the browser checks to
-# show a check that fails sometimes as a rate. Each platform's browser check runs beside
-# its gate rather than after it: one job builds it and publishes its hosts, shares of its checks then run on that build
-# side by side, and another job publishes the examples from the packages and runs their checks. The run passes, whatever
-# the number of shares, once every job a release is held to has passed, and keeps each job's checks' results. The gates
-# themselves live in the repository, not here: this file installs a toolchain and invokes the scripts.
+# It runs on four occasions alone, a push to dev or to a feature branch running nothing. A push to an integration branch
+# runs it on the integrated commit before dev moves to it. A push to candidate runs it on the candidate, whose run a
+# promotion to main and a release require to have passed for the exact commit, and whose Linux examples job keeps the
+# packages it packed and checked, which the release publishes as they are. The nightly run on dev surfaces an integration
+# regression before a candidate is selected, checking one commit once, and only where dev moved since the last nightly run
+# that passed, its dependency check alone running every night. A run dispatched by hand, for the reason it gives, checks
+# the branch it's dispatched on and can repeat the browser checks to show a check that fails sometimes as a rate. Each
+# platform's browser check runs beside its gate rather than after it: one job builds it and publishes its hosts, shares of
+# its checks then run on that build side by side, the components' early runs among them, and another job publishes the
+# examples from the packages and runs their checks. The run passes, whatever the number of shares, once every job a
+# release is held to has passed, and keeps each job's checks' results; its report files what failed as issues on the
+# nightly run alone. The gates themselves live in the repository, not here: this file installs a toolchain and invokes
+# the scripts.
 name: Full
 # A run dispatched by hand is named for the reason it was dispatched; any other takes the name its event gives it.
 run-name: ${{ inputs.reason }}
 
 on:
   push:
-    branches: [candidate]
+    branches: [candidate, 'integration/**']
   schedule:
     # Every night, UTC.
     - cron: '0 2 * * *'
@@ -40,14 +43,14 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  # A candidate superseded before its run finished is no longer the one to approve.
+  # A candidate or an integrated commit superseded before its run finished is no longer the one to approve.
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  # The commit every job checks, resolved once so a branch moving during the run changes nothing: the candidate's for a
+  # The commit every job checks, resolved once so a branch moving during the run changes nothing: the one pushed for a
   # push, dev's tip for the nightly run, which GitHub schedules from the default branch's workflow, and the dispatched
   # branch's tip for a run dispatched by hand. A nightly run checks it only where it isn't the commit the last nightly run
   # that passed checked, which that run kept as its nightly-commit artifact; the dependency check runs whatever it finds.
@@ -444,7 +447,7 @@ jobs:
 
       # The packages the candidate's examples were built from and checked, which the candidate's packages are made of.
       - name: Keep the packages
-        if: github.event_name == 'push' && runner.os == 'Linux' && matrix.attempt == 1
+        if: github.event_name == 'push' && github.ref == 'refs/heads/candidate' && runner.os == 'Linux' && matrix.attempt == 1
         uses: actions/upload-artifact@v7
         with:
           name: packages-gate
@@ -457,7 +460,7 @@ jobs:
   maui-package:
     name: package (MAUI)
     needs: commit
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/candidate'
     runs-on: windows-latest
 
     steps:
@@ -489,7 +492,7 @@ jobs:
   packages:
     name: packages
     needs: [examples, maui-package]
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/candidate'
     runs-on: ubuntu-latest
 
     steps:

@@ -1,12 +1,12 @@
-# Runs the fast gate a person runs while working, on Linux, for every push but main's and candidate's and for every pull
-# request into dev, so a feature's branch, its pull request and the integrated dev commit are each checked once; a change
-# to prose alone runs the gate's documents check alone. The gate itself lives in the repository, not here, so the two
-# cannot drift: this file installs a toolchain and invokes one script.
+# Runs the fast gate a person runs while working, on Linux, for a pull request into dev from a fork, whose author's own
+# run of the gate nobody saw, and for a run dispatched by hand; a change to prose alone runs the gate's documents check
+# alone. A push runs nothing: whoever pushes to the repository runs the fast gate before the push. A pull request from
+# one of the repository's own branches skips the job, which its required check takes as passed for the same reason. The
+# gate itself lives in the repository, not here, so the two cannot drift: this file installs a toolchain and invokes one
+# script.
 name: Fast
 
 on:
-  push:
-    branches-ignore: [main, candidate]
   # A pull request moved to dev is edited, so it is checked against dev as it moves; a title's edit runs the gate again
   # rather than skipping it, since a skipped run would satisfy the required check over a failed one.
   pull_request:
@@ -16,10 +16,10 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # A run superseded before it finished is answering about a tree that no longer exists, whichever branch
-  # it was on. Pushes arrive in bursts here, so canceling is what keeps the gate reporting on the commit
-  # anyone is actually waiting for. The cost is that a commit passed over mid-burst is never judged on its
-  # own, which matters only to a bisect that reaches for it later.
+  # A run superseded before it finished is answering about a tree that no longer exists. Pushes to a pull
+  # request arrive in bursts, so canceling is what keeps the gate reporting on the head anyone is actually
+  # waiting for. The cost is that a commit passed over mid-burst is never judged on its own, which matters
+  # only to a bisect that reaches for it later.
   cancel-in-progress: true
 
 permissions:
@@ -30,10 +30,11 @@ permissions:
 
 jobs:
   # The solution and the task programs built, the unit and bUnit suites run from that build, the script tests and the
-  # task programs' tests: the feedback a routine push waits for, measured here from the job's start, setup and restore
+  # task programs' tests: the feedback a pull request waits for, measured here from the job's start, setup and restore
   # included.
   fast:
     name: fast (ubuntu-latest)
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
 
     steps:
