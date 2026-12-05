@@ -3109,8 +3109,8 @@ function Get-CheckLoopBuild {
 
 <#
 .SYNOPSIS
-Reads the check loop's state: the working tree its last build was made from, where each kept project built to, and the
-components host it keeps.
+Reads the check loop's state: the working tree its last build was made from, where each kept project built to, the kept
+projects a change since reached that no run has needed built yet, and the components host it keeps.
 
 .PARAMETER Path
 The state's file.
@@ -3137,6 +3137,7 @@ function Read-CheckLoopState {
     [pscustomobject]@{
         Built   = if ($state['built']) { [pscustomobject]@{ Head = $state['built']['head']; Files = $state['built']['files'] ?? @{} } } else { $null }
         Targets = $state['targets'] ?? @{}
+        Pending = @($state['pending'] ?? @())
         Host    = $state['host']
     }
 }
@@ -3160,7 +3161,7 @@ function Write-CheckLoopState {
 
     $null = New-Item -ItemType Directory -Path (Split-Path -Parent $Path) -Force
     $built = if ($State.Built) { [ordered]@{ head = $State.Built.Head; files = $State.Built.Files } } else { $null }
-    [ordered]@{ built = $built; targets = $State.Targets; host = $State.Host } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $Path
+    [ordered]@{ built = $built; targets = $State.Targets; pending = @($State.Pending); host = $State.Host } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $Path
 }
 
 <#
@@ -3452,6 +3453,7 @@ function Invoke-CheckLoop {
     $getWorkingTreeState = ${function:Get-WorkingTreeState}
     $getChangedPath = ${function:Get-ChangedPath}
     $getCheckLoopBuild = ${function:Get-CheckLoopBuild}
+    $getBrowserCheckMap = ${function:Get-BrowserCheckMap}
     $getKeptHost = ${function:Get-KeptHost}
     $startKeptHost = ${function:Start-KeptHost}
     $writeBuildPhase = ${function:Write-BuildPhase}
@@ -3489,7 +3491,7 @@ function Invoke-CheckLoop {
             $state = & $readState -Path $statePath
 
             if (-not $state) {
-                $state = [pscustomobject]@{ Built = $null; Targets = @{}; Host = $null }
+                $state = [pscustomobject]@{ Built = $null; Targets = @{}; Pending = @(); Host = $null }
             }
 
             $graph = & $getProjectGraph -Context $Context
@@ -3497,68 +3499,63 @@ function Invoke-CheckLoop {
             $changed = & $getChangedPath -Context $Context -Previous $state.Built -Current $current
             $plan = & $getCheckLoopBuild -Context $Context -Graph $graph -ChangedPath $changed
 
-            # Every target is known once each kept project has been built at least once.
-            foreach ($name in $projects.Keys) {
-                if (-not $state.Targets[$name] -and $plan.Roots -notcontains $name) {
-                    $plan.Roots += $name
-                    $plan.IsChecksAlone = $false
-                }
+            # What a change since reached waits to be built until a run needs it, and a kept project is built once at least.
+            $pending = [System.Collections.Generic.List[string]]::new()
+
+            foreach ($name in @($plan.Roots) + @($state.Pending) + @($projects.Keys | Where-Object { -not $state.Targets[$_] })) {
+                if (-not $pending.Contains($name)) { $pending.Add($name) }
             }
 
-            if ($plan.Roots.Count -eq 0) {
-                Write-Host '   nothing the checks or their hosts are built from changed since the last build'
+            foreach ($reason in $plan.Reasons) {
+                Write-Host "   $reason"
             }
-            else {
-                foreach ($reason in $plan.Reasons) {
-                    Write-Host "   $reason"
-                }
 
-                $restore = @(if (-not $plan.Restores) { '--no-restore' })
+            $restore = @(if (-not $plan.Restores) { '--no-restore' })
+            $buildFilter = Join-Path $temporaryFolder 'loop.slnf'
+            $solution = Join-Path $root 'Forma.slnx'
+            $build = {
+                param([string[]] $Names, [switch] $Alone)
 
-                # The checks' project alone builds in one process, which reads its references' outputs without starting a
-                # build process for each, as a build of several projects does.
-                if ($plan.IsChecksAlone) {
+                if ($Alone) {
+                    # The checks' project alone builds in one process, which reads its references' outputs without starting
+                    # a build process for each, as a build of several projects does.
                     & $writeBuildPhase -Name "building the browser checks' project alone"
-                    dotnet build $checks -c Release --nologo -v:q -m:1 @restore -p:BuildProjectReferences=false
+                    dotnet build $projects['checks'] -c Release --nologo -v:q -m:1 @restore -p:BuildProjectReferences=false
                 }
                 else {
-                    & $writeBuildPhase -Name "building $($plan.Roots -join ', ')"
-                    $buildFilter = Join-Path $temporaryFolder 'loop.slnf'
+                    & $writeBuildPhase -Name "building $($Names -join ', ')"
                     $null = New-Item -ItemType Directory -Path $temporaryFolder -Force
-                    $solution = Join-Path $root 'Forma.slnx'
-                    $builtProjects = @($plan.Roots | ForEach-Object { [System.IO.Path]::GetRelativePath($root, $projects[$_]) })
-                    [ordered]@{ solution = [ordered]@{ path = $solution; projects = $builtProjects } } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $buildFilter
+                    [ordered]@{ solution = [ordered]@{ path = $solution; projects = @($Names | ForEach-Object { [System.IO.Path]::GetRelativePath($root, $projects[$_]) }) } } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $buildFilter
                     dotnet build $buildFilter -c Release --nologo -v:q @restore
                 }
 
                 if ($LASTEXITCODE -ne 0) {
-                    return
+                    return $false
                 }
 
-                foreach ($name in $plan.Roots) {
+                foreach ($name in $Names) {
                     if (-not $state.Targets[$name] -or $plan.Restores) {
                         $state.Targets[$name] = "$(dotnet msbuild $projects[$name] -getProperty:TargetDir -p:Configuration=Release)".Trim()
                     }
+
+                    $null = $pending.Remove($name)
                 }
+
+                $true
             }
 
-            $state.Built = $current
-            & $writeState -Path $statePath -State $state
-
-            # The components host is started again where its build changed, and wherever it no longer runs or answers.
-            $keptProcess = if ($plan.Roots -notcontains 'components') { & $getKeptHost -KeptHost $state.Host }
-
-            if (-not $keptProcess) {
-                $null = & $stopKeptHost -KeptHost $state.Host
-                & $writeBuildPhase -Name 'starting the components host'
-                $state.Host = & $startKeptHost -Target $state.Targets['components'] -HostsFolder $hostsFolder
-                & $writeState -Path $statePath -State $state
+            # The checks are built first, so the checks a filter selects are listed off their build.
+            if ($pending.Count -eq 0) {
+                Write-Host '   nothing the checks or their hosts are built from changed since the last build'
             }
 
-            Write-Host "   the components host answers at $($state.Host['address'])"
+            if ($pending.Contains('checks') -and -not (& $build -Names @('checks') -Alone:([bool]($plan.IsChecksAlone -and $state.Targets['checks'])))) {
+                return
+            }
+
             $checksAssembly = Join-Path $state.Targets['checks'] 'Forma.Blazor.Browser.Tests.dll'
 
-            # The checks the filter selects are listed first, so one the loop doesn't serve is refused before any runs.
+            # The checks the filter selects are listed first, so one the loop doesn't serve is refused before any host builds.
             & $writeBuildPhase -Name 'listing the checks the filter selects'
             $listed = @(dotnet $checksAssembly -list tests -preEnumerateTheories -filterVSTest $Filter 2>&1 | ForEach-Object { "$_" })
 
@@ -3567,18 +3564,70 @@ function Invoke-CheckLoop {
                 return
             }
 
-            $selected = @($listed | Where-Object { $_.Trim() -and $_ -notmatch '^xUnit\.net ' })
+            $selected = @($listed | Where-Object { $_.Trim() -and $_ -notmatch '^xUnit\.net ' } | ForEach-Object { $_.Trim() })
 
             if ($selected.Count -eq 0) {
                 throw "The filter $Filter selects no browser check."
             }
 
-            $unserved = @($selected | Where-Object { $_ -match 'runtime: "(webview|android)"|\.(DownloadTests|WebAssemblyCultureTests|ExampleHostTests|WebView\w*Tests)\.' })
+            # What each class selected opens is read off the checks' sources: a web view's or an Android device's row, and a
+            # class reading a publish, the full client or the examples, is one the loop doesn't serve.
+            $map = @{}
+
+            foreach ($check in @(& $getBrowserCheckMap -Context $Context)) {
+                $map[$check.FullName] = $check
+            }
+
+            $selectedClasses = @{}
+            $unserved = [System.Collections.Generic.List[string]]::new()
+
+            foreach ($name in $selected) {
+                $method = $name.Split('(', 2)[0]
+                $className = $method.Substring(0, [Math]::Max(0, $method.LastIndexOf('.')))
+                $check = $map[$className]
+                $selectedClasses[$className] = $check
+
+                if ($name -match 'runtime: "(webview|android)"' -or ($check -and (@($check.Hosts | Where-Object { $_ -in 'full', 'examples', 'published' }).Count -gt 0 -or ($check.Hosts.Contains('webview') -and $name -notmatch 'runtime: "')))) {
+                    $unserved.Add($name)
+                }
+            }
 
             if ($unserved.Count -gt 0) {
                 throw "The loop doesn't serve $($unserved.Count) of the checks the filter selects, which read a published host, the examples or a web view; browser.ps1 runs them:`n   $(($unserved | Select-Object -First 10) -join "`n   ")"
             }
 
+            # The hosts are built where a check selected opens them, every one where a class selected isn't read.
+            $needed = @(foreach ($name in 'components', 'host') {
+                    if (@($selectedClasses.Values | Where-Object { -not $_ -or $_.Hosts.Contains($name) }).Count -gt 0) { $name }
+                })
+            $hostsBuilt = @($pending | Where-Object { $_ -in $needed })
+
+            if ($hostsBuilt.Count -gt 0 -and -not (& $build -Names $hostsBuilt)) {
+                return
+            }
+
+            foreach ($name in @($pending | Where-Object { $_ -ne 'checks' })) {
+                Write-Host "   $name waits to be built until a check this loop runs opens it"
+            }
+
+            $state.Built = $current
+            $state.Pending = @($pending)
+            & $writeState -Path $statePath -State $state
+
+            # The components host is started again where its build changed, and wherever it no longer runs or answers; it is
+            # started where a check selected opens it.
+            if ($needed -contains 'components') {
+                $keptProcess = if ($hostsBuilt -notcontains 'components') { & $getKeptHost -KeptHost $state.Host }
+
+                if (-not $keptProcess) {
+                    $null = & $stopKeptHost -KeptHost $state.Host
+                    & $writeBuildPhase -Name 'starting the components host'
+                    $state.Host = & $startKeptHost -Target $state.Targets['components'] -HostsFolder $hostsFolder
+                    & $writeState -Path $statePath -State $state
+                }
+
+                Write-Host "   the components host answers at $($state.Host['address'])"
+            }
             # WebKit, Playwright's own build of it, is installed once for the driver the checks carry.
             $browsers = Get-Content -LiteralPath (Join-Path $state.Targets['checks'] '.playwright' 'package' 'browsers.json') -Raw | ConvertFrom-Json
             $webKitRevision = @($browsers.browsers | Where-Object { $_.name -eq 'webkit' })[0].revision
@@ -3600,7 +3649,7 @@ function Invoke-CheckLoop {
             $variables = @{
                 FORMA_BROWSER_HOST                = $state.Targets['host']
                 FORMA_BROWSER_COMPONENTS          = $state.Targets['components']
-                FORMA_BROWSER_COMPONENTS_ADDRESS  = $state.Host['address']
+                FORMA_BROWSER_COMPONENTS_ADDRESS  = if ($state.Host) { $state.Host['address'] } else { $null }
                 FORMA_BROWSER_EARLY               = if ($isEarly) { '1' } else { $null }
                 FORMA_BROWSER_VISIBLE             = if ($isVisible) { '1' } else { $null }
             }
@@ -3641,7 +3690,7 @@ function Invoke-CheckLoop {
     }.GetNewClosure()
 }
 
-# ΓöÇΓöÇ Affected checks ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+# ── Affected checks ───────────────────────────────────────────────────────────
 
 <#
 .SYNOPSIS
