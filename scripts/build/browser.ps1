@@ -38,14 +38,16 @@ They run from the output already on disk, so they are built first, as compile.ps
 that isn't built is refused before anything is built for the checks.
 
 .PARAMETER Publish
-Builds the checks and publishes every host an unfiltered run publishes, into emptied folders, and runs nothing: the
-build that the shares of a run split across machines run on.
+Builds the checks and publishes every host an unfiltered run publishes, into emptied folders, archives them with what a
+share reads beside them in artifacts/browser/shared-build.tar, and runs nothing: the build that the shares of a run
+split across machines run on.
 
 .PARAMETER Shard
 Runs one share of the browser checks, as share/shares, such as 2/5, on the checks' build and the hosts' publishes
-already on disk, as -Publish leaves them, building and publishing nothing. Each share takes whole classes of checks,
-the largest first, each to the share holding the fewest checks so far, so every machine splits one list the same way;
-together the shares run every check but the examples', which -Examples runs.
+already on disk, as -Publish leaves them, unpacking its archive first where it is handed over, building and publishing
+nothing. Each share takes whole classes of checks, the largest first, each to the share holding the fewest checks so
+far, so every machine splits one list the same way; together the shares run every check but the ones opening an
+example, which -Examples runs.
 
 .PARAMETER Examples
 Packs the solution, publishes the example hosts from its packages, lints their locales where the Blazor Hybrid

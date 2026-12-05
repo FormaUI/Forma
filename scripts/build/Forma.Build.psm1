@@ -17,9 +17,9 @@ Every action supports -WhatIf and names what it would do, which is what lets bui
 each one does without doing it. The strings it matches on are the step headings and the ShouldProcess
 descriptions, so changing one of those means changing that file too.
 
-A step is given its command as a closure, which carries the values around it but not this moduleΓÇÖs own
+A step is given its command as a closure, which carries the values around it but not this module’s own
 functions. Whatever a step needs from the module is therefore worked out before the step runs and passed
-in as a value; a stepΓÇÖs body calls only cmdlets and the tools on the path.
+in as a value; a step’s body calls only cmdlets and the tools on the path.
 #>
 
 Set-StrictMode -Version Latest
@@ -36,7 +36,7 @@ $PSNativeCommandUseErrorActionPreference = $false
 $script:ProgressFolder = $null
 $script:ProgressPath = $null
 
-# ΓöÇΓöÇ Build context ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+# ── Build context ─────────────────────────────────────────────────────────────
 
 <#
 .SYNOPSIS
@@ -123,7 +123,7 @@ function Initialize-BuildContext {
     $context
 }
 
-# ΓöÇΓöÇ Progress ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+# ── Progress ──────────────────────────────────────────────────────────────────
 
 <#
 .SYNOPSIS
@@ -356,7 +356,7 @@ function ConvertFrom-XunitReport {
     }
 }
 
-# ΓöÇΓöÇ Timings ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+# ── Timings ───────────────────────────────────────────────────────────────────
 
 <#
 .SYNOPSIS
@@ -462,7 +462,7 @@ function Set-StepTiming {
     }
 }
 
-# ΓöÇΓöÇ Steps and reporting ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+# ── Steps and reporting ───────────────────────────────────────────────────────
 
 <#
 .SYNOPSIS
@@ -624,7 +624,7 @@ function Write-BuildSummary {
     return 0
 }
 
-# ΓöÇΓöÇ Discovery ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+# ── Discovery ─────────────────────────────────────────────────────────────────
 
 <#
 .SYNOPSIS
@@ -768,7 +768,7 @@ function Get-TaskProgram {
 Finds the folders the SDK leaves behind for programs run from a single file.
 
 .DESCRIPTION
-A program run from a .cs file is built into a folder of its own under the SDKΓÇÖs own place in the system
+A program run from a .cs file is built into a folder of its own under the SDK’s own place in the system
 temp directory, named for the file and for a hash of its contents, so every edit and every rename leaves
 the folder before it behind and nothing ever removes them. They belong to whatever was run on this
 machine, not to this repository.
@@ -776,7 +776,7 @@ machine, not to this repository.
 A folder is returned only when everything in it is something the SDK itself put there: the bin and obj
 folders, and the three files a build writes beside them. That is a check on what a folder holds rather
 than on what it is called, so a folder holding anything else at all is left alone instead of being
-guessed at, and nothing outside the SDKΓÇÖs own root is looked at to begin with. No source is ever in
+guessed at, and nothing outside the SDK’s own root is looked at to begin with. No source is ever in
 reach: a program is built from the .cs file where it lives, and what is written here is only its output.
 
 .OUTPUTS
@@ -804,7 +804,7 @@ function Get-RunFileArtifact {
         })
 }
 
-# ΓöÇΓöÇ Actions ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+# ── Actions ───────────────────────────────────────────────────────────────────
 
 <#
 .SYNOPSIS
@@ -2108,6 +2108,9 @@ The number of shares.
 .PARAMETER Early
 Counts the early runs.
 
+.PARAMETER Android
+Counts the Android checks alone, for the shares of a run on the Android environment's emulator.
+
 .OUTPUTS
 Each share, in order: the classes it takes, by full name, and how many checks they hold.
 #>
@@ -2118,7 +2121,8 @@ function Get-CheckShare {
         [AllowEmptyCollection()] [string[]] $Check = @(),
         [AllowEmptyCollection()] [string[]] $ExampleClass = @(),
         [Parameter(Mandatory)] [ValidateRange(1, 1000)] [int] $Count,
-        [switch] $Early
+        [switch] $Early,
+        [switch] $Android
     )
 
     $classes = @{}
@@ -2127,7 +2131,9 @@ function Get-CheckShare {
     foreach ($line in $Check) {
         $name = "$line".Trim()
 
-        if (-not $name -or $name -match '^xUnit\.net |runtime: "android"' -or (-not $Early -and $name -match 'runtime: "\w+-early"')) {
+        $isAndroidCheck = $name -match 'runtime: "android"'
+
+        if (-not $name -or $name -match '^xUnit\.net ' -or $isAndroidCheck -ne $Android.IsPresent -or (-not $Early -and $name -match 'runtime: "\w+-early"')) {
             continue
         }
 
@@ -2230,14 +2236,16 @@ Test projects run over and over while the checks run, from the output already on
 on a busy machine fails here too. A project that isn't built is refused before anything is built for the checks.
 
 .PARAMETER Publish
-Builds the checks and publishes the hosts an unfiltered run publishes, into emptied folders, and runs nothing: the
-build the shares of a run split across machines run on.
+Builds the checks and publishes the hosts an unfiltered run publishes, into emptied folders, archives them with what a
+share reads beside them, the checks' build and the islands client's build and trimmed assemblies, in the browser
+output's shared-build.tar, and runs nothing: the build the shares of a run split across machines run on.
 
 .PARAMETER Shard
 Runs one share of the browser checks, as share/shares, on the checks' build and the hosts' publishes already on disk,
-as a -Publish run leaves them, building and publishing nothing. The checks, those a filter selects where one is given,
-are split by class, the classes holding the most checks first, each to the share holding the fewest so far, so the
-shares of one list are the same on every machine and together run every check but the examples', which -Examples runs.
+as a -Publish run leaves them, unpacking its archive first where it is handed over, building and publishing nothing.
+The checks, those a filter selects where one is given, are split by class, the classes holding the most checks first,
+each to the share holding the fewest so far, so the shares of one list are the same on every machine and together run
+every check but the ones opening an example, which -Examples runs.
 
 .PARAMETER Examples
 Packs the solution, publishes the example hosts from its packages, lints their locales where the Blazor Hybrid
@@ -2272,8 +2280,8 @@ function Test-BrowserCheck {
         throw '-Publish, -Shard and -Examples each name a part of the run of its own; give one.'
     }
 
-    if (($Publish -or $Shard -or $Examples) -and $Android) {
-        throw '-Android runs the components on the Android environment''s emulator in a run of its own, which no part of a split run takes.'
+    if (($Publish -or $Examples) -and $Android) {
+        throw '-Android runs the components on the Android environment''s emulator in a run of its own, which neither -Publish nor -Examples takes.'
     }
 
     if ($Publish -and ($Filter -or $Times -ne 1 -or $LoadWith -or $Visible -or $Early)) {
@@ -2304,6 +2312,7 @@ function Test-BrowserCheck {
     $themesMaui = $Context.ThemesMaui
     $lintsExamples = $isWebViewPublished -and ($Examples -or -not ($Filter -or $Publish -or $Shard))
     $isPublishOnly = $Publish.IsPresent
+    $shareArchive = Join-Path $Context.BrowserOutput 'shared-build.tar'
     $isExamplesPart = $Examples.IsPresent
     $getCheckShare = ${function:Get-CheckShare}
     $examplesFilter = $null
@@ -2333,7 +2342,10 @@ function Test-BrowserCheck {
     $convertXunitReport = ${function:ConvertFrom-XunitReport}
     $runs = $Times
 
-    if ($Shard) {
+    if ($Shard -and $isAndroid) {
+        $description = "dotnet build the browser checks and the hosts they start, once, through a solution filter, dotnet build the Android check host untrimmed, with no ReadyToRun images, as a plain package, then run share $shareIndex of $shareCount of the Android checks, whole classes of them split by how many each holds, on the Android environment's emulator, $($androidEnvironment.Serial)"
+    }
+    elseif ($Shard) {
         $description = "run share $shareIndex of $shareCount of the browser checks, whole classes of checks split by how many each holds, the examples' left to -Examples, on the build and the published hosts already on disk, building and publishing nothing, and drive them in a browser, the components in Playwright's WebKit as well"
     }
     else {
@@ -2355,7 +2367,7 @@ function Test-BrowserCheck {
         }
 
         if ($isPublishOnly) {
-            $description += ', into emptied folders, and run nothing'
+            $description += ', into emptied folders, archive them with the checks'' build in artifacts/browser/shared-build.tar for the shares, and run nothing'
         }
         else {
             $description += if ($isExamplesPart) { ', check each package''s files against eng/package-files.txt and publish the example hosts from it' } else { ', dotnet pack the solution, check each package''s files against eng/package-files.txt and publish the example hosts from it' }
@@ -2412,7 +2424,7 @@ function Test-BrowserCheck {
         # The checks, the smoke checks and the hosts they start are built once, through a solution filter of the run's own,
         # so the listing, the publishes and the runs read that one build rather than each building again; a share runs on
         # the build on disk.
-        if (-not $shareCount) {
+        if (-not $shareCount -or $isAndroid) {
             $buildFilter = Join-Path $temporaryFolder 'browser.slnf'
             $null = New-Item -ItemType Directory -Path $temporaryFolder -Force
             $builtProjects = @($checks, $exampleChecks, $hostProject, $componentsProject | ForEach-Object { [System.IO.Path]::GetRelativePath((Split-Path -Parent $solution), $_) })
@@ -2434,10 +2446,49 @@ function Test-BrowserCheck {
         $clearsOutputs = -not $shareCount
         $checksAssembly = $null
         $shareFilter = $null
+        $androidShareFilter = $null
 
-        if ($shareCount) {
+        if ($shareCount -and $isAndroid) {
+            # An Android share takes its classes of the Android checks alone, on the build just made, and runs no other check.
+            & $writeBuildPhase -Name 'listing the Android checks to share'
+            $androidFilter = if ($Filter) { "($Filter)&Runtime=android" } else { 'Runtime=android' }
+            $listedChecks = @(dotnet run --project $checks -c Release --no-build -- -list tests -preEnumerateTheories -filterVSTest $androidFilter 2>&1 | ForEach-Object { "$_" })
+
+            if ($LASTEXITCODE -ne 0) {
+                $listedChecks | Write-Host
+                return
+            }
+
+            $shares = @(& $getCheckShare -Check $listedChecks -Android -Count $shareCount)
+            $mine = $shares[$shareIndex - 1]
+            Write-Host ("   Android share {0} of {1}: {2} checks in {3} classes, of {4}" -f $shareIndex, $shareCount, $mine.Count, $mine.Classes.Count, ($shares | Measure-Object -Property Count -Sum).Sum)
+
+            if ($mine.Classes.Count -eq 0) {
+                Write-Host ("   Android share {0} of {1} holds no check: the classes the checks make went to the shares before it" -f $shareIndex, $shareCount)
+                $global:LASTEXITCODE = 0
+                return
+            }
+
+            $androidShareFilter = "($(($mine.Classes | ForEach-Object { "FullyQualifiedName~$_." }) -join '|'))&$androidFilter"
+            $runsChecks = $false
+            $needsWebView = $false
+            $clearsOutputs = $false
+        }
+        elseif ($shareCount) {
             # A share may run on a build another machine made and kept, its project's restore never made here, so the checks
-            # are read and run from their assembly rather than through their project.
+            # are read and run from their assembly rather than through their project; the archive a -Publish run makes is
+            # unpacked first where it's handed over.
+            if (Test-Path -LiteralPath $shareArchive) {
+                & $writeBuildPhase -Name 'unpacking the build for the share'
+                tar -xf $shareArchive -C $root
+
+                if ($LASTEXITCODE -ne 0) {
+                    return
+                }
+
+                Remove-Item -LiteralPath $shareArchive -Force
+            }
+
             $checksAssembly = (Get-ChildItem -LiteralPath (Join-Path (Split-Path -Parent $checks) 'bin' 'Release') -Recurse -Filter 'Forma.Blazor.Browser.Tests.dll' -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
 
             if (-not $checksAssembly) {
@@ -2532,8 +2583,9 @@ function Test-BrowserCheck {
             # The example hosts serve the smoke checks and every check that opens an example, the WebView check host the
             # checks in the web view, and the download checks count a client's files, which only an emptied folder holds
             # alone; every other publish goes into the folder the last one left, which publishes only what changed.
+            # The Android checks run in a run of their own, so the component checks run where a check besides them is selected.
             $runsSmokeChecks = $selectedSmokeChecks.Count -gt 0
-            $runsChecks = $selectedChecks.Count -gt 0
+            $runsChecks = @($selectedChecks | Where-Object { -not ($isAndroid -and $_ -match 'runtime: "android"') }).Count -gt 0
             $needsExamples = $runsSmokeChecks -or (& $testExampleCheck -Checks $checks -SelectedChecks $selectedChecks)
             $needsWebView = $isWebViewPublished -and [bool]($selectedChecks -match 'runtime: "webview"|\.WebView(?!Example)\w*Tests\b')
             $clearsOutputs = [bool]($selectedChecks -match '\.DownloadTests\b')
@@ -2566,16 +2618,43 @@ function Test-BrowserCheck {
                 }
             })
 
+        # A host its build left unbuilt is built first, so every host then publishes from its build, side by side: a publish
+        # from a build writes only its own project's output, and trimming a client takes a core of its own for minutes.
+        $unbuilt = @($publishes | Where-Object { -not $_.IsBuilt })
+
+        if ($unbuilt.Count -gt 0) {
+            $publishFilter = Join-Path $temporaryFolder 'browser-publish.slnf'
+            [ordered]@{ solution = [ordered]@{ path = $solution; projects = @($unbuilt | ForEach-Object { [System.IO.Path]::GetRelativePath((Split-Path -Parent $solution), $_.Project) }) } } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $publishFilter
+            & $writeBuildPhase -Name ("building {0}" -f (($unbuilt | ForEach-Object { [System.IO.Path]::GetFileNameWithoutExtension($_.Project) }) -join ', '))
+            dotnet build $publishFilter -c Release --nologo -v:q
+
+            if ($LASTEXITCODE -ne 0) {
+                return
+            }
+        }
+
         foreach ($publication in $publishes) {
             if ($clearsOutputs -and (Test-Path -LiteralPath $publication.Output)) {
                 Remove-Item -LiteralPath $publication.Output -Recurse -Force
             }
+        }
 
-            $noBuild = @(if ($publication.IsBuilt) { '--no-build' })
-            & $writeBuildPhase -Name ("publishing {0}" -f [System.IO.Path]::GetFileNameWithoutExtension($publication.Project))
-            dotnet publish $publication.Project -c Release -o $publication.Output @noBuild --nologo -v:q
+        if ($publishes.Count -gt 0) {
+            & $writeBuildPhase -Name ("publishing {0} side by side" -f (($publishes | ForEach-Object { [System.IO.Path]::GetFileNameWithoutExtension($_.Project) }) -join ', '))
+            $published = @($publishes | ForEach-Object -ThrottleLimit $publishes.Count -Parallel {
+                    $output = @(dotnet publish $_.Project -c Release -o $_.Output --no-build --nologo -v:q 2>&1 | ForEach-Object { "$_" })
+                    [pscustomobject]@{ Project = $_.Project; Output = $output; ExitCode = $LASTEXITCODE }
+                })
 
-            if ($LASTEXITCODE -ne 0) {
+            foreach ($publication in $published) {
+                $publication.Output | Where-Object { $_.Trim() } | ForEach-Object { Write-Host $_ }
+            }
+
+            $failedPublishes = @($published | Where-Object { $_.ExitCode -ne 0 })
+
+            if ($failedPublishes.Count -gt 0) {
+                Write-Host ("   {0} didn't publish" -f (($failedPublishes | ForEach-Object { [System.IO.Path]::GetFileNameWithoutExtension($_.Project) }) -join ', '))
+                $global:LASTEXITCODE = 1
                 return
             }
         }
@@ -2586,17 +2665,33 @@ function Test-BrowserCheck {
             $componentsOutput = "$(dotnet msbuild $componentsProject -getProperty:TargetDir -p:Configuration=Release)".Trim()
         }
 
+        # What a share reads, kept in one archive a run split across machines hands each share: the hosts' publishes, the
+        # checks' build, and the islands client's build and what its trimming kept, which a download check compares.
         if ($isPublishOnly) {
-            Write-Host '   published every host the checks start from a publish, and ran nothing'
+            & $writeBuildPhase -Name 'archiving the build for the shares'
+            $clientFolder = Join-Path $root 'tests' 'e2e' 'Clients' 'Forma.Blazor.Browser.Host.Client'
+            $archived = @(
+                @($hostOutput, $componentsOutput, $fullOutput) + @(if ($isWebViewPublished) { $webViewOutput })
+                Join-Path (Split-Path -Parent $checks) 'bin' 'Release'
+                Join-Path $clientFolder 'bin' 'Release'
+                Get-ChildItem -LiteralPath (Join-Path $clientFolder 'obj' 'Release') -Directory -ErrorAction SilentlyContinue | ForEach-Object { Join-Path $_.FullName 'linked' } | Where-Object { Test-Path -LiteralPath $_ }
+            ) | ForEach-Object { [System.IO.Path]::GetRelativePath($root, $_) -replace '\', '/' }
+            tar -cf $shareArchive -C $root @archived
+
+            if ($LASTEXITCODE -eq 0) {
+                Write-Host ("   published every host the checks start from a publish, ran nothing, and archived the build in {0}, {1:N0} MB" -f $shareArchive, ((Get-Item -LiteralPath $shareArchive).Length / 1MB))
+            }
+
             return
         }
 
         $androidBuild = $null
 
         if ($isAndroid) {
-            # A filtered run builds the check host without trimming, ReadyToRun images, compressed assemblies or an app bundle,
-            # which take most of its build and change nothing a component check reads; the gate builds it as it ships.
-            $quickAndroid = @(if ($Filter) { '-p:PublishTrimmed=false', '-p:PublishReadyToRun=false', '-p:AndroidEnableAssemblyCompression=false', '-p:AndroidPackageFormat=apk' })
+            # A filtered run, or a share of the Android checks, builds the check host without trimming, ReadyToRun images,
+            # compressed assemblies or an app bundle, which take most of its build and change nothing a component check reads;
+            # the gate builds it as it ships.
+            $quickAndroid = @(if ($Filter -or $shareCount) { '-p:PublishTrimmed=false', '-p:PublishReadyToRun=false', '-p:AndroidEnableAssemblyCompression=false', '-p:AndroidPackageFormat=apk' })
             & $writeBuildPhase -Name 'building the Android check host'
             dotnet build $androidProject -c Release --nologo -v:q "-p:JavaSdkDirectory=$($androidEnvironment.JavaHome)" "-p:AndroidSdkDirectory=$($androidEnvironment.Sdk)" @quickAndroid
 
@@ -2703,7 +2798,12 @@ function Test-BrowserCheck {
             $androidArguments = if ($Filter) { @('-preEnumerateTheories', '-filterVSTest', "($Filter)&(Runtime=android)") } else { @('-preEnumerateTheories', '-trait', 'Runtime=android') }
         }
 
-        # A share runs its classes, and the examples' part the checks of the example hosts beside every smoke check.
+        # A share runs its classes, an Android share its classes' Android checks, and the examples' part the checks of the
+        # example hosts beside every smoke check.
+        if ($androidShareFilter) {
+            $androidArguments = @('-preEnumerateTheories', '-filterVSTest', $androidShareFilter)
+        }
+
         if ($shareFilter) {
             $checkArguments = @('-preEnumerateTheories', '-filterVSTest', $shareFilter)
         }
@@ -2817,7 +2917,7 @@ function Test-BrowserCheck {
     }.GetNewClosure()
 }
 
-# ΓöÇΓöÇ Change and reach ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+# ── Change and reach ──────────────────────────────────────────────────────────
 
 <#
 .SYNOPSIS
@@ -3009,7 +3109,7 @@ function Get-ChangedPath {
     , [string[]]@($changed)
 }
 
-# ΓöÇΓöÇ The check loop ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+# ── The check loop ────────────────────────────────────────────────────────────
 
 # The projects whose build the check loop keeps: the browser checks, the components host and the host the culture checks
 # start, by the name each goes by in its state.
@@ -4928,7 +5028,7 @@ function Clear-BuildOutput {
     }.GetNewClosure()
 }
 
-# ΓöÇΓöÇ The gate ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+# ── The gate ──────────────────────────────────────────────────────────────────
 
 <#
 .SYNOPSIS
