@@ -40,6 +40,10 @@ on:
         description: The browser checks the shares run, as dotnet test takes a filter; every check where none is given
         type: string
         default: ''
+      daily:
+        description: Publish a daily build of the commit once the run passes, as the nightly run does
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
@@ -101,15 +105,15 @@ jobs:
           fetch-depth: 0
 
       # The documents alone reach the documents' check; the code, and the documents a package carries or a check reads,
-      # reach every check. An integration branch's push reaches every part, as candidate's does.
+      # reach every check.
       - name: Work out what the change reaches
         id: reach
-        uses: AlonSoft-net/Dev-Workflows/actions/reach@e4b4950a2c560d5f8fbf28a01db165540280e412 # v1.0.0-preview.9
+        uses: AlonSoft-net/Dev-Workflows/actions/reach@556c27378695c73950a62c0d4bb6e57796b5a13e # dev, until v1.0.0-preview.10
         with:
           parts: |
             documents: *.md
             checks: src/* tests/* examples/* scripts/* eng/* .config/* build.ps1 global.json nuget.config Forma.slnx Directory.* .editorconfig .gitattributes .locali.json *README.md *THIRD-PARTY-NOTICES.md NOTICE LICENSE
-          full-branches: ${{ startsWith(github.ref, 'refs/heads/integration/') && format('candidate {0}', github.ref_name) || 'candidate' }}
+
           commit: ${{ steps.resolve.outputs.sha }}
           ref: ${{ steps.resolve.outputs.ref }}
 
@@ -784,3 +788,49 @@ jobs:
               exit 1
           }
           'Every job the change reached passed.'
+
+  # The release in development, packed as a daily build, X.Y.Z-daily.YYYYMMDD, and published to the organization's
+  # GitHub feed alone, once the nightly run passed where dev moved, or a run dispatched by hand asked for one: the
+  # solution's packages and the theme's MAUI part, as a release carries them, through Dev Workflows' daily build.
+  daily-build:
+    name: daily build
+    needs: [commit, status]
+    if: always() && needs.status.result == 'success' && fromJSON(needs.commit.outputs.parts).checks && (github.event_name == 'schedule' || inputs.daily)
+    runs-on: windows-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.commit.outputs.sha }}
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Install the MAUI workloads
+        run: dotnet workload install maui-android maui-windows
+
+      - name: Pack and publish the daily build
+        id: daily
+        uses: AlonSoft-net/Dev-Workflows/actions/daily-build@556c27378695c73950a62c0d4bb6e57796b5a13e # dev, until v1.0.0-preview.10
+        with:
+          version-command: |
+            Import-Module ./scripts/build/Forma.Build.psd1
+            (Initialize-BuildContext).Version
+          pack-command: |
+            dotnet pack Forma.slnx -c Release -o $env:DAILY_PACKAGES "-p:Version=$env:DAILY_VERSION" --nologo -v:q
+            if ($LASTEXITCODE -ne 0) { throw 'Packing the solution failed.' }
+            dotnet pack src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/Forma.Framework.Themes.Blazor.WebView.Maui.csproj -c Release -o $env:DAILY_PACKAGES "-p:Version=$env:DAILY_VERSION" -p:FormaMauiPlatforms=android%3Bwindows --nologo -v:q
+            if ($LASTEXITCODE -ne 0) { throw 'Packing the theme''s MAUI part failed.' }
+
+      - name: Name the daily build
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.daily.outputs.version }}
+        run: |
+          "Published the daily build $env:VERSION to the organization's GitHub feed." | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
