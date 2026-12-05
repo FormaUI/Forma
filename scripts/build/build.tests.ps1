@@ -1235,8 +1235,13 @@ try {
     $null = New-Item -ItemType Directory -Path $syncSource -Force
 
     # The project stands apart from the repository's build properties, packages and analyzer severities, which it would
-    # otherwise take.
+    # otherwise take. Its .editorconfig is hidden, as Linux takes a name starting with a dot for, and Windows its attribute.
     Set-Content -LiteralPath (Join-Path $syncSource '.editorconfig') -Value 'root = true'
+
+    if ($IsWindows) {
+        $editorConfig = Get-Item -LiteralPath (Join-Path $syncSource '.editorconfig') -Force
+        $editorConfig.Attributes = $editorConfig.Attributes -bor [System.IO.FileAttributes]::Hidden
+    }
     Set-Content -LiteralPath (Join-Path $syncSource 'Directory.Build.props') -Value '<Project />'
     Set-Content -LiteralPath (Join-Path $syncSource 'Directory.Build.targets') -Value '<Project />'
     Set-Content -LiteralPath (Join-Path $syncSource 'Directory.Packages.props') -Value '<Project />'

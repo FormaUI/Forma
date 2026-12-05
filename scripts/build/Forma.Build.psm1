@@ -5125,17 +5125,20 @@ function Sync-WorkingTreeCopy {
         }
     }
 
+    # The files are read through .NET rather than the file system provider, which takes a file whose name starts with a
+    # dot for hidden on Linux and finds it only when forced.
     foreach ($file in $files) {
         $from = Join-Path $sourceRoot $file
         $to = Join-Path $Destination $file
-        $isSame = (Test-Path -LiteralPath $to -PathType Leaf) -and
-            (Get-Item -LiteralPath $to).Length -eq (Get-Item -LiteralPath $from).Length -and
-            (Get-FileHash -LiteralPath $to -Algorithm SHA256).Hash -eq (Get-FileHash -LiteralPath $from -Algorithm SHA256).Hash
+        $isSame = [System.IO.File]::Exists($to) -and
+            [System.IO.FileInfo]::new($to).Length -eq [System.IO.FileInfo]::new($from).Length -and
+            [System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData([System.IO.File]::ReadAllBytes($to))) -eq
+            [System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData([System.IO.File]::ReadAllBytes($from)))
 
         if (-not $isSame) {
-            $null = New-Item -ItemType Directory -Path (Split-Path -Parent $to) -Force
-            Copy-Item -LiteralPath $from -Destination $to -Force
-            (Get-Item -LiteralPath $to).LastWriteTimeUtc = [datetime]::UtcNow
+            $null = [System.IO.Directory]::CreateDirectory([System.IO.Path]::GetDirectoryName($to))
+            [System.IO.File]::Copy($from, $to, $true)
+            [System.IO.File]::SetLastWriteTimeUtc($to, [datetime]::UtcNow)
         }
     }
 
