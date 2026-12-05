@@ -30,7 +30,8 @@ the keys are compared across the whole run and an item added or removed leaves t
 
 An item starts a run where its key's hash falls on one value in 64, once the run before it holds 16 items, and a run reaches at
 most 192 items whatever the keys. Runs hold about eighty items, never more than 192, and keys whose hashes are all alike still
-split into runs of 16 or of 192. A collection of 192 items or fewer draws its items itself, without runs.
+split into runs of 16 or of 192. Runs are cut from the first item on, however few items a collection holds, so items added at its
+end, as a list loading its next page adds them, leave every item before them in its run.
 
 A run ends at a key rather than at a count of items because Blazor can't move a component from one parent to another: an item
 that moves to another run is drawn anew, its element replaced, its focus lost and its controls readying again. Runs cut at

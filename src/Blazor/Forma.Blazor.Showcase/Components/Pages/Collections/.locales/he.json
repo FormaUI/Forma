@@ -14,7 +14,7 @@
     "Remove the First": "הסרת הראשון",
     "Item {Number}": "פריט {Number}",
     "A Short List": "רשימה קצרה",
-    "A collection no longer than a run draws its items itself.": "אוסף שאינו ארוך מרצף אחד מצייר את פריטיו בעצמו."
+    "Twelve items, too few to split, draw in a single run.": "שנים עשר פריטים, מעטים מכדי להתחלק, מצוירים ברצף אחד."
   },
   "FormaSortableListPage": {
     "A list that reorders by dragging a handle or moving a focused item with the arrow keys.": "רשימה שניתנת לסידור מחדש על ידי גרירת ידית או הזזת פריט ממוקד עם מקשי החצים.",

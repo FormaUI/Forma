@@ -9,15 +9,16 @@ namespace Forma.Blazor.Components.Collections;
 /// <see cref="MinCount"/> items, or where that run has reached <see cref="MaxCount"/>; runs hold about eighty items on average and
 /// never more than the maximum, and keys whose hashes are alike still split into runs of the minimum or the maximum. The boundary
 /// rests on the item's own key, so adding or removing an item moves no other item to another run, unless it brings a run's count
-/// across the minimum or the maximum at the item starting the next. A key that already started a run starts no other, so keys that
-/// repeat leave every run a key of its own.
+/// across the minimum or the maximum at the item starting the next. Runs are cut from the first item on, so items added at the end,
+/// as a list that loads its next page adds them, leave every item before them in its run. A key that already started a run doesn't
+/// start another, so keys that repeat leave every run a key of its own.
 /// </remarks>
 internal readonly record struct ItemRun(object? Key, int Start, int Count)
 {
     /// <summary>The fewest items a run holds before an item's key can start another.</summary>
     public const int MinCount = 16;
 
-    /// <summary>The most items a run holds; a collection no longer than this draws in one run.</summary>
+    /// <summary>The most items a run holds.</summary>
     public const int MaxCount = 192;
 
     /// <summary>One in how many keys starts a run, once the run before it holds the minimum.</summary>
@@ -39,11 +40,6 @@ internal readonly record struct ItemRun(object? Key, int Start, int Count)
         if (items.Count == 0)
         {
             return [];
-        }
-
-        if (items.Count <= MaxCount)
-        {
-            return [new ItemRun(FirstKey, 0, items.Count)];
         }
 
         var runs = new List<ItemRun>((items.Count / BoundaryOdds) + 1);

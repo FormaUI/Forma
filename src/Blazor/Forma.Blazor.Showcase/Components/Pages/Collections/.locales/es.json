@@ -14,7 +14,7 @@
     "Remove the First": "Quitar el Primero",
     "Item {Number}": "Elemento {Number}",
     "A Short List": "Una Lista Corta",
-    "A collection no longer than a run draws its items itself.": "Una colección no más larga que un tramo dibuja sus elementos por sí misma."
+    "Twelve items, too few to split, draw in a single run.": "Doce elementos, muy pocos para dividirse, se dibujan en un solo tramo."
   },
   "FormaSortableListPage": {
     "Edit": "Editar",

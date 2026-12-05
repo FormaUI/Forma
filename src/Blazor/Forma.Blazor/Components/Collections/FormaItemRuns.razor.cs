@@ -10,7 +10,8 @@ using Microsoft.AspNetCore.Components;
 /// drawn in runs, each item walks at most a run's siblings. A run draws no element of its own, so what the collection draws stands in its
 /// parent as a single loop would draw it: the same elements, styles and accessibility tree. An item starts a run where its key falls on a
 /// boundary, so an item's run follows from its own key rather than its place: adding or removing an item leaves the others in the runs
-/// they stood in, where an item moved to another run would be drawn anew. A collection no longer than a run draws its items itself. Each
+/// they stood in, where an item moved to another run would be drawn anew. Runs are cut from the first item on, however few items the
+/// collection holds, so items added at the end, as a list loading its next page adds them, leave every item before them in its run. Each
 /// item's content keys its root by the item's key, as a loop's body would, and is drawn in the run's own frames, so the keys are compared
 /// across the run.
 /// </remarks>
@@ -37,19 +38,9 @@ public sealed partial class FormaItemRuns<TItem> : FormaComponentBase
         _runs = ItemRun.Split(Items, ItemKey);
     }
 
-    // The items themselves where they make one run, otherwise each run a component of its own, keyed by the run.
+    // Each run a component of its own, keyed by the run, however few runs the collection holds, so items added never move one drawn.
     private RenderFragment RenderRuns() => builder =>
     {
-        if (_runs.Count == 1)
-        {
-            foreach (var item in Items)
-            {
-                ItemContent(item)(builder);
-            }
-
-            return;
-        }
-
         foreach (var run in _runs)
         {
             builder.OpenComponent<FormaItemRun<TItem>>(0);

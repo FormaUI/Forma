@@ -63,6 +63,34 @@
         }
 
         [Fact]
+        public void Should_draw_no_item_anew_as_items_are_added_at_its_end_past_a_run_s_most()
+        {
+            // Arrange — fewer items than a run holds at most, each counting the times it is drawn anew
+            using var ctx = new FormaItemRunsTests();
+            var counter = new Counter();
+            RenderFragment<int> content = item => builder =>
+            {
+                builder.OpenComponent<CountedItem>(0);
+                builder.SetKey(item);
+                builder.AddComponentParameter(1, nameof(CountedItem.Value), item);
+                builder.AddComponentParameter(2, nameof(CountedItem.Counter), counter);
+                builder.CloseComponent();
+            };
+            var cut = ctx.Render<FormaItemRuns<int>>(parameters => parameters
+                .Add(runs => runs.Items, CreateItems(150))
+                .Add(runs => runs.ItemKey, item => item)
+                .Add(runs => runs.ItemContent, content));
+
+            // Act — a page of a hundred more added at the end, as a list loading its next page adds them
+            cut.Render(parameters => parameters.Add(runs => runs.Items, CreateItems(250)));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(250, counter.Count),
+                () => Assert.Equal(CreateItems(250).Select(item => $"Item {item}"), cut.FindAll("li").Select(item => item.TextContent)));
+        }
+
+        [Fact]
         public void Should_draw_every_item_where_their_keys_repeat()
         {
             // Arrange
