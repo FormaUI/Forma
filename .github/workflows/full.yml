@@ -163,7 +163,8 @@ jobs:
 
       # WebView2 on the runner ignores the environment variables the check opens an application's DevTools through; its policy for each
       # example host's executable opens them instead, on a port the browser chooses, which the check reads back from the browser's data
-      # folder, the one its command line names, and clears once the application stops.
+      # folder, the one its command line names, and clears once the application stops. The policy also gives the browser no spelling
+      # dictionary, as every Chromium the checks start has none.
       - name: Open the example hosts' DevTools through WebView2's policy
         if: runner.os == 'Windows'
         shell: pwsh
@@ -172,7 +173,7 @@ jobs:
           New-Item -Path $key -Force | Out-Null
           $examples = 'Forma.Examples.Wpf', 'Forma.Examples.WinForms', 'Forma.Examples.Maui'
           foreach ($example in $examples) {
-              Set-ItemProperty -Path $key -Name "$example.exe" -Value '--remote-debugging-port=0'
+              Set-ItemProperty -Path $key -Name "$example.exe" -Value '--remote-debugging-port=0 "--host-resolver-rules=MAP redirector.gvt1.com ~NOTFOUND"'
           }
           "FORMA_WEBVIEW_POLICY_APPS=$($examples -join ';')" >> $env:GITHUB_ENV
 

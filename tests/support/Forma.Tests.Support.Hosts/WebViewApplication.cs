@@ -82,13 +82,13 @@ public sealed partial class WebViewApplication : IAsyncDisposable
         var start = new ProcessStartInfo(Path.Combine(folder, $"{name}.exe")) { WorkingDirectory = folder };
 
         // Where a WebView2 policy supplies the application's browser arguments, the variables stay unset, since WebView2 reads the policy
-        // only where none is set; either way the browser listens on a port it chooses.
+        // only where none is set; either way the browser listens on a port it chooses and holds no spelling dictionary.
         var isPolicyApplication = IsPolicyApplication(name);
         var dataFolder = new TempDirectory("forma-webview-");
 
         if (!isPolicyApplication)
         {
-            start.Environment["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = "--remote-debugging-port=0";
+            start.Environment["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = $"--remote-debugging-port=0 \"{ChromiumArguments.NoSpellingDictionary}\"";
             start.Environment["WEBVIEW2_USER_DATA_FOLDER"] = dataFolder.Root;
         }
 

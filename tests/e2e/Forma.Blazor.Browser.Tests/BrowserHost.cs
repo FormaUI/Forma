@@ -38,7 +38,7 @@ public sealed class BrowserHost : IAsyncLifetime
     public BrowserHost()
     {
         var headless = Environment.GetEnvironmentVariable("FORMA_BROWSER_VISIBLE") is null;
-        _chrome = new SharedBrowser("Chrome", () => _playwright!.Chromium.LaunchAsync(new() { Channel = "chrome", Headless = headless }));
+        _chrome = new SharedBrowser("Chrome", () => _playwright!.Chromium.LaunchAsync(new() { Channel = "chrome", Headless = headless, Args = [ChromiumArguments.NoSpellingDictionary] }));
         _webKit = new SharedBrowser("WebKit", () => _playwright!.Webkit.LaunchAsync(new() { Headless = headless }));
     }
 

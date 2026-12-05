@@ -103,6 +103,9 @@ nothing about why it failed on the first.
 - **A race is forced, never sampled.** An ordering the product must survive, such as an input before a script
   listens or a key before a registration, is checked by holding the event that comes second, so the losing order
   happens on every run.
+- **A check pins what it would read from the machine.** Every Chromium the checks start, a web view's among them,
+  resolves no address for the host its spelling dictionaries download from, so it holds no dictionary and checks no
+  spelling in a page's renderer, whatever the machine's network let it download.
 - **A deadline guards against a stall.** A browser check's expectations wait 30 seconds, one deadline set once for
   the run, for a page that has stopped, so a correct page slowed by load still passes. A page whose main thread
   doesn't answer at all for a minute has stalled however busy the machine, and the wait fails saying so; a check that

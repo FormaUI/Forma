@@ -112,6 +112,7 @@ public sealed class ExampleHosts : IAsyncLifetime
         {
             Channel = "chrome",
             Headless = Environment.GetEnvironmentVariable("FORMA_BROWSER_VISIBLE") is null,
+            Args = [ChromiumArguments.NoSpellingDictionary],
         });
 
     // The browser, launched anew where the one before it disconnected, as one that crashed has.
