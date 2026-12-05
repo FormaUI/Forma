@@ -125,20 +125,21 @@ nothing about why it failed on the first.
 
 ## Gates
 
-- **Fast,** `./build.ps1 Fast`: every unit and bUnit test, the JavaScript unit tests and the task programs'
-  tests. It restores and builds the whole solution and every task program once, analyzers on, so every commit
-  leaves everything the solution holds compiling, then runs the unit and bUnit tests without rebuilding,
-  leaving out packaging, the examples, which build from the packages, and every check that needs a published
-  host. It runs on
-  ordinary feature pushes, on pull requests into `dev` and on integrated `dev` commits, and returns feedback in
-  a few minutes: two where practical, five or six acceptable, and a routine push rarely tens. A selected suite
-  that needs another platform than Linux runs in a job that can run it.
+- **Fast,** `./build.ps1 Fast`: every link and anchor the documents give, every unit and bUnit test, the JavaScript
+  unit tests and the task programs' tests. It restores and builds the whole solution and every task program once,
+  analyzers on, so every commit leaves everything the solution holds compiling, then runs the unit and bUnit tests
+  without rebuilding, leaving out packaging, the examples, which build from the packages, and every check that needs a
+  published host. Whoever pushes to the repository runs it before the push, and CI runs it on a pull request into `dev`
+  from a fork, a change to prose alone running the documents check alone. It returns feedback in a few minutes: two
+  where practical, five or six acceptable, and a routine push rarely tens. A selected suite that needs another platform
+  than Linux runs in a job that can run it.
 - **Full,** `./build.ps1`: everything, packaging, integration, smoke, the browsers, WebView2 and Android's E2E
   among it. It runs every check the machine it runs on can execute, naming each platform check it couldn't, as
   WebView2's away from Windows or Android's where the Android environment the repository declares isn't installed.
   Android's checks run in that environment alone, its JDK and its emulator, on every machine and in CI alike. A full
-  run in CI passes only once every required job has passed for the same SHA: Linux's, Windows' with WebView2,
-  Android's E2E, and the components' early runs on Linux. The MAUI example's builds for iOS and Mac Catalyst, on a
+  run in CI passes only once every required job has passed for the same SHA: Linux's, Windows' with WebView2, each
+  platform's browser check, every share of it among them, and its examples, Android's E2E in each of its shares, and
+  the components' early runs on Linux in each of theirs. The MAUI example's builds for iOS and Mac Catalyst, on a
   hosted Mac, are reported beside them and hold nothing. A local full run leaves each required platform it names as one
   it couldn't run to CI's full run of the same SHA, which promotion waits for. The nightly run on `dev` holds the same
   coverage as a candidate's. It runs the JavaScript unit tests once in the order each file declares them and, once they
@@ -158,6 +159,7 @@ spent beside the checks themselves, which a check's own time adds to:
 | A change's affected checks | `scripts/build/affected.ps1 -Run` | Whether every browser check a change reaches passes | Minutes: the loop's budget and the checks the change reaches |
 | The development gate | the steps a change set reaches, in the gate worktree | Whether a change set is finished | The affected checks' time and the steps beside them |
 | The fast gate | `./build.ps1 Fast` | Whether a push left everything compiling and its unit tests passing | Two minutes where practical, five or six acceptable |
+| The full gate in CI | `full.yml` | Whether a commit can be a candidate or a release | 20 minutes, from its first job's start to its last's end |
 
 - **The loop keeps what a rerun would start again.** It keeps a build of the browser checks and of the hosts they start,
   and the components host itself running, and each run builds only what the files changed since its last build reach,
@@ -168,6 +170,13 @@ spent beside the checks themselves, which a check's own time adds to:
 - **The affected checks are computed, never guessed.** The command reads the change set from Git and follows each
   changed file to the checks it reaches, as [what a change runs](#what-a-change-runs) sets out, naming each check with
   why it was chosen, and widens to every check where a file's reach isn't mapped.
+- **The full gate's browser check runs beside its gate, split.** On each platform one job builds the checks and
+  publishes the hosts as an unfiltered run does, side by side, and archives that build; shares of the checks then run on
+  it on machines of their own, each taking whole classes of checks, the largest first, to the share holding the fewest,
+  and another job packs the solution, publishes the examples from it and runs the checks that open an example. The
+  components' early runs split the same way on the Linux build, and the Android checks too, each share building its
+  check host and running on an emulator of its own. A run passes once every share has, as it passed once the one
+  browser step had.
 
 ### What a change runs
 
@@ -217,7 +226,7 @@ A change with no UI, a service's or a script's that nothing renders, runs no bro
   check where C# changed and the locale lint where strings changed. A change set isn't finished until it passes. An
   earlier pass counts only where it can be tied to the same inputs, the built artifacts and the relevant configuration
   among them; where that can't be established, the check runs again, since a check whose own code is unchanged still
-  reads a coordinator, a published host or a shared build property that may have moved beneath it. The fast gate runs on every push in CI besides.
+  reads a coordinator, a published host or a shared build property that may have moved beneath it.
 - **An authoritative gate runs on an immutable snapshot,** an export or a worktree of the commit, with its own build
   output and its own resources where they'd collide, never on the tree being edited, so the next change is made while
   it runs. One gate worktree is kept for it and moved to each commit a gate closes, so its build is incremental rather
@@ -228,8 +237,9 @@ A change with no UI, a service's or a script's that nothing renders, runs no bro
   worktree of its own, and blocks the work only where it invalidates the change's verification.
 
 **The full gate runs at integration and release.** Every component in every render mode, browser, language and
-platform is checked when `dev` is merged into `candidate` and again before a release, where it's mandatory, as well as
-nightly on `dev` and locally where a failure CI found is being reproduced. The nightly run files what fails, so an
+platform is checked on an integration branch before `dev` moves to it, when `dev` is merged into `candidate` and again
+before a release, where it's mandatory, as well as nightly on `dev` and locally where a failure CI found is being
+reproduced. The nightly run files what fails, so an
 intermittent failure or a regression a narrower run missed comes back as an issue before a candidate is selected.
 
 ### Early runs
@@ -274,15 +284,19 @@ sets out, and a text a field took before its edits listened reaches the componen
 Forma follows [Versioning `1.0.0-preview.5`](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.5/README.md): its [branches](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.5/docs/branches.md)
 set out how work lands on `dev` and how a candidate is stabilized on `candidate`, and its
 [releases](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.5/docs/releases.md) how `main` receives the candidate by promotion and how its tag is
-released. What Forma adds is when each of its gates runs. The nightly run, which GitHub schedules from the default
-branch's workflow, resolves `dev` to one commit, which every job checks out, and a run dispatched by hand is a nightly
-run of the branch it's dispatched on.
+released. What Forma adds is when each of its gates runs. CI runs the full gate on four occasions alone, and the fast
+gate on a fork's pull request; a push to `dev` or to a fix or feature branch runs nothing, since whoever pushes runs the
+fast gate first. The nightly run, which GitHub schedules from the default branch's workflow, resolves `dev` to one
+commit, which every job checks out, and a run dispatched by hand checks the branch it's dispatched on.
 
 | Event | What runs |
 | --- | --- |
-| A push to `dev` or to a fix or feature branch, and a pull request into `dev` | The fast gate, required of every pull request into `dev`; a feature's branch, its pull request and the integrated `dev` commit are each checked once. |
-| Nightly on `dev` | The full gate, Android's E2E included, so an integration regression surfaces before a candidate is selected; and the browser check twice more on Linux and on Windows, each run on a runner of its own, so a check that fails sometimes shows as a rate. Every job keeps its checks' results. |
-| A push to `candidate` | The full gate on the candidate's SHA, packaging, integration, smoke, the browsers, WebView2 and Android's E2E included; its Linux gate keeps the packages it packed, built the examples from and checked. |
+| A push to `dev` or to a fix or feature branch | Nothing: whoever pushes runs the fast gate before the push. |
+| A pull request into `dev` | The fast gate, its required check, where the pull request comes from a fork; one from the repository's own branches skips it, which the required check takes as passed, its author having run the gate before pushing. |
+| A push to an `integration/` branch | The full gate on the integrated commit, before `dev` moves to it. |
+| Nightly on `dev` | The full gate once, Android's E2E included, so an integration regression surfaces before a candidate is selected, where `dev` moved since the last nightly run that passed; the dependency check every night. Every job keeps its checks' results. |
+| A run of `full.yml` dispatched by hand | The full gate on the branch it's dispatched on, for the reason it gives, which can repeat each share of the browser checks and the examples' checks, each run on a runner of its own, and narrow the shares by a filter, so a check that fails sometimes shows as a rate. |
+| A push to `candidate` | The full gate on the candidate's SHA, packaging, integration, smoke, the browsers, WebView2 and Android's E2E included; its Linux examples job keeps the packages it packed, built the examples from and checked. |
 | A pull request into `main` | Versioning's promotion check, the required check `promotion`. |
 | A release tag | Versioning's release check, then the candidate's packages attached to the tag's GitHub release and published from there to nuget.org and the organization's GitHub feed. |
 
@@ -292,3 +306,5 @@ failed in others, and `regression` where it failed every run that ran it, unless
 intermittent. Each later night it fails comments on the issue with the commit, the machine, the runtime, its rate, its
 first error and the run. A check an unreachable Android device interrupted counts as not run, and the night's
 interrupted checks make one issue labeled `infrastructure`, as does a job that failed with no failing check of its own.
+Every other run files none: its failures are read in its own results by whoever started it, so its report names them
+in the run's summary, beside why it filed nothing.

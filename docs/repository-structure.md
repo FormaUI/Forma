@@ -723,8 +723,8 @@ other case lists a JS initializer twice and stops in its compression.
 
 | Workflow | Runs | When |
 |----------|------|------|
-| `fast.yml` | The fast gate, on Linux | Every push but `main`'s and `candidate`'s, and every pull request into `dev` |
-| `full.yml` | The full gate on Linux and on Windows; the MAUI example's build and smoke check on Android, and the components in Android's web view, both on an emulator of 1280 by 800 points; every package checked for known vulnerabilities; on the nightly run, the browser check twice more on Linux and on Windows, and a report that files each failing check as an issue | Every push to `candidate`, nightly on `dev`, and a run dispatched by hand |
+| `fast.yml` | The fast gate, on Linux, or the documents check alone where only prose changed | A pull request into `dev` from a fork, and a run dispatched by hand; a push runs nothing, its author having run the fast gate first |
+| `full.yml` | The full gate on Linux and on Windows, each platform's browser check beside its gate: one job building it and publishing its hosts, six shares of its checks on Windows and three on Linux run on that build side by side, the components' early runs in two more on Linux, and one job packing the solution and running the examples' checks; the MAUI example's build and smoke check on Android, and the components in Android's web view in two shares, each on an emulator of 1280 by 800 points; every package checked for known vulnerabilities; a report naming what failed in the run's summary, which files each failing check as an issue on the nightly run alone | A push to an `integration/` branch and to `candidate`; nightly on `dev`, the checks only where `dev` moved since the last nightly run that passed and the dependency check every night; and a run dispatched by hand for the reason it gives, which can repeat the shares and the examples' checks and narrow the shares by a filter |
 | `canary.yml` | The full gate on Linux against the newest preview SDK in place of the pinned one, then the list of packages with newer versions, as a report alone | Every Monday at 06:00 UTC, and a run dispatched by hand |
 
 The MAUI example's Apple builds, for iOS and Mac Catalyst, need a Mac whose Xcode is the one their workloads name,
@@ -771,7 +771,10 @@ ran it failed it:
 |-----------|------|
 | `-Filter` | Narrows the examples' smoke checks and the browser checks, as `dotnet test` takes a filter; a filter that selects no check is refused before anything is published |
 | `-Times` | Repeats the checks on the hosts the run built or published once, continuing past a failure |
-| `-LoadWith` | Runs test projects over and over beside the checks, from the output already on disk, to load the machine |
+| `-LoadWith` | Runs test projects over and over beside the checks, from the output already on disk, to load the machine || `-Publish` | Builds the checks and publishes every host an unfiltered run publishes, side by side, archives them with what a share reads beside them in `artifacts/browser/shared-build.tar`, and runs nothing: the build a split run's shares run on |
+| `-Shard` | Runs one share of the checks, as `2/5`, on the build and the publishes on disk, unpacking the archive first where it's handed over, building and publishing nothing; each share takes whole classes of checks, the largest first, to the share holding the fewest, and the shares together run every check but the ones opening an example. With `-Early`, the early runs count among the checks a share takes; with `-Android`, a share builds as a filtered run does and runs its share of the Android checks alone |
+| `-Examples` | Packs the solution, publishes the example hosts from it, lints their locales on Windows, and runs the examples' smoke checks and the checks of the example hosts |
+
 
 **`loop.ps1` keeps what a rerun would start again.** It keeps a build of the browser checks, of the components host and
 of the host the culture checks start, and the components host itself running from a copy of its build, on a port of its
@@ -882,9 +885,18 @@ approved verb, as PowerShell requires of anything a module exports.
 `Verb-Noun.ps1`, such as `Get-TwemojiPack.ps1`, `Build-GlyphPack.ps1` and `Update-PluralRules.ps1`. `BrandMarks.psm1`
 beside them is the module the brand-artwork scripts share.
 
-**`Update-CheckIssue.ps1`** is the nightly run's report, which CI runs: it reads every run's results and files each
-failing check as an issue, as [the verification design](verification-design.md#branches-and-promotion) sets out.
-`-WhatIf` describes what it would file without reading or changing an issue.
+**`Test-DocumentLink.ps1`** checks every link and anchor the repository's Markdown documents give: each link to a path
+resolves, relative to its document, and each fragment into a Markdown document names a heading's slug, as GitHub makes
+it, or an explicit anchor there. It reads the documents outside their fenced blocks and inline code, leaves web
+addresses to their sites, and names each link that doesn't resolve with its document and line. The gate runs it as its
+`documents` step, in the fast gate too, and the fast workflow runs it alone where a pull request changed only prose. `-Path` checks
+another folder's documents.
+
+**`Update-CheckIssue.ps1`** is the full run's report, which CI runs: it reads every run's results and, on the nightly
+run alone, files each failing check as an issue, as [the verification design](verification-design.md#branches-and-promotion)
+sets out. `-Event` names the event that started the run, and any but the nightly run's, `schedule`, names what failed
+and files nothing; either way the report says which it did and why, in its output and in the Markdown file `-Summary`
+names, the run's summary in CI. `-WhatIf` describes what it would file without reading or changing an issue.
 
 **`Test-Dependencies.ps1`** checks every NuGet package the solution restores, transitive ones included, and every npm
 package of the script tests against the advisories as they stand when it runs, failing on any vulnerability and naming
