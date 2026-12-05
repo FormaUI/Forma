@@ -75,11 +75,12 @@
                      id="@PopoverId"
                      role="listbox"
                      aria-label="@Label">
-                    @for (var i = 0; i < Options.Count; i++)
-                    {
-                        var optionIndex = i;
-                        var option = Options[optionIndex];
-                        var isSelected = IsSelected(option);
+                    <FormaItemRuns TItem="int" Items="_optionIndexes" ItemKey="GetOptionKey" Context="optionIndex">
+                        <ItemContent>
+                        @{
+                            var option = Options[optionIndex];
+                            var isSelected = IsSelected(option);
+                        }
                         <button type="button"
                                 class="@GetOptionClass(option, isSelected)"
                                 role="option"
@@ -103,7 +104,8 @@
                                 <span class="forma-select-option-check" aria-hidden="true">&#10003;</span>
                             }
                         </button>
-                    }
+                        </ItemContent>
+                    </FormaItemRuns>
                     @if (Options.Count == 0)
                     {
                         <div class="forma-select-empty">@L["No options available yet"]</div>

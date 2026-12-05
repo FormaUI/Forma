@@ -55,6 +55,7 @@ public sealed partial class FormaSelect<TValue> : FormaInputBase<TValue>, IDisab
     private int _focusedIndex = -1;
     private ElementReference _anchorElement;
     private ElementReference[] _optionElements = [];
+    private int[] _optionIndexes = [];
     private FormaPopover Popover { get; set; } = default!;
     private InputRegistration _trigger = default!;
     private bool _hasTriggerAnswered;
@@ -133,6 +134,7 @@ public sealed partial class FormaSelect<TValue> : FormaInputBase<TValue>, IDisab
         if (_optionElements.Length != Options.Count)
         {
             _optionElements = new ElementReference[Options.Count];
+            _optionIndexes = [.. Enumerable.Range(0, Options.Count)];
         }
     }
 
@@ -199,6 +201,10 @@ public sealed partial class FormaSelect<TValue> : FormaInputBase<TValue>, IDisab
 
     private string GetOptionReasonId(int index)
         => DisabledReasons.GetTooltipId($"{ElementId}-option-{index}");
+
+    // An option's key among the list's runs, the option itself.
+    private SelectOption<TValue> GetOptionKey(int index)
+        => Options[index];
 
     // The ids an option is described by: its icon's label, then the tooltip giving the reason it can't be chosen.
     private string? GetOptionDescribedBy(SelectOption<TValue> option, int index)

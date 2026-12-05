@@ -744,6 +744,12 @@ its design.
 - **Many items draw again in rounds.** A change reaching thousands of items draws two hundred
   and fifty of them in a render and the rest in the renders after it, so the page answers the
   reader between them.
+- **Items drawn in full go into the page a run at a time.** A list, a card pack, a grid's body
+  and a tree's level drawn in full, and each group's, draw their items through
+  `FormaItemRuns`, in runs of about a hundred, since Blazor's renderer walks every item a
+  parent already holds as it inserts each one; the items stand in the page as one loop would
+  draw them, and an item added or removed leaves the others in the runs that drew them, as
+  [the item runs design](item-runs-design.md) sets out.
 - **The marks every item shows are made once for the view.** The check a selected item shows
   in the list and the cards, and the disclosure a tree node opens and closes by, are drawn as
   the icon component draws them, from the artwork the host's icon provider answers, the

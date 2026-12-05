@@ -2,7 +2,7 @@
 
 The components Forma ships and those in progress, each with what it is, the pattern it replaces in the legacy application, and where it is used. The components still to build, and the order they are built in, are in [the component roadmap](component-roadmap.md).
 
-**84 components implemented, one in progress.** In the structure, ✅ marks an implemented component and ◐ one in progress.
+**85 components implemented, one in progress.** In the structure, ✅ marks an implemented component and ◐ one in progress.
 
 ## Components Structure
 
@@ -20,7 +20,8 @@ Forma.Blazor/Components/
 │   ├── ✅ FormaCloseButton
 │   ├── ✅ FormaEyeButton
 │   └── ✅ FormaToggleButton
-├── (1 / 1) Collections/
+├── (2 / 2) Collections/
+│   ├── ✅ FormaItemRuns
 │   └── ✅ FormaSortableList
 ├── (1 / 1) Debugging/InputInspector/
 │   └── ✅ FormaInputInspector
@@ -508,6 +509,15 @@ An element registered with the input router as a scope, declared from markup. It
 |---|---|
 | **Old pattern** | None — input ownership was decided per component by whichever listener ran first |
 | **Used in** | A host declaring an input scope in markup: a region that routes its own keys, a surface held active while it is open, a modal barrier |
+
+### `FormaItemRuns<TItem>`
+
+A long collection drawn in full, its items in runs of about a hundred, each run a component of its own, since Blazor's renderer walks every item a parent already holds as it inserts each one. Its design is [item-runs-design.md](item-runs-design.md).
+
+| | |
+|---|---|
+| **Old pattern** | A loop drawing every item into one parent |
+| **Used in** | The data view's list, cards, grid and tree drawn in full, `FormaSelect`, `FormaMultiSelect`, `FormaSortableList`, `FormaEmojiPicker`, `FormaFileUploader`, the rich text editor's gutter and source view, and the charts; a host's long `FormaDropDownMenu` |
 
 ### `FormaLineChart`
 

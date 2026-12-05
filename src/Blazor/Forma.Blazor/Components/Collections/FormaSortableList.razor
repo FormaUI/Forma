@@ -10,11 +10,12 @@
         @attributes="AdditionalAttributes"
         @ref="RootElement"
         role="list">
-        @for (var i = 0; i < Items.Count; i++)
-        {
-            var item = Items[i];
-            var index = i;
-            var key = ItemKey(item);
+        <FormaItemRuns TItem="int" Items="_indexes" ItemKey="index => ItemKey(Items[index])" Context="index">
+            <ItemContent>
+            @{
+                var item = Items[index];
+                var key = ItemKey(item);
+            }
             <li class="forma-sortable-list-item" @key="key">
                 <FormaButton @ref="_handles[key]"
                              Variant="ButtonVariant.Ghost"
@@ -30,7 +31,8 @@
                     @ItemTemplate(item)
                 </div>
             </li>
-        }
+            </ItemContent>
+        </FormaItemRuns>
     </ul>
     <div class="forma-sortable-list-announcement" aria-live="polite">@_announcement</div>
 </div>

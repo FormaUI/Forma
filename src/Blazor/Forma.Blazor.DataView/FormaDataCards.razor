@@ -97,10 +97,7 @@
                             @if (!isFolded)
                             {
                                 <div class="forma-data-cards-pack" role="list" aria-labelledby="@nameId">
-                                    @foreach (var item in group.Items)
-                                    {
-                                        @card((item, null))
-                                    }
+                                    <FormaItemRuns TItem="TItem" Items="group.Items" ItemKey="View.ItemKey" ItemContent="item => card((item, null))" />
                                 </div>
                             }
                         </section>
@@ -110,10 +107,7 @@
             else
             {
                 <div class="forma-data-cards-pack" role="list" aria-label="@_collectionName.Label" aria-labelledby="@_collectionName.LabelledBy">
-                    @foreach (var item in View.Items)
-                    {
-                        @card((item, null))
-                    }
+                    <FormaItemRuns TItem="TItem" Items="View.Items" ItemKey="View.ItemKey" ItemContent="item => card((item, null))" />
                 </div>
             }
             @View.MoreContent

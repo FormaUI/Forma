@@ -28,13 +28,13 @@ public sealed partial class FormaRichTextGutter : FormaComponentBase
     private bool _isAttached;
 
     /// <summary>The markers grouped by the block they sit beside, in block order.</summary>
-    private IEnumerable<GutterRow> Rows
+    private IReadOnlyList<GutterRow> Rows
         => Composer is null
             ? []
-            : Composer.Regions.GutterMarkers
+            : [.. Composer.Regions.GutterMarkers
                 .GroupBy(marker => marker.Block)
                 .OrderBy(group => group.Key)
-                .Select(group => new GutterRow(group.Key, [.. group]));
+                .Select(group => new GutterRow(group.Key, [.. group]))];
 
     /// <inheritdoc />
     protected override void OnInitialized()

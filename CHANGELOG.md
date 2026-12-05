@@ -5,6 +5,20 @@ release is cut, and reads *Unreleased* until then. It lists every change a consu
 breaks what the release before it allowed says how to migrate, as [Versioning's rules](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.5/docs/releases.md#the-release-record)
 set out. What Forma gained before its first release, month by month, is in [the feature history](FEATURE-HISTORY.md).
 
+## `1.0.0-preview.29`
+
+*Unreleased*
+
+- `FormaItemRuns` draws a long collection in full, its items in runs of about a hundred, each run a component of its own,
+  since Blazor's renderer walks every item a parent already holds as it inserts each one
+  ([dotnet/aspnetcore#70503](https://github.com/dotnet/aspnetcore/issues/70503)); a host drawing hundreds of items, a long
+  `FormaDropDownMenu`'s among them, draws them through it. The data view's list, cards, grid and tree drawn in full,
+  `FormaSelect`'s and `FormaMultiSelect`'s lists, `FormaSortableList`, `FormaEmojiPicker`, `FormaFileUploader`, the rich
+  text editor's gutter and source view, and the charts' periods draw theirs through it. Their items stand in the page as
+  before, the same elements in the same parents, so a host's styles and scripts read the page as they did. An item the
+  data view's list or cards draw keeps its component as items are added or removed before it, where each item after the
+  change was drawn anew.
+
 ## `1.0.0-preview.28`
 
 *December 5, 2026*

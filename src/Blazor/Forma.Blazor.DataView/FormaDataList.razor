@@ -87,10 +87,7 @@
                             @if (!isFolded)
                             {
                                 <div class="forma-data-list-flow" role="list" aria-labelledby="@nameId">
-                                    @foreach (var item in group.Items)
-                                    {
-                                        @entry((item, null))
-                                    }
+                                    <FormaItemRuns TItem="TItem" Items="group.Items" ItemKey="View.ItemKey" ItemContent="item => entry((item, null))" />
                                 </div>
                             }
                         </section>
@@ -100,10 +97,7 @@
             else
             {
                 <div class="forma-data-list-flow" role="list" aria-label="@_collectionName.Label" aria-labelledby="@_collectionName.LabelledBy">
-                    @foreach (var item in View.Items)
-                    {
-                        @entry((item, null))
-                    }
+                    <FormaItemRuns TItem="TItem" Items="View.Items" ItemKey="View.ItemKey" ItemContent="item => entry((item, null))" />
                 </div>
             }
             @View.MoreContent

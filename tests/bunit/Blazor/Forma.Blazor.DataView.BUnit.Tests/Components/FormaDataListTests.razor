@@ -817,6 +817,31 @@
             }
         }
 
+        [Fact]
+        public void Should_draw_no_other_item_anew_as_one_is_added_at_the_head_of_a_long_list()
+        {
+            // Arrange — a thousand items drawn in full, each in runs of its own
+            using var ctx = new FormaDataListTests();
+            RenderFragment list = @<FormaDataList TItem="Product" />;
+            var cut = ctx.Render<FormaDataView<Product>>(parameters => parameters
+                .Add(view => view.Items, CreateMany(1000))
+                .Add(view => view.ItemKey, product => product.Id)
+                .Add(view => view.ItemName, product => product.Name)
+                .Add(view => view.EnablePagination, false)
+                .Add(view => view.ChildContent, list));
+            var drawnFirst = cut.FindComponents<FormaDataListItem<Product>>().Select(item => item.Instance).ToHashSet();
+
+            // Act
+            cut.Render(parameters => parameters.Add(view => view.Items, CreateMany(1000).Prepend(new Product(0, "Product 0", "Tools"))));
+
+            // Assert
+            var drawn = cut.FindComponents<FormaDataListItem<Product>>().Select(item => item.Instance).ToList();
+            Assert.Multiple(
+                () => Assert.Equal(1001, drawn.Count),
+                () => Assert.Equal(1000, drawn.Count(drawnFirst.Contains)),
+                () => Assert.Equal("Product 0", cut.Find(".forma-data-list-item-name").TextContent));
+        }
+
         private static IQueryable<Product> CreateMany(int count) => Enumerable.Range(1, count)
             .Select(id => new Product(id, $"Product {id}", "Tools"))
             .AsQueryable();

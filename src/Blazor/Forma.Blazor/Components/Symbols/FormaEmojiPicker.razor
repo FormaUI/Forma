@@ -63,8 +63,8 @@
         {
             <h3 class="forma-emoji-picker-heading">@HeadingText</h3>
             <div class="forma-emoji-picker-grid" role="group" aria-label="@HeadingText">
-                @foreach (var info in RenderedEmojis)
-                {
+                <FormaItemRuns TItem="EmojiInfo" Items="RenderedEmojis" ItemKey="info => info.Emoji.Sequence" Context="info">
+                    <ItemContent>
                     <button @key="info.Emoji.Sequence"
                             type="button"
                             class="forma-emoji-picker-emoji"
@@ -74,7 +74,8 @@
                             @onclick="() => SelectAsync(info)">
                             <FormaEmoji Emoji="info.Emoji" />
                     </button>
-                }
+                    </ItemContent>
+                </FormaItemRuns>
             </div>
 
             @if (HasMoreToLoad)

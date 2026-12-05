@@ -29,8 +29,9 @@ public sealed partial class FormaRichTextSource(INativeOperations? nativeOperati
     private string Source
         => HtmlSourceFormatter.Format(Composer?.Document.Content ?? string.Empty);
 
-    private IReadOnlyList<string> Lines
-        => Source.Split('\n');
+    // The numbered lines, drawn in runs, numbered from one.
+    private IReadOnlyList<SourceLine> Lines
+        => [.. Source.Split('\n').Select((text, index) => new SourceLine(index + 1, text))];
 
     private string ContainerClass
         => _sourcePlugin.IsWrapped ? "forma-composer-source forma-composer-source-wrapped" : "forma-composer-source";
@@ -64,4 +65,7 @@ public sealed partial class FormaRichTextSource(INativeOperations? nativeOperati
         await _download.DisposeAsync();
         await base.DisposeAsyncCore();
     }
+
+    // A line of the source and its number.
+    private sealed record SourceLine(int Number, string Text);
 }

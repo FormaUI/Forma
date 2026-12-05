@@ -1,5 +1,21 @@
 {
   "$localization": "SchemaVersion: 1.0.0; Culture: he;",
+  "FormaItemRunsPage": {
+    "Draws a long collection in full, its items in runs of about a hundred, so the page takes thousands of items at once as quickly as a few hundred. The items stand in the page as one loop would draw them.": "מצייר אוסף ארוך במלואו, את פריטיו ברצפים של כמאה, כך שהדף מקבל אלפי פריטים בבת אחת מהר כמו כמה מאות. הפריטים עומדים בדף כפי שלולאה אחת הייתה מציירת אותם.",
+    "A Long Menu": "תפריט ארוך",
+    "Two thousand items in a menu, drawn in runs as the menu opens.": "אלפיים פריטים בתפריט, מצוירים ברצפים כשהתפריט נפתח.",
+    "Stages": "שלבים",
+    "Stage {Number}": "שלב {Number}",
+    "Stage {Number} was chosen.": "נבחר שלב {Number}.",
+    "No stage chosen yet.": "עדיין לא נבחר שלב.",
+    "A Long List": "רשימה ארוכה",
+    "Five thousand items drawn at once. An item added or removed leaves every other item as it was drawn.": "חמשת אלפים פריטים מצוירים בבת אחת. פריט שנוסף או הוסר משאיר כל פריט אחר כפי שצויר.",
+    "Add at the Top": "הוספה למעלה",
+    "Remove the First": "הסרת הראשון",
+    "Item {Number}": "פריט {Number}",
+    "A Short List": "רשימה קצרה",
+    "A collection no longer than a run draws its items itself.": "אוסף שאינו ארוך מרצף אחד מצייר את פריטיו בעצמו."
+  },
   "FormaSortableListPage": {
     "A list that reorders by dragging a handle or moving a focused item with the arrow keys.": "רשימה שניתנת לסידור מחדש על ידי גרירת ידית או הזזת פריט ממוקד עם מקשי החצים.",
     "Basic": "בסיסי",

@@ -36,6 +36,7 @@ public sealed partial class FormaSortableList<TItem> : FormaElementBase, IDisabl
     [Inject] private InputRouter InputRouter { get; set; } = default!;
 
     private readonly Dictionary<object, FormaButton> _handles = [];
+    private int[] _indexes = [];
     private ReorderInteraction _reorderInteraction = default!;
     private DotNetObjectReference<FormaSortableList<TItem>>? _selfReference;
     private bool _isAttached;
@@ -60,6 +61,12 @@ public sealed partial class FormaSortableList<TItem> : FormaElementBase, IDisabl
         ArgumentNullException.ThrowIfNull(Items);
         ArgumentNullException.ThrowIfNull(ItemTemplate);
         ArgumentNullException.ThrowIfNull(ItemKey);
+
+        // The items are drawn by their places, which their runs reach them through.
+        if (_indexes.Length != Items.Count)
+        {
+            _indexes = [.. Enumerable.Range(0, Items.Count)];
+        }
 
         foreach (var key in _handles.Keys.Except(Items.Select(ItemKey)).ToList())
         {

@@ -62,6 +62,10 @@ public sealed partial class FormaChartFrame : FormaElementBase
     private string TitleId
         => $"{ElementId}-title";
 
+    // The places of the timeline's periods, by which the periods and the table's rows are drawn in runs.
+    private int[] PeriodIndexes
+        => [.. Enumerable.Range(0, Layout.Timeline.Count)];
+
     private ChartLayout Layout
     {
         get

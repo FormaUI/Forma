@@ -5,8 +5,8 @@
 
 @* A row starts hidden and is shown once the script has placed it beside its block. *@
 <div @ref="_gutterElement" class="forma-composer-rich-text-gutter" role="group" aria-label="@L["Markers"]">
-    @foreach (var row in Rows)
-    {
+    <FormaItemRuns TItem="GutterRow" Items="Rows" ItemKey="row => row.Block" Context="row">
+        <ItemContent>
         <div @key="row.Block" class="forma-composer-rich-text-gutter-row" data-block="@row.Block" hidden>
             @foreach (var marker in row.Markers)
             {
@@ -29,5 +29,6 @@
                 }
             }
         </div>
-    }
+        </ItemContent>
+    </FormaItemRuns>
 </div>

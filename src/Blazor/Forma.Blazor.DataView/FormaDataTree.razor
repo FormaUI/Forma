@@ -53,25 +53,28 @@
 }
 
 @code {
-    // Each node is a row, its children in a group beneath it while open, which the row owns.
+    // A level's nodes, drawn in runs.
     private RenderFragment RenderLevel(IReadOnlyList<TItem> nodes, int depth) => __builder =>
     {
-        foreach (var node in nodes)
-        {
-            var children = CanOpen(node) && View.IsOpen(node) ? GetChildren(node) : [];
-            var childrenId = GetNodeChildrenId(node);
+        <FormaItemRuns TItem="TItem" Items="nodes" ItemKey="View.ItemKey" ItemContent="node => RenderLevelItem(node, depth)" />
+    };
 
-            @* The row is the tree item, since it is what carries the focus; the list item around it holds the row and the children's group. *@
-            <li class="forma-data-tree-item" role="none" @key="View.ItemKey(node)">
-                @RenderNode(new VisibleNode(node, depth, null, null, null), children.Count > 0 ? childrenId : null)
-                @if (children.Count > 0)
-                {
-                    <ul class="forma-data-tree-level" role="group" id="@childrenId">
-                        @RenderLevel(children, depth + 1)
-                    </ul>
-                }
-            </li>
-        }
+    // Each node is a row, its children in a group beneath it while open, which the row owns.
+    private RenderFragment RenderLevelItem(TItem node, int depth) => __builder =>
+    {
+        var children = CanOpen(node) && View.IsOpen(node) ? GetChildren(node) : [];
+        var childrenId = GetNodeChildrenId(node);
+
+        @* The row is the tree item, since it is what carries the focus; the list item around it holds the row and the children's group. *@
+        <li class="forma-data-tree-item" role="none" @key="View.ItemKey(node)">
+            @RenderNode(new VisibleNode(node, depth, null, null, null), children.Count > 0 ? childrenId : null)
+            @if (children.Count > 0)
+            {
+                <ul class="forma-data-tree-level" role="group" id="@childrenId">
+                    @RenderLevel(children, depth + 1)
+                </ul>
+            }
+        </li>
     };
 
     // A node's row, handed plain values alone, its token, its place, what the tree keeps of it and what every node is drawn by, so a render

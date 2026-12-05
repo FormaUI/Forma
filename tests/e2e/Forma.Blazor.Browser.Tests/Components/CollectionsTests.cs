@@ -108,4 +108,80 @@ public sealed class CollectionsTests
             await Assertions.Expect(dragging).ToHaveCountAsync(0);
         }
     }
+
+    public sealed class ItemRuns(BrowserHost host)
+    {
+        // The most items a run holds, which is the most siblings any one parent may hold in Blazor's logical tree.
+        private const int MostSiblings = 192;
+
+        // The most children any node under the element holds in the logical tree Blazor's browser renderer keeps beside the DOM, read where
+        // the renderer stores it, so a check sees the parents its inserts walk.
+        private const string ReadMostLogicalChildren = """
+            selector => {
+                let most = 0;
+                const visit = node => {
+                    const children = Object.getOwnPropertySymbols(node).find(symbol => symbol.description === '_blazorLogicalChildren');
+                    if (children) {
+                        most = Math.max(most, node[children].length);
+                    }
+                    for (const child of node.childNodes) {
+                        visit(child);
+                    }
+                };
+                visit(document.querySelector(selector));
+                return most;
+            }
+            """;
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_insert_a_long_collection_a_run_at_a_time_and_give_the_reader_each_item_where_it_stood(string runtime)
+        {
+            // Arrange — a list, a grid and a tree each drawing a thousand items, and a menu whose host draws its thousand in runs
+            var (context, page) = await OpenAsync(host, runtime, "item-runs");
+            await using var _ = context;
+            await WaitForDataViewAsync(page, "#list");
+            await WaitForDataViewAsync(page, "#grid");
+            await WaitForTreeAsync(page, "#tree");
+
+            // Act
+            await page.Locator("#menu").ClickAsync();
+            var menu = page.GetByRole(AriaRole.Menu);
+            await WaitForLayerAsync(page.Locator("[popover]").Filter(new() { Has = menu }));
+
+            // Assert — no parent holds more than a run, and the items stand as one loop would draw them, each the reader's in its place
+            var mostSiblings = new Dictionary<string, int>();
+
+            foreach (var selector in (string[])["#list", "#grid", "#tree", "[popover]:has([role=menu])"])
+            {
+                mostSiblings[selector] = await page.EvaluateAsync<int>(ReadMostLogicalChildren, selector);
+            }
+
+            Assert.All(mostSiblings, entry => Assert.True(entry.Value is > 0 and <= MostSiblings, $"{entry.Key} holds {entry.Value} siblings in one parent"));
+            await Assertions.Expect(page.Locator("#list .forma-data-list-flow > [role=listitem]")).ToHaveCountAsync(1000);
+            await Assertions.Expect(page.Locator("#grid tbody > tr")).ToHaveCountAsync(1000);
+            await Assertions.Expect(page.Locator("#tree [role=tree] > li")).ToHaveCountAsync(1000);
+            await Assertions.Expect(menu.Locator(":scope > [role=menuitem]")).ToHaveCountAsync(1000);
+            await Assertions.Expect(page.Locator("#list .forma-data-list-flow")).ToMatchAriaSnapshotAsync("""
+                - list:
+                  - listitem "Row 1"
+                  - listitem "Row 1000"
+                """);
+            await Assertions.Expect(page.Locator("#grid tbody")).ToMatchAriaSnapshotAsync("""
+                - rowgroup:
+                  - row "Row 1"
+                  - row "Row 1000"
+                """);
+            await Assertions.Expect(page.Locator("#tree [role=tree]")).ToMatchAriaSnapshotAsync("""
+                - tree:
+                  - treeitem "Row 1"
+                  - treeitem "Row 1000"
+                """);
+            await Assertions.Expect(menu).ToMatchAriaSnapshotAsync("""
+                - menu:
+                  - menuitem "Item 1"
+                  - menuitem "Item 1000"
+                """);
+        }
+    }
 }

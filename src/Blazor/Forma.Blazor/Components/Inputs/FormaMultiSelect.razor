@@ -69,10 +69,12 @@
                                         aria-label="@L["Search"]" />
                         @{ var filteredOptions = FilteredOptions; }
                         <div class="forma-multi-select-options" aria-busy="@(IsSearching ? "true" : null)">
-                            @for (var i = 0; i < filteredOptions.Count; i++)
-                            {
-                                var option = filteredOptions[i];
-                                var iconLabelId = GetOptionIconLabelId(i);
+                            <FormaItemRuns TItem="int" Items="GetIndexes(filteredOptions.Count)" ItemKey="index => filteredOptions[index]" Context="i">
+                                <ItemContent>
+                                @{
+                                    var option = filteredOptions[i];
+                                    var iconLabelId = GetOptionIconLabelId(i);
+                                }
                                 <FormaCheckBox Value="@IsSelected(option)"
                                                ValueChanged="_ => ToggleOption(option)"
                                                ValueExpression="() => OptionSelection"
@@ -89,7 +91,8 @@
                                         <span id="@iconLabelId" hidden>@iconLabel</span>
                                     }
                                 </FormaCheckBox>
-                            }
+                                </ItemContent>
+                            </FormaItemRuns>
                             @if (filteredOptions.Count == 0)
                             {
                                 <div class="forma-multi-select-empty">@(IsSearching ? L["Searching…"] : Options.Count == 0 && !IsSearched ? L["No options available yet"] : L["No matches"])</div>
@@ -112,12 +115,13 @@
                 @if (SelectedValues.Count > 0)
                 {
                     <div class="forma-multi-select-tags">
-                        @for (var i = 0; i < SelectedValues.Count; i++)
-                        {
-                            var index = i;
-                            var value = SelectedValues[index];
-                            var chosenOption = FindOption(value);
-                            var text = GetValueText(value);
+                        <FormaItemRuns TItem="int" Items="GetIndexes(SelectedValues.Count)" ItemKey="GetTagKey" Context="index">
+                            <ItemContent>
+                            @{
+                                var value = SelectedValues[index];
+                                var chosenOption = FindOption(value);
+                                var text = GetValueText(value);
+                            }
                             <span class="forma-multi-select-tag">
                                 @if (chosenOption?.Icon is { } chosenIcon)
                                 {
@@ -135,7 +139,8 @@
                                     <FormaIcon Icon="Glyph.Cross" />
                                 </FormaButton>
                             </span>
-                        }
+                            </ItemContent>
+                        </FormaItemRuns>
                     </div>
                 }
             </div>

@@ -59,6 +59,8 @@ question for a reader who can't see it.
   and a screen reader hears each readout as the control's value. The figure's table holds every period's values and
   is what assistive technology reads; the drawing is hidden from it. `ShowTable` puts the table behind a toggle
   beneath the chart, for every reader to open.
+- **A span of thousands of points.** A span holds a period for each moment its points carry, so the periods and the table's
+  rows draw in runs through `FormaItemRuns`, as [the item runs design](item-runs-design.md) sets out.
 - **Fits the width it's given.** The plot is laid out in fractions of its width, so a chart fits a phone's column,
   a dialog or a dashboard's tile without measuring it, and renders the same statically. The value axis labels its
   steps above their gridlines in a gutter at the plot's inline start, as wide as its longest label, and the marks and

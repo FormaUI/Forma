@@ -46,6 +46,7 @@ public sealed partial class FormaDropDownMenu : FormaElementBase, IDisableable
     [Parameter] public RenderFragment? HeaderContent { get; set; }
 
     /// <summary>The menu's items, groups and dividers.</summary>
+    /// <remarks>A menu of hundreds of items draws them through <see cref="Collections.FormaItemRuns{TItem}"/>, which inserts them a run at a time, since Blazor's renderer walks every item already in the menu as it inserts each one.</remarks>
     [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
 
     /// <summary>The appearance of the trigger button.</summary>

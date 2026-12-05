@@ -1,0 +1,38 @@
+@page "/{Runtime}/item-runs"
+@using Forma.Blazor.Components.DataView
+
+@* A thousand items drawn in full by each component that draws a long collection, and a menu whose host draws its thousand items in
+   runs, so a check reads how many siblings Blazor's renderer holds in any one parent and what a reader is given. *@
+<FormaDataView Id="list" TItem="Row" Items="Rows" ItemKey="@(row => row.Id)" ItemName="@(row => row.Name)" EnablePagination="false">
+    <FormaDataList TItem="Row" aria-label="List" />
+</FormaDataView>
+<FormaDataView Id="grid" TItem="Row" Items="Rows" ItemKey="@(row => row.Id)" ItemName="@(row => row.Name)" EnablePagination="false">
+    <FormaDataGrid TItem="Row" aria-label="Grid">
+        <Columns>
+            <FormaPropertyColumn Property="@(row => row.Name)" Title="Name" />
+        </Columns>
+    </FormaDataGrid>
+</FormaDataView>
+<FormaDataView Id="tree" TItem="Row" Items="Rows" ItemKey="@(row => row.Id)" ItemName="@(row => row.Name)" ParentKey="@(_ => null)" HasChildren="@(_ => false)" EnablePagination="false">
+    <FormaDataTree TItem="Row" aria-label="Tree" />
+</FormaDataView>
+<FormaDropDownMenu Id="menu">
+    <Trigger>Items</Trigger>
+    <ChildContent>
+        <FormaItemRuns Items="Indexes" ItemKey="index => index" Context="index">
+            <ItemContent>
+                <FormaDropDownMenuItem @key="index">Item @index</FormaDropDownMenuItem>
+            </ItemContent>
+        </FormaItemRuns>
+    </ChildContent>
+</FormaDropDownMenu>
+
+@code {
+    private const int Count = 1000;
+
+    private static readonly int[] Indexes = [.. Enumerable.Range(1, Count)];
+
+    private static readonly IQueryable<Row> Rows = Indexes.Select(index => new Row(index, $"Row {index}")).AsQueryable();
+
+    internal sealed record Row(int Id, string Name);
+}

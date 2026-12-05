@@ -1,0 +1,76 @@
+@page "/item-runs"
+@attribute [ShowcasePage("FormaItemRuns")]
+@rendermode InteractiveServer
+@using Forma.Blazor.Components.Collections
+@using Forma.Blazor.Components.Menus
+
+<h1>FormaItemRuns</h1>
+<p class="description">@L["Draws a long collection in full, its items in runs of about a hundred, so the page takes thousands of items at once as quickly as a few hundred. The items stand in the page as one loop would draw them."]</p>
+
+<div class="demo-section">
+    <h2>@L["A Long Menu"]</h2>
+    <p class="description">@L["Two thousand items in a menu, drawn in runs as the menu opens."]</p>
+    <div class="demo-row">
+        <FormaDropDownMenu>
+            <Trigger>@L["Stages"]</Trigger>
+            <ChildContent>
+                <FormaItemRuns Items="Stages" ItemKey="stage => stage" Context="stage">
+                    <ItemContent>
+                        <FormaDropDownMenuItem @key="stage" OnClick="() => _chosenStage = stage">@L["Stage {Number}", stage]</FormaDropDownMenuItem>
+                    </ItemContent>
+                </FormaItemRuns>
+            </ChildContent>
+        </FormaDropDownMenu>
+    </div>
+    <p class="demo-note" role="status">@(_chosenStage is { } chosen ? L["Stage {Number} was chosen.", chosen] : L["No stage chosen yet."])</p>
+</div>
+
+<div class="demo-section">
+    <h2>@L["A Long List"]</h2>
+    <p class="description">@L["Five thousand items drawn at once. An item added or removed leaves every other item as it was drawn."]</p>
+    <div class="demo-row">
+        <FormaButton OnClick="AddFirst">@L["Add at the Top"]</FormaButton>
+        <FormaButton OnClick="RemoveFirst" Disabled="_items.Count == 0">@L["Remove the First"]</FormaButton>
+    </div>
+    <div class="demo-box demo-virtualize-box">
+        <ul class="demo-list">
+            <FormaItemRuns Items="_items" ItemKey="item => item" Context="item">
+                <ItemContent>
+                    <li @key="item">@L["Item {Number}", item]</li>
+                </ItemContent>
+            </FormaItemRuns>
+        </ul>
+    </div>
+</div>
+
+<div class="demo-section">
+    <h2>@L["A Short List"]</h2>
+    <p class="description">@L["A collection no longer than a run draws its items itself."]</p>
+    <div class="demo-box">
+        <ul class="demo-list">
+            <FormaItemRuns Items="_shortItems" ItemKey="item => item" Context="item">
+                <ItemContent>
+                    <li @key="item">@L["Item {Number}", item]</li>
+                </ItemContent>
+            </FormaItemRuns>
+        </ul>
+    </div>
+</div>
+
+@code {
+    private static readonly int[] Stages = [.. Enumerable.Range(1, 2000)];
+
+    private readonly int[] _shortItems = [.. Enumerable.Range(1, 12)];
+
+    private List<int> _items = [.. Enumerable.Range(1, 5000)];
+
+    private int _nextItem = 5001;
+
+    private int? _chosenStage;
+
+    private void AddFirst()
+        => _items = [_nextItem++, .. _items];
+
+    private void RemoveFirst()
+        => _items = [.. _items.Skip(1)];
+}

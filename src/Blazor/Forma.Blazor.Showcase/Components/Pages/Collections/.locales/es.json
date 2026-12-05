@@ -1,5 +1,21 @@
 {
   "$localization": "SchemaVersion: 1.0.0; Culture: es;",
+  "FormaItemRunsPage": {
+    "Draws a long collection in full, its items in runs of about a hundred, so the page takes thousands of items at once as quickly as a few hundred. The items stand in the page as one loop would draw them.": "Dibuja una colección larga completa, sus elementos en tramos de unos cien, para que la página reciba miles de elementos a la vez tan rápido como unos cientos. Los elementos quedan en la página como los dibujaría un solo bucle.",
+    "A Long Menu": "Un Menú Largo",
+    "Two thousand items in a menu, drawn in runs as the menu opens.": "Dos mil elementos en un menú, dibujados en tramos al abrirse el menú.",
+    "Stages": "Etapas",
+    "Stage {Number}": "Etapa {Number}",
+    "Stage {Number} was chosen.": "Se eligió la etapa {Number}.",
+    "No stage chosen yet.": "Todavía no se eligió ninguna etapa.",
+    "A Long List": "Una Lista Larga",
+    "Five thousand items drawn at once. An item added or removed leaves every other item as it was drawn.": "Cinco mil elementos dibujados a la vez. Un elemento añadido o quitado deja todos los demás tal como se dibujaron.",
+    "Add at the Top": "Añadir Arriba",
+    "Remove the First": "Quitar el Primero",
+    "Item {Number}": "Elemento {Number}",
+    "A Short List": "Una Lista Corta",
+    "A collection no longer than a run draws its items itself.": "Una colección no más larga que un tramo dibuja sus elementos por sí misma."
+  },
   "FormaSortableListPage": {
     "Edit": "Editar",
     "A list that reorders by dragging a handle or moving a focused item with the arrow keys.": "Una lista que se reordena arrastrando un asa o moviendo un elemento enfocado con las flechas.",

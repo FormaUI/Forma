@@ -11,6 +11,10 @@
     var rowRevision = Grid.GetRowRevision();
     var editPass = BeginEditPass();
 
+    // A row drawn in full, its runs drawing within the pass the grid began.
+    RenderFragment<TItem> row = item =>
+        @<FormaDataGridRow TItem="TItem" Token="View.GetItemToken(item, Grid)" ViewRevision="rowRevision" EditPass="GetEditPass(item, editPass)" @key="View.ItemKey(item)" />;
+
     RenderFragment<DataViewGroup<TItem>> groupHeading = group =>
     {
         var isFolded = View.IsFolded(group);
@@ -97,10 +101,7 @@
                 @groupHeading(group)
                 @if (!isFolded)
                 {
-                    @foreach (var item in group.Items)
-                    {
-                        <FormaDataGridRow TItem="TItem" Token="View.GetItemToken(item, Grid)" ViewRevision="rowRevision" EditPass="GetEditPass(item, editPass)" @key="View.ItemKey(item)" />
-                    }
+                    <FormaItemRuns TItem="TItem" Items="group.Items" ItemKey="View.ItemKey" ItemContent="row" />
                 }
             </tbody>
         }
@@ -180,10 +181,7 @@
         }
         else
         {
-            @foreach (var item in View.Items)
-            {
-                <FormaDataGridRow TItem="TItem" Token="View.GetItemToken(item, Grid)" ViewRevision="rowRevision" EditPass="GetEditPass(item, editPass)" @key="View.ItemKey(item)" />
-            }
+            <FormaItemRuns TItem="TItem" Items="View.Items" ItemKey="View.ItemKey" ItemContent="row" />
         }
     </tbody>
     }

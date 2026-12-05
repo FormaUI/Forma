@@ -1,0 +1,101 @@
+@inherits FormaBunitContext
+@code {
+    public sealed class Component
+    {
+        private static List<int> CreateItems(int count) => [.. Enumerable.Range(1, count)];
+
+        [Fact]
+        public void Should_draw_its_items_as_one_loop_draws_them()
+        {
+            // Arrange
+            using var ctx = new FormaItemRunsTests();
+            var items = CreateItems(1000);
+            var loop = ctx.Render(
+                @<ul>
+                    @foreach (var item in items)
+                    {
+                        <li @key="item">Item @item</li>
+                    }
+                </ul>);
+
+            // Act
+            var cut = ctx.Render(
+                @<ul>
+                    <FormaItemRuns Items="items" ItemKey="item => item" Context="item">
+                        <ItemContent><li @key="item">Item @item</li></ItemContent>
+                    </FormaItemRuns>
+                </ul>);
+
+            // Assert
+            cut.MarkupMatches(loop.Markup);
+        }
+
+        [Fact]
+        public void Should_draw_no_other_item_anew_as_one_is_added_or_removed()
+        {
+            // Arrange — a thousand items, each counting the times it is drawn anew
+            using var ctx = new FormaItemRunsTests();
+            var counter = new Counter();
+            var items = CreateItems(1000);
+            RenderFragment<int> content = item => builder =>
+            {
+                builder.OpenComponent<CountedItem>(0);
+                builder.SetKey(item);
+                builder.AddComponentParameter(1, nameof(CountedItem.Value), item);
+                builder.AddComponentParameter(2, nameof(CountedItem.Counter), counter);
+                builder.CloseComponent();
+            };
+            var cut = ctx.Render<FormaItemRuns<int>>(parameters => parameters
+                .Add(runs => runs.Items, items)
+                .Add(runs => runs.ItemKey, item => item)
+                .Add(runs => runs.ItemContent, content));
+            var drawnFirst = counter.Count;
+
+            // Act — an item added at the head and another removed from the middle
+            List<int> changed = [0, .. items.Where(item => item != 500)];
+            cut.Render(parameters => parameters.Add(runs => runs.Items, changed));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(1000, drawnFirst),
+                () => Assert.Equal(1001, counter.Count),
+                () => Assert.Equal(changed.Select(item => $"Item {item}"), cut.FindAll("li").Select(item => item.TextContent)));
+        }
+
+        [Fact]
+        public void Should_draw_every_item_where_their_keys_repeat()
+        {
+            // Arrange
+            using var ctx = new FormaItemRunsTests();
+            var items = CreateItems(1000);
+
+            // Act — every item keyed alike, so no key can start a second run of its own
+            var cut = ctx.Render(
+                @<ul>
+                    <FormaItemRuns Items="items" ItemKey="_ => 1" Context="item">
+                        <ItemContent><li>Item @item</li></ItemContent>
+                    </FormaItemRuns>
+                </ul>);
+
+            // Assert
+            Assert.Equal(items.Select(item => $"Item {item}"), cut.FindAll("li").Select(item => item.TextContent));
+        }
+
+        [Fact]
+        public void Should_throw_without_its_items()
+        {
+            // Arrange
+            using var ctx = new FormaItemRunsTests();
+            RenderFragment<int> content = item => @<li>@item</li>;
+
+            // Act
+            var exception = Record.Exception(() => ctx.Render<FormaItemRuns<int>>(parameters => parameters
+                .Add(runs => runs.Items, null!)
+                .Add(runs => runs.ItemKey, item => item)
+                .Add(runs => runs.ItemContent, content)));
+
+            // Assert
+            Assert.IsType<ArgumentNullException>(exception);
+        }
+    }
+}

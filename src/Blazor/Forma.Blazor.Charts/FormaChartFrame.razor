@@ -87,10 +87,8 @@
                     </svg>
                 }
 
-                @for (var index = 0; index < Layout.Timeline.Count; index++)
-                {
-                    var periodIndex = index;
-
+                <FormaItemRuns TItem="int" Items="PeriodIndexes" ItemKey="index => index" Context="periodIndex">
+                    <ItemContent>
                     <div class="@GetPeriodClass(periodIndex)" style="@GetPeriodStyle(periodIndex)">
                         @if (Kind is ChartKind.Bar)
                         {
@@ -134,7 +132,8 @@
                             }
                         </div>
                     </div>
-                }
+                    </ItemContent>
+                </FormaItemRuns>
             </div>
 
             @if (!Layout.HasData)
@@ -183,10 +182,8 @@
                 </tr>
             </thead>
             <tbody>
-                @for (var index = 0; index < Layout.Timeline.Count; index++)
-                {
-                    var rowIndex = index;
-    
+                <FormaItemRuns TItem="int" Items="PeriodIndexes" ItemKey="index => index" Context="rowIndex">
+                    <ItemContent>
                     <tr>
                         <th scope="row">@Layout.PeriodTexts[rowIndex]</th>
                         @for (var seriesIndex = 0; seriesIndex < Series.Count; seriesIndex++)
@@ -200,7 +197,8 @@
                             </td>
                         }
                     </tr>
-                }
+                    </ItemContent>
+                </FormaItemRuns>
             </tbody>
         </table>
     </details>

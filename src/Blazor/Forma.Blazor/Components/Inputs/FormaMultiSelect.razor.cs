@@ -177,6 +177,14 @@ public sealed partial class FormaMultiSelect<TValue> : FormaInputBase<List<TValu
     private string GetOptionIconLabelId(int index)
         => $"{ElementId}-option-{index}-icon-label";
 
+    // The places of a list of that many entries, by which the list's runs draw them.
+    private static int[] GetIndexes(int count)
+        => [.. Enumerable.Range(0, count)];
+
+    // A tag's key among the tags' runs: its value, or its place for a value that is none.
+    private object GetTagKey(int index)
+        => SelectedValues[index] as object ?? index;
+
     // The browser's own list draws text alone, so an option's text carries what its icon says.
     private static string FormatNativeOptionText(SelectOption<TValue> option)
         => option.IconLabel is { } iconLabel ? $"{option.Label}, {iconLabel}" : option.Label;
