@@ -9,6 +9,11 @@ on:
     types: [opened, edited, reopened, synchronize]
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  # A pull request's check superseded by a later edit or push answers about a head that no longer stands.
+  cancel-in-progress: true
+
 permissions:
   contents: read
   # The candidate's full run and the packages it kept are read.
