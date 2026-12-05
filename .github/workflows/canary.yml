@@ -9,6 +9,11 @@ on:
     - cron: '0 6 * * 1'
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # One canary at a time reads the newest toolchain; a run dispatched while the Monday one runs waits for it.
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
