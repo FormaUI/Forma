@@ -2,7 +2,7 @@ namespace Forma.Blazor.Browser.Tests;
 
 using System.Runtime.InteropServices;
 
-/// <summary>The Win32 calls the checks make on an application's native windows.</summary>
+/// <summary>The Win32 calls the checks make on an application's native windows and on the processes a browser runs.</summary>
 internal static partial class NativeMethods
 {
     /// <summary>The next top-level native window after <paramref name="after"/> whose class and title match.</summary>
@@ -171,4 +171,38 @@ internal static partial class NativeMethods
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool PostMessage(nint window, uint message, nint wParam, nint lParam);
+
+    /// <summary>The basic information Windows keeps on a process, its parent's identifier among it.</summary>
+    /// <param name="process">The process's handle.</param>
+    /// <param name="informationClass">What is read, <c>0</c> for the basic information.</param>
+    /// <param name="information">The information read.</param>
+    /// <param name="length">The information's size, in bytes.</param>
+    /// <param name="returnLength">How many bytes were read.</param>
+    /// <returns>Zero where the information was read, an NTSTATUS failure otherwise.</returns>
+    [LibraryImport("ntdll.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    internal static partial int NtQueryInformationProcess(nint process, int informationClass, out ProcessBasicInformation information, int length, out int returnLength);
+
+    /// <summary>A process's basic information.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct ProcessBasicInformation
+    {
+        /// <summary>Its exit status.</summary>
+        public nint ExitStatus;
+
+        /// <summary>Where its environment block stands.</summary>
+        public nint PebBaseAddress;
+
+        /// <summary>The processors it runs on.</summary>
+        public nint AffinityMask;
+
+        /// <summary>Its base priority.</summary>
+        public nint BasePriority;
+
+        /// <summary>Its identifier.</summary>
+        public nint UniqueProcessId;
+
+        /// <summary>The identifier of the process that started it.</summary>
+        public nint InheritedFromUniqueProcessId;
+    }
 }

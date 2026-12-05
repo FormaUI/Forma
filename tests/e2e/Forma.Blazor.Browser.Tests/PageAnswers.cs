@@ -4,14 +4,16 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 
-/// <summary>How each page a check still holds open answers once a wait of the check has timed out, Playwright's or one of the checks' own on a page that stopped: whether it answers a script, how many animation frames it draws, and in Chromium how much of a core its renderer runs, so the check's failure tells a page that stopped from a held script and from a check waiting on a state that never came.</summary>
+/// <summary>How each page a check still holds open answers once a wait of the check has timed out, Playwright's or one of the checks' own on a page that stopped: whether it answers a script, how many animation frames it draws, in Chromium how much of a core its renderer runs, and in WebKit on Windows how much each of WebKit's processes runs, so the check's failure tells a page that stopped from a held script and from a check waiting on a state that never came.</summary>
 /// <remarks>
 /// Each page is read on its own, a script's answer beside the count of its frames. A script that answers at all answers within
 /// milliseconds, so one that doesn't within <see cref="AnswerTimeout"/> stands held. The frames are those the page's own animation
 /// frames count over <see cref="FrameWindow"/>, which a held main thread never runs and which Playwright's actions wait on as they wait
 /// for an element to stand still. In Chromium the browser reads the renderer without the page's thread: a trace started for the page
 /// names its process, and the browser's process list gives the processor time the process took while the frames were counted, so a
-/// renderer busy on a held script reads apart from one that stopped drawing while idle.
+/// renderer busy on a held script reads apart from one that stopped drawing while idle. WebKit names no page's process, so on Windows
+/// the processor time each of WebKit's processes this run started took meanwhile is read from Windows, the busiest named: a web process
+/// spinning on a script or a layout reads apart from processes all idle while the page draws nothing.
 /// </remarks>
 internal static class PageAnswers
 {
@@ -23,6 +25,12 @@ internal static class PageAnswers
 
     // How long a reading of the browser's, a DevTools session, a trace or the process list, may take.
     private static readonly TimeSpan BrowserTimeout = TimeSpan.FromSeconds(5);
+
+    // The names of WebKit's processes on Windows: its UI process, Playwright's build of it, and its web, GPU and network processes.
+    private static readonly string[] WebKitProcesses = ["Playwright", "WebKitWebProcess", "WebKitGPUProcess", "WebKitNetworkProcess"];
+
+    // How many of WebKit's busiest processes a reading names.
+    private const int WebKitProcessCount = 4;
 
     // The browser runs one trace at a time, so the pages read at once take their trace in turn.
     private static readonly SemaphoreSlim Tracing = new(1, 1);
@@ -63,9 +71,12 @@ internal static class PageAnswers
     {
         var address = Uri.TryCreate(page.Url, UriKind.Absolute, out var url) && url.Scheme.StartsWith("http", StringComparison.Ordinal) ? url.PathAndQuery : page.Url;
         var answer = ReadAnswerAsync(page);
-        var (frames, load) = page.Context.Browser?.BrowserType.Name == "chromium"
-            ? await CountFramesBesideLoadAsync(page).ConfigureAwait(false)
-            : (await CountFramesAsync(page).ConfigureAwait(false), null);
+        var (frames, load) = page.Context.Browser?.BrowserType.Name switch
+        {
+            "chromium" => await CountFramesBesideLoadAsync(page).ConfigureAwait(false),
+            "webkit" when OperatingSystem.IsWindows() => await CountFramesBesideWebKitAsync(page).ConfigureAwait(false),
+            _ => (await CountFramesAsync(page).ConfigureAwait(false), null),
+        };
         var drawn = frames switch
         {
             null => "drew no frame",
@@ -164,6 +175,103 @@ internal static class PageAnswers
         {
             await DetachAsync(session).ConfigureAwait(false);
             await DetachAsync(browser).ConfigureAwait(false);
+        }
+    }
+
+    // The frames the page drew, counted while Windows reads how much of a core each process of WebKit's this run started took
+    // meanwhile: its UI process, which composites, and its web, GPU and network processes. WebKit names no page's process, so the
+    // busiest are named, a web process spinning on a script or a layout apart from processes all idle while the page draws nothing.
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static async Task<(int? Frames, string Load)> CountFramesBesideWebKitAsync(IPage page)
+    {
+        var before = ReadWebKitProcessorTimes();
+        var watch = Stopwatch.StartNew();
+        var frames = await CountFramesAsync(page).ConfigureAwait(false);
+        var elapsed = watch.Elapsed.TotalSeconds;
+        var loads = ReadWebKitProcessorTimes()
+            .Where(after => before.ContainsKey(after.Key))
+            .Select(after => (Process: after.Value.Name, Id: after.Key, Percent: Math.Round((after.Value.Time - before[after.Key].Time).TotalSeconds / elapsed * 100)))
+            .OrderByDescending(load => load.Percent)
+            .ToList();
+
+        if (loads.Count == 0)
+        {
+            return (frames, "WebKit's processes couldn't be read");
+        }
+
+        var busiest = loads.Take(WebKitProcessCount).Select(load => $"{load.Process} {load.Id.ToString(CultureInfo.InvariantCulture)} {load.Percent.ToString(CultureInfo.InvariantCulture)}%");
+        var rest = loads.Count > WebKitProcessCount ? $", {loads.Count - WebKitProcessCount} more at {loads.Skip(WebKitProcessCount).Max(load => load.Percent).ToString(CultureInfo.InvariantCulture)}% or less" : string.Empty;
+
+        return (frames, $"WebKit's processes ran, in percent of a core over {elapsed.ToString("0.0", CultureInfo.InvariantCulture)} s: {string.Join(", ", busiest)}{rest}");
+    }
+
+    // The processor time each of WebKit's processes started under this one has taken, by its identifier.
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static Dictionary<int, (string Name, TimeSpan Time)> ReadWebKitProcessorTimes()
+    {
+        var times = new Dictionary<int, (string Name, TimeSpan Time)>();
+
+        foreach (var name in WebKitProcesses)
+        {
+            foreach (var process in Process.GetProcessesByName(name))
+            {
+                using (process)
+                {
+                    try
+                    {
+                        if (IsStartedHere(process.Id))
+                        {
+                            times[process.Id] = (name, process.TotalProcessorTime);
+                        }
+                    }
+                    catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception)
+                    {
+                        // The process exited, or another user's runs it.
+                    }
+                }
+            }
+        }
+
+        return times;
+    }
+
+    // Whether this process started the process, through the processes between them, as Playwright's driver and WebKit's UI process.
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static bool IsStartedHere(int process)
+    {
+        for (var (id, depth) = (process, 0); depth < 6; depth++)
+        {
+            if (GetParent(id) is not { } parent)
+            {
+                return false;
+            }
+
+            if (parent == Environment.ProcessId)
+            {
+                return true;
+            }
+
+            id = parent;
+        }
+
+        return false;
+    }
+
+    // The process that started the process, or null where it can't be read.
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static int? GetParent(int process)
+    {
+        try
+        {
+            using var running = Process.GetProcessById(process);
+
+            return NativeMethods.NtQueryInformationProcess(running.Handle, 0, out var information, System.Runtime.InteropServices.Marshal.SizeOf<NativeMethods.ProcessBasicInformation>(), out _) == 0
+                ? (int)information.InheritedFromUniqueProcessId
+                : null;
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return null;
         }
     }
 
