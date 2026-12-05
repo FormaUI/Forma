@@ -4669,8 +4669,8 @@ function Clear-BuildOutput {
 Runs the gate a change has to pass.
 
 .DESCRIPTION
-The build, the tests, the format check, the task programs and the browser script tests, so that a person
-and a machine run the same checks and neither can drift from the other.
+The documents' links, the build, the tests, the format check, the task programs and the browser script tests, so that
+a person and a machine run the same checks and neither can drift from the other.
 
 A build that fails skips the tests and the format check, since neither reads output that was never
 produced. The task programs are built whatever the solution did, because nothing they contain depends on
@@ -4688,8 +4688,9 @@ tests shuffled on a seed taken from the commit checked, its first eight hexadeci
 after the one before it fails, the same commit runs the same order again, and each new commit tries another. The
 step names the seed, which test.ps1 -Shuffle -Seed replays.
 
-Fast builds the solution and the task programs, and runs the unit and bUnit suites from that build, the
-browser script tests in their order and the task programs' tests, and nothing else, for feedback within minutes.
+Fast checks the documents' links, builds the solution and the task programs, and runs the unit and bUnit suites from
+that build, the browser script tests in their order and the task programs' tests, and nothing else, for feedback
+within minutes.
 
 The showcase is not a step. It is a foreground server that never exits, so it cannot belong to a run that
 completes; it stays a check made by hand.
@@ -4723,11 +4724,11 @@ function Invoke-Gate {
 
     if (-not $WhatIfPreference) {
         $steps = switch ($Target) {
-            'Fast' { 'build', 'test', 'scripts', 'tasks' }
-            'DotNet' { 'build', 'test', 'format', 'tasks', 'tooling', 'locales' }
+            'Fast' { 'documents', 'build', 'test', 'scripts', 'tasks' }
+            'DotNet' { 'documents', 'build', 'test', 'format', 'tasks', 'tooling', 'locales' }
             'Scripts' { 'scripts', 'shuffle' }
             'Browser' { 'browser' }
-            'All' { 'build', 'test', 'format', 'tasks', 'tooling', 'locales', 'scripts', 'shuffle', 'browser' }
+            'All' { 'documents', 'build', 'test', 'format', 'tasks', 'tooling', 'locales', 'scripts', 'shuffle', 'browser' }
         }
 
         if ($Target -in 'Browser', 'All' -and ($platforms | Where-Object { $_.Name -eq 'android' -and $_.CanRun })) {
@@ -4735,6 +4736,15 @@ function Invoke-Gate {
         }
 
         Write-BuildProgress -ProgressEvent @{ type = 'plan'; steps = @($steps) }
+    }
+
+    # Every link and anchor the documents give is checked first, in seconds, as the fast workflow checks a change to the
+    # documents alone.
+    if ($Target -in 'Fast', 'DotNet', 'All') {
+        $documentCheck = Join-Path $Context.Scripts 'Test-DocumentLink.ps1'
+        $results.Add((Invoke-BuildStep -Name 'documents' -Target $Context.RepositoryRoot -Description "check every link and anchor the repository's Markdown documents give" -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
+                    pwsh -NoProfile -File $documentCheck
+                }.GetNewClosure()))
     }
 
     if ($Target -eq 'Fast') {

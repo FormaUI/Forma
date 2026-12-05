@@ -24,12 +24,12 @@ does what it says.
 
 .PARAMETER Target
 Narrows the gate:
-  DotNet   the solution, its tests, the format check and the task programs
+  DotNet   the documents' links, the solution, its tests, the format check and the task programs
   Scripts  the browser script tests, in their order and then shuffled on a seed taken from the commit
   Browser  the browser check, against a published host and its full client
   All      all three (default), naming each platform check the machine can't run
-  Fast     the solution and the task programs, the unit and bUnit suites run from that build, the browser script
-           tests in their order and the task programs' tests
+  Fast     the documents' links, the solution and the task programs, the unit and bUnit suites run from that build,
+           the browser script tests in their order and the task programs' tests
 
 .PARAMETER Clean
 Delete build output and the runs' temporary folders. Used alone it only cleans; combined with a target,

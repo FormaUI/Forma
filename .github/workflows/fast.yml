@@ -1,7 +1,7 @@
 # Runs the fast gate a person runs while working, on Linux, for every push but main's and candidate's and for every pull
-# request into dev, so a feature's branch, its pull request and the integrated dev commit are each checked once. The
-# gate itself lives in the repository, not here, so the two cannot drift: this file installs a toolchain and invokes
-# one script.
+# request into dev, so a feature's branch, its pull request and the integrated dev commit are each checked once; a change
+# to prose alone runs the gate's documents check alone. The gate itself lives in the repository, not here, so the two
+# cannot drift: this file installs a toolchain and invokes one script.
 name: Fast
 
 on:
@@ -83,6 +83,7 @@ jobs:
         if: steps.filter.outputs.code == 'true'
         run: pwsh ./build.ps1 Fast
 
-      - name: Report the gate was not needed
+      # A change to prose alone runs the gate's documents step alone: every link and anchor the documents give.
+      - name: Check the documents' links
         if: steps.filter.outputs.code != 'true'
-        run: echo 'Only prose changed, so the gate did not need to run.'
+        run: pwsh ./scripts/Test-DocumentLink.ps1
