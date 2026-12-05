@@ -24,7 +24,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [Blazor Hybrid on phones and Macs](#blazor-hybrid-on-phones-and-macs) | The component suite on iOS and Mac Catalyst |
 | [The DOM watcher and engine](#the-dom-watcher-and-engine) | Steps 5 to 11 open |
 | [The composer's later phases](#the-composers-later-phases) | Planned |
-| [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own, the examples' locale lint, the check loop and the affected-checks command; CI's browser check split next |
+| [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own, the examples' locale lint, the check loop, the affected-checks command, and CI's full run in 15 minutes on four occasions alone |
 | [Deterministic checks](#deterministic-checks) | All eight steps landed in `1.0.0-preview.28`; one WebKit stall left to name |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
@@ -189,9 +189,14 @@ DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has
   where `browser.ps1` took 176, and after a change to it in 39 where it took 201. Every time was taken on a machine two
   other browser runs kept busy, its processor near full, as both runs met it. `affected.ps1` computes a change set's
   browser checks from Git, following each change through the types naming what it changed to the pages and hosts naming
-  them, each check with the chain that chose it, and runs them through the loop. What remains:
-  - CI's browser check split beside each gate, its shares on one build of each platform's, which its branch is proving
-    against the 20 minutes the full gate is held to;
+  them, each check with the chain that chose it, and runs them through the loop. CI's full run checks each platform's
+  browser check beside its gate rather than after it: one job builds the checks, publishes their hosts side by side and
+  archives that build, six shares of the checks on Windows and three on Linux run on it, the components' early runs in
+  two more, and another job packs the solution and runs the checks of the examples; the Android checks run in two
+  shares, each on an emulator of its own. It ran the same checks as the last candidate's run in 15 minutes where that
+  took 46, its longest job the Windows examples' 15 minutes where the Windows gate's took 45. It runs on an integration
+  branch, `candidate`, the nightly run and a run dispatched by hand alone, and files issues on the nightly run alone; a
+  push runs nothing, its author having run the fast gate first. What remains:
   - the checks' project compiling for about 25 seconds after a change to a check on a busy machine, which holds the
     loop above the 30 seconds it is held to there;
   - the components host's incremental build, two to three minutes after a change to a component;
