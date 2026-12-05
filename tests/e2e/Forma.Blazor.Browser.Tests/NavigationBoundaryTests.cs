@@ -134,28 +134,9 @@ public sealed class NavigationBoundaryTests(BrowserHost host)
         await using var _ = context;
         await OpenAsync(page, runtime);
         var before = await page.Locator("#nav-runtime").TextContentAsync();
-        var replaced = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        page.FrameNavigated += (_, frame) =>
-        {
-            if (frame == page.MainFrame && frame.Url.EndsWith("/nav/b", StringComparison.Ordinal))
-            {
-                replaced.TrySetResult();
-            }
-        };
 
         // Act — the new document stands in place of the old, then its runtime starts
-        await page.Locator("#reload-b").ClickAsync();
-
-        try
-        {
-            await replaced.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
-        }
-        catch (TimeoutException exception)
-        {
-            throw new TimeoutException($"No new document replaced the page within 30 seconds; it stands at {page.Url}.", exception);
-        }
-
-        await PageNavigations.WaitForLoadStateAsync(page, LoadState.DOMContentLoaded);
+        await ReplaceDocumentAsync(page, "#reload-b", "/nav/b");
         await PageStates.WaitForRuntimeAsync(page, "#nav-runtime", $"^{runtime} ");
 
         // Assert
@@ -168,6 +149,11 @@ public sealed class NavigationBoundaryTests(BrowserHost host)
 
     private Task<Uri> GetAddressAsync(string runtime)
         => runtime == "Server" ? host.GetNavigationServerAddressAsync() : host.GetNavigationWebAssemblyAddressAsync();
+
+    // Presses the trigger, which navigates the page to a new document at the path, and waits until that document has replaced the page
+    // and its content has loaded, in that order.
+    private static Task ReplaceDocumentAsync(IPage page, string trigger, string path)
+        => PageNavigations.RunAndWaitForDocumentAsync(page, () => page.Locator(trigger).ClickAsync(), path, LoadState.DOMContentLoaded);
 
     private static async Task OpenAsync(IPage page, string runtime)
     {

@@ -68,16 +68,84 @@ public static class PageNavigations
     /// <param name="state">The state, its load where none is named.</param>
     /// <returns>A task that completes once the document reached the state.</returns>
     /// <exception cref="PageStallException">The load went the stall window without progressing.</exception>
+    /// <remarks>
+    /// The content's end and the load are read from the document's own ready state, in the page, since Playwright's wait for a load state
+    /// checks the states it has heard of and then listens for the next, and a state heard in between, on the thread that reads the
+    /// browser's messages, is missed for good. The network's idleness has no state of the document's and stays Playwright's.
+    /// </remarks>
     public static Task WaitForLoadStateAsync(IPage page, LoadState? state = null)
     {
         ArgumentNullException.ThrowIfNull(page);
 
-        return NavigateAsync(page, $"loading {page.Url} to its {state ?? LoadState.Load}", async () =>
-        {
-            await page.WaitForLoadStateAsync(state, new() { Timeout = 0 }).ConfigureAwait(false);
+        return state == LoadState.NetworkIdle
+            ? NavigateAsync(page, $"loading {page.Url} until its network is idle", async () =>
+            {
+                await page.WaitForLoadStateAsync(state, new() { Timeout = 0 }).ConfigureAwait(false);
 
-            return null;
-        });
+                return null;
+            })
+            : WaitForReadyStateAsync(page, state ?? LoadState.Load, null);
+    }
+
+    /// <summary>Runs <paramref name="action"/>, which navigates <paramref name="page"/> to a new document at an address ending in <paramref name="path"/>, and waits until that document has committed and then reached <paramref name="state"/>, in that order, for as long as its load goes on progressing.</summary>
+    /// <param name="page">The page.</param>
+    /// <param name="action">What navigates the page, as a press on a link or a button.</param>
+    /// <param name="path">The end of the new document's path, as <c>/nav/b</c>.</param>
+    /// <param name="state">The state the new document reaches, its load where none is named.</param>
+    /// <returns>A task that completes once the new document reached the state.</returns>
+    /// <exception cref="PageStallException">The load went the stall window without progressing.</exception>
+    /// <remarks>The commit is heard as the page reports its main frame navigated, listened for before the action runs, and the state is read from the new document's own ready state, in the page, as <see cref="WaitForLoadStateAsync"/> reads it.</remarks>
+    public static async Task RunAndWaitForDocumentAsync(IPage page, Func<Task> action, string path, LoadState state = LoadState.Load)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        ArgumentNullException.ThrowIfNull(action);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+        var committed = new TaskCompletionSource<IResponse?>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        void OnNavigated(object? sender, IFrame frame)
+        {
+            if (frame == page.MainFrame && Uri.TryCreate(frame.Url, UriKind.Absolute, out var address) && address.AbsolutePath.EndsWith(path, StringComparison.Ordinal))
+            {
+                committed.TrySetResult(null);
+            }
+        }
+
+        page.FrameNavigated += OnNavigated;
+
+        try
+        {
+            await NavigateAsync(page, $"replacing its document with one at {path}", async () =>
+            {
+                await action().ConfigureAwait(false);
+
+                return await committed.Task.ConfigureAwait(false);
+            }).ConfigureAwait(false);
+        }
+        finally
+        {
+            page.FrameNavigated -= OnNavigated;
+        }
+
+        await WaitForReadyStateAsync(page, state, path).ConfigureAwait(false);
+    }
+
+    // Reads the document's own ready state in the page, at the path where one is named, for as long as the page goes on changing.
+    private static Task WaitForReadyStateAsync(IPage page, LoadState state, string? path)
+    {
+        if (state == LoadState.NetworkIdle)
+        {
+            throw new ArgumentOutOfRangeException(nameof(state), state, "A document's ready state reaches its content's end and its load; the network's idleness is Playwright's.");
+        }
+
+        var isLoad = state == LoadState.Load;
+
+        return PageStates.WaitUntilAsync(
+            page,
+            "([path, isLoad]) => (path === null || location.pathname.endsWith(path)) && (isLoad ? document.readyState === 'complete' : document.readyState !== 'loading')",
+            "() => `its document at ${location.href} is ${document.readyState}`",
+            new object?[] { path, isLoad },
+            $"The document{(path is null ? string.Empty : $" at {path}")} didn't reach its {(isLoad ? "load" : "content's end")}");
     }
 
     // Runs the navigation, waiting on it while the page's requests, frame and document move on, failing once they haven't for the stall
