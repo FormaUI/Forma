@@ -108,6 +108,6 @@ public sealed class VirtualizationTests
         private const string IsAtTop = "([box, id]) => { const item = document.getElementById(id); return item !== null && Math.abs(item.getBoundingClientRect().top - box.getBoundingClientRect().top) <= 1; }";
 
         // Where the item named by its id stands from the top of the box's viewport, and where the box stands scrolled.
-        private const string DescribeTop = "([box, id]) => { const item = document.getElementById(id); return `${item === null ? 'the item isn\'t drawn' : `the item stands ${item.getBoundingClientRect().top - box.getBoundingClientRect().top}px from the box's top`}, the box scrolled ${box.scrollTop}px`; }";
+        private const string DescribeTop = "([box, id]) => { const item = document.getElementById(id); return `${item === null ? \"the item isn't drawn\" : `the item stands ${item.getBoundingClientRect().top - box.getBoundingClientRect().top}px from the box's top`}, the box scrolled ${box.scrollTop}px`; }";
     }
 }

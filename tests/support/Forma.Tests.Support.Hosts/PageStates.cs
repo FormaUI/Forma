@@ -30,6 +30,9 @@ public static class PageStates
     // How long, in milliseconds, a reading of the page goes on in the page before it answers that the state hasn't come yet.
     private const int AnswerInterval = 5000;
 
+    // How long a description of what the page holds may take once a wait on it has failed.
+    private static readonly TimeSpan DescriptionTimeout = TimeSpan.FromSeconds(5);
+
     // How long the page can go without answering a reading before its main thread counts as held: a stall, which no load explains.
     private static readonly TimeSpan AnswerTimeout = TimeSpan.FromMinutes(1);
 
@@ -98,7 +101,7 @@ public static class PageStates
         ArgumentException.ThrowIfNullOrWhiteSpace(describe);
         ArgumentException.ThrowIfNullOrWhiteSpace(subject);
 
-        return WaitAsync(page, PredicateState(predicate, describe), argument, subject, StallTimeout);
+        return WaitAsync(page, PredicateState(predicate), argument, subject, StallTimeout, describe);
     }
 
     /// <summary>Waits until the element <paramref name="selector"/> names shows the runtime <paramref name="expected"/> matches, for as long as the page goes on changing.</summary>
@@ -119,8 +122,9 @@ public static class PageStates
     // The wait, failing once the page went stall milliseconds without changing, or didn't answer for a minute. Each reading reads the
     // state in the page on a timer, answering once it is reached, once the page went the stall window without changing, or once a few
     // seconds passed, so a page that answers none of it holds its main thread. A reading a navigation ends, or one the state's script
-    // fails, is made again once.
-    private static async Task WaitAsync(IPage page, string state, object? argument, string subject, int stall)
+    // fails, is made again once. Where a description is given, it is read once the wait fails, apart from the reading, so a description
+    // that can't be read leaves the wait as it is.
+    private static async Task WaitAsync(IPage page, string state, object? argument, string subject, int stall, string? describe = null)
     {
         var reading = Reading(state);
         var isFailing = false;
@@ -149,7 +153,9 @@ public static class PageStates
 
             if (answer.TryGetProperty("isStalled", out _))
             {
-                throw new PageStallException($"{subject}: {answer.GetProperty("description").GetString()}, and the page went {stall / 1000} seconds without changing.");
+                var description = describe is null ? answer.GetProperty("description").GetString() : await ReadDescriptionAsync(page, describe, argument).ConfigureAwait(false);
+
+                throw new PageStallException($"{subject}: {description}, and the page went {stall / 1000} seconds without changing.");
             }
         }
     }
@@ -174,21 +180,31 @@ public static class PageStates
         }
     }
 
-    // The state a predicate reads, its description read only as a failure names it.
-    private static string PredicateState(string predicate, string describe)
+    // What a description answers of the page, or why it couldn't: its script failing, its main thread held, or the page gone.
+    private static async Task<string> ReadDescriptionAsync(IPage page, string describe, object? argument)
+    {
+        try
+        {
+            return await page.EvaluateAsync<string>(describe, argument).WaitAsync(DescriptionTimeout).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            return $"its description didn't answer within {DescriptionTimeout.TotalSeconds} seconds, its main thread held";
+        }
+        catch (PlaywrightException exception)
+        {
+            return $"its description couldn't be read: {exception.Message.Split('\n')[0].Trim()}";
+        }
+    }
+
+    // The state a predicate reads, as an expression or a function of the argument, as Playwright's wait for a function takes it.
+    private static string PredicateState(string predicate)
         => $$"""
-            argument => Boolean(({{predicate}})(argument))
-                ? { isReached: true }
-                : {
-                    isReached: false,
-                    get description() {
-                        try {
-                            return String(({{describe}})(argument));
-                        } catch (error) {
-                            return `what it holds couldn't be read: ${error}`;
-                        }
-                    },
-                }
+            argument => {
+                const predicate = ({{predicate}});
+
+                return { isReached: Boolean(typeof predicate === 'function' ? predicate(argument) : predicate) };
+            }
             """;
 
     // The reading of the state in the page.
@@ -198,7 +214,8 @@ public static class PageStates
                 ({{WatchChanges}})();
                 const started = performance.now();
                 const read = () => {
-                    const reading = ({{state}})(argument);
+                    const state = ({{state}});
+                    const reading = typeof state === 'function' ? state(argument) : state;
 
                     if (reading.isReached) {
                         resolve(reading);
