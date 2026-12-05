@@ -793,7 +793,7 @@ jobs:
           }
           'Every job the change reached passed.'
 
-  # The release in development, packed as a daily build, X.Y.Z-daily.YYYYMMDD, and published to the organization's
+  # The release in development, packed as a daily build, X.Y.Z-daily.YYYYMMDD.N, and published to the organization's
   # GitHub feed alone, once the nightly run passed where dev moved, or a run dispatched by hand asked for one: the
   # solution's packages and the theme's MAUI part, as a release carries them, through Dev Workflows' daily build.
   daily-build:
@@ -819,8 +819,8 @@ jobs:
       - name: Install the MAUI workloads
         run: dotnet workload install maui-android maui-windows
 
+      # The action names the version, and each package it pushed or found the feed already held.
       - name: Pack and publish the daily build
-        id: daily
         uses: AlonSoft-net/Dev-Workflows/actions/daily-build@0d9ff67006e5b41ddae7036eb4231d4d741568df # v1.0.0-preview.10
         with:
           version-command: |
@@ -832,9 +832,3 @@ jobs:
             dotnet pack src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/Forma.Framework.Themes.Blazor.WebView.Maui.csproj -c Release -o $env:DAILY_PACKAGES "-p:Version=$env:DAILY_VERSION" -p:FormaMauiPlatforms=android%3Bwindows --nologo -v:q
             if ($LASTEXITCODE -ne 0) { throw 'Packing the theme''s MAUI part failed.' }
 
-      - name: Name the daily build
-        shell: pwsh
-        env:
-          VERSION: ${{ steps.daily.outputs.version }}
-        run: |
-          "Published the daily build $env:VERSION to the organization's GitHub feed." | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
