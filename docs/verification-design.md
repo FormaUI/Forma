@@ -125,7 +125,7 @@ nothing about why it failed on the first.
 
 ## Gates
 
-- **Fast,** `./build.ps1 Fast`: every link and anchor the documents give, every unit and bUnit test, the JavaScript
+- **Fast,** `./build.ps1 Fast`: every link and anchor the documents give, through Dev Workflows' documents check, every unit and bUnit test, the JavaScript
   unit tests and the task programs' tests. It restores and builds the whole solution and every task program once,
   analyzers on, so every commit leaves everything the solution holds compiling, then runs the unit and bUnit tests
   without rebuilding, leaving out packaging, the examples, which build from the packages, and every check that needs a
@@ -281,13 +281,17 @@ sets out, and a text a field took before its edits listened reaches the componen
 
 ## Branches and promotion
 
-Forma follows [Versioning `1.0.0-preview.5`](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.5/README.md): its [branches](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.5/docs/branches.md)
+Forma follows [Dev Workflows `1.0.0-preview.9`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/README.md): its [branches](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/docs/branches.md)
 set out how work lands on `dev` and how a candidate is stabilized on `candidate`, and its
-[releases](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.5/docs/releases.md) how `main` receives the candidate by promotion and how its tag is
+[releases](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/docs/releases.md) how `main` receives the candidate by promotion and how its tag is
 released. What Forma adds is when each of its gates runs. CI runs the full gate on four occasions alone, and the fast
 gate on a fork's pull request; a push to `dev` or to a fix or feature branch runs nothing, since whoever pushes runs the
-fast gate first. The nightly run, which GitHub schedules from the default branch's workflow, resolves `dev` to one
-commit, which every job checks out, and a run dispatched by hand checks the branch it's dispatched on.
+fast gate first. Within a run, each job runs where the change reaches it, as Dev Workflows' `actions/reach` works it out
+from the newest commit the workflow passed on: a change to documents alone runs the documents' check alone, and a push
+to `candidate` or to an integration branch, a dispatched run and a change to the workflow reach every job. Each
+workflow's last job, `Gate`, gives its one status. The nightly run, which GitHub schedules from the default branch's
+workflow, resolves `dev` to one commit, which every job checks out and `actions/reach` records, so a night `dev`
+didn't move since the last passing run checks nothing; a run dispatched by hand checks the branch it's dispatched on.
 
 | Event | What runs |
 | --- | --- |
@@ -297,8 +301,8 @@ commit, which every job checks out, and a run dispatched by hand checks the bran
 | Nightly on `dev` | The full gate once, Android's E2E included, so an integration regression surfaces before a candidate is selected, where `dev` moved since the last nightly run that passed; the dependency check every night. Every job keeps its checks' results. |
 | A run of `full.yml` dispatched by hand | The full gate on the branch it's dispatched on, for the reason it gives, which can repeat each share of the browser checks and the examples' checks, each run on a runner of its own, and narrow the shares by a filter, so a check that fails sometimes shows as a rate. |
 | A push to `candidate` | The full gate on the candidate's SHA, packaging, integration, smoke, the browsers, WebView2 and Android's E2E included; its Linux examples job keeps the packages it packed, built the examples from and checked. |
-| A pull request into `main` | Versioning's promotion check, the required check `promotion`. |
-| A release tag | Versioning's release check, then the candidate's packages attached to the tag's GitHub release and published from there to nuget.org and the organization's GitHub feed. |
+| A pull request into `main` | Dev Workflows' promotion check, the required check `promotion`. |
+| A release tag | Dev Workflows' release check, then the candidate's packages attached to the tag's GitHub release and published from there to nuget.org and the organization's GitHub feed. |
 
 **The nightly run files what fails.** A last job reads every run's results together and opens or updates one issue
 for each failing check, labeled `nightly`. It's labeled `flaky` where the check passed in some runs of the commit and

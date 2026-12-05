@@ -680,6 +680,12 @@ a task program fails it, and runs the unit and bUnit suites from that build, thr
 `artifacts/fast/`. It also runs the script tests, in their order alone, and the task programs' tests, for feedback
 within minutes. The examples, which build from the packed packages, stay with the browser check.
 
+**The documents check is Dev Workflows'.** The gate's `documents` step, in the fast gate too, runs `Test-DocumentLink`
+from the Dev Workflows release whose instructions the machine installed, which `~/.claude/dev-workflows.json` names:
+every relative link and anchor the repository's Markdown documents give resolves, past the sandbox, the build output
+and the installed packages. In CI each workflow's `documents` job runs the release's `actions/documents` on the same
+documents, and a CI machine's gate leaves the step to that job.
+
 **The full gate runs every check the machine can.** On Windows that includes WebView2's checks. Where the Android
 environment is installed as `.config/android.json` declares it and the `maui-android` workload is installed, it
 includes the components in Android's web view and the MAUI example's smoke check on Android, through the steps
@@ -723,9 +729,16 @@ other case lists a JS initializer twice and stops in its compression.
 
 | Workflow | Runs | When |
 |----------|------|------|
-| `fast.yml` | The fast gate, on Linux, or the documents check alone where only prose changed | A pull request into `dev` from a fork, and a run dispatched by hand; a push runs nothing, its author having run the fast gate first |
-| `full.yml` | The full gate on Linux and on Windows, each platform's browser check beside its gate: one job building it and publishing its hosts, six shares of its checks on Windows and three on Linux run on that build side by side, the components' early runs in two more on Linux, and one job packing the solution and running the examples' checks; the MAUI example's build and smoke check on Android, and the components in Android's web view in two shares, each on an emulator of 1280 by 800 points; every package checked for known vulnerabilities; a report naming what failed in the run's summary, which files each failing check as an issue on the nightly run alone | A push to an `integration/` branch and to `candidate`; nightly on `dev`, the checks only where `dev` moved since the last nightly run that passed and the dependency check every night; and a run dispatched by hand for the reason it gives, which can repeat the shares and the examples' checks and narrow the shares by a filter |
+| `fast.yml` | The fast gate, on Linux, and the documents check, each where the change reaches it | A pull request into `dev` from a fork, and a run dispatched by hand; a push runs nothing, its author having run the fast gate first |
+| `full.yml` | The full gate on Linux and on Windows, each platform's browser check beside its gate: one job building it and publishing its hosts, six shares of its checks on Windows and three on Linux run on that build side by side, the components' early runs in two more on Linux, and one job packing the solution and running the examples' checks; the MAUI example's build and smoke check on Android, and the components in Android's web view in two shares, each on an emulator of 1280 by 800 points; every package checked for known vulnerabilities; a report naming what failed in the run's summary, which files each failing check as an issue on the nightly run alone; and the documents check, each where the change reaches it | A push to an `integration/` branch and to `candidate`; nightly on `dev`, the checks only where `dev` moved since the last nightly run that passed and the dependency check every night; and a run dispatched by hand for the reason it gives, which can repeat the shares and the examples' checks and narrow the shares by a filter |
 | `canary.yml` | The full gate on Linux against the newest preview SDK in place of the pinned one, then the list of packages with newer versions, as a report alone | Every Monday at 06:00 UTC, and a run dispatched by hand |
+
+**Each workflow runs a job where the change reaches it.** Its first job works it out through Dev Workflows'
+`actions/reach`, counting from the newest commit the workflow passed on: the documents alone reach the documents check,
+and the code, and the documents a package carries or a check reads, reach every other check. A push to `candidate` or
+to an integration branch, a run dispatched by hand and a change to the workflow reach every job, and the nightly run
+names `dev`'s commit, which the action records, so a night `dev` didn't move checks nothing. Each workflow's last job,
+`Gate`, gives its one status: every job the change reached passed.
 
 The MAUI example's Apple builds, for iOS and Mac Catalyst, need a Mac whose Xcode is the one their workloads name,
 which no hosted Mac carries yet.
@@ -885,13 +898,6 @@ approved verb, as PowerShell requires of anything a module exports.
 `Verb-Noun.ps1`, such as `Get-TwemojiPack.ps1`, `Build-GlyphPack.ps1` and `Update-PluralRules.ps1`. `BrandMarks.psm1`
 beside them is the module the brand-artwork scripts share.
 
-**`Test-DocumentLink.ps1`** checks every link and anchor the repository's Markdown documents give: each link to a path
-resolves, relative to its document, and each fragment into a Markdown document names a heading's slug, as GitHub makes
-it, or an explicit anchor there. It reads the documents outside their fenced blocks and inline code, leaves web
-addresses to their sites, and names each link that doesn't resolve with its document and line. The gate runs it as its
-`documents` step, in the fast gate too, and the fast workflow runs it alone where a pull request changed only prose. `-Path` checks
-another folder's documents.
-
 **`Update-CheckIssue.ps1`** is the full run's report, which CI runs: it reads every run's results and, on the nightly
 run alone, files each failing check as an issue, as [the verification design](verification-design.md#branches-and-promotion)
 sets out. `-Event` names the event that started the run, and any but the nightly run's, `schedule`, names what failed
@@ -964,7 +970,7 @@ else run from a single file on the machine.
 
 Work lands on `dev`, and a release reaches `main` by promotion, as
 [the verification design](verification-design.md#branches-and-promotion) sets out after
-[Versioning's rules](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.5/README.md).
+[Dev Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/README.md).
 
 **Every package ships at the one version the root properties file holds.** A commit on `dev` sets it before the
 candidate's final run, and the examples read it from that file.
@@ -976,13 +982,13 @@ A release takes these steps:
    theme's MAUI part, which targets each platform it reaches, for Android and Windows; the run keeps both as the artifact
    `packages`.
 2. **A pull request from `candidate` into `main`** carries the required `promotion` check, which `promotion.yml` runs
-   through Versioning's promotion check.
-3. **The maintainer's release command promotes and tags the candidate.** Versioning's
-   [`commands/New-Release.ps1`](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.5/README.md#the-release-command),
-   run from a checkout of the Versioning release Forma follows, holds the release to the rules, signs the annotated
+   through Dev Workflows' promotion check.
+3. **The maintainer's release command promotes and tags the candidate.** Dev Workflows'
+   [`commands/New-Release.ps1`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/README.md#the-release-command),
+   run from a checkout of the Dev Workflows release Forma follows, holds the release to the rules, signs the annotated
    tag `vX.Y.Z` on the candidate's exact commit, and pushes `main` and the tag in one atomic push, which marks the pull
    request merged.
-4. **The tag starts `release.yml`.** It runs Versioning's release check and attaches the candidate's packages to the
+4. **The tag starts `release.yml`.** It runs Dev Workflows' release check and attaches the candidate's packages to the
    tag's GitHub release with their digests. It then publishes those packages, each after the packages it depends on,
    to nuget.org through its trusted publishing and to the organization's GitHub feed.
 
