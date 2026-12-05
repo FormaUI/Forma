@@ -889,8 +889,53 @@ finally {
     Remove-Item -LiteralPath $standIn -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# Which checks open an example is read off the checks' sources for real: the browser checks themselves, where a filter
+# selecting the example hosts' check alone opens the examples as the Blazor Hybrid examples' check does and a component
+# check opens none, and checks made for the purpose, where a check reaching the examples through a helper of its own opens
+# them and one naming another of the host's members, which a doc comment of the examples' folder names, doesn't.
+$openerFolder = Join-Path $temporaryFolder "forma-example-checks-$([guid]::NewGuid().ToString('N'))"
+$openerName = 'a filtered browser check publishes the examples for each check that opens one, as the checks'' sources read'
+
+try {
+    $null = New-Item -ItemType Directory -Path $openerFolder
+    [System.IO.File]::WriteAllText((Join-Path $openerFolder 'BrowserHost.cs'), @'
+public sealed class BrowserHost
+{
+    private readonly string _examples = System.Environment.GetEnvironmentVariable("FORMA_BROWSER_EXAMPLES");
+
+    public string Address => "http://localhost";
+
+    /// <summary>The folder <c>_examples</c> holds, which <see cref="Address"/> serves nothing from.</summary>
+    public string ExamplesFolder => _examples;
+}
+'@)
+    [System.IO.File]::WriteAllText((Join-Path $openerFolder 'ExampleOpener.cs'), 'public static class ExampleOpener { public static string Open(BrowserHost host) => host.ExamplesFolder; }')
+    [System.IO.File]::WriteAllText((Join-Path $openerFolder 'WrappedTests.cs'), 'public sealed class WrappedTests { public string Should_open(BrowserHost host) => ExampleOpener.Open(host); }')
+    [System.IO.File]::WriteAllText((Join-Path $openerFolder 'AddressTests.cs'), 'public sealed class AddressTests { public string Should_read(BrowserHost host) => host.Address; }')
+
+    $module = Get-Module Forma.Build
+    $opensExample = { param($Checks, $Selected) Test-ExampleCheck -Checks $Checks -SelectedChecks $Selected }
+    $browserChecks = Join-Path $repositoryRoot 'tests/e2e/Forma.Blazor.Browser.Tests/Forma.Blazor.Browser.Tests.csproj'
+    $madeChecks = Join-Path $openerFolder 'Checks.csproj'
+    $wrong = @(
+        if (-not (& $module $opensExample $browserChecks @('Forma.Blazor.Browser.Tests.ExampleHostTests.Should_switch_each_runtime_alone_under_an_independent_client_culture'))) { "the example hosts' check alone didn't open the examples" }
+        if (-not (& $module $opensExample $browserChecks @('Forma.Blazor.Browser.Tests.WebViewExampleTests.Should_start_in_the_culture_its_last_run_saved'))) { "the Blazor Hybrid examples' check didn't open the examples" }
+        if (& $module $opensExample $browserChecks @('Forma.Blazor.Browser.Tests.Components.ExplorerTests+ExplorerKeyboard.Should_enter_and_leave_the_details_at_one_tab_stop_and_run_an_item_s_actions_and_open_it_from_the_keyboard(runtime: "server")')) { 'a component check opened the examples' }
+        if (-not (& $module $opensExample $madeChecks @('Checks.WrappedTests.Should_open'))) { 'a check reaching the examples through a helper of its own didn''t open them' }
+        if (& $module $opensExample $madeChecks @('Checks.AddressTests.Should_read')) { 'a check naming another of the host''s members opened the examples' }
+    )
+
+    $exampleOpeners = [pscustomobject]@{ Name = $openerName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $exampleOpeners = [pscustomobject]@{ Name = $openerName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+finally {
+    Remove-Item -LiteralPath $openerFolder -Recurse -Force -ErrorAction SilentlyContinue
+}
+
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome, $exampleOpeners)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }

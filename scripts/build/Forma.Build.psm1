@@ -1977,6 +1977,79 @@ function Write-CheckOutcome {
 
 <#
 .SYNOPSIS
+Tells whether a check among those selected opens an example host, which reads the examples' publish.
+
+.DESCRIPTION
+The checks find the examples' publish where FORMA_BROWSER_EXAMPLES names it, so what reads it is read off the checks'
+sources rather than listed. In each source that names the variable, the members that read it are the one naming it and
+each naming such a member in turn, its doc comments left aside. A class opens an example where its source names a
+public one of those members after a dot, as a check names its browser host's, or names a class that does, so a check
+reaching the examples through a helper of its own opens them too.
+
+.PARAMETER Checks
+The browser checks' project.
+
+.PARAMETER SelectedChecks
+The checks selected, each named as the checks' listing names it: its namespace, its class, a nested class after a
+plus, and its method.
+
+.OUTPUTS
+Whether a check among them belongs to a class that opens an example.
+#>
+function Test-ExampleCheck {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory)] [string] $Checks,
+        [AllowEmptyCollection()] [string[]] $SelectedChecks = @()
+    )
+
+    $sources = @(Get-ChildItem -LiteralPath (Split-Path -Parent $Checks) -Filter '*.cs' -File -Recurse |
+            Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' } |
+            ForEach-Object { [pscustomobject]@{ Path = $_.FullName; Text = [regex]::Replace([System.IO.File]::ReadAllText($_.FullName), '(?m)^\s*//.*$', '') } })
+    $readerSources = @($sources | Where-Object { $_.Text.Contains('FORMA_BROWSER_EXAMPLES') })
+    $readers = @()
+
+    foreach ($source in $readerSources) {
+        # A member runs from its declaration, one indent in, to the next member's.
+        $declarations = [regex]::Matches($source.Text, '(?m)^    (?<access>public|private|internal|protected)\b[^\r\n]*?\b(?<name>\w+)\s*(?:<[^>\r\n]*>)?\s*(?:\(|\{|=|$)')
+        $members = @(for ($index = 0; $index -lt $declarations.Count; $index++) {
+                $start = $declarations[$index].Index
+                $end = if ($index + 1 -lt $declarations.Count) { $declarations[$index + 1].Index } else { $source.Text.Length }
+                [pscustomobject]@{ Name = $declarations[$index].Groups['name'].Value; IsPublic = $declarations[$index].Groups['access'].Value -eq 'public'; Text = $source.Text.Substring($start, $end - $start) }
+            })
+        $reading = @($members | Where-Object { $_.Text.Contains('FORMA_BROWSER_EXAMPLES') } | ForEach-Object Name)
+
+        do {
+            $found = $reading.Count
+            $named = "\b($($reading -join '|'))\b"
+            $reading = @($members | Where-Object { $_.Name -in $reading -or $_.Text -match $named } | ForEach-Object Name | Select-Object -Unique)
+        } while ($reading.Count -gt $found)
+
+        $readers += @($members | Where-Object { $_.IsPublic -and $_.Name -in $reading } | ForEach-Object Name)
+    }
+
+    if ($readers.Count -eq 0) {
+        return $false
+    }
+
+    $others = @($sources | Where-Object { $_.Path -notin $readerSources.Path })
+    $named = "\.($($readers -join '|'))\b"
+    $classes = @()
+
+    do {
+        $found = $classes.Count
+        $classes = @($others | Where-Object { $_.Text -match $named } |
+                ForEach-Object { [regex]::Matches($_.Text, '\b(?:class|record|struct)\s+(?<name>\w+)') | ForEach-Object { $_.Groups['name'].Value } } |
+                Select-Object -Unique)
+        $named = "\.($($readers -join '|'))\b|\b($($classes -join '|'))\b"
+    } while ($classes.Count -gt $found)
+
+    return $classes.Count -gt 0 -and [bool]($SelectedChecks -match "[.+]($($classes -join '|'))[.+]")
+}
+
+<#
+.SYNOPSIS
 Publishes the browser check's host, its full client, the components host, the WebView check host and the example hosts, lints the examples' locales, runs the examples' smoke checks and drives them.
 
 .DESCRIPTION
@@ -2003,7 +2076,7 @@ their own. The browser is headless unless -Visible asks for a
 browser window to watch, which also brings the WebView check host's native windows into sight.
 
 A filtered run builds what the checks it selects read and runs only the projects they stand in: the example hosts,
-packed and published as above, where it selects a smoke check or a check of the Blazor Hybrid examples, the
+packed and published as above, where it selects a smoke check or a check that opens an example, the
 WebView check host where it selects a check in the web view, and the check hosts into the folders the last run
 left, so only what changed is published again, unless it selects a download check, which counts a client's
 files. An unfiltered run, which the gate makes, builds and runs all of it, into emptied folders.
@@ -2094,6 +2167,7 @@ function Test-BrowserCheck {
     $getBrowserCheckOutcome = ${function:Get-BrowserCheckOutcome}
     $writeCheckOutcome = ${function:Write-CheckOutcome}
     $assertExamplePackagePath = ${function:Assert-ExamplePackagePath}
+    $testExampleCheck = ${function:Test-ExampleCheck}
     $writeBuildPhase = ${function:Write-BuildPhase}
     $convertXunitReport = ${function:ConvertFrom-XunitReport}
     $runs = $Times
@@ -2199,12 +2273,12 @@ function Test-BrowserCheck {
                 throw "The filter $Filter selects no check among the examples' smoke checks and the browser checks."
             }
 
-            # The example hosts serve the smoke checks and the Blazor Hybrid examples' checks, the WebView check host the
+            # The example hosts serve the smoke checks and every check that opens an example, the WebView check host the
             # checks in the web view, and the download checks count a client's files, which only an emptied folder holds
             # alone; every other publish goes into the folder the last one left, which publishes only what changed.
             $runsSmokeChecks = $selectedSmokeChecks.Count -gt 0
             $runsChecks = $selectedChecks.Count -gt 0
-            $needsExamples = $runsSmokeChecks -or [bool]($selectedChecks -match '\.WebViewExampleTests\b')
+            $needsExamples = $runsSmokeChecks -or (& $testExampleCheck -Checks $checks -SelectedChecks $selectedChecks)
             $needsWebView = $isWebViewPublished -and [bool]($selectedChecks -match 'runtime: "webview"|\.WebView(?!Example)\w*Tests\b')
             $clearsOutputs = [bool]($selectedChecks -match '\.DownloadTests\b')
         }

@@ -25,7 +25,7 @@ Narrows the examples' smoke checks and the browser checks, as dotnet test takes 
 terms narrowing them to one runtime. A filter that selects no check is refused before anything is published, and a
 filtered run starts the host and the components host from the one build the run makes, publishing only what the
 checks it selects read as published files: the full client for the culture checks, every host, into emptied
-folders, for a download check, the example hosts for the smoke checks and the Blazor Hybrid examples' checks, and
+folders, for a download check, the example hosts for the smoke checks and every check that opens an example, and
 the WebView check host for checks in the web view.
 
 .PARAMETER Times

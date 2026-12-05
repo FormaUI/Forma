@@ -671,7 +671,7 @@ listing, the publishes and the runs read that build. A filtered run, `browser.ps
 components host from that build, each serving the libraries' static files from where the build left them, and
 publishes only what the checks it selects read as published files: the full client for the culture checks, which
 serve it as files, every host into emptied folders for a download check, which counts a client's files, the example
-hosts where it selects a smoke check or a check of the Blazor Hybrid examples, which it packs the solution for, and
+hosts where it selects a smoke check or a check that opens an example, which it packs the solution for, and
 the WebView check host for a check in the web view. `Runtime=server` in the filter narrows the checks to one runtime.
 An unfiltered run, which the gate makes, publishes every host from that build.
 
