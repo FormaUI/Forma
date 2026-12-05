@@ -51,6 +51,7 @@ $commitSeed = [Convert]::ToInt64("$(git -C $repositoryRoot rev-parse HEAD)".Subs
 [xml] $packageVersions = Get-Content -LiteralPath (Join-Path $repositoryRoot 'Directory.Packages.props') -Raw
 $linuxImage = "mcr.microsoft.com/playwright/dotnet:v$($packageVersions.SelectSingleNode("//PackageVersion[@Include='Microsoft.Playwright']").Version)-noble"
 $linuxSdk = (Get-Content -LiteralPath (Join-Path $repositoryRoot 'global.json') -Raw | ConvertFrom-Json).sdk.version
+$linuxNode = [regex]::Match((Get-Content -LiteralPath (Join-Path $repositoryRoot '.github' 'workflows' 'fast.yml') -Raw), "node-version:\s*'?(?<major>\d+)").Groups['major'].Value
 
 # Each case names the script it runs, the arguments it runs it with, whether the run should succeed, and
 # what its output must and must not mention. Adding a case is adding a row.
@@ -159,7 +160,7 @@ $cases = @(
     @{ Name = 'the Linux tier copies the working tree in, uncommitted changes among it, into the copy it builds incrementally'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('copy the working tree in, uncommitted changes among it, into the copy its build output is kept beside in forma-linux-build-', 'changing what changed and deleting what the tree no longer holds') }
     @{ Name = 'the Linux tier runs the early runs and repeats them where asked'; Script = 'linux.ps1'; Arguments = @('-Browser', '-Early', '-Times', '3'); Expect = @('browser.ps1 -Early -Times 3') }
     @{ Name = 'the Linux tier runs a test project as test.ps1 does, and installs no browser for it'; Script = 'linux.ps1'; Arguments = @('-Project', 'Sanitization', '-Filter', 'Name~Html'); Expect = @("test.ps1 DotNet -Project Sanitization -Filter 'Name~Html'"); Reject = @('Google Chrome', 'artifacts/browser/results') }
-    @{ Name = 'the Linux tier runs the fast gate'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('build.ps1 Fast'); Reject = @('Google Chrome') }
+    @{ Name = 'the Linux tier runs the fast gate, on the Node the fast workflow sets up'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('build.ps1 Fast', "with Node $linuxNode for the script tests"); Reject = @('Google Chrome') }
     @{ Name = 'the Linux tier asked to run nothing is refused'; Script = 'linux.ps1'; Arguments = @(); Fails = $true; Expect = @('Parameter set cannot be resolved') }
     @{ Name = 'the Linux tier refuses early runs of a test project'; Script = 'linux.ps1'; Arguments = @('-Project', 'Sanitization', '-Early'); Fails = $true; Expect = @('Parameter set cannot be resolved') }
     @{ Name = 'the Linux tier refuses a filter on the fast gate'; Script = 'linux.ps1'; Arguments = @('-Fast', '-Filter', 'Name~Html'); Fails = $true; Expect = @('Parameter set cannot be resolved') }
@@ -1297,6 +1298,8 @@ try {
     # The tree ignores what the repository ignores of a run's own, its temporary folders and its artifacts.
     Set-Content -LiteralPath (Join-Path $linuxTree '.gitignore') -Value '.sandbox/', 'artifacts/'
     Copy-Item -LiteralPath (Join-Path $repositoryRoot 'Directory.Packages.props'), (Join-Path $repositoryRoot 'global.json') -Destination $linuxTree
+    $null = New-Item -ItemType Directory -Path (Join-Path $linuxTree '.github' 'workflows') -Force
+    Copy-Item -LiteralPath (Join-Path $repositoryRoot '.github' 'workflows' 'fast.yml') -Destination (Join-Path $linuxTree '.github' 'workflows')
     git -C $linuxTree init -q
     git -C $linuxTree add -A
     git -C $linuxTree -c user.name=check -c user.email=check@localhost commit -q -m 'the tree'

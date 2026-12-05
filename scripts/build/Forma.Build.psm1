@@ -5049,13 +5049,14 @@ The SDK is the one global.json pins. It is installed into a volume mounted over 
 volume takes the image's .NET into the first time it is used, the .NET the image's PowerShell runs on, so the volume is
 named for the image's tag. NuGet's packages are kept in a volume of their own, which any tag shares. The working tree's
 copy and the build output it leaves are kept in a volume of the working tree's own, named for where it stands, so each
-worktree builds on the output its last run left.
+worktree builds on the output its last run left. The fast gate's script tests run on the Node the fast workflow sets up,
+by its major version.
 
 .PARAMETER Context
 The build context.
 
 .OUTPUTS
-An object carrying the Image, the SdkVersion, the DotNetVolume, the NuGetVolume and the BuildVolume.
+An object carrying the Image, the SdkVersion, the NodeVersion, the DotNetVolume, the NuGetVolume and the BuildVolume.
 #>
 function Get-LinuxTier {
     [CmdletBinding()]
@@ -5071,12 +5072,20 @@ function Get-LinuxTier {
 
     $sdk = (Get-Content -LiteralPath (Join-Path $Context.RepositoryRoot 'global.json') -Raw | ConvertFrom-Json).sdk.version
     $tag = "v$($playwright.Version)-noble"
+    $fastWorkflow = Join-Path $Context.RepositoryRoot '.github' 'workflows' 'fast.yml'
+    $node = if (Test-Path -LiteralPath $fastWorkflow) { [regex]::Match((Get-Content -LiteralPath $fastWorkflow -Raw), "node-version:\s*'?(?<major>\d+)").Groups['major'].Value }
+
+    if (-not $node) {
+        throw 'The fast workflow names no Node version, which the Linux tier runs the script tests on.'
+    }
+
     $place = [System.IO.Path]::GetFullPath($Context.RepositoryRoot).TrimEnd('\', '/').ToLowerInvariant()
     $placeHash = [System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes($place))).Substring(0, 12).ToLowerInvariant()
 
     [pscustomobject]@{
         Image        = "mcr.microsoft.com/playwright/dotnet:$tag"
         SdkVersion   = $sdk
+        NodeVersion  = $node
         DotNetVolume = "forma-linux-dotnet-$tag"
         NuGetVolume  = 'forma-linux-nuget'
         BuildVolume  = "forma-linux-build-$placeHash"
@@ -5428,6 +5437,8 @@ function Test-LinuxCheck {
     $writeBuildPhase = ${function:Write-BuildPhase}
     $image = $tier.Image
     $sdkVersion = $tier.SdkVersion
+    $nodeVersion = $tier.NodeVersion
+    $isFast = $PSCmdlet.ParameterSetName -eq 'Fast'
     $dotNetVolume = $tier.DotNetVolume
     $nuGetVolume = $tier.NuGetVolume
     $buildVolume = $tier.BuildVolume
@@ -5449,6 +5460,16 @@ git init -q
 git add -A
 git -c user.name='Forma Linux tier' -c user.email=linux@localhost commit -q -m "$FORMA_COMMIT"
 '@
+    $installNode = @'
+set -euo pipefail
+node=/work/node-$FORMA_NODE
+if [ ! -x "$node/bin/node" ]; then
+  name=$(curl -sSL "https://nodejs.org/dist/latest-v$FORMA_NODE.x/SHASUMS256.txt" | grep -o "node-v[0-9.]*-linux-x64.tar.gz" | head -1)
+  rm -rf "$node" && mkdir -p "$node"
+  curl -sSL "https://nodejs.org/dist/latest-v$FORMA_NODE.x/$name" | tar -xz -C "$node" --strip-components=1
+fi
+ln -sf "$node/bin/node" "$node/bin/npm" "$node/bin/npx" /usr/local/bin/
+'@
     # Run in the container by PowerShell, from the module the tree carries: the copy kept in the build volume is made to
     # match the tree just extracted, its build output left alone.
     $syncTree = '& (Import-Module /stage/scripts/build/Forma.Build.psd1 -PassThru) { Sync-WorkingTreeCopy -Source /stage -Destination /work/src -Manifest /work/files }'
@@ -5465,7 +5486,7 @@ google-chrome --version
     $description += "with the .NET SDK $sdkVersion installed once into the volume $dotNetVolume and NuGet's packages kept in $nuGetVolume, "
     $description += "copy the working tree in, uncommitted changes among it, into the copy its build output is kept beside in $buildVolume, "
     $description += 'changing what changed and deleting what the tree no longer holds, '
-    $description += if ($isBrowser) { 'install Google Chrome, ' } else { '' }
+    $description += if ($isBrowser) { 'install Google Chrome, ' } elseif ($isFast) { "with Node $nodeVersion for the script tests and the task programs' builds kept in the build volume, " } else { '' }
     $description += "and run $runText there, its progress copied into this run's feed"
     $description += if ($isBrowser) { ' and its results to artifacts/browser/results' } else { '' }
     $description += ', then remove the container'
@@ -5497,7 +5518,7 @@ google-chrome --version
                 --mount "type=volume,source=$nuGetVolume,target=/root/.nuget/packages" `
                 --mount "type=volume,source=$buildVolume,target=/work" `
                 --mount "type=bind,source=$progressFolder,target=/work/src/artifacts/progress" `
-                --env DOTNET_CLI_TELEMETRY_OPTOUT=1 --env DOTNET_NOLOGO=1 `
+                --env DOTNET_CLI_TELEMETRY_OPTOUT=1 --env DOTNET_NOLOGO=1 --env TMPDIR=/work/tmp `
                 $image sleep infinity > $null
 
             if ($LASTEXITCODE -ne 0) {
@@ -5506,7 +5527,8 @@ google-chrome --version
 
             $isStarted = $true
             docker cp $archive "${container}:/tmp/source.tar" > $null
-            docker exec $container bash -c 'rm -rf /stage && mkdir -p /stage /work/src && tar -x -f /tmp/source.tar -C /stage && rm /tmp/source.tar'
+            # The system's temporary folder, where the task programs are built, is kept in the build volume with the rest.
+            docker exec $container bash -c 'rm -rf /stage && mkdir -p /stage /work/src /work/tmp && tar -x -f /tmp/source.tar -C /stage && rm /tmp/source.tar'
             docker exec $container pwsh -NoProfile -Command $syncTree
 
             if ($LASTEXITCODE -ne 0) {
@@ -5521,6 +5543,15 @@ google-chrome --version
             }
 
             docker exec --env "FORMA_COMMIT=$commit, as the working tree stands" $container bash -c $commitTree
+
+            if ($isFast) {
+                & $writeBuildPhase -Name "installing Node $nodeVersion where $buildVolume doesn't hold it"
+                docker exec --env "FORMA_NODE=$nodeVersion" $container bash -c $installNode
+
+                if ($LASTEXITCODE -ne 0) {
+                    throw "Node $nodeVersion could not be installed."
+                }
+            }
 
             if ($isBrowser) {
                 & $writeBuildPhase -Name 'installing Google Chrome'
