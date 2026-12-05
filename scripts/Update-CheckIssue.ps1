@@ -22,6 +22,10 @@ failure comments on it with the commit, the machine, the runtime, the rate, the 
 the script opens carries the nightly label, and a described run reads no issue and changes none, unless it is given
 the open issues to describe its run against.
 
+Only the nightly run files issues. Any other run, a push to an integration branch or to candidate or a run dispatched
+by hand, names what failed and files nothing, since its failures are read in its own results by whoever started it.
+Either way the report says which it did and why, in its output and in the summary it is given.
+
 .PARAMETER Results
 The folder holding each job's run's results, one folder for each, named checks-<job>-<os>-<attempt>.
 
@@ -34,12 +38,18 @@ The run's address.
 .PARAMETER Repository
 The repository whose issues are opened and updated, as owner/name.
 
+.PARAMETER Event
+The event that started the run, as GitHub names it: schedule for the nightly run, the one run that files issues.
+
 .PARAMETER OpenIssues
 A file holding the repository's open nightly issues, as gh issue list writes them with --json number,body,labels,
 read in place of the repository's own.
 
+.PARAMETER Summary
+A Markdown file the report adds which it did and why to, with what failed, the job's summary in CI.
+
 .EXAMPLE
-./scripts/Update-CheckIssue.ps1 -Results results -Commit $sha -Run $url -Repository FormaUI/Forma
+./scripts/Update-CheckIssue.ps1 -Results results -Commit $sha -Run $url -Repository FormaUI/Forma -Event schedule
 #>
 [CmdletBinding(SupportsShouldProcess)]
 param(
@@ -47,7 +57,9 @@ param(
     [Parameter(Mandatory)] [ValidatePattern('^[0-9a-f]{40}$')] [string] $Commit,
     [Parameter(Mandatory)] [string] $Run,
     [Parameter(Mandatory)] [ValidatePattern('^[\w.-]+/[\w.-]+$')] [string] $Repository,
-    [string] $OpenIssues
+    [Parameter(Mandatory)] [ValidatePattern('^[a-z_]+$')] [string] $Event,
+    [string] $OpenIssues,
+    [string] $Summary
 )
 
 Set-StrictMode -Version Latest
@@ -119,6 +131,25 @@ $failedJobs = @(@(foreach ($folder in $folders) {
 $shortCommit = $Commit.Substring(0, 12)
 $commitLink = "[$shortCommit](https://github.com/$Repository/commit/$Commit)"
 Write-Host ("On {0}: failing checks {1}, checks interrupted {2}, jobs failed outside their checks {3}" -f $shortCommit, @($findings | Select-Object -ExpandProperty Name -Unique).Count, $interruptedChecks.Count, $failedJobs.Count)
+
+# The nightly run alone files what fails; any other run's failures are its author's to read, so it names them instead.
+$isNightly = $Event -ceq 'schedule'
+$decision = if ($isNightly) { 'The nightly run files what failed as issues.' } else { "A $Event run files no issue: the nightly run alone files what fails, and this run's failures are read in its results." }
+Write-Host $decision
+$failures = @(
+    foreach ($finding in ($findings | Sort-Object Name, Machine)) { "$($finding.Name) on $($finding.Machine): failed $($finding.Failed) of $($finding.Executed), $(Format-Cell $finding.Error -Length 200)" }
+    foreach ($check in ($interruptedChecks | Sort-Object Name, Machine)) { "$($check.Name) on $($check.Machine): not run, its device unreachable" }
+    foreach ($job in $failedJobs) { "the job ${job}: failed outside its checks" }
+)
+
+if ($Summary) {
+    Add-Content -LiteralPath $Summary -Value ((@('## Issues', '', $decision, '') + @($failures | ForEach-Object { "- $_" })) -join "`n")
+}
+
+if (-not $isNightly) {
+    $failures | ForEach-Object { Write-Host "  $_" }
+    return
+}
 
 # Issues are read only for a run that changes them, so a described run needs no token, unless it is given them.
 $openIssueList = @()

@@ -719,13 +719,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # The nightly run's report, made whatever the jobs before it did: every run's results read together, each failing check
-  # filed as an issue, an unreachable device as one, and a job that failed outside its checks as one of its own.
+  # The run's report, made whatever the jobs before it did: every run's results read together and what failed named in the
+  # run's summary. The nightly run files each failing check as an issue, an unreachable device as one, and a job that
+  # failed outside its checks as one of its own; any other run files none, its failures read in its results by whoever
+  # started it, and its summary says so.
   report:
     name: report
     needs: [commit, dependencies, gate, browser-linux, browser-windows, examples, mobile, android, early]
     # A run cancelled as a whole files nothing; a job of it that ran out of time is reported as failed.
-    if: always() && !cancelled() && needs.commit.outputs.checks == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    if: always() && !cancelled() && needs.commit.outputs.checks == 'true'
     runs-on: ubuntu-latest
 
     permissions:
@@ -750,4 +752,5 @@ jobs:
           COMMIT: ${{ needs.commit.outputs.sha }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           REPOSITORY: ${{ github.repository }}
-        run: ./scripts/Update-CheckIssue.ps1 -Results results -Commit $env:COMMIT -Run $env:RUN -Repository $env:REPOSITORY
+          EVENT: ${{ github.event_name }}
+        run: ./scripts/Update-CheckIssue.ps1 -Results results -Commit $env:COMMIT -Run $env:RUN -Repository $env:REPOSITORY -Event $env:EVENT -Summary $env:GITHUB_STEP_SUMMARY

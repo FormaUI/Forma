@@ -275,9 +275,10 @@ try {
     $commit = '0123456789abcdef0123456789abcdef01234567'
 
     Test-Case -Name 'the nightly report describes the issues it would file' -Script 'Update-CheckIssue.ps1' `
-        -Arguments @('-Results', $nightly, '-Commit', $commit, '-Run', 'https://example.test/run', '-Repository', 'FormaUI/Forma', '-WhatIf') `
+        -Arguments @('-Results', $nightly, '-Commit', $commit, '-Run', 'https://example.test/run', '-Repository', 'FormaUI/Forma', '-Event', 'schedule', '-WhatIf') `
         -Expect @(
             'failing checks 2, checks interrupted 1, jobs failed outside their checks 1'
+            'The nightly run files what failed as issues.'
             # Each issue's title and its labels on one line, so a check is held to its own label.
             'Check failing: Windows.Restore(runtime: "webassembly")''" on target "FormaUI/Forma, labeled nightly, flaky"'
             'Check failing: WebViewProbeTests.Navigation''" on target "FormaUI/Forma, labeled nightly, regression"'
@@ -297,7 +298,7 @@ try {
 '@
 
     Test-Case -Name 'the nightly report comments on the issues already open, relabeling a check found intermittent' -Script 'Update-CheckIssue.ps1' `
-        -Arguments @('-Results', $nightly, '-Commit', $commit, '-Run', 'https://example.test/run', '-Repository', 'FormaUI/Forma', '-OpenIssues', $openIssues, '-WhatIf') `
+        -Arguments @('-Results', $nightly, '-Commit', $commit, '-Run', 'https://example.test/run', '-Repository', 'FormaUI/Forma', '-Event', 'schedule', '-OpenIssues', $openIssues, '-WhatIf') `
         -Expect @(
             'Performing the operation "Comment" on target "#12 in FormaUI/Forma"'
             'Performing the operation "Label it flaky and take off regression" on target "#12 in FormaUI/Forma"'
@@ -313,8 +314,23 @@ try {
             'take off regression" on target "#13 in FormaUI/Forma"'
         )
 
+    # Run for real, as CI runs it, against a repository that doesn't exist, so a report that filed would fail rather
+    # than file.
+    Test-Case -Name 'a run dispatched by hand files no issue, says why and names what failed' -Script 'Update-CheckIssue.ps1' `
+        -Arguments @('-Results', $nightly, '-Commit', $commit, '-Run', 'https://example.test/run', '-Repository', 'forma-checks/nowhere', '-Event', 'workflow_dispatch') `
+        -Expect @(
+            'A workflow_dispatch run files no issue: the nightly run alone files what fails'
+            'Forma.Blazor.Browser.Tests.Windows.Restore(runtime: "webassembly") on linux: failed 1 of 2'
+            'the job mobile on linux: failed outside its checks'
+        ) `
+        -Reject @('Open the issue', 'Performing the operation', 'gh label')
+
+    Test-Case -Name 'a push to an integration branch files no issue' -Script 'Update-CheckIssue.ps1' `
+        -Arguments @('-Results', $nightly, '-Commit', $commit, '-Run', 'https://example.test/run', '-Repository', 'forma-checks/nowhere', '-Event', 'push') `
+        -Expect @('A push run files no issue') -Reject @('Open the issue', 'Performing the operation', 'gh label')
+
     Test-Case -Name 'a commit that is not a full SHA is refused' -Script 'Update-CheckIssue.ps1' `
-        -Arguments @('-Results', $nightly, '-Commit', 'abc1234', '-Run', 'https://example.test/run', '-Repository', 'FormaUI/Forma', '-WhatIf') -Fails
+        -Arguments @('-Results', $nightly, '-Commit', 'abc1234', '-Run', 'https://example.test/run', '-Repository', 'FormaUI/Forma', '-Event', 'schedule', '-WhatIf') -Fails
 
     Invoke-QueuedCase
 }
