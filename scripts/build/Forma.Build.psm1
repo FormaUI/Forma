@@ -1989,7 +1989,7 @@ function Write-CheckOutcome {
 
 <#
 .SYNOPSIS
-Tells whether a check among those selected opens an example host, which reads the examples' publish.
+Finds the classes of the browser checks that open an example host, which reads the examples' publish.
 
 .DESCRIPTION
 The checks find the examples' publish where FORMA_BROWSER_EXAMPLES names it, so what reads it is read off the checks'
@@ -2001,19 +2001,14 @@ reaching the examples through a helper of its own opens them too.
 .PARAMETER Checks
 The browser checks' project.
 
-.PARAMETER SelectedChecks
-The checks selected, each named as the checks' listing names it: its namespace, its class, a nested class after a
-plus, and its method.
-
 .OUTPUTS
-Whether a check among them belongs to a class that opens an example.
+The names of the classes that open an example, each as its source declares it.
 #>
-function Test-ExampleCheck {
+function Get-ExampleCheckClass {
     [CmdletBinding()]
-    [OutputType([bool])]
+    [OutputType([string])]
     param(
-        [Parameter(Mandatory)] [string] $Checks,
-        [AllowEmptyCollection()] [string[]] $SelectedChecks = @()
+        [Parameter(Mandatory)] [string] $Checks
     )
 
     $sources = @(Get-ChildItem -LiteralPath (Split-Path -Parent $Checks) -Filter '*.cs' -File -Recurse |
@@ -2042,7 +2037,7 @@ function Test-ExampleCheck {
     }
 
     if ($readers.Count -eq 0) {
-        return $false
+        return
     }
 
     $others = @($sources | Where-Object { $_.Path -notin $readerSources.Path })
@@ -2057,6 +2052,36 @@ function Test-ExampleCheck {
         $named = "\.($($readers -join '|'))\b|\b($($classes -join '|'))\b"
     } while ($classes.Count -gt $found)
 
+    $classes
+}
+
+<#
+.SYNOPSIS
+Tells whether a check among those selected opens an example host, which reads the examples' publish.
+
+.DESCRIPTION
+A check opens an example where its class is one Get-ExampleCheckClass finds.
+
+.PARAMETER Checks
+The browser checks' project.
+
+.PARAMETER SelectedChecks
+The checks selected, each named as the checks' listing names it: its namespace, its class, a nested class after a
+plus, and its method.
+
+.OUTPUTS
+Whether a check among them belongs to a class that opens an example.
+#>
+function Test-ExampleCheck {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory)] [string] $Checks,
+        [AllowEmptyCollection()] [string[]] $SelectedChecks = @()
+    )
+
+    $classes = @(Get-ExampleCheckClass -Checks $Checks)
+
     return $classes.Count -gt 0 -and [bool]($SelectedChecks -match "[.+]($($classes -join '|'))[.+]")
 }
 
@@ -2067,12 +2092,15 @@ Splits the browser checks a listing names into shares, by class.
 .DESCRIPTION
 Each class's checks stay in one share, so a share starts the hosts and pages a class reads once. The classes holding the
 most checks go first, each to the share holding the fewest checks so far, the first such where several do, and classes
-holding as many are taken in their names' order, so one listing splits the same way on every machine. The examples'
-checks, which run beside the examples, and Android's, which run on its emulator, go to no share, and an early run counts
-only where the run asks for the early runs, since it skips otherwise.
+holding as many are taken in their names' order, so one listing splits the same way on every machine. The checks of
+the classes that open an example, which run beside the examples, and Android's, which run on its emulator, go to no
+share, and an early run counts only where the run asks for the early runs, since it skips otherwise.
 
 .PARAMETER Check
 The checks, as the runner lists them, a theory's rows with their arguments.
+
+.PARAMETER ExampleClass
+The classes that open an example, as Get-ExampleCheckClass names them.
 
 .PARAMETER Count
 The number of shares.
@@ -2088,11 +2116,13 @@ function Get-CheckShare {
     [OutputType([psobject])]
     param(
         [AllowEmptyCollection()] [string[]] $Check = @(),
+        [AllowEmptyCollection()] [string[]] $ExampleClass = @(),
         [Parameter(Mandatory)] [ValidateRange(1, 1000)] [int] $Count,
         [switch] $Early
     )
 
     $classes = @{}
+    $opensExample = if ($ExampleClass.Count -gt 0) { "[.+]($(($ExampleClass | ForEach-Object { [regex]::Escape($_) }) -join '|'))$" } else { $null }
 
     foreach ($line in $Check) {
         $name = "$line".Trim()
@@ -2104,7 +2134,7 @@ function Get-CheckShare {
         $method = $name.Split('(', 2)[0]
         $class = $method.Substring(0, [Math]::Max(0, $method.LastIndexOf('.')))
 
-        if ($class -and $class -notmatch '\.(ExampleHostTests|WebViewExampleTests)$') {
+        if ($class -and -not ($opensExample -and $class -match $opensExample)) {
             $classes[$class] = 1 + $(if ($classes.ContainsKey($class)) { $classes[$class] } else { 0 })
         }
     }
@@ -2276,7 +2306,7 @@ function Test-BrowserCheck {
     $isPublishOnly = $Publish.IsPresent
     $isExamplesPart = $Examples.IsPresent
     $getCheckShare = ${function:Get-CheckShare}
-    $examplesFilter = 'FullyQualifiedName~Forma.Blazor.Browser.Tests.ExampleHostTests.|FullyQualifiedName~Forma.Blazor.Browser.Tests.WebViewExampleTests.'
+    $examplesFilter = $null
     $root = $Context.RepositoryRoot
     $packagesOutput = Join-Path $Context.BrowserOutput 'packages'
     $examplesOutput = Join-Path $Context.BrowserOutput 'examples'
@@ -2298,6 +2328,7 @@ function Test-BrowserCheck {
     $writeCheckOutcome = ${function:Write-CheckOutcome}
     $assertExamplePackagePath = ${function:Assert-ExamplePackagePath}
     $testExampleCheck = ${function:Test-ExampleCheck}
+    $getExampleCheckClass = ${function:Get-ExampleCheckClass}
     $writeBuildPhase = ${function:Write-BuildPhase}
     $convertXunitReport = ${function:ConvertFrom-XunitReport}
     $runs = $Times
@@ -2428,7 +2459,7 @@ function Test-BrowserCheck {
                 return
             }
 
-            $shares = @(& $getCheckShare -Check $listedChecks -Count $shareCount -Early:$isEarly)
+            $shares = @(& $getCheckShare -Check $listedChecks -ExampleClass @(& $getExampleCheckClass -Checks $checks) -Count $shareCount -Early:$isEarly)
             $sharedCount = ($shares | Measure-Object -Property Count -Sum).Sum
 
             if ($sharedCount -eq 0) {
@@ -2438,12 +2469,42 @@ function Test-BrowserCheck {
             $mine = $shares[$shareIndex - 1]
             Write-Host ("   share {0} of {1}: {2} checks in {3} classes, of {4}" -f $shareIndex, $shareCount, $mine.Count, $mine.Classes.Count, $sharedCount)
 
+            # A filter selecting fewer classes than there are shares leaves the last shares none, which the shares before
+            # them run.
             if ($mine.Classes.Count -eq 0) {
-                throw "Share $shareIndex of $shareCount holds no class; the checks make fewer shares than $shareCount."
+                Write-Host ("   share {0} of {1} holds no check: the {2} classes the checks make went to the shares before it" -f $shareIndex, $shareCount, @($shares | ForEach-Object { $_.Classes }).Count)
+                $global:LASTEXITCODE = 0
+                return
             }
 
             $classTerms = ($mine.Classes | ForEach-Object { "FullyQualifiedName~$_." }) -join '|'
             $shareFilter = "$(if ($Filter) { "($Filter)&" })($classTerms)&Runtime!=android"
+        }
+        elseif ($isExamplesPart) {
+            # The examples' part runs the checks of every class that opens an example, the ones the shares leave out.
+            & $writeBuildPhase -Name 'listing the checks that open an example'
+            $listedChecks = @(dotnet run --project $checks -c Release --no-build -- -list tests -preEnumerateTheories 2>&1 | ForEach-Object { "$_" })
+
+            if ($LASTEXITCODE -ne 0) {
+                $listedChecks | Write-Host
+                return
+            }
+
+            $exampleClasses = @(& $getExampleCheckClass -Checks $checks)
+            $opensExample = "[.+]($(($exampleClasses | ForEach-Object { [regex]::Escape($_) }) -join '|'))$"
+            $classNames = @(foreach ($line in $listedChecks) {
+                    $method = "$line".Trim().Split('(', 2)[0]
+                    $class = $method.Substring(0, [Math]::Max(0, $method.LastIndexOf('.')))
+
+                    if ($exampleClasses.Count -gt 0 -and $class -match $opensExample) { $class }
+                }) | Sort-Object -Unique
+
+            if ($classNames.Count -eq 0) {
+                throw 'No browser check opens an example, which the examples'' part runs.'
+            }
+
+            $examplesFilter = ($classNames | ForEach-Object { "FullyQualifiedName~$_." }) -join '|'
+            Write-Host ("   the checks of {0}" -f (($classNames | ForEach-Object { $_.Split('.')[-1] }) -join ', '))
         }
 
         if ($Filter -and -not $shareCount) {
