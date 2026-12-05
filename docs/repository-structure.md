@@ -588,8 +588,9 @@ whatever JDK the Android tooling finds or whichever device another project left 
   removes that and nothing else, and `-Upgrade` moves an environment installed from an earlier declaration to the
   current one.
 - The browser and mobile steps build the Android projects with its JDK, boot its emulator where it isn't running, and
-  run the Android checks on that emulator alone. CI installs it through the same script before its Android jobs boot
-  the emulator.
+  run the Android checks on that emulator alone. An emulator a run boots is stopped once the run ends, passed or
+  failed, since one left running holds a core of the machine however idle it stands; one the run found running is
+  left running. CI installs it through the same script before its Android jobs boot the emulator.
 
 ### Example hosts and smoke checks
 

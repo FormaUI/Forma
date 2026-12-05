@@ -2307,7 +2307,7 @@ function Test-BrowserCheck {
     $androidProject = $Context.BrowserAndroid
     $isAndroid = $Android.IsPresent
     $androidEnvironment = if ($isAndroid) { Get-AndroidEnvironment -Context $Context } else { $null }
-    $startAndroidEmulator = ${function:Start-AndroidEmulator}
+    $invokeOnAndroidEmulator = ${function:Invoke-OnAndroidEmulator}
     $examplesFolder = $Context.BrowserExamples
     $exampleSolution = Join-Path $examplesFolder 'Forma.Examples.slnx'
     $themesMaui = $Context.ThemesMaui
@@ -2781,12 +2781,6 @@ function Test-BrowserCheck {
 
         $previousEnvironment = @{ Host = $env:FORMA_BROWSER_HOST; Full = $env:FORMA_BROWSER_FULL; Components = $env:FORMA_BROWSER_COMPONENTS; WebView = $env:FORMA_BROWSER_WEBVIEW; Android = $env:FORMA_BROWSER_ANDROID_CHECKS; Examples = $env:FORMA_BROWSER_EXAMPLES; Visible = $env:FORMA_BROWSER_VISIBLE; Early = $env:FORMA_BROWSER_EARLY; AndroidHome = $env:ANDROID_HOME; AndroidSerial = $env:ANDROID_SERIAL }
 
-        # The Android checks reach the environment's emulator alone, through the adb of its SDK, whatever else is attached.
-        if ($isAndroid) {
-            & $writeBuildPhase -Name 'starting the Android emulator'
-            & $startAndroidEmulator -Environment $androidEnvironment
-        }
-
         if (Test-Path -LiteralPath $resultsOutput) {
             Remove-Item -LiteralPath $resultsOutput -Recurse -Force
         }
@@ -2832,79 +2826,90 @@ function Test-BrowserCheck {
         }
 
         $failedRuns = [System.Collections.Generic.List[int]]::new()
-        $stopLoad = [System.Threading.CancellationTokenSource]::new()
-        $loaders = @()
-        $loadFailed = $false
 
-        try {
-            $env:FORMA_BROWSER_HOST = $hostOutput
-            $env:FORMA_BROWSER_FULL = $fullOutput
-            $env:FORMA_BROWSER_COMPONENTS = $componentsOutput
-            $env:FORMA_BROWSER_WEBVIEW = if ($isWebViewPublished) { $webViewOutput } else { $null }
-            $env:FORMA_BROWSER_EXAMPLES = $examplesOutput
-            $env:FORMA_BROWSER_VISIBLE = if ($isVisible) { '1' } else { $null }
-            $env:FORMA_BROWSER_EARLY = if ($isEarly) { '1' } else { $null }
-
-            if ($isAndroid) {
-                $env:ANDROID_HOME = $androidEnvironment.Sdk
-                $env:ANDROID_SERIAL = $androidEnvironment.Serial
-            }
-
-            $loaders = @(& $startTestLoad -Project $load -TemporaryFolder $temporaryFolder -Token $stopLoad.Token)
-
-            for ($run = 1; $run -le $runs; $run++) {
-                if ($runs -gt 1) {
-                    Write-Host ''
-                    & $writeBuildPhase -Name ("run {0} of {1}" -f $run, $runs)
-                }
-
-                $runResults = Join-Path $resultsOutput "run-$run"
-                $null = New-Item -ItemType Directory -Path $runResults -Force
-                $build = @('--no-build')
-                $env:FORMA_BROWSER_ANDROID_CHECKS = $null
-                $isFailed = $false
-
-                # The examples' smoke checks run first, since a host that doesn't start fails every check after it; every
-                # run reports, and any one failing fails the step.
-                if ($runsSmokeChecks) {
-                    & $writeBuildPhase -Name "the examples' smoke checks"
-                    dotnet run --project $exampleChecks -c Release @build -- @smokeArguments -reporter json -noColor -result-ctrf (Join-Path $runResults 'examples.json') | & $convertXunitReport -Suite 'examples'
-                    $isFailed = $LASTEXITCODE -ne 0
-                }
-
-                if ($runsChecks) {
-                    & $writeBuildPhase -Name 'the component checks'
-                    dotnet @checksCommand @checkArguments -reporter json -noColor -result-ctrf (Join-Path $runResults 'checks.json') | & $convertXunitReport -Suite 'checks'
-                    $isFailed = $isFailed -or $LASTEXITCODE -ne 0
-                }
-
-                # The Android checks run after the rest, in a run of their own, since an emulator sharing the machine
-                # with the other checks falls behind the waits of its own.
-                if ($isAndroid) {
-                    $env:FORMA_BROWSER_ANDROID_CHECKS = $androidBuild
-                    & $writeBuildPhase -Name 'the Android checks'
-                    dotnet run --project $checks -c Release --no-build -- @androidArguments -reporter json -noColor -result-ctrf (Join-Path $runResults 'android.json') | & $convertXunitReport -Suite 'android'
-                    $isFailed = $isFailed -or $LASTEXITCODE -ne 0
-                }
-
-                if ($isFailed) {
-                    $failedRuns.Add($run)
-                }
-            }
+        # The Android checks reach the environment's emulator alone, through the adb of its SDK, whatever else is attached;
+        # the run boots it where it isn't running and stops it once the checks end, and leaves running one it found running.
+        if ($isAndroid) {
+            & $writeBuildPhase -Name 'starting the Android emulator'
         }
-        finally {
-            $env:FORMA_BROWSER_HOST = $previousEnvironment.Host
-            $env:FORMA_BROWSER_FULL = $previousEnvironment.Full
-            $env:FORMA_BROWSER_COMPONENTS = $previousEnvironment.Components
-            $env:FORMA_BROWSER_WEBVIEW = $previousEnvironment.WebView
-            $env:FORMA_BROWSER_ANDROID_CHECKS = $previousEnvironment.Android
-            $env:FORMA_BROWSER_EXAMPLES = $previousEnvironment.Examples
-            $env:FORMA_BROWSER_VISIBLE = $previousEnvironment.Visible
-            $env:FORMA_BROWSER_EARLY = $previousEnvironment.Early
-            $env:ANDROID_HOME = $previousEnvironment.AndroidHome
-            $env:ANDROID_SERIAL = $previousEnvironment.AndroidSerial
-            $loadFailed = -not (& $stopTestLoad -Loader $loaders -Source $stopLoad)
-            $stopLoad.Dispose()
+
+        $loadFailed = & $invokeOnAndroidEmulator -Environment $(if ($isAndroid) { $androidEnvironment } else { $null }) -Run {
+            $stopLoad = [System.Threading.CancellationTokenSource]::new()
+            $loaders = @()
+            $loadFailed = $false
+
+            try {
+                $env:FORMA_BROWSER_HOST = $hostOutput
+                $env:FORMA_BROWSER_FULL = $fullOutput
+                $env:FORMA_BROWSER_COMPONENTS = $componentsOutput
+                $env:FORMA_BROWSER_WEBVIEW = if ($isWebViewPublished) { $webViewOutput } else { $null }
+                $env:FORMA_BROWSER_EXAMPLES = $examplesOutput
+                $env:FORMA_BROWSER_VISIBLE = if ($isVisible) { '1' } else { $null }
+                $env:FORMA_BROWSER_EARLY = if ($isEarly) { '1' } else { $null }
+
+                if ($isAndroid) {
+                    $env:ANDROID_HOME = $androidEnvironment.Sdk
+                    $env:ANDROID_SERIAL = $androidEnvironment.Serial
+                }
+
+                $loaders = @(& $startTestLoad -Project $load -TemporaryFolder $temporaryFolder -Token $stopLoad.Token)
+
+                for ($run = 1; $run -le $runs; $run++) {
+                    if ($runs -gt 1) {
+                        Write-Host ''
+                        & $writeBuildPhase -Name ("run {0} of {1}" -f $run, $runs)
+                    }
+
+                    $runResults = Join-Path $resultsOutput "run-$run"
+                    $null = New-Item -ItemType Directory -Path $runResults -Force
+                    $build = @('--no-build')
+                    $env:FORMA_BROWSER_ANDROID_CHECKS = $null
+                    $isFailed = $false
+
+                    # The examples' smoke checks run first, since a host that doesn't start fails every check after it; every
+                    # run reports, and any one failing fails the step.
+                    if ($runsSmokeChecks) {
+                        & $writeBuildPhase -Name "the examples' smoke checks"
+                        dotnet run --project $exampleChecks -c Release @build -- @smokeArguments -reporter json -noColor -result-ctrf (Join-Path $runResults 'examples.json') | & $convertXunitReport -Suite 'examples'
+                        $isFailed = $LASTEXITCODE -ne 0
+                    }
+
+                    if ($runsChecks) {
+                        & $writeBuildPhase -Name 'the component checks'
+                        dotnet @checksCommand @checkArguments -reporter json -noColor -result-ctrf (Join-Path $runResults 'checks.json') | & $convertXunitReport -Suite 'checks'
+                        $isFailed = $isFailed -or $LASTEXITCODE -ne 0
+                    }
+
+                    # The Android checks run after the rest, in a run of their own, since an emulator sharing the machine
+                    # with the other checks falls behind the waits of its own.
+                    if ($isAndroid) {
+                        $env:FORMA_BROWSER_ANDROID_CHECKS = $androidBuild
+                        & $writeBuildPhase -Name 'the Android checks'
+                        dotnet run --project $checks -c Release --no-build -- @androidArguments -reporter json -noColor -result-ctrf (Join-Path $runResults 'android.json') | & $convertXunitReport -Suite 'android'
+                        $isFailed = $isFailed -or $LASTEXITCODE -ne 0
+                    }
+
+                    if ($isFailed) {
+                        $failedRuns.Add($run)
+                    }
+                }
+            }
+            finally {
+                $env:FORMA_BROWSER_HOST = $previousEnvironment.Host
+                $env:FORMA_BROWSER_FULL = $previousEnvironment.Full
+                $env:FORMA_BROWSER_COMPONENTS = $previousEnvironment.Components
+                $env:FORMA_BROWSER_WEBVIEW = $previousEnvironment.WebView
+                $env:FORMA_BROWSER_ANDROID_CHECKS = $previousEnvironment.Android
+                $env:FORMA_BROWSER_EXAMPLES = $previousEnvironment.Examples
+                $env:FORMA_BROWSER_VISIBLE = $previousEnvironment.Visible
+                $env:FORMA_BROWSER_EARLY = $previousEnvironment.Early
+                $env:ANDROID_HOME = $previousEnvironment.AndroidHome
+                $env:ANDROID_SERIAL = $previousEnvironment.AndroidSerial
+                $loadFailed = -not (& $stopTestLoad -Loader $loaders -Source $stopLoad)
+                $stopLoad.Dispose()
+            }
+
+            $loadFailed
         }
 
         $expectedResults = @(if ($runsSmokeChecks) { 'examples.json' }) + @(if ($runsChecks) { 'checks.json' }) + @(if ($isAndroid) { 'android.json' })
@@ -4609,7 +4614,7 @@ function Test-MobileExample {
     $workload = "maui-$platformName"
     $isSimulator = $Platform -eq 'iOS'
     $androidEnvironment = if ($Platform -eq 'Android') { Get-AndroidEnvironment -Context $Context } else { $null }
-    $startAndroidEmulator = ${function:Start-AndroidEmulator}
+    $invokeOnAndroidEmulator = ${function:Invoke-OnAndroidEmulator}
     $clearExamplePackage = ${function:Clear-ExamplePackage}
     $assertExamplePackagePath = ${function:Assert-ExamplePackagePath}
     $getBrowserCheckOutcome = ${function:Get-BrowserCheckOutcome}
@@ -4690,32 +4695,34 @@ function Test-MobileExample {
             return
         }
 
-        & $startAndroidEmulator -Environment $androidEnvironment
-        $build = Get-ChildItem -LiteralPath (Join-Path $example 'bin' 'Release') -Recurse -Filter '*-Signed.apk' | Sort-Object LastWriteTime | Select-Object -Last 1
-        $previousAndroid = $env:FORMA_BROWSER_ANDROID
-        $previousAndroidHome = $env:ANDROID_HOME
-        $previousAndroidSerial = $env:ANDROID_SERIAL
+        # The smoke checks run on the environment's emulator, which the run boots where it isn't running and stops once they end.
+        $isFailed = & $invokeOnAndroidEmulator -Environment $androidEnvironment -Run {
+            $build = Get-ChildItem -LiteralPath (Join-Path $example 'bin' 'Release') -Recurse -Filter '*-Signed.apk' | Sort-Object LastWriteTime | Select-Object -Last 1
+            $previousAndroid = $env:FORMA_BROWSER_ANDROID
+            $previousAndroidHome = $env:ANDROID_HOME
+            $previousAndroidSerial = $env:ANDROID_SERIAL
 
-        if (Test-Path -LiteralPath $resultsOutput) {
-            Remove-Item -LiteralPath $resultsOutput -Recurse -Force
-        }
+            if (Test-Path -LiteralPath $resultsOutput) {
+                Remove-Item -LiteralPath $resultsOutput -Recurse -Force
+            }
 
-        $runResults = Join-Path $resultsOutput 'run-1'
-        $null = New-Item -ItemType Directory -Path $runResults -Force
+            $runResults = Join-Path $resultsOutput 'run-1'
+            $null = New-Item -ItemType Directory -Path $runResults -Force
 
-        # The smoke checks report as the browser step's do, each as it finishes, and what failed is listed once they have run.
-        try {
-            $env:FORMA_BROWSER_ANDROID = $build.FullName
-            $env:ANDROID_HOME = $androidEnvironment.Sdk
-            $env:ANDROID_SERIAL = $androidEnvironment.Serial
-            & $writeBuildPhase -Name "the MAUI example's smoke checks on Android"
-            dotnet run --project $checks -c Release -- -reporter json -noColor -result-ctrf (Join-Path $runResults 'maui.json') | & $convertXunitReport -Suite 'maui'
-            $isFailed = $LASTEXITCODE -ne 0
-        }
-        finally {
-            $env:FORMA_BROWSER_ANDROID = $previousAndroid
-            $env:ANDROID_HOME = $previousAndroidHome
-            $env:ANDROID_SERIAL = $previousAndroidSerial
+            # The smoke checks report as the browser step's do, each as it finishes, and what failed is listed once they have run.
+            try {
+                $env:FORMA_BROWSER_ANDROID = $build.FullName
+                $env:ANDROID_HOME = $androidEnvironment.Sdk
+                $env:ANDROID_SERIAL = $androidEnvironment.Serial
+                & $writeBuildPhase -Name "the MAUI example's smoke checks on Android"
+                dotnet run --project $checks -c Release -- -reporter json -noColor -result-ctrf (Join-Path $runResults 'maui.json') | & $convertXunitReport -Suite 'maui'
+                $LASTEXITCODE -ne 0
+            }
+            finally {
+                $env:FORMA_BROWSER_ANDROID = $previousAndroid
+                $env:ANDROID_HOME = $previousAndroidHome
+                $env:ANDROID_SERIAL = $previousAndroidSerial
+            }
         }
 
         $outcome = & $getBrowserCheckOutcome -Path $resultsOutput -RunCount 1 -ExpectedResult 'maui.json'
@@ -4783,8 +4790,8 @@ that makes it so.
 The build context.
 
 .OUTPUTS
-The environment: whether it IsReady, the Reason where it isn't, its JavaHome, Sdk, AvdHome and Root, and its
-emulator's Name, Port and Serial.
+The environment: whether it IsReady, the Reason where it isn't, its JavaHome, Sdk, AvdHome and Root, the Adb and the
+Emulator programs of its SDK, and its emulator's Name, Port and Serial.
 #>
 function Get-AndroidEnvironment {
     [CmdletBinding()]
@@ -4814,6 +4821,8 @@ function Get-AndroidEnvironment {
         Reason   = $reason
         JavaHome = $javaHome
         Sdk      = if ($record) { $record.sdk } else { $null }
+        Adb      = if ($record) { Join-Path $record.sdk 'platform-tools' $(if ($IsWindows) { 'adb.exe' } else { 'adb' }) } else { $null }
+        Emulator = if ($record) { Join-Path $record.sdk 'emulator' $(if ($IsWindows) { 'emulator.exe' } else { 'emulator' }) } else { $null }
         AvdHome  = $avdHome
         Root     = $root
         Name     = $emulator.name
@@ -4867,29 +4876,35 @@ function Start-DetachedProcess {
 Boots the Android environment's emulator where it isn't running, and waits until it has finished booting.
 
 .DESCRIPTION
-The emulator runs without a window on its console port, apart from any device another project attached, and keeps
-running once the checks end, so the next run finds it booted; its output goes to emulator.log beside the environment's
-record. adb's server is started first, apart from the caller as the emulator is, since a server a call starts outlives
-the call. A device without a GPU reports its own services not responding, in dialogs that take the focus, and spends
-its time animating, neither of which is the application's, so both are turned off.
+The emulator runs without a window on its console port, apart from any device another project attached; its output
+goes to emulator.log beside the environment's record. An emulator already running is used as it is, and one booted
+here that doesn't finish booting is stopped before the failure is reported. adb's server is started first, apart from
+the caller as the emulator is, since a server a call starts outlives the call. A device without a GPU reports its own
+services not responding, in dialogs that take the focus, and spends its time animating, neither of which is the
+application's, so both are turned off.
 
 .PARAMETER Environment
 The environment, as Get-AndroidEnvironment reads it.
+
+.OUTPUTS
+Whether the emulator was booted here, rather than found running.
 #>
 function Start-AndroidEmulator {
     [CmdletBinding()]
+    [OutputType([bool])]
     param([Parameter(Mandatory)] [psobject] $Environment)
 
-    $adb = Join-Path $Environment.Sdk 'platform-tools' $(if ($IsWindows) { 'adb.exe' } else { 'adb' })
+    $adb = $Environment.Adb
     $log = Join-Path $Environment.Root 'emulator.log'
 
     # Waiting on the process alone, since the server it starts runs on.
     (Start-DetachedProcess -FilePath $adb -ArgumentList 'start-server' -Log (Join-Path $Environment.Root 'adb.log')).WaitForExit()
 
     $isBooted = { ((& $adb -s $Environment.Serial shell getprop sys.boot_completed 2>$null) -join '').Trim() -eq '1' }
+    $isBootedHere = -not (& $isBooted)
 
-    if (-not (& $isBooted)) {
-        $emulator = Join-Path $Environment.Sdk 'emulator' $(if ($IsWindows) { 'emulator.exe' } else { 'emulator' })
+    if ($isBootedHere) {
+        $emulator = $Environment.Emulator
         $previousAvdHome = $env:ANDROID_AVD_HOME
         $env:ANDROID_AVD_HOME = $Environment.AvdHome
 
@@ -4905,6 +4920,7 @@ function Start-AndroidEmulator {
 
         while (-not (& $isBooted)) {
             if ((Get-Date) -gt $deadline) {
+                Stop-AndroidEmulator -Environment $Environment
                 throw "The emulator $($Environment.Name) didn't finish booting on $($Environment.Serial) within five minutes; its output is in $log."
             }
 
@@ -4917,6 +4933,64 @@ function Start-AndroidEmulator {
     }
 
     $global:LASTEXITCODE = 0
+
+    return $isBootedHere
+}
+
+<#
+.SYNOPSIS
+Stops the Android environment's emulator.
+
+.DESCRIPTION
+adb asks the emulator on the environment's console port to exit, which it does at once, whatever it was running.
+
+.PARAMETER Environment
+The environment, as Get-AndroidEnvironment reads it.
+#>
+function Stop-AndroidEmulator {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] [psobject] $Environment)
+
+    Write-Host "   stopping the emulator $($Environment.Name) on $($Environment.Serial), which this run booted"
+    & $Environment.Adb -s $Environment.Serial emu kill 2>$null | Out-Null
+    $global:LASTEXITCODE = 0
+}
+
+<#
+.SYNOPSIS
+Runs what needs the Android environment's emulator on it, and stops the emulator once the run ends where the run booted it.
+
+.DESCRIPTION
+An emulator left running holds a core of the machine however idle it stands, so one booted for a run is stopped once the
+run ends, passed or failed, and one the run found running, another run's or a person's, is left running. Without an
+environment the run runs on its own.
+
+.PARAMETER Environment
+The environment, as Get-AndroidEnvironment reads it, or none where the run needs no emulator.
+
+.PARAMETER Run
+What runs on the emulator; it reads the caller's variables, and its output is the function's.
+
+.OUTPUTS
+What the run writes.
+#>
+function Invoke-OnAndroidEmulator {
+    [CmdletBinding()]
+    param(
+        [AllowNull()] [psobject] $Environment,
+        [Parameter(Mandatory)] [scriptblock] $Run
+    )
+
+    $isBootedHere = $null -ne $Environment -and (Start-AndroidEmulator -Environment $Environment)
+
+    try {
+        & $Run
+    }
+    finally {
+        if ($isBootedHere) {
+            Stop-AndroidEmulator -Environment $Environment
+        }
+    }
 }
 
 <#

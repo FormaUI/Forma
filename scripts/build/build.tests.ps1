@@ -1358,8 +1358,107 @@ finally {
     Remove-Item -LiteralPath $dockerFolder -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+
+# The emulator's lifetime is held against stand-ins for the SDK's adb and emulator, which record what they are asked: an
+# emulator a run boots is stopped through adb once the run ends, passed or failed, and one the run found running is left
+# running; the run's own output passes through.
+$emulatorFolder = Join-Path $temporaryFolder "forma-emulator-$([guid]::NewGuid().ToString('N'))"
+$emulatorName = 'an emulator a run boots is stopped once the run passes or fails, and one it found running is left running'
+
+try {
+    $null = New-Item -ItemType Directory -Path $emulatorFolder
+    $calls = Join-Path $emulatorFolder 'calls.log'
+    $booted = Join-Path $emulatorFolder 'booted'
+
+    if ($IsWindows) {
+        $adb = Join-Path $emulatorFolder 'adb.cmd'
+        $emulator = Join-Path $emulatorFolder 'emulator.cmd'
+        [System.IO.File]::WriteAllLines($adb, @(
+                '@echo off'
+                '>> "%~dp0calls.log" echo adb %*'
+                'if "%3 %4 %5"=="shell getprop sys.boot_completed" ('
+                '    if exist "%~dp0booted" echo 1'
+                '    exit /b 0'
+                ')'
+                'if "%3 %4"=="emu kill" del "%~dp0booted" 2>nul'
+                'exit /b 0'
+            ))
+        [System.IO.File]::WriteAllLines($emulator, @(
+                '@echo off'
+                '>> "%~dp0calls.log" echo emulator %*'
+                'type nul > "%~dp0booted"'
+            ))
+    }
+    else {
+        $adb = Join-Path $emulatorFolder 'adb'
+        $emulator = Join-Path $emulatorFolder 'emulator'
+        [System.IO.File]::WriteAllLines($adb, @(
+                '#!/bin/sh'
+                'here=$(dirname "$0")'
+                'echo "adb $*" >> "$here/calls.log"'
+                'if [ "$3 $4 $5" = "shell getprop sys.boot_completed" ]; then'
+                '    [ -f "$here/booted" ] && echo 1'
+                '    exit 0'
+                'fi'
+                'if [ "$3 $4" = "emu kill" ]; then rm -f "$here/booted"; fi'
+                'exit 0'
+            ))
+        [System.IO.File]::WriteAllLines($emulator, @(
+                '#!/bin/sh'
+                'here=$(dirname "$0")'
+                'echo "emulator $*" >> "$here/calls.log"'
+                'touch "$here/booted"'
+            ))
+        & chmod +x $adb $emulator
+    }
+
+    $environment = [pscustomobject]@{ Sdk = $emulatorFolder; Adb = $adb; Emulator = $emulator; AvdHome = $emulatorFolder; Root = $emulatorFolder; Name = 'forma'; Port = 5599; Serial = 'emulator-5599' }
+    $module = Get-Module Forma.Build
+    $onEmulator = { param($Environment, $Run) Invoke-OnAndroidEmulator -Environment $Environment -Run $Run }
+    $readCalls = { if (Test-Path -LiteralPath $calls) { [System.IO.File]::ReadAllText($calls) } else { '' } }
+    $wrong = [System.Collections.Generic.List[string]]::new()
+
+    # A run that boots the emulator and passes.
+    Remove-Item -LiteralPath $calls, $booted -ErrorAction Ignore
+    $output = & $module $onEmulator $environment { 'the run ran' } 6>$null
+
+    if ($output -ne 'the run ran') { $wrong.Add("a passing run's output read '$output'") }
+    if ((& $readCalls) -notmatch 'emulator -avd forma -port 5599') { $wrong.Add('a run found no emulator running and booted none') }
+    if ((& $readCalls) -notmatch 'adb -s emulator-5599 emu kill') { $wrong.Add('an emulator a passing run booted was left running') }
+
+    # A run that boots the emulator and fails.
+    Remove-Item -LiteralPath $calls, $booted -ErrorAction Ignore
+    $failure = $null
+
+    try {
+        & $module $onEmulator $environment { throw 'the run failed' } 6>$null
+    }
+    catch {
+        $failure = $_.Exception.Message
+    }
+
+    if ($failure -ne 'the run failed') { $wrong.Add("a failing run's failure read '$failure'") }
+    if ((& $readCalls) -notmatch 'adb -s emulator-5599 emu kill') { $wrong.Add('an emulator a failing run booted was left running') }
+
+    # A run that finds the emulator running.
+    Remove-Item -LiteralPath $calls -ErrorAction Ignore
+    [System.IO.File]::WriteAllText($booted, '')
+    $null = & $module $onEmulator $environment { 'the run ran' } 6>$null
+
+    if ((& $readCalls) -match 'emulator -avd') { $wrong.Add('a run booted an emulator over one running') }
+    if ((& $readCalls) -match 'emu kill') { $wrong.Add('an emulator a run found running was stopped') }
+
+    $emulatorLifetime = [pscustomobject]@{ Name = $emulatorName; Passed = $wrong.Count -eq 0; Problems = @($wrong); Output = '' }
+}
+catch {
+    $emulatorLifetime = [pscustomobject]@{ Name = $emulatorName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+finally {
+    Remove-Item -LiteralPath $emulatorFolder -Recurse -Force -ErrorAction SilentlyContinue
+}
+
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $checkMap, $affected, $tree, $relayCheck, $linuxStep, $sync)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $checkMap, $affected, $tree, $relayCheck, $linuxStep, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
