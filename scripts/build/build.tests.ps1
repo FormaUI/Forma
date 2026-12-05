@@ -1028,6 +1028,32 @@ catch {
     $loopBuild = [pscustomobject]@{ Name = $loopBuildName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
+# What each browser check opens is read off the checks' own sources, so it runs for real here against them: a culture
+# check opening the host the culture checks start, a component's check opening the components host and the pages it names
+# by literal paths, a check naming its pages through a theory's data, and a download check reading the hosts' publishes.
+$mapName = "each browser check opens the hosts its members reach and the pages its literals name, read off the checks' sources"
+
+try {
+    $module = Get-Module Forma.Build
+    $map = @{}
+
+    foreach ($check in @(& $module { param($Root) Get-BrowserCheckMap -Context (Initialize-BuildContext -RepositoryRoot $Root) } $repositoryRoot)) {
+        $map[$check.Name] = $check
+    }
+
+    $overflow = $map['MenusTests+OverflowMenu']
+    $wrong = @(
+        if (-not $map['CultureTests'] -or -not $map['CultureTests'].Hosts.Contains('host') -or $map['CultureTests'].Hosts.Contains('components')) { "the culture checks opened $(@($map['CultureTests'].Hosts) -join ', ') rather than the host the culture checks start" }
+        if (-not $overflow -or -not $overflow.Hosts.Contains('components') -or $overflow.Hosts.Contains('host') -or -not $overflow.Pages.Contains('overflow-menu') -or $overflow.AnyPage) { "the overflow menu's checks opened $(@($overflow.Hosts) -join ', ') and $(@($overflow.Pages) -join ', ') rather than the components host and its page" }
+        if (-not $map['DownloadTests'] -or -not $map['DownloadTests'].Hosts.Contains('published')) { "the download checks didn't read the hosts' publishes" }
+        if (@($map.Values | Where-Object { $_.AnyPage }).Count -gt 3) { "$(@($map.Values | Where-Object { $_.AnyPage }).Count) checks may open any page, where the ones reading every page alone should" }
+    )
+    $checkMap = [pscustomobject]@{ Name = $mapName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $checkMap = [pscustomobject]@{ Name = $mapName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
 # The checks a change reaches are worked out from the repository's own checks, pages and components, so it runs for real here:
 # a check's file, a check page, a component, a document and a build properties file.
 $affectedName = "a change reaches its own checks, the checks opening a page it changed or one using a component it changed, none for a document and every check for a build file"
@@ -1063,7 +1089,7 @@ catch {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $affected)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $checkMap, $affected)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
