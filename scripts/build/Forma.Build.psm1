@@ -2448,6 +2448,7 @@ function Test-BrowserCheck {
         $checksAssembly = $null
         $shareFilter = $null
         $androidShareFilter = $null
+        $runChecks = $null
 
         if ($shareCount -and $isAndroid) {
             # An Android share takes its classes of the Android checks alone, on the build just made, and runs no other check.
@@ -2529,6 +2530,7 @@ function Test-BrowserCheck {
                 return
             }
 
+            $runChecks = @($listedChecks | Where-Object { $check = "$_".Trim(); @($mine.Classes | Where-Object { $check.StartsWith("$_.", [System.StringComparison]::Ordinal) }).Count -gt 0 })
             $classTerms = ($mine.Classes | ForEach-Object { "FullyQualifiedName~$_." }) -join '|'
             $shareFilter = "$(if ($Filter) { "($Filter)&" })($classTerms)&Runtime!=android"
         }
@@ -2576,6 +2578,7 @@ function Test-BrowserCheck {
 
             $selectedSmokeChecks = $selectedChecks[$exampleChecks]
             $selectedChecks = $selectedChecks[$checks]
+            $runChecks = $selectedChecks
 
             if ($selectedSmokeChecks.Count + $selectedChecks.Count -eq 0) {
                 throw "The filter $Filter selects no check among the examples' smoke checks and the browser checks."
@@ -2815,8 +2818,9 @@ function Test-BrowserCheck {
         $checksCommand = @(if ($checksAssembly) { $checksAssembly } else { 'run', '--project', $checks, '-c', 'Release', '--no-build', '--' })
 
         # The components are checked in WebKit too, Playwright's own build of it, which a machine installs once; a Linux CI
-        # machine takes the libraries WebKit needs with it.
-        if ($runsChecks) {
+        # machine takes the libraries WebKit needs with it. A run whose checks are all early runs, which run in Chromium
+        # alone, installs none.
+        if ($runsChecks -and ($null -eq $runChecks -or @($runChecks | Where-Object { $_ -notmatch 'runtime: "\w+-early"' }).Count -gt 0)) {
             $installer = Get-ChildItem -LiteralPath (Join-Path (Split-Path -Parent $checks) 'bin' 'Release') -Recurse -Filter 'playwright.ps1' | Select-Object -First 1
             $withDependencies = @(if ($IsLinux -and $env:CI) { '--with-deps' })
             & $writeBuildPhase -Name 'installing WebKit'

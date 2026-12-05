@@ -667,13 +667,18 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # Every component's early runs, its Forma scripts held while the check acts.
+  # Every component's early runs, its Forma scripts held while the check acts, in two shares on the Linux browser build,
+  # each taking whole classes of the early runs as the browser shares take theirs. The other shares run every other runtime.
   early:
-    name: components early
-    needs: commit
-    if: needs.commit.outputs.checks == 'true'
+    name: components early (${{ matrix.share }} of 2${{ matrix.attempt != 1 && format(', run {0}', matrix.attempt) || '' }})
+    needs: [commit, browser-build-linux]
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [1, 2]
+        attempt: ${{ fromJSON(needs.commit.outputs.runs) }}
 
     steps:
       - uses: actions/checkout@v7
@@ -685,9 +690,20 @@ jobs:
         with:
           global-json-file: global.json
 
-      # The gate's jobs check the components in every other runtime, so this one runs their early runs alone.
-      - name: Check the components' early runs
-        run: pwsh ./scripts/build/browser.ps1 -Early -Filter 'Runtime=server-early|Runtime=webassembly-early'
+      - name: Take the browser check's build
+        uses: actions/download-artifact@v8
+        with:
+          name: browser-build-linux
+          path: artifacts/browser
+
+      - name: Run the share's early runs
+        shell: pwsh
+        env:
+          SHARE: ${{ matrix.share }}/2
+          FILTER: ${{ github.event_name == 'workflow_dispatch' && inputs.filter || '' }}
+        run: |
+          $filter = if ($env:FILTER) { "($env:FILTER)&(Runtime=server-early|Runtime=webassembly-early)" } else { 'Runtime=server-early|Runtime=webassembly-early' }
+          ./scripts/build/browser.ps1 -Early -Shard $env:SHARE -Filter $filter
 
       - name: Note the job's failure
         if: failure() || cancelled()
@@ -698,7 +714,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: checks-early-linux-1
+          name: checks-early-linux-${{ format('{0}{1}', matrix.attempt, matrix.share) }}
           path: artifacts/browser/results
           if-no-files-found: ignore
           retention-days: 14
