@@ -298,13 +298,15 @@ public sealed class CultureTests(BrowserHost host)
     public async Task Should_end_rapid_switches_on_the_last(string routing)
     {
         // Arrange — every switch's navigation held until all five are made: under islands each enhanced navigation's request, under
-        // interactive routing each navigation the guard holds, a newer one cancelling the one before it
+        // interactive routing each navigation the guard holds, a newer one cancelling the one before it. Under islands a switch's click
+        // abandons the navigation before it, which can go before its request does, so the requests are held as they come rather than
+        // counted, and one coming once they are let go goes on
         var (context, page) = await host.OpenPageAsync(await GetAddressAsync(routing));
         await using var _ = context;
         await page.GotoAsync("culture");
         await WaitForPanelAsync(page);
         var requests = new List<IRoute>();
-        var areRequestsMade = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var isReleased = false;
         string[] tokens = ["he", "en", "he", "en", "he"];
 
         if (routing == "islands")
@@ -318,15 +320,15 @@ public sealed class CultureTests(BrowserHost host)
 
                 lock (requests)
                 {
-                    requests.Add(route);
-
-                    if (requests.Count == tokens.Length)
+                    if (!isReleased)
                     {
-                        areRequestsMade.SetResult();
+                        requests.Add(route);
+
+                        return Task.CompletedTask;
                     }
                 }
 
-                return Task.CompletedTask;
+                return route.ContinueAsync();
             });
         }
         else
@@ -343,10 +345,17 @@ public sealed class CultureTests(BrowserHost host)
 
         if (routing == "islands")
         {
-            await areRequestsMade.Task.WaitAsync(TestContext.Current.CancellationToken);
+            // Every switch's click has started its navigation, abandoning the one before it; the requests made so far go on in the
+            // order they were made, each but the last's abandoned for the next by the page.
+            IRoute[] held;
 
-            // In the order they were made, each but the last abandoned for the next by the page.
-            foreach (var request in requests)
+            lock (requests)
+            {
+                isReleased = true;
+                held = [.. requests];
+            }
+
+            foreach (var request in held)
             {
                 try
                 {
