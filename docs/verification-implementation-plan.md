@@ -86,7 +86,8 @@ on load or on the tests before it, and each step below takes a part of what it f
      timers too and, in a web view, outlives the check on the context every web view shares.
    - ✅ The hosts and the runtimes they start: a runtime's start, a component check's renderer among them, awaited for as
      long as the page goes on changing and answering, a main thread that doesn't answer for a minute failing as held,
-     the megabytes' transfer naming the stack that holds it through the debugger its page opens with, and an Auto
+     the megabytes' transfer naming the stack that holds it through the debugger its page opens with, a check that
+     fails after a Playwright timeout saying how each page it held open answered, read before the page closes, and an Auto
      page's framework download ended where Blazor records its resources'
      hash; a host asked its ready address once it says it has started, a WebView2 browser's DevTools port read as the
      file system reports it written, and a web view's page found for as long as its application writes lines or its

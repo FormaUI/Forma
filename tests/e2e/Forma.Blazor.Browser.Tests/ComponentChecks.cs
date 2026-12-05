@@ -828,7 +828,7 @@ public static partial class ComponentChecks
             }
         }
 
-        CheckLifetime.AddEnd($"its web view {name}", EndAsync);
+        var end = CheckLifetime.AddEnd($"its web view {name}", EndAsync, () => page is null ? [] : [page]);
 
         try
         {
@@ -854,12 +854,12 @@ public static partial class ComponentChecks
         }
         catch
         {
-            await EndAsync().ConfigureAwait(false);
+            await end().ConfigureAwait(false);
 
             throw;
         }
 
-        return (WebViewCheckContext.Create(page.Context, EndAsync), page);
+        return (CheckContext.Create(page.Context, end), page);
     }
 
     // A check on Android opens its page in the check host's one web view, through a connection of its own, at the size a check's page
@@ -924,7 +924,7 @@ public static partial class ComponentChecks
             }
         }
 
-        CheckLifetime.AddEnd("its page in the Android check host", EndAsync);
+        var end = CheckLifetime.AddEnd("its page in the Android check host", EndAsync, () => checkPage is null ? [] : [checkPage]);
 
         try
         {
@@ -952,11 +952,11 @@ public static partial class ComponentChecks
             await page.GotoAsync(new Uri(new Uri(page.Url), $"/android/{path}").ToString()).ConfigureAwait(false);
             await WaitForRendererAsync(page, "WebView", problems).ConfigureAwait(false);
 
-            return (WebViewCheckContext.Create(page.Context, EndAsync), page);
+            return (CheckContext.Create(page.Context, end), page);
         }
         catch
         {
-            await EndAsync().ConfigureAwait(false);
+            await end().ConfigureAwait(false);
 
             throw;
         }

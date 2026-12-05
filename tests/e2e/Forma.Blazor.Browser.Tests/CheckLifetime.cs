@@ -2,6 +2,7 @@ namespace Forma.Blazor.Browser.Tests;
 
 using System.Collections.Concurrent;
 using System.Reflection;
+using System.Runtime.ExceptionServices;
 
 using Xunit.Sdk;
 using Xunit.v3;
@@ -13,7 +14,10 @@ using Xunit.v3;
 /// whichever of the check's calls was waiting on it, its turn in a shared web view passes on, and its cancellation token is cancelled,
 /// which ends each wait of the check's outside Playwright: a turn, a shared start, a process starting or exiting, a host readying, and
 /// every task, semaphore and polling loop; the check then fails with its limit named beside what it was waiting on. A failure in ending
-/// what a check opened is recorded rather than thrown, and fails the check beside the failure it ended with, never in its place.
+/// what a check opened is recorded rather than thrown, and fails the check beside the failure it ended with, never in its place. A
+/// Playwright wait of the check that times out, an action's or an expectation's, starts reading the pages the check opened as it is
+/// thrown, as <see cref="PageAnswers"/> reads them, and what the check opened ends only once the reading is done; a check that fails
+/// then says how each page answered as it timed out.
 /// </remarks>
 public static class CheckLifetime
 {
@@ -23,20 +27,42 @@ public static class CheckLifetime
     // How long ending one thing a check opened may take, once the check passed its limit.
     private static readonly TimeSpan EndTimeout = TimeSpan.FromMinutes(1);
 
+    // How long what a check opened waits for the reading of its pages before it ends, past the reading's own timeouts.
+    private static readonly TimeSpan ReadingTimeout = TimeSpan.FromMinutes(1);
+
     private static readonly ConcurrentDictionary<string, RunningCheck> RunningChecks = new(StringComparer.Ordinal);
 
-    /// <summary>Adds <paramref name="end"/> to what ends the check running now should it pass its <see cref="Limit"/>, which starts as the check adds the first.</summary>
+    private static int _isWatchingTimeouts;
+
+    /// <summary>Adds <paramref name="end"/> to what ends the check running now should it pass its <see cref="Limit"/>, which starts as the check adds the first, and <paramref name="pages"/> to what a Playwright wait of the check that times out reads.</summary>
     /// <param name="description">What <paramref name="end"/> ends, as the check's output names it, such as <c>its browser context</c>.</param>
     /// <param name="end">Ends what the check opened, as its own disposal does; it may run beside that disposal, or after it.</param>
-    public static void AddEnd(string description, Func<Task> end)
+    /// <param name="pages">The pages of what <paramref name="end"/> ends, as they stand when read, such as a browser context's.</param>
+    /// <returns>The end the check runs in place of <paramref name="end"/>, which lets a reading of the check's pages finish first.</returns>
+    public static Func<Task> AddEnd(string description, Func<Task> end, Func<IEnumerable<IPage>>? pages = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(description);
         ArgumentNullException.ThrowIfNull(end);
 
-        if (TestContext.Current is { Test.UniqueID: { } checkId } testContext)
+        if (TestContext.Current is not { Test.UniqueID: { } checkId } testContext)
         {
-            RunningChecks.GetOrAdd(checkId, _ => new RunningCheck(testContext)).AddEnd(description, end);
+            return end;
         }
+
+        var check = RunningChecks.GetOrAdd(checkId, _ => new RunningCheck(testContext));
+        check.AddEnd(description, end);
+
+        if (pages is not null)
+        {
+            check.AddPages(pages);
+            WatchTimeouts();
+        }
+
+        return async () =>
+        {
+            await check.WaitForReadingAsync().ConfigureAwait(false);
+            await end().ConfigureAwait(false);
+        };
     }
 
     /// <summary>Runs <paramref name="completed"/> once the check running now has ended, as it finishes or once its limit has ended what it opened, whichever comes first.</summary>
@@ -106,19 +132,45 @@ public static class CheckLifetime
 
     /// <summary>Stops the limit of the check <paramref name="checkId"/> names, which has ended, runs what was to run once it ended, and takes what failed.</summary>
     /// <param name="checkId">The check's unique identity.</param>
-    /// <returns>Each failure, as a sentence: the limit the check passed, each failure in ending what it opened, and each failure recorded for it, as while what was to run once it ended ran.</returns>
-    public static IReadOnlyList<string> Complete(string checkId)
+    /// <param name="hasFailed">Whether the check failed, which is when how its pages answered as a Playwright wait of it timed out is told.</param>
+    /// <returns>Each failure, as a sentence: the limit the check passed, each failure in ending what it opened, each failure recorded for it, as while what was to run once it ended ran, and, where the check failed after a Playwright wait of it timed out, how each page it held open answered then.</returns>
+    public static IReadOnlyList<string> Complete(string checkId, bool hasFailed)
     {
         if (!RunningChecks.TryGetValue(checkId, out var check))
         {
             return [];
         }
 
-        var failures = check.Complete();
+        var failures = check.Complete(hasFailed);
         RunningChecks.TryRemove(checkId, out _);
 
         return failures;
     }
+
+    // Reads the pages of a running check whose Playwright wait times out, from the first check that adds pages to read.
+    private static void WatchTimeouts()
+    {
+        if (Interlocked.Exchange(ref _isWatchingTimeouts, 1) == 0)
+        {
+            AppDomain.CurrentDomain.FirstChanceException += ReadPagesOnTimeout;
+        }
+    }
+
+    // A timeout is first thrown within the check's own flow, before the check's disposal ends what it opened, so its pages are read
+    // while they are open.
+    private static void ReadPagesOnTimeout(object? sender, FirstChanceExceptionEventArgs args)
+    {
+        if (IsPlaywrightTimeout(args.Exception) && TestContext.Current is { Test.UniqueID: { } checkId } && RunningChecks.TryGetValue(checkId, out var check))
+        {
+            check.StartReading();
+        }
+    }
+
+    // A Playwright action or wait that ran out of time, or an expectation that never came true, each failing with Playwright's call log.
+    private static bool IsPlaywrightTimeout(Exception exception)
+        => exception is TimeoutException or PlaywrightException
+            && exception.Message.Contains("Call log:", StringComparison.Ordinal)
+            && (exception is TimeoutException || exception.Message.Contains("- Expect \"", StringComparison.Ordinal));
 
     // A check that has opened something: its limit, what ends what it opened, and what failed in ending it.
     private sealed class RunningCheck(ITestContext testContext)
@@ -127,6 +179,9 @@ public static class CheckLifetime
         private readonly ConcurrentQueue<(string Description, Func<Task> End)> _ends = new();
         private readonly ConcurrentQueue<string> _failures = new();
         private readonly ConcurrentQueue<Action> _completions = new();
+        private readonly ConcurrentQueue<Func<IEnumerable<IPage>>> _pages = new();
+        private Task<IReadOnlyList<string>>? _reading;
+        private int _isReading;
         private int _isWatching;
 
         public void AddEnd(string description, Func<Task> end)
@@ -148,11 +203,48 @@ public static class CheckLifetime
         public void OnCompleted(Action completed)
             => _completions.Enqueue(completed);
 
-        public IReadOnlyList<string> Complete()
+        public void AddPages(Func<IEnumerable<IPage>> pages)
+            => _pages.Enqueue(pages);
+
+        // Reads the pages the check holds open, once, however many timeouts the check meets.
+        public void StartReading()
+        {
+            if (Interlocked.Exchange(ref _isReading, 1) == 0)
+            {
+                Volatile.Write(ref _reading, Task.Run(() => PageAnswers.ReadAsync([.. _pages.SelectMany(pages => pages())])));
+            }
+        }
+
+        public async Task WaitForReadingAsync()
+        {
+            if (Volatile.Read(ref _reading) is { } reading)
+            {
+                await ((Task)reading).WaitAsync(ReadingTimeout).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            }
+        }
+
+        public IReadOnlyList<string> Complete(bool hasFailed)
         {
             _limit.Cancel();
             _limit.Dispose();
             RunCompletions();
+
+            if (hasFailed && Volatile.Read(ref _reading) is { } reading)
+            {
+                ((Task)reading).WaitAsync(ReadingTimeout).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing).GetAwaiter().GetResult();
+
+                if (reading.IsCompletedSuccessfully)
+                {
+                    foreach (var answer in reading.Result)
+                    {
+                        _failures.Enqueue(answer);
+                    }
+                }
+                else
+                {
+                    _failures.Enqueue($"As the check's Playwright wait timed out, its pages couldn't be read: {reading.Exception?.InnerException?.Message ?? $"the reading took longer than {ReadingTimeout.TotalMinutes} minute"}.");
+                }
+            }
 
             return [.. _failures];
         }
@@ -179,6 +271,7 @@ public static class CheckLifetime
                 return;
             }
 
+            await WaitForReadingAsync().ConfigureAwait(false);
             var ends = _ends.Reverse().ToList();
             var description = string.Join(", ", ends.Select(end => end.Description));
             _failures.Enqueue($"The check was still running {Limit.TotalMinutes} minutes after it opened its first page or application, so what it opened was ended: {description}. The failure it ended with is what it was waiting on.");
@@ -213,7 +306,7 @@ public static class CheckLifetime
     }
 }
 
-/// <summary>Ends each check as it finishes: stops its limit, and fails it with what failed in ending what it opened, beside the failure it ended with.</summary>
+/// <summary>Ends each check as it finishes: stops its limit, and fails it with what failed in ending what it opened, beside the failure it ended with, and, where a Playwright wait of it timed out, with how each of its pages answered then.</summary>
 [AttributeUsage(AttributeTargets.Assembly)]
 public sealed class EndCheckAttribute : BeforeAfterTestAttribute
 {
@@ -222,7 +315,7 @@ public sealed class EndCheckAttribute : BeforeAfterTestAttribute
     {
         ArgumentNullException.ThrowIfNull(test);
 
-        if (CheckLifetime.Complete(test.UniqueID) is { Count: > 0 } failures)
+        if (CheckLifetime.Complete(test.UniqueID, TestContext.Current.TestState?.Result == TestResult.Failed) is { Count: > 0 } failures)
         {
             throw new XunitException(string.Join(Environment.NewLine, failures));
         }

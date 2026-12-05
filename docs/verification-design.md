@@ -109,7 +109,10 @@ nothing about why it failed on the first.
   has to explain a held thread attaches the debugger as its Chromium page opens, and the failure names the stack
   holding it. Speed is checked where it is the subject, by a budget such as a client's download.
 - **A failure says what was lost.** A check of several steps waits on each step it depends on, so a failure names
-  the step that didn't happen and what the page held.
+  the step that didn't happen and what the page held. A check that fails after a Playwright action or expectation
+  timed out also says how each page it held open answered then: whether it answered a script within five seconds,
+  how many animation frames it drew in two, and in Chromium how much of a core its renderer ran, so a page that
+  stopped reads apart from a held script and from a check waiting on a state that never came.
 - **A test leaves nothing behind.** Its cleanup runs whether it passed or failed, in a `finally` or its fixture's
   disposal, and a cleanup that fails is reported beside the test's own failure, never in its place. What tests share
   for speed, a host, a browser, an application, is checked before each use and restarted where it isn't healthy, and

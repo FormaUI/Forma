@@ -511,10 +511,10 @@ public sealed class BrowserHost : IAsyncLifetime
 
     // A context's page, watched for the policy violations it raises and for the connections the machine refuses it, the engine's text
     // for which is connectionFailure; the context closes where watching or opening fails, so no page of it stays open, and once the
-    // check that opened it passes its limit.
+    // check that opened it passes its limit. The check acts through a context whose closing lets a reading of its pages finish first.
     private static async Task<(IBrowserContext Context, IPage Page)> OpenPageAsync(IBrowserContext context, string connectionFailure)
     {
-        CheckLifetime.AddEnd("its browser context", () => context.CloseAsync());
+        var end = CheckLifetime.AddEnd("its browser context", () => context.CloseAsync(), () => context.Pages);
 
         try
         {
@@ -522,11 +522,11 @@ public sealed class BrowserHost : IAsyncLifetime
             var page = await context.NewPageAsync().ConfigureAwait(false);
             WatchConnectionFailures(page, connectionFailure);
 
-            return (context, page);
+            return (CheckContext.Create(context, end), page);
         }
         catch (Exception exception)
         {
-            await CheckLifetime.EndAfterFailureAsync(() => context.CloseAsync(), exception).ConfigureAwait(false);
+            await CheckLifetime.EndAfterFailureAsync(end, exception).ConfigureAwait(false);
 
             throw;
         }
