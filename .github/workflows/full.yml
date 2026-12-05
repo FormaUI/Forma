@@ -52,21 +52,23 @@ permissions:
 jobs:
   # The commit every job checks, resolved once so a branch moving during the run changes nothing: the one pushed for a
   # push, dev's tip for the nightly run, which GitHub schedules from the default branch's workflow, and the dispatched
-  # branch's tip for a run dispatched by hand. A nightly run checks it only where it isn't the commit the last nightly run
-  # that passed checked, which that run kept as its nightly-commit artifact; the dependency check runs whatever it finds.
-  # The runs of the browser checks are one, but where a run dispatched by hand asks for more.
+  # branch's tip for a run dispatched by hand. Dev Workflows' reach works out which of the workflow's parts the change
+  # reaches, counting from the newest commit the workflow passed on that the change holds: a push to candidate or to an
+  # integration branch, a dispatched run and a change to this file reach every part, and a nightly run names dev's commit
+  # and ref, which the action records, so a night dev didn't move since the last passing run reaches none. The runs of
+  # the browser checks are one, but where a run dispatched by hand asks for more.
   commit:
     name: commit
     runs-on: ubuntu-latest
 
     permissions:
       contents: read
-      # The last nightly runs and the commit each kept are read.
+      # The workflow's earlier runs, and the commit each recorded, are read.
       actions: read
 
     outputs:
       sha: ${{ steps.resolve.outputs.sha }}
-      checks: ${{ steps.moved.outputs.checks }}
+      parts: ${{ steps.reach.outputs.parts }}
       runs: ${{ steps.runs.outputs.runs }}
 
     steps:
@@ -80,51 +82,36 @@ jobs:
         run: |
           if [ "$EVENT" = schedule ]; then
             sha=$(gh api "repos/$REPOSITORY/commits/dev" --jq .sha)
+            ref=refs/heads/dev
           else
             sha=$HEAD
+            ref=$GITHUB_REF
           fi
           if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
             echo "No commit resolved: '$sha'"
             exit 1
           fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "Checking $sha" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Find whether dev moved since the last nightly run that passed
-        id: moved
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EVENT: ${{ github.event_name }}
-          REPOSITORY: ${{ github.repository }}
-          SHA: ${{ steps.resolve.outputs.sha }}
-        run: |
-          checks=true
-          if [ "$EVENT" = schedule ]; then
-            for run in $(gh run list --repo "$REPOSITORY" --workflow full.yml --event schedule --status success --limit 30 --json databaseId --jq '.[].databaseId'); do
-              if gh run download "$run" --repo "$REPOSITORY" --name nightly-commit --dir "last-$run" > /dev/null 2>&1; then
-                last=$(cat "last-$run/sha")
-                echo "The last nightly run that passed, $run, checked $last." >> "$GITHUB_STEP_SUMMARY"
-                if [ "$last" = "$SHA" ]; then
-                  checks=false
-                  echo "Dev hasn't moved since, so only the dependency check runs." >> "$GITHUB_STEP_SUMMARY"
-                fi
-                break
-              fi
-            done
-          fi
-          echo "checks=$checks" >> "$GITHUB_OUTPUT"
-          mkdir -p nightly-commit
-          echo "$SHA" > nightly-commit/sha
-
-      # The commit a nightly run checks, kept so the next night finds it once this run has passed.
-      - name: Keep the commit the nightly run checks
-        if: github.event_name == 'schedule' && steps.moved.outputs.checks == 'true'
-        uses: actions/upload-artifact@v7
+      - uses: actions/checkout@v7
         with:
-          name: nightly-commit
-          path: nightly-commit
-          if-no-files-found: error
-          retention-days: 30
+          ref: ${{ steps.resolve.outputs.sha }}
+          fetch-depth: 0
+
+      # The documents alone reach the documents' check; the code, and the documents a package carries or a check reads,
+      # reach every check. An integration branch's push reaches every part, as candidate's does.
+      - name: Work out what the change reaches
+        id: reach
+        uses: AlonSoft-net/Dev-Workflows/actions/reach@e4b4950a2c560d5f8fbf28a01db165540280e412 # v1.0.0-preview.9
+        with:
+          parts: |
+            documents: *.md
+            checks: src/* tests/* examples/* scripts/* eng/* .config/* build.ps1 global.json nuget.config Forma.slnx Directory.* .editorconfig .gitattributes .locali.json *README.md *THIRD-PARTY-NOTICES.md NOTICE LICENSE
+          full-branches: ${{ startsWith(github.ref, 'refs/heads/integration/') && format('candidate {0}', github.ref_name) || 'candidate' }}
+          commit: ${{ steps.resolve.outputs.sha }}
+          ref: ${{ steps.resolve.outputs.ref }}
 
       - name: Count the runs of the browser checks
         id: runs
@@ -184,7 +171,7 @@ jobs:
   gate:
     name: gate (${{ matrix.os }})
     needs: commit
-    if: needs.commit.outputs.checks == 'true'
+    if: fromJSON(needs.commit.outputs.parts).checks
     runs-on: ${{ matrix.os }}
 
     strategy:
@@ -242,7 +229,7 @@ jobs:
   browser-build-linux:
     name: browser build (ubuntu-latest)
     needs: commit
-    if: needs.commit.outputs.checks == 'true'
+    if: fromJSON(needs.commit.outputs.parts).checks
     runs-on: ubuntu-latest
 
     steps: &browser-build-steps
@@ -272,7 +259,7 @@ jobs:
   browser-build-windows:
     name: browser build (windows-latest)
     needs: commit
-    if: needs.commit.outputs.checks == 'true'
+    if: fromJSON(needs.commit.outputs.parts).checks
     runs-on: windows-latest
     steps: *browser-build-steps
 
@@ -374,7 +361,7 @@ jobs:
   examples:
     name: examples (${{ matrix.os }}${{ matrix.attempt != 1 && format(', run {0}', matrix.attempt) || '' }})
     needs: commit
-    if: needs.commit.outputs.checks == 'true'
+    if: fromJSON(needs.commit.outputs.parts).checks
     runs-on: ${{ matrix.os }}
 
     strategy:
@@ -518,7 +505,7 @@ jobs:
   mobile:
     name: mobile (${{ matrix.platform }})
     needs: commit
-    if: needs.commit.outputs.checks == 'true'
+    if: fromJSON(needs.commit.outputs.parts).checks
     runs-on: ${{ matrix.os }}
     timeout-minutes: 75
     continue-on-error: ${{ matrix.platform != 'Android' }}
@@ -617,7 +604,7 @@ jobs:
   android:
     name: components on Android (${{ matrix.share }} of 2)
     needs: commit
-    if: needs.commit.outputs.checks == 'true'
+    if: fromJSON(needs.commit.outputs.parts).checks
     runs-on: ubuntu-latest
     timeout-minutes: 150
 
@@ -730,7 +717,7 @@ jobs:
     name: report
     needs: [commit, dependencies, gate, browser-linux, browser-windows, examples, mobile, android, early]
     # A run cancelled as a whole files nothing; a job of it that ran out of time is reported as failed.
-    if: always() && !cancelled() && needs.commit.outputs.checks == 'true'
+    if: always() && !cancelled() && fromJSON(needs.commit.outputs.parts).checks
     runs-on: ubuntu-latest
 
     permissions:
@@ -757,3 +744,42 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           EVENT: ${{ github.event_name }}
         run: ./scripts/Update-CheckIssue.ps1 -Results results -Commit $env:COMMIT -Run $env:RUN -Repository $env:REPOSITORY -Event $env:EVENT -Summary $env:GITHUB_STEP_SUMMARY
+
+  # Every Markdown document's links and anchors, through Dev Workflows' documents check, where the change reaches the
+  # documents.
+  documents:
+    name: documents
+    needs: commit
+    if: fromJSON(needs.commit.outputs.parts).documents
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.commit.outputs.sha }}
+
+      - name: Check the documents' links
+        uses: AlonSoft-net/Dev-Workflows/actions/documents@e4b4950a2c560d5f8fbf28a01db165540280e412 # v1.0.0-preview.9
+        with:
+          exclude: .git .sandbox node_modules artifacts bin obj
+
+  # The workflow's one status, which a ruleset or the promotion can require: every job the change reached passed, and a
+  # job it didn't reach, skipped, counts as passed.
+  status:
+    name: Gate
+    needs: [commit, dependencies, gate, browser-build-linux, browser-build-windows, browser-linux, browser-windows, examples, maui-package, packages, mobile, android, early, report, documents]
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Hold the run to every job the change reached
+        shell: pwsh
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          $failed = @(($env:RESULTS | ConvertFrom-Json -AsHashtable).GetEnumerator() | Where-Object { $_.Value.result -in 'failure', 'cancelled' } | ForEach-Object Key | Sort-Object)
+          if ($failed.Count -gt 0) {
+              "Failed: $($failed -join ', ')"
+              exit 1
+          }
+          'Every job the change reached passed.'

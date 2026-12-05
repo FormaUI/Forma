@@ -1,10 +1,12 @@
 # Runs the fast gate a person runs while working, on Linux, for a pull request into dev from a fork, whose author's own
-# run of the gate nobody saw, and for a run dispatched by hand; a change to prose alone runs the gate's documents check
-# alone. A push runs nothing: whoever pushes to the repository runs the fast gate before the push. A pull request from
-# one of the repository's own branches skips the job, which its required check takes as passed for the same reason. The
-# gate itself lives in the repository, not here, so the two cannot drift: this file installs a toolchain and invokes one
-# script.
+# run of the gate nobody saw, and for a run dispatched by hand, each job where the change reaches it: a change to prose
+# alone runs the documents' check alone. A push runs nothing: whoever pushes to the repository runs the fast gate before
+# the push. A pull request from one of the repository's own branches skips every job, which its required checks take as
+# passed for the same reason. The gate itself lives in the repository, not here, so the two cannot drift: this file
+# installs a toolchain and invokes one script.
 name: Fast
+# A run dispatched by hand is named for the reason it was dispatched; any other takes the name its event gives it.
+run-name: ${{ inputs.reason }}
 
 on:
   # A pull request moved to dev is edited, so it is checked against dev as it moves; a title's edit runs the gate again
@@ -13,6 +15,11 @@ on:
     types: [opened, synchronize, reopened, edited]
     branches: [dev]
   workflow_dispatch:
+    inputs:
+      reason:
+        description: Why the run is dispatched, which names it
+        type: string
+        required: true
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -24,40 +31,66 @@ concurrency:
 
 permissions:
   contents: read
-  # On a pull request the change detection below reads the changed files through the API rather than
-  # from git, which this scope is what allows.
-  pull-requests: read
 
 jobs:
-  # The solution and the task programs built, the unit and bUnit suites run from that build, the script tests and the
-  # task programs' tests: the feedback a pull request waits for, measured here from the job's start, setup and restore
-  # included.
-  fast:
-    name: fast (ubuntu-latest)
+  # What the change reaches, by Dev Workflows' reach, for a fork's pull request and a run dispatched by hand alone: a
+  # pull request from one of the repository's own branches skips every job, which its required checks take as passed.
+  # The documents alone reach the documents' check; the code, and the documents a package carries or a check reads,
+  # reach the fast gate. A dispatched run, and a change to this file, reach both.
+  reach:
+    name: reach
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      # The workflow's earlier runs are read.
+      actions: read
+
+    outputs:
+      parts: ${{ steps.reach.outputs.parts }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Work out what the change reaches
+        id: reach
+        uses: AlonSoft-net/Dev-Workflows/actions/reach@e4b4950a2c560d5f8fbf28a01db165540280e412 # v1.0.0-preview.9
+        with:
+          parts: |
+            documents: *.md
+            checks: src/* tests/* examples/* scripts/* eng/* .config/* build.ps1 global.json nuget.config Forma.slnx Directory.* .editorconfig .gitattributes .locali.json *README.md *THIRD-PARTY-NOTICES.md NOTICE LICENSE
+
+  # Every Markdown document's links and anchors, through Dev Workflows' documents check.
+  documents:
+    name: documents
+    needs: reach
+    if: fromJSON(needs.reach.outputs.parts).documents
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v7
 
-      # A file is code unless it is prose nothing reads or packs: a README and a notices file are code, since a package
-      # carries them and a check holds the root README's examples to the example hosts. Every pattern must match, so the
-      # exclusions narrow the first.
-      - name: Detect changes
-        id: filter
-        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
+      - name: Check the documents' links
+        uses: AlonSoft-net/Dev-Workflows/actions/documents@e4b4950a2c560d5f8fbf28a01db165540280e412 # v1.0.0-preview.9
         with:
-          predicate-quantifier: every
-          filters: |
-            code:
-              - '**/*'
-              - '!**/!(README|THIRD-PARTY-NOTICES).md'
-              - '!docs/**'
-              - '!assets/**'
-              - '!.github/ISSUE_TEMPLATE/**'
+          exclude: .git .sandbox node_modules artifacts bin obj
+
+  # The solution and the task programs built, the unit and bUnit suites run from that build, the script tests and the
+  # task programs' tests: the feedback a pull request waits for, measured here from the job's start, setup and restore
+  # included.
+  fast:
+    name: fast (ubuntu-latest)
+    needs: reach
+    if: fromJSON(needs.reach.outputs.parts).checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
 
       - name: Set up .NET
-        if: steps.filter.outputs.code == 'true'
         uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -65,7 +98,6 @@ jobs:
       # The packages the suites restore, kept between runs under the files that name their versions, so a run restores
       # only what changed.
       - name: Cache the NuGet packages
-        if: steps.filter.outputs.code == 'true'
         uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
@@ -73,7 +105,6 @@ jobs:
           restore-keys: nuget-fast-${{ runner.os }}-
 
       - name: Set up Node
-        if: steps.filter.outputs.code == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: '22'
@@ -81,10 +112,25 @@ jobs:
           cache-dependency-path: tests/scripts/package-lock.json
 
       - name: Run the fast gate
-        if: steps.filter.outputs.code == 'true'
         run: pwsh ./build.ps1 Fast
 
-      # A change to prose alone runs the gate's documents step alone: every link and anchor the documents give.
-      - name: Check the documents' links
-        if: steps.filter.outputs.code != 'true'
-        run: pwsh ./scripts/Test-DocumentLink.ps1
+  # The workflow's one status, which a ruleset can require: every job the change reached passed, and a job it didn't
+  # reach, skipped, counts as passed.
+  status:
+    name: Gate
+    needs: [reach, documents, fast]
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Hold the run to every job the change reached
+        shell: pwsh
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          $failed = @(($env:RESULTS | ConvertFrom-Json -AsHashtable).GetEnumerator() | Where-Object { $_.Value.result -in 'failure', 'cancelled' } | ForEach-Object Key | Sort-Object)
+          if ($failed.Count -gt 0) {
+              "Failed: $($failed -join ', ')"
+              exit 1
+          }
+          'Every job the change reached passed.'

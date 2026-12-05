@@ -5109,12 +5109,33 @@ function Invoke-Gate {
         Write-BuildProgress -ProgressEvent @{ type = 'plan'; steps = @($steps) }
     }
 
-    # Every link and anchor the documents give is checked first, in seconds, as the fast workflow checks a change to the
-    # documents alone.
+    # Every link and anchor the documents give is checked first, in seconds, by Dev Workflows' documents check, from the
+    # release whose instructions the machine installed. CI checks them in each workflow's documents job, through the
+    # release's actions/documents, so a CI machine, which installs no instructions, leaves the step to that job.
     if ($Target -in 'Fast', 'DotNet', 'All') {
-        $documentCheck = Join-Path $Context.Scripts 'Test-DocumentLink.ps1'
-        $results.Add((Invoke-BuildStep -Name 'documents' -Target $Context.RepositoryRoot -Description "check every link and anchor the repository's Markdown documents give" -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
-                    pwsh -NoProfile -File $documentCheck
+        $root = $Context.RepositoryRoot
+        $results.Add((Invoke-BuildStep -Name 'documents' -Target $root -Description "check every link and anchor the repository's Markdown documents give, through Dev Workflows' Test-DocumentLink" -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
+                    $installed = Join-Path $HOME '.claude' 'dev-workflows.json'
+
+                    if (-not (Test-Path -LiteralPath $installed)) {
+                        if ($env:GITHUB_ACTIONS -eq 'true') {
+                            Write-Host "   the workflow's documents job checks them, through Dev Workflows' actions/documents"
+                            $global:LASTEXITCODE = 0
+                            return
+                        }
+
+                        throw "Dev Workflows' instructions aren't installed, so its documents check isn't on this machine: $installed names the release they came from."
+                    }
+
+                    $module = Join-Path (Get-Content -LiteralPath $installed -Raw | ConvertFrom-Json).checkout 'actions' 'DevWorkflows.psm1'
+                    pwsh -NoProfile -Command {
+                        param($Module, $Root)
+                        Import-Module $Module
+                        $result = Test-DocumentLink -Root $Root -Exclude '.git', '.sandbox', 'node_modules', 'artifacts', 'bin', 'obj'
+                        Write-Host "Checked $($result.Documents) documents and the $($result.Links) links they give."
+                        $result.Problems | ForEach-Object { Write-Host "  $_" }
+                        exit $(if (@($result.Problems).Count -gt 0) { 1 } else { 0 })
+                    } -args $module, $root
                 }.GetNewClosure()))
     }
 

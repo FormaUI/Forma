@@ -2,12 +2,19 @@
 # read on a quiet morning rather than discovered in the middle of unrelated work. Nothing here gates
 # anything: it runs on a schedule, and a schedule blocks no branch and no pull request.
 name: Canary
+# A run dispatched by hand is named for the reason it was dispatched; a scheduled one takes the name its event gives it.
+run-name: ${{ inputs.reason }}
 
 on:
   schedule:
     # Monday morning, UTC. Early enough in the week that a break has somewhere to go.
     - cron: '0 6 * * 1'
   workflow_dispatch:
+    inputs:
+      reason:
+        description: Why the run is dispatched, which names it
+        type: string
+        required: true
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

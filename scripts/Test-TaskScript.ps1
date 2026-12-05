@@ -466,58 +466,6 @@ finally {
     Remove-Item -LiteralPath $security -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-# The documents check reads the documents it is given, so what runs here is its judgment of documents made for it: links
-# to a document's heading and anchor, to its own heading, to a folder, an image and a web address, one in a fenced block
-# and one in inline code, which give no link, and then a link to a document that doesn't exist and one to a heading its
-# document doesn't have.
-$documentTree = Join-Path $repositoryRoot '.sandbox' 'tmp' "forma-documents-$([guid]::NewGuid().ToString('N'))"
-
-try {
-    $sound = Join-Path $documentTree 'sound'
-    $broken = Join-Path $documentTree 'broken'
-    $null = New-Item -ItemType Directory -Force -Path (Join-Path $sound 'docs' 'images'), (Join-Path $broken 'docs')
-    Set-Content -LiteralPath (Join-Path $sound 'docs' 'images' 'mark.svg') -Value '<svg/>'
-    Set-Content -LiteralPath (Join-Path $sound 'docs' 'design.md') -Value @'
-# A Design
-
-## What it does
-
-<a id="kept-anchor"></a>
-
-### `FormaList<TItem>`
-'@
-    Set-Content -LiteralPath (Join-Path $sound 'README.md') -Value @'
-# The Readme
-
-See [what it does](docs/design.md#what-it-does), [the anchor](docs/design.md#kept-anchor),
-[the list](docs/design.md#formalisttitem), [this page](#the-readme), [the docs](docs), ![a mark](docs/images/mark.svg)
-and [the site](https://example.org/missing.md).
-
-```markdown
-[a sample](nowhere.md)
-```
-
-`[inline](nowhere.md)` stays text.
-'@
-    Set-Content -LiteralPath (Join-Path $broken 'docs' 'design.md') -Value '# A Design'
-    Set-Content -LiteralPath (Join-Path $broken 'README.md') -Value @'
-# The Readme
-
-See [the plan](docs/plan.md) and [what it does](docs/design.md#what-it-does).
-'@
-
-    Test-Case -Name 'the documents check passes where every link and anchor resolves, past code and web addresses' -Script 'Test-DocumentLink.ps1' `
-        -Arguments @('-Path', $sound) -Expect @('Checked 2 documents', 'every one resolves')
-
-    Test-Case -Name 'the documents check fails on a missing document and a missing heading, naming each with its line' -Script 'Test-DocumentLink.ps1' `
-        -Arguments @('-Path', $broken) -Fails -Expect @('README.md:3 links to docs/plan.md', "docs/plan.md doesn't exist", 'README.md:3 links to docs/design.md#what-it-does', 'no heading or anchor #what-it-does', "2 don't resolve")
-
-    Invoke-QueuedCase
-}
-finally {
-    Remove-Item -LiteralPath $documentTree -Recurse -Force -ErrorAction SilentlyContinue
-}
-
 Invoke-QueuedCase
 
 # ── Report ───────────────────────────────────────────────────────────────────
