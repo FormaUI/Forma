@@ -234,19 +234,15 @@ jobs:
 
   # The browser check's build on each platform, made once for its shares: the checks built, and the host, the components
   # host and the full client published into emptied folders as an unfiltered browser run publishes them, the WebView check
-  # host among them on Windows.
-  browser-build:
-    name: browser build (${{ matrix.os }})
+  # host among them on Windows, archived with what a share reads beside them. Each platform's build is a job of its own,
+  # so its shares start once it alone has finished.
+  browser-build-linux:
+    name: browser build (ubuntu-latest)
     needs: commit
     if: needs.commit.outputs.checks == 'true'
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
 
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-
-    steps:
+    steps: &browser-build-steps
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.commit.outputs.sha }}
@@ -259,49 +255,40 @@ jobs:
       - name: Build the checks and publish their hosts
         run: pwsh ./scripts/build/browser.ps1 -Publish
 
-      # The publishes and the checks' build, the driver Playwright keeps in a hidden folder among them, archived so each
-      # executable keeps the mode that lets it run, which an artifact's files lose.
-      - name: Archive the build for its shares
-        shell: pwsh
-        run: |
-          $paths = @('artifacts/browser/host', 'artifacts/browser/components', 'artifacts/browser/full', 'tests/e2e/Forma.Blazor.Browser.Tests/bin/Release')
-          if ($IsWindows) { $paths += 'artifacts/browser/webview' }
-          tar -cf browser-build.tar @paths
-          if ($LASTEXITCODE -ne 0) { throw 'The build could not be archived.' }
-
+      # The archive keeps each executable's mode, the driver Playwright keeps in a hidden folder among them, which an
+      # artifact's files lose.
       - name: Keep the build for its shares
         uses: actions/upload-artifact@v7
         with:
           name: browser-build-${{ runner.os == 'Windows' && 'windows' || 'linux' }}
-          path: browser-build.tar
+          path: artifacts/browser/shared-build.tar
           if-no-files-found: error
           compression-level: 1
           retention-days: 1
+
+  browser-build-windows:
+    name: browser build (windows-latest)
+    needs: commit
+    if: needs.commit.outputs.checks == 'true'
+    runs-on: windows-latest
+    steps: *browser-build-steps
 
   # Each share of a platform's browser check, run on the build its browser build job kept: six on Windows, whose web
   # view's checks run one at a time, and three on Linux, a share taking whole classes of checks, the largest first, each to
   # the share holding the fewest checks; a run dispatched by hand can make every share more than once, each on a runner of
   # its own, and narrow the checks they share.
-  browser:
-    name: browser (${{ matrix.os }}, ${{ matrix.share }} of ${{ matrix.os == 'windows-latest' && 6 || 3 }}${{ matrix.attempt != 1 && format(', run {0}', matrix.attempt) || '' }})
-    needs: [commit, browser-build]
-    runs-on: ${{ matrix.os }}
+  browser-linux:
+    name: browser (ubuntu-latest, ${{ matrix.share }} of 3${{ matrix.attempt != 1 && format(', run {0}', matrix.attempt) || '' }})
+    needs: [commit, browser-build-linux]
+    runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        share: [1, 2, 3, 4, 5, 6]
+        share: [1, 2, 3]
         attempt: ${{ fromJSON(needs.commit.outputs.runs) }}
-        exclude:
-          - os: ubuntu-latest
-            share: 4
-          - os: ubuntu-latest
-            share: 5
-          - os: ubuntu-latest
-            share: 6
 
-    steps:
+    steps: &browser-steps
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.commit.outputs.sha }}
@@ -334,21 +321,21 @@ jobs:
               }
           }
 
+      # The share unpacks the archive where the browser step finds it.
       - name: Take the browser check's build
         uses: actions/download-artifact@v8
         with:
           name: browser-build-${{ runner.os == 'Windows' && 'windows' || 'linux' }}
-
-      - name: Unpack the browser check's build
-        run: tar -xf browser-build.tar
+          path: artifacts/browser
 
       - name: Run the share's checks
         shell: pwsh
         env:
+          SHARE: ${{ matrix.share }}/${{ runner.os == 'Windows' && 6 || 3 }}
           FILTER: ${{ github.event_name == 'workflow_dispatch' && inputs.filter || '' }}
         run: |
           $filter = @(if ($env:FILTER) { '-Filter', $env:FILTER })
-          ./scripts/build/browser.ps1 -Shard ${{ matrix.share }}/${{ matrix.os == 'windows-latest' && 6 || 3 }} @filter
+          ./scripts/build/browser.ps1 -Shard $env:SHARE @filter
 
       - name: Note the job's failure
         if: failure() || cancelled()
@@ -364,6 +351,19 @@ jobs:
           path: artifacts/browser/results
           if-no-files-found: ignore
           retention-days: 14
+
+  browser-windows:
+    name: browser (windows-latest, ${{ matrix.share }} of 6${{ matrix.attempt != 1 && format(', run {0}', matrix.attempt) || '' }})
+    needs: [commit, browser-build-windows]
+    runs-on: windows-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [1, 2, 3, 4, 5, 6]
+        attempt: ${{ fromJSON(needs.commit.outputs.runs) }}
+
+    steps: *browser-steps
 
   # The examples on each platform: the solution packed, the example hosts published from its packages, the Blazor Hybrid
   # ones among them on Windows, where the examples' locales are linted too, and their smoke checks and the checks of the
@@ -610,13 +610,18 @@ jobs:
           retention-days: 14
 
   # Every component in an Android web view, the Android check host's on an emulator, beside the browser check's
-  # browsers and WebView2.
+  # browsers and WebView2, in two shares, each on an emulator of its own.
   android:
-    name: components on Android
+    name: components on Android (${{ matrix.share }} of 2)
     needs: commit
     if: needs.commit.outputs.checks == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 150
+
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [1, 2]
 
     steps:
       - uses: actions/checkout@v7
@@ -637,9 +642,9 @@ jobs:
       - name: Start an Android emulator
         uses: ./.github/actions/android-emulator
 
-      # The gate's jobs check the components in every other runtime, so this one checks them on Android alone.
+      # The gate's jobs check the components in every other runtime, so this one checks its share of them on Android alone.
       - name: Check the components on Android
-        run: pwsh ./scripts/build/browser.ps1 -Android -Filter 'Runtime=android'
+        run: pwsh ./scripts/build/browser.ps1 -Android -Shard ${{ matrix.share }}/2
 
       # A device that went unreachable is described where it happened: its process, the runner's memory and its log.
       - name: Describe the Android emulator
@@ -657,7 +662,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: checks-android-linux-1
+          name: checks-android-linux-${{ matrix.share }}
           path: artifacts/browser/results
           if-no-files-found: ignore
           retention-days: 14
@@ -702,7 +707,7 @@ jobs:
   # filed as an issue, an unreachable device as one, and a job that failed outside its checks as one of its own.
   report:
     name: report
-    needs: [commit, dependencies, gate, browser, examples, mobile, android, early]
+    needs: [commit, dependencies, gate, browser-linux, browser-windows, examples, mobile, android, early]
     # A run cancelled as a whole files nothing; a job of it that ran out of time is reported as failed.
     if: always() && !cancelled() && needs.commit.outputs.checks == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest

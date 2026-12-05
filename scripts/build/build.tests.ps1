@@ -102,14 +102,15 @@ $cases = @(
         @{ Name = 'the browser check leaves the examples'' locale lint out where the Blazor Hybrid examples do not publish'; Script = 'browser.ps1'; Arguments = @(); Reject = @('dotnet locali') }
     }
     @{ Name = 'a filtered browser check leaves the examples'' locale lint out'; Script = 'browser.ps1'; Arguments = @('-Filter', 'FullyQualifiedName~ComposerTests'); Expect = @('-- browser'); Reject = @('dotnet locali') }
-    @{ Name = 'a browser check that publishes alone builds and publishes every host into emptied folders, and runs nothing'; Script = 'browser.ps1'; Arguments = @('-Publish'); Expect = @('dotnet publish the host and the components host from that build, and the full client', 'into emptied folders, and run nothing'); Reject = @('dotnet pack', "then run the examples' smoke checks", 'drive them') }
+    @{ Name = 'a browser check that publishes alone builds and publishes every host into emptied folders, and runs nothing'; Script = 'browser.ps1'; Arguments = @('-Publish'); Expect = @('dotnet publish the host and the components host from that build, and the full client', 'into emptied folders, archive them with the checks'' build', 'for the shares, and run nothing'); Reject = @('dotnet pack', "then run the examples' smoke checks", 'drive them') }
     @{ Name = 'a browser check that publishes alone refuses a filter'; Script = 'browser.ps1'; Arguments = @('-Publish', '-Filter', 'FullyQualifiedName~ComposerTests'); Fails = $true; Expect = @('runs no check') }
     @{ Name = 'a share of the browser check runs on what is on disk, building and publishing nothing'; Script = 'browser.ps1'; Arguments = @('-Shard', '2/5'); Expect = @('run share 2 of 5 of the browser checks', 'building and publishing nothing'); Reject = @('dotnet build the browser checks', 'dotnet publish', 'dotnet pack') }
     @{ Name = 'a share past the number of shares is refused'; Script = 'browser.ps1'; Arguments = @('-Shard', '6/5'); Fails = $true; Expect = @("doesn't exist") }
     @{ Name = 'a share written as anything but share/shares is refused'; Script = 'browser.ps1'; Arguments = @('-Shard', 'two'); Fails = $true }
     @{ Name = 'the examples'' part packs the solution and runs the examples'' checks alone'; Script = 'browser.ps1'; Arguments = @('-Examples'); Expect = @('dotnet pack the solution', 'publish the example hosts from it', "then run the examples' smoke checks and the checks of the example hosts"); Reject = @('dotnet publish the host and the components host', 'the components in Playwright') }
     @{ Name = 'two parts of a split browser check at once are refused'; Script = 'browser.ps1'; Arguments = @('-Publish', '-Examples'); Fails = $true; Expect = @('give one') }
-    @{ Name = 'a part of a split browser check on Android is refused'; Script = 'browser.ps1'; Arguments = @('-Shard', '1/2', '-Android'); Fails = $true; Expect = @('in a run of its own') }
+    @{ Name = 'a share on Android builds its check host untrimmed and runs its share of the Android checks alone'; Script = 'browser.ps1'; Arguments = @('-Shard', '1/2', '-Android'); Expect = @('dotnet build the Android check host untrimmed', 'then run share 1 of 2 of the Android checks'); Reject = @('building and publishing nothing') }
+    @{ Name = 'a publish alone on Android is refused'; Script = 'browser.ps1'; Arguments = @('-Publish', '-Android'); Fails = $true; Expect = @('neither -Publish nor -Examples takes') }
     @{ Name = 'the loop builds what changed and runs the checks a filter selects against the host it keeps'; Script = 'loop.ps1'; Arguments = @('-Filter', 'FullyQualifiedName~MenusTests'); Expect = @('-- loop', "changed since the loop's last build", 'keep it running between runs', 'filtered by FullyQualifiedName~MenusTests'); Reject = @('early runs', 'visible') }
     @{ Name = 'an early loop with its window says so'; Script = 'loop.ps1'; Arguments = @('-Filter', 'Runtime=server', '-Early', '-Visible', '-Times', '3'); Expect = @("with the component checks' early runs", 'in a visible browser window', '3 times') }
     @{ Name = 'a loop with no filter is refused'; Script = 'loop.ps1'; Arguments = @(); Fails = $true; Expect = @('browser.ps1 runs them all') }
@@ -169,8 +170,9 @@ function Invoke-Case {
     $succeeded = $LASTEXITCODE -eq 0
 
     # An error is drawn at the width of the console it runs in, each line it wraps continued under the error
-    # view's gutter, so what the run said is read with those lines rejoined, whatever the width.
-    $said = $output -replace '[ \t]*\r?\n[ \t]*\|[ \t]+', ' '
+    # view's gutter where the console draws one and at the line's start where it doesn't, as a CI runner's, so what the
+    # run said is read with every line rejoined, whatever the width.
+    $said = $output -replace '[ \t]*\r?\n[ \t]*(\|[ \t]+)?', ' '
 
     $shouldFail = [bool]$Case['Fails']
 
@@ -976,12 +978,14 @@ try {
     $shares = @(& $module { param($Check) Get-CheckShare -Check $Check -ExampleClass @('ExampleHostTests') -Count 2 } $listing)
     $sharesEarly = @(& $module { param($Check) Get-CheckShare -Check $Check -ExampleClass @('ExampleHostTests') -Count 2 -Early } $listing)
     $sharesAgain = @(& $module { param($Check) Get-CheckShare -Check $Check -ExampleClass @('ExampleHostTests') -Count 2 } @($listing | Sort-Object -Descending))
+    $sharesAndroid = @(& $module { param($Check) Get-CheckShare -Check $Check -ExampleClass @('ExampleHostTests') -Count 2 -Android } $listing)
     $wrong = @(
         if ($shares.Count -ne 2) { "the checks were split into $($shares.Count) shares rather than 2" }
         if (($shares[0].Classes -join ',') -ne 'Checks.Big,Checks.Tiny') { "the first share took $($shares[0].Classes -join ', ') rather than the largest class and, the shares then even, the last" }
         if (($shares[1].Classes -join ',') -ne 'Checks.Middle+Nested,Checks.Small') { "the second share took $($shares[1].Classes -join ', ') rather than the next two classes" }
         if ($shares[0].Count -ne 6 -or $shares[1].Count -ne 5) { "the shares counted $($shares[0].Count) and $($shares[1].Count) checks rather than 6 and 5, without Android's row or an early run" }
         if ($sharesEarly[1].Count -ne 6) { 'an early run asked for was not counted' }
+        if (($sharesAndroid[0].Classes -join ',') -ne 'Checks.Middle+Nested' -or $sharesAndroid[0].Count -ne 1 -or $sharesAndroid[1].Count -ne 0) { "the Android checks split as $($sharesAndroid[0].Classes -join ', ') rather than their one class alone" }
         if ((($sharesAgain | ForEach-Object { $_.Classes -join ',' }) -join ';') -ne (($shares | ForEach-Object { $_.Classes -join ',' }) -join ';')) { 'the listing in another order split another way' }
         if (@($shares | Where-Object { $_.Classes -match 'ExampleHostTests' }).Count -gt 0) { "the examples' checks went to a share" }
     )
