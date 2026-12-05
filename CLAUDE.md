@@ -1,6 +1,6 @@
 # Forma.Blazor
 
-A reusable Blazor component library. These are the working rules for this repository; the repository itself, its structure, build, origins and consumers, is described in [docs/repository-structure.md](docs/repository-structure.md), and its words in [docs/repository-vocabulary.md](docs/repository-vocabulary.md).
+A reusable Blazor component library. Forma follows [Dev Workflows `1.0.0-preview.9`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/README.md), whose documents at that tag govern how it's built, verified, committed, landed and released, and whose instructions every session reads. These are the rules particular to this repository; the repository itself, its structure, build, origins and consumers, is described in [docs/repository-structure.md](docs/repository-structure.md), and its words in [docs/repository-vocabulary.md](docs/repository-vocabulary.md).
 
 ## Task guides
 
@@ -28,7 +28,6 @@ Detailed standards live in `.claude/skills/` and load on demand. Read the matchi
 - Do read the design document for an area before changing it, `docs/{area}-design.md`, and the implementation plan beside it, `docs/{area}-implementation-plan.md`, where one still stands, which records the steps and what has landed; a catalog or roadmap entry names the design its component belongs to.
 - Do give an area that needs a technical design two documents in `docs/`, `{area}-design.md` for the design alone and `{area}-implementation-plan.md` for the steps, their state and what departed from the design until they are all done, or until what remains moves to the features status because nobody is building it; treat the design as authoritative for the area, and keep the catalog entry to a name and one line.
 - Do read `.editorconfig` before writing C#; it is the authority on style.
-- Don't invent scope, status, packaging, or style rules when an authoritative file defines them.
 
 ## Structure
 
@@ -70,35 +69,16 @@ Every component replaces something in the legacy application the repository docu
 The gate is the build with no warnings, every test project, the format check, the task programs' build, every task script's contract and the build's own cases, the locale lint, the script tests, the examples' smoke checks and the browser check, each platform's where the machine can run it, and the Showcase for anything that renders; the repository document lists the commands, and the fast gate among them, and the verification design sets which gates a change runs before its commit.
 
 - Do treat every warning, the compiler's or MSBuild's, as a build failure; the `.editorconfig` severity table decides what the compiler reports, and the answer to an unwanted diagnostic is that table, never a local suppression.
-- Do verify a change by its affected set, the checks of what it changed and of everything depending on it, its browser checks where it changes how a component behaves or looks, in the runtimes its reach calls for; the verification design sets out the affected set, the browser coverage and the gates.
-- Do close every change set with its development gate, the cumulative affected set of its commits, run on an immutable snapshot while work goes on; the full gate is mandatory when `dev` is merged into `candidate` and before a release.
-- Do commit each coherent change once its checks pass, and have a failure outside the change investigated independently rather than stopping to chase it.
+- Do run a change's browser checks where it changes how a component behaves or looks, in the runtimes its reach calls for, through the check loop while working and `scripts/build/affected.ps1` before it lands; the verification design sets out the affected set, the browser coverage and the gates.
 
 ## Working agreement
 
 - Do build, review, and commit one component at a time, finishing what is in progress before taking the next from the roadmap's build order.
-- Do land work on `dev`, directly or from a branch of its own, `fix/<name>` for a correction and `feature/<name>` for anything else, and leave `candidate` and `main` to promotion.
 - Do derive parameters, validation, disposal, CSS, ARIA, localization, and tests from established repository patterns.
 - Do deliver the complete component set: markup, logic, stylesheet, warranted locale or script files, tests, and Showcase page.
 - Do verify both directions, color-independent states, accessible names and focus, touch targets, and every render mode the library supports before review; the `forma-checking-components` skill carries the full standard.
 - Do present the component for review and stop; iterate on that same component until the maintainer declares it complete.
 - Do move a component from the roadmap to the catalog after approval, and from the roadmap's structure to the catalog's when its implementation starts.
-- Do commit each change of a task the maintainer approved once its checks pass, and finish the task by reporting what changed and what the development gate said, asking before the push.
 - Do present a wholesale rename as a ledger of `current -> proposed` lines with a per-member note on what each member does, and apply only what the maintainer's review of that ledger decides; members it leaves unlisted stay unchanged.
-- Do keep changes minimal and on-scope.
 - Don't move to the next component before the current one is approved.
 - Don't mark a component complete on your own judgment.
-- Don't run a state-changing Git command, `push`, `reset`, `restore`, `stash`, a path-scoped `checkout`, without permission for that command, asked for once the work exists and the maintainer can see what is in it; staging and committing a change of an approved task once its checks pass is the exception. An instruction given up front about work not yet done grants nothing, and neither does permission for an earlier push; read-only Git needs no permission at all.
-- Don't retrofit new conventions onto existing components unless asked.
-
-## Commit messages
-
-A commit message describes the durable change the commit introduces, the repository after the commit, never the development session that produced it.
-
-- Do make the title summarize the entire commit and its body; the body may expand the title but never tell a broader story.
-- Do split a commit whose body one honest title cannot cover, so each commit reads from its title alone.
-- Do add a body only where the title alone is not enough, and keep every part of it inside the one change the title names.
-- Do state rationale only where the change cannot be understood correctly without it.
-- Don't describe how the change was implemented unless the implementation is itself the subject of the commit.
-- Don't narrate attempts, discoveries, or discussion, enumerate files or members, or report test counts, build output, or other routine verification.
-- Don't append an attribution trailer such as `Co-Authored-By`.

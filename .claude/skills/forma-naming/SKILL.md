@@ -85,7 +85,6 @@ A name earns its place by answering the question a reader arrives with. The decl
 - Do keep one vocabulary across a type's field block, and name related fields as a family whose names state their true relationship — `_activeSpriteLoader` beside `_ownedSpriteLoader` is use versus ownership, and a ranked pair like primary/secondary would misdescribe fields where the owned instance can be the active one.
 - Do look into several collections of one element type living in a single type; where they are honest pipeline stages, the names must state how one derives from the other.
 - Do reread every call site after renaming a type or member, because a field named for the old identity turns expressions false — `_sheets.IsCompleted(sheet)` reads as asking the sheets whether they had finished.
-- Do spell a name out. An abbreviation is unreadable without jumping back to the declaration, and single letters belong to loop counters and maths alone.
 - Do keep a lambda's parameter short only while its expression reads as a single thought, and name it as soon as the body outgrows one line.
 - Do name a Blazor event handler's argument `args`; `e` is the older `(sender, e)` idiom and says nothing about what a handler is reading.
 - Do give a computed property a property's name, because a leading underscore promises a field at every call site that reads it.
