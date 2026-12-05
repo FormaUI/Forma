@@ -1,6 +1,6 @@
 # Holds main to the promotion rule: a pull request into main comes from this repository's candidate, whose full run
 # passed on its head commit and kept its packages, at a release version every feed lacks, with its changelog entry
-# dated. Versioning's promotion check makes each check and names the route to take where one fails, whichever base
+# dated. Dev Workflows' promotion check makes each check and names the route to take where one fails, whichever base
 # the pull request was opened against or later moved to, so the check is required of main.
 name: Promotion
 
@@ -31,7 +31,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
 
       - name: Hold the pull request to the promotion check
-        uses: FormaUI/Versioning/actions/promotion-check@0e770610562fb2861eef0a9fc150dde09a5ef3c0 # v1.0.0-preview.5
+        uses: AlonSoft-net/Dev-Workflows/actions/promotion-check@e4b4950a2c560d5f8fbf28a01db165540280e412 # v1.0.0-preview.9
         with:
           gate-workflow: full.yml
           packages-artifact: packages
