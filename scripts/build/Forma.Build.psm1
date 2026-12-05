@@ -17,9 +17,9 @@ Every action supports -WhatIf and names what it would do, which is what lets bui
 each one does without doing it. The strings it matches on are the step headings and the ShouldProcess
 descriptions, so changing one of those means changing that file too.
 
-A step is given its command as a closure, which carries the values around it but not this module’s own
+A step is given its command as a closure, which carries the values around it but not this moduleΓÇÖs own
 functions. Whatever a step needs from the module is therefore worked out before the step runs and passed
-in as a value; a step’s body calls only cmdlets and the tools on the path.
+in as a value; a stepΓÇÖs body calls only cmdlets and the tools on the path.
 #>
 
 Set-StrictMode -Version Latest
@@ -36,7 +36,7 @@ $PSNativeCommandUseErrorActionPreference = $false
 $script:ProgressFolder = $null
 $script:ProgressPath = $null
 
-# ── Build context ─────────────────────────────────────────────────────────────
+# ΓöÇΓöÇ Build context ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
 <#
 .SYNOPSIS
@@ -123,7 +123,7 @@ function Initialize-BuildContext {
     $context
 }
 
-# ── Progress ──────────────────────────────────────────────────────────────────
+# ΓöÇΓöÇ Progress ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
 <#
 .SYNOPSIS
@@ -356,7 +356,7 @@ function ConvertFrom-XunitReport {
     }
 }
 
-# ── Timings ───────────────────────────────────────────────────────────────────
+# ΓöÇΓöÇ Timings ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
 <#
 .SYNOPSIS
@@ -462,7 +462,7 @@ function Set-StepTiming {
     }
 }
 
-# ── Steps and reporting ───────────────────────────────────────────────────────
+# ΓöÇΓöÇ Steps and reporting ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
 <#
 .SYNOPSIS
@@ -624,7 +624,7 @@ function Write-BuildSummary {
     return 0
 }
 
-# ── Discovery ─────────────────────────────────────────────────────────────────
+# ΓöÇΓöÇ Discovery ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
 <#
 .SYNOPSIS
@@ -768,7 +768,7 @@ function Get-TaskProgram {
 Finds the folders the SDK leaves behind for programs run from a single file.
 
 .DESCRIPTION
-A program run from a .cs file is built into a folder of its own under the SDK’s own place in the system
+A program run from a .cs file is built into a folder of its own under the SDKΓÇÖs own place in the system
 temp directory, named for the file and for a hash of its contents, so every edit and every rename leaves
 the folder before it behind and nothing ever removes them. They belong to whatever was run on this
 machine, not to this repository.
@@ -776,7 +776,7 @@ machine, not to this repository.
 A folder is returned only when everything in it is something the SDK itself put there: the bin and obj
 folders, and the three files a build writes beside them. That is a check on what a folder holds rather
 than on what it is called, so a folder holding anything else at all is left alone instead of being
-guessed at, and nothing outside the SDK’s own root is looked at to begin with. No source is ever in
+guessed at, and nothing outside the SDKΓÇÖs own root is looked at to begin with. No source is ever in
 reach: a program is built from the .cs file where it lives, and what is written here is only its output.
 
 .OUTPUTS
@@ -804,7 +804,7 @@ function Get-RunFileArtifact {
         })
 }
 
-# ── Actions ───────────────────────────────────────────────────────────────────
+# ΓöÇΓöÇ Actions ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
 <#
 .SYNOPSIS
@@ -2558,7 +2558,7 @@ function Test-BrowserCheck {
     }.GetNewClosure()
 }
 
-# ── Change and reach ──────────────────────────────────────────────────────────
+# ΓöÇΓöÇ Change and reach ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
 <#
 .SYNOPSIS
@@ -2750,7 +2750,7 @@ function Get-ChangedPath {
     , [string[]]@($changed)
 }
 
-# ── The check loop ────────────────────────────────────────────────────────────
+# ΓöÇΓöÇ The check loop ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
 # The projects whose build the check loop keeps: the browser checks, the components host and the host the culture checks
 # start, by the name each goes by in its state.
@@ -3382,7 +3382,7 @@ function Invoke-CheckLoop {
     }.GetNewClosure()
 }
 
-# ── Affected checks ───────────────────────────────────────────────────────────
+# ΓöÇΓöÇ Affected checks ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
 <#
 .SYNOPSIS
@@ -3418,22 +3418,238 @@ function Get-ChangeSetPath {
 
 <#
 .SYNOPSIS
+Reads what each browser check opens, off the checks' sources: the hosts it starts and the check pages it opens.
+
+.DESCRIPTION
+A check is a class whose own members include a fact or a theory. What a class opens is read member by member: each
+member of every class of the checks' project opens what its body opens and what each member it calls does, outward, a
+call read by its name, qualified by its class, by a class a using directive brings in, or within its own class and the
+classes around it. A body opens a host where it names one of the fixture's members after a dot, each address member
+starting the host its start method names, the islands host for a page opened without an address, the applications a web
+view or an Android device runs, and a host's publish read as files; or where it reads the variable the browser step
+names a web view's publish, an Android build or a publish in. A body opens the check pages its string literals give
+the paths of, an interpolated address's path before its query among them, matched against the paths the check pages
+answer at, and a check that opens a page by a path none of what it calls gives, or reads every page, may open any.
+
+.PARAMETER Context
+The build context.
+
+.OUTPUTS
+Each check: its short name, its full name, its file, the hosts it opens (components, host, full, examples, webview,
+android, or published where it reads a host's publish as files), the paths of the pages it opens, and whether it may
+open any page.
+#>
+function Get-BrowserCheckMap {
+    [CmdletBinding()]
+    [OutputType([psobject])]
+    param([Parameter(Mandatory)] [psobject] $Context)
+
+    $root = $Context.RepositoryRoot
+    $checksFolder = Split-Path -Parent $Context.BrowserChecks
+    $pagesFolder = Join-Path $root 'tests' 'e2e' 'Components' 'Forma.Blazor.Browser.Components.Checks'
+
+    # The paths the check pages answer at, after their runtime segment.
+    $pagePaths = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+
+    foreach ($page in [System.IO.Directory]::EnumerateFiles($pagesFolder, '*.razor', [System.IO.SearchOption]::AllDirectories)) {
+        foreach ($match in [regex]::Matches([System.IO.File]::ReadAllText($page), '@page\s+"/\{Runtime\}/(?<path>[^"]+)"')) {
+            $null = $pagePaths.Add($match.Groups['path'].Value)
+        }
+    }
+
+    $sources = @(foreach ($file in [System.IO.Directory]::EnumerateFiles($checksFolder, '*.cs', [System.IO.SearchOption]::AllDirectories)) {
+            if ($file -notmatch '[\\/](bin|obj)[\\/]') {
+                [pscustomobject]@{ Path = $file; Text = [regex]::Replace([System.IO.File]::ReadAllText($file), '(?m)^\s*//.*$', '') }
+            }
+        })
+
+    # The fixture's members, each with the host it opens.
+    $startedHosts = @{ StartAsync = 'host'; StartStandaloneAsync = 'full'; StartComponentsAsync = 'components'; StartExampleAsync = 'examples' }
+    $hostMembers = @{}
+    $fixture = $sources | Where-Object { [System.IO.Path]::GetFileName($_.Path) -eq 'BrowserHost.cs' } | Select-Object -First 1
+
+    if ($fixture) {
+        foreach ($match in [regex]::Matches($fixture.Text, 'public Task<Uri> (?<member>\w+)\(\)\s*=>\s*GetStartedHostAsync\(nameof\(\w+\),\s*(?:\(\)\s*=>\s*)?(?<start>\w+)')) {
+            if ($startedHosts.ContainsKey($match.Groups['start'].Value)) {
+                $hostMembers[$match.Groups['member'].Value] = $startedHosts[$match.Groups['start'].Value]
+            }
+        }
+
+        foreach ($match in [regex]::Matches($fixture.Text, 'public async Task<(?:\(WebViewApplication[^>]*\)|AndroidCheckApplication)>\s+(?<member>\w+)\(')) {
+            $hostMembers[$match.Groups['member'].Value] = if ($match.Value -match 'WebViewApplication') { 'webview' } else { 'android' }
+        }
+
+        foreach ($match in [regex]::Matches($fixture.Text, 'public string (?<member>\w+Folder)\b')) {
+            $hostMembers[$match.Groups['member'].Value] = 'published'
+        }
+    }
+
+    $variableHosts = [ordered]@{ 'FORMA_BROWSER_WEBVIEW' = 'webview'; 'FORMA_BROWSER_ANDROID' = 'android'; 'FORMA_BROWSER_(HOST|FULL|COMPONENTS|EXAMPLES)\b' = 'published' }
+
+    # Every class of the project but the fixture, by its name, with the classes around it, its file's using directives, and
+    # its members, each a span of its body at the class's own depth, to the next member's.
+    $classes = [System.Collections.Generic.List[psobject]]::new()
+    $members = @{}
+
+    foreach ($source in $sources) {
+        if ($source -eq $fixture) {
+            continue
+        }
+
+        $text = $source.Text
+        $namespace = if ($text -match '(?m)^namespace ([\w.]+);') { $Matches[1] } else { '' }
+        $usings = @([regex]::Matches($text, '(?m)^using static [\w.]+\.(\w+);') | ForEach-Object { $_.Groups[1].Value })
+        $declarations = @([regex]::Matches($text, '(?m)^(?<indent> *)(?:(?:public|internal|private|protected|static|sealed|abstract|partial|file)\s+)*(?:class|record|struct)\s+(?<name>\w+)'))
+        $lines = $text -split "`n"
+
+        foreach ($declaration in $declarations) {
+            $indent = $declaration.Groups['indent'].Value.Length
+            $name = $declaration.Groups['name'].Value
+            $outers = @($declarations | Where-Object { $_.Index -lt $declaration.Index -and $_.Groups['indent'].Value.Length -lt $indent } | ForEach-Object { $_.Groups['name'].Value })
+            $fullName = (@($outers) + $name) -join '+'
+
+            # The class runs to the next line at its own depth or shallower that closes it.
+            $start = $text.Substring(0, $declaration.Index).Split("`n").Count - 1
+            $end = $lines.Count
+
+            for ($line = $start + 1; $line -lt $lines.Count; $line++) {
+                if ($lines[$line] -match "^ {0,$indent}\}") { $end = $line; break }
+            }
+
+            # Its members open at one indent deeper; a nested class's lines are its own.
+            $memberIndent = ' ' * ($indent + 4)
+            $memberStarts = @(for ($line = $start + 1; $line -lt $end; $line++) {
+                    if ($lines[$line].StartsWith($memberIndent, [System.StringComparison]::Ordinal) -and $lines[$line].Length -gt $memberIndent.Length -and $lines[$line][$memberIndent.Length] -notin ' ', '{', '}', '[', ')', '.' -and $lines[$line] -match '\w+\s*(<[^>]*>)?\s*(\(|=>|\{|=|;|$)') { $line }
+                })
+            $classMembers = [System.Collections.Generic.List[psobject]]::new()
+            $isChecks = $false
+
+            for ($index = 0; $index -lt $memberStarts.Count; $index++) {
+                $from = $memberStarts[$index]
+                $to = if ($index + 1 -lt $memberStarts.Count) { $memberStarts[$index + 1] } else { $end }
+                $header = $lines[$from]
+
+                if ($header -match '\b(class|record|struct)\s+\w+') {
+                    continue
+                }
+
+                $body = ($lines[$from..($to - 1)] -join "`n")
+                $attributes = if ($from -gt 0) { $lines[[Math]::Max($start, $from - 3)..($from - 1)] -join "`n" } else { '' }
+                $memberName = if ($header -match '(?<name>\w+)\s*(?:<[^>]*>)?\s*\(') { $Matches['name'] } elseif ($header -match '(?<name>\w+)\s*(?:=>|\{|=|;|$)') { $Matches['name'] } else { "line$from" }
+                $isTest = $attributes -match '\[(Fact|Theory)\b' -or $body -match '^\s*\[(Fact|Theory)\b'
+                $isChecks = $isChecks -or $isTest
+                $hosts = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+
+                foreach ($member in $hostMembers.Keys) {
+                    if ($body -match "\.$member\b") { $null = $hosts.Add($hostMembers[$member]) }
+                }
+
+                if ($body -match '\.OpenPageAsync\(\)' -and $hostMembers.ContainsKey('GetAddressAsync')) {
+                    $null = $hosts.Add($hostMembers['GetAddressAsync'])
+                }
+
+                foreach ($variable in $variableHosts.Keys) {
+                    if ($body -match $variable) { $null = $hosts.Add($variableHosts[$variable]) }
+                }
+
+                $pages = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+
+                foreach ($match in [regex]::Matches($body, '"(?<path>[a-z0-9][a-z0-9/-]*)(?=["?{])')) {
+                    if ($pagePaths.Contains($match.Groups['path'].Value)) { $null = $pages.Add($match.Groups['path'].Value) }
+                }
+
+                $calls = @(
+                    foreach ($match in [regex]::Matches($body, '\b(?<class>[A-Z]\w*)\.(?<member>[A-Z]\w*)\b')) { "$($match.Groups['class'].Value).$($match.Groups['member'].Value)" }
+                    foreach ($match in [regex]::Matches($body, '(?<![.\w])(?<member>[A-Z]\w*)\s*(?:<[^>()]*>)?\(')) { "?.$($match.Groups['member'].Value)" }
+                ) | Sort-Object -Unique
+                $entry = [pscustomobject]@{
+                    Key       = "$name.$memberName"
+                    Hosts     = $hosts
+                    Pages     = $pages
+                    ByPath    = $body -match 'OpenAsync\(\s*host\s*,\s*runtime\s*,'
+                    AllPages  = $body -match 'ReadPagePaths'
+                    Calls     = @($calls)
+                    Scope     = @($name) + @($outers) + $usings
+                }
+                $classMembers.Add($entry)
+
+                if (-not $members.ContainsKey($entry.Key)) { $members[$entry.Key] = [System.Collections.Generic.List[psobject]]::new() }
+                $members[$entry.Key].Add($entry)
+            }
+
+            $classes.Add([pscustomobject]@{ Name = $fullName; FullName = "$namespace.$fullName"; File = $source.Path; IsChecks = $isChecks; Members = $classMembers })
+        }
+    }
+
+    # Each member opens what the members it calls open, outward, a call resolved by its class, or by the classes in scope.
+    foreach ($list in $members.Values) {
+        foreach ($entry in $list) {
+            $entry | Add-Member -NotePropertyName Callees -NotePropertyValue @(foreach ($call in $entry.Calls) {
+                    $class, $member = $call.Split('.', 2)
+                    $candidates = if ($class -eq '?') { $entry.Scope } else { @($class) }
+
+                    foreach ($candidate in $candidates) {
+                        if ($members.ContainsKey("$candidate.$member")) { $members["$candidate.$member"]; break }
+                    }
+                })
+        }
+    }
+
+    do {
+        $isGrowing = $false
+
+        foreach ($list in $members.Values) {
+            foreach ($entry in $list) {
+                foreach ($callee in $entry.Callees) {
+                    foreach ($hostName in $callee.Hosts) { if ($entry.Hosts.Add($hostName)) { $isGrowing = $true } }
+                    foreach ($pagePath in $callee.Pages) { if ($entry.Pages.Add($pagePath)) { $isGrowing = $true } }
+                    if ($callee.ByPath -and -not $entry.ByPath) { $entry.ByPath = $true; $isGrowing = $true }
+                    if ($callee.AllPages -and -not $entry.AllPages) { $entry.AllPages = $true; $isGrowing = $true }
+                }
+            }
+        }
+    } while ($isGrowing)
+
+    foreach ($class in $classes) {
+        if (-not $class.IsChecks) {
+            continue
+        }
+
+        $hosts = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+        $pages = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+        $byPath = $false
+        $allPages = $false
+
+        foreach ($entry in $class.Members) {
+            $hosts.UnionWith($entry.Hosts)
+            $pages.UnionWith($entry.Pages)
+            $byPath = $byPath -or $entry.ByPath
+            $allPages = $allPages -or $entry.AllPages
+        }
+
+        [pscustomobject]@{ Name = $class.Name; FullName = $class.FullName; File = $class.File; Hosts = $hosts; Pages = $pages; AnyPage = $allPages -or ($byPath -and $pages.Count -eq 0) }
+    }
+}
+
+<#
+.SYNOPSIS
 Works out the browser checks a set of changed files reaches, each with why it was chosen.
 
 .DESCRIPTION
-A check is chosen for what it opens. A component's check opens check pages by their paths, and a check page uses the
-components it names, so a change to a component, its markup, code, stylesheet or script, reaches the components naming
-it, in their markup, code or base, and so on outward, then each check page using any of them and each check opening
-such a page. Each other check opens a host: the host the culture checks start, the full client, the example hosts or
-the WebView check host, and reaches a change to a component any of that host's pages use.
+A check is chosen for what it opens, as Get-BrowserCheckMap reads it: check pages by their paths and hosts. A change
+reaches the types it changes, a component by its markup, code, stylesheet or script, a type by the code declaring it, a
+script by the code naming its file; and each type reaches every type whose code names it, and every type declaring an
+interface of the product's that it implements reaches the code naming the interface, outward. A check page whose markup
+names a type reached is reached, and so is a host whose code or pages name one, and a check is reached where it opens a
+page or a host reached.
 
-A change reaches more where what it changed is no one component's own:
+A change reaches more where what it changed declares no type:
 
 - a check's own file reaches its checks, and any other file of the browser checks' project every check;
-- a check page reaches the checks opening it, a check page's part the checks opening the pages using it, and any other
-  file of the check pages' or the components host's projects every check opening a component;
-- a file in a product project's folder holding components reaches those components, and any other file of a product
-  project, or of a project the hosts are built from, every check opening a host built from it;
+- a check page reaches the checks opening it, a check page's part the checks opening the pages naming it, and any other
+  file of the check pages' or the components host's projects every check opening the components host;
+- any other file of a product project, a stylesheet or locale file among them, reaches the types of its folder where
+  it holds any, and otherwise every check opening a host built from its project;
 - a support project of the tests, the build's own scripts and a file outside every project that the build reads reach
   every check;
 - the documents, the workflows, the script tests, the task scripts and the sandbox reach none.
@@ -3467,186 +3683,171 @@ function Get-AffectedCheck {
     }
 
     $graph = Get-ProjectGraph -Context $Context
+    $checks = @(Get-BrowserCheckMap -Context $Context | ForEach-Object { $_ | Add-Member -NotePropertyName Reasons -NotePropertyValue ([System.Collections.Generic.List[string]]::new()) -PassThru })
+    $files = @(git -C $root ls-files --cached --others --exclude-standard -- 'src' 'tests/e2e' 'examples' | Where-Object { $_ -match '\.(razor|cs)$' -and $_ -notmatch '(^|/)(bin|obj)/' })
     $texts = @{}
-    $read = {
-        param($Path)
-
-        if (-not $texts.ContainsKey($Path)) {
-            $full = Join-Path $root $Path
-            $texts[$Path] = if ([System.IO.File]::Exists($full)) { [System.IO.File]::ReadAllText($full) } else { '' }
-        }
-
-        $texts[$Path]
-    }
-    $namesIn = {
-        param([string] $Text, [string] $Pattern)
-
-        $found = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-
-        foreach ($match in [regex]::Matches($Text, $Pattern)) {
-            $null = $found.Add($match.Value)
-        }
-
-        , $found
-    }
-    $files = @(git -C $root ls-files --cached --others --exclude-standard -- 'src' 'tests/e2e' 'examples' | Where-Object { $_ -match '\.(razor|cs)$' })
-
-    # The hosts the checks open, by the name a check's reason gives each, and the projects each is built from.
-    $hostTitles = [ordered]@{ components = 'the components host'; host = 'the host the culture checks start'; full = 'the full client'; webview = 'the WebView check host'; examples = 'the example hosts' }
-    $hostClosures = @{}
-
-    foreach ($pair in @(@('components', $Context.BrowserComponents), @('host', $Context.BrowserHost), @('full', $Context.BrowserFull), @('webview', $Context.BrowserWebView))) {
-        $hostClosures[$pair[0]] = [System.Collections.Generic.HashSet[string]]::new([string[]]@(Get-ProjectClosure -Graph $graph -Project $pair[1]), [System.StringComparer]::OrdinalIgnoreCase)
-    }
-
-    # The checks, each a nested class of a file of checks, or the file's class where it nests none: the pages it opens by their
-    # path, whether it opens one by a path not written out, and the hosts it opens, every host where it names none.
-    $checks = [System.Collections.Generic.List[psobject]]::new()
 
     foreach ($file in $files) {
-        if (-not $file.StartsWith($checksFolder, [System.StringComparison]::Ordinal) -or -not $file.EndsWith('.cs', [System.StringComparison]::Ordinal)) {
-            continue
-        }
-
-        $text = & $read $file
-
-        if ($text -notmatch '\[(Fact|Theory)\b') {
-            continue
-        }
-
-        $namespace = if ($text -match '(?m)^namespace ([\w.]+);') { $Matches[1] } else { '' }
-        $outer = [regex]::Match($text, '(?m)^public (?:sealed |static )?(?:partial )?class (\w+)').Groups[1].Value
-        $nested = [regex]::Matches($text, '(?m)^    public (?:sealed |static )?(?:partial )?class (\w+)')
-        $spans = if ($nested.Count -gt 0) {
-            for ($index = 0; $index -lt $nested.Count; $index++) {
-                $end = if ($index + 1 -lt $nested.Count) { $nested[$index + 1].Index } else { $text.Length }
-                @{ Name = "$outer+$($nested[$index].Groups[1].Value)"; Text = $text.Substring($nested[$index].Index, $end - $nested[$index].Index) }
-            }
-        }
-        else {
-            @{ Name = $outer; Text = $text }
-        }
-
-        foreach ($span in $spans) {
-            $body = $span.Text
-            $hosts = @(
-                if ($body -match 'OpenAsync\(\s*host\b|GetComponentsAddressAsync|ReadPagePaths') { 'components' }
-                if ($body -match 'host\.Get(Interactive|SwitchTimeout|State|InvariantState|Cookie|Independent|NavigationServer|NavigationWebAssembly)?AddressAsync') { 'host' }
-                if ($body -match 'GetStandaloneAddressAsync') { 'full' }
-                if ($body -match 'Get\w+ExampleAddressAsync' -or $span.Name -match 'Example') { 'examples' }
-                if ($body -match 'WebViewCheckHost|WebViewChecks') { 'webview' }
-            )
-
-            # A check opening a page whose host it names nowhere opens the islands host's.
-            if ($hosts.Count -eq 0 -and $body -match 'host\.OpenPageAsync\(\)') {
-                $hosts = @('host')
-            }
-
-            $pagesOpened = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-
-            foreach ($match in [regex]::Matches($body, 'OpenAsync\(\s*host\s*,\s*runtime\s*,\s*\$?"(?<path>[A-Za-z0-9/-]+)')) {
-                $null = $pagesOpened.Add($match.Groups['path'].Value)
-            }
-
-            $checks.Add([pscustomobject]@{
-                    Name      = $span.Name
-                    FullName  = "$namespace.$($span.Name)"
-                    File      = $file
-                    Pages     = $pagesOpened
-                    AnyPage   = $body -match 'ReadPagePaths' -or $body -match 'OpenAsync\(\s*host\s*,\s*runtime\s*,\s*[^"$\s]'
-                    Hosts     = $hosts
-                    EveryHost = $hosts.Count -eq 0
-                    Reasons   = [System.Collections.Generic.List[string]]::new()
-                })
-        }
+        $full = Join-Path $root $file
+        # Comments, using directives and namespace declarations name no type, though their segments may spell one.
+        $texts[$file] = if ([System.IO.File]::Exists($full)) { [regex]::Replace([System.IO.File]::ReadAllText($full), '(?m)^\s*(///?.*|@?using\b.*|@?namespace\b.*)$', '') } else { '' }
     }
 
-    # The components: each a markup or code file of a product project named for a component, with the files beside it that carry
-    # its name, the folder it sits in and the components its own files name.
-    $components = @{}
+    # The types the product declares, each by the files declaring it: a component by its markup and the code beside it,
+    # and every class, record, struct, interface and enum by the code declaring it; the interfaces each implements; and
+    # the span of its file each declaration runs over, to the next declaration.
+    $declaredBy = @{}
+    $declares = @{}
+    $implements = @{}
+    $spans = @{}
 
     foreach ($file in $files) {
-        if ($file -notmatch '^src/.*/(Forma\w+)(`\d+)?\.(razor|razor\.cs|cs)$') {
+        if (-not $file.StartsWith('src/', [System.StringComparison]::Ordinal)) {
             continue
         }
 
-        $name = $Matches[1]
+        $names = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+        $fileSpans = [System.Collections.Generic.List[object]]::new()
 
-        if (-not $components.ContainsKey($name)) {
-            $components[$name] = [pscustomobject]@{ Name = $name; Folder = (Split-Path -Parent $file) -replace '\\', '/'; Files = [System.Collections.Generic.List[string]]::new() }
+        if ($file -match '/(?<component>[A-Z]\w*)\.razor$') {
+            $null = $names.Add($Matches['component'])
         }
 
-        $components[$name].Files.Add($file)
-    }
+        $declarations = [regex]::Matches($texts[$file], '\b(?:class|record|struct|interface|enum)\s+(?<name>[A-Z]\w*)(?:<[^>{]*>)?\s*(?:\([^)]*\))?(?:\s*:(?<bases>[^{;]*))?')
 
-    # What uses each component: the components whose own files name it.
-    $usedBy = @{}
+        for ($index = 0; $index -lt $declarations.Count; $index++) {
+            $match = $declarations[$index]
+            $name = $match.Groups['name'].Value
+            $null = $names.Add($name)
+            $fileSpans.Add(@($match.Index, $(if ($index + 1 -lt $declarations.Count) { $declarations[$index + 1].Index } else { $texts[$file].Length }), $name))
 
-    foreach ($component in $components.Values) {
-        foreach ($file in $component.Files) {
-            foreach ($name in (& $namesIn (& $read $file) '\bForma[A-Z]\w*')) {
-                if ($name -ne $component.Name -and $components.ContainsKey($name)) {
-                    if (-not $usedBy.ContainsKey($name)) { $usedBy[$name] = [System.Collections.Generic.HashSet[string]]::new() }
-                    $null = $usedBy[$name].Add($component.Name)
-                }
-            }
-        }
-    }
-
-    # The check pages by the paths each answers at and the names its markup uses, and each other host's pages by the names they
-    # use together.
-    $pages = @(foreach ($file in $files) {
-            if ($file.StartsWith($pagesFolder, [System.StringComparison]::Ordinal) -and $file.EndsWith('.razor', [System.StringComparison]::Ordinal)) {
-                $text = & $read $file
-                [pscustomobject]@{
-                    File  = $file
-                    Name  = [System.IO.Path]::GetFileNameWithoutExtension($file)
-                    Paths = @([regex]::Matches($text, '@page\s+"/\{Runtime\}/(?<path>[^"]+)"') | ForEach-Object { $_.Groups['path'].Value })
-                    Names = & $namesIn $text '\b[A-Z]\w*'
-                }
-            }
-        })
-    $hostPatterns = @{
-        host     = '^tests/e2e/Clients/Forma\.Blazor\.Browser\.Host[^/]*/.*\.razor$'
-        full     = '^tests/e2e/Clients/Forma\.Blazor\.Browser\.Full/.*\.razor$'
-        webview  = '^tests/e2e/Components/Forma\.Blazor\.Browser\.WebView/.*\.razor$'
-        examples = '^examples/.*\.razor$'
-    }
-    $hostNames = @{}
-
-    foreach ($name in $hostPatterns.Keys) {
-        $hostNames[$name] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-
-        foreach ($file in $files) {
-            if ($file -match $hostPatterns[$name]) {
-                $hostNames[$name].UnionWith((& $namesIn (& $read $file) '\bForma[A-Z]\w*'))
-            }
-        }
-    }
-
-    $everything = $null
-    $reachedComponents = @{}
-    $reachedPages = @{}
-    $reachedHosts = @{}
-
-    # A component reached reaches each component using it, outward, each naming the component that changed.
-    $addComponent = {
-        param($Name, $Reason)
-
-        $pending = [System.Collections.Generic.Queue[string]]::new()
-        $pending.Enqueue($Name)
-
-        while ($pending.Count -gt 0) {
-            $next = $pending.Dequeue()
-
-            if ($reachedComponents.ContainsKey($next)) {
+            # A service reaches the code naming the interface it is registered for; a component's interfaces mark what it
+            # is, which the code naming them reads of every component alike.
+            if ($file.EndsWith('.razor.cs', [System.StringComparison]::Ordinal) -or $file.EndsWith('.razor', [System.StringComparison]::Ordinal)) {
                 continue
             }
 
-            $reachedComponents[$next] = if ($next -eq $Name) { $Reason } else { "$next uses $Name; $Reason" }
+            foreach ($base in [regex]::Matches($match.Groups['bases'].Value, '\bI[A-Z]\w*')) {
+                if (-not $implements.ContainsKey($name)) { $implements[$name] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal) }
+                $null = $implements[$name].Add($base.Value)
+            }
+        }
 
-            if ($usedBy.ContainsKey($next)) {
-                foreach ($user in $usedBy[$next]) { $pending.Enqueue($user) }
+        $declares[$file] = $names
+        $spans[$file] = $fileSpans
+
+        foreach ($name in $names) {
+            if (-not $declaredBy.ContainsKey($name)) { $declaredBy[$name] = [System.Collections.Generic.List[string]]::new() }
+            $declaredBy[$name].Add($file)
+        }
+    }
+
+    # Which files name each type the product declares, and which of the product's types do: the one whose declaration runs
+    # over the name, or every type of its file where it stands before the first. A name after a dot is a member's.
+    $namedIn = @{}
+    $users = @{}
+
+    foreach ($file in $files) {
+        $fileSpans = $spans[$file]
+
+        # A name the file declares a type by itself is its own type's, whatever the product declares by it.
+        $own = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+
+        foreach ($match in [regex]::Matches($texts[$file], '\b(?:class|record|struct|interface|enum)\s+(?<name>[A-Z]\w*)')) {
+            $null = $own.Add($match.Groups['name'].Value)
+        }
+
+        foreach ($match in [regex]::Matches($texts[$file], '(?<![.\w])[A-Z]\w*')) {
+            $name = $match.Value
+
+            if (-not $declaredBy.ContainsKey($name) -or ($own.Contains($name) -and -not $declaredBy[$name].Contains($file))) {
+                continue
+            }
+
+            if (-not $namedIn.ContainsKey($name)) { $namedIn[$name] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal) }
+            $null = $namedIn[$name].Add($file)
+
+            if (-not $declares.ContainsKey($file)) {
+                continue
+            }
+
+            $user = @(foreach ($span in $fileSpans) { if ($match.Index -ge $span[0] -and $match.Index -lt $span[1]) { $span[2] } })
+            $naming = if ($user.Count -gt 0) { $user } else { $declares[$file] }
+
+            if (-not $users.ContainsKey($name)) { $users[$name] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal) }
+
+            foreach ($type in $naming) {
+                if ($type -ne $name) { $null = $users[$name].Add($type) }
+            }
+        }
+    }
+
+    # The hosts' own code and pages, each host by the folders of the projects it is built from that sit under tests/e2e, and the
+    # examples by theirs.
+    $hostFolders = @{}
+
+    foreach ($pair in @(@('components', $Context.BrowserComponents), @('host', $Context.BrowserHost), @('full', $Context.BrowserFull), @('webview', $Context.BrowserWebView), @('android', $Context.BrowserAndroid))) {
+        $hostFolders[$pair[0]] = @(Get-ProjectClosure -Graph $graph -Project $pair[1] | Where-Object { $graph.ContainsKey($_) -and $graph[$_].Folder.StartsWith('tests/e2e/', [System.StringComparison]::Ordinal) -and $graph[$_].Folder -ne $pagesFolder } | ForEach-Object { $graph[$_].Folder })
+    }
+
+    $hostFolders['examples'] = @('examples/')
+    $hostTitles = @{ components = 'the components host'; host = 'the host the culture checks start'; full = 'the full client'; webview = 'the WebView check host'; examples = 'the example hosts'; android = 'the Android check host' }
+    $hostClosures = @{}
+
+    foreach ($pair in @(@('components', $Context.BrowserComponents), @('host', $Context.BrowserHost), @('full', $Context.BrowserFull), @('webview', $Context.BrowserWebView), @('android', $Context.BrowserAndroid))) {
+        $hostClosures[$pair[0]] = [System.Collections.Generic.HashSet[string]]::new([string[]]@(Get-ProjectClosure -Graph $graph -Project $pair[1]), [System.StringComparer]::OrdinalIgnoreCase)
+    }
+
+    # The check pages, each by the paths it answers at and the names its markup uses.
+    $pages = @(foreach ($file in $files) {
+            if ($file.StartsWith($pagesFolder, [System.StringComparison]::Ordinal) -and $file.EndsWith('.razor', [System.StringComparison]::Ordinal)) {
+                $names = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+
+                foreach ($match in [regex]::Matches($texts[$file], '\b[A-Z]\w*')) {
+                    $null = $names.Add($match.Value)
+                }
+
+                [pscustomobject]@{
+                    File  = $file
+                    Name  = [System.IO.Path]::GetFileNameWithoutExtension($file)
+                    Paths = @([regex]::Matches($texts[$file], '@page\s+"/\{Runtime\}/(?<path>[^"]+)"') | ForEach-Object { $_.Groups['path'].Value })
+                    Names = $names
+                }
+            }
+        })
+
+    $everything = $null
+    $reachedTypes = @{}
+    $reachedPages = @{}
+    $reachedHosts = @{}
+
+    # A type reached reaches every type whose code names it, and, through each interface it implements, the code naming
+    # that, outward; each names the type the change reached first.
+    $addType = {
+        param($Name, $Reason)
+
+        # Each type waits with the way it was reached: the types between it and the one changed, nearest first.
+        $pending = [System.Collections.Generic.Queue[object]]::new()
+        $pending.Enqueue(@($Name, ''))
+
+        while ($pending.Count -gt 0) {
+            $next, $way = $pending.Dequeue()
+
+            if ($reachedTypes.ContainsKey($next)) {
+                continue
+            }
+
+            $reachedTypes[$next] = if ($way) { "$next names $way; $Reason" } else { $Reason }
+            $named = @($next) + @(if ($implements.ContainsKey($next)) { $implements[$next] | Where-Object { $declaredBy.ContainsKey($_) } })
+
+            foreach ($type in $named) {
+                if ($type -ne $next -and -not $reachedTypes.ContainsKey($type)) {
+                    $reachedTypes[$type] = "$next implements $type; $($reachedTypes[$next])"
+                }
+
+                if ($users.ContainsKey($type)) {
+                    foreach ($user in $users[$type]) { $pending.Enqueue(@($user, $(if ($way) { "$type, which names $way" } else { $type }))) }
+                }
             }
         }
     }
@@ -3698,7 +3899,7 @@ function Get-AffectedCheck {
         $projectName = [System.IO.Path]::GetFileNameWithoutExtension($project)
 
         if ($owner.Folder -eq $checksFolder) {
-            $own = @($checks | Where-Object { $_.File -eq $path })
+            $own = @($checks | Where-Object { ([System.IO.Path]::GetRelativePath($root, $_.File) -replace '\\', '/') -eq $path })
 
             if ($own.Count -gt 0) {
                 foreach ($check in $own) { $check.Reasons.Add("its check changed, $path") }
@@ -3728,39 +3929,41 @@ function Get-AffectedCheck {
             continue
         }
 
-        $fileName = [System.IO.Path]::GetFileName($path)
-        $folder = (Split-Path -Parent $path) -replace '\\', '/'
-        $named = $fileName.Split('.')[0] -replace '`\d+$', ''
-
         if ($path.StartsWith('src/', [System.StringComparison]::Ordinal)) {
-            # A component's own file, its markup, code, stylesheet or script carrying its name beside it.
-            if ($components.ContainsKey($named) -and $components[$named].Folder -eq $folder) {
-                & $addComponent $named "$named changed, $path"
+            $folder = (Split-Path -Parent $path) -replace '\\', '/'
+            $fileName = [System.IO.Path]::GetFileName($path)
+
+            # The types the file declares; for a file beside a component carrying its name, its stylesheet or script, the
+            # component; and for a script, the types whose code names its file.
+            $types = @(@(
+                if ($declares.ContainsKey($path)) { $declares[$path] }
+
+                $owned = $fileName.Split('.')[0]
+
+                if ($declaredBy.ContainsKey($owned) -and @($declaredBy[$owned] | Where-Object { ((Split-Path -Parent $_) -replace '\\', '/') -eq $folder }).Count -gt 0) { $owned }
+
+                if ($path -match '\.(js|ts|mjs)$') {
+                    $script = "$([System.IO.Path]::GetFileNameWithoutExtension($path)).js"
+
+                    foreach ($file in $files) {
+                        if ($declares.ContainsKey($file) -and $texts[$file].Contains($script, [System.StringComparison]::Ordinal)) { $declares[$file] }
+                    }
+                }
+            ) | Sort-Object -Unique)
+
+            if ($types.Count -gt 0) {
+                foreach ($type in $types) { & $addType $type "$type changed, $path" }
                 continue
             }
 
-            # A script reaches the components of its project whose own files name it.
-            if ($path -match '\.(js|ts|mjs)$') {
-                $script = "$([System.IO.Path]::GetFileNameWithoutExtension($path)).js"
-                $importers = @(foreach ($component in $components.Values) {
-                        if ($component.Folder.StartsWith($owner.Folder, [System.StringComparison]::Ordinal) -and @($component.Files | Where-Object { (& $read $_).Contains($script, [System.StringComparison]::Ordinal) }).Count -gt 0) { $component }
-                    })
-
-                if ($importers.Count -gt 0) {
-                    foreach ($importer in $importers) { & $addComponent $importer.Name "$($importer.Name)'s script changed, $path" }
-                    continue
-                }
-            }
-
-            # Any other file of a folder holding components reaches those components.
-            $neighbors = @($components.Values | Where-Object { $_.Folder -eq $folder })
+            # A file declaring no type reaches the types of its folder.
+            $neighbors = @($files | Where-Object { ((Split-Path -Parent $_) -replace '\\', '/') -eq $folder -and $declares.ContainsKey($_) } | ForEach-Object { $declares[$_] } | Sort-Object -Unique)
 
             if ($neighbors.Count -gt 0) {
-                foreach ($neighbor in $neighbors) { & $addComponent $neighbor.Name "$path, beside $($neighbor.Name), changed" }
+                foreach ($neighbor in $neighbors) { & $addType $neighbor "$path, beside $neighbor, changed" }
                 continue
             }
 
-            # Any other file of a product project reaches the examples, which take every package.
             if (-not $reachedHosts.ContainsKey('examples')) { $reachedHosts['examples'] = "$path, in $projectName, which the examples' packages carry, changed" }
         }
 
@@ -3772,20 +3975,29 @@ function Get-AffectedCheck {
         }
     }
 
-    # The components reached reach the check pages and the hosts whose pages use them.
-    foreach ($name in $reachedComponents.Keys) {
+    # The types reached reach the check pages naming them, and the hosts whose code or pages name them.
+    foreach ($name in $reachedTypes.Keys) {
         foreach ($page in $pages) {
-            if ($page.Names.Contains($name)) { & $addPage $page $reachedComponents[$name] }
+            if ($page.Names.Contains($name)) { & $addPage $page $reachedTypes[$name] }
         }
 
-        foreach ($hostName in $hostNames.Keys) {
-            if ($hostNames[$hostName].Contains($name) -and -not $reachedHosts.ContainsKey($hostName)) {
-                $reachedHosts[$hostName] = "a page of $($hostTitles[$hostName]) uses $name; $($reachedComponents[$name])"
+        if ($namedIn.ContainsKey($name)) {
+            foreach ($hostName in $hostFolders.Keys) {
+                if ($reachedHosts.ContainsKey($hostName)) {
+                    continue
+                }
+
+                foreach ($file in $namedIn[$name]) {
+                    if (@($hostFolders[$hostName] | Where-Object { $file.StartsWith($_, [System.StringComparison]::Ordinal) }).Count -gt 0) {
+                        $reachedHosts[$hostName] = "$([System.IO.Path]::GetFileName($file)), of $($hostTitles[$hostName]), names $name; $($reachedTypes[$name])"
+                        break
+                    }
+                }
             }
         }
     }
 
-    # The pages and hosts reached reach the checks opening them, a check opening a page by a path not written out reaching any.
+    # The pages and hosts reached reach the checks opening them, a check that may open any page reaching any.
     $reachedPaths = @{}
 
     foreach ($page in $pages) {
@@ -3809,9 +4021,14 @@ function Get-AffectedCheck {
         }
 
         foreach ($hostName in $reachedHosts.Keys) {
-            if ($check.EveryHost -or $check.Hosts -contains $hostName) {
+            if ($check.Hosts.Contains($hostName)) {
                 $check.Reasons.Add($reachedHosts[$hostName])
             }
+        }
+
+        # A check reading a host's publish as files is reached by a change to any host.
+        if ($check.Hosts.Contains('published') -and $reachedHosts.Count -gt 0) {
+            $check.Reasons.Add(@($reachedHosts.Values)[0])
         }
     }
 
@@ -4403,7 +4620,7 @@ function Clear-BuildOutput {
     }.GetNewClosure()
 }
 
-# ── The gate ──────────────────────────────────────────────────────────────────
+# ΓöÇΓöÇ The gate ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
 <#
 .SYNOPSIS
