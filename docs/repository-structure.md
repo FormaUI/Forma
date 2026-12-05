@@ -623,7 +623,8 @@ of each check's own, so no check, and no run sharing the machine, reads what ano
   Web App's page turns a page of the library's pagination in its Server island and its WebAssembly island. Each
   Blazor Hybrid application loads the library's stylesheets from its published assets and turns a page in its web
   view.
-- `tests/smoke/Forma.Examples.Maui.Smoke.Tests` drives the MAUI example on Android, run by the mobile step.
+- `tests/smoke/Forma.Examples.Maui.Smoke.Tests` drives the MAUI example on Android, run by the mobile step. Its checks run
+  one at a time, since they share the one device and each starts and stops the example on it.
 
 **`tests/unit/Examples/Forma.Examples.Tests`** holds each README block tagged with an example's file to that file.
 
