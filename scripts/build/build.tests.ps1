@@ -1221,8 +1221,79 @@ finally {
     Remove-Item -LiteralPath $relayFolder -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# The Linux tier's step runs for real against a docker command of the test's own, first on the path, which records what
+# it is asked and answers the run in the container with the code the test gives it, so the step is seen to take the run's
+# code as its own, a failing one and a passing one, and to remove the container and free its run slot either way.
+$dockerFolder = Join-Path $temporaryFolder "forma-docker-$([guid]::NewGuid().ToString('N'))"
+$linuxStepName = "the Linux tier's step takes the code of the run in the container, and removes the container and frees its run slot whatever it was"
+$savedPath = $env:PATH
+$savedLog = $env:FORMA_TEST_DOCKER_LOG
+$savedCode = $env:FORMA_TEST_DOCKER_CODE
+
+try {
+    $tools = Join-Path $dockerFolder 'tools'
+    $linuxTree = Join-Path $dockerFolder 'tree'
+    $slots = Join-Path $dockerFolder 'slots'
+    $null = New-Item -ItemType Directory -Path $tools, $linuxTree -Force
+    Set-Content -LiteralPath (Join-Path $linuxTree 'Forma.slnx') -Value '<Solution />'
+
+    # The tree ignores what the repository ignores of a run's own, its temporary folders and its artifacts.
+    Set-Content -LiteralPath (Join-Path $linuxTree '.gitignore') -Value '.sandbox/', 'artifacts/'
+    Copy-Item -LiteralPath (Join-Path $repositoryRoot 'Directory.Packages.props'), (Join-Path $repositoryRoot 'global.json') -Destination $linuxTree
+    git -C $linuxTree init -q
+    git -C $linuxTree add -A
+    git -C $linuxTree -c user.name=check -c user.email=check@localhost commit -q -m 'the tree'
+    Set-Content -LiteralPath (Join-Path $tools 'docker.ps1') -Value @'
+Add-Content -LiteralPath $env:FORMA_TEST_DOCKER_LOG -Value ($args -join ' ')
+if ($args[0] -eq 'exec' -and $args -contains 'pwsh') { 'the run in the container'; exit [int]$env:FORMA_TEST_DOCKER_CODE }
+if ($args[0] -eq 'run') { 'the container' }
+exit 0
+'@
+    $env:PATH = $tools + [System.IO.Path]::PathSeparator + $env:PATH
+    $outcomes = foreach ($runCode in 3, 0) {
+        $env:FORMA_TEST_DOCKER_LOG = Join-Path $dockerFolder "docker-$runCode.log"
+        $env:FORMA_TEST_DOCKER_CODE = "$runCode"
+
+        $step = & (Get-Module Forma.Build) {
+            param($Root, $Slots)
+
+            $savedSlots = $script:RunSlotFolder
+            $script:RunSlotFolder = $Slots
+
+            try {
+                $context = Initialize-BuildContext -RepositoryRoot $Root
+                Test-LinuxCheck -Context $context -Fast 6> $null
+            }
+            finally {
+                $script:RunSlotFolder = $savedSlots
+            }
+        } $linuxTree $slots
+
+        $isSlotFree = try { [System.IO.FileStream]::new((Join-Path $slots 'slot-1.lock'), [System.IO.FileMode]::Open, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None).Dispose(); $true } catch { $false }
+        $calls = @(Get-Content -LiteralPath $env:FORMA_TEST_DOCKER_LOG)
+        [pscustomobject]@{ Code = $runCode; Passed = $step.Passed; Calls = $calls; IsSlotFree = $isSlotFree; HolderLeft = Test-Path -LiteralPath (Join-Path $slots 'slot-1.json') }
+    }
+
+    $wrong = @(foreach ($outcome in $outcomes) {
+            if ($outcome.Passed -ne ($outcome.Code -eq 0)) { "the step $(if ($outcome.Passed) { 'passed' } else { 'failed' }) where the run in the container ended with $($outcome.Code)" }
+            if (-not ($outcome.Calls | Where-Object { $_ -match '^exec --workdir /src forma-linux-\S+ pwsh -NoProfile -File \./build\.ps1 Fast$' })) { "the run in the container ending with $($outcome.Code) was not build.ps1 Fast in /src" }
+            if (-not ($outcome.Calls | Where-Object { $_ -match '^rm --force forma-linux-' })) { "the container was not removed after a run ending with $($outcome.Code)" }
+            if (-not $outcome.IsSlotFree -or $outcome.HolderLeft) { "the run slot was not freed after a run ending with $($outcome.Code)" }
+        })
+    $linuxStep = [pscustomobject]@{ Name = $linuxStepName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $linuxStep = [pscustomobject]@{ Name = $linuxStepName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+finally {
+    $env:PATH = $savedPath
+    $env:FORMA_TEST_DOCKER_LOG = $savedLog
+    $env:FORMA_TEST_DOCKER_CODE = $savedCode
+    Remove-Item -LiteralPath $dockerFolder -Recurse -Force -ErrorAction SilentlyContinue
+}
+
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $checkMap, $affected, $tree, $relayCheck)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $checkMap, $affected, $tree, $relayCheck, $linuxStep)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }

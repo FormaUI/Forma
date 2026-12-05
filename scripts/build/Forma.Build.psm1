@@ -5035,6 +5035,9 @@ function Clear-BuildOutput {
 
 # ── The Linux tier ────────────────────────────────────────────────────────────
 
+# The folder the machine's run slots are in, the one Dev Workflows keeps for every project on the machine.
+$script:RunSlotFolder = Join-Path $HOME '.dev-workflows' 'slots'
+
 <#
 .SYNOPSIS
 Tells what the Linux tier runs in: the image, the SDK it installs, and the volumes it keeps.
@@ -5223,7 +5226,7 @@ function Enter-MachineRunSlot {
     [CmdletBinding()]
     [OutputType([psobject])]
     param(
-        [string] $Folder = (Join-Path $HOME '.dev-workflows' 'slots'),
+        [string] $Folder = $script:RunSlotFolder,
         [ValidateRange(1, 64)] [int] $Count = 2,
         [Parameter(Mandatory)] [string] $Holder
     )
@@ -5348,6 +5351,7 @@ function Test-LinuxCheck {
     $runText = (@([System.IO.Path]::GetFileName($run[0])) + @($run | Select-Object -Skip 1 | ForEach-Object { if ($_ -match '\s|[~&|=]') { "'$_'" } else { $_ } })) -join ' '
     $commit = "$(git -C $root log -1 --format='%h %s' 2>$null)".Trim()
     $enterRunSlot = ${function:Enter-MachineRunSlot}
+    $runSlotFolder = $script:RunSlotFolder
     $exitRunSlot = ${function:Exit-MachineRunSlot}
     $writeWorkingTreeArchive = ${function:Write-WorkingTreeArchive}
     $copyProgressEvent = ${function:Copy-ProgressEvent}
@@ -5392,10 +5396,11 @@ google-chrome --version
     $description += ', then remove the container'
 
     Invoke-BuildStep -Name 'linux' -Target $image -Description $description -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
-        $slot = & $enterRunSlot -Holder $root
+        $slot = & $enterRunSlot -Folder $runSlotFolder -Holder $root
         $runFolder = Join-Path $temporaryFolder "linux-$([guid]::NewGuid().ToString('N'))"
         $container = "forma-linux-$([guid]::NewGuid().ToString('N').Substring(0, 12))"
         $isStarted = $false
+        $code = 1
 
         try {
             docker version --format '{{.Server.Version}}' *> $null
@@ -5465,8 +5470,6 @@ google-chrome --version
                 $null = New-Item -ItemType Directory -Path $browserOutput -Force
                 docker cp "${container}:/src/artifacts/browser/results" $browserOutput *> $null
             }
-
-            $global:LASTEXITCODE = $code
         }
         finally {
             if ($isStarted) {
@@ -5476,6 +5479,9 @@ google-chrome --version
             Remove-Item -LiteralPath $runFolder -Recurse -Force -ErrorAction SilentlyContinue
             & $exitRunSlot -Slot $slot
         }
+
+        # The run's own code is the step's, set once the cleanup, whose commands set codes of their own, has run.
+        $global:LASTEXITCODE = $code
     }.GetNewClosure()
 }
 
