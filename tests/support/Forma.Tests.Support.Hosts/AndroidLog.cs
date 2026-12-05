@@ -63,15 +63,25 @@ public sealed class AndroidLog : IDisposable
         {
             string lines;
 
+            string windows;
+
             lock (_gate)
             {
                 _waits.RemoveAll(wait => wait.Written == written);
                 lines = string.Join(Environment.NewLine, _lines.TakeLast(20));
+                windows = string.Join(Environment.NewLine, _lines.Where(IsWindowLine).Take(40));
             }
 
-            throw new TimeoutException($"The device didn't log {description} within {LineTimeout.TotalMinutes} minute; it last logged:{Environment.NewLine}{lines}", exception);
+            throw new TimeoutException($"The device didn't log {description} within {LineTimeout.TotalMinutes} minute; the activities and windows it logged meanwhile:{Environment.NewLine}{(windows.Length == 0 ? "none" : windows)}{Environment.NewLine}and it last logged:{Environment.NewLine}{lines}", exception);
         }
     }
+
+    // Whether a line of the device's events tells of an activity or a window: one started, resumed or not responding, a window drawn or
+    // dimmed, or the input focus moving, which name the step a request to open one went as far as.
+    private static bool IsWindowLine(string line)
+        => line.Contains("/wm_", StringComparison.Ordinal) || line.Contains("/am_create_activity", StringComparison.Ordinal) || line.Contains("/am_restart_activity", StringComparison.Ordinal)
+            || line.Contains("/am_resume_activity", StringComparison.Ordinal) || line.Contains("/am_anr", StringComparison.Ordinal) || line.Contains("/am_crash", StringComparison.Ordinal)
+            || line.Contains("/input_focus", StringComparison.Ordinal);
 
     /// <summary>Stops reading the log.</summary>
     public void Dispose()

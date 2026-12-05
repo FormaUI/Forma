@@ -75,7 +75,7 @@ public sealed class AndroidExampleTests
         // Act
         await item.ClickAsync();
 
-        // Assert — the device logs the input focus entering the share sheet as it comes to the front
-        await log.WaitForLineAsync(line => line.Contains("input_focus", StringComparison.Ordinal) && line.Contains("Focus entering", StringComparison.Ordinal) && AndroidDevice.IsShareSheet(line), "the input focus entering the share sheet", TestContext.Current.CancellationToken);
+        // Assert — the device logs the share sheet's activity resuming, which it does whatever window of the system's holds the input focus
+        await log.WaitForLineAsync(line => line.Contains("wm_on_resume_called", StringComparison.Ordinal) && AndroidDevice.IsShareSheet(line), "the share sheet resuming", TestContext.Current.CancellationToken);
     }
 }
