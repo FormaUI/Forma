@@ -973,9 +973,9 @@ try {
         'Checks.Tiny.Should_1'
         'Forma.Blazor.Browser.Tests.ExampleHostTests.Should_open'
     )
-    $shares = @(& $module { param($Check) Get-CheckShare -Check $Check -Count 2 } $listing)
-    $sharesEarly = @(& $module { param($Check) Get-CheckShare -Check $Check -Count 2 -Early } $listing)
-    $sharesAgain = @(& $module { param($Check) Get-CheckShare -Check $Check -Count 2 } @($listing | Sort-Object -Descending))
+    $shares = @(& $module { param($Check) Get-CheckShare -Check $Check -ExampleClass @('ExampleHostTests') -Count 2 } $listing)
+    $sharesEarly = @(& $module { param($Check) Get-CheckShare -Check $Check -ExampleClass @('ExampleHostTests') -Count 2 -Early } $listing)
+    $sharesAgain = @(& $module { param($Check) Get-CheckShare -Check $Check -ExampleClass @('ExampleHostTests') -Count 2 } @($listing | Sort-Object -Descending))
     $wrong = @(
         if ($shares.Count -ne 2) { "the checks were split into $($shares.Count) shares rather than 2" }
         if (($shares[0].Classes -join ',') -ne 'Checks.Big,Checks.Tiny') { "the first share took $($shares[0].Classes -join ', ') rather than the largest class and, the shares then even, the last" }
