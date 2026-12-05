@@ -54,6 +54,16 @@ public sealed class ThemesTests
     // Whether the check themes' stylesheets and Forma High Contrast's have reached the page.
     private const string AreThemesLoaded = "() => ['check-theme.css', 'contrast-themes.css', 'forma-high-contrast.css'].every(name => [...document.styleSheets].some(sheet => sheet.href?.endsWith(name)))";
 
+    // The stylesheets the page holds, by name.
+    private const string DescribeStylesheets = "() => `its stylesheets are ${[...document.styleSheets].map(sheet => sheet.href?.split('/').pop() ?? 'inline').join(', ')}`";
+
+    // The theme and the scheme the page's root names.
+    private const string DescribeRoot = "() => `its root names the theme ${document.documentElement?.dataset.formaTheme ?? 'none'} in the scheme ${document.documentElement?.dataset.formaScheme ?? 'none'}`";
+
+    // Waits, for as long as the page goes on changing, until the check themes' stylesheets have reached it.
+    private static Task WaitForThemesAsync(IPage page)
+        => PageStates.WaitUntilAsync(page, AreThemesLoaded, DescribeStylesheets, null, "The check themes' stylesheets didn't reach the page");
+
     public sealed class Scopes(BrowserHost host)
     {
         [Theory]
@@ -63,7 +73,7 @@ public sealed class ThemesTests
             // Arrange — a reference for each theme in each scheme, each drawn apart from the others, on a page whose root names neither
             var (context, page) = await OpenAsync(host, runtime, "themes");
             await using var _ = context;
-            await page.WaitForFunctionAsync(AreThemesLoaded);
+            await WaitForThemesAsync(page);
             await page.EvaluateAsync(NameNeitherOnTheRoot);
             var formaLight = await ReadTokensAsync(page, "forma-light");
             var formaDark = await ReadTokensAsync(page, "forma-dark");
@@ -102,7 +112,7 @@ public sealed class ThemesTests
             // Arrange — a page whose root names neither a theme nor a scheme
             var (context, page) = await OpenAsync(host, runtime, "themes");
             await using var _ = context;
-            await page.WaitForFunctionAsync(AreThemesLoaded);
+            await WaitForThemesAsync(page);
             await page.EvaluateAsync(NameNeitherOnTheRoot);
             var problems = new List<string>();
 
@@ -110,7 +120,7 @@ public sealed class ThemesTests
             foreach (var (preference, scheme) in new[] { (ColorScheme.Light, "light"), (ColorScheme.Dark, "dark") })
             {
                 await page.EmulateMediaAsync(new() { ColorScheme = preference });
-                await page.WaitForFunctionAsync($"() => matchMedia('(prefers-color-scheme: {scheme})').matches");
+                await PageStates.WaitUntilAsync(page, $"() => matchMedia('(prefers-color-scheme: {scheme})').matches", "() => `the page prefers ${matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'}`", null, $"The page didn't come to prefer {scheme}");
                 problems.AddRange(Compare("system-in-dark", await ReadTokensAsync(page, "system-in-dark"), $"check-{scheme}", await ReadTokensAsync(page, $"check-{scheme}")));
                 problems.AddRange(Compare("unthemed", await ReadTokensAsync(page, "unthemed"), "forma-light", await ReadTokensAsync(page, "forma-light")));
             }
@@ -126,7 +136,7 @@ public sealed class ThemesTests
             // Arrange — the references, then the root naming the check theme in its dark scheme
             var (context, page) = await OpenAsync(host, runtime, "themes");
             await using var _ = context;
-            await page.WaitForFunctionAsync(AreThemesLoaded);
+            await WaitForThemesAsync(page);
             var formaDark = await ReadTokensAsync(page, "forma-dark");
             var checkDark = await ReadTokensAsync(page, "check-dark");
             await page.EvaluateAsync("() => { document.documentElement.dataset.formaTheme = 'check'; document.documentElement.dataset.formaScheme = 'dark'; }");
@@ -148,14 +158,14 @@ public sealed class ThemesTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "themes");
             await using var _ = context;
-            await page.WaitForFunctionAsync(AreThemesLoaded);
+            await WaitForThemesAsync(page);
             var checkLight = await ReadTokensAsync(page, "check-light");
             var checkDark = await ReadTokensAsync(page, "check-dark");
             var problems = Compare("switched", await ReadTokensAsync(page, "switched"), "check-light", checkLight).ToList();
 
             // Act
             await page.Locator("#switch-scheme").ClickAsync();
-            await page.WaitForFunctionAsync("() => document.getElementById('switched').parentElement.dataset.formaScheme === 'dark'");
+            await PageStates.WaitUntilAsync(page, "() => document.getElementById('switched').parentElement.dataset.formaScheme === 'dark'", "() => `the switched part's scope names ${document.getElementById('switched').parentElement.dataset.formaScheme ?? 'no scheme'}`", null, "The switched part's scope didn't come to name the dark scheme");
             problems.AddRange(Compare("switched", await ReadTokensAsync(page, "switched"), "check-dark", checkDark));
 
             // Assert
@@ -179,7 +189,7 @@ public sealed class ThemesTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "themes");
             await using var _ = context;
-            await page.WaitForFunctionAsync(AreThemesLoaded);
+            await WaitForThemesAsync(page);
 
             // Act
             var light = await ThemeContrast.ReadColorsAsync(page, "check", ColorSchemes.Light);
@@ -216,7 +226,7 @@ public sealed class ThemesTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "themes");
             await using var _ = context;
-            await page.WaitForFunctionAsync(AreThemesLoaded);
+            await WaitForThemesAsync(page);
             var targets = ThemeContrastTargets.Default with { SecondaryText = 7, RoleInk = 7, RoleForeground = 7 };
 
             // Act
@@ -233,7 +243,7 @@ public sealed class ThemesTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "themes");
             await using var _ = context;
-            await page.WaitForFunctionAsync(AreThemesLoaded);
+            await WaitForThemesAsync(page);
 
             // Act
             var report = await ThemeContrast.MeasureAsync(page, "meets", ColorSchemes.Light | ColorSchemes.Dark);
@@ -250,7 +260,7 @@ public sealed class ThemesTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "themes");
             await using var _ = context;
-            await page.WaitForFunctionAsync(AreThemesLoaded);
+            await WaitForThemesAsync(page);
             string[] surfaces = ["--backdrop-canvas-bg-color", "--backdrop-flat-bg-color", "--backdrop-inset-bg-color", "--backdrop-raised-bg-color", "--popover-bg-color"];
             (ColorSchemes, string, string, string?)[] expected =
             [
@@ -379,7 +389,7 @@ public sealed class ThemesTests
             await picker.Locator("select[name=scheme]").SelectOptionAsync("light");
             await picker.Locator("button[type=submit]").ClickAsync();
             // The poll can run between the posted page and the one it's sent back to, which has no root yet.
-            await page.WaitForFunctionAsync("() => document.documentElement?.dataset.formaTheme === 'check'");
+            await PageStates.WaitUntilAsync(page, "() => document.documentElement?.dataset.formaTheme === 'check'", DescribeRoot, null, "The page's root didn't come to name the check theme");
             var (theme, scheme, marker) = await ReadDocumentAsync(page);
             var cookies = await context.CookiesAsync([address.ToString()]);
 
@@ -402,9 +412,9 @@ public sealed class ThemesTests
 
             // Act
             await picker.GetByRole(AriaRole.Button, new() { Name = "Dark", Exact = true }).ClickAsync();
-            await page.WaitForFunctionAsync("() => document.documentElement?.dataset.formaScheme === 'dark'");
+            await PageStates.WaitUntilAsync(page, "() => document.documentElement?.dataset.formaScheme === 'dark'", DescribeRoot, null, "The page's root didn't come to name the dark scheme");
             await picker.GetByRole(AriaRole.Button, new() { Name = "Check", Exact = true }).ClickAsync();
-            await page.WaitForFunctionAsync("() => document.documentElement?.dataset.formaTheme === 'check'");
+            await PageStates.WaitUntilAsync(page, "() => document.documentElement?.dataset.formaTheme === 'check'", DescribeRoot, null, "The page's root didn't come to name the check theme");
             var (theme, scheme, marker) = await ReadDocumentAsync(page);
             var cookies = await context.CookiesAsync([address.ToString()]);
 

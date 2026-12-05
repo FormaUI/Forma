@@ -39,6 +39,15 @@ public sealed class RootTests
         }
         """;
 
+    // Where the label's text of the field around the input id names stands, and where its room does.
+    private const string DescribeLabel = """
+        id => {
+            const box = document.getElementById(id).closest('.forma-field-box');
+            const read = element => { const range = document.createRange(); range.selectNodeContents(element); const rect = range.getBoundingClientRect(); return `${Math.round(rect.left)},${Math.round(rect.top)} ${Math.round(rect.width)} by ${Math.round(rect.height)}`; };
+            return `its label's text stands at ${read(box.querySelector(':scope > .forma-field-label .forma-field-label-text'))}, its room at ${read(box.querySelector(':scope > .forma-field-label-room'))}`;
+        }
+        """;
+
     private const string ReadBoxHeight = "id => document.getElementById(id).closest('.forma-field-box').getBoundingClientRect().height";
 
     // How far the resting label's text of the field around the input id names stands from where it rests: centered on the box,
@@ -105,7 +114,7 @@ public sealed class RootTests
             foreach (var id in (string[])["ltr", "rtl"])
             {
                 await FocusWhenEnabledAsync(page.Locator($"#{id}"));
-                await page.WaitForFunctionAsync(IsLabelOverItsRoom, id);
+                await PageStates.WaitUntilAsync(page, IsLabelOverItsRoom, DescribeLabel, id, $"The {id} field's label didn't float over its room");
                 floatedProblems.AddRange((await page.EvaluateAsync<string[]>(ReadLabelProblems, id)).Select(problem => $"{id} floated: {problem}"));
                 floatedHeights[id] = await page.EvaluateAsync<double>(ReadBoxHeight, id);
             }
@@ -156,7 +165,7 @@ public sealed class RootTests
             {
                 problems.AddRange((await page.EvaluateAsync<string[]>(ReadEndButtonProblems, id)).Select(problem => $"{id} resting: {problem}"));
                 await FocusWhenEnabledAsync(page.Locator($"#{id}"));
-                await page.WaitForFunctionAsync(IsLabelOverItsRoom, id);
+                await PageStates.WaitUntilAsync(page, IsLabelOverItsRoom, DescribeLabel, id, $"The {id} field's label didn't float over its room");
                 problems.AddRange((await page.EvaluateAsync<string[]>(ReadEndButtonProblems, id)).Select(problem => $"{id} floated: {problem}"));
             }
 

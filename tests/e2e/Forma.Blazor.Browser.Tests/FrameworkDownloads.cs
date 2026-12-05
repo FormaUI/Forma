@@ -13,8 +13,27 @@ public sealed class FrameworkDownloads
     // How long the downloads can go with no request starting or settling before the wait counts them stopped.
     private static readonly TimeSpan StallTimeout = TimeSpan.FromMinutes(1);
 
-    // Whether Blazor has recorded the hash of the resources it downloaded; a page whose storage can't be read yet hasn't.
-    private const string IsHashRecorded = "() => { try { return localStorage.getItem('blazor-resource-hash') !== null; } catch { return false; } }";
+    // Answers once Blazor has recorded the hash of the resources it downloaded, read on a timer; a page whose storage can't be read yet
+    // hasn't.
+    private const string HashRecorded = """
+        () => new Promise(resolve => {
+            const read = () => {
+                try {
+                    if (localStorage.getItem('blazor-resource-hash') !== null) {
+                        resolve();
+
+                        return;
+                    }
+                } catch {
+                    // The page's storage can't be read yet.
+                }
+
+                setTimeout(read, 100);
+            };
+
+            read();
+        })
+        """;
 
     private readonly IPage _page;
     private readonly Lock _gate = new();
@@ -151,7 +170,7 @@ public sealed class FrameworkDownloads
     {
         try
         {
-            await _page.WaitForFunctionAsync(IsHashRecorded, null, new() { Timeout = 0 }).ConfigureAwait(false);
+            await _page.EvaluateAsync(HashRecorded).ConfigureAwait(false);
         }
         catch (PlaywrightException)
         {

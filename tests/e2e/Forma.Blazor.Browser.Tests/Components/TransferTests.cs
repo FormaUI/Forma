@@ -363,7 +363,7 @@ public sealed class TransferTests
             var text = string.Join(' ', Enumerable.Repeat("yyyyyyyyy", 10_000));
             await canvas.EvaluateAsync("(canvas, text) => { canvas.focus(); canvas.innerHTML = '<p>' + text + '</p>'; canvas.dispatchEvent(new Event('input', { bubbles: true })); }", text);
             await PressWhenEnabledAsync(canvas, "ControlOrMeta+A");
-            await page.WaitForFunctionAsync("length => getSelection().rangeCount === 1 && getSelection().getRangeAt(0).toString().length === length", text.Length);
+            await PageStates.WaitUntilAsync(page, "length => getSelection().rangeCount === 1 && getSelection().getRangeAt(0).toString().length === length", "() => `the selection holds ${getSelection().rangeCount} ranges, ${getSelection().rangeCount === 0 ? 0 : getSelection().getRangeAt(0).toString().length} characters`", text.Length, "The press didn't select the canvas's text");
 
             // Act
             await page.Locator("#forma-body .forma-composer-toolbar").GetByRole(AriaRole.Button, new() { Name = "Insert Link", Exact = true }).ClickAsync();
