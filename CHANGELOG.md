@@ -7,7 +7,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 ## `1.0.0-preview.29`
 
-*Unreleased*
+*December 5, 2026*
 
 - `FormaItemRuns` draws a long collection in full, its items in runs of about a hundred, each run a component of its own,
   since Blazor's renderer walks every item a parent already holds as it inserts each one
