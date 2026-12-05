@@ -758,6 +758,7 @@ needs one project's tests doesn't wait for the whole gate:
 | `loop.ps1` | Reruns the browser checks `-Filter` selects against the components host it keeps running between runs, building only what changed since its last build; `-Stop` stops the host |
 | `affected.ps1` | Lists the browser checks a change set reaches since `-Base`, `dev` by default, each with why, and `-Run` runs them through the loop with their early runs |
 | `mobile.ps1` | Builds the MAUI example host from the packed packages for `-Platform` `Android`, `iOS` or `MacCatalyst`, and drives the Android build on the Android environment's emulator, where the environment is installed |
+| `linux.ps1` | Runs the browser checks, a test project or the fast gate on Linux, in a container, from the working tree as it stands |
 | `clean.ps1` | Deletes build output and the runs' temporary folders |
 
 `mobile.ps1` reaches what no other step does: each platform needs its MAUI workload, and Apple's need a Mac. CI's full
@@ -814,6 +815,23 @@ What each check opens is read off the checks' sources, member by member: the hos
 string literals name, a theory's data among them. It lists each check with the chain that reached it, then the filter
 selecting them all, and names the web view's rows and the checks the loop doesn't serve with the `browser.ps1` command
 that runs them.
+
+**`linux.ps1` runs the Linux tier,** which [the verification design](verification-design.md#the-linux-tier) sets out,
+in Docker. It runs the Windows run's own script in a container of `mcr.microsoft.com/playwright/dotnet` at the tag of
+the checks' Playwright package, four cores and 16 GB, once one of the machine's run slots is free, and it takes one of
+three runs:
+
+| Parameter | Does |
+|-----------|------|
+| `-Browser` | Runs the browser checks, as `browser.ps1` does, with Google Chrome installed in the container; `-Filter`, `-Early` and `-Times` shape them as they shape `browser.ps1`'s |
+| `-Project` | Runs one test project, named as `test.ps1 -Project` names it; `-Filter` narrows its tests |
+| `-Fast` | Runs the fast gate, as `build.ps1 Fast` does |
+
+The SDK `global.json` pins is installed into the volume `forma-linux-dotnet-<tag>` the first time, over the image's
+own .NET, and NuGet's packages are kept in `forma-linux-nuget`. The working tree is copied in as git lists it, what it
+tracks or would track and nothing it ignores. The run's progress is copied into the run's feed as it goes, and the
+browser checks' results are copied to `artifacts/browser/results`. The container is removed however the run ends, and
+the volumes and the image are kept.
 
 **Each script is a wrapper.** What an action does lives in `scripts/build/Forma.Build.psm1`, so the gate and a single
 action can't disagree about what a build is.

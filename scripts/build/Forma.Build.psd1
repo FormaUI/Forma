@@ -27,6 +27,7 @@
         'Invoke-Gate',
         'Test-BrowserCheck',
         'Test-BrowserScript',
+        'Test-LinuxCheck',
         'Test-MobileExample',
         'Test-Solution',
         'Test-SolutionFormat',

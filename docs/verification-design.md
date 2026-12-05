@@ -215,7 +215,8 @@ others:
 - culture routing, navigation, hydration and render-mode-specific behavior add the render modes they differ in, the
   static render, both Auto runtimes and the web view;
 - browser interop adds the other engines, WebKit's among them;
-- mobile-specific behavior adds the platform, Android's emulator or its web view.
+- mobile-specific behavior adds the platform, Android's emulator or its web view;
+- behavior Linux can change, a browser's there, the file system's or the culture data's, adds the Linux tier.
 
 A change with no UI, a service's or a script's that nothing renders, runs no browser check.
 
@@ -244,6 +245,22 @@ platform is checked on an integration branch before `dev` moves to it, when `dev
 before a release, where it's mandatory, as well as nightly on `dev` and locally where a failure CI found is being
 reproduced. The nightly run files what fails, so an
 intermittent failure or a regression a narrower run missed comes back as an issue before a candidate is selected.
+
+### The Linux tier
+
+**Linux has a tier the developer runs locally.** Forma is developed on Windows and checked on Linux too, where some
+failures show alone, so `scripts/build/linux.ps1` runs the browser checks, a test project or the fast gate on Linux
+and finds such a failure in minutes rather than in CI's full run. It runs them in a container of Microsoft's
+Playwright image for .NET, at the tag of the checks' Playwright package and on the Ubuntu CI's Linux runner runs,
+sized as that runner is, four cores and 16 GB, so a run that outgrows the runner fails here first.
+
+- **It checks the working tree as it stands,** uncommitted changes among it: what git tracks or would track is copied
+  in and built there, never into the Windows build's output.
+- **Only a run's build is fresh.** The SDK `global.json` pins is installed into a Docker volume once, NuGet's packages
+  are kept in another, and the image stays, so a run's time goes to building and checking.
+- **It is a heavy run,** so it takes one of the machine's run slots. Its progress shows in its run's feed as it goes,
+  and the browser checks' results are written where a Windows run writes them. The container is removed however the
+  run ends.
 
 ### Early runs
 

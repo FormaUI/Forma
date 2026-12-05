@@ -47,6 +47,11 @@ $androidEnvironment = Get-AndroidEnvironment -Context $platformContext
 # The seed the gate's shuffled run of the script tests takes, the first eight hexadecimal digits of the commit checked.
 $commitSeed = [Convert]::ToInt64("$(git -C $repositoryRoot rev-parse HEAD)".Substring(0, 8), 16)
 
+# The Linux tier's image, Playwright's for .NET at the checks' Playwright version, and the SDK global.json pins.
+[xml] $packageVersions = Get-Content -LiteralPath (Join-Path $repositoryRoot 'Directory.Packages.props') -Raw
+$linuxImage = "mcr.microsoft.com/playwright/dotnet:v$($packageVersions.SelectSingleNode("//PackageVersion[@Include='Microsoft.Playwright']").Version)-noble"
+$linuxSdk = (Get-Content -LiteralPath (Join-Path $repositoryRoot 'global.json') -Raw | ConvertFrom-Json).sdk.version
+
 # Each case names the script it runs, the arguments it runs it with, whether the run should succeed, and
 # what its output must and must not mention. Adding a case is adding a row.
 $cases = @(
@@ -148,6 +153,17 @@ $cases = @(
     @{ Name = 'a shuffled script run without a seed leaves the seed to the runner, which reports it'; Script = 'test.ps1'; Arguments = @('Scripts', '-Shuffle'); Expect = @('shuffled on a seed the runner picks and reports') }
     @{ Name = 'a shuffle given to the .NET tests is refused'; Script = 'test.ps1'; Arguments = @('DotNet', '-Shuffle'); Fails = $true; Expect = @('nothing to say about the .NET tests') }
     @{ Name = 'a seed without a shuffle is refused'; Script = 'test.ps1'; Arguments = @('Scripts', '-Seed', '4'); Fails = $true; Expect = @('takes -Shuffle') }
+
+    @{ Name = 'the Linux tier runs the browser checks in a container of the image the Playwright package names, once a run slot is free'; Script = 'linux.ps1'; Arguments = @('-Browser', '-Filter', 'FullyQualifiedName~TransferTests'); Expect = @('-- linux', "once one of the machine's run slots is free", "a container of $linuxImage", "four cores and 16 GB as CI's Linux runner", "browser.ps1 -Filter 'FullyQualifiedName~TransferTests'", 'install Google Chrome', 'results to artifacts/browser/results', 'then remove the container'); Reject = @('-- browser') }
+    @{ Name = 'the Linux tier installs the SDK global.json pins into its volume once and keeps NuGet''s packages'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @("the .NET SDK $linuxSdk installed once into the volume forma-linux-dotnet-", "NuGet's packages kept in forma-linux-nuget") }
+    @{ Name = 'the Linux tier copies the working tree in, uncommitted changes among it'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('copy the working tree in, uncommitted changes among it') }
+    @{ Name = 'the Linux tier runs the early runs and repeats them where asked'; Script = 'linux.ps1'; Arguments = @('-Browser', '-Early', '-Times', '3'); Expect = @('browser.ps1 -Early -Times 3') }
+    @{ Name = 'the Linux tier runs a test project as test.ps1 does, and installs no browser for it'; Script = 'linux.ps1'; Arguments = @('-Project', 'Sanitization', '-Filter', 'Name~Html'); Expect = @("test.ps1 DotNet -Project Sanitization -Filter 'Name~Html'"); Reject = @('Google Chrome', 'artifacts/browser/results') }
+    @{ Name = 'the Linux tier runs the fast gate'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('build.ps1 Fast'); Reject = @('Google Chrome') }
+    @{ Name = 'the Linux tier asked to run nothing is refused'; Script = 'linux.ps1'; Arguments = @(); Fails = $true; Expect = @('Parameter set cannot be resolved') }
+    @{ Name = 'the Linux tier refuses early runs of a test project'; Script = 'linux.ps1'; Arguments = @('-Project', 'Sanitization', '-Early'); Fails = $true; Expect = @('Parameter set cannot be resolved') }
+    @{ Name = 'the Linux tier refuses a filter on the fast gate'; Script = 'linux.ps1'; Arguments = @('-Fast', '-Filter', 'Name~Html'); Fails = $true; Expect = @('Parameter set cannot be resolved') }
+    @{ Name = 'the Linux tier refuses a test project that matches nothing'; Script = 'linux.ps1'; Arguments = @('-Project', 'NoSuchProject'); Fails = $true; Expect = @('No test project matches') }
 )
 
 function Invoke-Case {
@@ -1092,8 +1108,121 @@ catch {
     $affected = [pscustomobject]@{ Name = $affectedName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
+# The Linux tier copies the working tree as it stands, so its listing runs for real against a repository made for the
+# purpose: a file committed, one changed, one new, one deleted from the tree, and the build's output, which git ignores.
+$treeFolder = Join-Path $temporaryFolder "forma-tree-$([guid]::NewGuid().ToString('N'))"
+$treeName = 'the Linux tier copies what git tracks or would track as the tree stands, past what it ignores and what was deleted'
+
+try {
+    $null = New-Item -ItemType Directory -Path (Join-Path $treeFolder 'src') -Force
+    git -C $treeFolder init -q
+    Set-Content -LiteralPath (Join-Path $treeFolder '.gitignore') -Value 'bin/'
+
+    foreach ($name in 'src/kept.cs', 'src/changed.cs', 'src/deleted.cs') {
+        Set-Content -LiteralPath (Join-Path $treeFolder $name) -Value $name
+    }
+
+    git -C $treeFolder add -A
+    git -C $treeFolder -c user.name=check -c user.email=check@localhost commit -q -m 'the tree'
+    Add-Content -LiteralPath (Join-Path $treeFolder 'src' 'changed.cs') -Value 'changed'
+    Remove-Item -LiteralPath (Join-Path $treeFolder 'src' 'deleted.cs')
+    Set-Content -LiteralPath (Join-Path $treeFolder 'src' 'new.cs') -Value 'new'
+    $null = New-Item -ItemType Directory -Path (Join-Path $treeFolder 'bin') -Force
+    Set-Content -LiteralPath (Join-Path $treeFolder 'bin' 'out.dll') -Value 'built'
+
+    $archive = Join-Path $temporaryFolder "forma-tree-$([guid]::NewGuid().ToString('N')).tar"
+    $listed = @(& (Get-Module Forma.Build) { param($Root, $Archive) Get-WorkingTreeFile -Root $Root; Write-WorkingTreeArchive -Root $Root -Path $Archive } $treeFolder $archive | Sort-Object)
+    $archived = @{}
+    $stream = [System.IO.File]::OpenRead($archive)
+    $reader = [System.Formats.Tar.TarReader]::new($stream)
+
+    try {
+        while ($entry = $reader.GetNextEntry()) {
+            $archived[$entry.Name] = if ($entry.DataStream) { [System.IO.StreamReader]::new($entry.DataStream).ReadToEnd() } else { '' }
+        }
+    }
+    finally {
+        $reader.Dispose()
+        $stream.Dispose()
+        Remove-Item -LiteralPath $archive -Force -ErrorAction SilentlyContinue
+    }
+
+    $expected = @('.gitignore', 'src/changed.cs', 'src/kept.cs', 'src/new.cs')
+    $archivedNames = @($archived.Keys | Sort-Object)
+    $wrong = @(
+        if (($listed -join ', ') -ne ($expected -join ', ')) { "the tree was listed as '$($listed -join ', ')' rather than '$($expected -join ', ')'" }
+        if (($archivedNames -join ', ') -ne ($expected -join ', ')) { "the archive held '$($archivedNames -join ', ')' rather than '$($expected -join ', ')'" }
+        if (-not $archived.ContainsKey('src/changed.cs') -or $archived['src/changed.cs'] -notmatch 'changed\s*$') { 'the archive held the changed file as it was committed rather than as the tree holds it' }
+    )
+    $tree = [pscustomobject]@{ Name = $treeName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $tree = [pscustomobject]@{ Name = $treeName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+finally {
+    Remove-Item -LiteralPath $treeFolder -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+# The run in the Linux tier's container writes a feed of its own, which the run on the host copies into its own feed as
+# it goes, so the copy runs for real against a feed made for the purpose: the container's start and end are left out,
+# each event is copied once, and a line is copied only once it is complete.
+$relayFolder = Join-Path $temporaryFolder "forma-relay-$([guid]::NewGuid().ToString('N'))"
+$relayName = "the Linux tier copies the container's events into its run's feed once each, whole lines alone, without the container's start and end"
+
+try {
+    $containerFeeds = Join-Path $relayFolder 'container'
+    $null = New-Item -ItemType Directory -Path $containerFeeds -Force
+    $containerFeed = Join-Path $containerFeeds '20261205-000000-7.ndjson'
+    [System.IO.File]::WriteAllText($containerFeed, (@(
+                '{"type":"run","state":"started","command":"browser.ps1","pid":7}'
+                '{"type":"step","state":"started","name":"browser"}'
+                '{"type":"check","state":"passed","class":"TransferTests+Forms","method":"Should_save","runtime":"webassembly"}'
+                '{"type":"phase","name":"half'
+            ) -join "`n"))
+
+    $relay = & (Get-Module Forma.Build) {
+        param($Container, $Own, $Feed)
+
+        $script:ProgressFolder = $Own
+        $script:ProgressPath = $null
+
+        try {
+            $offset = @{}
+            Copy-ProgressEvent -Folder $Container -Offset $offset
+            $first = @(Get-ChildItem -LiteralPath $Own -Filter '*.ndjson' -File | ForEach-Object { Get-Content -LiteralPath $_.FullName | ConvertFrom-Json })
+            [System.IO.File]::AppendAllText($Feed, " done`"}`n" + '{"type":"run","state":"passed"}' + "`n")
+            Copy-ProgressEvent -Folder $Container -Offset $offset
+            Copy-ProgressEvent -Folder $Container -Offset $offset
+            $second = @(Get-ChildItem -LiteralPath $Own -Filter '*.ndjson' -File | ForEach-Object { Get-Content -LiteralPath $_.FullName | ConvertFrom-Json })
+        }
+        finally {
+            $script:ProgressFolder = $null
+            $script:ProgressPath = $null
+        }
+
+        [pscustomobject]@{ First = $first; Second = $second }
+    } $containerFeeds (Join-Path $relayFolder 'own') $containerFeed
+
+    $firstTypes = @($relay.First | ForEach-Object { $_.type }) -join ','
+    $secondTypes = @($relay.Second | ForEach-Object { $_.type }) -join ','
+    $phase = @($relay.Second | Where-Object { $_.type -eq 'phase' }) | Select-Object -First 1
+    $wrong = @(
+        if ($firstTypes -ne 'run,step,check') { "the first copy left the feed holding '$firstTypes' rather than this run's start, the step and the check" }
+        if ($secondTypes -ne 'run,step,check,phase') { "the copies left the feed holding '$secondTypes' rather than this run's start, the step, the check and the phase" }
+        if (@($relay.Second | Where-Object { $_.type -eq 'run' -and $_.PSObject.Properties['pid'] -and $_.pid -eq 7 }).Count -gt 0) { "the container's start was copied" }
+        if (-not $phase -or $phase.name -ne 'half done') { 'the line completed after the first copy was not copied whole' }
+    )
+    $relayCheck = [pscustomobject]@{ Name = $relayName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $relayCheck = [pscustomobject]@{ Name = $relayName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+finally {
+    Remove-Item -LiteralPath $relayFolder -Recurse -Force -ErrorAction SilentlyContinue
+}
+
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $checkMap, $affected)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $checkMap, $affected, $tree, $relayCheck)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }

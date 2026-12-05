@@ -5033,6 +5033,452 @@ function Clear-BuildOutput {
     }.GetNewClosure()
 }
 
+# ── The Linux tier ────────────────────────────────────────────────────────────
+
+<#
+.SYNOPSIS
+Tells what the Linux tier runs in: the image, the SDK it installs, and the volumes it keeps.
+
+.DESCRIPTION
+The image is Microsoft's Playwright image for .NET at the tag of the Playwright package the checks reference, on the
+Ubuntu CI's Linux runner runs, so its browsers and their dependencies are the ones the checks were written against.
+The SDK is the one global.json pins. It is installed into a volume mounted over the image's .NET folder, which the
+volume takes the image's .NET into the first time it is used, the .NET the image's PowerShell runs on, so the volume is
+named for the image's tag. NuGet's packages are kept in a volume of their own, which any tag shares.
+
+.PARAMETER Context
+The build context.
+
+.OUTPUTS
+An object carrying the Image, the SdkVersion, the DotNetVolume and the NuGetVolume.
+#>
+function Get-LinuxTier {
+    [CmdletBinding()]
+    [OutputType([psobject])]
+    param([Parameter(Mandatory)] [psobject] $Context)
+
+    [xml] $packages = Get-Content -LiteralPath (Join-Path $Context.RepositoryRoot 'Directory.Packages.props') -Raw
+    $playwright = $packages.SelectSingleNode("//PackageVersion[@Include='Microsoft.Playwright']")
+
+    if (-not $playwright) {
+        throw 'Directory.Packages.props names no version of Microsoft.Playwright, which the Linux tier takes its image from.'
+    }
+
+    $sdk = (Get-Content -LiteralPath (Join-Path $Context.RepositoryRoot 'global.json') -Raw | ConvertFrom-Json).sdk.version
+    $tag = "v$($playwright.Version)-noble"
+
+    [pscustomobject]@{
+        Image        = "mcr.microsoft.com/playwright/dotnet:$tag"
+        SdkVersion   = $sdk
+        DotNetVolume = "forma-linux-dotnet-$tag"
+        NuGetVolume  = 'forma-linux-nuget'
+    }
+}
+
+<#
+.SYNOPSIS
+Lists the files of a working tree as it stands, uncommitted changes among them.
+
+.DESCRIPTION
+A file is one git tracks or would track: tracked, or untracked and not ignored, and on disk, so a tracked file deleted
+in the tree is left out and what git ignores, the build's output among it, never is listed.
+
+.PARAMETER Root
+The working tree's root.
+
+.OUTPUTS
+Each file's path from the root, with forward slashes.
+#>
+function Get-WorkingTreeFile {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)] [string] $Root)
+
+    $listing = git -C $Root ls-files -z --cached --others --exclude-standard
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "$Root is not a working tree git can list."
+    }
+
+    # A file in conflict is listed once for each side of it, so each path is given once.
+    $listed = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+
+    foreach ($path in "$listing".Split([char]0, [System.StringSplitOptions]::RemoveEmptyEntries)) {
+        if ($listed.Add($path) -and [System.IO.File]::Exists((Join-Path $Root $path))) {
+            $path
+        }
+    }
+}
+
+<#
+.SYNOPSIS
+Writes the files of a working tree as it stands into a tar archive, each under its path from the root.
+
+.PARAMETER Root
+The working tree's root.
+
+.PARAMETER Path
+The archive written.
+#>
+function Write-WorkingTreeArchive {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] [string] $Root,
+        [Parameter(Mandatory)] [string] $Path
+    )
+
+    $stream = [System.IO.File]::Create($Path)
+    $writer = [System.Formats.Tar.TarWriter]::new($stream, [System.Formats.Tar.TarEntryFormat]::Pax, $false)
+
+    try {
+        foreach ($file in Get-WorkingTreeFile -Root $Root) {
+            $writer.WriteEntry((Join-Path $Root $file), $file)
+        }
+    }
+    finally {
+        $writer.Dispose()
+        $stream.Dispose()
+    }
+}
+
+<#
+.SYNOPSIS
+Copies into this run's progress feed what another run's feeds recorded since they were last read.
+
+.DESCRIPTION
+The run in the container writes its feed into a folder this run reads, and its events are written into this run's
+feed as they come, so a watcher shows them under this run, which it can tell is still going. A line is copied once it
+is complete, and the other run's own start and end are left out, since this run records its own.
+
+.PARAMETER Folder
+The folder the other run's feeds are written to.
+
+.PARAMETER Offset
+How far into each feed, by its name, the lines have been copied, which the call moves on.
+#>
+function Copy-ProgressEvent {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] [string] $Folder,
+        [Parameter(Mandatory)] [hashtable] $Offset
+    )
+
+    foreach ($feed in Get-ChildItem -LiteralPath $Folder -Filter '*.ndjson' -File -ErrorAction SilentlyContinue | Sort-Object -Property Name) {
+        $start = if ($Offset.ContainsKey($feed.Name)) { [long]$Offset[$feed.Name] } else { 0L }
+        $stream = [System.IO.File]::Open($feed.FullName, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite -bor [System.IO.FileShare]::Delete)
+
+        try {
+            if ($stream.Length -le $start) {
+                continue
+            }
+
+            $buffer = [byte[]]::new($stream.Length - $start)
+            $stream.Position = $start
+            $read = $stream.Read($buffer, 0, $buffer.Length)
+            $lastNewline = if ($read -gt 0) { [array]::LastIndexOf($buffer, [byte]10, $read - 1) } else { -1 }
+
+            if ($lastNewline -lt 0) {
+                continue
+            }
+
+            $Offset[$feed.Name] = $start + $lastNewline + 1
+            $lines = [System.Text.Encoding]::UTF8.GetString($buffer, 0, $lastNewline).Split("`n", [System.StringSplitOptions]::RemoveEmptyEntries)
+
+            foreach ($line in $lines) {
+                $progressEvent = try { $line | ConvertFrom-Json -AsHashtable } catch { $null }
+
+                if ($progressEvent -and $progressEvent['type'] -ne 'run') {
+                    Write-BuildProgress -ProgressEvent $progressEvent
+                }
+            }
+        }
+        finally {
+            $stream.Dispose()
+        }
+    }
+}
+
+<#
+.SYNOPSIS
+Takes one of the machine's run slots once one is free.
+
+.DESCRIPTION
+The machine's run slots are the ones Dev Workflows keeps for every project on the machine: lock files in a folder of
+the user's, which a run holds open, so the system frees a slot however the run ends, beside a file naming its holder.
+While every slot is held, the run waits, and says so once.
+
+.PARAMETER Folder
+The folder the machine's run slots are in.
+
+.PARAMETER Count
+The machine's number of run slots.
+
+.PARAMETER Holder
+The folder the run is made from, which the holder's file names.
+
+.OUTPUTS
+The slot: its Number, the Lock held open on it and the HolderPath.
+#>
+function Enter-MachineRunSlot {
+    [CmdletBinding()]
+    [OutputType([psobject])]
+    param(
+        [string] $Folder = (Join-Path $HOME '.dev-workflows' 'slots'),
+        [ValidateRange(1, 64)] [int] $Count = 2,
+        [Parameter(Mandatory)] [string] $Holder
+    )
+
+    $null = New-Item -ItemType Directory -Path $Folder -Force
+    $hasSaidWaiting = $false
+
+    while ($true) {
+        for ($number = 1; $number -le $Count; $number++) {
+            try {
+                $lock = [System.IO.FileStream]::new((Join-Path $Folder "slot-$number.lock"), [System.IO.FileMode]::OpenOrCreate, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
+            }
+            catch [System.IO.IOException] {
+                continue
+            }
+
+            $holderPath = Join-Path $Folder "slot-$number.json"
+            [System.IO.File]::WriteAllText($holderPath, ([ordered]@{ ProcessId = $PID; Directory = $Holder; Started = [datetime]::UtcNow.ToString('o') } | ConvertTo-Json -Compress))
+            Write-Host "   holding the machine's run slot $number"
+
+            return [pscustomobject]@{ Number = $number; Lock = $lock; HolderPath = $holderPath }
+        }
+
+        if (-not $hasSaidWaiting) {
+            Write-Host "   every one of the machine's run slots is held, so the run waits for one"
+            $hasSaidWaiting = $true
+        }
+
+        Start-Sleep -Seconds 1
+    }
+}
+
+<#
+.SYNOPSIS
+Frees a run slot Enter-MachineRunSlot took.
+
+.PARAMETER Slot
+The slot.
+#>
+function Exit-MachineRunSlot {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] [psobject] $Slot)
+
+    Remove-Item -LiteralPath $Slot.HolderPath -Force -ErrorAction SilentlyContinue
+    $Slot.Lock.Dispose()
+}
+
+<#
+.SYNOPSIS
+Runs the browser checks, a test project or the fast gate on Linux, in a container, from the working tree as it stands.
+
+.DESCRIPTION
+The repository is developed on Windows and its checks run on Linux too, where some failures show alone, so this is the
+Linux tier a developer runs locally, which finds such a failure in minutes rather than in CI. The run takes one of the
+machine's run slots and starts a container of the image Get-LinuxTier names, sized as CI's Linux runner is, four cores
+and 16 GB. The SDK global.json pins is installed into its volume once, and NuGet's packages are kept in theirs, so a
+later run restores from it. The working tree is copied in as git lists it, uncommitted changes among it and what git
+ignores left out, so nothing is built into the Windows build's output, and committed there to a repository of its own,
+since the build reads git. Google Chrome, which the browser checks drive, is installed for them. The run is the one a
+Windows run makes, browser.ps1, test.ps1 or build.ps1 Fast, and its progress is copied into this run's feed as it goes;
+the browser checks' results are copied to where a Windows run writes them. The container is removed however the run
+ends, and the volumes and the image are kept.
+
+.PARAMETER Context
+The build context.
+
+.PARAMETER Browser
+Runs the browser checks, as browser.ps1 does.
+
+.PARAMETER Project
+Runs one test project, named rather than spelled out as a path, as test.ps1 DotNet -Project does.
+
+.PARAMETER Fast
+Runs the fast gate, as build.ps1 Fast does.
+
+.PARAMETER Filter
+Narrows the browser checks or the test project's tests, as dotnet test takes a filter.
+
+.PARAMETER Early
+Also runs the component checks' early runs.
+
+.PARAMETER Times
+Repeats the browser checks on the hosts the run built once, continuing past a failure.
+
+.OUTPUTS
+The step's result.
+#>
+function Test-LinuxCheck {
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([psobject])]
+    param(
+        [Parameter(Mandatory)] [psobject] $Context,
+        [Parameter(Mandatory, ParameterSetName = 'Browser')] [switch] $Browser,
+        [Parameter(Mandatory, ParameterSetName = 'Project')] [string] $Project,
+        [Parameter(Mandatory, ParameterSetName = 'Fast')] [switch] $Fast,
+        [Parameter(ParameterSetName = 'Browser')] [Parameter(ParameterSetName = 'Project')] [string] $Filter,
+        [Parameter(ParameterSetName = 'Browser')] [switch] $Early,
+        [Parameter(ParameterSetName = 'Browser')] [ValidateRange(1, 10000)] [int] $Times = 1
+    )
+
+    $tier = Get-LinuxTier -Context $Context
+    $root = $Context.RepositoryRoot
+    $temporaryFolder = $Context.TemporaryFolder
+    $browserOutput = $Context.BrowserOutput
+    $isBrowser = $PSCmdlet.ParameterSetName -eq 'Browser'
+
+    # The run inside is the Windows run's own script, given its arguments as words, so no shell reads them.
+    $run = switch ($PSCmdlet.ParameterSetName) {
+        'Browser' {
+            @('./scripts/build/browser.ps1') + @(if ($Filter) { '-Filter', $Filter }) + @(if ($Early) { '-Early' }) + @(if ($Times -gt 1) { '-Times', "$Times" })
+        }
+        'Project' {
+            # A name that matches no project, or several, is refused here rather than in the container.
+            $null = Resolve-TestProject -Context $Context -Name $Project
+            @('./scripts/build/test.ps1', 'DotNet', '-Project', $Project) + @(if ($Filter) { '-Filter', $Filter })
+        }
+        'Fast' {
+            @('./build.ps1', 'Fast')
+        }
+    }
+
+    $runText = (@([System.IO.Path]::GetFileName($run[0])) + @($run | Select-Object -Skip 1 | ForEach-Object { if ($_ -match '\s|[~&|=]') { "'$_'" } else { $_ } })) -join ' '
+    $commit = "$(git -C $root log -1 --format='%h %s' 2>$null)".Trim()
+    $enterRunSlot = ${function:Enter-MachineRunSlot}
+    $exitRunSlot = ${function:Exit-MachineRunSlot}
+    $writeWorkingTreeArchive = ${function:Write-WorkingTreeArchive}
+    $copyProgressEvent = ${function:Copy-ProgressEvent}
+    $writeBuildPhase = ${function:Write-BuildPhase}
+    $image = $tier.Image
+    $sdkVersion = $tier.SdkVersion
+    $dotNetVolume = $tier.DotNetVolume
+    $nuGetVolume = $tier.NuGetVolume
+
+    # Run in the container by bash, each reading what it needs from the environment it is given rather than from text
+    # built around it.
+    $installSdk = @'
+set -euo pipefail
+if ! dotnet --list-sdks 2>/dev/null | grep -q "^${FORMA_SDK} "; then
+  curl -sSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
+  bash /tmp/dotnet-install.sh --version "$FORMA_SDK" --install-dir /usr/share/dotnet --no-path
+  rm /tmp/dotnet-install.sh
+fi
+'@
+    $commitTree = @'
+set -euo pipefail
+cd /src
+git init -q
+git add -A
+git -c user.name='Forma Linux tier' -c user.email=linux@localhost commit -q -m "$FORMA_COMMIT"
+'@
+    $installChrome = @'
+set -euo pipefail
+curl -sSL https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb -o /tmp/chrome.deb
+apt-get update -qq
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/chrome.deb > /dev/null
+rm /tmp/chrome.deb
+google-chrome --version
+'@
+
+    $description = "once one of the machine's run slots is free, start a container of $image, four cores and 16 GB as CI's Linux runner, "
+    $description += "with the .NET SDK $sdkVersion installed once into the volume $dotNetVolume and NuGet's packages kept in $nuGetVolume, "
+    $description += "copy the working tree in, uncommitted changes among it, "
+    $description += if ($isBrowser) { 'install Google Chrome, ' } else { '' }
+    $description += "and run $runText there, its progress copied into this run's feed"
+    $description += if ($isBrowser) { ' and its results to artifacts/browser/results' } else { '' }
+    $description += ', then remove the container'
+
+    Invoke-BuildStep -Name 'linux' -Target $image -Description $description -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
+        $slot = & $enterRunSlot -Holder $root
+        $runFolder = Join-Path $temporaryFolder "linux-$([guid]::NewGuid().ToString('N'))"
+        $container = "forma-linux-$([guid]::NewGuid().ToString('N').Substring(0, 12))"
+        $isStarted = $false
+
+        try {
+            docker version --format '{{.Server.Version}}' *> $null
+
+            if ($LASTEXITCODE -ne 0) {
+                throw 'The Linux tier runs in Docker, which isn''t running here.'
+            }
+
+            $progressFolder = Join-Path $runFolder 'progress'
+            $archive = Join-Path $runFolder 'source.tar'
+            $null = New-Item -ItemType Directory -Path $progressFolder -Force
+
+            & $writeBuildPhase -Name 'copying the working tree'
+            & $writeWorkingTreeArchive -Root $root -Path $archive
+
+            & $writeBuildPhase -Name "starting a container of $image"
+            docker run --detach --name $container --cpus 4 --memory 16g --shm-size 2g `
+                --mount "type=volume,source=$dotNetVolume,target=/usr/share/dotnet" `
+                --mount "type=volume,source=$nuGetVolume,target=/root/.nuget/packages" `
+                --mount "type=bind,source=$progressFolder,target=/src/artifacts/progress" `
+                --env DOTNET_CLI_TELEMETRY_OPTOUT=1 --env DOTNET_NOLOGO=1 `
+                $image sleep infinity > $null
+
+            if ($LASTEXITCODE -ne 0) {
+                throw "A container of $image could not start."
+            }
+
+            $isStarted = $true
+            docker cp $archive "${container}:/tmp/source.tar" > $null
+            docker exec $container bash -c 'mkdir -p /src && tar -x -f /tmp/source.tar -C /src && rm /tmp/source.tar'
+
+            & $writeBuildPhase -Name "installing the .NET SDK $sdkVersion where $dotNetVolume doesn't hold it"
+            docker exec --env "FORMA_SDK=$sdkVersion" $container bash -c $installSdk
+
+            if ($LASTEXITCODE -ne 0) {
+                throw "The .NET SDK $sdkVersion could not be installed."
+            }
+
+            docker exec --env "FORMA_COMMIT=$commit, as the working tree stands" $container bash -c $commitTree
+
+            if ($isBrowser) {
+                & $writeBuildPhase -Name 'installing Google Chrome'
+                docker exec $container bash -c $installChrome
+
+                if ($LASTEXITCODE -ne 0) {
+                    throw 'Google Chrome could not be installed.'
+                }
+            }
+
+            & $writeBuildPhase -Name "running $runText on Linux"
+            $offset = @{}
+            docker exec --workdir /src $container pwsh -NoProfile -File @run 2>&1 | ForEach-Object {
+                "$_"
+                & $copyProgressEvent -Folder $progressFolder -Offset $offset
+            }
+
+            $code = $LASTEXITCODE
+            & $copyProgressEvent -Folder $progressFolder -Offset $offset
+
+            if ($isBrowser) {
+                $results = Join-Path $browserOutput 'results'
+
+                if (Test-Path -LiteralPath $results) {
+                    Remove-Item -LiteralPath $results -Recurse -Force
+                }
+
+                $null = New-Item -ItemType Directory -Path $browserOutput -Force
+                docker cp "${container}:/src/artifacts/browser/results" $browserOutput *> $null
+            }
+
+            $global:LASTEXITCODE = $code
+        }
+        finally {
+            if ($isStarted) {
+                docker rm --force $container *> $null
+            }
+
+            Remove-Item -LiteralPath $runFolder -Recurse -Force -ErrorAction SilentlyContinue
+            & $exitRunSlot -Slot $slot
+        }
+    }.GetNewClosure()
+}
+
 # ── The gate ──────────────────────────────────────────────────────────────────
 
 <#
