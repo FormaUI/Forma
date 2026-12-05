@@ -14,6 +14,8 @@
 # the number of shares, once every job a release is held to has passed, and keeps each job's checks' results. The gates
 # themselves live in the repository, not here: this file installs a toolchain and invokes the scripts.
 name: Full
+# A run dispatched by hand is named for the reason it was dispatched; any other takes the name its event gives it.
+run-name: ${{ inputs.reason }}
 
 on:
   push:
@@ -23,6 +25,10 @@ on:
     - cron: '0 2 * * *'
   workflow_dispatch:
     inputs:
+      reason:
+        description: Why the run is dispatched, which names it
+        type: string
+        required: true
       repeat:
         description: Runs of each share of the browser checks and of the examples' checks, so a check that fails sometimes shows as a rate
         type: number
