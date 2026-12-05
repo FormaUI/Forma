@@ -5535,7 +5535,7 @@ google-chrome --version
                 '--mount', "type=volume,source=$buildVolume,target=/work"
                 '--mount', "type=bind,source=$progressFolder,target=/work/src/artifacts/progress"
                 if ($devWorkflows) { '--mount', "type=bind,source=$($devWorkflows.Checkout),target=$($devWorkflows.Target),readonly" }
-                '--env', 'DOTNET_CLI_TELEMETRY_OPTOUT=1', '--env', 'DOTNET_NOLOGO=1', '--env', 'TMPDIR=/work/tmp'
+                '--env', 'DOTNET_CLI_TELEMETRY_OPTOUT=1', '--env', 'DOTNET_NOLOGO=1', '--env', 'XDG_DATA_HOME=/work/data'
                 $image, 'sleep', 'infinity'
             )
             docker @runArguments > $null
@@ -5546,8 +5546,8 @@ google-chrome --version
 
             $isStarted = $true
             docker cp $archive "${container}:/tmp/source.tar" > $null
-            # The system's temporary folder, where the task programs are built, is kept in the build volume with the rest.
-            docker exec $container bash -c 'rm -rf /stage && mkdir -p /stage /work/src /work/tmp && tar -x -f /tmp/source.tar -C /stage && rm /tmp/source.tar'
+            # The user's data folder, where Linux builds the task programs, is kept in the build volume with the rest.
+            docker exec $container bash -c 'rm -rf /stage && mkdir -p /stage /work/src /work/data && tar -x -f /tmp/source.tar -C /stage && rm /tmp/source.tar'
             docker exec $container pwsh -NoProfile -Command $syncTree
 
             if ($LASTEXITCODE -ne 0) {
