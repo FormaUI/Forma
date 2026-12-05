@@ -25,7 +25,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [The DOM watcher and engine](#the-dom-watcher-and-engine) | Steps 5 to 11 open |
 | [The composer's later phases](#the-composers-later-phases) | Planned |
 | [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own and the examples' locale lint; browser checks in seconds and the affected-checks command next |
-| [Deterministic checks](#deterministic-checks) | Planned in eight steps, the first four under way |
+| [Deterministic checks](#deterministic-checks) | All eight steps landed in `1.0.0-preview.28`; one WebKit stall left to name |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
 | [A host's requests](#a-hosts-requests) | Five components implemented, forty changes fixed, and one already met |
@@ -202,10 +202,13 @@ anything behind for the next. An audit of the browser checks, the script tests a
 where each depends on timing, on load or on the tests before it, and
 [the verification implementation plan](verification-implementation-plan.md) takes what it found in eight steps.
 
-- **Under way.** The two checks the last full browser run failed, one failure reaching no other check, the early runs
-  released by the check, and the script tests isolated and off real time: steps 1 to 4.
-- **Next.** The component and unit tests off the clock, the checks waiting on signals the product shows, the
-  remaining script-test waits, and a guard against the patterns coming back: steps 5 to 8.
+- **Landed in `1.0.0-preview.28`.** All eight steps: the checks the browser suite failed, one failure reaching no other
+  check, the early runs released by the check, the script tests isolated and off real time, the component and unit
+  tests off the clock, the checks waiting on signals the product shows, the remaining script-test waits, and a guard
+  against the patterns coming back.
+- **Left.** A WebKit check that stalls now and then with its page drawing nothing, [issue 95](https://github.com/FormaUI/Forma/issues/95),
+  as #61 and #77 did; a check failing on a Playwright timeout now says how each page it held answered, so its next
+  occurrence names whether the page itself stopped.
 
 <a id="the-input-routers-host-routes"></a>
 

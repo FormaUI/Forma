@@ -62,7 +62,7 @@ on load or on the tests before it, and each step below takes a part of what it f
      view tests' thread failing its test rather than ending the run, and one guard for a hung test in place of the
      unbounded waits of the two culture assemblies that run in order. Departure: the guard is a timeout of 30 seconds
      on each of those assemblies' tests that awaits work it holds, which its awaits observe.
-6. **The checks waiting on signals.** Each check acting before what it acts on can take it waits for a signal the
+6. ✅ **The checks waiting on signals.** Each check acting before what it acts on can take it waits for a signal the
    product shows: an input scope's routes in place rather than the scope registered, a settled router, DOM engine and
    DOM watcher before a check reads that something didn't happen, a component's attach for the virtualizer, the radio
    group's keys, a frame's keys and a window's focus trap, a popover's and a tooltip's placement, a static page's
