@@ -114,15 +114,15 @@ public sealed class CollectionsTests
         // The most items a run holds, which is the most siblings any one parent may hold in Blazor's logical tree.
         private const int MostSiblings = 192;
 
-        // The most children any node under the element holds in the logical tree Blazor's browser renderer keeps beside the DOM, read where
-        // the renderer stores it, so a check sees the parents its inserts walk.
+        // The most children any node under the element holds in the logical tree Blazor's browser renderer keeps beside the DOM, so a check
+        // sees the parents its inserts walk; the renderer keeps a node's children as the one array it stores on the node under a symbol.
         private const string ReadMostLogicalChildren = """
             selector => {
                 let most = 0;
                 const visit = node => {
-                    const children = Object.getOwnPropertySymbols(node).find(symbol => symbol.description === '_blazorLogicalChildren');
+                    const children = Object.getOwnPropertySymbols(node).map(symbol => node[symbol]).find(Array.isArray);
                     if (children) {
-                        most = Math.max(most, node[children].length);
+                        most = Math.max(most, children.length);
                     }
                     for (const child of node.childNodes) {
                         visit(child);
@@ -164,8 +164,8 @@ public sealed class CollectionsTests
             await Assertions.Expect(menu.Locator(":scope > [role=menuitem]")).ToHaveCountAsync(1000);
             await Assertions.Expect(page.Locator("#list .forma-data-list-flow")).ToMatchAriaSnapshotAsync("""
                 - list:
-                  - listitem "Row 1"
-                  - listitem "Row 1000"
+                  - listitem: Row 1
+                  - listitem: Row 1000
                 """);
             await Assertions.Expect(page.Locator("#grid tbody")).ToMatchAriaSnapshotAsync("""
                 - rowgroup:
