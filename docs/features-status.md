@@ -28,7 +28,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [Deterministic checks](#deterministic-checks) | All eight steps landed in `1.0.0-preview.28`; one WebKit stall left to name |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
-| [A host's requests](#a-hosts-requests) | Five components implemented, forty changes fixed, one already met, and one open |
+| [A host's requests](#a-hosts-requests) | Five components implemented, forty-one changes fixed and one already met |
 | [A security check](#a-security-check) | Every step in place |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
 | [The Showcase's review modes](#the-showcases-review-modes) | Planned, nine steps open, the pointer emulation's prototype and the preview first |
@@ -267,7 +267,7 @@ Reviewing a host's integration against Forma's source turned up fifteen findings
 
 A host's list of what it needs from Forma named five components Forma lacked: `FormaComboBox`, `FormaLinkTabs`,
 `FormaLineChart`, `FormaBarChart` and `FormaRadioGroup`, all now implemented, as [the catalog](component-catalog.md) lists them. It named a search of its commands too, which
-`FormaCommandPalette` is, and forty-one changes to components that exist, listed here in the order they are taken,
+`FormaCommandPalette` is, and forty-two changes to components that exist, listed here in the order they are taken,
 each under Forma's number for it, with what the code does and its state, and, from those after `1.0.0-preview.27`, the
 release that answers it.
 
