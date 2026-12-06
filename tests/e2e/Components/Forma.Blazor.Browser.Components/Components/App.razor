@@ -10,7 +10,11 @@
     <Routes @rendermode="PageRenderMode" />
     @* Blazor's own reconnection display writes an inline style element, so the page shows one of its own, as a host under a strict policy does. *@
     <div id="components-reconnect-modal" class="check-reconnect" role="status">Reconnecting…</div>
-    <script src="@Assets["_framework/blazor.web.js"]"></script>
+    <script src="@Assets["_framework/blazor.web.js"]" autostart="false"></script>
+    @* A WebAssembly runtime downloads a file again where its download failed, the .NET loader's retry, which Blazor's start turns off. *@
+    <script nonce="@CheckContentSecurityPolicy.GetNonce(HttpContext)">
+        Blazor.start({ webAssembly: { configureRuntime: dotnet => dotnet.withConfig({ enableDownloadRetry: true }) } });
+    </script>
 </body>
 </html>
 

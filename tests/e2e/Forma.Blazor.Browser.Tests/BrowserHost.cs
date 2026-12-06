@@ -12,6 +12,11 @@ using Microsoft.Extensions.Logging;
 /// <remarks>The host runs with islands and culture addresses, with interactive routing and culture addresses, the same with a switch that times out a second after it navigates, with islands switching the culture state alone, with islands persisting a switch in the culture cookie, with islands and culture addresses beside an independent client culture, and with the recording router in each runtime. The gate publishes the host, the full client, the components host and the example hosts and names their folders in <c>FORMA_BROWSER_HOST</c>, <c>FORMA_BROWSER_FULL</c>, <c>FORMA_BROWSER_COMPONENTS</c> and <c>FORMA_BROWSER_EXAMPLES</c>, and the check loop names the components host it keeps running in <c>FORMA_BROWSER_COMPONENTS_ADDRESS</c>; <c>FORMA_BROWSER_VISIBLE</c> opens a visible window instead of a headless one.</remarks>
 public sealed class BrowserHost : IAsyncLifetime
 {
+    // Each engine's texts for a request whose connection the machine didn't make: Chrome's for one refused, reset, timed out, or made
+    // from no port, and WebKit's for one it couldn't make.
+    private static readonly string[] ChromeConnectionFailures = ["net::ERR_CONNECTION_", "net::ERR_ADDRESS_", "net::ERR_NO_BUFFER_SPACE"];
+    private static readonly string[] WebKitConnectionFailures = ["Could not connect to server"];
+
     private readonly List<WebHostProcess> _hosts = [];
     private readonly Lock _hostsLock = new();
     private readonly Dictionary<string, SharedHost> _sharedHosts = [];
@@ -158,7 +163,7 @@ public sealed class BrowserHost : IAsyncLifetime
         var baseAddress = address ?? await GetAddressAsync().ConfigureAwait(false);
         var context = await (await GetChromeAsync().ConfigureAwait(false)).NewContextAsync(new() { BaseURL = baseAddress.ToString(), Locale = locale }).ConfigureAwait(false);
 
-        return await OpenPageAsync(context, "ERR_NO_BUFFER_SPACE").ConfigureAwait(false);
+        return await OpenPageAsync(context, ChromeConnectionFailures).ConfigureAwait(false);
     }
 
     /// <summary>Opens a page in WebKit, the engine of Safari and of Apple's web views, in a context of its own.</summary>
@@ -170,7 +175,7 @@ public sealed class BrowserHost : IAsyncLifetime
 
         var context = await (await GetWebKitAsync().ConfigureAwait(false)).NewContextAsync(new() { BaseURL = address.ToString() }).ConfigureAwait(false);
 
-        return await OpenPageAsync(context, "Could not connect to server").ConfigureAwait(false);
+        return await OpenPageAsync(context, WebKitConnectionFailures).ConfigureAwait(false);
     }
 
     /// <summary>Asks a host how many times the delayed switch <paramref name="key"/> names has settled, past the browser, which a check may hold offline.</summary>
@@ -537,10 +542,10 @@ public sealed class BrowserHost : IAsyncLifetime
         }
     }
 
-    // A context's page, watched for the policy violations it raises and for the connections the machine refuses it, the engine's text
-    // for which is connectionFailure; the context closes where watching or opening fails, so no page of it stays open, and once the
-    // check that opened it passes its limit. The check acts through a context whose closing lets a reading of its pages finish first.
-    private static async Task<(IBrowserContext Context, IPage Page)> OpenPageAsync(IBrowserContext context, string connectionFailure)
+    // A context's page, watched for the policy violations it raises and for the connections the machine doesn't make it, the engine's
+    // texts for which are connectionFailures; the context closes where watching or opening fails, so no page of it stays open, and once
+    // the check that opened it passes its limit. The check acts through a context whose closing lets a reading of its pages finish first.
+    private static async Task<(IBrowserContext Context, IPage Page)> OpenPageAsync(IBrowserContext context, string[] connectionFailures)
     {
         var end = CheckLifetime.AddEnd("its browser context", () => context.CloseAsync(), () => context.Pages);
 
@@ -548,7 +553,7 @@ public sealed class BrowserHost : IAsyncLifetime
         {
             await PolicyViolations.WatchAsync(context).ConfigureAwait(false);
             var page = await context.NewPageAsync().ConfigureAwait(false);
-            WatchConnectionFailures(page, connectionFailure);
+            WatchConnectionFailures(page, connectionFailures);
 
             return (CheckContext.Create(context, end), page);
         }
@@ -594,16 +599,19 @@ public sealed class BrowserHost : IAsyncLifetime
         }
     }
 
-    // Writes the machine's TCP connections to the check's output the first time one of the page's requests fails with failure, the
-    // engine's text for a connection the machine refuses once its ports are spent, so the check says what held them.
-    private static void WatchConnectionFailures(IPage page, string failure)
+    // Writes the machine's TCP connections to the check's output the first time one of the page's requests fails with one of failures,
+    // the engine's texts for a connection the machine didn't make, as one it refuses once its ports are spent, so the check says what
+    // held them.
+    private static void WatchConnectionFailures(IPage page, string[] failures)
     {
         var output = TestContext.Current.TestOutputHelper;
         var hasDescribed = 0;
 
         page.RequestFailed += (_, request) =>
         {
-            if (request.Failure?.Contains(failure, StringComparison.Ordinal) != true || Interlocked.Exchange(ref hasDescribed, 1) == 1)
+            if (request.Failure is not { } failure
+                || !failures.Any(connectionFailure => failure.Contains(connectionFailure, StringComparison.Ordinal))
+                || Interlocked.Exchange(ref hasDescribed, 1) == 1)
             {
                 return;
             }

@@ -13,9 +13,10 @@
         <Routes @rendermode="HostModes.Routes" />
     }
     <script src="@Assets["_framework/blazor.web.js"]" autostart="false"></script>
-    @* Each WebAssembly runtime reads the host's arrangement from the variable the host's own environment names. *@
+    @* Each WebAssembly runtime reads the host's arrangement from the variable the host's own environment names, and downloads a file
+       again where its download failed, the .NET loader's retry, which Blazor's start turns off. *@
     <script>
-        Blazor.start({ webAssembly: { configureRuntime: dotnet => dotnet.withEnvironmentVariable('FORMA_BROWSER_ARRANGEMENT', '@(HostModes.ArrangementVariable ?? string.Empty)') } });
+        Blazor.start({ webAssembly: { configureRuntime: dotnet => dotnet.withConfig({ enableDownloadRetry: true }).withEnvironmentVariable('FORMA_BROWSER_ARRANGEMENT', '@(HostModes.ArrangementVariable ?? string.Empty)') } });
     </script>
 </body>
 </html>

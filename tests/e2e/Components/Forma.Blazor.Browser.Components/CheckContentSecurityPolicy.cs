@@ -7,10 +7,10 @@ using Microsoft.AspNetCore.Http;
 
 /// <summary>The strict Content Security Policy the check pages are served under, so a script or a style Forma emits that it would block fails a check.</summary>
 /// <remarks>
-/// No inline script runs but the import map Blazor renders, which carries the request's nonce, nothing is evaluated from text, and
-/// WebAssembly is compiled only on a page whose runtime is WebAssembly. A style element or sheet loads from the page's own origin alone,
-/// and a style attribute is allowed through <c>style-src-attr</c>, since every root and part a component sizes or places writes one, each
-/// from a typed value.
+/// No inline script runs but the import map Blazor renders and the page's start of Blazor, each carrying the request's nonce, nothing
+/// is evaluated from text, and WebAssembly is compiled only on a page whose runtime is WebAssembly. A style element or sheet loads from
+/// the page's own origin alone, and a style attribute is allowed through <c>style-src-attr</c>, since every root and part a component
+/// sizes or places writes one, each from a typed value.
 /// </remarks>
 internal static class CheckContentSecurityPolicy
 {
