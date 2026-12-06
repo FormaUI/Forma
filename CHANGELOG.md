@@ -7,7 +7,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 ## `1.0.0-preview.30`
 
-*Unreleased*
+*December 6, 2026*
 
 - A page the server renders at an address that names a culture stands at that address: `AddFormaCultureAddresses()`,
   called on `MapRazorComponents<App>()`, gives the application's pages their culture addresses, so on `/he/contact`
