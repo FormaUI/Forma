@@ -1,5 +1,5 @@
 #!/usr/bin/env pwsh
-#Requires -Version 7
+#Requires -Version 7.4
 
 <#
 .SYNOPSIS
@@ -9,7 +9,8 @@ Installs the Android environment the gate's Android checks run in, as .config/an
 The environment is the JDK the Android build runs with, the Android SDK's packages the checks need and the emulator
 they run on. The JDK is an Eclipse Temurin release, downloaded from Adoptium, checked against the SHA-256 Adoptium
 publishes for it and unpacked into the repository's ignored .sandbox/android, beside the emulator's
-virtual device. The packages and the emulator's system image go into the Android SDK ANDROID_HOME or ANDROID_SDK_ROOT
+virtual device. A request to Adoptium that fails on the way, dropped, stalled or answered by a busy server, is made
+again, up to four times, each failure reported. The packages and the emulator's system image go into the Android SDK ANDROID_HOME or ANDROID_SDK_ROOT
 names, or the one at the platform's default place, which the maui-android workload installs; a machine with none is
 told how to install one.
 
@@ -112,6 +113,49 @@ function Get-JavaHome([string] $jdk) {
     if ($IsMacOS) { Join-Path $jdk 'Contents' 'Home' } else { $jdk }
 }
 
+# Whether a request failed on the way rather than by its answer: the connection dropped, stalled or timed out, or the
+# server answered that it was busy or failing, so the same request can succeed when made again.
+function Test-TransientFailure([System.Exception] $exception) {
+    if ($exception -is [Microsoft.PowerShell.Commands.HttpResponseException]) {
+        $status = [int] $exception.Response.StatusCode
+
+        return $status -in 408, 429 -or $status -ge 500
+    }
+
+    $causes = if ($exception -is [System.AggregateException]) { $exception.Flatten().InnerExceptions } else { @($exception) }
+
+    foreach ($cause in $causes) {
+        for ($current = $cause; $current; $current = $current.InnerException) {
+            if ($current -is [System.Net.Http.HttpRequestException] -or $current -is [System.IO.IOException] -or $current -is [System.TimeoutException] -or $current -is [System.OperationCanceledException]) {
+                return $true
+            }
+        }
+    }
+
+    $false
+}
+
+# Makes the request, and makes it again after a transient failure, each failed attempt reported, until the last
+# attempt's failure is thrown; a failure by the request's answer is thrown at once.
+function Invoke-RequestWithRetry([string] $description, [scriptblock] $request) {
+    $attempts = 4
+
+    for ($attempt = 1; ; $attempt++) {
+        try {
+            return & $request
+        }
+        catch {
+            if ($attempt -eq $attempts -or -not (Test-TransientFailure $_.Exception)) {
+                throw
+            }
+
+            $delay = 10 * $attempt
+            Write-Warning "$description failed on attempt $attempt of ${attempts}: $($_.Exception.Message) It's made again in $delay seconds."
+            Start-Sleep -Seconds $delay
+        }
+    }
+}
+
 # The release's package for this platform, downloaded, checked against Adoptium's checksum and unpacked under the root.
 function Install-Jdk([string] $release) {
     $os = if ($IsWindows) { 'windows' } elseif ($IsMacOS) { 'mac' } else { 'linux' }
@@ -121,13 +165,15 @@ function Install-Jdk([string] $release) {
         default { throw "Temurin's JDK isn't published for a $_ machine." }
     }
 
-    $answer = Invoke-RestMethod -Uri "https://api.adoptium.net/v3/assets/release_name/eclipse/jdk-$([uri]::EscapeDataString($release))?architecture=$architecture&image_type=jdk&os=$os&jvm_impl=hotspot&heap_size=normal&project=jdk"
+    # A connection that sends nothing for a minute has stalled, and is made again.
+    $releaseAddress = "https://api.adoptium.net/v3/assets/release_name/eclipse/jdk-$([uri]::EscapeDataString($release))?architecture=$architecture&image_type=jdk&os=$os&jvm_impl=hotspot&heap_size=normal&project=jdk"
+    $answer = Invoke-RequestWithRetry "Reading Temurin $release's packages" { Invoke-RestMethod -Uri $releaseAddress -ConnectionTimeoutSeconds 60 -OperationTimeoutSeconds 60 }
     $package = @($answer.binaries)[0].package
     $downloadFolder = Join-Path $repositoryRoot '.sandbox' 'tmp' "forma-jdk-$([guid]::NewGuid().ToString('N'))"
     $download = Join-Path $downloadFolder $package.name
     New-Item -ItemType Directory -Force -Path $downloadFolder | Out-Null
     Write-Host "Downloading $($package.link)"
-    Invoke-WebRequest -Uri $package.link -OutFile $download
+    Invoke-RequestWithRetry "Downloading $($package.name)" { Invoke-WebRequest -Uri $package.link -OutFile $download -ConnectionTimeoutSeconds 60 -OperationTimeoutSeconds 60 }
 
     try {
         $checksum = (Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash
