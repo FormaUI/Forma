@@ -27,14 +27,17 @@ public sealed partial class PageLocalization : ComponentBase
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
-        _relativePath = Navigation.ToBaseRelativePath(Navigation.Uri);
-        _origin = Navigation.BaseUri.TrimEnd('/');
+        // The page's address relative to the application's root, where a page rendered at its culture address keeps its segment.
+        var baseUri = new Uri(Navigation.BaseUri);
+        var root = new Uri(baseUri, Router.GetRoot(baseUri.AbsolutePath));
+
+        _relativePath = baseUri.AbsolutePath[root.AbsolutePath.Length..] + Navigation.ToBaseRelativePath(Navigation.Uri);
+        _origin = root.AbsoluteUri.TrimEnd('/');
 
         var queryStart = _relativePath.IndexOf('?', StringComparison.Ordinal);
         var path = Uri.UnescapeDataString("/" + (queryStart < 0 ? _relativePath : _relativePath[..queryStart]));
 
-        // Static rendering sees a path the middleware already stripped, so the culture comes from the
-        // ambient one; a circuit sees the browser's path and the culture is still in it.
+        // An address that names no culture is in the switcher's current route.
         var match = Router.Match(path);
 
         _currentRoute = string.Equals(match.Path, path, StringComparison.Ordinal) ? null : match.Route;

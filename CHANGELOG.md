@@ -5,6 +5,27 @@ release is cut, and reads *Unreleased* until then. It lists every change a consu
 breaks what the release before it allowed says how to migrate, as [Versioning's rules](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.5/docs/releases.md#the-release-record)
 set out. What Forma gained before its first release, month by month, is in [the feature history](FEATURE-HISTORY.md).
 
+## `1.0.0-preview.30`
+
+*Unreleased*
+
+- A page the server renders at an address that names a culture stands at that address: `AddFormaCultureAddresses()`,
+  called on `MapRazorComponents<App>()`, gives the application's pages their culture addresses, so on `/he/contact`
+  the page's `NavigationManager` reads `/he/contact` under the base `/he/`, a form without an `action`, a named
+  `EditForm`'s among them, posts to `/he/contact`, and a `NavLink` to `/he/contact` is current, where they read
+  `/contact` under `/` and the form posted to the default culture's page. Culture routing still removes the segment
+  before routing, so routing, authentication and antiforgery keep the application's path base: the sign-in cookie,
+  the callback addresses and the antiforgery cookie stay the application's, never one culture's, as
+  [the culture design](docs/culture-design.md#culture-addresses) sets out. To take it, a host that runs culture
+  routing adds the call where it maps its components. This answers
+  [a host's request 42](docs/features-status.md#a-hosts-requests).
+- `ICultureAddressing.GetRoot` reads the application's root under a base that ends in a culture segment, `/app/` under
+  `/app/he/`. `FormaPageHead`, `FormaThemePicker`, `CultureSwitcher` and a WebAssembly runtime's published policy read
+  their root through it, so a page rendered at its culture address writes the document's base `/he/`, publishes the
+  cookie of the application's path base, and sends a theme switch back to `/he/contact`. A host's own implementation
+  of `ICultureAddressing` no longer compiles; to migrate, implement `GetRoot`, forwarding to `CultureRouter.GetRoot`
+  where the implementation wraps the router.
+
 ## `1.0.0-preview.29`
 
 *December 5, 2026*

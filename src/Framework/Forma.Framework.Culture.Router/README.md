@@ -36,6 +36,11 @@ var app = builder.Build();
 
 app.UseFormaCultureRouting();
 app.UseRouting();
+
+// ...
+
+app.MapRazorComponents<App>()
+    .AddFormaCultureAddresses();
 ```
 
 `AddFormaCultureRouting` validates the options and registers `CultureRouter` as a singleton, the page's

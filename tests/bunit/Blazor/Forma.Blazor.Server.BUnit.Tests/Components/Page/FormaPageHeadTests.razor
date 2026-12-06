@@ -8,10 +8,11 @@
 @using Microsoft.Extensions.DependencyInjection
 
 @code {
-    // Culture routing under the application at the path base, escaped, with an English route and a Hebrew one.
-    private static void AddRouting(FormaPageHeadTests ctx, CultureSwitchMode cultureSwitchMode, CulturePrefix prefix, string pathBase)
+    // Culture routing under the application at the path base, escaped, with an English route and a Hebrew one, for a page
+    // rendered under the culture segment, as a page at its culture address is.
+    private static void AddRouting(FormaPageHeadTests ctx, CultureSwitchMode cultureSwitchMode, CulturePrefix prefix, string pathBase, string cultureSegment = "")
     {
-        ctx.Services.AddSingleton<NavigationManager>(new FakeNavigationManager(new Uri($"http://localhost{pathBase}/"), new Uri($"http://localhost{pathBase}/about")));
+        ctx.Services.AddSingleton<NavigationManager>(new FakeNavigationManager(new Uri($"http://localhost{pathBase}{cultureSegment}/"), new Uri($"http://localhost{pathBase}{cultureSegment}/about")));
         ctx.Services.AddFormaCultureRouting(new CultureRouterOptions
         {
             Prefix = prefix,
@@ -192,6 +193,30 @@
             var bases = cut.FindAll("base");
             var element = Assert.Single(bases);
             Assert.Equal(href, element.GetAttribute("href"));
+        }
+
+        [Theory]
+        [InlineData(CultureSwitchMode.FullLoad, CulturePrefix.ExceptDefault, "", "/he/", "/", "forma-culture-route")]
+        [InlineData(CultureSwitchMode.FullLoad, CulturePrefix.Always, "/app", "/app/he/", "/app/", "forma-culture-route%2Fapp")]
+        [InlineData(CultureSwitchMode.InPlace, CulturePrefix.ExceptDefault, "", "/", "/", "forma-culture-route")]
+        [InlineData(CultureSwitchMode.InPlace, CulturePrefix.ExceptDefault, "/app", "/app/", "/app/", "forma-culture-route%2Fapp")]
+        public void Should_read_the_applications_root_under_a_page_rendered_at_its_culture_address(CultureSwitchMode cultureSwitchMode, CulturePrefix prefix, string pathBase, string href, string root, string cookieName)
+        {
+            // Arrange
+            using var fixture = new CultureFixture("he");
+            using var ctx = new FormaPageHeadTests();
+            ctx.Services.AddSingleton(new CultureSwitchPolicy { Persistence = CultureSwitchPersistence.Cookie });
+            AddRouting(ctx, cultureSwitchMode, prefix, pathBase, cultureSegment: "/he");
+
+            // Act
+            var cut = ctx.Render(@<FormaPageHead PreloadAssets="false" Title="Admin Console" />);
+
+            // Assert
+            var policy = cut.Find("meta[name='forma-culture-policy']");
+            Assert.Multiple(
+                () => Assert.Equal(href, Assert.Single(cut.FindAll("base")).GetAttribute("href")),
+                () => Assert.Equal(root, policy.GetAttribute("data-root")),
+                () => Assert.Equal(cookieName, policy.GetAttribute("data-cookie-name")));
         }
 
         [Fact]

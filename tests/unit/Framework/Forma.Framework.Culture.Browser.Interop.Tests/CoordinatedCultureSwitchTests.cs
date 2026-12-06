@@ -319,6 +319,9 @@ public sealed class CoordinatedCultureSwitchTests
         public bool CanAddress(CultureInfo culture, CultureInfo uiCulture)
             => culture.Name == "he" && uiCulture.Name == "he";
 
+        public string GetRoot(string baseAddress)
+            => baseAddress;
+
         public string GetDocumentBase(string root, CultureInfo culture, CultureInfo uiCulture)
             => root;
 

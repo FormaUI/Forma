@@ -689,6 +689,9 @@ public sealed class ServiceCollectionExtensionsTests
         public bool CanAddress(CultureInfo culture, CultureInfo uiCulture)
             => router.CanAddress(culture, uiCulture);
 
+        public string GetRoot(string baseAddress)
+            => router.GetRoot(baseAddress);
+
         public string GetDocumentBase(string root, CultureInfo culture, CultureInfo uiCulture)
             => router.GetDocumentBase(root, culture, uiCulture);
 

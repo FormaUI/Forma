@@ -626,9 +626,18 @@ builder.Services.AddFormaCultureRouting(new CultureRouterOptions
 });
 
 app.UseFormaCultureRouting();
+app.UseRouting();
+
+// ...
+
+app.MapRazorComponents<App>()
+    .AddFormaCultureAddresses();
 ```
 
-`FormaPageHead` then writes the document's base in the page's route. A switch is a navigation to the pair's
+`UseFormaCultureRouting` removes the culture segment before routing, so routing, authentication and antiforgery see
+the application's path base. `AddFormaCultureAddresses` renders each page at the address the reader asked for, its
+culture segment included, so the page's forms post to that address and its links are current there. `FormaPageHead`
+then writes the document's base in the page's route. A switch is a navigation to the pair's
 address, which loads it as a new document by default; `Switch = CultureSwitchMode.InPlace` keeps the document and
 the user's work instead, as the package's README sets out.
 

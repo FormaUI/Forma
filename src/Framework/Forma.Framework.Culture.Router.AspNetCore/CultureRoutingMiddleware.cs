@@ -57,7 +57,12 @@ public sealed class CultureRoutingMiddleware
         if (namesCulture)
         {
             // An endpoint chosen for the address with its culture segment, as UsePathBase chooses one, is chosen again
-            // for the path routing goes on to.
+            // for the path routing goes on to. A component endpoint renders its page at the address with the segment.
+            if (GetCultureSegment(requestedPath) is { HasValue: true } segment)
+            {
+                context.Features.Set(new CultureSegmentFeature(segment));
+            }
+
             context.Request.Path = new PathString(match.Path);
             context.SetEndpoint(null);
             context.Request.RouteValues.Clear();
@@ -122,6 +127,20 @@ public sealed class CultureRoutingMiddleware
         context.Response.Redirect(location, permanent: false);
 
         return Task.CompletedTask;
+    }
+
+    // The path's first segment, which names a culture, or none where empty segments come before the one naming it.
+    private PathString GetCultureSegment(string path)
+    {
+        if (path.Length < 2)
+        {
+            return PathString.Empty;
+        }
+
+        var end = path.IndexOf('/', 1, StringComparison.Ordinal);
+        var segment = end < 0 ? path : path[..end];
+
+        return _router.FindRoute(segment[1..]) is null ? PathString.Empty : new PathString(segment);
     }
 
     private CultureRoute? GetStoredRoute(HttpContext context)

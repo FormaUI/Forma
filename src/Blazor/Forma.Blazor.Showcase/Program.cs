@@ -103,6 +103,7 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapFormaThemes();
 app.MapRazorComponents<Forma.Blazor.Showcase.Components.App>()
+    .AddFormaCultureAddresses()
     .AddInteractiveServerRenderMode()
     .AddAdditionalAssemblies(
         typeof(Forma.Blazor._Imports).Assembly,

@@ -31,7 +31,7 @@ internal sealed class CultureCoordinatorStartup(CultureCoordinatorRegistration r
         => new()
         {
             Marker = CulturePublication.GetMarkerAttributes(cultureState.Culture, cultureState.UICulture),
-            Policy = CulturePublication.GetPolicyAttributes(policy, addressing?.GetMap(new Uri(navigation.BaseUri).AbsolutePath)),
+            Policy = CulturePublication.GetPolicyAttributes(policy, addressing?.GetMap(addressing.GetRoot(new Uri(navigation.BaseUri).AbsolutePath))),
             Direction = cultureState.IsRightToLeft ? "rtl" : "ltr",
         };
 }

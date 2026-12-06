@@ -62,9 +62,16 @@ public sealed partial class FormaPageHead : FormaComponentBase
 
     [Inject] private IServiceProvider ServiceProvider { get; set; } = default!;
 
-    // The application's root, which the request was served under.
+    // The application's root, which the request was served under: the page's base without the culture segment it ends in.
     private string Root
-        => new Uri(Navigation.BaseUri).AbsolutePath;
+    {
+        get
+        {
+            var baseAddress = new Uri(Navigation.BaseUri).AbsolutePath;
+
+            return _addressing?.GetRoot(baseAddress) ?? baseAddress;
+        }
+    }
 
     private string DocumentBase
         => _addressing?.GetDocumentBase(Root, Context.CultureState.Culture, Context.CultureState.UICulture) ?? BaseHref ?? Root;

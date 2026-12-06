@@ -267,10 +267,7 @@ public sealed class CultureSwitcher
     private Uri ReadRoot()
     {
         var baseUri = new Uri(_navigationManager.BaseUri);
-        var basePath = baseUri.AbsolutePath.TrimEnd('/');
-        var lastSegmentStart = basePath.LastIndexOf('/', StringComparison.Ordinal) + 1;
-        var lastSegment = Uri.UnescapeDataString(basePath[lastSegmentStart..]);
 
-        return lastSegment.Length == 0 || !_cultureRouter.IsToken(lastSegment) ? baseUri : new Uri(baseUri, basePath[..lastSegmentStart]);
+        return new Uri(baseUri, _cultureRouter.GetRoot(baseUri.AbsolutePath));
     }
 }

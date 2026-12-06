@@ -59,12 +59,14 @@ public sealed partial class FormaThemePicker : FormaElementBase
     {
         get
         {
-            var root = new Uri(Navigation.BaseUri).AbsolutePath;
+            var addressing = Services.GetService<ICultureAddressing>();
+            var baseAddress = new Uri(Navigation.BaseUri).AbsolutePath;
+            var root = addressing?.GetRoot(baseAddress) ?? baseAddress;
             var relativeAddress = Services.GetService<IRequestedAddressSource>()?.GetRequestedUri()?.PathAndQuery is { } requestedAddress && requestedAddress.StartsWith(root, StringComparison.OrdinalIgnoreCase)
                 ? requestedAddress[root.Length..]
-                : Navigation.ToBaseRelativePath(Navigation.Uri);
+                : baseAddress[root.Length..] + Navigation.ToBaseRelativePath(Navigation.Uri);
 
-            return Services.GetService<ICultureAddressing>()?.GetAddress(root, relativeAddress, Context.CultureState.Culture, Context.CultureState.UICulture) ?? root + relativeAddress;
+            return addressing?.GetAddress(root, relativeAddress, Context.CultureState.Culture, Context.CultureState.UICulture) ?? root + relativeAddress;
         }
     }
 

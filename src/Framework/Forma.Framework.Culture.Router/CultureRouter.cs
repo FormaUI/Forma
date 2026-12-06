@@ -221,6 +221,19 @@ public sealed partial class CultureRouter : ICultureAddressing
         => FindRoute(culture, uiCulture) is not null;
 
     /// <inheritdoc />
+    /// <remarks>A path base doesn't end in a segment that is a culture's token, so a base that ends in one is a culture's base.</remarks>
+    public string GetRoot(string baseAddress)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(baseAddress);
+
+        var basePath = baseAddress.TrimEnd('/');
+        var lastSegmentStart = basePath.LastIndexOf('/', StringComparison.Ordinal) + 1;
+        var lastSegment = Uri.UnescapeDataString(basePath[lastSegmentStart..]);
+
+        return lastSegment.Length == 0 || !IsToken(lastSegment) ? baseAddress : basePath[..lastSegmentStart];
+    }
+
+    /// <inheritdoc />
     /// <remarks>
     /// Interactive routing finds a page within the base, so under a base in a route's culture it finds the pages of the
     /// document's culture and none at another route's address, which loads as a new document. Under

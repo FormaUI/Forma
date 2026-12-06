@@ -98,6 +98,7 @@ app.MapPost("/_check/delayed/release", (string key, DelayedSwitches switches, Ca
 app.MapGet("/_check/delayed/disconnected", (string key, DelayedSwitches switches, CancellationToken cancellationToken) => switches.Get(key).WaitForDisconnectionAsync(cancellationToken));
 app.MapGet("/_check/delayed/settled", (string key, int after, DelayedSwitches switches, CancellationToken cancellationToken) => switches.Get(key).WaitForSettledAsync(after, cancellationToken));
 app.MapRazorComponents<App>()
+    .AddFormaCultureAddresses()
     .AddInteractiveServerRenderMode()
     .AddInteractiveWebAssemblyRenderMode()
     .AddAdditionalAssemblies(typeof(Forma.Blazor.Browser.Host.Client.Components.InteractionPanel).Assembly);

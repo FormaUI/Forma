@@ -22,11 +22,25 @@ var app = builder.Build();
 
 app.UseFormaCultureRouting();
 app.UseRouting();
+
+// ...
+
+app.MapRazorComponents<App>()
+    .AddFormaCultureAddresses();
 ```
 
 `UseFormaCultureRouting` goes before routing, so endpoints see the path with the culture segment removed,
 and after `UsePathBase` under a path base; an endpoint chosen for the address with its culture segment, as
-`UsePathBase` chooses one, is chosen again for the path without it.
+`UsePathBase` chooses one, is chosen again for the path without it. The path base stays the application's, so
+authentication writes its cookie and builds its callback addresses at the application's root, and antiforgery
+writes its cookie there.
+
+`AddFormaCultureAddresses` renders each page at its culture address, the address the reader asked for. While the
+page renders, the culture segment joins the path base, as `UsePathBase` moves a base, so the page's
+`NavigationManager` reads `/he/about` and `/he/` for `/he/about`, a form without an `action` posts to
+`/he/about`, and a `NavLink` to `/he/about` is current there. A cookie the page writes at the base it renders under,
+as antiforgery writes its own, is written at the application's base. A page whose address names no culture, a second
+call and an application that doesn't run the middleware render as they would without it.
 
 ## Requests
 
@@ -36,7 +50,8 @@ For a page request, the middleware:
   culture, the `Content-Language` header to the UI culture, and the `IRequestCultureFeature` a Blazor
   interactive circuit reads, from the route the first segment names or the default route, each culture
   the application's `ICultureProvider`'s for its name where one is registered;
-- removes the culture segment from the path before routing;
+- removes the culture segment from the path before routing, leaving the path base as it is, and a page given
+  culture addresses renders with the segment in its path base;
 - redirects with `302 Found` to the canonical address, keeping the path base and query, when the address
   used an alias, a token in another case, a token on the default route under `ExceptDefault`, or no token
   under `Always`;

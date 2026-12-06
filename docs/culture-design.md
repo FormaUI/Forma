@@ -613,8 +613,18 @@ culture route page makes in place, with no request, writes it from the browser's
 writes it as it accepts an interactive landing, from the cookie settings the address policy publishes.
 
 The culture segment is the first segment after the path base, and a request whose culture segment the
-middleware removes is routed again, since `UsePathBase` routes a request as it removes the base. The
-circuit's transport takes the culture its own address names, which the document's base makes the page's.
+middleware removes is routed again, since `UsePathBase` routes a request as it removes the base. The path base
+stays the application's through routing, authentication and antiforgery, which read it as the application's
+root: the reader's sign-in cookie, its callback addresses and the antiforgery cookie belong to the application,
+never to one culture. A page stands at its culture address, the one the browser shows: on the component
+endpoints the host gives culture addresses, `AddFormaCultureAddresses`, the segment joins the path base while
+the page renders, so the page's navigation manager reads `/he/about` under the base `/he/` in every switch
+mode, a form posts to `/he/about` and a `NavLink` to `/he/about` is current there. A cookie the page writes
+at the base it renders under, as antiforgery writes its own, is written at the application's base, so a page
+in any culture sets the cookies and cache headers it sets in the default culture. Forma
+reads the application's root as that base without its culture segment, through `ICultureAddressing.GetRoot`,
+wherever it reads one: the document's base, the published map's root and cookie, and every address it builds.
+The circuit's transport takes the culture its own address names, which the document's base makes the page's.
 A framework request, one under `/_` such as the circuit's negotiation or its disconnect beacon, is told by
 its path without the culture segment: it takes the culture its segment names before the cookie's and writes
 no cookie, so the old page's disconnect beacon, arriving after a switch, can't set the cookie back.
@@ -898,3 +908,4 @@ makes one call on each side and can still override any single service.
 | C27 | How do addresses follow under Blazor Hybrid? | By default the application's culture decides: a navigation a web view makes to an address in another culture requests a switch, every web view replaces its address in the accepted culture under Forma's mark, which requests nothing, a web view refusing it keeps its address while showing the pair, Back, Forward and a web view's first landing adopt the application's culture, and only an in-place switch is accepted, as [culture addresses across web views](#culture-addresses-across-web-views) sets out |
 | C28 | Which culture does a name stand for? | The application's, where it registers an `ICultureProvider`: every culture Forma holds or applies is the provider's for its name, checked to carry that name; the platform's otherwise, as [the application's cultures](#the-applications-cultures) sets out |
 | C29 | How does a page carry a path of its own in each culture? | Declared once beside the culture routes, a `CulturePage` naming its path in each culture and the fallback a culture without it leads to; one mapping reads and builds every address of it, links, alternate addresses, switches and the canonical redirect among them, a host's resolver asked first, as [pages with a path in each culture](#pages-with-a-path-in-each-culture) sets out |
+| C30 | Where does a page stand while the middleware removes its culture segment? | At its culture address, the one the browser shows: on the component endpoints given culture addresses the segment joins the path base while the page renders, after routing, authentication and antiforgery read the application's, so their cookies and callbacks stay the application's; a cookie the page writes at the base it renders under, antiforgery's among them, is written at the application's |

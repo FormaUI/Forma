@@ -8,6 +8,11 @@ public interface ICultureAddressing
     /// <summary>Whether a culture address carries the pair of <paramref name="culture"/> and <paramref name="uiCulture"/>.</summary>
     bool CanAddress(CultureInfo culture, CultureInfo uiCulture);
 
+    /// <summary>The application's root under the base <paramref name="baseAddress"/> a page's addresses are relative to: the base without the culture segment it ends in.</summary>
+    /// <param name="baseAddress">The base, an escaped absolute path ending in a slash, such as <c>/app/he/</c> or <c>/app/</c>.</param>
+    /// <returns>The application's root, an escaped absolute path ending in a slash, such as <c>/app/</c>.</returns>
+    string GetRoot(string baseAddress);
+
     /// <summary>The document's base, under the application's root <paramref name="root"/>, for a page rendered in the pair of <paramref name="culture"/> and <paramref name="uiCulture"/>.</summary>
     /// <param name="root">The application's root, an escaped absolute path ending in a slash, such as <c>/app/</c>.</param>
     /// <param name="culture">The culture the page formats in.</param>

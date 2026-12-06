@@ -172,4 +172,25 @@ public sealed class CultureRouteMapTests
         // Assert
         Assert.Equal(expected, documentBase);
     }
+
+    [Theory]
+    [InlineData("/he/", "/")]
+    [InlineData("/app/he/", "/app/")]
+    [InlineData("/app/he-de/", "/app/")]
+    [InlineData("/app/iw/", "/app/")]
+    [InlineData("/app/HE/", "/app/")]
+    [InlineData("/app/", "/app/")]
+    [InlineData("/app/xx/", "/app/xx/")]
+    [InlineData("/", "/")]
+    public void Should_read_the_application_s_root_as_the_base_without_its_culture_segment(string baseAddress, string expected)
+    {
+        // Arrange
+        var router = new CultureRouter(CreateOptions(CulturePrefix.ExceptDefault));
+
+        // Act
+        var root = router.GetRoot(baseAddress);
+
+        // Assert
+        Assert.Equal(expected, root);
+    }
 }
