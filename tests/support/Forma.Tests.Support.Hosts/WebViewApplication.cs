@@ -245,6 +245,7 @@ public sealed partial class WebViewApplication : IAsyncDisposable
     private static async Task<string> WaitForBrowserDataFolderAsync(HostProcess process, CancellationToken cancellationToken)
     {
         var deadline = DateTime.UtcNow.AddMinutes(1);
+        var errors = string.Empty;
 
         while (DateTime.UtcNow < deadline)
         {
@@ -253,7 +254,9 @@ public sealed partial class WebViewApplication : IAsyncDisposable
                 throw new InvalidOperationException($"{process.Name} exited before WebView2 started its browser.{process.DescribeOutput()}");
             }
 
-            if (UserDataFolder().Match(await ReadBrowserCommandLineAsync(process.Id, cancellationToken).ConfigureAwait(false)) is { Success: true } match)
+            (var commandLine, errors) = await ReadBrowserCommandLineAsync(process.Id, cancellationToken).ConfigureAwait(false);
+
+            if (UserDataFolder().Match(commandLine) is { Success: true } match)
             {
                 return match.Groups["folder"].Value;
             }
@@ -261,31 +264,39 @@ public sealed partial class WebViewApplication : IAsyncDisposable
             await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
         }
 
-        throw new TimeoutException($"{process.Name} started no WebView2 browser within a minute.{process.DescribeOutput()}");
+        var queryErrors = errors.Length == 0 ? string.Empty : $"{Environment.NewLine}The last query of WebView2's processes wrote:{Environment.NewLine}{errors}";
+
+        throw new TimeoutException($"{process.Name} started no WebView2 browser within a minute.{process.DescribeOutput()}{queryErrors}");
     }
 
     // The command line of the WebView2 browser process the application's process started, its own and not one of its helpers', or an
-    // empty string where none runs yet.
-    private static Task<string> ReadBrowserCommandLineAsync(int processId, CancellationToken cancellationToken)
+    // empty output where none runs yet.
+    private static Task<(string Output, string Errors)> ReadBrowserCommandLineAsync(int processId, CancellationToken cancellationToken)
         => ReadBrowserProcessesAsync($"Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe' AND ParentProcessId={processId}\" | Where-Object {{ $_.CommandLine -notlike '*--type=*' }} | Select-Object -First 1 -ExpandProperty CommandLine", cancellationToken);
 
-    // What a PowerShell query of the WebView2 browser processes wrote, trimmed; a query the token ends is stopped.
-    private static async Task<string> ReadBrowserProcessesAsync(string query, CancellationToken cancellationToken)
+    // What a PowerShell query of the WebView2 browser processes wrote, and the errors it wrote apart, each trimmed, so neither reaches the
+    // output of whichever check runs meanwhile; a query the token ends is stopped.
+    private static async Task<(string Output, string Errors)> ReadBrowserProcessesAsync(string query, CancellationToken cancellationToken)
     {
         var start = new ProcessStartInfo("pwsh", ["-NoProfile", "-Command", query])
         {
             RedirectStandardOutput = true,
+            RedirectStandardError = true,
             UseShellExecute = false,
         };
+
+        // Errors come as plain text, as a check's message carries them.
+        start.Environment["NO_COLOR"] = "1";
 
         using var queryProcess = Process.Start(start) ?? throw new InvalidOperationException("pwsh didn't start to read the WebView2 browser processes.");
 
         try
         {
-            var output = await queryProcess.StandardOutput.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
+            var output = queryProcess.StandardOutput.ReadToEndAsync(cancellationToken);
+            var errors = queryProcess.StandardError.ReadToEndAsync(cancellationToken);
             await queryProcess.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
 
-            return output.Trim();
+            return ((await output.ConfigureAwait(false)).Trim(), (await errors.ConfigureAwait(false)).Trim());
         }
         catch (OperationCanceledException)
         {
@@ -329,9 +340,11 @@ public sealed partial class WebViewApplication : IAsyncDisposable
     // WebView2 browser process where none is the data folder's.
     private static async Task<string> DescribeBrowserAsync(string dataFolder, CancellationToken cancellationToken)
     {
-        var commandLine = await ReadBrowserProcessesAsync($"$browsers = Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | Where-Object {{ $_.CommandLine -notlike '*--type=*' }}; $own = $browsers | Where-Object {{ $_.CommandLine -like '*{dataFolder}*' }}; if ($own) {{ $own.CommandLine }} elseif ($browsers) {{ 'None for its data folder; every WebView2 browser process:'; $browsers.CommandLine }}", cancellationToken).ConfigureAwait(false);
+        var (commandLine, errors) = await ReadBrowserProcessesAsync($"$browsers = Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | Where-Object {{ $_.CommandLine -notlike '*--type=*' }}; $own = $browsers | Where-Object {{ $_.CommandLine -like '*{dataFolder}*' }}; if ($own) {{ $own.CommandLine }} elseif ($browsers) {{ 'None for its data folder; every WebView2 browser process:'; $browsers.CommandLine }}", cancellationToken).ConfigureAwait(false);
 
-        return commandLine.Length == 0 ? " WebView2 runs no browser process at all." : $" WebView2's browser process started as:{Environment.NewLine}{commandLine}";
+        var queryErrors = errors.Length == 0 ? string.Empty : $"{Environment.NewLine}The query of WebView2's processes wrote:{Environment.NewLine}{errors}";
+
+        return (commandLine.Length == 0 ? " WebView2 runs no browser process at all." : $" WebView2's browser process started as:{Environment.NewLine}{commandLine}") + queryErrors;
     }
 
     // WebView2's browser writes the DevTools port it chose on the first line of DevToolsActivePort in its data folder once it listens
