@@ -226,6 +226,12 @@ where each depends on timing, on load or on the tests before it, and
 - **Left.** A WebKit check that stalls now and then with its page drawing nothing, [issue 95](https://github.com/FormaUI/Forma/issues/95),
   as #61 and #77 did; a check failing on a Playwright timeout now says how each page it held answered, so its next
   occurrence names whether the page itself stopped.
+- **Left.** A composer command lost in WebKit on Windows: on December 8 a host plugin's "Insert Picture" was pressed,
+  the page kept answering and drawing, and the document never changed. It passed 20 more times there and 720 times on
+  a developer's machine, loaded or not. The command's path drops a command without a trace where the editor can't
+  settle, where the command's task throws, and where its script throws, so its next occurrence can't yet say where
+  the command stopped. The proposal is for each of those to log at `Debug`, as the authoring standard asks of what the
+  library absorbs, and for a failed check to carry the check host's output.
 
 <a id="the-input-routers-host-routes"></a>
 
