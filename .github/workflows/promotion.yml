@@ -31,7 +31,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
 
       - name: Hold the pull request to the promotion check
-        uses: AlonSoft-net/Dev-Workflows/actions/promotion-check@0d9ff67006e5b41ddae7036eb4231d4d741568df # v1.0.0-preview.10
+        uses: AlonSoft-net/Dev-Workflows/actions/promotion-check@bab33842ae1494910fcda0d6a057ef99475abaa0 # v1.0.0-preview.11
         with:
           gate-workflow: full.yml
           packages-artifact: packages

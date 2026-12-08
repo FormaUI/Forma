@@ -8,9 +8,11 @@
 # patch it takes. A push to candidate runs it on the candidate, whose run a
 # promotion to main and a release require to have passed for the exact commit, and whose Linux examples job keeps the
 # packages it packed and checked, which the release publishes as they are. The nightly run on dev surfaces an integration
-# regression before a candidate is selected, checking one commit once, and only where dev moved since the last nightly run
-# that passed, its dependency check alone running every night. A run dispatched by hand, for the reason it gives, checks
-# the branch it's dispatched on and can repeat the browser checks to show a check that fails sometimes as a rate. Each
+# regression before a candidate is selected, checking each commit once: only where dev moved since the last nightly run
+# that passed, and never again on a commit a nightly run failed on, unless that run was cancelled or failed in the
+# infrastructure, which earns it one retry; its dependency check alone runs every night. A run dispatched by hand, for
+# the reason it gives, checks the branch it's dispatched on and can repeat the browser checks to show a check that fails
+# sometimes as a rate. Each
 # platform's browser check runs beside its gate rather than after it: one job builds it and publishes its hosts, shares of
 # its checks then run on that build side by side, the components' early runs among them, and another job publishes the
 # examples from the packages and runs their checks. The run passes, whatever the number of shares, once every job a
@@ -62,9 +64,10 @@ jobs:
   # branch's tip for a run dispatched by hand. Dev Workflows' reach works out which of the workflow's parts the change
   # reaches, counting from the newest commit the workflow passed on that the change holds: a push to candidate, to an
   # integration branch or to a long-term line's branch, a dispatched run and a change to this file reach every part, and
-  # a nightly run names dev's commit
-  # and ref, which the action records, so a night dev didn't move since the last passing run reaches none. The runs of
-  # the browser checks are one, but where a run dispatched by hand asks for more.
+  # a nightly run names dev's commit and ref, which the action records, so a night dev didn't move since the last
+  # passing run reaches none, and neither does a commit an earlier nightly run failed on, unless that run was cancelled
+  # or failed in the infrastructure, which earns it one retry. The runs of the browser checks are one, but where a run
+  # dispatched by hand asks for more.
   commit:
     name: commit
     runs-on: ubuntu-latest
@@ -112,7 +115,7 @@ jobs:
       # reach every check.
       - name: Work out what the change reaches
         id: reach
-        uses: AlonSoft-net/Dev-Workflows/actions/reach@0d9ff67006e5b41ddae7036eb4231d4d741568df # v1.0.0-preview.10
+        uses: AlonSoft-net/Dev-Workflows/actions/reach@bab33842ae1494910fcda0d6a057ef99475abaa0 # v1.0.0-preview.11
         with:
           parts: |
             documents: *.md
@@ -768,7 +771,7 @@ jobs:
           ref: ${{ needs.commit.outputs.sha }}
 
       - name: Check the documents' links
-        uses: AlonSoft-net/Dev-Workflows/actions/documents@0d9ff67006e5b41ddae7036eb4231d4d741568df # v1.0.0-preview.10
+        uses: AlonSoft-net/Dev-Workflows/actions/documents@bab33842ae1494910fcda0d6a057ef99475abaa0 # v1.0.0-preview.11
         with:
           exclude: .git .sandbox node_modules artifacts bin obj
 
@@ -821,7 +824,7 @@ jobs:
 
       # The action names the version, and each package it pushed or found the feed already held.
       - name: Pack and publish the daily build
-        uses: AlonSoft-net/Dev-Workflows/actions/daily-build@0d9ff67006e5b41ddae7036eb4231d4d741568df # v1.0.0-preview.10
+        uses: AlonSoft-net/Dev-Workflows/actions/daily-build@bab33842ae1494910fcda0d6a057ef99475abaa0 # v1.0.0-preview.11
         with:
           version-command: |
             Import-Module ./scripts/build/Forma.Build.psd1

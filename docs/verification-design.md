@@ -304,9 +304,9 @@ sets out, and a text a field took before its edits listened reaches the componen
 
 ## Branches and promotion
 
-Forma follows [Dev Workflows `1.0.0-preview.10`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.10/README.md): its [branches](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.10/docs/branches.md)
+Forma follows [Dev Workflows `1.0.0-preview.11`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.11/README.md): its [branches](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.11/docs/branches.md)
 set out how work lands on `dev` and how a candidate is stabilized on `candidate`, and its
-[releases](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.10/docs/releases.md) how `main` receives the candidate by promotion and how its tag is
+[releases](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.11/docs/releases.md) how `main` receives the candidate by promotion and how its tag is
 released. What Forma adds is when each of its gates runs. CI runs the full gate on four occasions alone, and the fast
 gate on a fork's pull request; a push to `dev` or to a fix or feature branch runs nothing, since whoever pushes runs the
 fast gate first. Within a run, each job runs where the change reaches it, as Dev Workflows' `actions/reach` works it out
@@ -322,7 +322,7 @@ didn't move since the last passing run checks nothing; a run dispatched by hand 
 | A pull request into `dev` | The fast gate, its required check, where the pull request comes from a fork; one from the repository's own branches skips it, which the required check takes as passed, its author having run the gate before pushing. |
 | A push to an `integration/` branch | The full gate on the integrated commit, before `dev` moves to it. |
 | A push to a long-term line's branch, `release/X.Y` | The full gate on the patch it takes. |
-| Nightly on `dev` | The full gate once, Android's E2E included, so an integration regression surfaces before a candidate is selected, where `dev` moved since the last nightly run that passed, and once it passes, a daily build of the release in development, `X.Y.Z-daily.YYYYMMDD.N`, published to the organization's GitHub feed alone; the dependency check every night. Every job keeps its checks' results. |
+| Nightly on `dev` | The full gate on each commit once, Android's E2E included, so an integration regression surfaces before a candidate is selected: where `dev` moved since the last nightly run that passed, and never again on a commit a nightly run failed on, unless that run was cancelled or failed in the infrastructure, which earns it one retry. Once it passes, a daily build of the release in development, `X.Y.Z-daily.YYYYMMDD.N`, is published to the organization's GitHub feed alone. The dependency check runs every night. Every job keeps its checks' results. |
 | A run of `full.yml` dispatched by hand | The full gate on the branch it's dispatched on, for the reason it gives, which can repeat each share of the browser checks and the examples' checks, each run on a runner of its own, and narrow the shares by a filter, so a check that fails sometimes shows as a rate. |
 | A push to `candidate` | The full gate on the candidate's SHA, packaging, integration, smoke, the browsers, WebView2 and Android's E2E included; its Linux examples job keeps the packages it packed, built the examples from and checked. |
 | A pull request into `main` | Dev Workflows' promotion check, the required check `promotion`. |
