@@ -14,6 +14,6 @@ Every commit on `dev`, `candidate` and `main` carries a verified signature. `mai
 receives it from `candidate` alone, so a pull request into `main` from any other branch fails its promotion check
 until its base is changed to `dev`.
 
-[Dev Workflows](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.12/README.md) sets out the rules every FormaUI project follows for its branches, commits and
+[Dev Workflows](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.13/README.md) sets out the rules every FormaUI project follows for its branches, commits and
 releases, [the repository's structure](docs/repository-structure.md) the build and the checks, and
 [the verification design](docs/verification-design.md#branches-and-promotion) when each check runs.

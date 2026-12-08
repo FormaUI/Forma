@@ -57,7 +57,7 @@ jobs:
 
       - name: Work out what the change reaches
         id: reach
-        uses: AlonSoft-net/Dev-Workflows/actions/reach@4b9da21e715a67c8d23d0893dee1078b33a87071 # v1.0.0-preview.12
+        uses: AlonSoft-net/Dev-Workflows/actions/reach@0e7e74ea81637374da4cfc49efb1fbbbf9270a7a # v1.0.0-preview.13
         with:
           parts: |
             documents: *.md
@@ -74,7 +74,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Check the documents' links
-        uses: AlonSoft-net/Dev-Workflows/actions/documents@4b9da21e715a67c8d23d0893dee1078b33a87071 # v1.0.0-preview.12
+        uses: AlonSoft-net/Dev-Workflows/actions/documents@0e7e74ea81637374da4cfc49efb1fbbbf9270a7a # v1.0.0-preview.13
         with:
           exclude: .git .sandbox node_modules artifacts bin obj
 
