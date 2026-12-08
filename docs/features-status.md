@@ -226,10 +226,6 @@ where each depends on timing, on load or on the tests before it, and
 - **Left.** A WebKit check that stalls now and then with its page drawing nothing, [issue 95](https://github.com/FormaUI/Forma/issues/95),
   as #61 and #77 did; a check failing on a Playwright timeout now says how each page it held answered, so its next
   occurrence names whether the page itself stopped.
-- **Left.** A request a Windows runner's page fails with `net::ERR_NO_BUFFER_SPACE` while the machine holds about 400
-  TCP connections, too few to spend its ports, as a static rendering check's did on December 8. The check's output now
-  also names Windows' dynamic port range less its exclusions and the ports bound to no connection, by the processes
-  holding them, so its next occurrence names what held the ports.
 
 <a id="the-input-routers-host-routes"></a>
 

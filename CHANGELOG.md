@@ -15,6 +15,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   culture segment, as `UsePathBase` does. Such an application answered `404 Not Found` on `/he/about` where `/about`
   had a page. A host that calls `UseRouting` after `UseFormaCultureRouting`, as
   [the README](src/Framework/Forma.Framework.Culture.Router.AspNetCore/README.md) shows, routes once, as before.
+- `formaui-net.Framework.Themes.Testing` depends on `Microsoft.Playwright` 1.65.2, so a host's test project takes that
+  version or a later one. Its Chromium on Windows 11 and Windows Server 2025 connects from the port the system assigns,
+  where one that picked a random port failed a request with `net::ERR_NO_BUFFER_SPACE` now and then.
 
 ## `1.0.0-preview.30`
 

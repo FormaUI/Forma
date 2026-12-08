@@ -950,9 +950,7 @@ public static partial class ComponentChecks
 
     // The page turns interactive however long a busy machine takes to download and start its runtime, and one that stops on its way fails
     // with what it reported, its errors and the requests that failed, and in a web view with what the check host last wrote, beside the
-    // wait's own message. A machine out of socket buffers, as one whose ports other processes' connections spent, fails a script's request
-    // before Blazor can start; the page isn't loaded again, and the failure names that cause, the check's output holding the machine's
-    // connections as the request failed.
+    // wait's own message.
     private static async Task WaitForRendererAsync(IPage page, string renderer, System.Collections.Concurrent.ConcurrentQueue<string> problems, Func<string>? readHostOutput = null)
     {
         try
@@ -961,13 +959,10 @@ public static partial class ComponentChecks
         }
         catch (Exception ex) when (ex is TimeoutException or PlaywrightException && (!problems.IsEmpty || readHostOutput is not null))
         {
-            var cause = problems.Any(problem => problem.Contains("ERR_NO_BUFFER_SPACE", StringComparison.Ordinal))
-                ? $"{Environment.NewLine}The machine ran out of socket buffers, which a request of the page's met before Blazor could start; the check's output says which connections held the machine's ports."
-                : string.Empty;
             var reported = problems.IsEmpty ? string.Empty : $"{Environment.NewLine}The page reported:{Environment.NewLine}{string.Join(Environment.NewLine, problems)}";
             var written = readHostOutput is null ? string.Empty : $"{Environment.NewLine}The check host last wrote:{Environment.NewLine}{readHostOutput()}";
 
-            throw new TimeoutException($"{ex.Message}{cause}{reported}{written}", ex);
+            throw new TimeoutException($"{ex.Message}{reported}{written}", ex);
         }
     }
 

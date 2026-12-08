@@ -105,7 +105,10 @@ nothing about why it failed on the first.
   happens on every run.
 - **A check pins what it would read from the machine.** Every Chromium the checks start, a web view's among them,
   resolves no address for the host its spelling dictionaries download from, so it holds no dictionary and checks no
-  spelling in a page's renderer, whatever the machine's network let it download.
+  spelling in a page's renderer, whatever the machine's network let it download. It also connects from the port the
+  system assigns, whatever the machine's version of Windows: Chromium on Windows 11 and Windows Server 2025 otherwise
+  picks a random local port, and now and then a request fails with `net::ERR_NO_BUFFER_SPACE`. The Playwright the
+  checks take disables that in the Chromium it launches, and a web view takes the switch in its browser arguments.
 - **A deadline guards against a stall.** A browser check's expectations wait 30 seconds, one deadline set once for the
   run, for a page that has stopped, so a correct page slowed by load still passes. A wait the checks' own helpers
   make, on a state the page reaches or on a navigation's load, fails only once nothing has moved for those 30 seconds,

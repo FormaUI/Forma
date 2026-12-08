@@ -89,8 +89,7 @@ public sealed class StaticRenderingTests(BrowserHost host)
         // Act
         var response = await PageNavigations.GotoAsync(page, $"static/{path}");
 
-        // Assert — a machine out of socket buffers fails a resource's request, which says nothing of the page, so the failure names
-        // that cause, the check's output holding the machine's connections as the request failed
+        // Assert
         Assert.Equal(200, response!.Status);
         await Assertions.Expect(page.Locator("#runtime")).ToHaveTextAsync("Static False");
 
@@ -98,11 +97,8 @@ public sealed class StaticRenderingTests(BrowserHost host)
         await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-forma-installed", string.Empty);
         var controls = await page.EvaluateAsync<string[]>(FindControlsNeedingInteractivity);
         var waits = await page.EvaluateAsync<string[]>(FindWaits);
-        var cause = errors.Exists(error => error.Contains("ERR_NO_BUFFER_SPACE", StringComparison.Ordinal))
-            ? $"{Environment.NewLine}The machine ran out of socket buffers, which the page's requests met; the check's output says which connections held the machine's ports."
-            : string.Empty;
         Assert.Multiple(
-            () => Assert.True(errors.Count == 0, $"The page raised:{Environment.NewLine}{string.Join(Environment.NewLine, errors)}{cause}"),
+            () => Assert.True(errors.Count == 0, $"The page raised:{Environment.NewLine}{string.Join(Environment.NewLine, errors)}"),
             () => Assert.True(controls.Length == 0, $"The page offers controls that need interactivity:{Environment.NewLine}{string.Join(Environment.NewLine, controls)}"),
             () => Assert.True(waits.Length == 0, $"The page shows what waits on a script that never runs:{Environment.NewLine}{string.Join(Environment.NewLine, waits)}"));
     }
