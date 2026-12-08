@@ -14,9 +14,9 @@ public sealed partial class CultureAddressTests
 
     private const string AntiforgeryCookie = ".AspNetCore.Antiforgery.";
 
-    private static async Task<Response> GetAsync(string address, CulturePrefix prefix = CulturePrefix.ExceptDefault, CultureSwitchMode switchMode = CultureSwitchMode.FullLoad, string pathBase = "", bool usesCultureRouting = true, int cultureAddressCalls = 1)
+    private static async Task<Response> GetAsync(string address, CulturePrefix prefix = CulturePrefix.ExceptDefault, CultureSwitchMode switchMode = CultureSwitchMode.FullLoad, string pathBase = "", bool usesCultureRouting = true, int cultureAddressCalls = 1, RoutingPlacement routing = RoutingPlacement.After)
     {
-        await using var host = await CultureLinksHost.StartAsync(prefix, switchMode, pathBase, usesCultureRouting, cultureAddressCalls);
+        await using var host = await CultureLinksHost.StartAsync(prefix, switchMode, pathBase, usesCultureRouting, cultureAddressCalls, routing);
         using var response = await host.GetAsync(address);
         var page = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         var cookies = response.Headers.TryGetValues(HeaderNames.SetCookie, out var values) ? SetCookieHeaderValue.ParseList([.. values]) : [];
@@ -51,6 +51,26 @@ public sealed partial class CultureAddressTests
             () => Assert.Equal(HttpStatusCode.OK, response.Status),
             () => Assert.Equal(address, GetAttribute(form, "action")),
             () => Assert.Equal(address, GetAttribute(form, "data-address")),
+            () => Assert.Equal(baseAddress, GetAttribute(form, "data-base")));
+    }
+
+    [Theory]
+    [InlineData(RoutingPlacement.Implicit, "", "/he/contact", "/he/")]
+    [InlineData(RoutingPlacement.Implicit, "", "/contact", "/")]
+    [InlineData(RoutingPlacement.Implicit, "/app", "/app/he/contact", "/app/he/")]
+    [InlineData(RoutingPlacement.Before, "", "/he/contact", "/he/")]
+    [InlineData(RoutingPlacement.Before, "/app", "/app/he/contact", "/app/he/")]
+    public async Task Should_render_a_page_at_the_address_the_reader_asked_for_wherever_the_application_routes(RoutingPlacement routing, string pathBase, string address, string baseAddress)
+    {
+        // Act
+        var response = await GetAsync(address, pathBase: pathBase, routing: routing);
+
+        // Assert
+        var form = Form().Match(response.Page).Value;
+
+        Assert.Multiple(
+            () => Assert.Equal(HttpStatusCode.OK, response.Status),
+            () => Assert.Equal(address, GetAttribute(form, "action")),
             () => Assert.Equal(baseAddress, GetAttribute(form, "data-base")));
     }
 

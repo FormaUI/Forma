@@ -5,6 +5,17 @@ release is cut, and reads *Unreleased* until then. It lists every change a consu
 breaks what the release before it allowed says how to migrate, as [Dev Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.11/docs/releases.md#the-release-record)
 set out. What Forma gained before its first release, month by month, is in [the feature history](FEATURE-HISTORY.md).
 
+## `1.0.0-preview.31`
+
+*Unreleased*
+
+- A page whose address names a culture is found wherever the application routes. Where routing runs before
+  `UseFormaCultureRouting`, through a `UseRouting` call earlier in the pipeline or the routing a `WebApplication` runs
+  at its pipeline's start when the host calls none, the middleware routes the request again once it removes the
+  culture segment, as `UsePathBase` does. Such an application answered `404 Not Found` on `/he/about` where `/about`
+  had a page. A host that calls `UseRouting` after `UseFormaCultureRouting`, as
+  [the README](src/Framework/Forma.Framework.Culture.Router.AspNetCore/README.md) shows, routes once, as before.
+
 ## `1.0.0-preview.30`
 
 *December 6, 2026*

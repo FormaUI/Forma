@@ -29,9 +29,11 @@ app.MapRazorComponents<App>()
     .AddFormaCultureAddresses();
 ```
 
-`UseFormaCultureRouting` goes before routing, so endpoints see the path with the culture segment removed,
-and after `UsePathBase` under a path base; an endpoint chosen for the address with its culture segment, as
-`UsePathBase` chooses one, is chosen again for the path without it. The path base stays the application's, so
+`UseFormaCultureRouting` removes the culture segment before routing, so endpoints see the path without it, and
+goes after `UsePathBase` under a path base. A `UseRouting` call after it routes the request once. Where routing runs
+before it, through a `UseRouting` call earlier in the pipeline or the routing a `WebApplication` runs at its
+pipeline's start when the host calls none, the request is routed again for the path without the segment, as
+`UsePathBase` routes a request again once it removes the base. The path base stays the application's, so
 authentication writes its cookie and builds its callback addresses at the application's root, and antiforgery
 writes its cookie there.
 

@@ -87,7 +87,7 @@ if (HostModes.UsesCultureCookie)
         .AddSupportedUICultures("en-US", "he"));
 }
 
-// Routed after the culture segment is removed, which an implicit routing at the pipeline's start would precede.
+// Routed once, after the culture segment is removed.
 app.UseRouting();
 app.UseAntiforgery();
 app.MapStaticAssets();

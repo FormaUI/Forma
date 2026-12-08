@@ -22,7 +22,8 @@ internal sealed class CultureLinksHost(WebApplication application) : IAsyncDispo
     /// <param name="pathBase">The path base the application is served under, empty at the host's root.</param>
     /// <param name="usesCultureRouting">Whether the pipeline runs culture routing's middleware.</param>
     /// <param name="cultureAddressCalls">How many times the pages are given their culture addresses.</param>
-    public static async Task<CultureLinksHost> StartAsync(CulturePrefix prefix = CulturePrefix.ExceptDefault, CultureSwitchMode switchMode = CultureSwitchMode.FullLoad, string pathBase = "", bool usesCultureRouting = true, int cultureAddressCalls = 1)
+    /// <param name="routing">Where the application routes, relative to culture routing.</param>
+    public static async Task<CultureLinksHost> StartAsync(CulturePrefix prefix = CulturePrefix.ExceptDefault, CultureSwitchMode switchMode = CultureSwitchMode.FullLoad, string pathBase = "", bool usesCultureRouting = true, int cultureAddressCalls = 1, RoutingPlacement routing = RoutingPlacement.After)
     {
         var builder = WebApplication.CreateBuilder();
         builder.Logging.ClearProviders();
@@ -50,6 +51,11 @@ internal sealed class CultureLinksHost(WebApplication application) : IAsyncDispo
             application.UsePathBase(pathBase);
         }
 
+        if (routing == RoutingPlacement.Before)
+        {
+            application.UseRouting();
+        }
+
         if (usesCultureRouting)
         {
             application.UseFormaCultureRouting();
@@ -57,7 +63,12 @@ internal sealed class CultureLinksHost(WebApplication application) : IAsyncDispo
 
         application.UseExceptionHandler("/error");
         application.UseStatusCodePagesWithReExecute("/status/{0}");
-        application.UseRouting();
+
+        if (routing == RoutingPlacement.After)
+        {
+            application.UseRouting();
+        }
+
         application.UseAuthentication();
         application.UseAuthorization();
         application.UseAntiforgery();
