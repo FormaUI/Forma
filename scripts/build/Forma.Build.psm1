@@ -5172,7 +5172,13 @@ function Get-LinuxTier {
         throw 'Directory.Packages.props names no version of Microsoft.Playwright, which the Linux tier takes its image from.'
     }
 
-    $sdk = (Get-Content -LiteralPath (Join-Path $Context.RepositoryRoot 'global.json') -Raw | ConvertFrom-Json).sdk.version
+    $settings = Get-Content -LiteralPath (Join-Path $Context.RepositoryRoot 'global.json') -Raw | ConvertFrom-Json -AsHashtable
+    $sdk = if ($settings.ContainsKey('sdk')) { $settings.sdk['version'] }
+
+    if (-not $sdk) {
+        throw 'global.json pins no SDK version, which the Linux tier installs into its volume.'
+    }
+
     $tag = "v$($playwright.Version)-noble"
     $fastWorkflow = Join-Path $Context.RepositoryRoot '.github' 'workflows' 'fast.yml'
     $node = if (Test-Path -LiteralPath $fastWorkflow) { [regex]::Match((Get-Content -LiteralPath $fastWorkflow -Raw), "node-version:\s*'?(?<major>\d+)").Groups['major'].Value }

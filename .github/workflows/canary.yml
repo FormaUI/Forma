@@ -32,23 +32,28 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The pin exists to stop the toolchain moving underneath the build. This is the one run that wants
-      # it to move, and leaving the pin in place would install a newer compiler and then decline to use
-      # it — or fail outright once the pinned build is no longer published. The file's test runner stays,
-      # since without it `dotnet test` runs VSTest, which lacks the options the build's test step passes.
-      - name: Set the pin aside
-        shell: pwsh
-        run: |
-          $settings = Get-Content global.json -Raw | ConvertFrom-Json -AsHashtable
-          $settings.Remove('sdk')
-          $settings | ConvertTo-Json -Depth 10 | Set-Content global.json
-          Get-Content global.json
-
       - name: Set up the newest .NET
+        id: dotnet
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '11.0.x'
           dotnet-quality: 'preview'
+
+      # The pin exists to stop the toolchain moving underneath the build. This is the one run that wants
+      # it to move, so the pin moves to the SDK just installed: the build uses the newest compiler, and
+      # every script that reads the pinned SDK, the Linux tier's among them, reads that one. The rest of
+      # the file stays, its test runner among it, since without it `dotnet test` runs VSTest, which lacks
+      # the options the build's test step passes.
+      - name: Pin the newest SDK
+        shell: pwsh
+        env:
+          SDK_VERSION: ${{ steps.dotnet.outputs.dotnet-version }}
+        run: |
+          if (-not $env:SDK_VERSION) { throw 'Setting up .NET reported no SDK version to pin.' }
+          $settings = Get-Content global.json -Raw | ConvertFrom-Json -AsHashtable
+          $settings.sdk.version = $env:SDK_VERSION
+          $settings | ConvertTo-Json -Depth 10 | Set-Content global.json
+          Get-Content global.json
 
       - name: Set up Node
         uses: actions/setup-node@v7
