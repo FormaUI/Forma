@@ -1,6 +1,10 @@
 namespace Forma.Blazor.Browser.Tests;
 
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
 using System.Net.NetworkInformation;
+using System.Text.RegularExpressions;
 
 using Forma.Tests.Shared;
 
@@ -616,9 +620,20 @@ public sealed class BrowserHost : IAsyncLifetime
                 return;
             }
 
+            string connections;
+
             try
             {
-                output?.WriteLine($"The request for {request.Url} failed with {request.Failure}. {DescribeTcpConnections()}");
+                connections = DescribeTcpConnections();
+            }
+            catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or FormatException or NetworkInformationException)
+            {
+                connections = $"The machine's TCP ports couldn't be described: {exception.Message}";
+            }
+
+            try
+            {
+                output?.WriteLine($"The request for {request.Url} failed with {request.Failure}. {connections}");
             }
             catch (InvalidOperationException)
             {
@@ -627,8 +642,13 @@ public sealed class BrowserHost : IAsyncLifetime
         };
     }
 
-    // The machine's TCP connections: how many are in each state, and the remote ports the most of them wait in TIME_WAIT on.
+    // The machine's TCP connections: how many are in each state, and the remote ports the most of them wait in TIME_WAIT on; on
+    // Windows, also the ports a connection's port can come from and those bound to no connection, which the connections leave out.
     private static string DescribeTcpConnections()
+        => OperatingSystem.IsWindows() ? $"{DescribeConnectionStates()} {DescribeWindowsPorts()}" : DescribeConnectionStates();
+
+    // How many of the machine's TCP connections are in each state, and the remote ports the most of them wait in TIME_WAIT on.
+    private static string DescribeConnectionStates()
     {
         var connections = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpConnections();
         var states = connections
@@ -643,6 +663,61 @@ public sealed class BrowserHost : IAsyncLifetime
             .Select(group => $"{group.Count()} on port {group.Key}");
 
         return $"The machine's TCP connections: {string.Join(", ", states)}; in TIME_WAIT, {string.Join(", ", waitingPorts)}.";
+    }
+
+    // The TCP ports of Windows' dynamic range less the ranges it excludes, and the ports bound to no connection, by the processes
+    // holding the most of them, as netsh and netstat report them.
+    private static string DescribeWindowsPorts()
+    {
+        var range = Regex.Matches(ReadCommand("netsh", "int ipv4 show dynamicport tcp"), @":\s*(?<number>\d+)");
+        var excluded = Regex.Matches(ReadCommand("netsh", "int ipv4 show excludedportrange protocol=tcp"), @"^\s*(?<start>\d+)\s+(?<end>\d+)", RegexOptions.Multiline);
+        var bound = ReadCommand("netstat", "-anoq -p TCP")
+            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            .Where(fields => fields.Length == 5 && fields[3] == "BOUND")
+            .GroupBy(fields => fields[4])
+            .OrderByDescending(group => group.Count())
+            .ToList();
+        var holders = bound.Take(3).Select(group => $"{group.Count()} by {GetProcessName(group.Key)}");
+
+        if (range.Count < 2)
+        {
+            return $"Windows' dynamic port range couldn't be read; {bound.Sum(group => group.Count())} ports are bound to no connection ({string.Join(", ", holders)}).";
+        }
+
+        var start = int.Parse(range[0].Groups["number"].Value, CultureInfo.InvariantCulture);
+        var end = start + int.Parse(range[1].Groups["number"].Value, CultureInfo.InvariantCulture) - 1;
+        var excludedCount = excluded
+            .Select(match => (Start: int.Parse(match.Groups["start"].Value, CultureInfo.InvariantCulture), End: int.Parse(match.Groups["end"].Value, CultureInfo.InvariantCulture)))
+            .Sum(exclusion => Math.Max(0, Math.Min(exclusion.End, end) - Math.Max(exclusion.Start, start) + 1));
+
+        return $"Windows' dynamic ports are {start} to {end}, {excludedCount} of them excluded; {bound.Sum(group => group.Count())} ports are bound to no connection ({string.Join(", ", holders)}).";
+    }
+
+    // What command writes to its output, run with arguments.
+    private static string ReadCommand(string command, string arguments)
+    {
+        using var process = Process.Start(new ProcessStartInfo(command, arguments) { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true })
+            ?? throw new InvalidOperationException($"{command} didn't start.");
+        var output = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+
+        return output;
+    }
+
+    // The name of the process whose id is processId, or the id where the process has ended.
+    private static string GetProcessName(string processId)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(int.Parse(processId, CultureInfo.InvariantCulture));
+
+            return $"{process.ProcessName} ({processId})";
+        }
+        catch (ArgumentException)
+        {
+            return $"process {processId}, ended";
+        }
     }
 
     // Writes to the output of the check running now, where one is.
