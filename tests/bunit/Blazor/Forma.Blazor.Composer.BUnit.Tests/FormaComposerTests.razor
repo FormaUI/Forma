@@ -1331,6 +1331,50 @@
         }
 
         [Fact]
+        public async Task Should_log_a_command_it_runs_none_of_as_its_editor_does_not_settle()
+        {
+            // Arrange — a document the host gives the composer, which its field doesn't take
+            using var ctx = new FormaComposerTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            var fields = new TextFieldProbe(ctx);
+            var model = new TestModel();
+            var isRead = false;
+            var plugin = new ReadingPlugin(_ => isRead = true);
+            var plugins = ComposerDefinition.Create(composer => composer.AddFeaturePlugin(_ => plugin));
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="plugins" />);
+            fields.RefuseWrites(cut.Find("textarea"));
+            var composer = cut.FindComponent<FormaComposer>();
+            composer.Render(parameters => parameters.Add(p => p.Value, new ComposerDocument(ComposerDocumentFormat.PlainText, "Given Content")));
+
+            // Act
+            await cut.InvokeAsync(() => composer.Instance.HandleCommandAsync("demo.read"));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.False(isRead),
+                () => Assert.Contains(loggerFactory.Entries, entry => entry.Level == LogLevel.Debug && entry.Category == typeof(FormaComposer).FullName && entry.Message.Contains("demo.read", StringComparison.Ordinal) && entry.Message.Contains("didn't settle", StringComparison.Ordinal)));
+        }
+
+        [Fact]
+        public async Task Should_log_a_command_nothing_in_play_claims()
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
+            var composer = cut.FindComponent<FormaComposer>().Instance;
+
+            // Act
+            await cut.InvokeAsync(() => composer.HandleCommandAsync("demo.unclaimed"));
+
+            // Assert
+            Assert.Contains(loggerFactory.Entries, entry => entry.Level == LogLevel.Debug && entry.Category == typeof(FormaComposer).FullName && entry.Message.Contains("demo.unclaimed", StringComparison.Ordinal) && entry.Message.Contains("isn't claimed", StringComparison.Ordinal));
+        }
+
+        [Fact]
         public async Task Should_send_nothing_as_plain_text_is_typed_when_it_updates_on_change()
         {
             // Arrange

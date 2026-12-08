@@ -1,6 +1,7 @@
 namespace Forma.Blazor.Components.Composer.RichTextEditor;
 
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json.Serialization.Metadata;
 
@@ -343,14 +344,15 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
         }
 
         // Plugin command names route through the engine's command registry, which brings the document in step with the canvas first.
-        _ = Interaction.ExecuteCommandAsync(command);
+        var interaction = Interaction;
+        _ = RunRequestAsync(() => interaction.ExecuteCommandAsync(command));
     }
 
     private void HandleLinkDialogRequested(bool isAnchor)
     {
         _isLinkAnchorMode = isAnchor;
 
-        _ = InvokeAsync(async () =>
+        _ = RunRequestAsync(async () =>
         {
             var target = await _canvas.BeginLinkDialogAsync(isAnchor);
 
@@ -428,22 +430,28 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
     }
 
     private Task ExecuteCommandAsync(string command, string? value = null)
-        => ApplyCommandAsync(() => _canvas.ExecuteCommandAsync(command, value));
+        => ApplyCommandAsync(command, () => _canvas.ExecuteCommandAsync(command, value));
 
     private Task ExecuteCommandAsync(string command, int value)
-        => ApplyCommandAsync(() => _canvas.ExecuteCommandAsync(command, value));
+        => ApplyCommandAsync(command, () => _canvas.ExecuteCommandAsync(command, value));
 
     private Task ExecuteCommandAsync(string command, ComposerDialogResult result)
-        => ApplyCommandAsync(() => _canvas.ExecuteCommandAsync(command, result));
+        => ApplyCommandAsync(command, () => _canvas.ExecuteCommandAsync(command, result));
 
     private Task ExecuteCommandAsync(string command, ComposerInsertion insertion)
-        => ApplyCommandAsync(() => _canvas.ExecuteCommandAsync(command, insertion));
+        => ApplyCommandAsync(command, () => _canvas.ExecuteCommandAsync(command, insertion));
 
     /// <summary>Runs a command on the canvas and takes the document and the selection it leaves.</summary>
-    private async Task ApplyCommandAsync(Func<ValueTask<RichTextCommandResult?>> execute)
+    private async Task ApplyCommandAsync(string command, Func<ValueTask<RichTextCommandResult?>> execute)
     {
         if (Composer is null || Interaction is null || IsDisabled || IsReadOnly)
         {
+            return;
+        }
+
+        if (!_isAttached)
+        {
+            RichTextEditorLog.CommandNotRun(Context.Logger, command, Context.RuntimeId);
             return;
         }
 
@@ -459,19 +467,28 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
 
     // The plugin hands over only the text, the number or the insertion a command takes.
     private void HandlePluginCommand(string command, object? value)
-    {
-        _ = InvokeAsync(async () =>
+        => _ = RunRequestAsync(() => value switch
         {
-            await (value switch
-            {
-                null => ExecuteCommandAsync(command),
-                string text => ExecuteCommandAsync(command, GetCommandText(command, text)),
-                int number => ExecuteCommandAsync(command, number),
-                ResourceInsertion resource when !IsAllowed(resource) => ExecuteCommandAsync(InsertTextCommand, resource.Name),
-                ComposerInsertion insertion => ExecuteCommandAsync(command, insertion),
-                _ => throw new UnreachableException($"The command '{command}' carries a {value.GetType()}."),
-            });
+            null => ExecuteCommandAsync(command),
+            string text => ExecuteCommandAsync(command, GetCommandText(command, text)),
+            int number => ExecuteCommandAsync(command, number),
+            ResourceInsertion resource when !IsAllowed(resource) => ExecuteCommandAsync(InsertTextCommand, resource.Name),
+            ComposerInsertion insertion => ExecuteCommandAsync(command, insertion),
+            _ => throw new UnreachableException($"The command '{command}' carries a {value.GetType()}."),
         });
+
+    // A plugin's request runs on the renderer apart from the plugin's call, and its failure is the editor's own, as one from an event is.
+    [SuppressMessage("Design", "CA1031", Justification = "The request failing is the component's own failure, handed to the renderer as it would be from an event.")]
+    private async Task RunRequestAsync(Func<Task> request)
+    {
+        try
+        {
+            await InvokeAsync(request);
+        }
+        catch (Exception ex)
+        {
+            await DispatchExceptionAsync(ex);
+        }
     }
 
     // Markup a plugin writes into the canvas passes the composer's sanitizer first, as what the canvas commits does.

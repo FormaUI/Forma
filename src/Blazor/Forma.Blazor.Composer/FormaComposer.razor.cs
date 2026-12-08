@@ -226,6 +226,7 @@ public sealed partial class FormaComposer(
     {
         if (view is not null && !await SettleEditorAsync())
         {
+            ComposerLog.ViewNotShown(Context.Logger, view.Id, Context.RuntimeId);
             return;
         }
 
@@ -410,14 +411,26 @@ public sealed partial class FormaComposer(
 
         await InvokeAsync(async () =>
         {
-            if (!await SettleEditorAsync() || Composer is not { } settledComposer)
+            if (!await SettleEditorAsync())
+            {
+                ComposerLog.CommandNotRun(Context.Logger, command, Context.RuntimeId);
+                return;
+            }
+
+            if (Composer is not { } settledComposer)
             {
                 return;
             }
 
-            if (await _commandRegistry.ExecuteAsync(command, settledComposer, this) is ComposerCommandResult.Plugin)
+            switch (await _commandRegistry.ExecuteAsync(command, settledComposer, this))
             {
-                StateHasChanged();
+                case ComposerCommandResult.Plugin:
+                    StateHasChanged();
+                    break;
+
+                case ComposerCommandResult.Unhandled:
+                    ComposerLog.CommandUnclaimed(Context.Logger, command, Context.RuntimeId);
+                    break;
             }
         });
     }
@@ -445,8 +458,15 @@ public sealed partial class FormaComposer(
         }
 
         // The document converts as the reader left it.
-        if (!await SettleEditorAsync() || (target.Format != CurrentDocument.Format && !TryConvertTo(target.Format)))
+        if (!await SettleEditorAsync())
         {
+            ComposerLog.EditorNotSwitched(Context.Logger, target.Id, Context.RuntimeId);
+            return;
+        }
+
+        if (target.Format != CurrentDocument.Format && !TryConvertTo(target.Format))
+        {
+            ComposerLog.DocumentNotConverted(Context.Logger, target.Id, CurrentDocument.Format, target.Format, Context.RuntimeId);
             return;
         }
 

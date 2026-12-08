@@ -728,6 +728,81 @@
         }
 
         [Fact]
+        public async Task Should_log_a_command_run_before_its_canvas_attached()
+        {
+            // Arrange — the canvas's attach held in the browser
+            using var ctx = new FormaRichTextEditorTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            var attach = new HeldCallHandler<IJSObjectReference>("attach");
+            ctx.JSInterop.SetupModule(CanvasPath).AddInvocationHandler(attach);
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichTextWithFormatting" />);
+
+            // Act
+            await cut.Find("button[aria-label='Bold']").ClickAsync(new());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(ctx.JSInterop.Invocations["exec"]),
+                () => Assert.Contains(loggerFactory.Entries, entry => entry.Level == LogLevel.Debug && entry.Category == typeof(FormaRichTextEditor).FullName && entry.Message.Contains("isn't attached", StringComparison.Ordinal)));
+        }
+
+        // Hands the canvas markup to write on command, as a host's plugin can.
+        private sealed class MarkupRequestingPlugin(RichTextEditorPlugin editor) : IComposerFeaturePlugin
+        {
+            public const string Markup = "<p>Results</p>";
+
+            public string Id => "markup";
+
+            public IReadOnlyList<ComposerToolbarItem> Items =>
+            [
+                new(ComposerRows.Plugins, [new ToolbarCommand { Id = "insert-markup", Title = "Insert Markup", Icon = Glyph.Plus, Command = "demo.insert-markup" }]),
+            ];
+
+            public ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken = default) => ValueTask.FromResult(true);
+
+            public ValueTask ExecuteAsync(string command, ComposerContext context, IComposerInteraction interaction, CancellationToken cancellationToken = default)
+            {
+                editor.RequestCommand("insertHtml", Markup);
+
+                return ValueTask.CompletedTask;
+            }
+        }
+
+        // A host's sanitizer that fails on the markup a plugin hands the canvas.
+        private sealed class FailingSanitizer : IHtmlSanitizer
+        {
+            private readonly AllowlistHtmlSanitizer _sanitizer = new();
+
+            public IMarkupPolicy MarkupPolicy
+                => _sanitizer.MarkupPolicy;
+
+            public string Sanitize(string html)
+                => html == MarkupRequestingPlugin.Markup ? throw new InvalidOperationException("The sanitizer failed.") : _sanitizer.Sanitize(html);
+        }
+
+        [Fact]
+        public async Task Should_hand_the_renderer_the_failure_of_a_plugin_s_request()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            ctx.Services.AddSingleton<IHtmlSanitizer>(new FailingSanitizer());
+            ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
+            var model = new TestModel();
+            var plugins = ComposerDefinition.Create(composer => composer.AddRichTextEditor(editor => editor.AddFeaturePlugin<MarkupRequestingPlugin>()));
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="plugins" />);
+            var composer = cut.FindComponent<FormaComposer>().Instance;
+
+            // Act
+            await cut.InvokeAsync(() => composer.HandleCommandAsync("demo.insert-markup"));
+
+            // Assert
+            Assert.True(ctx.Renderer.UnhandledException.IsCompletedSuccessfully);
+            Assert.Equal("The sanitizer failed.", (await ctx.Renderer.UnhandledException).Message);
+        }
+
+        [Fact]
         public async Task Should_render_no_selection_bar_while_the_engine_hides_it()
         {
             // Arrange

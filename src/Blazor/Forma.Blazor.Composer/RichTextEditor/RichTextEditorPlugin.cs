@@ -56,12 +56,13 @@ public sealed class RichTextEditorPlugin : IComposerEditorPlugin
     /// <inheritdoc />
     public ValueTask<bool> TryInsertAsync(ComposerInsertion insertion, CancellationToken cancellationToken = default)
     {
-        if (insertion is not ResourceInsertion resource)
+        // Without a canvas listening, nothing takes the resource.
+        if (insertion is not ResourceInsertion resource || CommandRequested is not { } commandRequested)
         {
             return ValueTask.FromResult(false);
         }
 
-        CommandRequested?.Invoke("insertResource", resource);
+        commandRequested("insertResource", resource);
 
         return ValueTask.FromResult(true);
     }

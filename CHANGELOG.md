@@ -18,6 +18,13 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `formaui-net.Framework.Themes.Testing` depends on `Microsoft.Playwright` 1.65.2, so a host's test project takes that
   version or a later one. Its Chromium on Windows 11 and Windows Server 2025 connects from the port the system assigns,
   where one that picked a random port failed a request with `net::ERR_NO_BUFFER_SPACE` now and then.
+- `FormaComposer` logs at `Debug` each reader's action it drops: a command, a view or an editor switch while the
+  editor hasn't settled the reader's edits, a command nothing in play claims, a switch whose document can't be
+  converted, and, under `FormaRichTextEditor`, a command run before its canvas attached.
+- `RichTextEditorPlugin.TryInsertAsync` answers false while no rich text canvas listens, so a composer dialog stays
+  open and says the insertion wasn't taken, where it closed and the document was left unchanged.
+- A failure in a composer plugin's request to the rich text editor, or to its preview and source views, reaches the
+  renderer as the component's own, as an error boundary takes one from an event, where it went unobserved.
 
 ## `1.0.0-preview.30`
 

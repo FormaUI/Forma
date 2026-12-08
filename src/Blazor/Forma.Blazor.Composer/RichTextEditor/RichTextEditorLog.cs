@@ -13,4 +13,7 @@ internal static partial class RichTextEditorLog
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "A selection the browser reported to {RuntimeId} carries no list of styles or a style that is none, and was refused.")]
     public static partial void SelectionRefused(ILogger logger, Guid runtimeId);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "The command {Command} wasn't run for {RuntimeId}, since its canvas isn't attached.")]
+    public static partial void CommandNotRun(ILogger logger, string command, Guid runtimeId);
 }

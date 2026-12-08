@@ -1,5 +1,6 @@
 namespace Forma.Blazor.Components.Composer.RichTextEditor.Views;
 
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 using Forma.Framework.Browser;
@@ -74,10 +75,24 @@ public sealed partial class FormaRichTextPreview(INativeOperations? nativeOperat
     }
 
     private void HandlePrintRequested()
-        => _ = InvokeAsync(async () => await _print.PrintAsync(Content, L["Document Preview"], ProseClass));
+        => _ = RunRequestAsync(async () => await _print.PrintAsync(Content, L["Document Preview"], ProseClass));
 
     private void HandleExportHtmlRequested()
-        => _ = InvokeAsync(async () => await _download.SaveAsync("document.html", Content, "text/html"));
+        => _ = RunRequestAsync(async () => await _download.SaveAsync("document.html", Content, "text/html"));
+
+    // A view plugin's request runs on the renderer apart from the plugin's call, and its failure is the view's own, as one from an event is.
+    [SuppressMessage("Design", "CA1031", Justification = "The request failing is the component's own failure, handed to the renderer as it would be from an event.")]
+    private async Task RunRequestAsync(Func<Task> request)
+    {
+        try
+        {
+            await InvokeAsync(request);
+        }
+        catch (Exception ex)
+        {
+            await DispatchExceptionAsync(ex);
+        }
+    }
 
     /// <inheritdoc />
     protected override async ValueTask DisposeAsyncCore()
