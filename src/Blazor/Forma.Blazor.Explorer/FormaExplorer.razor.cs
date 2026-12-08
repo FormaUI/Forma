@@ -1,5 +1,6 @@
 namespace Forma.Blazor.Components.Explorer;
 
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 using Forma.Blazor.Components.DataView;
@@ -576,7 +577,7 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
         _itemManager.OnRenameConfirmed = (target, newName) => RunAsync(() => ApplyRenameAsync(target, newName));
         _itemManager.OnCreateFolderConfirmed = (parent, name) => RunAsync(() => ApplyCreateFolderAsync(parent, name));
         _itemManager.OnDeleteConfirmed = targets => RunAsync(() => ApplyDeleteAsync(targets));
-        _itemManager.OnRefused = (item, capability) => _ = RunAsync(() => RefuseAsync(item, capability));
+        _itemManager.OnRefused = (item, capability) => _ = HandleRefusedAsync(item, capability);
         _itemManager.OnToggleUpload = () => Run(_uploadPanel.Toggle);
         _itemManager.SelectedItems = () => _selectedItems;
     }
@@ -1273,6 +1274,20 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
             capability == CatalogItemCapabilities.Delete
                 ? L["\"{Name}\" can't be deleted.", item.Name].Value
                 : L["\"{Name}\" can't be moved.", item.Name].Value);
+
+    // The item manager raises a refusal without awaiting it, so its failure is the explorer's own, as one from an event is.
+    [SuppressMessage("Design", "CA1031", Justification = "The refusal failing is the component's own failure, handed to the renderer as it would be from an event.")]
+    private async Task HandleRefusedAsync(ICatalogItem item, CatalogItemCapabilities capability)
+    {
+        try
+        {
+            await RunAsync(() => RefuseAsync(item, capability));
+        }
+        catch (Exception ex)
+        {
+            await DispatchExceptionAsync(ex);
+        }
+    }
 
     private Task HandleFolderSelectedAsync(ICatalogFolderItem? folder)
         => MoveToFolderAsync(folder);

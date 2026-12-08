@@ -25,6 +25,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   open and says the insertion wasn't taken, where it closed and the document was left unchanged.
 - A failure in a composer plugin's request to the rich text editor, or to its preview and source views, reaches the
   renderer as the component's own, as an error boundary takes one from an event, where it went unobserved.
+- A failure in `FormaToastContainer`'s removal of a toast whose time passed, or in the host's answer to
+  `FormaExplorer`'s refusal of a move or a delete, reaches the renderer as the component's own, where it went
+  unobserved.
 
 ## `1.0.0-preview.30`
 

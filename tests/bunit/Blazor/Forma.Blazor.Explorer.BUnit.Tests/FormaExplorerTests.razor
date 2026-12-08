@@ -1681,6 +1681,38 @@
         }
 
         [Fact]
+        public async Task Should_hand_the_renderer_a_failure_in_the_host_s_answer_to_a_refused_drop()
+        {
+            // Arrange
+            using var ctx = new FormaExplorerTests();
+            IReadOnlyList<ICatalogItem> items =
+            [
+                new CatalogItem
+                {
+                    Key = "b",
+                    Name = "b.jpg",
+                    Capabilities = CatalogItemCapabilities.Drag | CatalogItemCapabilities.Open | CatalogItemCapabilities.View,
+                    Resource = new ImageResourceInfo("https://example.com/b.jpg")
+                }
+            ];
+            var folder = new FolderResourceInfo("races") { Name = "Races" };
+            Task FailRejectionAsync(CatalogRejection rejection)
+                => throw new InvalidOperationException("The host's answer failed.");
+            var cut = ctx.Render(@<FormaExplorer Items="items"
+                                                Folders="@(CatalogItem.ForAll([folder]))"
+                                                OnDrop="@(_ => Task.CompletedTask)"
+                                                OnRejected="FailRejectionAsync" />);
+
+            // Act
+            ItemNamed(cut, "b.jpg").DragStart();
+            await DropOnAsync(cut, GetFolderRow(cut, "Races"));
+
+            // Assert
+            Assert.True(ctx.Renderer.UnhandledException.IsCompletedSuccessfully);
+            Assert.Equal("The host's answer failed.", (await ctx.Renderer.UnhandledException).Message);
+        }
+
+        [Fact]
         public async Task Should_hide_the_selection_delete_when_nothing_selected_can_be_deleted()
         {
             // Arrange

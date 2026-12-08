@@ -211,6 +211,24 @@
                 () => Assert.Empty(service.Toasts),
                 () => Assert.Empty(cut.FindAll(".forma-toast")));
         }
+
+        [Fact]
+        public async Task Should_hand_the_renderer_a_failure_in_removing_a_toast_whose_duration_passed()
+        {
+            // Arrange — a subscriber of the service's own that fails once the toast is shown
+            using var ctx = new FormaToastContainerTests();
+            var cut = ctx.Render(@<FormaToastContainer />);
+            var service = ctx.Services.GetRequiredService<IToastService>();
+            await service.ShowAsync("Saved!", duration: TimeSpan.FromSeconds(3), cancellationToken: TestContext.Current.CancellationToken);
+            service.Subscribe(() => throw new InvalidOperationException("A subscriber failed."));
+
+            // Act
+            await cut.ReleaseAsync(() => ctx.Clock.Advance(TimeSpan.FromSeconds(3)));
+
+            // Assert
+            Assert.True(ctx.Renderer.UnhandledException.IsCompletedSuccessfully);
+            Assert.Contains("A subscriber failed.", (await ctx.Renderer.UnhandledException).ToString(), StringComparison.Ordinal);
+        }
     }
 
     public sealed class Action

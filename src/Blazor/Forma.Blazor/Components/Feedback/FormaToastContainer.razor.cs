@@ -1,5 +1,7 @@
 namespace Forma.Blazor.Components.Feedback;
 
+using System.Diagnostics.CodeAnalysis;
+
 using Forma.Blazor.Components.Buttons;
 using Forma.Framework.Css;
 using Forma.Framework.Feedback;
@@ -94,16 +96,27 @@ public sealed partial class FormaToastContainer : FormaElementBase
             }
 
             var id = toast.Id;
-            var timer = Clock.CreateTimer(_ =>
-            {
-                _ = InvokeAsync(async () =>
-                {
-                    DisposeTimer(id);
-                    await ToastService.RemoveAsync(id);
-                });
-            }, null, duration, Timeout.InfiniteTimeSpan);
+            var timer = Clock.CreateTimer(_ => _ = RemoveOnTimeAsync(id), null, duration, Timeout.InfiniteTimeSpan);
 
             _timers[id] = timer;
+        }
+    }
+
+    // The timer elapses on the clock's thread, so the toast leaves on the renderer, its removal failing as the container's own, as one from an event does.
+    [SuppressMessage("Design", "CA1031", Justification = "The removal failing is the component's own failure, handed to the renderer as it would be from an event.")]
+    private async Task RemoveOnTimeAsync(string id)
+    {
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                DisposeTimer(id);
+                await ToastService.RemoveAsync(id);
+            });
+        }
+        catch (Exception ex)
+        {
+            await DispatchExceptionAsync(ex);
         }
     }
 
