@@ -548,10 +548,14 @@ public sealed class BrowserHost : IAsyncLifetime
 
     // A context's page, watched for the policy violations it raises and for the connections the machine doesn't make it, the engine's
     // texts for which are connectionFailures; the context closes where watching or opening fails, so no page of it stays open, and once
-    // the check that opened it passes its limit. The check acts through a context whose closing lets a reading of its pages finish first.
+    // the check that opened it passes its limit. The check acts through a context whose closing lets a reading of its pages finish first,
+    // and a check that fails tells what Forma logged in the consoles of its pages.
     private static async Task<(IBrowserContext Context, IPage Page)> OpenPageAsync(IBrowserContext context, string[] connectionFailures)
     {
         var end = CheckLifetime.AddEnd("its browser context", () => context.CloseAsync(), () => context.Pages);
+        var logged = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        context.Console += (_, message) => logged.Enqueue(message.Text);
+        LibraryLog.DescribeOnFailure("its pages", () => logged);
 
         try
         {
@@ -853,6 +857,12 @@ public sealed class BrowserHost : IAsyncLifetime
                 if (checkId is not null && Hold(starting, checkId))
                 {
                     CheckLifetime.OnCompleted(() => Release(checkId, starting, host));
+
+                    if (host.Process is { } process)
+                    {
+                        var heldFrom = process.LineCount;
+                        LibraryLog.DescribeOnFailure($"the host behind {name}", () => process.GetLinesAfter(heldFrom));
+                    }
                 }
 
                 return host.Address;

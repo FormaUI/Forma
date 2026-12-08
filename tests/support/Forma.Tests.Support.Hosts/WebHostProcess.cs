@@ -27,6 +27,16 @@ public sealed partial class WebHostProcess : IAsyncDisposable
     public string GetOutput(int count)
         => _process.GetOutput(count);
 
+    /// <summary>How many lines the host has written.</summary>
+    public int LineCount
+        => _process.LineCount;
+
+    /// <summary>The lines the host wrote after its first <paramref name="lineCount"/>.</summary>
+    /// <param name="lineCount">How many of the first lines to pass over, a <see cref="LineCount"/> read before.</param>
+    /// <returns>The lines, the newest last.</returns>
+    public IReadOnlyList<string> GetLinesAfter(int lineCount)
+        => _process.GetLinesAfter(lineCount);
+
     /// <summary>Waits for the host to write that it finished answering a request, as ASP.NET Core's hosting log does once a request's answer is sent.</summary>
     /// <param name="cancellationToken">The token that ends the wait.</param>
     /// <returns>A task that completes once the host has written that it finished answering a request after the wait began.</returns>

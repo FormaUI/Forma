@@ -17,7 +17,8 @@ using Xunit.v3;
 /// what a check opened is recorded rather than thrown, and fails the check beside the failure it ended with, never in its place. A
 /// Playwright wait of the check that times out, an action's or an expectation's, or a wait of the checks' own on a page that stopped,
 /// starts reading the pages the check opened as it is thrown, as <see cref="PageAnswers"/> reads them, and what the check opened ends
-/// only once the reading is done; a check that fails then says how each page answered as it timed out.
+/// only once the reading is done; a check that fails then says how each page answered as it timed out. A check that fails also tells
+/// what each description added for it says, as what a host it ran on logged while it ran.
 /// </remarks>
 public static class CheckLifetime
 {
@@ -84,6 +85,18 @@ public static class CheckLifetime
         return null;
     }
 
+    /// <summary>Adds <paramref name="describe"/> to what the check running now says should it fail, beside the failure it ends with, as what a host it ran on logged meanwhile.</summary>
+    /// <param name="describe">Describes what the check ran on, as a sentence, or answers <see langword="null"/> where there is nothing to say.</param>
+    public static void AddFailureDescription(Func<string?> describe)
+    {
+        ArgumentNullException.ThrowIfNull(describe);
+
+        if (TestContext.Current is { Test.UniqueID: { } checkId } testContext)
+        {
+            RunningChecks.GetOrAdd(checkId, _ => new RunningCheck(testContext)).AddFailureDescription(describe);
+        }
+    }
+
     /// <summary>Records <paramref name="message"/> for the running check <paramref name="checkId"/> names, which fails it beside the failure it ends with, as what another check found of what they share.</summary>
     /// <param name="checkId">The check's unique identity.</param>
     /// <param name="message">What failed, as a sentence.</param>
@@ -132,8 +145,8 @@ public static class CheckLifetime
 
     /// <summary>Stops the limit of the check <paramref name="checkId"/> names, which has ended, runs what was to run once it ended, and takes what failed.</summary>
     /// <param name="checkId">The check's unique identity.</param>
-    /// <param name="hasFailed">Whether the check failed, which is when how its pages answered as a Playwright wait of it timed out is told.</param>
-    /// <returns>Each failure, as a sentence: the limit the check passed, each failure in ending what it opened, each failure recorded for it, as while what was to run once it ended ran, and, where the check failed after a Playwright wait of it timed out, how each page it held open answered then.</returns>
+    /// <param name="hasFailed">Whether the check failed, which is when how its pages answered as a Playwright wait of it timed out, and what its descriptions say, are told.</param>
+    /// <returns>Each failure, as a sentence: the limit the check passed, each failure in ending what it opened, each failure recorded for it, as while what was to run once it ended ran, and, where the check failed, how each page it held open answered as a Playwright wait of it timed out, and what each of its descriptions says.</returns>
     public static IReadOnlyList<string> Complete(string checkId, bool hasFailed)
     {
         if (!RunningChecks.TryGetValue(checkId, out var check))
@@ -182,6 +195,7 @@ public static class CheckLifetime
         private readonly ConcurrentQueue<string> _failures = new();
         private readonly ConcurrentQueue<Action> _completions = new();
         private readonly ConcurrentQueue<Func<IEnumerable<IPage>>> _pages = new();
+        private readonly ConcurrentQueue<Func<string?>> _failureDescriptions = new();
         private Task<IReadOnlyList<string>>? _reading;
         private int _isReading;
         private int _isWatching;
@@ -207,6 +221,9 @@ public static class CheckLifetime
 
         public void AddPages(Func<IEnumerable<IPage>> pages)
             => _pages.Enqueue(pages);
+
+        public void AddFailureDescription(Func<string?> describe)
+            => _failureDescriptions.Enqueue(describe);
 
         // Reads the pages the check holds open, once, however many timeouts the check meets.
         public void StartReading()
@@ -245,6 +262,17 @@ public static class CheckLifetime
                 else
                 {
                     _failures.Enqueue($"As the check's wait timed out, its pages couldn't be read: {reading.Exception?.InnerException?.Message ?? $"the reading took longer than {ReadingTimeout.TotalMinutes} minute"}.");
+                }
+            }
+
+            if (hasFailed)
+            {
+                foreach (var describe in _failureDescriptions)
+                {
+                    if (describe() is { } description)
+                    {
+                        _failures.Enqueue(description);
+                    }
                 }
             }
 
@@ -308,7 +336,7 @@ public static class CheckLifetime
     }
 }
 
-/// <summary>Ends each check as it finishes: stops its limit, and fails it with what failed in ending what it opened, beside the failure it ended with, and, where a Playwright wait of it timed out, with how each of its pages answered then.</summary>
+/// <summary>Ends each check as it finishes: stops its limit, and fails it with what failed in ending what it opened, beside the failure it ended with, and, where it failed, with how each of its pages answered as a Playwright wait of it timed out and what each description added for it says.</summary>
 [AttributeUsage(AttributeTargets.Assembly)]
 public sealed class EndCheckAttribute : BeforeAfterTestAttribute
 {

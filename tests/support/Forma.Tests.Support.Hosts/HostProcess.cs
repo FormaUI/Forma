@@ -69,6 +69,16 @@ internal sealed class HostProcess : IAsyncDisposable
     public string GetOutput(int count)
         => string.Join(Environment.NewLine, _output.TakeLast(count));
 
+    /// <summary>How many lines the host has written.</summary>
+    public int LineCount
+        => _output.Count;
+
+    /// <summary>The lines the host wrote after its first <paramref name="lineCount"/>.</summary>
+    /// <param name="lineCount">How many of the first lines to pass over, a <see cref="LineCount"/> read before.</param>
+    /// <returns>The lines, the newest last.</returns>
+    public IReadOnlyList<string> GetLinesAfter(int lineCount)
+        => [.. _output.Skip(lineCount)];
+
     /// <summary>What the host wrote, all of it, as a sentence a failure ends with.</summary>
     /// <returns>The sentence, with a space ahead of it.</returns>
     public string DescribeOutput()

@@ -16,6 +16,10 @@ CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 
 var builder = WebApplication.CreateBuilder(args);
 
+// What Forma logs, the failures it absorbs at Debug among it, written a line apiece, which a check that fails tells from what the host
+// wrote while it ran.
+builder.Logging.AddSimpleConsole(console => console.SingleLine = true).AddFilter("Forma", LogLevel.Debug);
+
 // Started from its build output, as a filtered browser run starts it, the host serves every library's static files from where
 // the build left them, which the manifest beside it maps; a published host has no such manifest, and this does nothing there.
 builder.WebHost.UseStaticWebAssets();

@@ -62,6 +62,16 @@ public sealed partial class WebViewApplication : IAsyncDisposable
     public string GetOutput(int count)
         => _process.GetOutput(count);
 
+    /// <summary>How many lines the application has written.</summary>
+    public int LineCount
+        => _process.LineCount;
+
+    /// <summary>The lines the application wrote after its first <paramref name="lineCount"/>.</summary>
+    /// <param name="lineCount">How many of the first lines to pass over, a <see cref="LineCount"/> read before.</param>
+    /// <returns>The lines, the newest last.</returns>
+    public IReadOnlyList<string> GetLinesAfter(int lineCount)
+        => _process.GetLinesAfter(lineCount);
+
     /// <summary>Starts the application <paramref name="name"/> names from its publish in <paramref name="folder"/>, skipping the check where WebView2 can't run.</summary>
     /// <param name="folder">The folder the application was published to.</param>
     /// <param name="name">The application's name, its executable's without the extension.</param>

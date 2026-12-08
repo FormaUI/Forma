@@ -228,10 +228,9 @@ where each depends on timing, on load or on the tests before it, and
   occurrence names whether the page itself stopped.
 - **Left.** A composer command lost in WebKit on Windows: on December 8 a host plugin's "Insert Picture" was pressed,
   the page kept answering and drawing, and the document never changed. It passed 20 more times there and 720 times on
-  a developer's machine, loaded or not. The command's path drops a command without a trace where the editor can't
-  settle, where the command's task throws, and where its script throws, so its next occurrence can't yet say where
-  the command stopped. The proposal is for each of those to log at `Debug`, as the authoring standard asks of what the
-  library absorbs, and for a failed check to carry the check host's output.
+  a developer's machine, loaded or not. Each place the command's path drops a command logs it at `Debug`, a failure
+  in a plugin's request reaches the renderer, and a failed check says what Forma logged on its host and its pages, so
+  its next occurrence names where the command stopped.
 
 <a id="the-input-routers-host-routes"></a>
 

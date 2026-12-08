@@ -751,6 +751,8 @@ public static partial class ComponentChecks
         var name = $"check-{Guid.NewGuid().ToString("N", System.Globalization.CultureInfo.InvariantCulture)[..8]}";
         var hasEnded = 0;
         IPage? page = null;
+        var turnFrom = application.LineCount;
+        LibraryLog.DescribeOnFailure("the check host", () => application.GetLinesAfter(turnFrom));
 
         async Task CloseAsync()
         {
