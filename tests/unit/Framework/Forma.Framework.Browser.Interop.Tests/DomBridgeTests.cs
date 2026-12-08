@@ -61,11 +61,19 @@ public sealed class DomBridgeTests
             await using var bridge = new DomBridge(browser.Runtime, NullLogger<DomBridge>.Instance);
             await using var first = new DomWatcher(browser.CreateEnvironment(loggerFactory), bridge);
             await using var second = new DomWatcher(browser.CreateEnvironment(loggerFactory), bridge);
-            var firstWatching = WatchAsync(first);
-            var secondWatching = WatchAsync(second);
+            var context = new QueuedSynchronizationContext();
+            Task<IDomObservation<ScrollWatchOptions, ScrollState>> firstWatching;
+            Task<IDomObservation<ScrollWatchOptions, ScrollState>> secondWatching;
+
+            using (context.MakeCurrent())
+            {
+                firstWatching = WatchAsync(first);
+                secondWatching = WatchAsync(second);
+            }
 
             // Act
             Assert.Single(browser.Runtime.Recorder.Calls).Complete(browser.Watcher);
+            context.RunPending();
             await using var firstObservation = await firstWatching;
             await using var secondObservation = await secondWatching;
 
