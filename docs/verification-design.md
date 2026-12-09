@@ -315,9 +315,9 @@ sets out, and a text a field took before its edits listened reaches the componen
 
 ## Branches and promotion
 
-Forma follows [Dev Workflows `1.0.0-preview.15`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.15/README.md): its [branches](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.15/docs/branches.md)
+Forma follows [Dev Workflows `1.0.0-preview.16`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/README.md): its [branches](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/docs/branches.md)
 set out how work lands on `dev` and how a candidate is stabilized on `candidate`, and its
-[releases](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.15/docs/releases.md) how `main` receives the candidate by promotion and how its tag is
+[releases](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/docs/releases.md) how `main` receives the candidate by promotion and how its tag is
 released. What Forma adds is when each of its gates runs. CI runs the full gate on four occasions alone, and the fast
 gate on a fork's pull request; a push to `dev` or to a fix or feature branch runs nothing, since whoever pushes runs the
 fast gate first. Within a run, each job runs where the change reaches it, as Dev Workflows' `actions/reach` works it out
