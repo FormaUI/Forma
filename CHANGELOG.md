@@ -42,6 +42,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   referencing one of them itself takes that version or a later one.
 - `OfficeResourceProvider` gives an empty sheet of a workbook its heading alone, where it drew a table of one empty
   cell beneath it.
+- `formaui-net.Framework.Themes.WebView2` depends on `Microsoft.Web.WebView2` 1.0.4370.26 in place of 1.0.4258.31,
+  so a host referencing it itself takes that version or a later one.
 
 ## `1.0.0-preview.30`
 
