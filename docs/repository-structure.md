@@ -1002,7 +1002,7 @@ else run from a single file on the machine.
 
 Work lands on `dev`, and a release reaches `main` by promotion, as
 [the verification design](verification-design.md#branches-and-promotion) sets out after
-[Dev Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/README.md).
+[Dev Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/README.md).
 
 **Every package ships at the one version the root properties file holds.** A commit on `dev` sets it before the
 candidate's final run, and the examples read it from that file.
@@ -1016,7 +1016,7 @@ A release takes these steps:
 2. **A pull request from `candidate` into `main`** carries the required `promotion` check, which `promotion.yml` runs
    through Dev Workflows' promotion check.
 3. **The maintainer's release command promotes and tags the candidate.** Dev Workflows'
-   [`commands/New-Release.ps1`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/README.md#the-release-command),
+   [`commands/New-Release.ps1`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/README.md#the-release-command),
    run from a checkout of the Dev Workflows release Forma follows, holds the release to the rules, signs the annotated
    tag `vX.Y.Z` on the candidate's exact commit, and pushes `main` and the tag in one atomic push, which marks the pull
    request merged.

@@ -35,7 +35,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 
 - **One component at a time,** built, reviewed and approved before the next starts, as the working rules in `CLAUDE.md` set out.
 - **A change is a commit,** each passing its own checks, and the full gate runs at integration and release, as [the verification design](verification-design.md#gates) sets out.
-- **Breaking changes say how to migrate** from the first release on: [the changelog](../CHANGELOG.md)'s entry names each change that breaks what the release before it allowed, as [Dev Workflows' preview stage](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/docs/versions.md#stages) promises. Until then they were made directly, and [the feature history](../FEATURE-HISTORY.md) lists what each month broke.
+- **Breaking changes say how to migrate** from the first release on: [the changelog](../CHANGELOG.md)'s entry names each change that breaks what the release before it allowed, as [Dev Workflows' preview stage](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/docs/versions.md#stages) promises. Until then they were made directly, and [the feature history](../FEATURE-HISTORY.md) lists what each month broke.
 - **Documents move with their change.** A design, a README, the catalog, the roadmap, this file and the changelog change in the commit that changes what they describe.
 
 <a id="features"></a>
@@ -211,12 +211,10 @@ DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has
 - **The SDK follows Microsoft's patches.** `global.json` names SDK 11.0.101, the patch of the December 8 security
   release, and lets a machine build with any later patch of the 11.0.1xx band, so a patch Microsoft installs no longer
   stops a local build, as 11.0.101 replacing 11.0.100 did, while CI installs exactly the pinned patch. Dev Workflows
-  answers Forma's request 5 with [the SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/README.md#the-sdk-taker),
-  a daily workflow that takes each new patch of the band into `dev` through an integration run. Its GitHub App is
-  installed on the repository and bypasses "Pull requests" and "Pull requests into dev", the two rulesets that ask
-  `dev` for a pull request, and `.github/sdk-taker.json` opts the repository in. What remains: Dev Workflows
-  `1.0.0-preview.17`, whose taker serves each repository its App is installed on that holds that file. Until then, a
-  patch is taken by hand.
+  `1.0.0-preview.17` answers Forma's request 5 with [the SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/README.md#the-sdk-taker),
+  a daily workflow that takes each new patch of the band into `dev` through an integration run. `.github/sdk-taker.json`
+  opts the repository in, and the taker's GitHub App bypasses "Pull requests" and "Pull requests into dev", the two
+  rulesets that ask `dev` for a pull request.
 
 <a id="deterministic-checks"></a>
 

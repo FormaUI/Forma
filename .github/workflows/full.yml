@@ -115,7 +115,7 @@ jobs:
       # reach every check.
       - name: Work out what the change reaches
         id: reach
-        uses: AlonSoft-net/Dev-Workflows/actions/reach@e44bc123cd4a787c00d883827f25d0dd656941ba # v1.0.0-preview.16
+        uses: AlonSoft-net/Dev-Workflows/actions/reach@2d091dce8b3253c6362c3b778da231d72c4770bc # v1.0.0-preview.17
         with:
           parts: |
             documents: *.md
@@ -860,7 +860,7 @@ jobs:
           ref: ${{ needs.commit.outputs.sha }}
 
       - name: Check the documents' links
-        uses: AlonSoft-net/Dev-Workflows/actions/documents@e44bc123cd4a787c00d883827f25d0dd656941ba # v1.0.0-preview.16
+        uses: AlonSoft-net/Dev-Workflows/actions/documents@2d091dce8b3253c6362c3b778da231d72c4770bc # v1.0.0-preview.17
         with:
           exclude: .git .sandbox node_modules artifacts bin obj
 
@@ -930,7 +930,7 @@ jobs:
 
       # The action names the version, and each package it pushed or found the feed already held.
       - name: Pack and publish the daily build
-        uses: AlonSoft-net/Dev-Workflows/actions/daily-build@e44bc123cd4a787c00d883827f25d0dd656941ba # v1.0.0-preview.16
+        uses: AlonSoft-net/Dev-Workflows/actions/daily-build@2d091dce8b3253c6362c3b778da231d72c4770bc # v1.0.0-preview.17
         with:
           version-command: |
             Import-Module ./scripts/build/Forma.Build.psd1
