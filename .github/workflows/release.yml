@@ -39,7 +39,7 @@ jobs:
 
       - name: Hold the tag to the release check
         id: check
-        uses: AlonSoft-net/Dev-Workflows/actions/release-check@0e7e74ea81637374da4cfc49efb1fbbbf9270a7a # v1.0.0-preview.13
+        uses: AlonSoft-net/Dev-Workflows/actions/release-check@45b26cf376cb2b0772a52ec3e75ff0c9426e1a6c # v1.0.0-preview.14
         with:
           gate-workflow: full.yml
           packages-artifact: packages
@@ -50,7 +50,7 @@ jobs:
 
       - name: Attach the release's packages
         id: packages
-        uses: AlonSoft-net/Dev-Workflows/actions/release-packages@0e7e74ea81637374da4cfc49efb1fbbbf9270a7a # v1.0.0-preview.13
+        uses: AlonSoft-net/Dev-Workflows/actions/release-packages@45b26cf376cb2b0772a52ec3e75ff0c9426e1a6c # v1.0.0-preview.14
         with:
           gate-run-id: ${{ steps.check.outputs.gate-run-id }}
           packages-artifact: packages
@@ -70,7 +70,7 @@ jobs:
           user: soyeyalon
 
       - name: Publish to nuget.org
-        uses: AlonSoft-net/Dev-Workflows/actions/publish-packages@0e7e74ea81637374da4cfc49efb1fbbbf9270a7a # v1.0.0-preview.13
+        uses: AlonSoft-net/Dev-Workflows/actions/publish-packages@45b26cf376cb2b0772a52ec3e75ff0c9426e1a6c # v1.0.0-preview.14
         with:
           directory: ${{ steps.packages.outputs.directory }}
           nuget-source: https://api.nuget.org/v3/index.json
@@ -78,7 +78,7 @@ jobs:
 
       # The organization's feed takes no symbols packages.
       - name: Publish to the organization's GitHub feed
-        uses: AlonSoft-net/Dev-Workflows/actions/publish-packages@0e7e74ea81637374da4cfc49efb1fbbbf9270a7a # v1.0.0-preview.13
+        uses: AlonSoft-net/Dev-Workflows/actions/publish-packages@45b26cf376cb2b0772a52ec3e75ff0c9426e1a6c # v1.0.0-preview.14
         with:
           directory: ${{ steps.packages.outputs.directory }}
           nuget-source: https://nuget.pkg.github.com/FormaUI/index.json
