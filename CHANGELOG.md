@@ -30,6 +30,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   unobserved.
 - Forma's packages depend on .NET 11.0.1's ASP.NET Core and `Microsoft.Extensions` packages, `11.0.1` in place of
   `11.0.0`, the December 8 security release, so a host takes those versions or later ones.
+- `formaui-net.Framework.Browser.Maui` depends on `Microsoft.Maui.Essentials` 11.0.20, MAUI's service release, in
+  place of 11.0.0, so a MAUI host takes that version or a later one.
 
 ## `1.0.0-preview.30`
 
