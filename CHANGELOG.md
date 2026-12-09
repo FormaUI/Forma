@@ -32,6 +32,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `11.0.0`, the December 8 security release, so a host takes those versions or later ones.
 - `formaui-net.Framework.Browser.Maui` depends on `Microsoft.Maui.Essentials` 11.0.20, MAUI's service release, in
   place of 11.0.0, so a MAUI host takes that version or a later one.
+- `formaui-net.AddOns.Resources.Markdown` and `formaui-net.AddOns.Resources.Office` depend on `HtmlSanitizer`
+  11.0.88 in place of 9.1.982, whose releases since check a URL in CSS as they check one in an attribute, keep no
+  style declaration they can't read back, and remove `name` from an `embed`, `form` and similar elements. A host
+  referencing `HtmlSanitizer` or `AngleSharp` itself takes `HtmlSanitizer` 11.0.88 and `AngleSharp` 1.11.1 or later.
 
 ## `1.0.0-preview.30`
 
