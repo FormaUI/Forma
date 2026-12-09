@@ -56,6 +56,14 @@ internal sealed class WorkbookConverter(IStringLocale locale) : IOfficeConverter
         markup.Append("<section><h2>").Append(WebUtility.HtmlEncode(sheet.Name)).Append("</h2>");
 
         var usedRange = sheet.UsedRange;
+
+        if (IsEmpty(sheet, usedRange))
+        {
+            markup.Append("</section>");
+
+            return;
+        }
+
         var (firstRow, firstColumn, lastRow, lastColumn) = (usedRange.FirstRow, usedRange.FirstColumn, usedRange.LastRow, usedRange.LastColumn);
         var rowLimit = Math.Min(lastRow, firstRow + MaxRowCount - 1);
         var columnLimit = Math.Min(lastColumn, firstColumn + MaxColumnCount - 1);
@@ -81,4 +89,10 @@ internal sealed class WorkbookConverter(IStringLocale locale) : IOfficeConverter
 
         markup.Append("</tbody></table></section>");
     }
+
+    // An empty sheet's used range is its first cell alone, holding nothing.
+    private static bool IsEmpty(ExcelSheet sheet, ExcelRange usedRange)
+        => usedRange.FirstRow == usedRange.LastRow
+            && usedRange.FirstColumn == usedRange.LastColumn
+            && !(sheet.TryGetCellText(usedRange.FirstRow, usedRange.FirstColumn, out var text) && !string.IsNullOrEmpty(text));
 }

@@ -40,6 +40,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `Markdig` itself takes that version or a later one.
 - `formaui-net.AddOns.Resources.Office` depends on the `OfficeIMO` packages at 3.6.2 in place of 3.2.0, so a host
   referencing one of them itself takes that version or a later one.
+- `OfficeResourceProvider` gives an empty sheet of a workbook its heading alone, where it drew a table of one empty
+  cell beneath it.
 
 ## `1.0.0-preview.30`
 

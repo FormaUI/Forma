@@ -210,6 +210,30 @@ public sealed class OfficeResourceProviderTests
     }
 
     [Fact]
+    public async Task Should_give_an_empty_sheet_its_heading_and_no_table()
+    {
+        // Arrange
+        var reader = new FakeResourceContentReader().Add("/media/budget.xlsx", OfficeFixture.CreateXlsx(workbook =>
+        {
+            workbook.AddSheet("Empty");
+            workbook.AddSheet("Filled").Cell(1, 1).SetValue("Region");
+        }));
+        var provider = new OfficeResourceProvider(reader, CreateLocalizer());
+
+        // Act
+        var resource = await provider.GetResourceAsync("/media/budget.xlsx", TestContext.Current.CancellationToken);
+
+        // Assert
+        var markup = Assert.IsType<MarkupResourceInfo>(resource);
+
+        Assert.Multiple(() =>
+        {
+            Assert.Contains("<section><h2>Empty</h2></section>", markup.Html, StringComparison.Ordinal);
+            Assert.Contains("<th>Region</th>", markup.Html, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
     public async Task Should_escape_markup_a_slide_contains()
     {
         // Arrange
