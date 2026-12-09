@@ -878,9 +878,16 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
         run: |
-          $failed = @(($env:RESULTS | ConvertFrom-Json -AsHashtable).GetEnumerator() | Where-Object { $_.Value.result -in 'failure', 'cancelled' } | ForEach-Object Key | Sort-Object)
+          $results = @(($env:RESULTS | ConvertFrom-Json -AsHashtable).GetEnumerator())
+          $failed = @($results | Where-Object { $_.Value.result -eq 'failure' } | ForEach-Object Key | Sort-Object)
+          $cancelled = @($results | Where-Object { $_.Value.result -eq 'cancelled' } | ForEach-Object Key | Sort-Object)
           if ($failed.Count -gt 0) {
               "Failed: $($failed -join ', ')"
+          }
+          if ($cancelled.Count -gt 0) {
+              "Cancelled: $($cancelled -join ', ')"
+          }
+          if ($failed.Count + $cancelled.Count -gt 0) {
               exit 1
           }
           'Every job the change reached passed.'
