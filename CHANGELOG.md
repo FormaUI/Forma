@@ -36,6 +36,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   11.0.88 in place of 9.1.982, whose releases since check a URL in CSS as they check one in an attribute, keep no
   style declaration they can't read back, and remove `name` from an `embed`, `form` and similar elements. A host
   referencing `HtmlSanitizer` or `AngleSharp` itself takes `HtmlSanitizer` 11.0.88 and `AngleSharp` 1.11.1 or later.
+- `formaui-net.AddOns.Resources.Markdown` depends on `Markdig` 1.6.0 in place of 1.3.2, so a host referencing
+  `Markdig` itself takes that version or a later one.
 
 ## `1.0.0-preview.30`
 
