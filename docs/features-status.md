@@ -24,7 +24,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [Blazor Hybrid on phones and Macs](#blazor-hybrid-on-phones-and-macs) | The component suite on iOS and Mac Catalyst |
 | [The DOM watcher and engine](#the-dom-watcher-and-engine) | Steps 5 to 11 open |
 | [The composer's later phases](#the-composers-later-phases) | Planned |
-| [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own, the examples' locale lint, the check loop, the affected-checks command, and CI's full run in 15 minutes on four occasions alone |
+| [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own, the examples' locale lint, the check loop, the affected-checks command, CI's full run in 15 minutes on four occasions alone, and the SDK's pin following Microsoft's patches daily |
 | [Deterministic checks](#deterministic-checks) | All eight steps landed in `1.0.0-preview.28`; one WebKit stall left to name |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
@@ -208,6 +208,12 @@ DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has
     runtime's own start, which a check in a context of its own pays;
   - no more than two heavy runs on one machine at once, and the full gate only on a quiet one;
   - long-lived worktrees reused for parallel work, so their builds stay incremental rather than cold.
+- **The SDK follows Microsoft's patches.** `global.json` names SDK 11.0.101, the patch of the December 8 security
+  release, and lets a machine build with any later patch of the 11.0.1xx band, so a patch Microsoft installs no longer
+  stops a local build, as 11.0.101 replacing 11.0.100 did. What remains: the daily workflow that moves the pin to
+  each new patch through an integration run, Dev Workflows' request 5, since every project following it pins an SDK
+  the same way. It needs a GitHub App that can make signed commits on a project's branches and move `dev` past its
+  rulesets, which Forma adds to them once Dev Workflows names it. Until it runs, a patch is taken by hand.
 
 <a id="deterministic-checks"></a>
 

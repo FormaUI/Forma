@@ -103,6 +103,11 @@ nothing about why it failed on the first.
 - **A race is forced, never sampled.** An ordering the product must survive, such as an input before a script
   listens or a key before a registration, is checked by holding the event that comes second, so the losing order
   happens on every run.
+- **The build names its toolchain.** `global.json` names the SDK patch CI installs, and lets a machine build with any
+  later patch of the same feature band, never another band or major version. Every warning is an error, so a new
+  band's compiler and analyzers would fail code nobody touched, while a patch is a servicing fix Microsoft installs on
+  a machine by itself, replacing the one before it. A daily workflow moves the pin to each patch of the band Microsoft
+  publishes, through an integration run like any change, so CI takes it within a day.
 - **A check pins what it would read from the machine.** Every Chromium the checks start, a web view's among them,
   resolves no address for the host its spelling dictionaries download from, so it holds no dictionary and checks no
   spelling in a page's renderer, whatever the machine's network let it download. It also connects from the port the
