@@ -923,6 +923,48 @@
             Assert.Single(ctx.JSInterop.Invocations["exec"], call => Equals(call.Arguments[0], "insertResource"));
         }
 
+        private static readonly ResourceInsertion StoredFile = new() { Source = "/files/results.pdf", Name = "results.pdf", Kind = "file", Embed = false, Link = true };
+
+        [Fact]
+        public async Task Should_answer_that_a_stored_file_was_taken_once_the_canvas_has_put_it_in()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            var canvas = ctx.JSInterop.SetupModule(CanvasPath);
+            canvas.Setup<JsonElement>("exec", _ => true).SetResult(InteropAnswer.Parse("{}"));
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichText" />);
+            IComposerInteraction interaction = cut.FindComponent<FormaComposer>().Instance;
+            var isInserted = false;
+
+            // Act
+            await cut.InvokeAsync(async () => isInserted = await interaction.TryInsertAsync(StoredFile));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.True(isInserted),
+                () => Assert.Single(canvas.Invocations["exec"], call => Equals(call.Arguments[0], "insertResource")));
+        }
+
+        [Fact]
+        public async Task Should_answer_that_a_stored_file_was_not_taken_where_the_canvas_did_not_run_its_command()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichText" />);
+            IComposerInteraction interaction = cut.FindComponent<FormaComposer>().Instance;
+            var isInserted = true;
+
+            // Act
+            await cut.InvokeAsync(async () => isInserted = await interaction.TryInsertAsync(StoredFile));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.False(isInserted),
+                () => Assert.Single(ctx.JSInterop.Invocations["exec"], call => Equals(call.Arguments[0], "insertResource")));
+        }
+
         [Fact]
         public void Should_show_a_hostile_document_only_as_the_sanitizer_keeps_it_under_a_static_render()
         {

@@ -15,7 +15,9 @@ public sealed class RichTextEditorPlugin : IComposerEditorPlugin
     /// <summary>The identifier for the rich text editor plugin.</summary>
     public const string EditorId = "rich-text";
 
-    /// <summary>Raised when a plugin requests execution of a rich text command on the active canvas, with the text, number or insertion it takes.</summary>
+    private Func<ResourceInsertion, Task<bool>>? _insertResourceAsync;
+
+    /// <summary>Raised when a plugin requests execution of a rich text command on the active canvas, with the text or number it takes.</summary>
     public event Action<string, object?>? CommandRequested;
 
     /// <summary>Raised when a plugin requests opening the link or anchor dialog.</summary>
@@ -54,17 +56,23 @@ public sealed class RichTextEditorPlugin : IComposerEditorPlugin
         => ValueTask.FromResult(true);
 
     /// <inheritdoc />
-    public ValueTask<bool> TryInsertAsync(ComposerInsertion insertion, CancellationToken cancellationToken = default)
+    public async ValueTask<bool> TryInsertAsync(ComposerInsertion insertion, CancellationToken cancellationToken = default)
     {
-        // Without a canvas listening, nothing takes the resource.
-        if (insertion is not ResourceInsertion resource || CommandRequested is not { } commandRequested)
-        {
-            return ValueTask.FromResult(false);
-        }
+        // Without a canvas joined, nothing takes the resource.
+        return insertion is ResourceInsertion resource
+            && _insertResourceAsync is { } insertResourceAsync
+            && await insertResourceAsync(resource);
+    }
 
-        commandRequested("insertResource", resource);
+    /// <summary>Takes the canvas in the surface, which <paramref name="insertResourceAsync"/> puts each resource the plugin is given into, answering whether it did, so the plugin answers an insertion once the canvas has run it.</summary>
+    /// <returns>The registration, which takes the canvas out as it is disposed.</returns>
+    public IDisposable JoinInsertions(Func<ResourceInsertion, Task<bool>> insertResourceAsync)
+    {
+        ArgumentNullException.ThrowIfNull(insertResourceAsync);
 
-        return ValueTask.FromResult(true);
+        _insertResourceAsync = insertResourceAsync;
+
+        return new InsertionsRegistration(this, insertResourceAsync);
     }
 
     /// <summary>Requests execution of a rich text command on the active canvas, with the text it takes.</summary>
@@ -100,4 +108,16 @@ public sealed class RichTextEditorPlugin : IComposerEditorPlugin
     /// <summary>Requests opening the embed insertion dialog.</summary>
     public void RequestEmbedDialog()
         => EmbedDialogRequested?.Invoke();
+
+    /// <summary>The canvas in the surface, joined to the plugin until the canvas leaves.</summary>
+    private sealed class InsertionsRegistration(RichTextEditorPlugin editor, Func<ResourceInsertion, Task<bool>> insertResourceAsync) : IDisposable
+    {
+        public void Dispose()
+        {
+            if (editor._insertResourceAsync == insertResourceAsync)
+            {
+                editor._insertResourceAsync = null;
+            }
+        }
+    }
 }

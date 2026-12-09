@@ -1,4 +1,5 @@
 @inherits FormaBunitContext
+@using System.Text.Json
 @using Bunit.Rendering
 @using Forma.Framework.Composer.Dialogs
 @using Forma.Framework.Composer.Documents
@@ -9,6 +10,7 @@
 @using Forma.Blazor.Components.DataView
 @using Forma.Blazor.Components.Explorer
 @using Forma.Framework.Composer.Plugins
+@using Forma.Tests.Interop
 @using Microsoft.AspNetCore.Components.Web
 
 @code {
@@ -485,6 +487,21 @@
             return ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="plugins" />);
         }
 
+        // The rich text canvas's script, running each command it is given.
+        private static BunitJSModuleInterop SetUpCanvas(FormaComposerExplorerDialogTests ctx)
+        {
+            var canvas = ctx.JSInterop.SetupModule("./_content/Forma.Blazor.Composer/scripts/RichTextEditor.js");
+            canvas.Setup<JsonElement>("exec", _ => true).SetResult(InteropAnswer.Parse("{}"));
+
+            return canvas;
+        }
+
+        // The address of each stored file the canvas was given to put in, in order.
+        private static List<string> GetInsertedSources(BunitJSModuleInterop canvas)
+            => [.. canvas.Invocations["exec"]
+                .Where(call => Equals(call.Arguments[0], "insertResource"))
+                .Select(call => Assert.IsType<ResourceInsertion>(call.Arguments[1]).Source)];
+
         private static void Browse(IRenderedComponent<ContainerFragment> cut)
         {
             Assert.NotNull(cut.Find("button[aria-label='Browse Files']"));
@@ -528,10 +545,8 @@
             // Arrange
             using var ctx = new FormaComposerExplorerDialogTests();
             ctx.Services.AddScoped<ICatalogProvider>(_ => new StubLibrary(Picture));
-            var richText = new RichTextEditorPlugin();
-            object? inserted = null;
-            richText.CommandRequested += (command, value) => inserted = command == "insertResource" ? value : inserted;
-            var cut = RenderComposer(ctx, new HtmlModel(), richText);
+            var canvas = SetUpCanvas(ctx);
+            var cut = RenderComposer(ctx, new HtmlModel(), new RichTextEditorPlugin());
             Browse(cut);
             Assert.NotNull(cut.Find(".forma-composer-dialog-form .forma-explorer"));
 
@@ -540,10 +555,9 @@
             cut.FindAll("button").Single(button => button.TextContent.Trim() == "Insert").Click();
 
             // Assert
-            Assert.NotNull(inserted);
-            var insertion = Assert.IsType<ResourceInsertion>(inserted);
-            Assert.Equal("/media/podium.png", insertion.Source);
-            Assert.Empty(cut.FindAll(".forma-composer-dialog-form .forma-explorer"));
+            Assert.Multiple(
+                () => Assert.Equal(["/media/podium.png"], GetInsertedSources(canvas)),
+                () => Assert.Empty(cut.FindAll(".forma-composer-dialog-form .forma-explorer")));
         }
 
         [Fact]
@@ -552,16 +566,8 @@
             // Arrange - podium.png chosen
             using var ctx = new FormaComposerExplorerDialogTests();
             ctx.Services.AddScoped<ICatalogProvider>(_ => new StubLibrary(Picture, Second));
-            var richText = new RichTextEditorPlugin();
-            List<string> inserted = [];
-            richText.CommandRequested += (command, value) =>
-            {
-                if (command == "insertResource" && value is ResourceInsertion insertion)
-                {
-                    inserted.Add(insertion.Source);
-                }
-            };
-            var cut = RenderComposer(ctx, new HtmlModel(), richText);
+            var canvas = SetUpCanvas(ctx);
+            var cut = RenderComposer(ctx, new HtmlModel(), new RichTextEditorPlugin());
             Browse(cut);
             Assert.NotNull(cut.Find(".forma-composer-dialog-form .forma-explorer"));
             await ChooseAsync(cut, "podium.png");
@@ -570,8 +576,9 @@
             await cut.InvokeAsync(() => cut.FindComponent<FormaDataView<ICatalogItem>>().Instance.HandleActivateAsync(GetCardToken(cut, "finish.png")));
 
             // Assert
-            Assert.Equal(["/media/finish.png"], inserted);
-            Assert.Empty(cut.FindAll(".forma-composer-dialog-form .forma-explorer"));
+            Assert.Multiple(
+                () => Assert.Equal(["/media/finish.png"], GetInsertedSources(canvas)),
+                () => Assert.Empty(cut.FindAll(".forma-composer-dialog-form .forma-explorer")));
         }
 
         [Fact]

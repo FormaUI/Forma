@@ -167,7 +167,9 @@ The engine renders `Body` by its type inside its own shell, which draws the head
 
 **The body resolves its own title, notice and messages**, rather than the request carrying them, because those strings belong to whichever package ships the body: a plugin never resolves a localizer, and the composer has no resources for a body it has never heard of. The request says which body and how much room it gets, and nothing about what it says.
 
-Confirming asks the body for an insertion and hands it to the active editor through `IComposerEditorPlugin.TryInsertAsync`, which answers false when it takes none of that kind. **That bool is the compatibility check.** A plugin registered under an editor that cannot take what it produces needs no capability contract to declare the mismatch: the dialog stays open and says so, which is also what a read-only or disabled composer does. What the body refused and what the editor refused are shown together, the body's own messages first.
+Confirming asks the body for an insertion and hands it to the active editor through `IComposerEditorPlugin.TryInsertAsync`, which answers whether the editor's surface took it: false when it takes none of that kind, and false when its surface didn't put it in. **That bool is the compatibility check.** A plugin registered under an editor that cannot take what it produces needs no capability contract to declare the mismatch: the dialog stays open and says so, which is also what a read-only or disabled composer does. What the body refused and what the editor refused are shown together, the body's own messages first.
+
+The rich text editor answers once its canvas has run the insertion: the canvas joins the editor plugin while it is on the page, and the plugin awaits the canvas's answer, so a dialog closes only on an insertion the canvas put in.
 
 Two members of `IComposerInteraction` carry it, `OpenDialogAsync` and `TryInsertAsync`.
 

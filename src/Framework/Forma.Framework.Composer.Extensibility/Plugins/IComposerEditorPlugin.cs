@@ -22,7 +22,7 @@ public interface IComposerEditorPlugin : IComposerPlugin
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
     Type EditorComponent { get; }
 
-    /// <summary>Puts an insertion into this editor's surface, reporting whether it takes one of that kind.</summary>
+    /// <summary>Puts an insertion into this editor's surface, reporting whether the surface took it.</summary>
     ValueTask<bool> TryInsertAsync(ComposerInsertion insertion, CancellationToken cancellationToken = default)
         => ValueTask.FromResult(false);
 }

@@ -39,6 +39,7 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
         => typeof(FormaComposer);
 
     private const string InsertTextCommand = "insertText";
+    private const string InsertResourceCommand = "insertResource";
 
     // The commands whose text the canvas writes as markup.
     private static readonly HashSet<string> MarkupCommands = [with(StringComparer.Ordinal), "insertHtml", "replaceContent"];
@@ -52,6 +53,7 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
     private DomTextEdits _edits = default!;
     private IDisposable? _editsRegistration;
     private IDisposable? _focusRegistration;
+    private IDisposable? _insertionsRegistration;
     private InputRegistration _inputRegistration = default!;
 
     // The document the canvas shows: the one it last sent, until the composer's document departs from what the canvas committed.
@@ -111,6 +113,7 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
         _editsRegistration = Interaction?.JoinEdits(SettleAsync);
         _focusRegistration = Interaction?.JoinFocus(FocusEditableAsync);
 
+        _insertionsRegistration = _editorPlugin.JoinInsertions(InsertResourceAsync);
         _editorPlugin.CommandRequested += HandlePluginCommand;
         _editorPlugin.LinkDialogRequested += HandleLinkDialogRequested;
         _editorPlugin.TableDialogRequested += HandleTableDialogRequested;
@@ -429,53 +432,70 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
         await ExecuteCommandAsync("insertEmbed", result);
     }
 
-    private Task ExecuteCommandAsync(string command, string? value = null)
+    private Task<bool> ExecuteCommandAsync(string command, string? value = null)
         => ApplyCommandAsync(command, () => _canvas.ExecuteCommandAsync(command, value));
 
-    private Task ExecuteCommandAsync(string command, int value)
+    private Task<bool> ExecuteCommandAsync(string command, int value)
         => ApplyCommandAsync(command, () => _canvas.ExecuteCommandAsync(command, value));
 
-    private Task ExecuteCommandAsync(string command, ComposerDialogResult result)
+    private Task<bool> ExecuteCommandAsync(string command, ComposerDialogResult result)
         => ApplyCommandAsync(command, () => _canvas.ExecuteCommandAsync(command, result));
 
-    private Task ExecuteCommandAsync(string command, ComposerInsertion insertion)
+    private Task<bool> ExecuteCommandAsync(string command, ComposerInsertion insertion)
         => ApplyCommandAsync(command, () => _canvas.ExecuteCommandAsync(command, insertion));
 
-    /// <summary>Runs a command on the canvas and takes the document and the selection it leaves.</summary>
-    private async Task ApplyCommandAsync(string command, Func<ValueTask<RichTextCommandResult?>> execute)
+    /// <summary>Runs a command on the canvas and takes the document and the selection it leaves, answering whether the canvas ran it.</summary>
+    private async Task<bool> ApplyCommandAsync(string command, Func<ValueTask<RichTextCommandResult?>> execute)
     {
         if (Composer is null || Interaction is null || IsDisabled || IsReadOnly)
         {
-            return;
+            return false;
         }
 
         if (!_isAttached)
         {
             RichTextEditorLog.CommandNotRun(Context.Logger, command, Context.RuntimeId);
-            return;
+            return false;
         }
 
         // The document the command leaves reaches the canvas's edits ahead of its answer, and is the composer's once they are applied.
         var result = await execute();
-        if (result is not null && await _edits.SettleAsync() && result.Selection is not null)
+        if (result is null)
+        {
+            return false;
+        }
+
+        if (await _edits.SettleAsync() && result.Selection is not null)
         {
             var before = _activeStyles;
             await HandleSelectionChangedAsync(result.Selection);
             AnnounceFormatting(before, _activeStyles);
         }
+
+        return true;
     }
 
-    // The plugin hands over only the text, the number or the insertion a command takes.
+    // The plugin hands over only the text or the number a command takes.
     private void HandlePluginCommand(string command, object? value)
         => _ = RunRequestAsync(() => value switch
         {
             null => ExecuteCommandAsync(command),
             string text => ExecuteCommandAsync(command, GetCommandText(command, text)),
             int number => ExecuteCommandAsync(command, number),
-            ResourceInsertion resource when !IsAllowed(resource) => ExecuteCommandAsync(InsertTextCommand, resource.Name),
-            ComposerInsertion insertion => ExecuteCommandAsync(command, insertion),
             _ => throw new UnreachableException($"The command '{command}' carries a {value.GetType()}."),
         });
+
+    // A resource goes in on the renderer, as the canvas builds it or as its name alone at an address the canvas doesn't allow, and is
+    // taken once the canvas has run the command.
+    private async Task<bool> InsertResourceAsync(ResourceInsertion resource)
+    {
+        var isInserted = false;
+        await InvokeAsync(async () => isInserted = IsAllowed(resource)
+            ? await ExecuteCommandAsync(InsertResourceCommand, resource)
+            : await ExecuteCommandAsync(InsertTextCommand, resource.Name));
+
+        return isInserted;
+    }
 
     // A plugin's request runs on the renderer apart from the plugin's call, and its failure is the editor's own, as one from an event is.
     [SuppressMessage("Design", "CA1031", Justification = "The request failing is the component's own failure, handed to the renderer as it would be from an event.")]
@@ -583,6 +603,7 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
         await _inputRegistration.DisposeAsync();
         _editsRegistration?.Dispose();
         _focusRegistration?.Dispose();
+        _insertionsRegistration?.Dispose();
         _selfReference?.Dispose();
 
         // The edits are made before the plugin is checked, so disposal after a missing cascade finds none.

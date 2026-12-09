@@ -21,8 +21,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaComposer` logs at `Debug` each reader's action it drops: a command, a view or an editor switch while the
   editor hasn't settled the reader's edits, a command nothing in play claims, a switch whose document can't be
   converted, and, under `FormaRichTextEditor`, a command run before its canvas attached.
-- `RichTextEditorPlugin.TryInsertAsync` answers false while no rich text canvas listens, so a composer dialog stays
-  open and says the insertion wasn't taken, where it closed and the document was left unchanged.
+- `RichTextEditorPlugin.TryInsertAsync` answers once the rich text canvas has run the insertion, and false where no
+  canvas is joined or the canvas didn't run it, so a composer dialog stays open and says the insertion wasn't taken,
+  where it closed and the document was left unchanged. A canvas joins through `RichTextEditorPlugin.JoinInsertions`,
+  and `CommandRequested` carries a command's text or number alone, where it carried the resource being inserted too.
 - A failure in a composer plugin's request to the rich text editor, or to its preview and source views, reaches the
   renderer as the component's own, as an error boundary takes one from an event, where it went unobserved.
 - A failure in `FormaToastContainer`'s removal of a toast whose time passed, or in the host's answer to
