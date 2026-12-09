@@ -28,6 +28,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A failure in `FormaToastContainer`'s removal of a toast whose time passed, or in the host's answer to
   `FormaExplorer`'s refusal of a move or a delete, reaches the renderer as the component's own, where it went
   unobserved.
+- Forma's packages depend on .NET 11.0.1's ASP.NET Core and `Microsoft.Extensions` packages, `11.0.1` in place of
+  `11.0.0`, the December 8 security release, so a host takes those versions or later ones.
 
 ## `1.0.0-preview.30`
 
