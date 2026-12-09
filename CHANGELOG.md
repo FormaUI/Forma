@@ -39,7 +39,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `formaui-net.AddOns.Resources.Markdown` depends on `Markdig` 1.6.0 in place of 1.3.2, so a host referencing
   `Markdig` itself takes that version or a later one.
 - `formaui-net.AddOns.Resources.Office` depends on the `OfficeIMO` packages at 3.6.2 in place of 3.2.0, so a host
-  referencing one of them itself takes that version or a later one.
+  referencing one of them itself takes that version or a later one. OfficeIMO's HTML conversion ships in assemblies of
+  its own, so a WebAssembly client using the add-on downloads about 4.7 MB of OfficeIMO, compressed, where it
+  downloaded under 4.1 MB.
 - `OfficeResourceProvider` gives an empty sheet of a workbook its heading alone, where it drew a table of one empty
   cell beneath it.
 - `formaui-net.Framework.Themes.WebView2` depends on `Microsoft.Web.WebView2` 1.0.4370.26 in place of 1.0.4258.31,
