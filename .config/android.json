@@ -2,7 +2,7 @@
   // The environment the Android checks run in, which scripts/Install-Android.ps1 installs and the gate uses alone.
 
   // The JDK the Android build runs with, an Eclipse Temurin release, whose version the Android SDK's tooling reads.
-  "jdk": "21.0.13+9",
+  "jdk": "21.0.13.1+2",
 
   // The Android SDK's packages the checks run on beside what the maui-android workload builds with.
   "packages": ["platform-tools", "emulator"],
