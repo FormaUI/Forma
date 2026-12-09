@@ -212,9 +212,10 @@ DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has
   release, and lets a machine build with any later patch of the 11.0.1xx band, so a patch Microsoft installs no longer
   stops a local build, as 11.0.101 replacing 11.0.100 did, while CI installs exactly the pinned patch. Dev Workflows
   answers Forma's request 5 with [the SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/README.md#the-sdk-taker),
-  a daily workflow that takes each new patch of the band into `dev` through an integration run. What remains: its
-  GitHub App, which Dev Workflows' maintainer creates, installed on the repository and bypassing "Pull requests" and
-  "Pull requests into dev", the two rulesets that ask `dev` for a pull request. Until then, a patch is taken by hand.
+  a daily workflow that takes each new patch of the band into `dev` through an integration run. Its GitHub App is
+  installed on the repository and bypasses "Pull requests" and "Pull requests into dev", the two rulesets that ask
+  `dev` for a pull request. What remains: Dev Workflows adding FormaUI to the owners the taker serves, once every
+  FormaUI repository the App is installed on is ready. Until then, a patch is taken by hand.
 
 <a id="deterministic-checks"></a>
 
