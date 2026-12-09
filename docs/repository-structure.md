@@ -743,6 +743,10 @@ job, and the nightly run
 names `dev`'s commit, which the action records, so a night `dev` didn't move checks nothing. Each workflow's last job,
 `Gate`, gives its one status: every job the change reached passed.
 
+**`.github/sdk-taker.json` opts the repository into Dev Workflows' SDK taker,** a daily workflow Dev Workflows runs,
+which moves the SDK `global.json` pins to each new patch of its band through an integration branch and lands it on
+`dev` once that branch's full run passes. The file holds `{}`, since the taker reads only that it's there.
+
 The MAUI example's Apple builds, for iOS and Mac Catalyst, need a Mac whose Xcode is the one their workloads name,
 which no hosted Mac carries yet.
 

@@ -214,8 +214,9 @@ DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has
   answers Forma's request 5 with [the SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/README.md#the-sdk-taker),
   a daily workflow that takes each new patch of the band into `dev` through an integration run. Its GitHub App is
   installed on the repository and bypasses "Pull requests" and "Pull requests into dev", the two rulesets that ask
-  `dev` for a pull request. What remains: Dev Workflows adding FormaUI to the owners the taker serves, once every
-  FormaUI repository the App is installed on is ready. Until then, a patch is taken by hand.
+  `dev` for a pull request, and `.github/sdk-taker.json` opts the repository in. What remains: Dev Workflows
+  `1.0.0-preview.17`, whose taker serves each repository its App is installed on that holds that file. Until then, a
+  patch is taken by hand.
 
 <a id="deterministic-checks"></a>
 
