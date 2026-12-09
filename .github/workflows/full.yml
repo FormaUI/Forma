@@ -115,7 +115,7 @@ jobs:
       # reach every check.
       - name: Work out what the change reaches
         id: reach
-        uses: AlonSoft-net/Dev-Workflows/actions/reach@45b26cf376cb2b0772a52ec3e75ff0c9426e1a6c # v1.0.0-preview.14
+        uses: AlonSoft-net/Dev-Workflows/actions/reach@e8ee9c2f3690821ad831c8a803cc6c570b575b22 # v1.0.0-preview.15
         with:
           parts: |
             documents: *.md
@@ -148,10 +148,18 @@ jobs:
         with:
           ref: ${{ needs.commit.outputs.sha }}
 
+      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
+      - name: Read the SDK pin
+        id: pin
+        shell: bash
+        run: echo "version=$(jq -er .sdk.version global.json)" >> "$GITHUB_OUTPUT"
+
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
-          global-json-file: global.json
+          dotnet-version: ${{ steps.pin.outputs.version }}
 
       - name: Set up Node
         uses: actions/setup-node@v7
@@ -196,11 +204,18 @@ jobs:
         with:
           ref: ${{ needs.commit.outputs.sha }}
 
-      # The pinned SDK, read from the pin itself rather than restated here where it could fall behind it.
+      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
+      - name: Read the SDK pin
+        id: pin
+        shell: bash
+        run: echo "version=$(jq -er .sdk.version global.json)" >> "$GITHUB_OUTPUT"
+
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
-          global-json-file: global.json
+          dotnet-version: ${{ steps.pin.outputs.version }}
 
       - name: Set up Node
         uses: actions/setup-node@v7
@@ -248,10 +263,18 @@ jobs:
         with:
           ref: ${{ needs.commit.outputs.sha }}
 
+      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
+      - name: Read the SDK pin
+        id: pin
+        shell: bash
+        run: echo "version=$(jq -er .sdk.version global.json)" >> "$GITHUB_OUTPUT"
+
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
-          global-json-file: global.json
+          dotnet-version: ${{ steps.pin.outputs.version }}
 
       - name: Build the checks and publish their hosts
         run: pwsh ./scripts/build/browser.ps1 -Publish
@@ -294,10 +317,18 @@ jobs:
         with:
           ref: ${{ needs.commit.outputs.sha }}
 
+      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
+      - name: Read the SDK pin
+        id: pin
+        shell: bash
+        run: echo "version=$(jq -er .sdk.version global.json)" >> "$GITHUB_OUTPUT"
+
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
-          global-json-file: global.json
+          dotnet-version: ${{ steps.pin.outputs.version }}
 
       # The WebView checks drive Blazor Hybrid's web views through WebView2, whose runtime an image may lack; the
       # evergreen bootstrapper installs the current one, and the run names the version it checked against and the
@@ -387,10 +418,18 @@ jobs:
         with:
           ref: ${{ needs.commit.outputs.sha }}
 
+      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
+      - name: Read the SDK pin
+        id: pin
+        shell: bash
+        run: echo "version=$(jq -er .sdk.version global.json)" >> "$GITHUB_OUTPUT"
+
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
-          global-json-file: global.json
+          dotnet-version: ${{ steps.pin.outputs.version }}
 
       - name: Install the WebView2 runtime
         if: runner.os == 'Windows'
@@ -467,10 +506,18 @@ jobs:
         with:
           ref: ${{ needs.commit.outputs.sha }}
 
+      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
+      - name: Read the SDK pin
+        id: pin
+        shell: bash
+        run: echo "version=$(jq -er .sdk.version global.json)" >> "$GITHUB_OUTPUT"
+
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
-          global-json-file: global.json
+          dotnet-version: ${{ steps.pin.outputs.version }}
 
       - name: Install the MAUI workloads
         run: dotnet workload install maui-android maui-windows
@@ -544,10 +591,18 @@ jobs:
         with:
           ref: ${{ needs.commit.outputs.sha }}
 
+      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
+      - name: Read the SDK pin
+        id: pin
+        shell: bash
+        run: echo "version=$(jq -er .sdk.version global.json)" >> "$GITHUB_OUTPUT"
+
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
-          global-json-file: global.json
+          dotnet-version: ${{ steps.pin.outputs.version }}
 
       # The workload unpacks its packs into the temp directory, which on a hosted Linux machine is too small for Android's.
       - name: Install the platform's MAUI workload
@@ -630,10 +685,18 @@ jobs:
         with:
           ref: ${{ needs.commit.outputs.sha }}
 
+      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
+      - name: Read the SDK pin
+        id: pin
+        shell: bash
+        run: echo "version=$(jq -er .sdk.version global.json)" >> "$GITHUB_OUTPUT"
+
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
-          global-json-file: global.json
+          dotnet-version: ${{ steps.pin.outputs.version }}
 
       # The Android check host builds against the maui-android workload, which the SDK set up above comes without.
       - name: Install the MAUI workload
@@ -687,10 +750,18 @@ jobs:
         with:
           ref: ${{ needs.commit.outputs.sha }}
 
+      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
+      - name: Read the SDK pin
+        id: pin
+        shell: bash
+        run: echo "version=$(jq -er .sdk.version global.json)" >> "$GITHUB_OUTPUT"
+
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
-          global-json-file: global.json
+          dotnet-version: ${{ steps.pin.outputs.version }}
 
       - name: Take the browser check's build
         uses: actions/download-artifact@v8
@@ -771,7 +842,7 @@ jobs:
           ref: ${{ needs.commit.outputs.sha }}
 
       - name: Check the documents' links
-        uses: AlonSoft-net/Dev-Workflows/actions/documents@45b26cf376cb2b0772a52ec3e75ff0c9426e1a6c # v1.0.0-preview.14
+        uses: AlonSoft-net/Dev-Workflows/actions/documents@e8ee9c2f3690821ad831c8a803cc6c570b575b22 # v1.0.0-preview.15
         with:
           exclude: .git .sandbox node_modules artifacts bin obj
 
@@ -814,17 +885,25 @@ jobs:
         with:
           ref: ${{ needs.commit.outputs.sha }}
 
+      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
+      - name: Read the SDK pin
+        id: pin
+        shell: bash
+        run: echo "version=$(jq -er .sdk.version global.json)" >> "$GITHUB_OUTPUT"
+
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
-          global-json-file: global.json
+          dotnet-version: ${{ steps.pin.outputs.version }}
 
       - name: Install the MAUI workloads
         run: dotnet workload install maui-android maui-windows
 
       # The action names the version, and each package it pushed or found the feed already held.
       - name: Pack and publish the daily build
-        uses: AlonSoft-net/Dev-Workflows/actions/daily-build@45b26cf376cb2b0772a52ec3e75ff0c9426e1a6c # v1.0.0-preview.14
+        uses: AlonSoft-net/Dev-Workflows/actions/daily-build@e8ee9c2f3690821ad831c8a803cc6c570b575b22 # v1.0.0-preview.15
         with:
           version-command: |
             Import-Module ./scripts/build/Forma.Build.psd1
