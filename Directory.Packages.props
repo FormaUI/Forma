@@ -25,10 +25,10 @@
         <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1" />
         <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="11.0.1" />
         <PackageVersion Include="Microsoft.JSInterop" Version="11.0.1" />
-        <PackageVersion Include="OfficeIMO.Excel" Version="3.2.0" />
-        <PackageVersion Include="OfficeIMO.PowerPoint" Version="3.2.0" />
-        <PackageVersion Include="OfficeIMO.Word" Version="3.2.0" />
-        <PackageVersion Include="OfficeIMO.Word.Html" Version="3.2.0" />
+        <PackageVersion Include="OfficeIMO.Excel" Version="3.6.2" />
+        <PackageVersion Include="OfficeIMO.PowerPoint" Version="3.6.2" />
+        <PackageVersion Include="OfficeIMO.Word" Version="3.6.2" />
+        <PackageVersion Include="OfficeIMO.Word.Html" Version="3.6.2" />
     </ItemGroup>
 
     <!-- What the build checks the library with, which ships with nothing. -->

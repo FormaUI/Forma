@@ -18,8 +18,8 @@ public static class OfficeFixture
         => Build(".xlsx", compose, path => ExcelDocument.Create(path), workbook => workbook.Save());
 
     /// <summary>The bytes of a presentation composed by <paramref name="compose"/>.</summary>
-    public static byte[] CreatePptx(Action<PowerPointPresentation> compose)
-        => Build(".pptx", compose, path => PowerPointPresentation.Create(path), presentation => presentation.Save());
+    public static byte[] CreatePptx(Action<PowerPointDocument> compose)
+        => Build(".pptx", compose, path => PowerPointDocument.Create(path), presentation => presentation.Save());
 
     private static byte[] Build<TDocument>(string extension, Action<TDocument> compose, Func<string, TDocument> create, Action<TDocument> save)
         where TDocument : IDisposable

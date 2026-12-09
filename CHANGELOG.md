@@ -38,6 +38,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   referencing `HtmlSanitizer` or `AngleSharp` itself takes `HtmlSanitizer` 11.0.88 and `AngleSharp` 1.11.1 or later.
 - `formaui-net.AddOns.Resources.Markdown` depends on `Markdig` 1.6.0 in place of 1.3.2, so a host referencing
   `Markdig` itself takes that version or a later one.
+- `formaui-net.AddOns.Resources.Office` depends on the `OfficeIMO` packages at 3.6.2 in place of 3.2.0, so a host
+  referencing one of them itself takes that version or a later one.
 
 ## `1.0.0-preview.30`
 

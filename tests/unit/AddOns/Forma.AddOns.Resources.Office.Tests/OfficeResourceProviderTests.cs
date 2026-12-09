@@ -6,6 +6,8 @@ using Forma.Framework.Resources.Office;
 using Forma.Tests.Resources;
 using Forma.Tests.Shared;
 
+using OfficeIMO;
+
 public sealed class OfficeResourceProviderTests
 {
     private static JsonStringLocale<OfficeResourceProvider> CreateLocalizer()
@@ -62,12 +64,12 @@ public sealed class OfficeResourceProviderTests
         // Arrange
         var reader = new FakeResourceContentReader().Add(source, OfficeFixture.CreateXlsx(workbook =>
         {
-            var sheet = workbook.AddWorksheet("Regions");
+            var sheet = workbook.AddSheet("Regions");
 
-            sheet.CellValue(1, 1, "Region");
-            sheet.CellValue(1, 2, "Change");
-            sheet.CellValue(2, 1, "South");
-            sheet.CellValue(2, 2, "11.7");
+            sheet.Cell(1, 1).SetValue("Region");
+            sheet.Cell(1, 2).SetValue("Change");
+            sheet.Cell(2, 1).SetValue("South");
+            sheet.Cell(2, 2).SetValue("11.7");
         }));
         var provider = new OfficeResourceProvider(reader, CreateLocalizer());
 
@@ -95,10 +97,10 @@ public sealed class OfficeResourceProviderTests
         {
             var first = presentation.AddSlide();
 
-            first.AddTitleInches("Roadmap for the year", 1, 0.5, 8, 1);
-            first.AddTextBoxInches("Opening remarks", 1, 2, 8, 1);
+            first.AddTitle("Roadmap for the year", OfficeLength.Inches(1), OfficeLength.Inches(0.5), OfficeLength.Inches(8), OfficeLength.Inches(1));
+            first.AddTextBox("Opening remarks", OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(8), OfficeLength.Inches(1));
 
-            presentation.AddSlide().AddTitleInches("Second slide", 1, 0.5, 8, 1);
+            presentation.AddSlide().AddTitle("Second slide", OfficeLength.Inches(1), OfficeLength.Inches(0.5), OfficeLength.Inches(8), OfficeLength.Inches(1));
         }));
         var provider = new OfficeResourceProvider(reader, CreateLocalizer());
 
@@ -122,7 +124,7 @@ public sealed class OfficeResourceProviderTests
         // Arrange
         using var fixture = new CultureFixture("en");
         var reader = new FakeResourceContentReader().Add("/media/deck.pptx", OfficeFixture.CreatePptx(presentation =>
-            presentation.AddSlide().AddTitleInches("Only the title", 1, 0.5, 8, 1)));
+            presentation.AddSlide().AddTitle("Only the title", OfficeLength.Inches(1), OfficeLength.Inches(0.5), OfficeLength.Inches(8), OfficeLength.Inches(1))));
         var provider = new OfficeResourceProvider(reader, CreateLocalizer());
 
         // Act
@@ -147,8 +149,8 @@ public sealed class OfficeResourceProviderTests
         {
             var slide = presentation.AddSlide();
 
-            slide.AddTitleInches("   ", 1, 0.5, 8, 1);
-            slide.AddTextBoxInches("Body copy", 1, 2, 8, 1);
+            slide.AddTitle("   ", OfficeLength.Inches(1), OfficeLength.Inches(0.5), OfficeLength.Inches(8), OfficeLength.Inches(1));
+            slide.AddTextBox("Body copy", OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(8), OfficeLength.Inches(1));
         }));
         var provider = new OfficeResourceProvider(reader, CreateLocalizer());
 
@@ -174,8 +176,8 @@ public sealed class OfficeResourceProviderTests
         {
             var slide = presentation.AddSlide();
 
-            slide.AddTitleInches("   ", 1, 0.5, 8, 1);
-            slide.AddTextBoxInches("Body copy", 1, 2, 8, 1);
+            slide.AddTitle("   ", OfficeLength.Inches(1), OfficeLength.Inches(0.5), OfficeLength.Inches(8), OfficeLength.Inches(1));
+            slide.AddTextBox("Body copy", OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(8), OfficeLength.Inches(1));
         }));
         var provider = new OfficeResourceProvider(reader, CreateLocalizer());
 
@@ -191,7 +193,7 @@ public sealed class OfficeResourceProviderTests
     {
         // Arrange
         var reader = new FakeResourceContentReader().Add("/media/budget.xlsx", OfficeFixture.CreateXlsx(workbook =>
-            workbook.AddWorksheet("Sheet1").CellValue(1, 1, "<script>alert(1)</script>")));
+            workbook.AddSheet("Sheet1").Cell(1, 1).SetValue("<script>alert(1)</script>")));
         var provider = new OfficeResourceProvider(reader, CreateLocalizer());
 
         // Act
@@ -212,7 +214,7 @@ public sealed class OfficeResourceProviderTests
     {
         // Arrange
         var reader = new FakeResourceContentReader().Add("/media/deck.pptx", OfficeFixture.CreatePptx(presentation =>
-            presentation.AddSlide().AddTextBoxInches("<img src=x onerror=alert(1)>", 1, 1, 4, 1)));
+            presentation.AddSlide().AddTextBox("<img src=x onerror=alert(1)>", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(4), OfficeLength.Inches(1))));
         var provider = new OfficeResourceProvider(reader, CreateLocalizer());
 
         // Act
@@ -235,11 +237,11 @@ public sealed class OfficeResourceProviderTests
         using var fixture = new CultureFixture("en");
         var reader = new FakeResourceContentReader().Add("/media/big.xlsx", OfficeFixture.CreateXlsx(workbook =>
         {
-            var sheet = workbook.AddWorksheet("Big");
+            var sheet = workbook.AddSheet("Big");
 
             for (var row = 1; row <= 620; row++)
             {
-                sheet.CellValue(row, 1, $"Row {row}");
+                sheet.Cell(row, 1).SetValue($"Row {row}");
             }
         }));
         var provider = new OfficeResourceProvider(reader, CreateLocalizer());
@@ -435,7 +437,7 @@ public sealed class OfficeResourceProviderTests
         // Arrange
         using var fixture = new CultureFixture(culture);
         var reader = new FakeResourceContentReader().Add("/media/deck.pptx", OfficeFixture.CreatePptx(presentation =>
-            presentation.AddSlide().AddTextBoxInches("Body only", 1, 1, 4, 1)));
+            presentation.AddSlide().AddTextBox("Body only", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(4), OfficeLength.Inches(1))));
         var provider = new OfficeResourceProvider(reader, CreateLocalizer());
 
         // Act

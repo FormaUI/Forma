@@ -7,7 +7,7 @@ using OfficeIMO.Word.Html;
 internal sealed class WordConverter : IOfficeConverter
 {
     // A style block would not survive sanitizing.
-    private static readonly WordToHtmlOptions ConversionOptions = new()
+    private static readonly WordHtmlExportOptions ConversionOptions = new()
     {
         EmbedImagesAsBase64 = true,
         IncludeDefaultCss = false,
@@ -22,6 +22,8 @@ internal sealed class WordConverter : IOfficeConverter
     {
         using var document = await WordDocument.LoadAsync(content, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        return document.ToHtml(ConversionOptions);
+        var conversion = await document.ToHtmlAsync(ConversionOptions, cancellationToken).ConfigureAwait(false);
+
+        return conversion.Value;
     }
 }

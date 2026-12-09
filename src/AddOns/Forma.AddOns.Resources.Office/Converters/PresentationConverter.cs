@@ -19,7 +19,7 @@ internal sealed class PresentationConverter(IStringLocale locale) : IOfficeConve
     /// <inheritdoc />
     public async ValueTask<string> ConvertAsync(Stream content, CancellationToken cancellationToken)
     {
-        using var presentation = await PowerPointPresentation.LoadAsync(content, cancellationToken: cancellationToken).ConfigureAwait(false);
+        using var presentation = await PowerPointDocument.LoadAsync(content, cancellationToken: cancellationToken).ConfigureAwait(false);
 
         var markup = new StringBuilder();
         var number = 0;

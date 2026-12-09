@@ -55,16 +55,8 @@ internal sealed class WorkbookConverter(IStringLocale locale) : IOfficeConverter
     {
         markup.Append("<section><h2>").Append(WebUtility.HtmlEncode(sheet.Name)).Append("</h2>");
 
-        var usedRange = sheet.UsedRangeA1;
-
-        if (string.IsNullOrWhiteSpace(usedRange))
-        {
-            markup.Append("</section>");
-
-            return;
-        }
-
-        var (firstRow, firstColumn, lastRow, lastColumn) = sheet.GetRangeBounds(usedRange);
+        var usedRange = sheet.UsedRange;
+        var (firstRow, firstColumn, lastRow, lastColumn) = (usedRange.FirstRow, usedRange.FirstColumn, usedRange.LastRow, usedRange.LastColumn);
         var rowLimit = Math.Min(lastRow, firstRow + MaxRowCount - 1);
         var columnLimit = Math.Min(lastColumn, firstColumn + MaxColumnCount - 1);
 
