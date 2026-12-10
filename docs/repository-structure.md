@@ -754,9 +754,6 @@ maintainer's automation through Dev Workflows' GitHub App, in
 - **The SDK taker** moves the SDK `global.json` pins to each new patch of its band through an integration branch, and
   lands it on `dev` once that branch's full run passes. It takes no setting, so the file names it with `{}`.
 
-**`.github/sdk-taker.json` opts the repository into the SDK taker Dev Workflows' own repository runs.** It holds `{}`,
-since that taker reads only that the file is there.
-
 The MAUI example's Apple builds, for iOS and Mac Catalyst, need a Mac whose Xcode is the one their workloads name,
 which no hosted Mac carries yet.
 

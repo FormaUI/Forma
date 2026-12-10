@@ -213,9 +213,8 @@ DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has
   stops a local build, as 11.0.101 replacing 11.0.100 did, while CI installs exactly the pinned patch. Dev Workflows
   `1.0.0-preview.17` answers Forma's request 5 with [the SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/README.md#the-sdk-taker),
   a daily workflow that takes each new patch of the band into `dev` through an integration run. `dev-workflows.json`
-  at the root opts the repository in, as `.github/sdk-taker.json` does for the taker Dev Workflows' own repository
-  runs, and the taker's GitHub App bypasses "Pull requests" and "Pull requests into dev", the two rulesets that ask
-  `dev` for a pull request.
+  at the root opts the repository in, and the taker's GitHub App bypasses "Pull requests" and "Pull requests into
+  dev", the two rulesets that ask `dev` for a pull request.
 
 <a id="deterministic-checks"></a>
 
