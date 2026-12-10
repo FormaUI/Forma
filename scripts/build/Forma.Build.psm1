@@ -3199,7 +3199,7 @@ function Get-CheckLoopBuild {
 
     # Each project's folder, longest first, so a file is given to the project nearest to it.
     $folders = @($Graph.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Project = $_.Key; Folder = $_.Value.Folder } } | Sort-Object { $_.Folder.Length } -Descending)
-    $unbuilt = '^(docs|\.github|\.sandbox|\.claude|\.vscode|tests/scripts|scripts|examples)/|\.md$|^(LICENSE|NOTICE|\.gitignore|\.gitattributes|[^/]+\.code-workspace|build\.ps1)$'
+    $unbuilt = '^(docs|\.github|\.sandbox|\.claude|\.vscode|tests/scripts|scripts|examples)/|\.md$|^(LICENSE|NOTICE|\.gitignore|\.gitattributes|[^/]+\.code-workspace|dev-workflows\.json|build\.ps1)$'
     $reached = [System.Collections.Generic.List[string]]::new()
     $changedProjects = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $reasons = [System.Collections.Generic.List[string]]::new()
@@ -4121,7 +4121,7 @@ function Get-AffectedCheck {
     $root = $Context.RepositoryRoot
     $checksFolder = ([System.IO.Path]::GetRelativePath($root, (Split-Path -Parent $Context.BrowserChecks)) -replace '\\', '/') + '/'
     $pagesFolder = 'tests/e2e/Components/Forma.Blazor.Browser.Components.Checks/'
-    $unbuilt = '^(docs|\.github|\.sandbox|\.claude|\.vscode|tests/scripts)/|^scripts/(?!build/)|\.md$|^(LICENSE|NOTICE|\.gitignore|\.gitattributes|[^/]+\.code-workspace)$'
+    $unbuilt = '^(docs|\.github|\.sandbox|\.claude|\.vscode|tests/scripts)/|^scripts/(?!build/)|\.md$|^(LICENSE|NOTICE|\.gitignore|\.gitattributes|[^/]+\.code-workspace|dev-workflows\.json)$'
     $built = @($ChangedPath | Where-Object { $_ -notmatch $unbuilt })
 
     if ($built.Count -eq 0) {

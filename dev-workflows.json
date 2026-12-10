@@ -1,0 +1,9 @@
+{
+    "watcher": {
+        "schedules": [
+            { "workflow": "full.yml", "period": "1d" },
+            { "workflow": "canary.yml", "period": "7d" }
+        ]
+    },
+    "sdkTaker": {}
+}

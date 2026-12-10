@@ -743,9 +743,18 @@ job, and the nightly run
 names `dev`'s commit, which the action records, so a night `dev` didn't move checks nothing. Each workflow's last job,
 `Gate`, gives its one status: every job the change reached passed.
 
-**`.github/sdk-taker.json` opts the repository into Dev Workflows' SDK taker,** a daily workflow Dev Workflows runs,
-which moves the SDK `global.json` pins to each new patch of its band through an integration branch and lands it on
-`dev` once that branch's full run passes. The file holds `{}`, since the taker reads only that it's there.
+**`dev-workflows.json` at the root names the Dev Workflows jobs the repository takes,** which run in the
+maintainer's automation through Dev Workflows' GitHub App, in
+[the format Dev Workflows sets](https://github.com/AlonSoft-net/Dev-Workflows/blob/dev/README.md#a-projects-dev-workflowsjson):
+
+- **The CI watcher** reads the repository's recent CI runs every six hours and reports a failed run, or a scheduled
+  workflow overdue, in an issue labeled `ci-watch`. The file names the scheduled workflows with their periods,
+  `full.yml` nightly and `canary.yml` weekly.
+- **The SDK taker** moves the SDK `global.json` pins to each new patch of its band through an integration branch, and
+  lands it on `dev` once that branch's full run passes. It takes no setting, so the file names it with `{}`.
+
+**`.github/sdk-taker.json` opts the repository into the SDK taker Dev Workflows' own repository runs.** It holds `{}`,
+since that taker reads only that the file is there.
 
 The MAUI example's Apple builds, for iOS and Mac Catalyst, need a Mac whose Xcode is the one their workloads name,
 which no hosted Mac carries yet.

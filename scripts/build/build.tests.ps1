@@ -1019,8 +1019,9 @@ catch {
 }
 
 # What the check loop builds is worked out from the files changed, so it runs for real here against the repository's own
-# projects: a check's file alone, a component's, a document, a build properties file, a project file and no comparison.
-$loopBuildName = "the loop builds the checks' project alone for a check's change, what a component reaches, nothing for a document, and everything for a file outside the projects or no comparison"
+# projects: a check's file alone, a component's, a document, the automation's file, a build properties file, a project
+# file and no comparison.
+$loopBuildName = "the loop builds the checks' project alone for a check's change, what a component reaches, nothing for a document or the automation's file, and everything for a file outside the projects or no comparison"
 
 try {
     $module = Get-Module Forma.Build
@@ -1035,6 +1036,7 @@ try {
             Check     = & $plan @('tests/e2e/Forma.Blazor.Browser.Tests/Components/MenusTests.cs')
             Component = & $plan @('src/Blazor/Forma.Blazor/Components/Menus/FormaDropDownMenu.razor.cs')
             Document  = & $plan @('docs/verification-design.md', 'scripts/build/loop.ps1')
+            Automation = & $plan @('dev-workflows.json')
             Props     = & $plan @('Directory.Build.props')
             Project   = & $plan @('tests/e2e/Forma.Blazor.Browser.Tests/Forma.Blazor.Browser.Tests.csproj')
             Unknown   = & $plan $null
@@ -1045,6 +1047,7 @@ try {
         if (-not $plans.Check.IsChecksAlone -or ($plans.Check.Roots -join ',') -ne 'checks' -or $plans.Check.Restores) { "a check's change built $($plans.Check.Roots -join ', ') rather than the checks' project alone, unrestored" }
         if (($plans.Component.Roots | Sort-Object) -join ',' -ne 'components,host' -or $plans.Component.IsChecksAlone) { "a component's change built $($plans.Component.Roots -join ', ') rather than the components host and the host" }
         if ($plans.Document.Roots.Count -ne 0) { "a document's change built $($plans.Document.Roots -join ', ')" }
+        if ($plans.Automation.Roots.Count -ne 0) { "the automation's file built $($plans.Automation.Roots -join ', ')" }
         if ($plans.Props.Roots.Count -ne 3 -or -not $plans.Props.Restores) { 'a build properties file did not build and restore everything' }
         if (-not $plans.Project.Restores -or $plans.Project.IsChecksAlone) { "a project file's change built the checks' project alone without restoring" }
         if ($plans.Unknown.Roots.Count -ne 3 -or -not $plans.Unknown.Restores) { 'a loop with nothing to compare with did not build and restore everything' }
@@ -1082,8 +1085,8 @@ catch {
 }
 
 # The checks a change reaches are worked out from the repository's own checks, pages and components, so it runs for real here:
-# a check's file, a check page, a component, a document and a build properties file.
-$affectedName = "a change reaches its own checks, the checks opening a page it changed or one using a component it changed, none for a document and every check for a build file"
+# a check's file, a check page, a component, a document, the automation's file and a build properties file.
+$affectedName = "a change reaches its own checks, the checks opening a page it changed or one using a component it changed, none for a document or the automation's file and every check for a build file"
 
 try {
     $module = Get-Module Forma.Build
@@ -1098,6 +1101,7 @@ try {
             Page      = & $names @('tests/e2e/Components/Forma.Blazor.Browser.Components.Checks/Menus/OverflowMenuCheck.razor')
             Component = & $names @('src/Blazor/Forma.Blazor/Components/Menus/FormaOverflowMenu.razor.cs')
             Document  = & $names @('docs/verification-design.md')
+            Automation = & $names @('dev-workflows.json')
             Props     = & $names @('Directory.Build.props')
         }
     } $repositoryRoot
@@ -1107,6 +1111,7 @@ try {
         if ($reached.Page.Name -notcontains 'MenusTests+OverflowMenu' -or $reached.Page.Name -contains 'MenusTests+DropDownMenu') { "a check page reached $($reached.Page.Name -join ', ') rather than the checks opening it" }
         if ($reached.Component.Name -notcontains 'MenusTests+OverflowMenu' -or $reached.Component.Name -contains 'MenusTests+ShareMenu') { "a component reached $($reached.Component.Name -join ', ') rather than the checks of the pages using it" }
         if (@($reached.Document).Count -ne 0) { "a document reached $(@($reached.Document).Name -join ', ')" }
+        if (@($reached.Automation).Count -ne 0) { "the automation's file reached $(@($reached.Automation).Name -join ', ')" }
         if (@($reached.Props).Count -eq 0 -or -not @($reached.Props)[0].Everything) { 'a build properties file did not reach every check' }
     )
     $affected = [pscustomobject]@{ Name = $affectedName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
