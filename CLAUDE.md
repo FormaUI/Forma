@@ -2,6 +2,8 @@
 
 A reusable Blazor component library. Forma follows [Dev Workflows `1.0.0-preview.17`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/README.md), whose documents at that tag govern how it's built, verified, committed, landed and released, and whose instructions every session reads. It takes the releases of [Locali](https://github.com/FormaUI/Locali), whose `locali` lints its locale files, at the release `.config/dotnet-tools.json` pins. These are the rules particular to this repository; the repository itself, its structure, build, origins and consumers, is described in [docs/repository-structure.md](docs/repository-structure.md), and its words in [docs/repository-vocabulary.md](docs/repository-vocabulary.md).
 
+@.claude/dev-workflows/rules.md
+
 ## Task guides
 
 Detailed standards live in `.claude/skills/` and load on demand. Read the matching guide before starting that kind of work; each is authoritative for its area.
