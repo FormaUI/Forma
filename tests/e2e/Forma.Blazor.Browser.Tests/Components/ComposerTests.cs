@@ -671,7 +671,7 @@ public sealed class ComposerTests
             await GetCommand(page, "Show Selection").ClickAsync();
 
             // Assert
-            await Assertions.Expect(page.Locator("#check .forma-toolbar-readout", new() { HasText = "0-5" })).ToHaveCountAsync(1);
+            await Assertions.Expect(page.Locator("#check .forma-toolbar-readout")).ToHaveTextAsync("0-5");
         }
     }
 
