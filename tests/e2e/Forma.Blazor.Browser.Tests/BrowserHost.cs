@@ -549,10 +549,11 @@ public sealed class BrowserHost : IAsyncLifetime
     // A context's page, watched for the policy violations it raises and for the connections the machine doesn't make it, the engine's
     // texts for which are connectionFailures; the context closes where watching or opening fails, so no page of it stays open, and once
     // the check that opened it passes its limit. The check acts through a context whose closing lets a reading of its pages finish first,
-    // and a check that fails tells what Forma logged in the consoles of its pages.
+    // and a check that fails tells what Forma logged in the consoles of its pages and the requests they made that never finished.
     private static async Task<(IBrowserContext Context, IPage Page)> OpenPageAsync(IBrowserContext context, string[] connectionFailures)
     {
-        var end = CheckLifetime.AddEnd("its browser context", () => context.CloseAsync(), () => context.Pages);
+        var stopWatchingRequests = DescribeUnfinishedRequestsOnFailure(context);
+        var end = CheckLifetime.AddEnd("its browser context", () => { stopWatchingRequests(); return context.CloseAsync(); }, () => context.Pages);
         var logged = new System.Collections.Concurrent.ConcurrentQueue<string>();
         context.Console += (_, message) => logged.Enqueue(message.Text);
         LibraryLog.DescribeOnFailure("its pages", () => logged);
@@ -604,6 +605,41 @@ public sealed class BrowserHost : IAsyncLifetime
         finally
         {
             await DisposeInTurnAsync(disposals, index + 1).ConfigureAwait(false);
+        }
+    }
+
+    // Has a failure of the check running now name each request the context's pages made that neither finished nor failed before the
+    // context began to close, the oldest first, with how long it had been on its way, so a load the browser never answered, a module a
+    // command imports for the first time among them, reads apart from an action the page never took. Returns what stops the watch, as
+    // the context begins to close, since closing it ends every request still on its way.
+    private static Action DescribeUnfinishedRequestsOnFailure(IBrowserContext context)
+    {
+        var unfinished = new System.Collections.Concurrent.ConcurrentDictionary<IRequest, long>();
+        long? stoppedAt = null;
+        context.Request += Start;
+        context.RequestFinished += End;
+        context.RequestFailed += End;
+
+        CheckLifetime.AddFailureDescription(() => unfinished.ToArray() is { Length: > 0 } requests
+            ? $"Its pages made requests that never finished:{Environment.NewLine}{string.Join(Environment.NewLine, requests.OrderBy(entry => entry.Value).Select(entry => string.Create(CultureInfo.InvariantCulture, $"{entry.Key.Method} {entry.Key.Url}, on its way for {Stopwatch.GetElapsedTime(entry.Value, stoppedAt ?? Stopwatch.GetTimestamp()).TotalSeconds:F1} s")))}"
+            : null);
+
+        return () =>
+        {
+            stoppedAt ??= Stopwatch.GetTimestamp();
+            context.Request -= Start;
+            context.RequestFinished -= End;
+            context.RequestFailed -= End;
+        };
+
+        void Start(object? sender, IRequest request)
+        {
+            unfinished[request] = Stopwatch.GetTimestamp();
+        }
+
+        void End(object? sender, IRequest request)
+        {
+            unfinished.TryRemove(request, out _);
         }
     }
 

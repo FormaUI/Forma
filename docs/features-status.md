@@ -234,11 +234,15 @@ where each depends on timing, on load or on the tests before it, and
 - **Left.** A WebKit check that stalls now and then with its page drawing nothing, [issue 95](https://github.com/FormaUI/Forma/issues/95),
   as #61 and #77 did; a check failing on a Playwright timeout now says how each page it held answered, so its next
   occurrence names whether the page itself stopped.
-- **Left.** A composer command lost in WebKit on Windows: on December 8 a host plugin's "Insert Picture" was pressed,
-  the page kept answering and drawing, and the document never changed. It passed 20 more times there and 720 times on
-  a developer's machine, loaded or not. Each place the command's path drops a command logs it at `Debug`, a failure
-  in a plugin's request reaches the renderer, and a failed check says what Forma logged on its host and its pages, so
-  its next occurrence names where the command stopped.
+- **Left.** A composer command lost in WebKit on Windows, twice: a host plugin's "Insert Picture" on December 8, and its
+  "Show Selection" on December 10. Each was pressed in the plugins' bar just after the editor lost the focus to it. The
+  page kept answering and drawing, the command changed nothing, and Forma logged nothing on its host or its pages,
+  though each place the command's path drops a command logs it at `Debug`. Neither has failed on a developer's
+  machine, in 720 runs and in 200. A load the browser never answers stalls a command in just this way: the plain text
+  editor reads the selection through a module it first imports as it loses the focus, and a check holding that import
+  fails as the second occurrence did. A failed check names each request its pages made that never finished, and the
+  selection check names the readout it found, so the next occurrence tells a stalled load and a command run on another
+  selection from a command that never ran.
 
 <a id="the-input-routers-host-routes"></a>
 
