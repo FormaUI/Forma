@@ -3690,15 +3690,16 @@ function Invoke-CheckLoop {
                     # The checks' project alone builds in one process, which reads its references' outputs without starting
                     # a build process for each, as a build of several projects does.
                     & $writeBuildPhase -Name "building the browser checks' project alone"
-                    dotnet build $projects['checks'] -c Release --nologo -v:q -m:1 @restore -p:BuildProjectReferences=false
+                    dotnet build $projects['checks'] -c Release --nologo -v:q -m:1 @restore -p:BuildProjectReferences=false | Out-Host
                 }
                 else {
                     & $writeBuildPhase -Name "building $($Names -join ', ')"
                     $null = New-Item -ItemType Directory -Path $temporaryFolder -Force
                     [ordered]@{ solution = [ordered]@{ path = $solution; projects = @($Names | ForEach-Object { [System.IO.Path]::GetRelativePath($root, $projects[$_]) }) } } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $buildFilter
-                    dotnet build $buildFilter -c Release --nologo -v:q @restore
+                    dotnet build $buildFilter -c Release --nologo -v:q @restore | Out-Host
                 }
 
+                # The build's lines go to the host, so what the block answers is whether it built, and a failed build stops the loop.
                 if ($LASTEXITCODE -ne 0) {
                     return $false
                 }
