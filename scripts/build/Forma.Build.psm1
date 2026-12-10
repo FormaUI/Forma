@@ -2341,6 +2341,7 @@ function Test-BrowserCheck {
     $getExampleCheckClass = ${function:Get-ExampleCheckClass}
     $writeBuildPhase = ${function:Write-BuildPhase}
     $convertXunitReport = ${function:ConvertFrom-XunitReport}
+    $addUbuntuArchiveSource = ${function:Add-UbuntuArchiveSource}
     $runs = $Times
 
     if ($Shard -and $isAndroid) {
@@ -2846,6 +2847,11 @@ function Test-BrowserCheck {
             $installer = Get-ChildItem -LiteralPath (Join-Path (Split-Path -Parent $checks) 'bin' 'Release') -Recurse -Filter 'playwright.ps1' | Select-Object -First 1
             $withDependencies = @(if ($IsLinux -and $env:CI) { '--with-deps' })
             & $writeBuildPhase -Name 'installing WebKit'
+
+            if ($withDependencies) {
+                & $addUbuntuArchiveSource
+            }
+
             pwsh -NoProfile -File $installer.FullName install @withDependencies webkit
 
             if ($LASTEXITCODE -ne 0) {
@@ -2953,6 +2959,32 @@ function Test-BrowserCheck {
         # whichever run happened to be last.
         $global:LASTEXITCODE = if ($failedRuns.Count -gt 0 -or $outcome.FailingChecks.Count -gt 0 -or $outcome.MissingResults.Count -gt 0 -or $loadFailed -or $isExampleLintFailed) { 1 } else { 0 }
     }.GetNewClosure()
+}
+
+<#
+.SYNOPSIS
+Names Ubuntu's archive in apt's sources where they name none, so the libraries a browser needs can be installed.
+#>
+function Add-UbuntuArchiveSource {
+    [CmdletBinding()]
+    param()
+
+    # Some of GitHub's Ubuntu runners leave ubuntu.sources empty, so apt reads only the packages Microsoft publishes.
+    bash -c @'
+set -euo pipefail
+sources=/etc/apt/sources.list.d/ubuntu.sources
+if grep -qs -E 'archive\.ubuntu\.com|apt-mirrors\.txt' "$sources" /etc/apt/sources.list; then
+    exit 0
+fi
+. /etc/os-release
+printf 'Types: deb\nURIs: http://azure.archive.ubuntu.com/ubuntu/\nSuites: %s %s-updates %s-backports %s-security\nComponents: main restricted universe multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' \
+    "$VERSION_CODENAME" "$VERSION_CODENAME" "$VERSION_CODENAME" "$VERSION_CODENAME" | sudo tee "$sources" > /dev/null
+echo "   apt's sources named no Ubuntu archive, so $sources now names azure.archive.ubuntu.com's $VERSION_CODENAME"
+'@
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Ubuntu's archive couldn't be named in apt's sources, so the libraries WebKit needs can't be installed."
+    }
 }
 
 # ── Change and reach ──────────────────────────────────────────────────────────
