@@ -25,7 +25,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [The DOM watcher and engine](#the-dom-watcher-and-engine) | Steps 5 to 11 open |
 | [The composer's later phases](#the-composers-later-phases) | Planned |
 | [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own, the examples' locale lint, the check loop, the affected-checks command, CI's full run in 15 minutes on four occasions alone, and the SDK's pin following Microsoft's patches daily |
-| [Deterministic checks](#deterministic-checks) | All eight steps landed in `1.0.0-preview.28`; one WebKit stall left to name |
+| [Deterministic checks](#deterministic-checks) | All eight steps landed in `1.0.0-preview.28`; three intermittent failures left to name |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
 | [A host's requests](#a-hosts-requests) | Five components implemented, forty-one changes fixed and one already met |
@@ -243,6 +243,13 @@ where each depends on timing, on load or on the tests before it, and
   fails as the second occurrence did. A failed check names each request its pages made that never finished, and the
   selection check names the readout it found, so the next occurrence tells a stalled load and a command run on another
   selection from a command that never ran.
+- **Left.** A Windows runner that stalled for 142 seconds on December 10, in
+  [run 48544185165](https://github.com/FormaUI/Forma/actions/runs/48544185165): every page its four lanes were loading
+  from the components host, in Chromium and WebKit alike, and the job's own log stopped together and went on within the
+  same 3 ms, failing the two checks that hit their limits. The host's timers and the test process's pipes ran through
+  it, and what stopped reads or writes the disk, which points at the machine rather than Forma, though nothing records
+  the machine's state to show it. It is the one time in some 160 runs of the Windows shares that several lanes stalled
+  together.
 
 <a id="the-input-routers-host-routes"></a>
 
