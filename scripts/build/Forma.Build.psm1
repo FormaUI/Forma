@@ -5142,6 +5142,34 @@ $script:RunSlotFolder = Join-Path $HOME '.dev-workflows' 'slots'
 
 <#
 .SYNOPSIS
+Tells which Dev Workflows release the repository follows, and where its checkout is in the machine's Dev Workflows home.
+
+.PARAMETER RepositoryRoot
+The repository whose install record, .claude/dev-workflows.json, names the release.
+#>
+function Get-DevWorkflowsCheckout {
+    [CmdletBinding()]
+    [OutputType([psobject])]
+    param([Parameter(Mandatory)] [string] $RepositoryRoot)
+
+    $record = Join-Path $RepositoryRoot '.claude' 'dev-workflows.json'
+
+    if (-not (Test-Path -LiteralPath $record)) {
+        throw "$record, which names the Dev Workflows release the repository follows, is missing."
+    }
+
+    $release = (Get-Content -LiteralPath $record -Raw | ConvertFrom-Json).release
+
+    if (-not $release) {
+        throw "$record names no Dev Workflows release."
+    }
+
+    $tag = "v$release"
+    [pscustomobject]@{ Tag = $tag; Path = Join-Path $HOME '.dev-workflows' $tag }
+}
+
+<#
+.SYNOPSIS
 Tells what the Linux tier runs in: the image, the SDK it installs, and the volumes it keeps.
 
 .DESCRIPTION
@@ -5548,16 +5576,15 @@ function Test-LinuxCheck {
     $nodeVersion = $tier.NodeVersion
     $isFast = $PSCmdlet.ParameterSetName -eq 'Fast'
 
-    # The fast gate checks the documents through the Dev Workflows release whose instructions the machine installed, so a
-    # fast run takes that release's checkout into the container, read-only, where the machine's install record names one.
+    # The fast gate checks the documents through the Dev Workflows release the repository follows, so a fast run takes
+    # that release's checkout into the container, read-only, where the machine holds one, at the same place in its home.
     $devWorkflows = $null
-    $installRecord = Join-Path $HOME '.claude' 'dev-workflows.json'
 
-    if ($isFast -and (Test-Path -LiteralPath $installRecord)) {
-        $checkout = (Get-Content -LiteralPath $installRecord -Raw | ConvertFrom-Json).checkout
+    if ($isFast) {
+        $release = Get-DevWorkflowsCheckout -RepositoryRoot $root
 
-        if ($checkout -and (Test-Path -LiteralPath $checkout)) {
-            $devWorkflows = [pscustomobject]@{ Checkout = $checkout; Target = "/root/.dev-workflows/$(Split-Path -Leaf $checkout)" }
+        if (Test-Path -LiteralPath $release.Path) {
+            $devWorkflows = [pscustomobject]@{ Checkout = $release.Path; Target = "/root/.dev-workflows/$($release.Tag)" }
         }
     }
 
@@ -5609,7 +5636,7 @@ google-chrome --version
     $description += "copy the working tree in, uncommitted changes among it, into the copy its build output is kept beside in $buildVolume, "
     $description += 'changing what changed and deleting what the tree no longer holds, '
     $description += if ($isBrowser) { 'install Google Chrome, ' } elseif ($isFast) { "with Node $nodeVersion for the script tests and the task programs' builds kept in the build volume, " } else { '' }
-    $description += if (-not $isFast) { '' } elseif ($devWorkflows) { "with the Dev Workflows checkout $($devWorkflows.Checkout) mounted for the documents check, " } else { 'with no Dev Workflows checkout, since this machine installed none, for the documents check, ' }
+    $description += if (-not $isFast) { '' } elseif ($devWorkflows) { "with the Dev Workflows checkout $($devWorkflows.Checkout) mounted for the documents check, " } else { 'with no Dev Workflows checkout, since this machine holds none of the release the repository follows, for the documents check, ' }
     $description += "and run $runText there, its progress copied into this run's feed"
     $description += if ($isBrowser) { ' and its results to artifacts/browser/results' } else { '' }
     $description += ', then remove the container'
@@ -5670,11 +5697,6 @@ google-chrome --version
             }
 
             docker exec --env "FORMA_COMMIT=$commit, as the working tree stands" $container bash -c $commitTree
-
-            # The documents check finds the release's checkout through the install record, which names it where it is mounted.
-            if ($devWorkflows) {
-                docker exec --env "FORMA_DEV_WORKFLOWS=$($devWorkflows.Target)" $container bash -c 'mkdir -p /root/.claude && printf "{\"checkout\": \"%s\"}\n" "$FORMA_DEV_WORKFLOWS" > /root/.claude/dev-workflows.json'
-            }
 
             if ($isFast) {
                 & $writeBuildPhase -Name "installing Node $nodeVersion where $buildVolume doesn't hold it"
@@ -5806,24 +5828,23 @@ function Invoke-Gate {
     }
 
     # Every link and anchor the documents give is checked first, in seconds, by Dev Workflows' documents check, from the
-    # release whose instructions the machine installed. CI checks them in each workflow's documents job, through the
-    # release's actions/documents, so a CI machine, which installs no instructions, leaves the step to that job.
+    # release the repository follows. CI checks them in each workflow's documents job, through the release's
+    # actions/documents, so a CI machine, which holds no checkout of the release, leaves the step to that job.
     if ($Target -in 'Fast', 'DotNet', 'All') {
         $root = $Context.RepositoryRoot
-        $results.Add((Invoke-BuildStep -Name 'documents' -Target $root -Description "check every link and anchor the repository's Markdown documents give, through Dev Workflows' Test-DocumentLink" -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
-                    $installed = Join-Path $HOME '.claude' 'dev-workflows.json'
-
-                    if (-not (Test-Path -LiteralPath $installed)) {
+        $devWorkflows = Get-DevWorkflowsCheckout -RepositoryRoot $root
+        $results.Add((Invoke-BuildStep -Name 'documents' -Target $root -Description "check every link and anchor the repository's Markdown documents give, through the Test-DocumentLink of Dev Workflows $($devWorkflows.Tag)" -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
+                    if (-not (Test-Path -LiteralPath $devWorkflows.Path)) {
                         if ($env:GITHUB_ACTIONS -eq 'true') {
                             Write-Host "   the workflow's documents job checks them, through Dev Workflows' actions/documents"
                             $global:LASTEXITCODE = 0
                             return
                         }
 
-                        throw "Dev Workflows' instructions aren't installed, so its documents check isn't on this machine: $installed names the release they came from."
+                        throw "Dev Workflows $($devWorkflows.Tag), the release the repository follows, has no checkout at $($devWorkflows.Path), which holds its documents check. This makes it: git clone --quiet --depth 1 --branch $($devWorkflows.Tag) https://github.com/AlonSoft-net/Dev-Workflows $($devWorkflows.Path)"
                     }
 
-                    $module = Join-Path (Get-Content -LiteralPath $installed -Raw | ConvertFrom-Json).checkout 'actions' 'DevWorkflows.psm1'
+                    $module = Join-Path $devWorkflows.Path 'actions' 'DevWorkflows.psm1'
                     pwsh -NoProfile -Command {
                         param($Module, $Root)
                         Import-Module $Module

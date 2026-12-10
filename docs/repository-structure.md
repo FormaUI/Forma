@@ -683,9 +683,10 @@ a task program fails it, and runs the unit and bUnit suites from that build, thr
 within minutes. The examples, which build from the packed packages, stay with the browser check.
 
 **The documents check is Dev Workflows'.** The gate's `documents` step, in the fast gate too, runs `Test-DocumentLink`
-from the Dev Workflows release whose instructions the machine installed, which `~/.claude/dev-workflows.json` names:
-every relative link and anchor the repository's Markdown documents give resolves, past the sandbox, the build output
-and the installed packages. In CI each workflow's `documents` job runs the release's `actions/documents` on the same
+from the Dev Workflows release the repository follows, which `.claude/dev-workflows.json` names, out of its checkout in
+the machine's Dev Workflows home, `~/.dev-workflows/<tag>`: every relative link and anchor the repository's Markdown
+documents give resolves, past the sandbox, the build output and the installed packages. A machine without that
+checkout fails the step, naming the command that makes it. In CI each workflow's `documents` job runs the release's `actions/documents` on the same
 documents, and a CI machine's gate leaves the step to that job.
 
 **The full gate runs every check the machine can.** On Windows that includes WebView2's checks. Where the Android
@@ -849,8 +850,8 @@ tracks or would track and nothing it ignores, and synced into the copy the volum
 where the working tree stands, keeps with the build output beside it: a file changed is copied, a file the tree no
 longer holds is deleted, and the build output is left alone, so the build is incremental. The volume also keeps the
 user's data folder, where Linux builds the task programs, and, for the fast gate's script tests, the Node the fast
-workflow sets up, installed the first time. A fast run mounts the Dev Workflows checkout the machine's instructions came
-from, read-only, for the documents check. The run's progress is copied
+workflow sets up, installed the first time. A fast run mounts the checkout of the Dev Workflows release the repository
+follows, read-only, for the documents check. The run's progress is copied
 into the run's feed as it goes, and the browser checks' results are copied to `artifacts/browser/results`. The
 container is removed however the run ends, and the volumes and the image are kept.
 

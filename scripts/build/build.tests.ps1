@@ -52,11 +52,13 @@ $commitSeed = [Convert]::ToInt64("$(git -C $repositoryRoot rev-parse HEAD)".Subs
 $linuxImage = "mcr.microsoft.com/playwright/dotnet:v$($packageVersions.SelectSingleNode("//PackageVersion[@Include='Microsoft.Playwright']").Version)-noble"
 $linuxSdk = (Get-Content -LiteralPath (Join-Path $repositoryRoot 'global.json') -Raw | ConvertFrom-Json).sdk.version
 $linuxNode = [regex]::Match((Get-Content -LiteralPath (Join-Path $repositoryRoot '.github' 'workflows' 'fast.yml') -Raw), "node-version:\s*'?(?<major>\d+)").Groups['major'].Value
+$devWorkflowsTag = "v$((Get-Content -LiteralPath (Join-Path $repositoryRoot '.claude' 'dev-workflows.json') -Raw | ConvertFrom-Json).release)"
 
 # Each case names the script it runs, the arguments it runs it with, whether the run should succeed, and
 # what its output must and must not mention. Adding a case is adding a row.
 $cases = @(
     @{ Name = 'the gate runs every step'; Script = 'build.ps1'; Arguments = @(); Expect = @('-- documents', '-- build', '-- test', '-- format', '-- tasks', '-- tooling', '-- locales', '-- scripts', '-- shuffle', '-- browser') }
+    @{ Name = 'the gate checks the documents through the Dev Workflows release the repository follows'; Script = 'build.ps1'; Arguments = @('Fast'); Expect = @('-- documents', "the Test-DocumentLink of Dev Workflows $devWorkflowsTag") }
     @{ Name = 'the gate runs the tests on the build it has just made'; Script = 'build.ps1'; Arguments = @('DotNet'); Expect = @('dotnet test, on the build already on disk') }
     @{ Name = 'the gate narrowed to .NET leaves the script tests and the browser out'; Script = 'build.ps1'; Arguments = @('DotNet'); Expect = @('-- documents', '-- build', '-- tasks', '-- tooling', '-- locales'); Reject = @('-- scripts', '-- shuffle', '-- browser') }
     @{ Name = 'the gate narrowed to scripts leaves the solution out'; Script = 'build.ps1'; Arguments = @('Scripts'); Expect = @('-- scripts'); Reject = @('-- documents', '-- build', '-- format', '-- browser') }
@@ -161,11 +163,11 @@ $cases = @(
     @{ Name = 'the Linux tier runs the early runs and repeats them where asked'; Script = 'linux.ps1'; Arguments = @('-Browser', '-Early', '-Times', '3'); Expect = @('browser.ps1 -Early -Times 3') }
     @{ Name = 'the Linux tier runs a test project as test.ps1 does, and installs no browser for it'; Script = 'linux.ps1'; Arguments = @('-Project', 'Sanitization', '-Filter', 'Name~Html'); Expect = @("test.ps1 DotNet -Project Sanitization -Filter 'Name~Html'"); Reject = @('Google Chrome', 'artifacts/browser/results') }
     @{ Name = 'the Linux tier runs the fast gate, on the Node the fast workflow sets up'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('build.ps1 Fast', "with Node $linuxNode for the script tests"); Reject = @('Google Chrome') }
-    if (Test-Path -LiteralPath (Join-Path $HOME '.claude' 'dev-workflows.json')) {
-        @{ Name = "the Linux tier's fast gate mounts the Dev Workflows checkout this machine's instructions came from, for the documents check"; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('mounted for the documents check') }
+    if (Test-Path -LiteralPath (Join-Path $HOME '.dev-workflows' $devWorkflowsTag)) {
+        @{ Name = "the Linux tier's fast gate mounts the checkout of the Dev Workflows release the repository follows, for the documents check"; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @("$devWorkflowsTag mounted for the documents check") }
     }
     else {
-        @{ Name = "the Linux tier's fast gate says this machine installed no Dev Workflows checkout for the documents check"; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('with no Dev Workflows checkout') }
+        @{ Name = "the Linux tier's fast gate says this machine holds no checkout of the Dev Workflows release the repository follows"; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('with no Dev Workflows checkout') }
     }
     @{ Name = 'the Linux tier asked to run nothing is refused'; Script = 'linux.ps1'; Arguments = @(); Fails = $true; Expect = @('Parameter set cannot be resolved') }
     @{ Name = 'the Linux tier refuses early runs of a test project'; Script = 'linux.ps1'; Arguments = @('-Project', 'Sanitization', '-Early'); Fails = $true; Expect = @('Parameter set cannot be resolved') }
@@ -1311,6 +1313,8 @@ try {
     Copy-Item -LiteralPath (Join-Path $repositoryRoot 'Directory.Packages.props'), (Join-Path $repositoryRoot 'global.json') -Destination $linuxTree
     $null = New-Item -ItemType Directory -Path (Join-Path $linuxTree '.github' 'workflows') -Force
     Copy-Item -LiteralPath (Join-Path $repositoryRoot '.github' 'workflows' 'fast.yml') -Destination (Join-Path $linuxTree '.github' 'workflows')
+    $null = New-Item -ItemType Directory -Path (Join-Path $linuxTree '.claude') -Force
+    Copy-Item -LiteralPath (Join-Path $repositoryRoot '.claude' 'dev-workflows.json') -Destination (Join-Path $linuxTree '.claude')
     git -C $linuxTree init -q
     git -C $linuxTree add -A
     git -C $linuxTree -c user.name=check -c user.email=check@localhost commit -q -m 'the tree'
