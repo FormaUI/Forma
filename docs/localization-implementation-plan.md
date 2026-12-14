@@ -22,9 +22,18 @@ commit that takes the release carrying it.
    - a file for each finding's identifier, holding its kind, and a file stopping midway;
    - every locale file the repository ships, each accepted;
    - the extension `LocaleFileFormatAttribute` names, equal to the format's own.
-4. **The read's cost measured.** Paired runs of the read over the repository's locale files, against the commit
+4. **The read's cost measured.** ✅ Paired runs of the read over the repository's locale files, against the commit
    before step 2, comparing time and allocations, the result recorded here. The parser is kept only where the read
    pays nothing measurable.
+   - **How it was measured.** The 100 locale files Forma ships, 616 KB, read whole in each round through each build
+     loaded side by side in one process, the builds in shuffled order, 1,500 rounds after 400 of warmup, in three
+     processes. Alternating the builds every few milliseconds evens out the load other runs put on the machine, which
+     made separate runs of each build differ by up to 15%.
+   - **The result.** The read takes the time it took before, its median round 0.993 to 1.002 times the earlier read's
+     in the same round, and allocates 1,545 KB a round against 1,549 KB.
+   - **What it changed.** As step 2 first built it, the read took 1% longer, 1.007 to 1.014 times, because the
+     parser worked out where each token ends for a recorder that keeps no places. The parser now works that out only
+     for a recorder that keeps places, which the JIT settles when it compiles the read.
 5. **Documents and the release.** Both packages' READMEs and the changelog's entry for the release that carries the
    inspector, Forma's request 44 marked with that release, and Locali told its version.
 

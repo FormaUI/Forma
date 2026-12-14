@@ -29,7 +29,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
 | [A host's requests](#a-hosts-requests) | Five components implemented, forty-one changes fixed, one already met, and a language picker for editors in progress |
-| [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, steps 1 to 3 landed |
+| [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, steps 1 to 4 landed |
 | [A security check](#a-security-check) | Every step in place |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
 | [The Showcase's review modes](#the-showcases-review-modes) | Planned, nine steps open, the pointer emulation's prototype and the preview first |
@@ -352,7 +352,7 @@ it, the host's requests and Locali's numbered in one sequence.
 
 | # | Request | What the code does | State |
 | --- | --- | --- | --- |
-| 44 | A locale file inspected through the runtime's parser | The linter reads JSON with a parser of its own, which has passed files the runtime refuses, and can read no other format. `JsonLocaleFileFormat` now implements `ILocaleFileInspector` through the one parser its read uses, as [the localization design](localization-design.md#inspecting-a-file) sets out: the file as written, every finding with an identifier a third party's format can extend, and whether the runtime accepts the file. Its assembly names it to a tool through `LocaleFileFormatAttribute`. Tests hold the inspection to the read for every kind of file the linter's reader passed and every locale file Forma ships. [The plan](localization-implementation-plan.md) measures the read's cost next | Steps 1 to 3 landed |
+| 44 | A locale file inspected through the runtime's parser | The linter reads JSON with a parser of its own, which has passed files the runtime refuses, and can read no other format. `JsonLocaleFileFormat` now implements `ILocaleFileInspector` through the one parser its read uses, as [the localization design](localization-design.md#inspecting-a-file) sets out: the file as written, every finding with an identifier a third party's format can extend, and whether the runtime accepts the file. Its assembly names it to a tool through `LocaleFileFormatAttribute`. Tests hold the inspection to the read for every kind of file the linter's reader passed and every locale file Forma ships, and the read takes the time and the memory it took before. The release that carries it remains, as [the plan](localization-implementation-plan.md) sets out | Steps 1 to 4 landed |
 
 <a id="a-security-check"></a>
 

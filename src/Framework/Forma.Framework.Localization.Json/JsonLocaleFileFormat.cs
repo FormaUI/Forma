@@ -1,6 +1,7 @@
 namespace Forma.Framework.Localization.Json;
 
 using System.Buffers;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 
@@ -166,7 +167,7 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
             reader.Skip();
         }
 
-        recorder.RecordRoot(rootStart, GetTokenEnd(ref reader));
+        recorder.RecordRoot(rootStart, GetTokenEnd<TRecorder>(ref reader));
 
         // A value after the file's one value is read only to be rejected.
         while (reader.Read())
@@ -174,7 +175,7 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
             var start = reader.TokenStartIndex;
             reader.Skip();
             findings.HasTrailingValue = true;
-            recorder.RecordTrailingValue(start, GetTokenEnd(ref reader));
+            recorder.RecordTrailingValue(start, GetTokenEnd<TRecorder>(ref reader));
         }
 
         return root;
@@ -192,7 +193,7 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
         {
             var name = reader.GetString()!;
             var nameStart = reader.TokenStartIndex;
-            var nameEnd = GetTokenEnd(ref reader);
+            var nameEnd = GetTokenEnd<TRecorder>(ref reader);
             reader.Read();
             var valueStart = reader.TokenStartIndex;
 
@@ -203,12 +204,12 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
                 if (isRoot)
                 {
                     findings.Marker = markerText;
-                    recorder.RecordMarker(nameStart, nameEnd, valueStart, GetTokenEnd(ref reader));
+                    recorder.RecordMarker(nameStart, nameEnd, valueStart, GetTokenEnd<TRecorder>(ref reader));
                 }
 
                 if (markerText is not null)
                 {
-                    recorder.RecordValue(name, name, LocaleFileValueKind.Text, markerText, nameStart, nameEnd, valueStart, GetTokenEnd(ref reader));
+                    recorder.RecordValue(name, name, LocaleFileValueKind.Text, markerText, nameStart, nameEnd, valueStart, GetTokenEnd<TRecorder>(ref reader));
 
                     continue;
                 }
@@ -220,15 +221,15 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
                 {
                     var sharedText = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
                     reader.Skip();
-                    recorder.RecordValue(name, name, GetValueKind(reader.TokenType), sharedText, nameStart, nameEnd, valueStart, GetTokenEnd(ref reader));
-                    Report(findings, recorder, SharedNotObjectId, LocaleFileFindingKind.Structure, $"'{findings.FileName}' gives '{name}' a value that is not an object.", valueStart, GetTokenEnd(ref reader));
+                    recorder.RecordValue(name, name, GetValueKind(reader.TokenType), sharedText, nameStart, nameEnd, valueStart, GetTokenEnd<TRecorder>(ref reader));
+                    Report(findings, recorder, SharedNotObjectId, LocaleFileFindingKind.Structure, $"'{findings.FileName}' gives '{name}' a value that is not an object.", valueStart, GetTokenEnd<TRecorder>(ref reader));
 
                     continue;
                 }
 
                 recorder.StartSection(name, name, nameStart, nameEnd, valueStart);
                 var section = ReadSection(ref reader, findings, recorder, isRoot: false);
-                recorder.EndSection(GetTokenEnd(ref reader));
+                recorder.EndSection(GetTokenEnd<TRecorder>(ref reader));
 
                 if (section.Sections.Count > 0 || section.SharedEntries.Count > 0)
                 {
@@ -247,21 +248,21 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
                 case JsonTokenType.StartObject:
                     recorder.StartSection(name, key, nameStart, nameEnd, valueStart);
                     sections.Add(new(key, ReadSection(ref reader, findings, recorder, isRoot: false)));
-                    recorder.EndSection(GetTokenEnd(ref reader));
+                    recorder.EndSection(GetTokenEnd<TRecorder>(ref reader));
                     break;
                 case JsonTokenType.String:
                     var text = reader.GetString();
                     entries.Add(new(key, text));
-                    recorder.RecordValue(name, key, LocaleFileValueKind.Text, text, nameStart, nameEnd, valueStart, GetTokenEnd(ref reader));
+                    recorder.RecordValue(name, key, LocaleFileValueKind.Text, text, nameStart, nameEnd, valueStart, GetTokenEnd<TRecorder>(ref reader));
                     break;
                 case JsonTokenType.Null:
                     entries.Add(new(key, null));
-                    recorder.RecordValue(name, key, LocaleFileValueKind.Null, null, nameStart, nameEnd, valueStart, GetTokenEnd(ref reader));
+                    recorder.RecordValue(name, key, LocaleFileValueKind.Null, null, nameStart, nameEnd, valueStart, GetTokenEnd<TRecorder>(ref reader));
                     break;
                 default:
                     reader.Skip();
-                    recorder.RecordValue(name, key, LocaleFileValueKind.Other, null, nameStart, nameEnd, valueStart, GetTokenEnd(ref reader));
-                    Report(findings, recorder, ValueNotTextId, LocaleFileFindingKind.Structure, $"'{findings.FileName}' gives '{name}' a value that is not text.", valueStart, GetTokenEnd(ref reader));
+                    recorder.RecordValue(name, key, LocaleFileValueKind.Other, null, nameStart, nameEnd, valueStart, GetTokenEnd<TRecorder>(ref reader));
+                    Report(findings, recorder, ValueNotTextId, LocaleFileFindingKind.Structure, $"'{findings.FileName}' gives '{name}' a value that is not text.", valueStart, GetTokenEnd<TRecorder>(ref reader));
                     break;
             }
         }
@@ -301,15 +302,20 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
             _ => LocaleFileValueKind.Other,
         };
 
-    // The offset just past the token the reader stands on: a string's closing quote, a container's closing bracket.
-    private static long GetTokenEnd(ref Utf8JsonReader reader)
-        => reader.TokenType switch
-        {
-            JsonTokenType.None => reader.TokenStartIndex,
-            JsonTokenType.String or JsonTokenType.PropertyName => reader.TokenStartIndex + reader.ValueSpan.Length + 2,
-            JsonTokenType.EndObject or JsonTokenType.EndArray => reader.TokenStartIndex + 1,
-            _ => reader.TokenStartIndex + reader.ValueSpan.Length,
-        };
+    // The offset just past the token the reader stands on, a string's closing quote, a container's closing bracket, for a
+    // recorder that keeps places; the read's is given none, so it works none out.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static long GetTokenEnd<TRecorder>(ref Utf8JsonReader reader)
+        where TRecorder : struct, IJsonLocaleRecorder
+        => !TRecorder.KeepsPlaces
+            ? 0
+            : reader.TokenType switch
+            {
+                JsonTokenType.None => reader.TokenStartIndex,
+                JsonTokenType.String or JsonTokenType.PropertyName => reader.TokenStartIndex + reader.ValueSpan.Length + 2,
+                JsonTokenType.EndObject or JsonTokenType.EndArray => reader.TokenStartIndex + 1,
+                _ => reader.TokenStartIndex + reader.ValueSpan.Length,
+            };
 
     private static string FormatUnreadable(string fileName, JsonException exception)
         => $"'{fileName}' is not readable JSON: {exception.Message}";
@@ -388,6 +394,9 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
     /// <summary>What the parser tells about the file beyond what the read keeps, each place a byte offset into the file's text.</summary>
     private interface IJsonLocaleRecorder
     {
+        /// <summary>Whether the recorder keeps where each thing is written.</summary>
+        static abstract bool KeepsPlaces { get; }
+
         /// <summary>Records the file's one value.</summary>
         /// <param name="start">Where the value starts.</param>
         /// <param name="end">Where it ends.</param>
@@ -441,6 +450,10 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
     private readonly struct SilentRecorder : IJsonLocaleRecorder
     {
         /// <inheritdoc />
+        public static bool KeepsPlaces
+            => false;
+
+        /// <inheritdoc />
         public void RecordRoot(long start, long end)
         {
         }
@@ -480,6 +493,10 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
     /// <param name="builder">The builder of the inspection.</param>
     private readonly struct InspectingRecorder(InspectionBuilder builder) : IJsonLocaleRecorder
     {
+        /// <inheritdoc />
+        public static bool KeepsPlaces
+            => true;
+
         /// <inheritdoc />
         public void RecordRoot(long start, long end)
             => builder.RootSpan = builder.GetSpan(start, end);
