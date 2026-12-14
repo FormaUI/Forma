@@ -165,7 +165,40 @@ IStringLocale locale = factory.Create(typeof(UploadStatus));
 ```
 
 A factory constructed this way reads only the locale packs its options name in `LocalePacks`.
-`JsonLocaleFileFormat` reads one file by the runtime's rules, for a tool that checks locale files.
+
+## Inspecting a file
+
+A tool that checks locale files reads each through `JsonLocaleFileFormat`, the parser the runtime reads it with, so the
+tool and the runtime agree on every file. `Read` gives what the runtime keeps, and throws `LocaleFileException` where
+the runtime refuses the file. `Inspect` gives the file as written:
+
+```csharp
+using Forma.Framework.Localization.Files;
+using Forma.Framework.Localization.Json;
+
+using var stream = File.OpenRead("Components/.locales/he.json");
+var inspection = new JsonLocaleFileFormat().Inspect(stream, "he.json", "he");
+
+foreach (var finding in inspection.Findings)
+{
+    var start = finding.Span.Start;
+    Console.WriteLine($"{start.Line}:{start.Column} {finding.Id}: {finding.Message}");
+}
+```
+
+| Member | What it gives |
+| --- | --- |
+| `Members` | The file's members in the order it writes them, duplicates included, each with its name, its key, the kind and text of its value, a section's own members, and where its name and value are written. |
+| `Findings` | Each thing the file writes wrongly: an identifier such as `Json.ValueNotText`, a kind shared by every format, whether the runtime refuses the file for it, the message the read throws, and where it is written. |
+| `IsComplete` | Whether parsing reached the file's end; where it stopped, the members hold what came before. |
+| `Acceptance` | Whether the runtime accepts the file: `Accepted`, `Refused`, or `CultureUnchecked` where no culture is given. |
+| `File` | The file the read gives, where the runtime accepts it. |
+
+A place is a line and a column, both counted from 1, the column in UTF-16 code units. The findings stand in the order
+the read ranks them, and the read throws the message of the first that refuses the file.
+
+The assembly names the format to a tool through `LocaleFileFormatAttribute`, with the extension `.json`, which a tool
+reads from the assembly's metadata without running its code.
 
 ## License
 

@@ -14,6 +14,13 @@ set out. What Forma gained before its first release, month by month, is in [the 
   none, by a shape and a word as well as a color, can be marked read-only, and has its name drawn in its own language
   and direction. A host gives its languages as `LanguageOption<TValue>` values, each carrying the host's own value for
   the language, and the picker raises `ValueChanged` with the value of the language chosen.
+- A tool inspects a locale file through the parser the runtime reads it with, as
+  [the localization design](docs/localization-design.md#inspecting-a-file) sets out, so a linter and the runtime agree
+  on every file. `JsonLocaleFileFormat` implements `ILocaleFileInspector`, whose inspection gives the file's members as
+  written and where each is written, every finding with an identifier, a kind and whether the runtime refuses the file
+  for it, and whether the runtime accepts the file. `LocaleFileFormatAttribute` names a format and its extension to a
+  tool reading an assembly's metadata, and `Forma.Framework.Localization.Json` carries one for `.json`. This answers
+  [Locali's request 44](docs/features-status.md#localis-requests).
 - A page whose address names a culture is found wherever the application routes. Where routing runs before
   `UseFormaCultureRouting`, through a `UseRouting` call earlier in the pipeline or the routing a `WebApplication` runs
   at its pipeline's start when the host calls none, the middleware routes the request again once it removes the

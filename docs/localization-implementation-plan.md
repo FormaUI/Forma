@@ -8,13 +8,13 @@ commit that takes the release carrying it.
 
 ## Steps
 
-1. **The contracts in the core.** In `Forma.Framework.Localization`: `ILocaleFileInspector`, the inspection, its
+1. **The contracts in the core.** ✅ In `Forma.Framework.Localization`: `ILocaleFileInspector`, the inspection, its
    members, its findings and their places, and `LocaleFileFormatAttribute`. The check of the `$localization` entry
    lists its findings, and the read throws for the first that refuses, its messages unchanged.
-2. **One JSON parser for both.** `JsonLocaleFileFormat`'s parser made generic over a recorder, the read passing one
+2. **One JSON parser for both.** ✅ `JsonLocaleFileFormat`'s parser made generic over a recorder, the read passing one
    that records nothing and the inspection one that keeps the file as written; `JsonLocaleFileFormat` implementing
    `ILocaleFileInspector`, and its assembly carrying `LocaleFileFormatAttribute`.
-3. **The parity tests.** A set of files read and inspected side by side, holding the design's agreement for each:
+3. **The parity tests.** ✅ A set of files read and inspected side by side, holding the design's agreement for each:
    - the four kinds of file Locali's own reader passed and the read refuses: a second JSON value after the root
      object, a value that is neither text nor `null`, an empty section inside `$shared`, and an empty section named
      like a reserved entry the runtime doesn't define, `$foo: {}`;

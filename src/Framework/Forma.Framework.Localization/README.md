@@ -416,7 +416,9 @@ instead.
 | `CommonPluralRuleSet` | The CLDR plural rules behind `IPluralRuleSet`, in `Forma.Framework.Localization.Language`. |
 
 The `Forma.Framework.Localization.Files` and `Forma.Framework.Localization.Parser` namespaces read
-locale files and their syntax by the same rules the runtime uses, for a tool that checks them.
+locale files and their syntax by the same rules the runtime uses, for a tool that checks them. A format implements
+`ILocaleFileInspector` to inspect a file through the parser its read uses, giving the file as written and every finding
+with its place, and an assembly names its formats and their extensions to a tool through `LocaleFileFormatAttribute`.
 
 ## License
 
