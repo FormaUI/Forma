@@ -518,7 +518,7 @@ what is wrong in any version from what this version merely doesn't understand.
 | Kind | What the finding is | Examples |
 | --- | --- | --- |
 | Unreadable | Parsing stopped, and the members end where it did | `Json.Unreadable` |
-| Structure | The file's shape is wrong | `Json.TrailingValue`, `Json.NotObject`, `Json.SharedNotObject`, `Json.SharedNested`, `Json.ValueNotText`, `Metadata.Missing` |
+| Structure | The file's shape is wrong | `Json.TrailingValue`, `Json.NotObject`, `Json.SharedNotObject`, `Json.SharedNested`, `Json.ValueNotText`, `Metadata.Missing`, `Metadata.NotText` |
 | Invalid | A construct the runtime defines, written wrongly | `Metadata.Malformed`, `Metadata.SchemaVersionMissing`, `Metadata.SchemaVersionInvalid`, `Metadata.CultureMissing`, `Metadata.CultureMismatch` |
 | Unrecognized | A construct the runtime defines nothing for | `Json.ReservedShape` |
 | Unsupported | A construct the runtime defines, at a value this version doesn't read | `Metadata.SchemaUnsupported` |

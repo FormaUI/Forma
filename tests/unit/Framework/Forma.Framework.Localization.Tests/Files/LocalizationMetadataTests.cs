@@ -101,4 +101,20 @@ public sealed class LocalizationMetadataTests
             () => Assert.Equal("Metadata.Repeated", finding.Id),
             () => Assert.False(finding.RefusesFile));
     }
+
+    [Fact]
+    public void Should_create_a_refusing_finding_for_an_entry_that_is_not_text()
+    {
+        // Arrange
+        var span = new LocaleFileSpan(new(2, 20), new(2, 24));
+
+        // Act
+        var finding = LocalizationMetadata.CreateNotTextFinding("file", span);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(("Metadata.NotText", LocaleFileFindingKind.Structure, true), (finding.Id, finding.Kind, finding.RefusesFile)),
+            () => Assert.Equal("'file' gives '$localization' a value that is not text, so it cannot be read as a localization file.", finding.Message),
+            () => Assert.Equal(span, finding.Span));
+    }
 }

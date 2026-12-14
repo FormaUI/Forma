@@ -45,3 +45,10 @@ commit that takes the release carrying it.
   `LocaleFile`, a format created by its parameterless constructor, duplicates left to the linter, and a file that
   stops midway. It asked for two additions, both in the design: a closed kind on every finding, and the extension on
   `LocaleFileFormatAttribute`.
+- **The consumer's pre-test of the release.** Locali's pre-test of the candidate passed, and found two cases where
+  the inspection didn't list each problem once:
+  - a `$shared` nesting several sections gave one `Json.SharedNested`, naming the first; it now gives one for each
+    section a `$shared` nests, a nested `$shared` among them, at that section's name, and the read refuses an empty
+    nested `$shared` as it refuses any other nested section;
+  - a `$localization` entry whose value isn't text gave `Metadata.Missing` beside `Json.ValueNotText` at one span; it
+    now gives `Metadata.NotText` alone, which the read throws, and the entry is no longer read as an entry or a section.

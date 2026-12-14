@@ -115,6 +115,7 @@ public sealed class JsonLocaleFileInspectionTests
     [InlineData("""{ "$localization": "SchemaVersion: 1.0.0; Culture: he;", "Save": true }""", "Json.ValueNotText", LocaleFileFindingKind.Structure)]
     [InlineData("""{ "$localization": "SchemaVersion: 1.0.0; Culture: he;", "$foo": {} }""", "Json.ReservedShape", LocaleFileFindingKind.Unrecognized)]
     [InlineData("""{ "Save": "x" }""", "Metadata.Missing", LocaleFileFindingKind.Structure)]
+    [InlineData("""{ "$localization": 1, "Save": "x" }""", "Metadata.NotText", LocaleFileFindingKind.Structure)]
     public void Should_refuse_a_file_for_each_problem_with_its_identifier_and_kind(string json, string id, LocaleFileFindingKind kind)
     {
         // Act
@@ -136,6 +137,42 @@ public sealed class JsonLocaleFileInspectionTests
 
         // Assert
         Assert.Equal(["Json.ValueNotText", "Json.ReservedShape", "Json.ValueNotText"], inspection.Findings.Select(finding => finding.Id));
+    }
+
+    [Fact]
+    public void Should_find_each_section_the_shared_one_nests_at_its_own_name()
+    {
+        // Act
+        var inspection = Inspect($$"""
+            { {{Marker}},
+              "$shared": { "Toolbar": {}, "Menu": { "Open": "x" }, "$shared": {} }
+            }
+            """);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(["Json.SharedNested", "Json.SharedNested", "Json.SharedNested"], inspection.Findings.Select(finding => finding.Id)),
+            () => Assert.Equal([At(2, 16), At(2, 31), At(2, 56)], inspection.Findings.Select(finding => finding.Span.Start)),
+            () => Assert.Equal(["'Toolbar'", "'Menu'", "'$shared'"], inspection.Findings.Select(finding => finding.Message.Split(' ')[2])));
+    }
+
+    [Theory]
+    [InlineData("1", LocaleFileValueKind.Other)]
+    [InlineData("null", LocaleFileValueKind.Null)]
+    [InlineData("""{ "Culture": "he" }""", LocaleFileValueKind.Other)]
+    public void Should_find_a_marker_that_is_not_text_once_at_its_value(string value, LocaleFileValueKind kind)
+    {
+        // Act
+        var inspection = Inspect($$"""{ "$localization": {{value}}, "Save": "x" }""");
+
+        // Assert
+        var finding = Assert.Single(inspection.Findings);
+        Assert.Multiple(
+            () => Assert.Equal(("Metadata.NotText", true), (finding.Id, finding.RefusesFile)),
+            () => Assert.Equal((At(1, 20), At(1, 20 + value.Length)), (finding.Span.Start, finding.Span.End)),
+            () => Assert.Equal(["$localization", "Save"], inspection.Members.Select(member => member.Key)),
+            () => Assert.Equal(kind, inspection.Members[0].Kind),
+            () => Assert.Null(inspection.Members[0].Text));
     }
 
     [Fact]

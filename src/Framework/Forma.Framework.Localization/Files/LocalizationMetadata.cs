@@ -7,6 +7,7 @@ using Forma.Framework.Localization.Parser.Syntax;
 public static class LocalizationMetadata
 {
     private const string MissingId = "Metadata.Missing";
+    private const string NotTextId = "Metadata.NotText";
     private const string MalformedId = "Metadata.Malformed";
     private const string SchemaVersionMissingId = "Metadata.SchemaVersionMissing";
     private const string SchemaVersionInvalidId = "Metadata.SchemaVersionInvalid";
@@ -54,6 +55,16 @@ public static class LocalizationMetadata
         ArgumentException.ThrowIfNullOrEmpty(fileName);
 
         return new(RepeatedId, LocaleFileFindingKind.Structure, RefusesFile: false, $"'{fileName}' writes '{LocalizationSchema.Marker}' again; the last one written is the file's.", span);
+    }
+
+    /// <summary>Creates the finding for a metadata entry a file gives a value that isn't text, which the read throws for.</summary>
+    /// <param name="fileName">The name of the file being read or inspected.</param>
+    /// <param name="span">Where the entry's value is written.</param>
+    public static LocaleFileFinding CreateNotTextFinding(string fileName, LocaleFileSpan span)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(fileName);
+
+        return new(NotTextId, LocaleFileFindingKind.Structure, RefusesFile: true, $"'{fileName}' gives '{LocalizationSchema.Marker}' a value that is not text, so it cannot be read as a localization file.", span);
     }
 
     // Each finding is added where a list is given, and the first returned; without a list the check stops at the first.

@@ -66,6 +66,11 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
                 throw new LocaleFileException(FormatTrailingValue(fileName));
             }
 
+            if (findings is { HasMarker: true, Marker: null })
+            {
+                throw new LocalizationMetadataException(LocalizationMetadata.CreateNotTextFinding(fileName, default).Message);
+            }
+
             LocalizationMetadata.Validate(findings.Marker, fileName, cultureName);
 
             return findings.Problem is { } problem ? throw new LocaleFileException(problem) : new LocaleFile(root);
@@ -128,7 +133,14 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
 
                 if (root is not null)
                 {
-                    ranked.AddRange(LocalizationMetadata.Inspect(findings.Marker, fileName, cultureName, builder.MarkerSpan));
+                    if (findings is { HasMarker: true, Marker: null })
+                    {
+                        ranked.Add(LocalizationMetadata.CreateNotTextFinding(fileName, builder.MarkerSpan));
+                    }
+                    else
+                    {
+                        ranked.AddRange(LocalizationMetadata.Inspect(findings.Marker, fileName, cultureName, builder.MarkerSpan));
+                    }
 
                     foreach (var repeated in builder.RepeatedMarkers)
                     {
@@ -160,7 +172,7 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
         LocaleSection? root = null;
         if (reader.TokenType == JsonTokenType.StartObject)
         {
-            root = ReadSection(ref reader, findings, recorder, isRoot: true);
+            root = ReadSection(ref reader, findings, recorder, isRoot: true, isShared: false);
         }
         else
         {
@@ -181,8 +193,9 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
         return root;
     }
 
-    // A reserved name is matched as written, before any escape is removed from a key.
-    private static LocaleSection ReadSection<TRecorder>(ref Utf8JsonReader reader, Findings findings, TRecorder recorder, bool isRoot)
+    // A reserved name is matched as written, before any escape is removed from a key. Each section a shared section nests,
+    // a shared one among them, is reported at its name as the parser meets it.
+    private static LocaleSection ReadSection<TRecorder>(ref Utf8JsonReader reader, Findings findings, TRecorder recorder, bool isRoot, bool isShared)
         where TRecorder : struct, IJsonLocaleRecorder
     {
         var sections = new List<KeyValuePair<string, LocaleSection>>();
@@ -197,22 +210,23 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
             reader.Read();
             var valueStart = reader.TokenStartIndex;
 
-            // Of two markers at the top level the last is the file's, and one that isn't text declares nothing.
-            if (name == LocalizationSchema.Marker)
+            // Of two markers at the top level the last is the file's, and one that isn't text declares nothing and is no entry.
+            if (name == LocalizationSchema.Marker && (isRoot || reader.TokenType == JsonTokenType.String))
             {
-                var markerText = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
+                var markerKind = GetValueKind(reader.TokenType);
+                var markerText = markerKind == LocaleFileValueKind.Text ? reader.GetString() : null;
+                reader.Skip();
+                var markerEnd = GetTokenEnd<TRecorder>(ref reader);
                 if (isRoot)
                 {
                     findings.Marker = markerText;
-                    recorder.RecordMarker(nameStart, nameEnd, valueStart, GetTokenEnd<TRecorder>(ref reader));
+                    findings.HasMarker = true;
+                    recorder.RecordMarker(nameStart, nameEnd, valueStart, markerEnd);
                 }
 
-                if (markerText is not null)
-                {
-                    recorder.RecordValue(name, name, LocaleFileValueKind.Text, markerText, nameStart, nameEnd, valueStart, GetTokenEnd<TRecorder>(ref reader));
+                recorder.RecordValue(name, name, markerKind, markerText, nameStart, nameEnd, valueStart, markerEnd);
 
-                    continue;
-                }
+                continue;
             }
 
             if (name == LocalizationSchema.SharedKey)
@@ -227,14 +241,14 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
                     continue;
                 }
 
-                recorder.StartSection(name, name, nameStart, nameEnd, valueStart);
-                var section = ReadSection(ref reader, findings, recorder, isRoot: false);
-                recorder.EndSection(GetTokenEnd<TRecorder>(ref reader));
-
-                if (section.Sections.Count > 0 || section.SharedEntries.Count > 0)
+                if (isShared)
                 {
-                    Report(findings, recorder, SharedNestedId, LocaleFileFindingKind.Structure, $"'{findings.FileName}' nests '{(section.Sections.Count > 0 ? section.Sections[0].Key : LocalizationSchema.SharedKey)}' inside '{name}', which holds entries alone.", nameStart, nameEnd);
+                    ReportSharedNested(findings, recorder, name, nameStart, nameEnd);
                 }
+
+                recorder.StartSection(name, name, nameStart, nameEnd, valueStart);
+                var section = ReadSection(ref reader, findings, recorder, isRoot: false, isShared: true);
+                recorder.EndSection(GetTokenEnd<TRecorder>(ref reader));
 
                 sharedEntries.AddRange(section.Entries);
 
@@ -246,8 +260,13 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
             switch (reader.TokenType)
             {
                 case JsonTokenType.StartObject:
+                    if (isShared)
+                    {
+                        ReportSharedNested(findings, recorder, name, nameStart, nameEnd);
+                    }
+
                     recorder.StartSection(name, key, nameStart, nameEnd, valueStart);
-                    sections.Add(new(key, ReadSection(ref reader, findings, recorder, isRoot: false)));
+                    sections.Add(new(key, ReadSection(ref reader, findings, recorder, isRoot: false, isShared: false)));
                     recorder.EndSection(GetTokenEnd<TRecorder>(ref reader));
                     break;
                 case JsonTokenType.String:
@@ -285,6 +304,10 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
 
         return name;
     }
+
+    private static void ReportSharedNested<TRecorder>(Findings findings, TRecorder recorder, string name, long nameStart, long nameEnd)
+        where TRecorder : struct, IJsonLocaleRecorder
+        => Report(findings, recorder, SharedNestedId, LocaleFileFindingKind.Structure, $"'{findings.FileName}' nests '{name}' inside '{LocalizationSchema.SharedKey}', which holds entries alone.", nameStart, nameEnd);
 
     // What the read keeps of a finding is the first message; what the inspection keeps is every finding.
     private static void Report<TRecorder>(Findings findings, TRecorder recorder, string id, LocaleFileFindingKind kind, string message, long start, long end)
@@ -378,6 +401,9 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
 
         /// <summary>The text of the entry declaring what the file is.</summary>
         public string? Marker { get; set; }
+
+        /// <summary>Whether the file writes the entry declaring what it is, text or another value.</summary>
+        public bool HasMarker { get; set; }
 
         /// <summary>Whether the file writes a value after its object.</summary>
         public bool HasTrailingValue { get; set; }

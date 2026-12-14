@@ -90,6 +90,7 @@ public sealed class JsonLocaleFileFormatTests
     [Theory]
     [InlineData("""{ "$localization": "SchemaVersion: 1.0.0; Culture: he;", "$shared": { "Toolbar": { "Bold": "x" } } }""", "'Toolbar'")]
     [InlineData("""{ "$localization": "SchemaVersion: 1.0.0; Culture: he;", "$shared": { "$shared": { "Bold": "x" } } }""", "'$shared'")]
+    [InlineData("""{ "$localization": "SchemaVersion: 1.0.0; Culture: he;", "$shared": { "$shared": {} } }""", "'$shared'")]
     public void Should_reject_a_section_nested_inside_the_shared_one(string content, string nested)
     {
         // Act
@@ -172,5 +173,18 @@ public sealed class JsonLocaleFileFormatTests
     {
         // Assert
         Assert.Throws<LocalizationMetadataException>(() => Read("""{ "$localization": "SchemaVersion: 1.0.0; Culture: es;" }""", "he"));
+    }
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("null")]
+    [InlineData("""{ "Culture": "he" }""")]
+    public void Should_reject_a_marker_that_is_not_text_as_one(string value)
+    {
+        // Act
+        var thrown = Assert.Throws<LocalizationMetadataException>(() => Read($$"""{ "$localization": {{value}}, "Save": "x" }"""));
+
+        // Assert
+        Assert.Equal("'file.json' gives '$localization' a value that is not text, so it cannot be read as a localization file.", thrown.Message);
     }
 }

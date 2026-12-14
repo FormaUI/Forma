@@ -24,6 +24,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   for it, and whether the runtime accepts the file. `LocaleFileFormatAttribute` names a format and its extension to a
   tool reading an assembly's metadata, and `Forma.Framework.Localization.Json` carries one for `.json`. This answers
   [Locali's request 44](docs/features-status.md#localis-requests).
+- `JsonLocaleFileFormat` refuses a `$shared` section that nests an empty `$shared`, as it refuses one nesting any other
+  section, and says a `$localization` entry whose value isn't text is such an entry, where it said the file carried
+  none.
 - A page whose address names a culture is found wherever the application routes. Where routing runs before
   `UseFormaCultureRouting`, through a `UseRouting` call earlier in the pipeline or the routing a `WebApplication` runs
   at its pipeline's start when the host calls none, the middleware routes the request again once it removes the
