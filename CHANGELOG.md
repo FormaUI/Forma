@@ -42,6 +42,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A failure in `FormaToastContainer`'s removal of a toast whose time passed, or in the host's answer to
   `FormaExplorer`'s refusal of a move or a delete, reaches the renderer as the component's own, where it went
   unobserved.
+- An appending `FormaDataView` keeps its items where the reader scrolled them as its last page arrives. Its Load More
+  action stays after the items, hidden, where it left the document with that page, which in WebKit pulled a page or a
+  box scrolled to its end back by the action's height, and could leave `FormaExplorer`'s header on a phone standing
+  that far down the viewport for a moment.
 - Forma's packages depend on .NET 11.0.1's ASP.NET Core and `Microsoft.Extensions` packages, `11.0.1` in place of
   `11.0.0`, the December 8 security release, so a host takes those versions or later ones.
 - `formaui-net.Framework.Browser.Maui` depends on `Microsoft.Maui.Essentials` 11.0.20, MAUI's service release, in

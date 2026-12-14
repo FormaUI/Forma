@@ -102,7 +102,7 @@ public interface IDataView<TItem> : INotifyStateChanged
     /// <summary>How many items a view lays out: the whole set's where the data view counts it, the items loaded so far while it appends.</summary>
     int? ItemCount { get; }
 
-    /// <summary>What a view draws after its items while the data view appends: the action loading the next page, which the reader reaching the end also starts.</summary>
+    /// <summary>What a view draws after its items while the data view appends: the action loading the next page, which the reader reaching the end also starts, and which stands hidden once none remains.</summary>
     RenderFragment? MoreContent { get; }
 
     /// <summary>Who arranges the views and the footer: the data view, or the host inside it.</summary>

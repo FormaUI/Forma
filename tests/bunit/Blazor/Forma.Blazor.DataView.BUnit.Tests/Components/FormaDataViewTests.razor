@@ -1995,7 +1995,7 @@
                 () => Assert.Equal(["a", "b", "c"], GetNames(cut)),
                 () => Assert.Equal([(0, 2), (2, 2), (4, 2)], source.Requests),
                 () => Assert.Equal("Showing 3 items", cut.Find(".forma-data-view-status").TextContent.Trim()),
-                () => Assert.Empty(cut.FindAll(".forma-data-view-more")));
+                () => Assert.Empty(cut.FindAll(".forma-data-view-more:not([hidden])")));
         }
 
         [Fact]
@@ -2012,7 +2012,7 @@
             // Assert
             Assert.Multiple(
                 () => Assert.Single(source.Requests),
-                () => Assert.Empty(cut.FindAll(".forma-data-view-more")));
+                () => Assert.Empty(cut.FindAll(".forma-data-view-more:not([hidden])")));
         }
 
         [Fact]
@@ -2034,7 +2034,7 @@
             // Assert
             Assert.Multiple(
                 () => Assert.Equal(["a", "b", "c", "d", "e"], GetNames(cut)),
-                () => Assert.Empty(cut.FindAll(".forma-data-view-more")));
+                () => Assert.Empty(cut.FindAll(".forma-data-view-more:not([hidden])")));
         }
 
         [Fact]

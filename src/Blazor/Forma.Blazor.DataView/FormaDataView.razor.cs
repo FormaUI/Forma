@@ -585,7 +585,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
 
     /// <inheritdoc />
     public RenderFragment? MoreContent
-        => IsAppending && _hasLoaded && (_hasMore || _isAppendFailed) ? RenderMore : null;
+        => IsAppending && _hasLoaded ? RenderMore : null;
 
     // The pages arrive one after another, appended to the items rather than taking their place.
     private bool IsAppending
@@ -1137,15 +1137,17 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         _isMoreReported = page.HasMore is true;
     }
 
-    // The action after the items, which reads the next page, or offers it again where the last attempt failed.
+    // The action after the items, which reads the next page, or offers it again where the last attempt failed, and stands hidden once
+    // neither is left to do.
     private void RenderMore(RenderTreeBuilder builder)
     {
         builder.OpenComponent<FormaDataViewMore>(0);
-        builder.AddComponentParameter(1, nameof(FormaDataViewMore.Busy), _isLoadingMore);
-        builder.AddComponentParameter(2, nameof(FormaDataViewMore.IsFailed), _isAppendFailed);
-        builder.AddComponentParameter(3, nameof(FormaDataViewMore.IsAutomatic), AppendMode == DataViewAppendMode.Automatic);
-        builder.AddComponentParameter(4, nameof(FormaDataViewMore.OnLoadMore), EventCallback.Factory.Create(this, LoadMoreAsync));
-        builder.AddComponentParameter(5, nameof(FormaDataViewMore.ItemCount), _items.Count);
+        builder.AddComponentParameter(1, nameof(FormaDataViewMore.HasMore), _hasMore || _isAppendFailed);
+        builder.AddComponentParameter(2, nameof(FormaDataViewMore.Busy), _isLoadingMore);
+        builder.AddComponentParameter(3, nameof(FormaDataViewMore.IsFailed), _isAppendFailed);
+        builder.AddComponentParameter(4, nameof(FormaDataViewMore.IsAutomatic), AppendMode == DataViewAppendMode.Automatic);
+        builder.AddComponentParameter(5, nameof(FormaDataViewMore.OnLoadMore), EventCallback.Factory.Create(this, LoadMoreAsync));
+        builder.AddComponentParameter(6, nameof(FormaDataViewMore.ItemCount), _items.Count);
         builder.CloseComponent();
     }
 

@@ -3331,7 +3331,7 @@
 
             // Assert
             Assert.Equal(3, cut.FindAll(".forma-data-card").Count);
-            Assert.Empty(cut.FindAll(".forma-data-view-more"));
+            Assert.Empty(cut.FindAll(".forma-data-view-more:not([hidden])"));
         }
 
         [Fact]
@@ -3379,7 +3379,7 @@
                                                 Options="@(new ExplorerOptions { InfiniteScroll = ExplorerInfiniteScrollMode.Automatic })" />);
 
             // Assert - the end is watched, and the action stays for a reader who does not scroll to it
-            Assert.NotNull(cut.Find(".forma-data-view-more"));
+            Assert.NotNull(cut.Find(".forma-data-view-more:not([hidden])"));
             Assert.Single(cut.FindAll(".forma-data-view-more button"));
             Assert.Empty(cut.FindAll(".forma-spinner"));
         }
@@ -3491,7 +3491,7 @@
                     cut.FindAll(".forma-data-group-heading, .forma-data-card-name").Select(element => element.ClassList.Contains("forma-data-group-heading")
                         ? $"{element.QuerySelector(".forma-data-group-name")!.TextContent} ({element.QuerySelector(".forma-data-group-count")!.TextContent})"
                         : element.TextContent.Trim())),
-                () => Assert.Empty(cut.FindAll(".forma-data-view-more button")));
+                () => Assert.Empty(cut.FindAll(".forma-data-view-more:not([hidden]) button")));
         }
 
         [Fact]
@@ -3633,7 +3633,7 @@
                 () => Assert.Equal(2, provider.Queries[^1].Skip),
                 () => Assert.Equal(["0002.jpg", "0003.jpg", "0004.jpg"], GetItemNames(cut)),
                 () => Assert.Equal("Showing 3 items", cut.Find(".forma-data-view-status").TextContent.Trim()),
-                () => Assert.Empty(cut.FindAll(".forma-data-view-more")));
+                () => Assert.Empty(cut.FindAll(".forma-data-view-more:not([hidden])")));
         }
 
         [Fact]
@@ -3659,7 +3659,7 @@
                 () => Assert.Empty(pages),
                 () => Assert.Equal(["a.jpg", "b.jpg", "e.jpg"], GetItemNames(cut)),
                 () => Assert.Equal("Showing 3 items", cut.Find(".forma-data-view-status").TextContent.Trim()),
-                () => Assert.Empty(cut.FindAll(".forma-data-view-more button")));
+                () => Assert.Empty(cut.FindAll(".forma-data-view-more:not([hidden]) button")));
         }
 
         [Fact]

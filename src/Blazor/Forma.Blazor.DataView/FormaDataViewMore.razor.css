@@ -13,6 +13,11 @@
     padding-block: var(--space-3);
 }
 
+/* Hidden once no page remains, the action leaves the layout and stays in the document. */
+.forma-data-view-more[hidden] {
+    display: none;
+}
+
 .forma-data-view-more-failure {
     color: var(--text-secondary-color);
     font-size: var(--font-size-sm);

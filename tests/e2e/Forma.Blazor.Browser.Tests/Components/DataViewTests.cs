@@ -1087,7 +1087,7 @@ public sealed class DataViewTests
 
             // Assert
             await Assertions.Expect(names).ToHaveCountAsync(12);
-            await Assertions.Expect(manual.Locator(".forma-data-view-more")).ToHaveCountAsync(0);
+            await Assertions.Expect(manual.Locator(".forma-data-view-more")).ToBeHiddenAsync();
             await Assertions.Expect(manual.Locator(".forma-data-view-status")).ToHaveTextAsync("Showing 12 of 12");
         }
 

@@ -6,6 +6,13 @@ using Forma.Framework.Browser.Interop;
 using Microsoft.AspNetCore.Components;
 
 /// <summary>The action after an appending data view's items, which loads the next page, and loads it as the reader reaches it where the data view appends automatically.</summary>
+/// <remarks>
+/// Once no page remains the action stays where it stood, hidden, rather than leaving the document. The render that brings the last
+/// page also ends the action, and WebKit lays the view out once before it gives that page's items their boxes, as it does while it
+/// resolves the container queries their styles depend on: an action leaving the document is gone from that layout, which shrinks the
+/// page by its height and pulls a page scrolled to its end up by as much, where an action hidden keeps its box until the items have
+/// theirs.
+/// </remarks>
 public sealed partial class FormaDataViewMore : FormaComponentBase
 {
     // The end of the items counts as reached a little before it scrolls into view, so the next page is on its way as the reader arrives.
@@ -15,6 +22,9 @@ public sealed partial class FormaDataViewMore : FormaComponentBase
     private Task<IDomObservation<IntersectionWatchOptions, IntersectionState>>? _watchTask;
     private bool _isWatching;
     private int _measuredItemCount;
+
+    /// <summary>Whether another page remains to load, or the last one asked for failed; with neither, the action stands hidden.</summary>
+    [Parameter] public bool HasMore { get; set; }
 
     /// <summary>Whether the next page is on its way.</summary>
     [Parameter] public bool Busy { get; set; }
@@ -35,9 +45,9 @@ public sealed partial class FormaDataViewMore : FormaComponentBase
     protected override Type LocaleSourceType
         => typeof(FormaDataView<>);
 
-    // The end is watched while reaching it loads the next page and no page is on its way.
+    // The end is watched while reaching it loads the next page, one remains and none is on its way.
     private bool ShouldWatch
-        => IsAutomatic && !Busy && !IsFailed;
+        => IsAutomatic && HasMore && !Busy && !IsFailed;
 
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)

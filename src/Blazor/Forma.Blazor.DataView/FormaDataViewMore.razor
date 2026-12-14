@@ -2,7 +2,7 @@
 @inherits FormaComponentBase
 @using Forma.Blazor.Components.Buttons
 
-<div class="forma-data-view-more" @ref="_element">
+<div class="forma-data-view-more" hidden="@(!HasMore)" @ref="_element">
     <FormaButton Variant="ButtonVariant.Secondary" Busy="Busy" BusyText="@L["Loading More"]" OnClick="LoadMoreAsync">@(IsFailed ? L["Try Again"] : L["Load More"])</FormaButton>
     @if (IsFailed)
     {

@@ -515,30 +515,33 @@ public sealed class ExplorerTests
             // depends on when its tiles reach their height, so the list is read once its end lies beyond that, no page loading.
             await ComponentChecks.WaitInPageAsync(
                 page,
-                "() => { const scroll = document.querySelector('#check .forma-explorer-scroll'); const more = scroll?.querySelector('.forma-data-view-more'); return more !== null && more !== undefined && more.querySelector('[role=status], .forma-spinner') === null && more.getBoundingClientRect().top - scroll.getBoundingClientRect().bottom > 200; }",
-                "() => { const scroll = document.querySelector('#check .forma-explorer-scroll'); const more = scroll?.querySelector('.forma-data-view-more'); return !more ? 'the list draws no more to load' : `its end stands ${more.getBoundingClientRect().top - scroll.getBoundingClientRect().bottom}px past the list's, ${more.querySelector('[role=status], .forma-spinner') === null ? 'loading nothing' : 'loading a page'}`; }",
+                "() => { const scroll = document.querySelector('#check .forma-explorer-scroll'); const more = scroll?.querySelector('.forma-data-view-more:not([hidden])'); return more !== null && more !== undefined && more.querySelector('[role=status], .forma-spinner') === null && more.getBoundingClientRect().top - scroll.getBoundingClientRect().bottom > 200; }",
+                "() => { const scroll = document.querySelector('#check .forma-explorer-scroll'); const more = scroll?.querySelector('.forma-data-view-more:not([hidden])'); return !more ? 'the list draws no more to load' : `its end stands ${more.getBoundingClientRect().top - scroll.getBoundingClientRect().bottom}px past the list's, ${more.querySelector('[role=status], .forma-spinner') === null ? 'loading nothing' : 'loading a page'}`; }",
                 null,
                 "The explorer didn't stop loading pages with its end beyond the list's");
             await Assertions.Expect(status).Not.ToHaveTextAsync("Showing 12 of 12");
 
             // Act — the list scrolled to its end once each page has arrived, until the last has
-            await ScrollToEndPageByPageAsync(page, "() => { const scroll = document.querySelector('#check .forma-explorer-scroll'); scroll.scrollTop = scroll.scrollHeight; }", "Showing 12 of 12");
+            var scrolled = await ScrollToEndPageByPageAsync(page, "() => { const scroll = document.querySelector('#check .forma-explorer-scroll'); scroll.scrollTop = scroll.scrollHeight; return scroll.scrollTop; }", "Showing 12 of 12");
+            var kept = await page.EvaluateAsync<double>("() => document.querySelector('#check .forma-explorer-scroll').scrollTop");
 
-            // Assert
+            // Assert — the last page arrives below the items the reader scrolled to, which stay where they stood
             await Assertions.Expect(status).ToHaveTextAsync("Showing 12 of 12");
             await Assertions.Expect(page.Locator("#check .forma-data-card-name")).ToHaveCountAsync(12);
+            Assert.True(Math.Abs(kept - scrolled) <= 1, $"The list moved from {scrolled}px to {kept}px as its last page arrived.");
         }
     }
 
     // Scrolls the explorer to its end, then waits until the page it loads arrives, which changes its status, again and again until its
-    // status reads the last page's.
-    private static async Task ScrollToEndPageByPageAsync(IPage page, string scrollToEnd, string last)
+    // status reads the last page's, and answers where its last scroll left what it scrolls.
+    private static async Task<double> ScrollToEndPageByPageAsync(IPage page, string scrollToEnd, string last)
     {
         var status = page.Locator("#check .forma-data-view-status");
+        var scrolled = 0d;
 
         for (var shown = (await status.TextContentAsync())?.Trim(); shown != last; shown = (await status.TextContentAsync())?.Trim())
         {
-            await page.EvaluateAsync(scrollToEnd);
+            scrolled = await page.EvaluateAsync<double>(scrollToEnd);
             await ComponentChecks.WaitInPageAsync(
                 page,
                 "shown => { const now = document.querySelector('#check .forma-data-view-status')?.textContent.trim(); return now !== shown && document.querySelector('#check .forma-data-view-more [role=status], #check .forma-data-view-more .forma-spinner') === null; }",
@@ -546,6 +549,8 @@ public sealed class ExplorerTests
                 shown,
                 $"The explorer, scrolled to its end at '{shown}', didn't load its next page");
         }
+
+        return scrolled;
     }
 
     public sealed class ExplorerPage(BrowserHost host)
@@ -566,7 +571,7 @@ public sealed class ExplorerTests
             """;
 
         // How the explorer stands in the page: how far its media overflow the list inside it, how far the page scrolls past its
-        // viewport, and where its header stands in the viewport.
+        // viewport, where its header stands in the viewport, and how far the page is scrolled.
         private const string ReadPlacement = """
             () => {
                 const explorer = document.getElementById('check');
@@ -575,6 +580,7 @@ public sealed class ExplorerTests
                     scroll.scrollHeight - scroll.clientHeight,
                     document.scrollingElement.scrollHeight - window.innerHeight,
                     explorer.querySelector('.forma-explorer-header-backdrop').getBoundingClientRect().top,
+                    window.scrollY,
                 ];
             }
             """;
@@ -594,23 +600,24 @@ public sealed class ExplorerTests
             // lies beyond that, no page loading
             await ComponentChecks.WaitInPageAsync(
                 page,
-                "() => { const more = document.querySelector('#check .forma-data-view-more'); return more !== null && more.querySelector('[role=status], .forma-spinner') === null && more.getBoundingClientRect().top - window.innerHeight > 200; }",
-                "() => { const more = document.querySelector('#check .forma-data-view-more'); return !more ? 'the list draws no more to load' : `its end stands ${more.getBoundingClientRect().top - window.innerHeight}px past the viewport's, ${more.querySelector('[role=status], .forma-spinner') === null ? 'loading nothing' : 'loading a page'}`; }",
+                "() => { const more = document.querySelector('#check .forma-data-view-more:not([hidden])'); return more !== null && more.querySelector('[role=status], .forma-spinner') === null && more.getBoundingClientRect().top - window.innerHeight > 200; }",
+                "() => { const more = document.querySelector('#check .forma-data-view-more:not([hidden])'); return !more ? 'the list draws no more to load' : `its end stands ${more.getBoundingClientRect().top - window.innerHeight}px past the viewport's, ${more.querySelector('[role=status], .forma-spinner') === null ? 'loading nothing' : 'loading a page'}`; }",
                 null,
                 "The explorer didn't stop loading pages with its end beyond the viewport's");
             await Assertions.Expect(status).Not.ToHaveTextAsync("Showing 200 of 200");
             var before = await page.EvaluateAsync<double[]>(ReadPlacement);
 
             // Act — the page scrolled to its end once each page has arrived, until the last has
-            await ScrollToEndPageByPageAsync(page, "() => window.scrollTo({ top: document.scrollingElement.scrollHeight, behavior: 'instant' })", "Showing 200 of 200");
+            var scrolled = await ScrollToEndPageByPageAsync(page, "() => { window.scrollTo({ top: document.scrollingElement.scrollHeight, behavior: 'instant' }); return window.scrollY; }", "Showing 200 of 200");
             var after = await page.EvaluateAsync<double[]>(ReadPlacement);
             var overHeader = await page.EvaluateAsync<string[]>(ReadOverHeader);
 
-            // Assert — the page scrolls the items, not the explorer, and the header stands at the viewport's top once the page has
-            // scrolled past it
+            // Assert — the page scrolls the items, not the explorer, the last page arrives below the items the reader scrolled to, which
+            // stay where they stood, and the header stands at the viewport's top once the page has scrolled past it
             Assert.Multiple(
                 () => Assert.True(before[0] <= 1 && after[0] <= 1, $"The explorer's media scroll {before[0]}px and then {after[0]}px inside it."),
                 () => Assert.True(before[1] > 640, $"The page scrolls {before[1]}px past its viewport on its first page."),
+                () => Assert.True(Math.Abs(after[3] - scrolled) <= 1, $"The page moved from {scrolled}px to {after[3]}px as its last page arrived."),
                 () => Assert.True(Math.Abs(after[2]) <= 1, $"The explorer's header stands {after[2]}px from the viewport's top."),
                 () => Assert.True(overHeader.Length == 0, $"Standing over the header's bottom edge: {string.Join(", ", overHeader)}"));
             await Assertions.Expect(page.Locator("#check .forma-data-card-name")).ToHaveCountAsync(200);
