@@ -3624,6 +3624,7 @@ function Invoke-CheckLoop {
     $getChangedPath = ${function:Get-ChangedPath}
     $getCheckLoopBuild = ${function:Get-CheckLoopBuild}
     $getBrowserCheckMap = ${function:Get-BrowserCheckMap}
+    $testLoopServedCheck = ${function:Test-LoopServedCheck}
     $getKeptHost = ${function:Get-KeptHost}
     $startKeptHost = ${function:Start-KeptHost}
     $writeBuildPhase = ${function:Write-BuildPhase}
@@ -3741,8 +3742,8 @@ function Invoke-CheckLoop {
                 throw "The filter $Filter selects no browser check."
             }
 
-            # What each class selected opens is read off the checks' sources: a web view's or an Android device's row, and a
-            # class reading a publish, the full client or the examples, is one the loop doesn't serve.
+            # What each method selected opens is read off the checks' sources, and Test-LoopServedCheck tells whether the loop
+            # serves it in the row selected; a method the sources don't give is told by its row alone.
             $map = @{}
 
             foreach ($check in @(& $getBrowserCheckMap -Context $Context)) {
@@ -3755,10 +3756,14 @@ function Invoke-CheckLoop {
             foreach ($name in $selected) {
                 $method = $name.Split('(', 2)[0]
                 $className = $method.Substring(0, [Math]::Max(0, $method.LastIndexOf('.')))
+                $methodName = $method.Substring($method.LastIndexOf('.') + 1)
+                $runtime = if ($name -match 'runtime: "(?<runtime>[^"]*)"') { $Matches['runtime'] } else { '' }
                 $check = $map[$className]
                 $selectedClasses[$className] = $check
+                $read = if ($check -and $check.Checks.ContainsKey($methodName)) { $check.Checks[$methodName] }
+                $isServed = if ($read) { & $testLoopServedCheck -Check $read -Runtime $runtime } else { $runtime -notin 'webview', 'android' }
 
-                if ($name -match 'runtime: "(webview|android)"' -or ($check -and (@($check.Hosts | Where-Object { $_ -in 'full', 'examples', 'published' }).Count -gt 0 -or ($check.Hosts.Contains('webview') -and $name -notmatch 'runtime: "')))) {
+                if (-not $isServed) {
                     $unserved.Add($name)
                 }
             }
@@ -3915,8 +3920,9 @@ The build context.
 
 .OUTPUTS
 Each check: its short name, its full name, its file, the hosts it opens (components, host, full, examples, webview,
-android, or published where it reads a host's publish as files), the paths of the pages it opens, and whether it may
-open any page.
+android, or published where it reads a host's publish as files), the paths of the pages it opens, whether it may open
+any page, and each of its facts and theories by its method's name, with the hosts that method opens and whether its
+rows are the runtimes.
 #>
 function Get-BrowserCheckMap {
     [CmdletBinding()]
@@ -4042,13 +4048,16 @@ function Get-BrowserCheckMap {
                     foreach ($match in [regex]::Matches($body, '(?<![.\w])(?<member>[A-Z]\w*)\s*(?:<[^>()]*>)?\(')) { "?.$($match.Groups['member'].Value)" }
                 ) | Sort-Object -Unique
                 $entry = [pscustomobject]@{
-                    Key       = "$name.$memberName"
-                    Hosts     = $hosts
-                    Pages     = $pages
-                    ByPath    = $body -match 'OpenAsync\(\s*host\s*,\s*runtime\s*,'
-                    AllPages  = $body -match 'ReadPagePaths'
-                    Calls     = @($calls)
-                    Scope     = @($name) + @($outers) + $usings
+                    Key            = "$name.$memberName"
+                    Name           = $memberName
+                    IsCheck        = $isTest
+                    IsOverRuntimes = $header -match '\(.*\bstring runtime\b'
+                    Hosts          = $hosts
+                    Pages          = $pages
+                    ByPath         = $body -match 'OpenAsync\(\s*host\s*,\s*runtime\s*,'
+                    AllPages       = $body -match 'ReadPagePaths'
+                    Calls          = @($calls)
+                    Scope          = @($name) + @($outers) + $usings
                 }
                 $classMembers.Add($entry)
 
@@ -4098,16 +4107,59 @@ function Get-BrowserCheckMap {
         $pages = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
         $byPath = $false
         $allPages = $false
+        $classChecks = @{}
 
         foreach ($entry in $class.Members) {
             $hosts.UnionWith($entry.Hosts)
             $pages.UnionWith($entry.Pages)
             $byPath = $byPath -or $entry.ByPath
             $allPages = $allPages -or $entry.AllPages
+
+            if ($entry.IsCheck) {
+                $classChecks[$entry.Name] = [pscustomobject]@{ Name = $entry.Name; Hosts = $entry.Hosts; IsOverRuntimes = $entry.IsOverRuntimes }
+            }
         }
 
-        [pscustomobject]@{ Name = $class.Name; FullName = $class.FullName; File = $class.File; Hosts = $hosts; Pages = $pages; AnyPage = $allPages -or ($byPath -and $pages.Count -eq 0) }
+        [pscustomobject]@{ Name = $class.Name; FullName = $class.FullName; File = $class.File; Hosts = $hosts; Pages = $pages; AnyPage = $allPages -or ($byPath -and $pages.Count -eq 0); Checks = $classChecks }
     }
+}
+
+<#
+.SYNOPSIS
+Tells whether the check loop serves a fact or theory of a browser check, in one of its runtimes or in every one.
+
+.DESCRIPTION
+The loop serves the components host and the host the culture checks start. A method reading a published host, the full
+client or the examples is one it doesn't serve, and so is a web view's or an Android device's runtime row. A method whose
+rows are the runtimes opens a web view or an Android device in those rows alone, and any other method opening one is
+the loop's in none of its rows.
+
+.PARAMETER Check
+The fact or theory, one of the Checks Get-BrowserCheckMap gives each check.
+
+.PARAMETER Runtime
+The runtime of the row asked about; every runtime the loop runs where it's empty.
+
+.OUTPUTS
+Whether the loop serves the method.
+#>
+function Test-LoopServedCheck {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory)] [psobject] $Check,
+        [AllowEmptyString()] [string] $Runtime = ''
+    )
+
+    if ($Runtime -in 'webview', 'android') {
+        return $false
+    }
+
+    if (@($Check.Hosts | Where-Object { $_ -in 'full', 'examples', 'published' }).Count -gt 0) {
+        return $false
+    }
+
+    $Check.IsOverRuntimes -or -not ($Check.Hosts.Contains('webview') -or $Check.Hosts.Contains('android'))
 }
 
 <#
@@ -4140,8 +4192,8 @@ The build context.
 The changed files, relative to the repository's root with forward slashes.
 
 .OUTPUTS
-Each check chosen, by its class's full name and its short name, with its reasons, and whether the change reaches every
-check.
+Each check chosen, by its class's full name and its short name, with its facts and theories as Get-BrowserCheckMap gives
+them, its reasons, and whether the change reaches every check.
 #>
 function Get-AffectedCheck {
     [CmdletBinding()]
@@ -4513,7 +4565,7 @@ function Get-AffectedCheck {
 
     foreach ($check in $checks) {
         if ($check.Reasons.Count -gt 0) {
-            [pscustomobject]@{ Name = $check.Name; FullName = $check.FullName; Reasons = @($check.Reasons | Select-Object -Unique); Everything = [bool]$everything }
+            [pscustomobject]@{ Name = $check.Name; FullName = $check.FullName; Checks = $check.Checks; Reasons = @($check.Reasons | Select-Object -Unique); Everything = [bool]$everything }
         }
     }
 }
@@ -4567,7 +4619,7 @@ function Invoke-AffectedCheck {
 
     $getChangeSetPath = ${function:Get-ChangeSetPath}
     $getAffectedCheck = ${function:Get-AffectedCheck}
-    $unservedPattern = '\.(DownloadTests|WebAssemblyCultureTests|ExampleHostTests|WebView\w*Tests)$'
+    $testLoopServedCheck = ${function:Test-LoopServedCheck}
     $selection = [pscustomobject]@{ Filter = $null; Everything = $false }
     $description = "list the browser checks the change set since $Base reaches, each with why"
 
@@ -4603,8 +4655,19 @@ function Invoke-AffectedCheck {
             }
         }
 
-        $served = @($checks | Where-Object { $_.FullName -notmatch $unservedPattern })
-        $unserved = @($checks | Where-Object { $_.FullName -match $unservedPattern })
+        # A check is the loop's where it serves every fact and theory of it in every runtime but a web view's and Android's.
+        $served = [System.Collections.Generic.List[psobject]]::new()
+        $unserved = [System.Collections.Generic.List[psobject]]::new()
+
+        foreach ($check in $checks) {
+            if (@($check.Checks.Values | Where-Object { -not (& $testLoopServedCheck -Check $_) }).Count -eq 0) {
+                $served.Add($check)
+            }
+            else {
+                $unserved.Add($check)
+            }
+        }
+
         $terms = @($served | ForEach-Object { "FullyQualifiedName~$($_.FullName)." })
         $allTerms = @($checks | ForEach-Object { "FullyQualifiedName~$($_.FullName)." })
 

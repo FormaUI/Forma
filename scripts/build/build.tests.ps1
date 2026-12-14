@@ -1062,8 +1062,10 @@ catch {
 
 # What each browser check opens is read off the checks' own sources, so it runs for real here against them: a culture
 # check opening the host the culture checks start, a component's check opening the components host and the pages it names
-# by literal paths, a check naming its pages through a theory's data, and a download check reading the hosts' publishes.
-$mapName = "each browser check opens the hosts its members reach and the pages its literals name, read off the checks' sources"
+# by literal paths, a check naming its pages through a theory's data, and a download check reading the hosts' publishes;
+# and the loop serves a component's theory in every row but a web view's, and a fact of its class opening the components
+# host alone, but no check of a web view's or reading a publish.
+$mapName = "each browser check opens the hosts its members reach and the pages its literals name, read off the checks' sources, and the loop serves each method by what it opens"
 
 try {
     $module = Get-Module Forma.Build
@@ -1074,11 +1076,20 @@ try {
     }
 
     $overflow = $map['MenusTests+OverflowMenu']
+    $isServed = { param($Check, $Runtime = '') & $module { param($Read, $Row) Test-LoopServedCheck -Check $Read -Runtime $Row } $Check $Runtime }
+    $theory = @($overflow.Checks.Values | Where-Object IsOverRuntimes | Select-Object -First 1)
+    $staticFact = $map['MenusTests+ShareMenu'].Checks['Should_copy_its_link_from_its_sheet_on_a_static_page']
+    $webViewChecks = @($map['WebViewProbeTests'].Checks.Values)
+    $publishReaders = @($map.Values | ForEach-Object { $_.Checks.Values } | Where-Object { $_.Hosts.Contains('published') })
     $wrong = @(
         if (-not $map['CultureTests'] -or -not $map['CultureTests'].Hosts.Contains('host') -or $map['CultureTests'].Hosts.Contains('components')) { "the culture checks opened $(@($map['CultureTests'].Hosts) -join ', ') rather than the host the culture checks start" }
         if (-not $overflow -or -not $overflow.Hosts.Contains('components') -or $overflow.Hosts.Contains('host') -or -not $overflow.Pages.Contains('overflow-menu') -or $overflow.AnyPage) { "the overflow menu's checks opened $(@($overflow.Hosts) -join ', ') and $(@($overflow.Pages) -join ', ') rather than the components host and its page" }
         if (-not $map['DownloadTests'] -or -not $map['DownloadTests'].Hosts.Contains('published')) { "the download checks didn't read the hosts' publishes" }
         if (@($map.Values | Where-Object { $_.AnyPage }).Count -gt 3) { "$(@($map.Values | Where-Object { $_.AnyPage }).Count) checks may open any page, where the ones reading every page alone should" }
+        if ($theory.Count -eq 0 -or -not (& $isServed $theory[0] 'server') -or (& $isServed $theory[0] 'webview')) { "the overflow menu's theory wasn't the loop's in a server's row alone of a server's and a web view's" }
+        if (-not $staticFact -or -not (& $isServed $staticFact)) { "the share menu's static page fact, opening $(if ($staticFact) { @($staticFact.Hosts) -join ', ' }), wasn't the loop's" }
+        if ($webViewChecks.Count -eq 0 -or @($webViewChecks | Where-Object { & $isServed $_ }).Count -gt 0) { "a web view's checks were the loop's: $(@($webViewChecks | Where-Object { & $isServed $_ } | ForEach-Object Name) -join ', ')" }
+        if ($publishReaders.Count -eq 0 -or @($publishReaders | Where-Object { & $isServed $_ }).Count -gt 0) { "checks reading a publish were the loop's: $(@($publishReaders | Where-Object { & $isServed $_ } | ForEach-Object Name) -join ', ')" }
     )
     $checkMap = [pscustomobject]@{ Name = $mapName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
 }
@@ -1099,6 +1110,7 @@ try {
         $names = { param($Paths) @(Get-AffectedCheck -Context $context -ChangedPath $Paths) }
 
         @{
+            Own       = @(Get-BrowserCheckMap -Context $context | Where-Object { [System.IO.Path]::GetFileName($_.File) -eq 'MenusTests.cs' })
             Check     = & $names @('tests/e2e/Forma.Blazor.Browser.Tests/Components/MenusTests.cs')
             Page      = & $names @('tests/e2e/Components/Forma.Blazor.Browser.Components.Checks/Menus/OverflowMenuCheck.razor')
             Component = & $names @('src/Blazor/Forma.Blazor/Components/Menus/FormaOverflowMenu.razor.cs')
@@ -1109,7 +1121,7 @@ try {
     } $repositoryRoot
 
     $wrong = @(
-        if (($reached.Check.Name | Sort-Object) -join ',' -ne 'MenusTests+DropDownMenu,MenusTests+OverflowMenu,MenusTests+ShareMenu') { "a check's file reached $($reached.Check.Name -join ', ') rather than its own checks" }
+        if ($reached.Own.Count -lt 2 -or (($reached.Check.Name | Sort-Object) -join ',') -ne (($reached.Own.Name | Sort-Object) -join ',')) { "a check's file reached $($reached.Check.Name -join ', ') rather than its own checks, $($reached.Own.Name -join ', ')" }
         if ($reached.Page.Name -notcontains 'MenusTests+OverflowMenu' -or $reached.Page.Name -contains 'MenusTests+DropDownMenu') { "a check page reached $($reached.Page.Name -join ', ') rather than the checks opening it" }
         if ($reached.Component.Name -notcontains 'MenusTests+OverflowMenu' -or $reached.Component.Name -contains 'MenusTests+ShareMenu') { "a component reached $($reached.Component.Name -join ', ') rather than the checks of the pages using it" }
         if (@($reached.Document).Count -ne 0) { "a document reached $(@($reached.Document).Name -join ', ')" }
