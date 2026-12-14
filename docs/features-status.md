@@ -29,6 +29,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
 | [A host's requests](#a-hosts-requests) | Five components implemented, forty-one changes fixed, one already met, and a language picker for editors in progress |
+| [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, designed |
 | [A security check](#a-security-check) | Every step in place |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
 | [The Showcase's review modes](#the-showcases-review-modes) | Planned, nine steps open, the pointer emulation's prototype and the preview first |
@@ -340,6 +341,18 @@ answers it.
 | 41 | Addresses on a re-executed page, and a theme switch kept on the site | A page a host re-executes a request at, a status code's page from `UseStatusCodePagesWithReExecute` or a failure's from `UseExceptionHandler`, built its addresses from its own, so a language menu on a page that wasn't found led to `/he/status/404` and a statically rendered theme picker sent the reader back there. `CultureSwitcher`, `FormaThemePicker`, `FormaLinkTabs` and `FormaDataView` build them from the address the reader asked for now, which `IRequestedAddressSource` gives, and which a host's own links, a skip link among them, can read too. `MapFormaThemes()` took a return address of a slash, a tab and another host's name for a path of the application's own, and a browser, stripping the tab, went to that host; it sends a return address holding a control character to the application's root now | Fixed in `1.0.0-preview.28` |
 | 42 | A culture-routed static page's own address | On a static page served under a language segment, such as `/es/contact`, the culture routing rewrites the request's path to the route's, so `NavigationManager.Uri` reads `/contact`: a named `EditForm` with no action posts to the primary language's page, and a page sending the browser back to `NavigationManager.Uri` lands there too. `FormaLinkTabs`, `FormaThemePicker` and `FormaDataView` read the address the reader asked for through `IRequestedAddressSource`, which a plain `EditForm` can't. `AddFormaCultureAddresses()` on `MapRazorComponents` renders each page at its culture address now: the segment joins the path base while the page renders, after routing, authentication and antiforgery read the application's, so `NavigationManager` reads `/es/contact` under `/es/`, a form posts there and a `NavLink` to it is current | Fixed in `1.0.0-preview.30` |
 | 43 | A language picker for editors | Forma had no component choosing the one language an editor shows, so an editor whose text is written in several languages drew a box for each. The host asks for a drop-down menu of languages whose button shows the chosen one, each language marked by how much of the editor's text is written in it, all, part or none, by a shape and a word as well as a color, its name drawn in its own language and direction, any language markable read-only, the languages and their fill given as data, and a callback raised with the chosen language. `FormaLanguagePicker`, first on [the roadmap](component-roadmap.md), is that component | In progress |
+
+<a id="localis-requests"></a>
+
+## Locali's requests
+
+[Locali](https://github.com/FormaUI/Locali), whose `locali` lints Forma's locale files, builds on
+`Forma.Framework.Localization` and asks Forma for what its linter needs. Each request stands under Forma's number for
+it, the host's requests and Locali's numbered in one sequence.
+
+| # | Request | What the code does | State |
+| --- | --- | --- | --- |
+| 44 | A locale file inspected through the runtime's parser | A format reads a file into the entries the runtime keeps and throws at the first thing it can't read, so the linter reads JSON with a parser of its own, which has passed files the runtime refuses, and can read no other format. [The localization design](localization-design.md#inspecting-a-file) adds `ILocaleFileInspector`, which `JsonLocaleFileFormat` implements through the one parser its read uses: the file as written, every finding with an identifier a third party's format can extend, and whether the runtime accepts the file; and `LocaleFileFormatAttribute`, by which an assembly names its formats to a tool. [The plan](localization-implementation-plan.md) sets out the steps | Designed |
 
 <a id="a-security-check"></a>
 

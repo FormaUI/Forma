@@ -6,7 +6,8 @@ How localized strings are read from locale files and resolved. Authoritative for
 every file is read into, the default reading of a file's place and name, the paths a project may
 state instead, the `.locale.json` config that shapes reading, the locale packs an assembly's
 strings may ship in, the order entries apply in, how the runtime reports a lookup that doesn't
-find an entry, and how code written against Microsoft's `IStringLocalizer` reads them. The contract a component reads strings
+find an entry, how a tool inspects a file through the runtime's own parser, and how code written against
+Microsoft's `IStringLocalizer` reads them. The contract a component reads strings
 through, holes, plural and gender forms and the file format are the `Forma.Framework.Localization` README's;
 the checks run over the files are the [Locali](https://github.com/FormaUI/Locali) linter's,
 `dotnet locali`.
@@ -454,6 +455,98 @@ and the linter may not.
 find an entry, unless the key is the text a reader should see there: in the source language, and in the
 invariant culture.
 
+## Inspecting a file
+
+A tool reads a locale file through the runtime's own parser, and sees the file as it is written. The
+[Locali](https://github.com/FormaUI/Locali) linter reads every file this way, so the runtime and the linter can't
+disagree about whether a file loads, and the linter reads any format a backend ships.
+
+### A format reads and inspects through one parser
+
+`ILocaleFileFormat` reads a file into the `LocaleFile` the runtime keeps, and refuses one it can't read with a
+`LocaleFileException`. A format may also implement `ILocaleFileInspector`, which inspects a file: it parses the file
+with the same parser and keeps what the read discards.
+
+```csharp
+public interface ILocaleFileInspector
+{
+    LocaleFileInspection Inspect(Stream stream, string fileName, string? cultureName);
+}
+```
+
+`JsonLocaleFileFormat` implements both. Its parser is generic over a recorder, a struct that receives each name,
+value, section and problem the parser meets. The read passes one that records nothing, which the JIT compiles away,
+so reading pays nothing for inspection, in time or in allocations. The inspection passes one that keeps everything.
+
+### An inspection keeps the file as written
+
+An inspection holds:
+
+- **The members,** the root's members in the order the file writes them, duplicates included. Each member gives:
+  - its name, as the format decodes it, which reserved names such as `$localization` are matched against;
+  - its key, the name with the `$$` escape removed, which the runtime keys entries by;
+  - its kind: text, a `null`, a section, or another value, one the format writes that the runtime doesn't read, such
+    as a number, a Boolean or an array;
+  - its text, where it is text;
+  - a section's own members, where it is a section, an empty one included;
+  - where its name and its value are written, each a line and a column at its start and its end, both counted from 1
+    and the column in UTF-16 code units; a section's value runs over its whole object.
+- **The findings,** every problem the parser recovers from and the one it stops at, each with an identifier, a kind,
+  whether it makes the runtime refuse the file, its message and where it is written.
+- **Whether parsing reached the file's end.** Where it stopped, the members hold what was read before it, and the
+  finding that stopped it says where.
+- **Whether the runtime accepts the file** under the culture given: accepted, refused, or, where no culture is given,
+  accepted with its culture left unchecked.
+- **The `LocaleFile`** the read returns, where the runtime accepts the file, its culture checked or not.
+
+### A finding's identifier is open
+
+A finding's identifier is a string, dotted, its first segment naming what produced it: `Metadata.CultureMismatch`
+comes from the core's check of the `$localization` entry, and `Json.ValueNotText` from the JSON format. A third
+party's format adds identifiers under a first segment of its own, so two producers never collide, and an identifier
+keeps its meaning once it ships.
+
+A finding either refuses the file, as one the read throws for, or is advisory: it states something the read resolves
+on its own, such as a second `$localization` entry, of which the read keeps the last.
+
+### A finding's kind is closed
+
+Every finding has one of five kinds, which every format shares, so a tool can treat a finding whose identifier it
+doesn't know by what it is. A tool analyzing a project built for another version of the runtime uses the kind to tell
+what is wrong in any version from what this version merely doesn't understand.
+
+| Kind | What the finding is | Examples |
+| --- | --- | --- |
+| Unreadable | Parsing stopped, and the members end where it did | `Json.Unreadable` |
+| Structure | The file's shape is wrong | `Json.TrailingValue`, `Json.NotObject`, `Json.SharedNotObject`, `Json.SharedNested`, `Json.ValueNotText`, `Metadata.Missing` |
+| Invalid | A construct the runtime defines, written wrongly | `Metadata.Malformed`, `Metadata.SchemaVersionMissing`, `Metadata.SchemaVersionInvalid`, `Metadata.CultureMissing`, `Metadata.CultureMismatch` |
+| Unrecognized | A construct the runtime defines nothing for | `Json.ReservedShape` |
+| Unsupported | A construct the runtime defines, at a value this version doesn't read | `Metadata.SchemaUnsupported` |
+
+### Inspection and the read agree by construction
+
+For one file, culture, format and core, the two agree:
+
+- the read refuses the file exactly where the inspection says the runtime refuses it;
+- the read throws the message of the inspection's first refusing finding;
+- an accepted inspection's `LocaleFile` is the read's, section for section and entry for entry.
+
+The findings stand in the order the read ranks them: what stops parsing, then the root, then the `$localization`
+entry, then the rest in the order the file writes them. The core's check of the `$localization` entry is one rule for
+both: it lists its findings, and the read throws for the first that refuses.
+
+### A format declares itself to tools
+
+`LocaleFileFormatAttribute`, at assembly level and repeatable, names a type of the assembly that is a format, and the
+extension its files carry, the format's own `Extension`. The type is public, implements `ILocaleFileFormat`, and has a
+public parameterless constructor. `Forma.Framework.Localization.Json` carries one naming `JsonLocaleFileFormat` and
+`.json`.
+
+A tool reads the attribute from the assembly's metadata without running its code, so it matches files to formats, and
+finds two formats claiming one extension, before it loads any. It then creates the format the attribute names and
+inspects through it where it implements `ILocaleFileInspector`. The runtime never reads the attribute, since a host
+registers the format it reads by.
+
 ## Microsoft's string localizer
 
 Code written against Microsoft's `IStringLocalizer` reads Forma's strings through
@@ -521,3 +614,7 @@ host wanting Forma's strings registers the adapter in its place or before it.
 | L34 | How broad is a reported miss? | As broad as the resolver establishes: the assembly where no source holds an entry for any of its types in the culture or a culture it falls back to, the type where the assembly holds some and the type doesn't, and the key otherwise. The broader report stands for the narrower ones beneath it. |
 | L35 | What does `RequireMatchingLocalization` guarantee? | That a lookup finds its text: an entry in the UI culture or a culture it falls back to, or, in the source language and the invariant culture, the key itself. |
 | L36 | How does the runtime find the application? | By the mark its build writes into the application alone. The entry assembly is read alone where its build marked it; where it is unmarked, as a test runner's is, or absent, as under a native host, every loaded assembly its build marked is read, then what an unmarked entry assembly recorded, so a test hosting the application reads the packs and files the application recorded without referencing them itself. |
+| L37 | How does a tool read a locale file as the runtime does? | Through the format's own parser. A format may implement `ILocaleFileInspector` beside `ILocaleFileFormat`, and the JSON format does both through one parser, so the two can't disagree, a linter keeps no reader of its own to drift from the runtime's, and it reads any format a backend ships. |
+| L38 | Does inspection cost the read anything? | No. The parser is generic over a struct recorder, and the read's records nothing, which the JIT compiles away; paired measurements of the read, its time and its allocations, show it. |
+| L39 | Why is a finding's identifier a string rather than an enum? | A third party's format adds findings of its own, which a closed enum in the core couldn't name. The identifier's first segment names what produced it, so two producers never collide. What a finding is stays closed: each has one of five kinds every format shares, so a tool treats a finding it doesn't know by its kind, and on a project built for another version of the runtime tells what is wrong in any version from what this one doesn't understand. |
+| L40 | How does a tool find the formats a backend ships? | By `LocaleFileFormatAttribute`, read from the assembly's metadata, which names each format and the extension its files carry, so a tool matches files to formats, and finds two claiming one extension, without running the backend's code. The runtime doesn't read it, since a host registers the format it reads by. |
