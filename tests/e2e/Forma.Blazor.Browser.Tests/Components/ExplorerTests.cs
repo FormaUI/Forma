@@ -515,8 +515,8 @@ public sealed class ExplorerTests
             // depends on when its tiles reach their height, so the list is read once its end lies beyond that, no page loading.
             await ComponentChecks.WaitInPageAsync(
                 page,
-                "() => { const scroll = document.querySelector('#check .forma-explorer-scroll'); const more = scroll?.querySelector('.forma-data-view-more:not([hidden])'); return more !== null && more !== undefined && more.querySelector('[role=status], .forma-spinner') === null && more.getBoundingClientRect().top - scroll.getBoundingClientRect().bottom > 200; }",
-                "() => { const scroll = document.querySelector('#check .forma-explorer-scroll'); const more = scroll?.querySelector('.forma-data-view-more:not([hidden])'); return !more ? 'the list draws no more to load' : `its end stands ${more.getBoundingClientRect().top - scroll.getBoundingClientRect().bottom}px past the list's, ${more.querySelector('[role=status], .forma-spinner') === null ? 'loading nothing' : 'loading a page'}`; }",
+                "() => { const scroll = document.querySelector('#check .forma-explorer-scroll'); const more = scroll?.querySelector('.forma-data-view-more:not([hidden])'); return more !== null && more !== undefined && more.querySelector('[aria-busy=true]') === null && more.getBoundingClientRect().top - scroll.getBoundingClientRect().bottom > 200; }",
+                "() => { const scroll = document.querySelector('#check .forma-explorer-scroll'); const more = scroll?.querySelector('.forma-data-view-more:not([hidden])'); return !more ? 'the list draws no more to load' : `its end stands ${more.getBoundingClientRect().top - scroll.getBoundingClientRect().bottom}px past the list's, ${more.querySelector('[aria-busy=true]') === null ? 'loading nothing' : 'loading a page'}`; }",
                 null,
                 "The explorer didn't stop loading pages with its end beyond the list's");
             await Assertions.Expect(status).Not.ToHaveTextAsync("Showing 12 of 12");
@@ -544,8 +544,8 @@ public sealed class ExplorerTests
             scrolled = await page.EvaluateAsync<double>(scrollToEnd);
             await ComponentChecks.WaitInPageAsync(
                 page,
-                "shown => { const now = document.querySelector('#check .forma-data-view-status')?.textContent.trim(); return now !== shown && document.querySelector('#check .forma-data-view-more [role=status], #check .forma-data-view-more .forma-spinner') === null; }",
-                "() => `its status reads '${document.querySelector('#check .forma-data-view-status')?.textContent.trim()}', ${document.querySelector('#check .forma-data-view-more [role=status], #check .forma-data-view-more .forma-spinner') === null ? 'loading nothing' : 'loading a page'}`",
+                "shown => { const now = document.querySelector('#check .forma-data-view-status')?.textContent.trim(); return now !== shown && document.querySelector('#check .forma-data-view-more [aria-busy=true]') === null; }",
+                "() => `its status reads '${document.querySelector('#check .forma-data-view-status')?.textContent.trim()}', ${document.querySelector('#check .forma-data-view-more [aria-busy=true]') === null ? 'loading nothing' : 'loading a page'}`",
                 shown,
                 $"The explorer, scrolled to its end at '{shown}', didn't load its next page");
         }
@@ -600,8 +600,8 @@ public sealed class ExplorerTests
             // lies beyond that, no page loading
             await ComponentChecks.WaitInPageAsync(
                 page,
-                "() => { const more = document.querySelector('#check .forma-data-view-more:not([hidden])'); return more !== null && more.querySelector('[role=status], .forma-spinner') === null && more.getBoundingClientRect().top - window.innerHeight > 200; }",
-                "() => { const more = document.querySelector('#check .forma-data-view-more:not([hidden])'); return !more ? 'the list draws no more to load' : `its end stands ${more.getBoundingClientRect().top - window.innerHeight}px past the viewport's, ${more.querySelector('[role=status], .forma-spinner') === null ? 'loading nothing' : 'loading a page'}`; }",
+                "() => { const more = document.querySelector('#check .forma-data-view-more:not([hidden])'); return more !== null && more.querySelector('[aria-busy=true]') === null && more.getBoundingClientRect().top - window.innerHeight > 200; }",
+                "() => { const more = document.querySelector('#check .forma-data-view-more:not([hidden])'); return !more ? 'the list draws no more to load' : `its end stands ${more.getBoundingClientRect().top - window.innerHeight}px past the viewport's, ${more.querySelector('[aria-busy=true]') === null ? 'loading nothing' : 'loading a page'}`; }",
                 null,
                 "The explorer didn't stop loading pages with its end beyond the viewport's");
             await Assertions.Expect(status).Not.ToHaveTextAsync("Showing 200 of 200");
