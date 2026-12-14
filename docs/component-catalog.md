@@ -2,7 +2,7 @@
 
 The components Forma ships and those in progress, each with what it is, the pattern it replaces in the legacy application, and where it is used. The components still to build, and the order they are built in, are in [the component roadmap](component-roadmap.md).
 
-**85 components implemented, two in progress.** In the structure, ✅ marks an implemented component and ◐ one in progress.
+**86 components implemented, one in progress.** In the structure, ✅ marks an implemented component and ◐ one in progress.
 
 ## Components Structure
 
@@ -72,9 +72,9 @@ Forma.Blazor/Components/
 │   └── ✅ FormaTabs
 ├── (1 / 1) Media/
 │   └── ✅ FormaVideoPlayer
-├── (3 / 4) Menus/
+├── (4 / 4) Menus/
 │   ├── ✅ FormaDropDownMenu
-│   ├── ◐ FormaLanguagePicker
+│   ├── ✅ FormaLanguagePicker
 │   ├── ✅ FormaOverflowMenu
 │   └── ✅ FormaShareMenu
 ├── (5 / 5) Navigation/
@@ -519,6 +519,15 @@ A long collection drawn in full, its items in runs of about a hundred, each run 
 |---|---|
 | **Old pattern** | A loop drawing every item into one parent |
 | **Used in** | The data view's list, cards, grid and tree drawn in full, `FormaSelect`, `FormaMultiSelect`, `FormaSortableList`, `FormaEmojiPicker`, `FormaFileUploader`, the rich text editor's gutter and source view, and the charts; a host's long `FormaDropDownMenu` |
+
+### `FormaLanguagePicker`
+
+A drop-down menu choosing the one language an editor shows, each language marked by how much of the editor's text is written in it.
+
+| | |
+|---|---|
+| **Old pattern** | A box for each language, one beneath another |
+| **Used in** | An editor whose texts are written in several languages, such as an article's title and body |
 
 ### `FormaLineChart`
 

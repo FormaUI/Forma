@@ -43,7 +43,7 @@ The components still to build, in the order dependency and reuse suggest. What i
 
 | Order | Components | Rationale |
 |---|---|---|
-| 1 | `FormaLanguagePicker` | A choice of the one language an editor shows, which a host works around today by drawing a box for each language |
+| 1 | `FormaTooltip` | A control's description, and the reason a disabled control gives, met by a mouse, a finger or the keyboard |
 | 2 | `FormaNotesEditor`, `FormaExportButton`, `FormaDesignPicker`, `FormaFontPicker` | Feature-specific components, built with their feature pages |
 | 3 | `FormaPermissionMatrix`, `FormaProductOptionsEditor`, `FormaFilterEditor` | Complex editors, built alongside their pages |
 | 4 | `FormaDeleteButton`, `FormaUpdateButton`, `FormaEditButton`, `FormaAddButton`, `FormaDuplicateButton`, `FormaRefreshButton`, `FormaShareButton`, `FormaPublishButton` | The rest of the icon-button vocabulary, so a row's actions stop being markup of each page's own |
@@ -154,15 +154,6 @@ Crops, rotates, flips and resizes an image, describing the edit for the host to 
 | **Old pattern** | Two surfaces: `jcrop` in `slider.aspx` cropping an image to fit a fixed slot, and the commercial Pixie editor hosted in an `<iframe>` from the image library |
 | **Used in** | Making an upload fit a fixed slot: article covers and OG images, video thumbnails, sponsor logos, gallery tiles, launched from `FormaFileViewer`, the explorer and the picker |
 
-### `FormaLanguagePicker`
-
-A drop-down menu choosing the one language an editor shows, each language marked by how much of the editor's text is written in it.
-
-| | |
-|---|---|
-| **Old pattern** | A box for each language, one beneath another |
-| **Used in** | An editor whose texts are written in several languages, such as an article's title and body |
-
 ### `FormaLaunchBar`
 
 The bar a workspace's applications are launched from, hosting the rest area beside its launchers. Its design is [window-design.md](window-design.md).
@@ -234,6 +225,15 @@ An icon button for sharing. Its design is [icon-buttons-design.md](icon-buttons-
 |---|---|
 | **Old pattern** | None |
 | **Used in** | Copying or sending an item's public link, from its editor or its row |
+
+### `FormaTooltip`
+
+A short text describing a control, shown beside it on hover, focus and tap, through which a disabled control says why it is disabled. Its design is [tooltip-design.md](tooltip-design.md).
+
+| | |
+|---|---|
+| **Old pattern** | None — a reason given for a disabled control was never met, since the browser's `disabled` attribute takes a control out of the tab order and the pointer's reach |
+| **Used in** | Every control that can be disabled, the buttons, the inputs, the menus, the toolbars, the sortable list and the composer, and the data view's items |
 
 ### `FormaUpdateButton`
 
