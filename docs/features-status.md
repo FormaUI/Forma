@@ -28,7 +28,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [Deterministic checks](#deterministic-checks) | All eight steps landed in `1.0.0-preview.28`; three intermittent failures left to name |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
-| [A host's requests](#a-hosts-requests) | Five components implemented, forty-one changes fixed and one already met |
+| [A host's requests](#a-hosts-requests) | Five components implemented, forty-one changes fixed, one already met, and a language picker for editors open |
 | [A security check](#a-security-check) | Every step in place |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
 | [The Showcase's review modes](#the-showcases-review-modes) | Planned, nine steps open, the pointer emulation's prototype and the preview first |
@@ -290,9 +290,10 @@ Reviewing a host's integration against Forma's source turned up fifteen findings
 
 A host's list of what it needs from Forma named five components Forma lacked: `FormaComboBox`, `FormaLinkTabs`,
 `FormaLineChart`, `FormaBarChart` and `FormaRadioGroup`, all now implemented, as [the catalog](component-catalog.md) lists them. It named a search of its commands too, which
-`FormaCommandPalette` is, and forty-two changes to components that exist, listed here in the order they are taken,
-each under Forma's number for it, with what the code does and its state, and, from those after `1.0.0-preview.27`, the
-release that answers it.
+`FormaCommandPalette` is, and forty-three more requests: forty-two changes to components that exist and a language
+picker for editors, a component Forma lacks. They are listed here in the order they are taken, each under Forma's
+number for it, with what the code does and its state, and, from those after `1.0.0-preview.27`, the release that
+answers it.
 
 | # | Request | What the code does | State |
 | --- | --- | --- | --- |
@@ -338,6 +339,7 @@ release that answers it.
 | 40 | A multi-select's chosen values in view | The host asked for `FormaMultiSelect`'s chosen values shown by their labels, each with a button removing it. The multi-select drew them so already, as tags beneath its trigger, each with a remove button named for its label, but removing one left the focus on the page's body. It hands the focus to the tag that takes the removed one's place now, else the one before it, else the trigger | Fixed in `1.0.0-preview.28` |
 | 41 | Addresses on a re-executed page, and a theme switch kept on the site | A page a host re-executes a request at, a status code's page from `UseStatusCodePagesWithReExecute` or a failure's from `UseExceptionHandler`, built its addresses from its own, so a language menu on a page that wasn't found led to `/he/status/404` and a statically rendered theme picker sent the reader back there. `CultureSwitcher`, `FormaThemePicker`, `FormaLinkTabs` and `FormaDataView` build them from the address the reader asked for now, which `IRequestedAddressSource` gives, and which a host's own links, a skip link among them, can read too. `MapFormaThemes()` took a return address of a slash, a tab and another host's name for a path of the application's own, and a browser, stripping the tab, went to that host; it sends a return address holding a control character to the application's root now | Fixed in `1.0.0-preview.28` |
 | 42 | A culture-routed static page's own address | On a static page served under a language segment, such as `/es/contact`, the culture routing rewrites the request's path to the route's, so `NavigationManager.Uri` reads `/contact`: a named `EditForm` with no action posts to the primary language's page, and a page sending the browser back to `NavigationManager.Uri` lands there too. `FormaLinkTabs`, `FormaThemePicker` and `FormaDataView` read the address the reader asked for through `IRequestedAddressSource`, which a plain `EditForm` can't. `AddFormaCultureAddresses()` on `MapRazorComponents` renders each page at its culture address now: the segment joins the path base while the page renders, after routing, authentication and antiforgery read the application's, so `NavigationManager` reads `/es/contact` under `/es/`, a form posts there and a `NavLink` to it is current | Fixed in `1.0.0-preview.30` |
+| 43 | A language picker for editors | Forma has no component choosing the one language an editor shows, so an editor whose text is written in several languages draws a box for each. The host asks for a drop-down menu of languages whose button shows the chosen one, each language marked by how much of the editor's text is written in it, all, part or none, by a shape and a word as well as a color, its name drawn in its own language and direction, any language markable read-only, the languages and their fill given as data, and a callback raised with the chosen language | Open |
 
 <a id="a-security-check"></a>
 
