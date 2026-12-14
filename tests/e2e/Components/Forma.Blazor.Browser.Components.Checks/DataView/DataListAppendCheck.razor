@@ -1,7 +1,7 @@
 @page "/{Runtime}/data-list-append"
 @using Forma.Blazor.Components.DataView
 
-@* Twelve items in a list, appended five at a time from the action after them, and sixty rows of a grid, appended ten at a time as the short box they scroll in reaches its end. *@
+@* Twelve items in a list, appended five at a time from the action after them; sixty rows of a grid, appended ten at a time as the short box they scroll in reaches its end; and sixty rows of a grid the page itself scrolls, appended twenty-five at a time from the action after them. *@
 <FormaDataView Id="manual" TItem="Row" Items="Few" ItemKey="@(row => row.Name)" ItemName="@(row => row.Name)" PageSize="5" AppendMode="DataViewAppendMode.Manual">
     <FormaDataList TItem="Row" />
 </FormaDataView>
@@ -14,6 +14,13 @@
         </FormaDataGrid>
     </FormaDataView>
 </div>
+<FormaDataView Id="reading" TItem="Row" Items="Many" ItemKey="@(row => row.Name)" ItemName="@(row => row.Name)" PageSize="25" AppendMode="DataViewAppendMode.Manual">
+    <FormaDataGrid TItem="Row">
+        <Columns>
+            <FormaPropertyColumn Property="@(row => row.Name)" Title="Name" />
+        </Columns>
+    </FormaDataGrid>
+</FormaDataView>
 
 @code {
     private static readonly IQueryable<Row> Few = Enumerable.Range(1, 12).Select(index => new Row($"Item {index}")).ToArray().AsQueryable();

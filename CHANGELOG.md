@@ -52,6 +52,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   action stays after the items, hidden, where it left the document with that page, which in WebKit pulled a page or a
   box scrolled to its end back by the action's height, and could leave `FormaExplorer`'s header on a phone standing
   that far down the viewport for a moment.
+- A `FormaFreezePane`, and every strip of tabs or commands and every `FormaDataGrid` built on one, keeps the element
+  focused inside it in view by moving its own content alone, clear of its frozen parts, so the page stays where the
+  reader holds it as the pane grows. A grid's Load More action, pressed from the keyboard, pulled the page down by the
+  height of each page of rows it brought.
 - Forma's packages depend on .NET 11.0.1's ASP.NET Core and `Microsoft.Extensions` packages, `11.0.1` in place of
   `11.0.0`, the December 8 security release, so a host takes those versions or later ones.
 - `formaui-net.Framework.Browser.Maui` depends on `Microsoft.Maui.Essentials` 11.0.20, MAUI's service release, in

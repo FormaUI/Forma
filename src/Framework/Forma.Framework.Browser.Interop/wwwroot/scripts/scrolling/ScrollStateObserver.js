@@ -92,12 +92,13 @@ export class ScrollStateObserver {
         this.#childSizes = [...this.#track.children].map(child => ResizeObserverPool.observe(child, () => this.#schedule()));
     }
 
-    // A track narrowed under the reader, as by an arrow appearing beside it, keeps the element they focused inside it in view.
+    // A track narrowed under the reader, as by an arrow appearing beside it, keeps the element they focused inside it in view by
+    // moving itself alone, so a track that grows leaves the page where the reader holds it.
     #keepFocusInView() {
         const focused = this.#track.ownerDocument.activeElement;
 
         if (!this.#isDisposed && focused !== this.#track && focused instanceof HTMLElement && this.#track.contains(focused)) {
-            focused.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+            this.#container.reveal(focused, { frozenSelector: this.#measureOptions.frozenSelector });
         }
     }
 

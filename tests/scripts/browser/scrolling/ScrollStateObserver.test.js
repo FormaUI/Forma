@@ -163,30 +163,69 @@ describe('ScrollStateObserver', () => {
         expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({ canScrollBack: false, canScrollForward: true }));
     });
 
-    it('keeps the element focused inside the track in view as the track resizes', () => {
-        sizeScroller(track, { scrollLeft: 0, scrollWidth: 900, clientWidth: 300 });
-        watch().read();
-        const [, focused] = track.querySelectorAll('button');
-        focused.scrollIntoView = vi.fn();
-        focused.focus();
+    describe('keeping the focus in view', () => {
+        // A 300px track scrolled to its start, its second button reaching 50px past its end.
+        const rect = (element, left, right, top = 0, bottom = 40) => { element.getBoundingClientRect = () => ({ left, right, top, bottom }); };
 
-        resizes.latest().deliver([{ target: track }]);
+        beforeEach(() => {
+            track.scrollTo = vi.fn();
+            rect(track, 0, 300);
+            const [first, second] = track.querySelectorAll('button');
+            rect(first, 0, 100);
+            rect(second, 250, 350);
+            sizeScroller(track, { scrollLeft: 0, scrollWidth: 900, clientWidth: 300 });
+        });
 
-        expect(focused.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-    });
+        it('moves the track to the element focused inside it as the track resizes', () => {
+            watch().read();
+            const [, focused] = track.querySelectorAll('button');
+            focused.focus();
 
-    it('leaves the scroll alone as the track resizes while the focus is elsewhere', () => {
-        sizeScroller(track, { scrollLeft: 0, scrollWidth: 900, clientWidth: 300 });
-        watch().read();
-        const outside = document.createElement('button');
-        document.body.append(outside);
-        const [first] = track.querySelectorAll('button');
-        first.scrollIntoView = vi.fn();
-        outside.focus();
+            resizes.latest().deliver([{ target: track }]);
 
-        resizes.latest().deliver([{ target: track }]);
+            expect(track.scrollTo).toHaveBeenCalledExactlyOnceWith({ left: 50, behavior: 'instant' });
+        });
 
-        expect(first.scrollIntoView).not.toHaveBeenCalled();
+        it('brings the element focused inside the track clear of its frozen parts', () => {
+            track.insertAdjacentHTML('afterbegin', '<span class="frozen"></span>');
+            rect(track.querySelector('.frozen'), 0, 120);
+            sizeScroller(track, { scrollLeft: 100 });
+            const [first] = track.querySelectorAll('button');
+            rect(first, 50, 150);
+            watch({ frozenSelector: '.frozen' }).read();
+            first.focus();
+
+            resizes.latest().deliver([{ target: track }]);
+
+            expect(track.scrollTo).toHaveBeenCalledExactlyOnceWith({ left: 30, behavior: 'instant' });
+        });
+
+        // A track that grows along the page, as a grid's does when a page of rows arrives, has nothing of its own to move.
+        it('leaves the page where it stands as the track grows around the element focused inside it', () => {
+            sizeScroller(track, { scrollTop: 0, scrollHeight: 2000, clientHeight: 2000 });
+            rect(track, 0, 300, -1200, 800);
+            const [, focused] = track.querySelectorAll('button');
+            rect(focused, 0, 100, 740, 780);
+            focused.scrollIntoView = vi.fn();
+            watch({ axis: 'block' }).read();
+            focused.focus();
+
+            resizes.latest().deliver([{ target: track }]);
+
+            expect(track.scrollTo).not.toHaveBeenCalled();
+            expect(focused.scrollIntoView).not.toHaveBeenCalled();
+        });
+
+        it('leaves the scroll alone as the track resizes while the focus is elsewhere', () => {
+            watch().read();
+            const outside = document.createElement('button');
+            document.body.append(outside);
+            outside.focus();
+
+            resizes.latest().deliver([{ target: track }]);
+
+            expect(track.scrollTo).not.toHaveBeenCalled();
+        });
     });
 
     it('stays quiet once the track has left the document', () => {

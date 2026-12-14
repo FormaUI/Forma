@@ -1111,6 +1111,35 @@ public sealed class DataViewTests
             // Assert — a page at least, and more where the end of the items stays in view after it
             await Assertions.Expect(names.Nth(shown + 9)).ToBeAttachedAsync();
         }
+
+        // The element the reading grid's rows scroll in, the nearest that scrolls of those holding its action.
+        private const string ReadingScroller = "(() => { for (let node = document.querySelector('#reading .forma-data-view-more').parentElement; node; node = node.parentElement) { const overflow = getComputedStyle(node).overflowY; if ((overflow === 'auto' || overflow === 'scroll') && node.scrollHeight > node.clientHeight) { return node; } } return document.scrollingElement; })()";
+
+        // Where the reading grid's rows stand scrolled, once the frames after a change have drawn them.
+        private const string ReadingScroll = $"async () => {{ for (let frame = 0; frame < 2; frame++) {{ await new Promise(requestAnimationFrame); }} return {ReadingScroller}.scrollTop; }}";
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_keep_the_rows_read_where_they_stand_as_its_action_brings_a_page(string runtime)
+        {
+            // Arrange — sixty rows, twenty-five at a time, the page scrolled to their end, the action reached from the keyboard
+            var (context, page) = await OpenAsync(host, runtime, "data-list-append");
+            await using var _ = context;
+            var reading = page.Locator("#reading");
+            var rows = reading.Locator("tbody tr.forma-data-grid-row");
+            await Assertions.Expect(rows).ToHaveCountAsync(25);
+            await page.EvaluateAsync($"() => {{ const scroller = {ReadingScroller}; scroller.scrollTop = scroller.scrollHeight; }}");
+            var scrolled = await page.EvaluateAsync<double>(ReadingScroll);
+            Assert.True(scrolled > 0, "The rows didn't scroll to their end.");
+            await FocusWhenEnabledAsync(reading.Locator(".forma-data-view-more button"));
+
+            // Act
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(rows).ToHaveCountAsync(50);
+
+            // Assert
+            Assert.Equal(scrolled, await page.EvaluateAsync<double>(ReadingScroll), 1);
+        }
     }
 
     public sealed class DataSortMenu(BrowserHost host)
