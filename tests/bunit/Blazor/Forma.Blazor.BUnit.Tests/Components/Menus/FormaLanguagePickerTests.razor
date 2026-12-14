@@ -26,7 +26,7 @@
             var cut = ctx.Render(@<FormaLanguagePicker TValue="Tongue" Languages="Languages" Value="Hebrew" />);
 
             // Assert
-            var name = cut.Find(".forma-dropdown-menu-trigger [lang]");
+            var name = cut.Find(".forma-dropdown-menu-trigger .forma-language-picker-name");
             Assert.Multiple(
                 () => Assert.Equal("עברית", name.TextContent),
                 () => Assert.Equal("he", name.GetAttribute("lang")),
@@ -56,7 +56,11 @@
             var cut = ctx.Render(@<FormaLanguagePicker TValue="Tongue" Languages="Languages" Value="Hebrew" />);
 
             // Assert
-            Assert.Equal("Language: עברית, Empty, Read Only", cut.Find(".forma-dropdown-menu-trigger").TextContent.Trim());
+            var phrase = cut.Find(".forma-dropdown-menu-trigger .forma-language-picker-hidden");
+            Assert.Multiple(
+                () => Assert.Equal("Language: עברית, Empty, Read Only", phrase.TextContent),
+                () => Assert.Equal("he", phrase.QuerySelector("[lang]")!.GetAttribute("lang")),
+                () => Assert.Equal("true", cut.Find(".forma-dropdown-menu-trigger .forma-language-picker-name").GetAttribute("aria-hidden")));
         }
 
         [Fact]
@@ -112,7 +116,8 @@
                 () => Assert.NotNull(items[1].QuerySelector(".forma-language-picker-fill-partial")),
                 () => Assert.Equal("Partly Written", items[1].QuerySelector(".forma-language-picker-state")!.TextContent),
                 () => Assert.NotNull(items[2].QuerySelector(".forma-language-picker-fill-empty")),
-                () => Assert.Equal("Empty, Read Only", items[2].QuerySelector(".forma-language-picker-state")!.TextContent));
+                () => Assert.Equal("Empty, Read Only", items[2].QuerySelector(".forma-language-picker-state")!.TextContent),
+                () => Assert.Equal("עברית, Empty, Read Only", items[2].QuerySelector(".forma-language-picker-hidden")!.TextContent));
         }
 
         [Fact]
@@ -126,7 +131,7 @@
             cut.Find(".forma-dropdown-menu-trigger").Click();
 
             // Assert
-            var names = cut.FindAll(".forma-language-picker-name");
+            var names = cut.FindAll(".forma-dropdown-menu-item .forma-language-picker-name");
             Assert.Multiple(
                 () => Assert.Equal(["en", "es", "he"], names.Select(name => name.GetAttribute("lang"))),
                 () => Assert.Equal(["ltr", "ltr", "rtl"], names.Select(name => name.GetAttribute("dir"))));

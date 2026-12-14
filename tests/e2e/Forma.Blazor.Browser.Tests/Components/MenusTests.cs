@@ -211,7 +211,7 @@ public sealed class MenusTests
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("es");
             await Assertions.Expect(menu).ToBeHiddenAsync();
             await Assertions.Expect(trigger).ToHaveAccessibleNameAsync("Language: Español, Partly Written");
-            await Assertions.Expect(trigger.Locator("[lang]")).ToHaveAttributeAsync("lang", "es");
+            await Assertions.Expect(trigger.Locator(".forma-language-picker-name")).ToHaveAttributeAsync("lang", "es");
         }
     }
 

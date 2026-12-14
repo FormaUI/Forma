@@ -12,14 +12,16 @@
                    Disabled="Disabled"
                    DisabledReason="@DisabledReason">
     <Trigger>
-        @* One line, so no whitespace stands between the parts the trigger's name is read from. *@
-        <span class="forma-language-picker-choice"><span class="@GetFillClass(_chosen.Fill)" aria-hidden="true"></span><span class="forma-language-picker-hidden">@L["Language"]: </span><span lang="@_chosen.Culture.Name" dir="@GetDirection(_chosen)">@_chosen.Name</span><span class="forma-language-picker-hidden">, @Describe(_chosen)</span><FormaIcon Icon="Glyph.ChevronDown" Size="IconSize.Small" /></span>
+        @* A reader hears the hidden phrase alone, written on one line, so no space stands before its comma. *@
+        <span class="forma-language-picker-choice"><span class="@GetFillClass(_chosen.Fill)" aria-hidden="true"></span><span class="forma-language-picker-name" lang="@_chosen.Culture.Name" dir="@GetDirection(_chosen)" aria-hidden="true">@_chosen.Name</span><span class="forma-language-picker-hidden">@L["Language"]: <span lang="@_chosen.Culture.Name" dir="@GetDirection(_chosen)">@_chosen.Name</span>, @Describe(_chosen)</span><FormaIcon Icon="Glyph.ChevronDown" Size="IconSize.Small" /></span>
     </Trigger>
     <ChildContent>
         @foreach (var language in Languages)
         {
+            var state = Describe(language);
+
             <FormaDropDownMenuItem @key="language.Culture.Name" IsSelected="IsChosen(language)" OnClick="() => ChooseAsync(language)">
-                <span class="forma-language-picker-item"><span class="@GetFillClass(language.Fill)" aria-hidden="true"></span><span class="forma-language-picker-name" lang="@language.Culture.Name" dir="@GetDirection(language)">@language.Name</span><span class="forma-language-picker-hidden">, </span><span class="forma-language-picker-state">@Describe(language)</span></span>
+                <span class="forma-language-picker-item"><span class="@GetFillClass(language.Fill)" aria-hidden="true"></span><span class="forma-language-picker-name" lang="@language.Culture.Name" dir="@GetDirection(language)" aria-hidden="true">@language.Name</span><span class="forma-language-picker-state" aria-hidden="true">@state</span><span class="forma-language-picker-hidden"><span lang="@language.Culture.Name" dir="@GetDirection(language)">@language.Name</span>, @state</span></span>
             </FormaDropDownMenuItem>
         }
     </ChildContent>
