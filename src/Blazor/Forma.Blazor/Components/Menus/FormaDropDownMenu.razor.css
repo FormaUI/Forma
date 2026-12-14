@@ -85,10 +85,21 @@
     font-weight: 600;
 }
 
-::deep .forma-dropdown-menu-item-check {
+/* Every item of a set keeps the mark's room, so what an item draws at its end lines up whichever item is chosen. */
+::deep .forma-dropdown-menu-item-check,
+::deep .forma-dropdown-menu-item[role="menuitemradio"]:not(.is-selected)::after {
     margin-inline-start: auto;
     padding-inline-start: var(--space-4);
+    font-weight: 600;
+}
+
+::deep .forma-dropdown-menu-item-check {
     color: var(--forma-dropdown-menu-selected-color, var(--primary-ink-color));
+}
+
+::deep .forma-dropdown-menu-item[role="menuitemradio"]:not(.is-selected)::after {
+    content: "\2713";
+    visibility: hidden;
 }
 
 @media (pointer: coarse) {

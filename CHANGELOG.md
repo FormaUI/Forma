@@ -14,6 +14,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   none, by a shape and a word as well as a color, can be marked read-only, and has its name drawn in its own language
   and direction. A host gives its languages as `LanguageOption<TValue>` values, each carrying the host's own value for
   the language, and the picker raises `ValueChanged` with the value of the language chosen.
+- `FormaDropDownMenu` keeps the room of the chosen item's mark in every item of a set, so what an item draws at its
+  end, as a `FormaLanguagePicker` language's state, lines up whichever item is chosen, and a menu holding a set keeps
+  its width as the choice changes.
 - A tool inspects a locale file through the parser the runtime reads it with, as
   [the localization design](docs/localization-design.md#inspecting-a-file) sets out, so a linter and the runtime agree
   on every file. `JsonLocaleFileFormat` implements `ILocaleFileInspector`, whose inspection gives the file's members as

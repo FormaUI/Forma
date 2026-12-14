@@ -213,6 +213,27 @@ public sealed class MenusTests
             await Assertions.Expect(trigger).ToHaveAccessibleNameAsync("Language: Español, Partly Written");
             await Assertions.Expect(trigger.Locator(".forma-language-picker-name")).ToHaveAttributeAsync("lang", "es");
         }
+
+        // Where each listed language's state ends, at its inline end.
+        private const string StateEnds = "() => [...document.querySelectorAll('[role=menu] .forma-language-picker-state')].map(state => { const box = state.getBoundingClientRect(); return getComputedStyle(state).direction === 'rtl' ? box.left : box.right; })";
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_end_each_language_s_state_at_one_edge_the_chosen_one_s_among_them(string runtime)
+        {
+            // Arrange — English chosen, its item marked with the check the others lack
+            var (context, page) = await OpenAsync(host, runtime, "language-picker");
+            await using var _ = context;
+            var menu = page.GetByRole(AriaRole.Menu);
+
+            // Act
+            await page.Locator("#language").ClickAsync();
+            await WaitForLayerAsync(page.Locator("[popover]").Filter(new() { Has = menu }));
+
+            // Assert
+            await Assertions.Expect(menu.GetByRole(AriaRole.Menuitemradio).Nth(0)).ToHaveAttributeAsync("aria-checked", "true");
+            await WaitInPageAsync(page, $"() => {{ const ends = ({StateEnds})(); return ends.length === 3 && ends.every(end => Math.abs(end - ends[0]) < 0.5); }}", $"() => `the states end at ${{JSON.stringify(({StateEnds})())}}`", null, "The languages' states don't end at one edge");
+        }
     }
 
     public sealed class ShareMenu(BrowserHost host)
