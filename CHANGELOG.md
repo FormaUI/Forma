@@ -9,6 +9,11 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 *Unreleased*
 
+- `FormaLanguagePicker`, in [the component catalog](docs/component-catalog.md), is a drop-down menu choosing the one
+  language an editor shows. Each language is marked by how much of the editor's text is written in it, all, part or
+  none, by a shape and a word as well as a color, can be marked read-only, and has its name drawn in its own language
+  and direction. A host gives its languages as `LanguageOption<TValue>` values, each carrying the host's own value for
+  the language, and the picker raises `ValueChanged` with the value of the language chosen.
 - A page whose address names a culture is found wherever the application routes. Where routing runs before
   `UseFormaCultureRouting`, through a `UseRouting` call earlier in the pipeline or the routing a `WebApplication` runs
   at its pipeline's start when the host calls none, the middleware routes the request again once it removes the

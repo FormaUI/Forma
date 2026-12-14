@@ -1,0 +1,16 @@
+@page "/{Runtime}/language-picker"
+
+@* A language picker of three languages, written whole, in part and not at all, the last read-only, the language it last reported written where the check reads it. *@
+<FormaLanguagePicker Id="language" TValue="string" Languages="_languages" @bind-Value="_language" />
+<output id="result">@_language</output>
+
+@code {
+    private readonly IReadOnlyList<LanguageOption<string>> _languages =
+    [
+        new("en", CultureInfo.GetCultureInfo("en"), "English", LanguageFill.Full),
+        new("es", CultureInfo.GetCultureInfo("es"), "Español", LanguageFill.Partial),
+        new("he", CultureInfo.GetCultureInfo("he"), "עברית", LanguageFill.Empty) { IsReadOnly = true },
+    ];
+
+    private string _language = "en";
+}

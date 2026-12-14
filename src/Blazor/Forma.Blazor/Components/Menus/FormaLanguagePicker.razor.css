@@ -1,0 +1,64 @@
+/* FormaLanguagePicker — the drop-down menu's trigger and items, each language marked by how much of its text is written,
+   by its shape and its word as well as its color: an empty ring, a half-filled one or a disc. */
+
+.forma-language-picker-choice,
+.forma-language-picker-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+/* The state stands at the item's far edge, and moves beneath the name where the menu is too narrow for both. */
+.forma-language-picker-item {
+    flex: 1;
+    flex-wrap: wrap;
+    min-inline-size: 0;
+}
+
+.forma-language-picker-state {
+    margin-inline-start: auto;
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary-color);
+}
+
+.forma-language-picker-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.forma-language-picker-fill {
+    flex: none;
+    inline-size: var(--space-3);
+    block-size: var(--space-3);
+    border: 2px solid currentColor;
+    border-radius: 50%;
+}
+
+.forma-language-picker-fill-empty {
+    color: var(--forma-language-picker-empty-color, var(--danger-ink-color));
+}
+
+.forma-language-picker-fill-partial {
+    color: var(--forma-language-picker-partial-color, var(--warning-ink-color));
+    background: linear-gradient(to top, currentColor 50%, transparent 50%);
+}
+
+.forma-language-picker-fill-full {
+    color: var(--forma-language-picker-full-color, var(--success-ink-color));
+    background: currentColor;
+}
+
+/* Forced colors keep the shapes, which carry the state there alone. */
+@media (forced-colors: active) {
+    .forma-language-picker-fill {
+        forced-color-adjust: none;
+        color: CanvasText;
+    }
+}

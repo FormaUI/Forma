@@ -180,6 +180,41 @@ public sealed class MenusTests
         }
     }
 
+    public sealed class LanguagePicker(BrowserHost host)
+    {
+        private static readonly string[] LanguageNames = ["English, Complete", "Español, Partly Written", "עברית, Empty, Read Only"];
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_list_each_language_by_its_state_and_report_the_one_chosen(string runtime)
+        {
+            // Arrange — the menu opened from the trigger naming the language shown, listing each language with its state
+            var (context, page) = await OpenAsync(host, runtime, "language-picker");
+            await using var _ = context;
+            var trigger = page.Locator("#language");
+            var menu = page.GetByRole(AriaRole.Menu);
+            await Assertions.Expect(trigger).ToHaveAccessibleNameAsync("Language: English, Complete");
+            await trigger.ClickAsync();
+            await WaitForLayerAsync(page.Locator("[popover]").Filter(new() { Has = menu }));
+            var items = menu.GetByRole(AriaRole.Menuitemradio);
+            for (var index = 0; index < LanguageNames.Length; index++)
+            {
+                await Assertions.Expect(items.Nth(index)).ToHaveAccessibleNameAsync(LanguageNames[index]);
+            }
+
+            await Assertions.Expect(items.Nth(0)).ToHaveAttributeAsync("aria-checked", "true");
+
+            // Act
+            await items.Nth(1).ClickAsync();
+
+            // Assert
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("es");
+            await Assertions.Expect(menu).ToBeHiddenAsync();
+            await Assertions.Expect(trigger).ToHaveAccessibleNameAsync("Language: Español, Partly Written");
+            await Assertions.Expect(trigger.Locator("[lang]")).ToHaveAttributeAsync("lang", "es");
+        }
+    }
+
     public sealed class ShareMenu(BrowserHost host)
     {
         [Fact]

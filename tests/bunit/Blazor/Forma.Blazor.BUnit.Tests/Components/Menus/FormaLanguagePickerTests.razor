@@ -1,0 +1,244 @@
+@using System.Globalization
+@inherits FormaBunitContext
+@code {
+    private sealed record Tongue(string Code);
+
+    private static readonly Tongue English = new("en");
+    private static readonly Tongue Spanish = new("es");
+    private static readonly Tongue Hebrew = new("he");
+
+    private static IReadOnlyList<LanguageOption<Tongue>> Languages =>
+    [
+        new(English, CultureInfo.GetCultureInfo("en"), "English", LanguageFill.Full),
+        new(Spanish, CultureInfo.GetCultureInfo("es"), "Español", LanguageFill.Partial),
+        new(Hebrew, CultureInfo.GetCultureInfo("he"), "עברית", LanguageFill.Empty) { IsReadOnly = true },
+    ];
+
+    public sealed class Trigger
+    {
+        [Fact]
+        public void Should_show_the_chosen_language_in_its_own_language_and_direction()
+        {
+            // Arrange
+            using var ctx = new FormaLanguagePickerTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaLanguagePicker TValue="Tongue" Languages="Languages" Value="Hebrew" />);
+
+            // Assert
+            var name = cut.Find(".forma-dropdown-menu-trigger [lang]");
+            Assert.Multiple(
+                () => Assert.Equal("עברית", name.TextContent),
+                () => Assert.Equal("he", name.GetAttribute("lang")),
+                () => Assert.Equal("rtl", name.GetAttribute("dir")));
+        }
+
+        [Fact]
+        public void Should_mark_the_chosen_language_by_how_much_of_its_text_is_written()
+        {
+            // Arrange
+            using var ctx = new FormaLanguagePickerTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaLanguagePicker TValue="Tongue" Languages="Languages" Value="Spanish" />);
+
+            // Assert
+            Assert.NotNull(cut.Find(".forma-dropdown-menu-trigger .forma-language-picker-fill-partial"));
+        }
+
+        [Fact]
+        public void Should_be_named_by_its_purpose_the_language_and_its_state()
+        {
+            // Arrange
+            using var ctx = new FormaLanguagePickerTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaLanguagePicker TValue="Tongue" Languages="Languages" Value="Hebrew" />);
+
+            // Assert
+            Assert.Equal("Language: עברית, Empty, Read Only", cut.Find(".forma-dropdown-menu-trigger").TextContent.Trim());
+        }
+
+        [Fact]
+        public void Should_carry_the_host_s_class_on_the_trigger()
+        {
+            // Arrange
+            using var ctx = new FormaLanguagePickerTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaLanguagePicker TValue="Tongue" Languages="Languages" Value="English" Class="editor-languages" />);
+
+            // Assert
+            var trigger = cut.Find(".forma-dropdown-menu-trigger");
+            Assert.Multiple(
+                () => Assert.True(trigger.ClassList.Contains("forma-language-picker")),
+                () => Assert.True(trigger.ClassList.Contains("editor-languages")));
+        }
+
+        [Fact]
+        public void Should_say_why_it_is_disabled()
+        {
+            // Arrange
+            using var ctx = new FormaLanguagePickerTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaLanguagePicker TValue="Tongue" Languages="Languages" Value="English" Disabled="true" DisabledReason="The article is being saved." />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("true", cut.Find(".forma-dropdown-menu-trigger").GetAttribute("aria-disabled")),
+                () => Assert.Contains("The article is being saved.", cut.Markup, StringComparison.Ordinal));
+        }
+    }
+
+    public sealed class Menu
+    {
+        [Fact]
+        public void Should_list_each_language_with_its_mark_and_state()
+        {
+            // Arrange
+            using var ctx = new FormaLanguagePickerTests();
+            var cut = ctx.Render(@<FormaLanguagePicker TValue="Tongue" Languages="Languages" Value="English" />);
+
+            // Act
+            cut.Find(".forma-dropdown-menu-trigger").Click();
+
+            // Assert
+            var items = cut.FindAll(".forma-dropdown-menu-item");
+            Assert.Multiple(
+                () => Assert.Equal(3, items.Count),
+                () => Assert.NotNull(items[0].QuerySelector(".forma-language-picker-fill-full")),
+                () => Assert.Equal("Complete", items[0].QuerySelector(".forma-language-picker-state")!.TextContent),
+                () => Assert.NotNull(items[1].QuerySelector(".forma-language-picker-fill-partial")),
+                () => Assert.Equal("Partly Written", items[1].QuerySelector(".forma-language-picker-state")!.TextContent),
+                () => Assert.NotNull(items[2].QuerySelector(".forma-language-picker-fill-empty")),
+                () => Assert.Equal("Empty, Read Only", items[2].QuerySelector(".forma-language-picker-state")!.TextContent));
+        }
+
+        [Fact]
+        public void Should_draw_each_name_in_its_own_language_and_direction()
+        {
+            // Arrange
+            using var ctx = new FormaLanguagePickerTests();
+            var cut = ctx.Render(@<FormaLanguagePicker TValue="Tongue" Languages="Languages" Value="English" />);
+
+            // Act
+            cut.Find(".forma-dropdown-menu-trigger").Click();
+
+            // Assert
+            var names = cut.FindAll(".forma-language-picker-name");
+            Assert.Multiple(
+                () => Assert.Equal(["en", "es", "he"], names.Select(name => name.GetAttribute("lang"))),
+                () => Assert.Equal(["ltr", "ltr", "rtl"], names.Select(name => name.GetAttribute("dir"))));
+        }
+
+        [Fact]
+        public void Should_check_the_chosen_language_alone()
+        {
+            // Arrange
+            using var ctx = new FormaLanguagePickerTests();
+            var cut = ctx.Render(@<FormaLanguagePicker TValue="Tongue" Languages="Languages" Value="Spanish" />);
+
+            // Act
+            cut.Find(".forma-dropdown-menu-trigger").Click();
+
+            // Assert
+            var items = cut.FindAll(".forma-dropdown-menu-item");
+            Assert.Multiple(
+                () => Assert.All(items, item => Assert.Equal("menuitemradio", item.GetAttribute("role"))),
+                () => Assert.Equal(["false", "true", "false"], items.Select(item => item.GetAttribute("aria-checked"))));
+        }
+
+        [Fact]
+        public void Should_raise_the_host_s_value_for_the_language_chosen()
+        {
+            // Arrange
+            using var ctx = new FormaLanguagePickerTests();
+            Tongue? chosen = null;
+            var cut = ctx.Render(@<FormaLanguagePicker TValue="Tongue" Languages="Languages" Value="English" ValueChanged="value => chosen = value" />);
+            cut.Find(".forma-dropdown-menu-trigger").Click();
+
+            // Act
+            cut.FindAll(".forma-dropdown-menu-item")[2].Click();
+
+            // Assert
+            Assert.Same(Hebrew, chosen);
+        }
+
+        [Fact]
+        public void Should_not_raise_for_the_language_already_chosen()
+        {
+            // Arrange
+            using var ctx = new FormaLanguagePickerTests();
+            var raised = false;
+            var cut = ctx.Render(@<FormaLanguagePicker TValue="Tongue" Languages="Languages" Value="English" ValueChanged="_ => raised = true" />);
+            cut.Find(".forma-dropdown-menu-trigger").Click();
+
+            // Act
+            cut.FindAll(".forma-dropdown-menu-item")[0].Click();
+
+            // Assert
+            Assert.False(raised);
+        }
+    }
+
+    public sealed class Parameters
+    {
+        [Fact]
+        public void Should_refuse_a_value_none_of_the_languages_has()
+        {
+            // Arrange
+            using var ctx = new FormaLanguagePickerTests();
+
+            var french = new Tongue("fr");
+
+            // Act
+            var exception = Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaLanguagePicker TValue="Tongue" Languages="Languages" Value="french" />));
+
+            // Assert
+            Assert.Equal("Value", exception.ParamName);
+        }
+
+        [Fact]
+        public void Should_refuse_a_culture_offered_twice()
+        {
+            // Arrange
+            using var ctx = new FormaLanguagePickerTests();
+            IReadOnlyList<LanguageOption<Tongue>> languages = [.. Languages, new(new Tongue("he-IL"), CultureInfo.GetCultureInfo("he"), "עברית", LanguageFill.Full)];
+
+            // Act
+            var exception = Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaLanguagePicker TValue="Tongue" Languages="languages" Value="English" />));
+
+            // Assert
+            Assert.Equal("Languages", exception.ParamName);
+        }
+
+        [Fact]
+        public void Should_refuse_a_language_without_a_name()
+        {
+            // Arrange
+            using var ctx = new FormaLanguagePickerTests();
+            IReadOnlyList<LanguageOption<Tongue>> languages = [new(English, CultureInfo.GetCultureInfo("en"), " ", LanguageFill.Full)];
+
+            // Act
+            var exception = Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaLanguagePicker TValue="Tongue" Languages="languages" Value="English" />));
+
+            // Assert
+            Assert.Equal("Languages", exception.ParamName);
+        }
+
+        [Fact]
+        public void Should_refuse_a_fill_that_is_not_one()
+        {
+            // Arrange
+            using var ctx = new FormaLanguagePickerTests();
+            IReadOnlyList<LanguageOption<Tongue>> languages = [new(English, CultureInfo.GetCultureInfo("en"), "English", (LanguageFill)7)];
+
+            // Act
+            var exception = Assert.Throws<ArgumentOutOfRangeException>(() => ctx.Render(@<FormaLanguagePicker TValue="Tongue" Languages="languages" Value="English" />));
+
+            // Assert
+            Assert.Equal("Languages", exception.ParamName);
+        }
+    }
+}

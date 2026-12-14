@@ -1,0 +1,26 @@
+@namespace Forma.Blazor.Components.Menus
+@typeparam TValue
+@inherits FormaElementBase
+@using Forma.Blazor.Components.Symbols
+
+<FormaDropDownMenu @ref="Menu"
+                   Id="@Id"
+                   Class="@RootClass"
+                   Style="@RootStyle"
+                   @attributes="AdditionalAttributes"
+                   TriggerOptions="TriggerOptions"
+                   Disabled="Disabled"
+                   DisabledReason="@DisabledReason">
+    <Trigger>
+        @* One line, so no whitespace stands between the parts the trigger's name is read from. *@
+        <span class="forma-language-picker-choice"><span class="@GetFillClass(_chosen.Fill)" aria-hidden="true"></span><span class="forma-language-picker-hidden">@L["Language"]: </span><span lang="@_chosen.Culture.Name" dir="@GetDirection(_chosen)">@_chosen.Name</span><span class="forma-language-picker-hidden">, @Describe(_chosen)</span><FormaIcon Icon="Glyph.ChevronDown" Size="IconSize.Small" /></span>
+    </Trigger>
+    <ChildContent>
+        @foreach (var language in Languages)
+        {
+            <FormaDropDownMenuItem @key="language.Culture.Name" IsSelected="IsChosen(language)" OnClick="() => ChooseAsync(language)">
+                <span class="forma-language-picker-item"><span class="@GetFillClass(language.Fill)" aria-hidden="true"></span><span class="forma-language-picker-name" lang="@language.Culture.Name" dir="@GetDirection(language)">@language.Name</span><span class="forma-language-picker-hidden">, </span><span class="forma-language-picker-state">@Describe(language)</span></span>
+            </FormaDropDownMenuItem>
+        }
+    </ChildContent>
+</FormaDropDownMenu>

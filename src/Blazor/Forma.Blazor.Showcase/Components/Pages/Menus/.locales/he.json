@@ -47,6 +47,17 @@
     "Keyboard": "מקלדת",
     "Open with Enter, Space, or the down arrow. Arrow keys move between items, Home and End jump to the ends, and Escape closes the menu and returns focus to the trigger.": "פתח עם Enter, מקש רווח, או חץ למטה. מקשי החצים עוברים בין הפריטים, Home ו-End קופצים לקצוות, ו-Escape סוגר את התפריט ומחזיר את המיקוד לכפתור המפעיל."
   },
+  "FormaLanguagePickerPage": {
+    "A drop-down menu choosing the one language an editor shows. Each language is marked by how much of the editor's text is written in it, by a shape and a word as well as a color, and each name is drawn in its own language and direction.": "תפריט נפתח הבוחר את השפה האחת שעורך מציג. כל שפה מסומנת לפי כמה מהטקסט של העורך כתוב בה, בצורה ובמילה וגם בצבע, וכל שם מוצג בשפתו ובכיוונו.",
+    "An Editor's Languages": "השפות של עורך",
+    "One box for each field, holding the chosen language's text. Write or clear a field and the language's mark follows: a disc once every field is written, a half-filled ring while some are, an empty ring while none are. Hebrew is read-only here, so its boxes can't be changed.": "תיבה אחת לכל שדה, ובה הטקסט של השפה שנבחרה. כתבו או נקו שדה והסימן של השפה עוקב: עיגול מלא כשכל השדות כתובים, טבעת מלאה למחצה כשחלקם כתובים, טבעת ריקה כשאף אחד מהם אינו כתוב. העברית היא לקריאה בלבד כאן, ולכן אי אפשר לשנות את התיבות שלה.",
+    "Title": "כותרת",
+    "Summary": "תקציר",
+    "Language shown": "השפה המוצגת",
+    "Disabled": "מושבת",
+    "The trigger is disabled while the editor can't change language, and says why.": "המפעיל מושבת כל עוד העורך אינו יכול להחליף שפה, ואומר מדוע.",
+    "The article is being saved.": "הכתבה נשמרת."
+  },
   "FormaOverflowMenuPage": {
     "The three-dot menu that collects the actions a row or a card has no room to show. It is a drop-down menu with its trigger already chosen, so every overflow in the app looks the same.": "תפריט שלוש הנקודות שאוסף את הפעולות שלשורה או לכרטיס אין מקום להציג. זהו תפריט נפתח שהמפעיל שלו כבר נבחר, ולכן כל גלישה ביישום נראית אותו דבר.",
     "Horizontal (Toolbar)": "אופקי (סרגל כלים)",

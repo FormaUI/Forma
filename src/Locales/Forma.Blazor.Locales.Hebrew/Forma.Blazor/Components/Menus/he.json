@@ -1,5 +1,12 @@
 {
   "$localization": "SchemaVersion: 1.0.0; Culture: he;",
+  "FormaLanguagePicker": {
+    "Language": "שפה",
+    "Complete": "הושלם",
+    "Partly Written": "נכתב בחלקו",
+    "Empty": "ריק",
+    "{State}, Read Only": "{State}, לקריאה בלבד"
+  },
   "FormaShareMenu": {
     "Share": "שיתוף",
     "Download": "הורדה",

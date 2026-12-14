@@ -1,0 +1,33 @@
+@page "/language-picker"
+@attribute [ShowcasePage("FormaLanguagePicker")]
+@rendermode InteractiveServer
+@using System.Globalization
+@using Forma.Blazor.Components.Inputs
+@using Forma.Blazor.Components.Menus
+
+<h1>FormaLanguagePicker</h1>
+<p class="description">@L["A drop-down menu choosing the one language an editor shows. Each language is marked by how much of the editor's text is written in it, by a shape and a word as well as a color, and each name is drawn in its own language and direction."]</p>
+
+<div class="demo-section">
+    <h2>@L["An Editor's Languages"]</h2>
+    <p class="description">@L["One box for each field, holding the chosen language's text. Write or clear a field and the language's mark follows: a disc once every field is written, a half-filled ring while some are, an empty ring while none are. Hebrew is read-only here, so its boxes can't be changed."]</p>
+    <div class="demo-box">
+        <div class="demo-stack">
+            <FormaLanguagePicker TValue="string" Languages="EditorLanguages" @bind-Value="_shownLanguage" />
+            @* The boxes are made again for each language, so a box never carries one language's text into another's. *@
+            <div class="demo-stack" @key="_shownLanguage">
+                <FormaTextBox Label="@L["Title"]" @bind-Value="ShownText.Title" ReadOnly="IsShownReadOnly" lang="@_shownLanguage" dir="@ShownDirection" />
+                <FormaTextBox Label="@L["Summary"]" @bind-Value="ShownText.Summary" ReadOnly="IsShownReadOnly" lang="@_shownLanguage" dir="@ShownDirection" />
+            </div>
+        </div>
+        <p class="demo-note">@L["Language shown"]: <code>@_shownLanguage</code></p>
+    </div>
+</div>
+
+<div class="demo-section">
+    <h2>@L["Disabled"]</h2>
+    <p class="description">@L["The trigger is disabled while the editor can't change language, and says why."]</p>
+    <div class="demo-box">
+        <FormaLanguagePicker TValue="string" Languages="EditorLanguages" Value="_shownLanguage" Disabled="true" DisabledReason="@L["The article is being saved."]" />
+    </div>
+</div>
