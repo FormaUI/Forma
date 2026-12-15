@@ -482,7 +482,8 @@ so reading pays nothing for inspection, in time or in allocations. The inspectio
 
 An inspection holds:
 
-- **The members,** the root's members in the order the file writes them, duplicates included. Each member gives:
+- **The members,** the root's members in the order the file writes them, duplicates included, which a tool such
+  as the linter judges, since a duplicate isn't a finding. Each member gives:
   - its name, as the format decodes it, which reserved names such as `$localization` are matched against;
   - its key, the name with the `$$` escape removed, which the runtime keys entries by;
   - its kind: text, a `null`, a section, or another value, one the format writes that the runtime doesn't read, such
@@ -492,7 +493,9 @@ An inspection holds:
   - where its name and its value are written, each a line and a column at its start and its end, both counted from 1
     and the column in UTF-16 code units; a section's value runs over its whole object.
 - **The findings,** every problem the parser recovers from and the one it stops at, each with an identifier, a kind,
-  whether it makes the runtime refuse the file, its message and where it is written.
+  whether it makes the runtime refuse the file, its message and where it is written. Each problem is one finding, at
+  the place it names: a `$shared` nesting three sections gives one for each, and a `$localization` entry whose value
+  isn't text gives the one finding the read throws for.
 - **Whether parsing reached the file's end.** Where it stopped, the members hold what was read before it, and the
   finding that stopped it says where.
 - **Whether the runtime accepts the file** under the culture given: accepted, refused, or, where no culture is given,
