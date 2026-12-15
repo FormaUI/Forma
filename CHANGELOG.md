@@ -19,6 +19,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   tells its host once the drag ends, as [the window design](docs/window-design.md#formaframe) sets out. A measure
   landing part-way through a drag, as the frame's first can just after its script attaches, told the host where the
   box stood then, and the host's render of that placement pulled the box back by the moves made since.
+- Focus stays visible in forced colors, which drops the shadow Forma draws its focus ring with. Every focus rule keeps a
+  transparent outline beside its ring, and forced colors draws that outline in a system color, on tabs, menus, selects,
+  rows and the composer's editors among the rest. A host's own focus rule keeps focus visible the same way, with
+  `outline: var(--focus-ring-width) solid transparent` beside its ring.
 
 ## `1.0.0-preview.31`
 

@@ -34,10 +34,9 @@ Opacity changes lightness while preserving shape, so it is too weak for anything
 
 ## Focus and keyboard
 
-- Do give every focusable element a visible `:focus-visible` indicator, preferably a real outline that survives forced-colors mode.
+- Do give every focusable element a visible `:focus-visible` indicator: the focus ring, `var(--focus-ring)` outward or `var(--focus-ring-inset)` inward, beside `outline: var(--focus-ring-width) solid transparent`, offset to where the ring stands, `var(--focus-ring-gap)` outward or `calc(-1 * var(--focus-ring-width))` inward, since forced colors drops the shadow and draws the transparent outline in a system color.
 - Do make every operation keyboard reachable in a sensible order.
-- Don't remove the outline unless an equally visible replacement exists.
-- Don't rely on `box-shadow` alone for focus indication.
+- Don't set `outline: none` in a focus rule, which leaves forced colors nothing to draw; the stylesheet tests fail on one.
 
 ## Verification
 

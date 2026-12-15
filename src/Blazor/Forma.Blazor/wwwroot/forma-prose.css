@@ -144,7 +144,8 @@
 
 .forma-prose a[href]:focus-visible,
 .forma-prose a[name]:focus-visible {
-    outline: none;
+    outline: var(--focus-ring-width) solid transparent;
+    outline-offset: var(--focus-ring-gap);
     box-shadow: var(--focus-ring);
     border-radius: var(--radius-sm);
 }

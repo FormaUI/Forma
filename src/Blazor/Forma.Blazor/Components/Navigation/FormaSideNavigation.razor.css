@@ -62,7 +62,8 @@
 }
 
 .forma-side-navigation-summary:focus-visible {
-    outline: none;
+    outline: var(--focus-ring-width) solid transparent;
+    outline-offset: calc(-1 * var(--focus-ring-width));
     box-shadow: var(--focus-ring-inset);
 }
 
@@ -116,7 +117,8 @@
 
 /* Inward, so a link's ring stays inside the column. */
 .forma-side-navigation-link:focus-visible {
-    outline: none;
+    outline: var(--focus-ring-width) solid transparent;
+    outline-offset: calc(-1 * var(--focus-ring-width));
     box-shadow: var(--focus-ring-inset);
 }
 

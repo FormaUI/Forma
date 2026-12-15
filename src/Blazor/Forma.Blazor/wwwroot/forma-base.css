@@ -22,7 +22,8 @@ a {
 
 /* One focus ring for every control; :where() carries no specificity, so a component's inward ring outranks it. */
 :where(:focus-visible) {
-    outline: none;
+    outline: var(--focus-ring-width) solid transparent;
+    outline-offset: var(--focus-ring-gap);
     box-shadow: var(--focus-ring);
 }
 

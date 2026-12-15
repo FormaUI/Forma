@@ -64,7 +64,8 @@
 
 /* Focus thickens the grip in place of an outline. */
 .forma-splitter:focus-visible {
-    outline: none;
+    outline: var(--focus-ring-width) solid transparent;
+    outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
 .forma-splitter-vertical:focus-visible .forma-splitter-grip {

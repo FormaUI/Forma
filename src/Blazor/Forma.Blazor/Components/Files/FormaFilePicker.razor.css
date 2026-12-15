@@ -33,7 +33,8 @@
 }
 
 .forma-file-picker-drop-zone:has(:focus-visible) {
-    outline: none;
+    outline: var(--focus-ring-width) solid transparent;
+    outline-offset: var(--focus-ring-gap);
     box-shadow: var(--focus-ring);
 }
 

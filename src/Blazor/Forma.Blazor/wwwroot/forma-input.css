@@ -41,7 +41,8 @@
 .forma-field-input:focus,
 .forma-text-box:focus,
 .forma-search-box:focus {
-    outline: none;
+    outline: var(--focus-ring-width) solid transparent;
+    outline-offset: var(--focus-ring-gap);
     box-shadow: var(--focus-ring);
 }
 

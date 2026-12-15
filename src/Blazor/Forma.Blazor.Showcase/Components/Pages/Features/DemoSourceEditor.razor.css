@@ -50,7 +50,8 @@
 }
 
 .demo-source-textarea:focus-visible {
-    outline: none;
+    outline: var(--focus-ring-width) solid transparent;
+    outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
 .demo-source-rename {

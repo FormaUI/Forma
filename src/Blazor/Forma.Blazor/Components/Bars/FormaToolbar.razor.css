@@ -121,6 +121,7 @@
 ::deep .forma-toggle-button:focus-visible,
 .forma-toolbar-group ::deep .forma-toolbar-menu:focus-visible,
 .forma-toolbar-loose ::deep .forma-toolbar-menu:focus-visible {
-    outline: none;
+    outline: var(--focus-ring-width) solid transparent;
+    outline-offset: calc(-1 * var(--focus-ring-width));
     box-shadow: var(--focus-ring-inset);
 }

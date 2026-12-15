@@ -27,7 +27,8 @@
 }
 
 .forma-composer-rich-text-canvas:focus-visible {
-    outline: none;
+    outline: var(--focus-ring-width) solid transparent;
+    outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
 /* The gutter's column, held in the canvas's start padding. */

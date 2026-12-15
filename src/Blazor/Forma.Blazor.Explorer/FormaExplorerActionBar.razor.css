@@ -29,6 +29,7 @@
 
 /* The trigger rings inward. */
 .forma-explorer-action-bar ::deep .forma-button:focus-visible {
-    outline: none;
+    outline: var(--focus-ring-width) solid transparent;
+    outline-offset: calc(-1 * var(--focus-ring-width));
     box-shadow: var(--focus-ring-inset);
 }

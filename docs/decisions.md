@@ -7,6 +7,22 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A focus rule keeps a transparent outline beside its ring
+
+*December 16, 2026, by the maintainer, approving what a session proposed.*
+
+- **Decided:** a focus rule draws the focus ring as a shadow beside a transparent outline of the ring's width, offset
+  to where the ring stands, and never sets `outline: none`, as
+  [the checking skill](../.claude/skills/forma-checking-components/SKILL.md) states. A test of every stylesheet under
+  `src/` fails on a focus rule that removes its outline.
+- **Why:** forced colors drops every shadow, so a ring drawn as a shadow over `outline: none` leaves a focused control
+  with no mark at all. Forced colors draws a transparent outline in a system color, so the one declaration keeps the
+  focus visible there and draws nothing elsewhere.
+- **Turned down:**
+  - a rule in the base stylesheet forcing an outline on every focused element under forced colors, with
+    `!important`, which would override the components that draw their own forced-colors focus;
+  - a forced-colors rule in each component, which every new component would have to remember.
+
 ## The side navigation lays out its section and folds in place
 
 *December 15, 2026, by the maintainer, approving the design a session proposed.*

@@ -56,7 +56,8 @@
 }
 
 .forma-color-picker-native:focus-visible + .forma-color-picker-swatch {
-    outline: none;
+    outline: var(--focus-ring-width) solid transparent;
+    outline-offset: var(--focus-ring-gap);
     box-shadow: var(--focus-ring);
 }
 

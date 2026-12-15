@@ -71,7 +71,8 @@
 
 /* Rings inward: an outline on the top band would be clipped by the backdrop's corners. */
 .forma-frame-drag-region:focus-visible {
-    outline: none;
+    outline: var(--focus-ring-width) solid transparent;
+    outline-offset: calc(-1 * var(--focus-ring-width));
     box-shadow: var(--focus-ring-inset);
 }
 

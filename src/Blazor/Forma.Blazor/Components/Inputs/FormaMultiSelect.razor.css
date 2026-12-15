@@ -109,7 +109,8 @@
 }
 
 .forma-multi-select-options ::deep .forma-checkbox-label:has(:focus-visible) {
-    outline: none;
+    outline: var(--focus-ring-width) solid transparent;
+    outline-offset: calc(-1 * var(--focus-ring-width));
     box-shadow: var(--focus-ring-inset);
 }
 

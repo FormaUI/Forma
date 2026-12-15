@@ -54,7 +54,8 @@
 }
 
 .forma-toggle-switch-input:focus-visible + .forma-toggle-switch-track {
-    outline: none;
+    outline: var(--focus-ring-width) solid transparent;
+    outline-offset: var(--focus-ring-gap);
     box-shadow: var(--focus-ring);
 }
 
