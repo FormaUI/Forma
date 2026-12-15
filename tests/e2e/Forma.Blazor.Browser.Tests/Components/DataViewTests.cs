@@ -102,6 +102,10 @@ public sealed class DataViewTests
 
     public sealed class DataViewNarrow(BrowserHost host)
     {
+        // The actions of the selecting grid's rows, and of the list's items, one to an item.
+        private const string RowActions = "#selecting-grid .forma-data-grid-narrow-actions";
+        private const string ItemActions = "#narrow-list .forma-data-list-item-actions";
+
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_stack_each_item_into_its_thumbnail_its_name_on_one_line_and_its_detail_on_two_inside_its_box_in_each_direction(string runtime)
@@ -244,6 +248,15 @@ public sealed class DataViewTests
             return rows;
         }
 
+        // Read by the width an item's actions draw at, since out of sight they stand clipped to a pixel, which Playwright counts as visible.
+        private static Task WaitForActionsShownAsync(IPage page, string actions, int item, bool isShown)
+            => WaitInPageAsync(
+                page,
+                "([actions, item, isShown]) => (document.querySelectorAll(actions)[item].getBoundingClientRect().width > 1) === isShown",
+                "([actions, item]) => `the item's actions stand ${document.querySelectorAll(actions)[item].getBoundingClientRect().width}px wide`",
+                new object[] { actions, item, isShown },
+                isShown ? "The item's actions didn't show" : "The item's actions didn't leave sight");
+
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_check_the_row_a_finger_holds_and_draw_every_row_s_box_while_selecting(string runtime)
@@ -278,20 +291,64 @@ public sealed class DataViewTests
             var rows = await OpenSelectingAsync(page);
             var row = page.Locator("#selecting-grid tbody tr").Nth(1);
             var name = rows.Nth(1).Locator(".forma-data-grid-narrow-name");
-            var actions = page.GetByRole(AriaRole.Button, new() { Name = "Actions for document 2", Exact = true });
-            await Assertions.Expect(actions).ToBeHiddenAsync();
+            await WaitForActionsShownAsync(page, RowActions, 1, isShown: false);
 
             // Act — a swipe leftward, toward the start of a left-to-right row
             await TouchAsync(name, "pointerdown");
             await TouchAsync(name, "pointermove", across: -60);
             await TouchAsync(name, "pointerup", across: -60);
             await Assertions.Expect(row).ToHaveAttributeAsync("data-swiped", string.Empty);
-            await Assertions.Expect(actions).ToBeVisibleAsync();
+            await WaitForActionsShownAsync(page, RowActions, 1, isShown: true);
             await page.Keyboard.PressAsync("Escape");
 
             // Assert
             await Assertions.Expect(row).Not.ToHaveAttributeAsync("data-swiped", string.Empty);
-            await Assertions.Expect(actions).ToBeHiddenAsync();
+            await WaitForActionsShownAsync(page, RowActions, 1, isShown: false);
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_take_Tab_from_a_row_on_to_the_row_s_own_actions_and_show_them(string runtime)
+        {
+            // Arrange
+            var (context, page) = await OpenAsync(host, runtime, "data-view-narrow");
+            await using var _ = context;
+            await ReleaseScriptsAsync(page);
+            await OpenSelectingAsync(page);
+            var actions = page.GetByRole(AriaRole.Button, new() { Name = "Actions for document 1", Exact = true });
+            await FocusWhenEnabledAsync(page.Locator("#selecting-grid").GetByRole(AriaRole.Button, new() { Name = "View Actions", Exact = true }));
+
+            // Act — Tab from the view's menu into the first row, then on from the row
+            await page.Keyboard.PressAsync("Tab");
+            await WaitInPageAsync(page, "() => document.querySelector('#selecting-grid tbody tr').contains(document.activeElement) && document.activeElement.closest('[data-item-actions]') === null", DescribeFocus, null, "The focus didn't come to the first row");
+            await page.Keyboard.PressAsync("Tab");
+
+            // Assert
+            await Assertions.Expect(actions).ToBeFocusedAsync();
+            await WaitForActionsShownAsync(page, RowActions, 0, isShown: true);
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_take_Tab_from_a_narrow_list_s_item_on_to_the_item_s_own_actions_and_show_them(string runtime)
+        {
+            // Arrange
+            var (context, page) = await OpenAsync(host, runtime, "data-view-narrow");
+            await using var _ = context;
+            await ReleaseScriptsAsync(page);
+            await WaitForDataViewAsync(page, "#narrow-list");
+            var actions = page.GetByRole(AriaRole.Button, new() { Name = "Actions for item 1", Exact = true });
+            await WaitForActionsShownAsync(page, ItemActions, 0, isShown: false);
+            await FocusWhenEnabledAsync(page.Locator("#before-list"));
+
+            // Act — Tab into the first item, then on from the item
+            await page.Keyboard.PressAsync("Tab");
+            await WaitInPageAsync(page, "() => document.activeElement === document.querySelector('#narrow-list [data-item-root]')", DescribeFocus, null, "The focus didn't come to the first item");
+            await page.Keyboard.PressAsync("Tab");
+
+            // Assert
+            await Assertions.Expect(actions).ToBeFocusedAsync();
+            await WaitForActionsShownAsync(page, ItemActions, 0, isShown: true);
         }
 
         [Theory]

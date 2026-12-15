@@ -95,6 +95,22 @@
 </div>
 <output id="ran">@_ran</output>
 
+@* A list of the same items at a phone's width, each taking the focus, with its own actions, which stand out of sight until a swipe or
+   the keyboard's focus on the item shows them. *@
+<button id="before-list" type="button" data-check-scaffold>Before the List</button>
+<div id="list-box" style="inline-size: 22rem">
+    <FormaDataView Id="narrow-list" TItem="Document" Items="_documents" ItemKey="@(document => document.Id)" ItemName="@(document => document.Name)" EnablePagination="false"
+                   EnableItemFocus="true">
+        <FormaDataList TItem="Document">
+            <ActionsTemplate Context="document">
+                <FormaOverflowMenu Label="@($"Actions for item {document.Id}")" data-item-actions>
+                    <FormaDropDownMenuItem>Rename</FormaDropDownMenuItem>
+                </FormaOverflowMenu>
+            </ActionsTemplate>
+        </FormaDataList>
+    </FormaDataView>
+</div>
+
 @code {
     private readonly IQueryable<Document> _documents = Enumerable.Range(1, 3)
         .Select(id => new Document(

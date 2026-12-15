@@ -147,13 +147,20 @@
         white-space: normal;
     }
 
-    /* An item's own actions stand at its end while a swipe has shown them or the keyboard's focus is on the item. */
+    /* A horizontal travel across an item is the item's own swipe, so the page scrolls up and down alone under a finger. */
     .forma-data-list-item {
         touch-action: pan-y;
     }
 
+    /* An item's own actions stand at its end while a swipe has shown them or the keyboard's focus is on the item; until then they
+       stand out of sight, where Tab from the item still reaches them and draws them. */
     .forma-data-list-item:not([data-swiped], :focus-visible, :has(:focus-visible)) .forma-data-list-item-actions {
-        display: none;
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
 
     /* An item's box stands while the reader is selecting; until then it stands out of sight, where the keyboard still reaches and

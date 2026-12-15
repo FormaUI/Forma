@@ -65,6 +65,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   action, and fell to the page's body once the last page hid it. An item whose view gives its items no focus takes it
   for the move alone, and a reader who took the focus elsewhere while the page loaded keeps it there. With the
   freeze pane's fix above, this answers [a host's request 46](docs/features-status.md#a-hosts-requests).
+- Tab from a narrow `FormaDataGrid` row or a narrow `FormaDataList` item reaches the item's own actions and draws them,
+  where the focus fell to the page's body. This answers
+  [a host's request 47](docs/features-status.md#a-hosts-requests).
 - Forma's packages depend on .NET 11.0.1's ASP.NET Core and `Microsoft.Extensions` packages, `11.0.1` in place of
   `11.0.0`, the December 8 security release, so a host takes those versions or later ones.
 - `formaui-net.Framework.Browser.Maui` depends on `Microsoft.Maui.Essentials` 11.0.20, MAUI's service release, in

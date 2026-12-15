@@ -291,7 +291,7 @@ Reviewing a host's integration against Forma's source turned up fifteen findings
 
 A host's list of what it needs from Forma named five components Forma lacked: `FormaComboBox`, `FormaLinkTabs`,
 `FormaLineChart`, `FormaBarChart` and `FormaRadioGroup`, all now implemented, as [the catalog](component-catalog.md) lists them. It named a search of its commands too, which
-`FormaCommandPalette` is, and forty-five more requests: forty-four changes to components that exist and a language
+`FormaCommandPalette` is, and forty-six more requests: forty-five changes to components that exist and a language
 picker for editors, a component Forma lacked and now implements. They are listed here in the order they are taken, each under Forma's
 number for it, with what the code does and its state, and, from those after `1.0.0-preview.27`, the release that
 answers it.
@@ -343,6 +343,7 @@ answers it.
 | 43 | A language picker for editors | Forma had no component choosing the one language an editor shows, so an editor whose text is written in several languages drew a box for each. The host asks for a drop-down menu of languages whose button shows the chosen one, each language marked by how much of the editor's text is written in it, all, part or none, by a shape and a word as well as a color, its name drawn in its own language and direction, any language markable read-only, the languages and their fill given as data, and a callback raised with the chosen language. `FormaLanguagePicker`, in [the catalog](component-catalog.md), is that component | Fixed |
 | 45 | A busy button named by its label alone | `FormaButton` with a `BusyText` drew both its labels in one place and hid the one not shown by its opacity alone, so both named the button, and an idle Load More was read as "Load More Loading More". The label not shown is out of the accessibility tree now, so an idle button is named by its label alone and a busy one by its busy label | Fixed |
 | 46 | Load More's scroll and focus | A grid's Load More, pressed from the keyboard, pulled the page down by each page of rows it brought, since the freeze pane it stands in kept its focused element in view by scrolling every ancestor; the pane moves its own content alone now. The focus stayed on the action, and fell to the page's body once the last page hid it. A press hands it on now to the first item the page brought, or to the last item where the page ending the run brought none, as [the data view design](data-view-design.md#sorting-paging-and-the-address) sets out | Fixed |
+| 47 | A narrow item's actions reached by Tab | A narrow `FormaDataGrid` row and a narrow `FormaDataList` item drew their own actions only while a swipe had shown them or the keyboard's focus was on the item, and took them out of the layout otherwise. Tab from the item gave up the item's focus before the actions could take it, so they left the layout first and the focus fell to the page's body. The actions stand out of sight now, where Tab still reaches them, and the focus they take draws them | Fixed |
 
 <a id="localis-requests"></a>
 

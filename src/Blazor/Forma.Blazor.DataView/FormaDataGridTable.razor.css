@@ -171,17 +171,21 @@
     touch-action: pan-y;
 }
 
-/* A narrow row's own actions stand at its end while a swipe has shown them or the keyboard's focus is on the row. */
+/* A narrow row's own actions stand at its end while a swipe has shown them or the keyboard's focus is on the row; until then they
+   stand out of sight, where Tab from the row still reaches them and draws them. */
 .forma-data-grid-narrow-actions {
-    display: none;
+    display: flex;
     flex: none;
     align-items: center;
 }
 
-[data-swiped] .forma-data-grid-narrow-actions,
-.forma-data-grid-row:focus-visible .forma-data-grid-narrow-actions,
-.forma-data-grid-row:has(:focus-visible) .forma-data-grid-narrow-actions {
-    display: flex;
+.forma-data-grid-row:not([data-swiped], :focus-visible, :has(:focus-visible)) .forma-data-grid-narrow-actions {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .forma-data-grid-narrow-lead,
