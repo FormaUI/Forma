@@ -255,6 +255,23 @@
             Assert.Equal("Saving…", cut.Find(".forma-button-busy-label").TextContent);
         }
 
+        [Theory]
+        [InlineData(false, "Save")]
+        [InlineData(true, "Saving…")]
+        public void Should_leave_only_the_label_shown_to_assistive_technology(bool busy, string shown)
+        {
+            // Arrange
+            using var ctx = new FormaButtonTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaButton Busy="busy" BusyText="Saving…">Save</FormaButton>);
+
+            // Assert
+            var exposed = cut.FindAll(".forma-button-labels > span").Where(label => !label.HasAttribute("aria-hidden"));
+            Assert.Equal(shown, Assert.Single(exposed).TextContent);
+            Assert.All(cut.FindAll(".forma-button-labels > [aria-hidden]"), label => Assert.Equal("true", label.GetAttribute("aria-hidden")));
+        }
+
         [Fact]
         public void Should_keep_showing_progress_when_disabled_and_busy()
         {

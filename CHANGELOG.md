@@ -56,6 +56,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   focused inside it in view by moving its own content alone, clear of its frozen parts, so the page stays where the
   reader holds it as the pane grows. A grid's Load More action, pressed from the keyboard, pulled the page down by the
   height of each page of rows it brought.
+- `FormaButton` with a `BusyText` is named by the label it shows alone, its label while idle and its busy label while
+  busy, where both named it, so an idle `FormaDataView` Load More was read as "Load More Loading More". This answers
+  [a host's request 45](docs/features-status.md#a-hosts-requests).
 - Forma's packages depend on .NET 11.0.1's ASP.NET Core and `Microsoft.Extensions` packages, `11.0.1` in place of
   `11.0.0`, the December 8 security release, so a host takes those versions or later ones.
 - `formaui-net.Framework.Browser.Maui` depends on `Microsoft.Maui.Essentials` 11.0.20, MAUI's service release, in

@@ -89,6 +89,13 @@ public sealed partial class FormaButton : FormaElementBase, IDisableable
 
     private string DataBusy => Busy ? "true" : "false";
 
+    // The label not shown stays out of the accessibility tree, so the button is named by the one it shows.
+    private string? LabelAriaHidden
+        => Busy ? "true" : null;
+
+    private string? BusyLabelAriaHidden
+        => Busy ? null : "true";
+
     private bool IsLink
         => Href is not null;
 

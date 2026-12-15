@@ -1093,6 +1093,22 @@ public sealed class DataViewTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_name_its_action_by_the_label_it_shows(string runtime)
+        {
+            // Arrange
+            var (context, page) = await OpenAsync(host, runtime, "data-list-append");
+            await using var _ = context;
+            var manual = page.Locator("#manual");
+
+            // Act
+            var action = manual.GetByRole(AriaRole.Button, new() { Name = "Load More", Exact = true });
+
+            // Assert
+            await Assertions.Expect(action).ToHaveCountAsync(1);
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_append_the_next_page_as_its_box_scrolls_to_the_end_of_its_items(string runtime)
         {
             // Arrange — sixty rows, ten at a time, in a box showing a few, its end watched and every page asked for answered
