@@ -25,6 +25,25 @@ decision goes to the maintainer first. The entries whose date no record shows fo
   - groups of `FormaLinkTabs`' `LinkTab`, whose trailing position and tab name mean nothing in a side navigation;
   - the links in a popover sheet over the page, as the share menu's static sheet is drawn.
 
+## The loop, the Linux tier, the Showcase and the security scan take their own run slot
+
+*December 15, 2026, by the session that took Dev-Workflows `1.0.0-rc.1`.*
+
+- **Decided:** `loop.ps1`, `linux.ps1`, `Start-Showcase.ps1` and `Invoke-SecurityScan.ps1` each take one of the
+  machine's run slots themselves, and run as they are, never inside `Invoke-HeavyRun`, as
+  [the verifying skill](../.claude/skills/forma-verifying/SKILL.md) states. Each holds its slot for its heavy part
+  alone:
+  - the loop, for a whole run of checks;
+  - the Linux tier, for the life of its container;
+  - the Showcase, while it builds, freeing the slot before it serves;
+  - the security scan, around its scanner's container.
+- **Why:** the tooling's run slots don't nest. A run that holds a slot and waits for a second can wait forever once
+  the other slots are taken. A Showcase kept open would hold a slot for as long as it serves, so it takes one only
+  while it builds.
+- **Turned down:**
+  - wrapping each script whole in `Invoke-HeavyRun`, which would hold a slot for the whole life of a served host;
+  - detecting a nested slot in the slot commands, which are Dev-Workflows' and not Forma's to change.
+
 ## A release leaves nothing open
 
 *November 15, 2026, by the maintainer, who added to it on November 25, December 3 and December 4, 2026.*
