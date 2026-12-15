@@ -38,7 +38,7 @@ public sealed class Frame(IJSEnvironment js)
             Bounds = bounds,
         });
 
-    /// <summary>Tells the owner where the box stands now.</summary>
+    /// <summary>Tells the owner where the box stands now, or, while a drag is under way, where it comes to rest once the drag ends.</summary>
     public ValueTask<bool> MeasureAsync()
         => InvokeAsync("measure");
 

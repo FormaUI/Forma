@@ -161,6 +161,46 @@ describe('Frame', () => {
         expect(box.classList.contains('is-dragging')).toBe(false);
     });
 
+    it('tells its owner nothing while a drag is under way, measured or fitted, and where the box came to rest once it ends', () => {
+        const handle = attachFrame(box, options());
+
+        point('pointerdown', '.grip span', { clientX: 200, clientY: 90 });
+        point('pointermove', '.grip span', { clientX: 245, clientY: 120 });
+        handle.measure();
+        vi.stubGlobal('innerWidth', 500);
+        window.dispatchEvent(new Event('resize'));
+        expect(reported()).toEqual([]);
+
+        point('pointerup', '.grip span', { clientX: 245, clientY: 120 });
+
+        expect(reported()).toEqual([{ method: 'ReportPlacementAsync', args: [100, 110, 400, 300] }]);
+    });
+
+    it('comes to rest where the pointer lets go, over a placement written onto the box since its last move', () => {
+        attachFrame(box, options());
+
+        point('pointerdown', '.grip span', { clientX: 200, clientY: 90 });
+        point('pointermove', '.grip span', { clientX: 260, clientY: 130 });
+        // The owner's render of a placement told before the last move lands after it.
+        Object.assign(box.style, { left: '145px', top: '110px' });
+        point('pointerup', '.grip span', { clientX: 260, clientY: 130 });
+
+        expect([box.style.left, box.style.top]).toEqual(['160px', '120px']);
+        expect(reported()).toEqual([{ method: 'ReportPlacementAsync', args: [160, 120, 400, 300] }]);
+    });
+
+    it('steps nothing by the arrows while a drag is under way', () => {
+        attachFrame(box, options());
+
+        point('pointerdown', '.grip span', { clientX: 200, clientY: 90 });
+        point('pointermove', '.grip span', { clientX: 230, clientY: 110 });
+        press('.grip', 'ArrowRight');
+        point('pointerup', '.grip span', { clientX: 230, clientY: 110 });
+
+        expect([box.style.left, box.style.top]).toEqual(['130px', '100px']);
+        expect(reported()).toEqual([{ method: 'ReportPlacementAsync', args: [130, 100, 400, 300] }]);
+    });
+
     it('ignores a press on a control inside the drag region', () => {
         attachFrame(box, options());
 

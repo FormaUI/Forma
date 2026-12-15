@@ -69,6 +69,7 @@ class Frame {
     #listeners = new AbortController();
     #edge = null;
     #origin = null;
+    #isDragging = false;
 
     constructor(frame, { owner, box, dragRegionClass, handleClass, stepPixels, bounds }) {
         this.#frame = frame;
@@ -89,8 +90,8 @@ class Frame {
             findSubject: event => this.#findSubject(event),
             onStart: () => this.#handleStart(),
             onMove: ({ clientX, clientY, startX, startY }) => this.#handleMove(clientX - startX, clientY - startY),
-            onDrop: () => this.#handleDrop(),
-            onCancel: () => this.#handleDrop(),
+            onDrop: ({ clientX, clientY, startX, startY }) => this.#handleDrop(clientX - startX, clientY - startY),
+            onCancel: ({ clientX, clientY, startX, startY }) => this.#handleDrop(clientX - startX, clientY - startY),
         });
 
         this.#registration = this.#registerKeys();
@@ -115,7 +116,7 @@ class Frame {
         this.#gesture?.dispose();
     }
 
-    /** Tells the owner where the box stands now. */
+    /** Tells the owner where the box stands now, or, while a drag is under way, where it comes to rest once the drag ends. */
     measure() {
         this.#report();
     }
@@ -171,13 +172,13 @@ class Frame {
 
     /**
      * Moves the box by a distance, or grows it from its bottom-right corner by that distance, held within
-     * its region.
+     * its region; a drag under way keeps the box to the pointer.
      * @param {number} dx
      * @param {number} dy
      * @param {boolean} resize
      */
     nudge(dx, dy, resize) {
-        if (resize ? !this.#isResizable : !this.#isMovable) {
+        if (this.#isDragging || (resize ? !this.#isResizable : !this.#isMovable)) {
             return;
         }
 
@@ -266,6 +267,7 @@ class Frame {
 
     #handleStart() {
         this.#origin = this.#box.getBoundingClientRect();
+        this.#isDragging = true;
         this.#frame.classList.add(Frame.#DraggingClass);
     }
 
@@ -274,13 +276,24 @@ class Frame {
         this.#apply(box);
     }
 
-    #handleDrop() {
+    /** Ends the drag with the box the pointer's whole travel gives, over a placement a render wrote onto it since the last move, and reports it. */
+    #handleDrop(dx, dy) {
+        this.#handleMove(dx, dy);
+        this.#isDragging = false;
         this.#frame.classList.remove(Frame.#DraggingClass);
         this.#origin = null;
         this.#report();
     }
 
+    /**
+     * Tells the owner where the box stands, unless a drag is under way, whose end tells it where the box came to rest: the
+     * owner's render of a box told part-way would land after later moves and pull the box back.
+     */
     #report() {
+        if (this.#isDragging) {
+            return;
+        }
+
         const { left, top, width, height } = this.#box.getBoundingClientRect();
         tell(this.#owner, 'ReportPlacementAsync', left, top, width, height);
     }

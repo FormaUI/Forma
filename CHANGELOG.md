@@ -5,6 +5,15 @@ release is cut, and reads *Unreleased* until then. It lists every change a consu
 breaks what the release before it allowed says how to migrate, as [Dev-Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/releases.md#the-release-record)
 set out. What Forma gained before its first release, month by month, is in [the feature history](FEATURE-HISTORY.md).
 
+## `1.0.0-preview.32`
+
+*Unreleased*
+
+- A `FormaFrame`, and the `FormaChrome` or `FormaWindow` it moves, comes to rest where the reader lets go of a drag and
+  tells its host once the drag ends, as [the window design](docs/window-design.md#formaframe) sets out. A measure
+  landing part-way through a drag, as the frame's first can just after its script attaches, told the host where the
+  box stood then, and the host's render of that placement pulled the box back by the moves made since.
+
 ## `1.0.0-preview.31`
 
 *December 15, 2026*
