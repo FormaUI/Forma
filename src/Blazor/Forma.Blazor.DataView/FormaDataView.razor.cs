@@ -1148,7 +1148,31 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         builder.AddComponentParameter(4, nameof(FormaDataViewMore.IsAutomatic), AppendMode == DataViewAppendMode.Automatic);
         builder.AddComponentParameter(5, nameof(FormaDataViewMore.OnLoadMore), EventCallback.Factory.Create(this, LoadMoreAsync));
         builder.AddComponentParameter(6, nameof(FormaDataViewMore.ItemCount), _items.Count);
+        builder.AddComponentParameter(7, nameof(FormaDataViewMore.OnPress), EventCallback.Factory.Create(this, PressMoreAsync));
         builder.CloseComponent();
+    }
+
+    // A press of the action reads the next page and hands the focus on from the action to the first item it brought, or to the last item
+    // where the page that ended the run brought none; a page that failed leaves the focus on the action offering it again.
+    private async Task PressMoreAsync()
+    {
+        var run = _loadCancellation;
+        var itemCount = _items.Count;
+        await LoadMoreAsync();
+
+        if (IsDisposed || _isAppendFailed || !ReferenceEquals(_loadCancellation, run) || _items.Count == 0 || (_items.Count == itemCount && _hasMore))
+        {
+            return;
+        }
+
+        var request = ++_focusRequest;
+        var key = ItemKey(_items[Math.Min(itemCount, _items.Count - 1)]);
+        await _settledSignal.Task;
+
+        if (!IsDisposed && request == _focusRequest)
+        {
+            await _selectionInteraction.RevealItemAsync(_itemTokens.GetToken(key), LoadMoreSelector);
+        }
     }
 
     // What the footer's status says while the data view appends: how many items show, of how many where the source counts what shows.
@@ -2222,6 +2246,9 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     private const string EmptyStateAttribute = "data-empty-state";
 
     private const string EmptyStateSelector = "[" + EmptyStateAttribute + "]";
+
+    // The attribute the Load More action's element carries, which a press of the action hands the focus on from.
+    private const string LoadMoreSelector = "[data-load-more]";
 
     private bool GathersControls
         => TabOrder == DataViewTabOrder.ActiveItem;

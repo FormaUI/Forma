@@ -2,8 +2,8 @@
 @inherits FormaComponentBase
 @using Forma.Blazor.Components.Buttons
 
-<div class="forma-data-view-more" hidden="@(!HasMore)" @ref="_element">
-    <FormaButton Variant="ButtonVariant.Secondary" Busy="Busy" BusyText="@L["Loading More"]" OnClick="LoadMoreAsync">@(IsFailed ? L["Try Again"] : L["Load More"])</FormaButton>
+<div class="forma-data-view-more" hidden="@(!HasMore)" data-load-more @ref="_element">
+    <FormaButton Variant="ButtonVariant.Secondary" Busy="Busy" BusyText="@L["Loading More"]" OnClick="PressAsync">@(IsFailed ? L["Try Again"] : L["Load More"])</FormaButton>
     @if (IsFailed)
     {
         <span class="forma-data-view-more-failure" role="alert">@L["More items could not be loaded."]</span>

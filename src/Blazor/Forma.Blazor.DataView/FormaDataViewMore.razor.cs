@@ -35,8 +35,11 @@ public sealed partial class FormaDataViewMore : FormaComponentBase
     /// <summary>Whether reaching the end of the items loads the next page.</summary>
     [Parameter] public bool IsAutomatic { get; set; }
 
-    /// <summary>Loads the next page.</summary>
+    /// <summary>Loads the next page as the reader reaches the end of the items.</summary>
     [Parameter] public EventCallback OnLoadMore { get; set; }
+
+    /// <summary>Raised when the reader presses the action, which loads the next page and hands the focus on to the items it brings.</summary>
+    [Parameter] public EventCallback OnPress { get; set; }
 
     /// <summary>How many items the data view holds.</summary>
     [Parameter] public int ItemCount { get; set; }
@@ -95,6 +98,9 @@ public sealed partial class FormaDataViewMore : FormaComponentBase
 
     private Task LoadMoreAsync()
         => OnLoadMore.InvokeAsync();
+
+    private Task PressAsync()
+        => OnPress.InvokeAsync();
 
     /// <inheritdoc />
     protected override async ValueTask DisposeAsyncCore()

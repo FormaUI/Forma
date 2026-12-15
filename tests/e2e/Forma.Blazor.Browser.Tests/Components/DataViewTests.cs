@@ -1093,6 +1093,29 @@ public sealed class DataViewTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_hand_the_focus_on_from_its_action_to_the_first_item_each_page_brings(string runtime)
+        {
+            // Arrange — twelve items, five at a time, which take no focus of their own
+            var (context, page) = await OpenAsync(host, runtime, "data-list-append");
+            await using var _ = context;
+            var manual = page.Locator("#manual");
+            var action = manual.Locator(".forma-data-view-more button");
+            await Assertions.Expect(manual.Locator(".forma-data-list-item-name")).ToHaveCountAsync(5);
+
+            // Act — a page from the keyboard, then the last, which hides the action
+            await FocusWhenEnabledAsync(action);
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(manual.Locator(".forma-data-list-item", new() { HasText = "Item 6" })).ToBeFocusedAsync();
+            await FocusWhenEnabledAsync(action);
+            await page.Keyboard.PressAsync("Enter");
+
+            // Assert
+            await Assertions.Expect(manual.Locator(".forma-data-list-item", new() { HasText = "Item 11" })).ToBeFocusedAsync();
+            await Assertions.Expect(manual.Locator(".forma-data-view-more")).ToBeHiddenAsync();
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_name_its_action_by_the_label_it_shows(string runtime)
         {
             // Arrange

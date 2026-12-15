@@ -282,7 +282,16 @@ nothing later.
 Load More action each flat view draws after its items, since a part of the engine's region
 would stand beside a companion tree, and, `Automatic`, as the reader reaches the end of
 them. An appended page is no change of page, so `Page` stands still while the run grows,
-and a page that arrives keeps the focus and the scroll where they are. The action and the reader reaching the end share one request for the page
+and a page that arrives keeps the scroll where it is.
+
+A press of the action hands the focus on to the first item the page brought, where the
+reader goes on reading, or to the last item where the page that ended the run brought none,
+since the action hides with that page. An item whose view gives its items no focus takes it
+for the move alone, out of the Tab sequence. The focus moves only while it stays on the
+action, so a reader who took it elsewhere while the page loaded keeps it there, and a page
+the reader reaching the end asked for leaves the focus where it is.
+
+The action and the reader reaching the end share one request for the page
 on its way. A page that fails leaves the items shown and offers itself again, and a new
 source, sort, grouping or current node starts the run again, canceling a page still on its
 way so its late answer adds nothing. A page that read positions it left out whole reads on,

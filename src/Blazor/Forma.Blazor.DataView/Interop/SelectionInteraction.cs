@@ -60,11 +60,12 @@ internal sealed class SelectionInteraction(IJSEnvironment js)
     public ValueTask<bool> FocusItemAsync(int request, int position)
         => InvokeAsync("focusItem", request, position);
 
-    /// <summary>Brings the item <paramref name="token"/> names on screen once it is drawn, and lands the focus on its marker.</summary>
+    /// <summary>Brings the item <paramref name="token"/> names on screen once it is drawn, and lands the focus on its marker, or on the item itself where the focus is handed on from <paramref name="origin"/> and the item draws no marker.</summary>
     /// <param name="token">The item's token.</param>
+    /// <param name="origin">The selector naming the control the focus is handed on from, which it moves from only while it stands there or fell from there to the page's body.</param>
     /// <returns>Whether the focus landed on the item.</returns>
-    public async ValueTask<bool> RevealItemAsync(int token)
-        => await InvokeAsync("revealItem", DataViewJsonContext.Default.Boolean, token);
+    public async ValueTask<bool> RevealItemAsync(int token, string? origin = null)
+        => await InvokeAsync("revealItem", DataViewJsonContext.Default.Boolean, token, origin);
 
     /// <summary>Lets go of a move asked of the owner, which it can no longer answer.</summary>
     public ValueTask<bool> CancelSeekAsync()

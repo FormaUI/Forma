@@ -59,6 +59,12 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaButton` with a `BusyText` is named by the label it shows alone, its label while idle and its busy label while
   busy, where both named it, so an idle `FormaDataView` Load More was read as "Load More Loading More". This answers
   [a host's request 45](docs/features-status.md#a-hosts-requests).
+- A press of an appending `FormaDataView`'s Load More action hands the focus on to the first item the page brought,
+  where the reader goes on reading, or to the last item where the page ending the run brought none, as
+  [the data view design](docs/data-view-design.md#sorting-paging-and-the-address) sets out. The focus stayed on the
+  action, and fell to the page's body once the last page hid it. An item whose view gives its items no focus takes it
+  for the move alone, and a reader who took the focus elsewhere while the page loaded keeps it there. With the
+  freeze pane's fix above, this answers [a host's request 46](docs/features-status.md#a-hosts-requests).
 - Forma's packages depend on .NET 11.0.1's ASP.NET Core and `Microsoft.Extensions` packages, `11.0.1` in place of
   `11.0.0`, the December 8 security release, so a host takes those versions or later ones.
 - `formaui-net.Framework.Browser.Maui` depends on `Microsoft.Maui.Essentials` 11.0.20, MAUI's service release, in

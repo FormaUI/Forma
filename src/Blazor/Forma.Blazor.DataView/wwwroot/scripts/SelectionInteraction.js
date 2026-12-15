@@ -517,23 +517,34 @@ class SelectionInteraction {
 
     /**
      * Brings the item a token names on screen once it is drawn and lands the focus on its marker, letting go of a move asked of the owner;
-     * an item drawn with no marker, its view taking no focus on its items, is scrolled to alone.
+     * an item drawn with no marker, its view taking no focus on its items, is scrolled to alone, or takes the focus itself where it is
+     * handed on from an origin.
      * @param {number} token The item's token.
-     * @returns {Promise<boolean>} Whether the focus landed on the item, false where it wasn't drawn in time or a newer wait replaced this one.
+     * @param {string | null} [origin] The selector naming the control the focus is handed on from, which it moves from only while it
+     *   stands there or fell from there to the page's body.
+     * @returns {Promise<boolean>} Whether the focus landed on the item, false where it wasn't drawn in time, a newer wait replaced this
+     *   one, or the focus had left the origin.
      */
-    revealItem(token) {
+    revealItem(token, origin = null) {
         this.#cancelSeek();
 
         return new Promise(resolve => this.#whenDrawn(() => this.#itemWithToken(token), item => {
+            if (origin !== null && !this.#holdsFocusFrom(origin)) {
+                resolve(false);
+                return;
+            }
+
             const marker = this.#ownMarker(item);
 
             if (marker) {
                 this.#focusMarker(marker, this.#markers());
+            } else if (origin !== null) {
+                this.#focusItemRoot(item);
             } else {
                 item.scrollIntoView({ block: 'nearest' });
             }
 
-            resolve(marker !== null);
+            resolve(marker !== null || origin !== null);
         }, () => resolve(false)));
     }
 
@@ -763,6 +774,26 @@ class SelectionInteraction {
     // An item's marker is the one drawn inside it, or the item itself where it is its own.
     #ownMarker(item) {
         return item.matches(this.#markerSelector) ? item : item.querySelector(this.#markerSelector);
+    }
+
+    // The focus stands in the origin, or fell from it to the page's body, as it does when the origin leaves the layout holding it.
+    #holdsFocusFrom(origin) {
+        const focused = document.activeElement;
+
+        return focused === null || focused === document.body || (this.#target.contains(focused) && focused.closest(origin) !== null);
+    }
+
+    // An item drawn with no marker takes the focus for the move alone, out of the Tab sequence, until the focus leaves it.
+    #focusItemRoot(item) {
+        const root = this.#itemRootSelector ? item.closest(this.#itemRootSelector) ?? item : item;
+
+        if (!root.hasAttribute('tabindex')) {
+            root.tabIndex = -1;
+            root.addEventListener('blur', () => root.removeAttribute('tabindex'), { once: true, signal: this.#listenerAbort.signal });
+        }
+
+        root.focus({ preventScroll: true });
+        root.scrollIntoView({ block: 'nearest' });
     }
 
     #itemOf(marker) {

@@ -709,6 +709,65 @@ describe('SelectionInteraction', () => {
             expect(isFocused).toBe(true);
             expect(document.activeElement).toBe(itemOf(2));
         });
+
+        describe('handing the focus on from an origin', () => {
+            const origin = () => document.querySelector('[data-origin] button');
+
+            beforeEach(() => {
+                list.insertAdjacentHTML('beforeend', '<div data-item="5">Five</div><div data-origin><button>Load More</button></div>');
+                itemOf(5).scrollIntoView = vi.fn();
+            });
+
+            it('lands the focus on an item drawn with no marker, out of the Tab sequence, while the origin holds it', async () => {
+                const handle = attachSelection(list, options());
+                origin().focus();
+
+                const isFocused = await handle.revealItem(5, '[data-origin]');
+
+                expect(isFocused).toBe(true);
+                expect(document.activeElement).toBe(itemOf(5));
+                expect(itemOf(5).getAttribute('tabindex')).toBe('-1');
+            });
+
+            it('hands on a focus that fell from the origin to the page\'s body', async () => {
+                const handle = attachSelection(list, options());
+                origin().focus();
+                origin().blur();
+
+                expect(await handle.revealItem(5, '[data-origin]')).toBe(true);
+                expect(document.activeElement).toBe(itemOf(5));
+            });
+
+            it('leaves a focus the reader took elsewhere where it is', async () => {
+                const handle = attachSelection(list, options());
+                const elsewhere = document.createElement('input');
+                document.body.append(elsewhere);
+                elsewhere.focus();
+
+                expect(await handle.revealItem(5, '[data-origin]')).toBe(false);
+                expect(document.activeElement).toBe(elsewhere);
+                expect(itemOf(5).hasAttribute('tabindex')).toBe(false);
+            });
+
+            it('gives the item back its place out of the focus order once the focus leaves it', async () => {
+                const handle = attachSelection(list, options());
+                origin().focus();
+                await handle.revealItem(5, '[data-origin]');
+
+                origin().focus();
+
+                expect(itemOf(5).hasAttribute('tabindex')).toBe(false);
+            });
+
+            it('lands the focus on a marked item\'s marker, as a reveal does', async () => {
+                const handle = attachSelection(list, options());
+                origin().focus();
+
+                expect(await handle.revealItem(3, '[data-origin]')).toBe(true);
+                expect(document.activeElement).toBe(itemOf(3));
+                expect(itemOf(3).tabIndex).toBe(0);
+            });
+        });
     });
 
     describe('holding an item', () => {

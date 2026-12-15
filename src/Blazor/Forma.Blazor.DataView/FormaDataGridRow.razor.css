@@ -24,8 +24,8 @@
     }
 }
 
-/* A row that takes the focus itself rings inward, its own outline surviving forced colors. */
-.forma-data-grid-row[data-row-key]:focus-visible {
+/* A row holding the focus itself rings inward, its own outline surviving forced colors. */
+.forma-data-grid-row:focus-visible {
     outline: var(--focus-ring-width) solid var(--focus-color);
     outline-offset: calc(-1 * var(--focus-ring-width));
 }
