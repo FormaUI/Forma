@@ -1,6 +1,6 @@
 # Forma Component Roadmap
 
-**21 components not yet implemented, one in progress.** Each moves to [the component catalog](component-catalog.md) when it is approved; the structure lists the 20 not yet started, and a component in progress stands in the catalog's structure until then.
+**20 components not yet implemented, none in progress.** Each moves to [the component catalog](component-catalog.md) when it is approved; the structure lists the 20 not yet started, and a component in progress stands in the catalog's structure until then.
 
 ## Components Structure
 
@@ -43,15 +43,14 @@ The components still to build, in the order dependency and reuse suggest. What i
 
 | Order | Components | Rationale |
 |---|---|---|
-| 1 | `FormaTooltip` | A control's description, and the reason a disabled control gives, met by a mouse, a finger or the keyboard |
-| 2 | `FormaNotesEditor`, `FormaExportButton`, `FormaDesignPicker`, `FormaFontPicker` | Feature-specific components, built with their feature pages |
-| 3 | `FormaPermissionMatrix`, `FormaProductOptionsEditor`, `FormaFilterEditor` | Complex editors, built alongside their pages |
-| 4 | `FormaDeleteButton`, `FormaUpdateButton`, `FormaEditButton`, `FormaAddButton`, `FormaDuplicateButton`, `FormaRefreshButton`, `FormaShareButton`, `FormaPublishButton` | The rest of the icon-button vocabulary, so a row's actions stop being markup of each page's own |
-| 5 | `FormaContextMenu` | A shortcut to the overflow menu's actions, once there is a menu worth opening that way |
-| 6 | `FormaMediaPicker` | The second type-restricted skin over `FormaFilePicker`, beside `FormaImagePicker` |
-| 7 | `FormaLaunchBar` | The bar a workspace is launched from, beside the rest area |
-| 8 | `FormaGallery` | A media-only surface built on the data view, so it comes after the data view and before the editor its tiles launch — see [the gallery design](gallery-design.md) |
-| 9 | `FormaImageEditor` | The heaviest media component and the last, since it needs the surfaces above to launch it |
+| 1 | `FormaNotesEditor`, `FormaExportButton`, `FormaDesignPicker`, `FormaFontPicker` | Feature-specific components, built with their feature pages |
+| 2 | `FormaPermissionMatrix`, `FormaProductOptionsEditor`, `FormaFilterEditor` | Complex editors, built alongside their pages |
+| 3 | `FormaDeleteButton`, `FormaUpdateButton`, `FormaEditButton`, `FormaAddButton`, `FormaDuplicateButton`, `FormaRefreshButton`, `FormaShareButton`, `FormaPublishButton` | The rest of the icon-button vocabulary, so a row's actions stop being markup of each page's own |
+| 4 | `FormaContextMenu` | A shortcut to the overflow menu's actions, once there is a menu worth opening that way |
+| 5 | `FormaMediaPicker` | The second type-restricted skin over `FormaFilePicker`, beside `FormaImagePicker` |
+| 6 | `FormaLaunchBar` | The bar a workspace is launched from, beside the rest area |
+| 7 | `FormaGallery` | A media-only surface built on the data view, so it comes after the data view and before the editor its tiles launch — see [the gallery design](gallery-design.md) |
+| 8 | `FormaImageEditor` | The heaviest media component and the last, since it needs the surfaces above to launch it |
 
 ## Components
 
@@ -225,15 +224,6 @@ An icon button for sharing. Its design is [icon-buttons-design.md](icon-buttons-
 |---|---|
 | **Old pattern** | None |
 | **Used in** | Copying or sending an item's public link, from its editor or its row |
-
-### `FormaTooltip`
-
-A short text describing a control, shown beside it on hover, focus and tap, through which a disabled control says why it is disabled. Its design is [tooltip-design.md](tooltip-design.md).
-
-| | |
-|---|---|
-| **Old pattern** | None — a reason given for a disabled control was never met, since the browser's `disabled` attribute takes a control out of the tab order and the pointer's reach |
-| **Used in** | Every control that can be disabled, the buttons, the inputs, the menus, the toolbars, the sortable list and the composer, and the data view's items |
 
 ### `FormaUpdateButton`
 

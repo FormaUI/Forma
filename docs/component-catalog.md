@@ -2,7 +2,7 @@
 
 The components Forma ships and those in progress, each with what it is, the pattern it replaces in the legacy application, and where it is used. The components still to build, and the order they are built in, are in [the component roadmap](component-roadmap.md).
 
-**86 components implemented, one in progress.** In the structure, ✅ marks an implemented component and ◐ one in progress.
+**87 components implemented, none in progress.** In the structure, ✅ marks an implemented component and ◐ one in progress.
 
 ## Components Structure
 
@@ -25,7 +25,7 @@ Forma.Blazor/Components/
 │   └── ✅ FormaSortableList
 ├── (1 / 1) Debugging/InputInspector/
 │   └── ✅ FormaInputInspector
-├── (7 / 8) Feedback/
+├── (8 / 8) Feedback/
 │   ├── ✅ FormaCapacityIndicator
 │   ├── ✅ FormaConfirmDialog
 │   ├── ✅ FormaDialog
@@ -33,7 +33,7 @@ Forma.Blazor/Components/
 │   ├── ✅ FormaSpinner
 │   ├── ✅ FormaStatusBadge
 │   ├── ✅ FormaToastContainer
-│   └── ◐ FormaTooltip
+│   └── ✅ FormaTooltip
 ├── (4 / 4) Files/
 │   ├── ✅ FormaFilePicker
 │   ├── ✅ FormaFileUploader
@@ -852,6 +852,15 @@ A row of commands, toggles, menus, readouts and custom items. Its design is [too
 |---|---|
 | **Old pattern** | None |
 | **Used in** | Any bar of commands driven by data: `FormaSearchToolbar`, `FormaSelectionToolbar`, `FormaStatusStrip`, `FormaComposerCommandBar` and `FormaChrome`'s title bar |
+
+### `FormaTooltip`
+
+A short text describing a control, shown beside it on hover, focus and tap, through which a disabled control says why it is disabled. Its design is [tooltip-design.md](tooltip-design.md).
+
+| | |
+|---|---|
+| **Old pattern** | None — a reason given for a disabled control was never met, since the browser's `disabled` attribute takes a control out of the tab order and the pointer's reach |
+| **Used in** | Every control that can be disabled, the buttons, the inputs, the menus, the toolbars, the sortable list and the composer, and the data view's items |
 
 ### `FormaVideoPlayer`
 
