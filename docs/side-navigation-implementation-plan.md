@@ -2,7 +2,7 @@
 
 The steps that build [the side navigation design](side-navigation-design.md), each a commit that passes its checks.
 
-1. **The current page's rule, shared.** The rule `FormaLinkTabs` keeps for which tab is current moves into one
+1. ✅ **The current page's rule, shared.** The rule `FormaLinkTabs` keeps for which tab is current moves into one
    internal type, which the link tabs then use, their checks unchanged.
 2. **The records.** `SideNavigationGroup` and `SideNavigationLink`, beside the component, each checking what a host
    gives it.

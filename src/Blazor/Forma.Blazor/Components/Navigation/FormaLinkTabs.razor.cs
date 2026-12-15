@@ -2,12 +2,10 @@ namespace Forma.Blazor.Components.Navigation;
 
 using Forma.Blazor.Components.Layout;
 using Forma.Framework.Css;
-using Forma.Framework.Culture.Browser.Interop;
 using Forma.Framework.Sanitization;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
-using Microsoft.Extensions.DependencyInjection;
 
 /// <summary>A strip of tabs linking to pages, in a navigation landmark, with the tab of the page the reader is on marked current.</summary>
 /// <remarks>
@@ -50,14 +48,9 @@ public sealed partial class FormaLinkTabs : FormaElementBase
         ArgumentNullException.ThrowIfNull(Items);
 
         _tabAddresses = [.. Items.Select(tab => Context.GetAllowedAddress(tab.Url, AddressKind.Link))];
-        _currentIndex = FindCurrentIndex(ReadLocation());
+        _currentIndex = FindCurrentIndex(CurrentLink.ReadLocation(Navigation, Services, RendererInfo));
         _firstTrailingIndex = FindFirstTrailingIndex();
     }
-
-    // The page's address the browser shows: the one the reader asked for where the server renders the page for it at another, as a
-    // status page a request re-executed.
-    private string ReadLocation()
-        => (RendererInfo.IsInteractive ? null : Services.GetService<IRequestedAddressSource>()?.GetRequestedUri()?.AbsoluteUri) ?? Navigation.Uri;
 
     // The navigation manager reports a location change outside the renderer, as an enhanced navigation does.
     private void HandleLocationChanged(object? sender, LocationChangedEventArgs args)
@@ -73,25 +66,7 @@ public sealed partial class FormaLinkTabs : FormaElementBase
         });
 
     private int FindCurrentIndex(string location)
-    {
-        var pageAddress = GetPageAddress(new Uri(location));
-        var currentIndex = -1;
-        var currentAddressLength = -1;
-
-        for (var index = 0; index < Items.Count; index++)
-        {
-            var tab = Items[index];
-            var tabAddress = GetPageAddress(Navigation.ToAbsoluteUri(tab.Url));
-
-            if (tabAddress.Length > currentAddressLength && IsMatch(pageAddress, tabAddress, tab.Match))
-            {
-                currentIndex = index;
-                currentAddressLength = tabAddress.Length;
-            }
-        }
-
-        return currentIndex;
-    }
+        => CurrentLink.FindIndex(Items.Select(tab => (tab.Url, tab.Match)), location, Navigation);
 
     private int FindFirstTrailingIndex()
     {
@@ -105,17 +80,6 @@ public sealed partial class FormaLinkTabs : FormaElementBase
 
         return -1;
     }
-
-    // An address's scheme, host and path, without a trailing separator, so an address compares alike with one or without.
-    private static string GetPageAddress(Uri address)
-        => address.GetLeftPart(UriPartial.Path).TrimEnd('/');
-
-    private static bool IsMatch(string pageAddress, string tabAddress, NavLinkMatch match)
-        => string.Equals(pageAddress, tabAddress, StringComparison.OrdinalIgnoreCase)
-            || (match == NavLinkMatch.Prefix
-                && pageAddress.Length > tabAddress.Length
-                && pageAddress[tabAddress.Length] == '/'
-                && pageAddress.StartsWith(tabAddress, StringComparison.OrdinalIgnoreCase));
 
     private string FormatCount(int count)
         => count.ToString("N0", Context.CultureState.Culture);
