@@ -40,6 +40,8 @@ statically. One component draws it, so a host keeps no sidebar of its own.
 - **A count beside a link.** A link can carry a count, as a link tab can, such as the failures waiting for review. It
   is drawn in the culture's digits beside the title, and a screen reader reads the link's count label in its place.
 - **An icon before the title,** where the host gives one.
+- **The host's text alone.** The component draws only the titles, labels and counts its host gives it, so every
+  string it shows is the host's.
 
 ## The fold
 
@@ -51,12 +53,14 @@ statically. One component draws it, so a host keeps no sidebar of its own.
   the page once.
 - **Closed on arrival.** A statically rendered page arrives with the disclosure closed. An interactive page closes it
   as the location changes, by drawing it anew, so a reader who chose a link meets the page rather than the open list.
+  Focus then goes where the host's `FocusOnNavigate` places it, as Blazor's template does, and in a host without
+  one to the document, as after a page load.
 
 ## The look
 
 - **Drawn from the tokens.** The column is a backdrop region beside the page's. A link's target is the menu item's,
-  `--target-size-md`, and `--target-size-touch` under a coarse pointer. Group titles take the small type and the muted
-  text color.
+  `--target-size-md`, and `--target-size-touch` under a coarse pointer. Group titles and counts take the small type and
+  the supporting text color.
 - **The current link** carries a bar at its reading-start edge and the selected text weight beside its tint, so it reads
   without color, and a border of its own in forced colors.
 - **Focus** shows the library's focus ring on the link and on the summary.

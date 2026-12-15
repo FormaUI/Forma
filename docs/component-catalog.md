@@ -2,7 +2,7 @@
 
 The components Forma ships and those in progress, each with what it is, the pattern it replaces in the legacy application, and where it is used. The components still to build, and the order they are built in, are in [the component roadmap](component-roadmap.md).
 
-**87 components implemented, one in progress.** In the structure, ✅ marks an implemented component and ◐ one in progress.
+**88 components implemented, none in progress.** In the structure, ✅ marks an implemented component and ◐ one in progress.
 
 ## Components Structure
 
@@ -77,12 +77,12 @@ Forma.Blazor/Components/
 │   ├── ✅ FormaLanguagePicker
 │   ├── ✅ FormaOverflowMenu
 │   └── ✅ FormaShareMenu
-├── (5 / 6) Navigation/
+├── (6 / 6) Navigation/
 │   ├── ✅ FormaBreadcrumb
 │   ├── ✅ FormaCommandPalette
 │   ├── ✅ FormaLinkTabs
 │   ├── ✅ FormaPagination
-│   ├── ◐ FormaSideNavigation
+│   ├── ✅ FormaSideNavigation
 │   └── ✅ FormaStepper
 ├── (1 / 1) Page/
 │   └── ✅ FormaPageTitle
@@ -682,6 +682,15 @@ A menu of everything the app can do with an item: the share networks and destina
 |---|---|
 | **Old pattern** | None — loose Download/Print/Copy buttons scattered per surface, and no sharing at all |
 | **Used in** | Anywhere a subject leaves the application: an article shared to a network, a file downloaded, a document printed |
+
+### `FormaSideNavigation`
+
+Links to a section's pages under group headings beside the page, the current page's link marked, folded into a disclosure above the page at a narrow width. Its design is [side-navigation-design.md](side-navigation-design.md).
+
+| | |
+|---|---|
+| **Old pattern** | None |
+| **Used in** | A workspace's settings and its monitoring, each listing its pages, such as twelve settings pages under six groups |
 
 ### `FormaSlider`
 

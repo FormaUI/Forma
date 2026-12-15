@@ -1,6 +1,6 @@
 # Forma Component Roadmap
 
-**22 components not yet implemented, one in progress.** Each moves to [the component catalog](component-catalog.md) when it is approved; the structure lists the 21 not yet started, and a component in progress stands in the catalog's structure until then.
+**21 components not yet implemented, none in progress.** Each moves to [the component catalog](component-catalog.md) when it is approved; the structure lists the 21 not yet started, and a component in progress stands in the catalog's structure until then.
 
 ## Components Structure
 
@@ -45,16 +45,15 @@ The components still to build, in the order dependency and reuse suggest. What i
 
 | Order | Components | Rationale |
 |---|---|---|
-| 1 | `FormaSideNavigation` | A section's pages listed under group headings beside the page, which a host lists in a sidebar of its own today |
-| 2 | `FormaWorldMap` | Figures by country, in an assembly of its own, since the countries' shapes are an asset a chart has no use for; a host shows a table in its place until it lands |
-| 3 | `FormaNotesEditor`, `FormaExportButton`, `FormaDesignPicker`, `FormaFontPicker` | Feature-specific components, built with their feature pages |
-| 4 | `FormaPermissionMatrix`, `FormaProductOptionsEditor`, `FormaFilterEditor` | Complex editors, built alongside their pages |
-| 5 | `FormaDeleteButton`, `FormaUpdateButton`, `FormaEditButton`, `FormaAddButton`, `FormaDuplicateButton`, `FormaRefreshButton`, `FormaShareButton`, `FormaPublishButton` | The rest of the icon-button vocabulary, so a row's actions stop being markup of each page's own |
-| 6 | `FormaContextMenu` | A shortcut to the overflow menu's actions, once there is a menu worth opening that way |
-| 7 | `FormaMediaPicker` | The second type-restricted skin over `FormaFilePicker`, beside `FormaImagePicker` |
-| 8 | `FormaLaunchBar` | The bar a workspace is launched from, beside the rest area |
-| 9 | `FormaGallery` | A media-only surface built on the data view, so it comes after the data view and before the editor its tiles launch — see [the gallery design](gallery-design.md) |
-| 10 | `FormaImageEditor` | The heaviest media component and the last, since it needs the surfaces above to launch it |
+| 1 | `FormaWorldMap` | Figures by country, in an assembly of its own, since the countries' shapes are an asset a chart has no use for; a host shows a table in its place until it lands |
+| 2 | `FormaNotesEditor`, `FormaExportButton`, `FormaDesignPicker`, `FormaFontPicker` | Feature-specific components, built with their feature pages |
+| 3 | `FormaPermissionMatrix`, `FormaProductOptionsEditor`, `FormaFilterEditor` | Complex editors, built alongside their pages |
+| 4 | `FormaDeleteButton`, `FormaUpdateButton`, `FormaEditButton`, `FormaAddButton`, `FormaDuplicateButton`, `FormaRefreshButton`, `FormaShareButton`, `FormaPublishButton` | The rest of the icon-button vocabulary, so a row's actions stop being markup of each page's own |
+| 5 | `FormaContextMenu` | A shortcut to the overflow menu's actions, once there is a menu worth opening that way |
+| 6 | `FormaMediaPicker` | The second type-restricted skin over `FormaFilePicker`, beside `FormaImagePicker` |
+| 7 | `FormaLaunchBar` | The bar a workspace is launched from, beside the rest area |
+| 8 | `FormaGallery` | A media-only surface built on the data view, so it comes after the data view and before the editor its tiles launch — see [the gallery design](gallery-design.md) |
+| 9 | `FormaImageEditor` | The heaviest media component and the last, since it needs the surfaces above to launch it |
 
 ## Components
 
@@ -228,15 +227,6 @@ An icon button for sharing. Its design is [icon-buttons-design.md](icon-buttons-
 |---|---|
 | **Old pattern** | None |
 | **Used in** | Copying or sending an item's public link, from its editor or its row |
-
-### `FormaSideNavigation`
-
-Links to a section's pages under group headings beside the page, the current page's link marked, folded into a disclosure above the page at a narrow width. Its design is [side-navigation-design.md](side-navigation-design.md).
-
-| | |
-|---|---|
-| **Old pattern** | None |
-| **Used in** | A workspace's settings and its monitoring, each listing its pages, such as twelve settings pages under six groups |
 
 ### `FormaUpdateButton`
 
