@@ -4,7 +4,7 @@ The steps that build [the side navigation design](side-navigation-design.md), ea
 
 1. ✅ **The current page's rule, shared.** The rule `FormaLinkTabs` keeps for which tab is current moves into one
    internal type, which the link tabs then use, their checks unchanged.
-2. **The records.** `SideNavigationGroup` and `SideNavigationLink`, beside the component, each checking what a host
+2. ✅ **The records.** `SideNavigationGroup` and `SideNavigationLink`, beside the component, each checking what a host
    gives it.
 3. **The component.** `FormaSideNavigation`'s markup, code and stylesheet: the section's layout, the groups, the
    current link, the counts and the fold, with its strings in the navigation category's locale files.
