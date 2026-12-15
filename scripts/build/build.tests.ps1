@@ -1300,8 +1300,10 @@ finally {
 }
 
 # The Linux tier's step runs for real against a docker command of the test's own, first on the path, which records what
-# it is asked and answers the run in the container with the code the test gives it, so the step is seen to take the run's
-# code as its own, a failing one and a passing one, and to remove the container and free its run slot either way.
+# it is asked and answers the run in the container with the code the test gives it. The run slot commands it takes from
+# the Dev-Workflows tooling are the test's own too, and record what they're asked in the same log, so the check reads
+# nothing of the machine's checkout. The step is seen to take the run's code as its own, a failing one and a passing one,
+# to hold its run slot for the container's life, and to remove the container and free the slot either way.
 $dockerFolder = Join-Path $temporaryFolder "forma-docker-$([guid]::NewGuid().ToString('N'))"
 $linuxStepName = "the Linux tier's step takes the code of the run in the container, and removes the container and frees its run slot whatever it was"
 $savedPath = $env:PATH
@@ -1339,6 +1341,16 @@ exit 0
         $step = & (Get-Module Forma.Build) {
             param($Root, $Slots)
 
+            # The step looks the tooling's import up from where it's called, so it finds this one in place of the module's.
+            function Import-DevWorkflowsModule {
+                [pscustomobject]@{
+                    ExportedCommands = @{
+                        'Enter-RunSlot' = { param([Parameter(Mandatory)] [string] $Directory) Add-Content -LiteralPath $env:FORMA_TEST_DOCKER_LOG -Value "Enter-RunSlot $Directory"; [pscustomobject]@{ Number = 1 } }
+                        'Exit-RunSlot' = { param([Parameter(Mandatory)] [psobject] $Slot) Add-Content -LiteralPath $env:FORMA_TEST_DOCKER_LOG -Value "Exit-RunSlot $($Slot.Number)" }
+                    }
+                }
+            }
+
             $savedSlots = $script:RunSlotFolder
             $script:RunSlotFolder = $Slots
 
@@ -1351,16 +1363,15 @@ exit 0
             }
         } $linuxTree $slots
 
-        $isSlotFree = try { [System.IO.FileStream]::new((Join-Path $slots 'slot-1.lock'), [System.IO.FileMode]::Open, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None).Dispose(); $true } catch { $false }
         $calls = @(Get-Content -LiteralPath $env:FORMA_TEST_DOCKER_LOG)
-        [pscustomobject]@{ Code = $runCode; Passed = $step.Passed; Calls = $calls; IsSlotFree = $isSlotFree; HolderLeft = Test-Path -LiteralPath (Join-Path $slots 'slot-1.json') }
+        [pscustomobject]@{ Code = $runCode; Passed = $step.Passed; Calls = $calls }
     }
 
     $wrong = @(foreach ($outcome in $outcomes) {
             if ($outcome.Passed -ne ($outcome.Code -eq 0)) { "the step $(if ($outcome.Passed) { 'passed' } else { 'failed' }) where the run in the container ended with $($outcome.Code)" }
             if (-not ($outcome.Calls | Where-Object { $_ -match '^exec --workdir /work/src forma-linux-\S+ pwsh -NoProfile -File \./build\.ps1 Fast$' })) { "the run in the container ending with $($outcome.Code) was not build.ps1 Fast in /work/src" }
             if (-not ($outcome.Calls | Where-Object { $_ -match '^rm --force forma-linux-' })) { "the container was not removed after a run ending with $($outcome.Code)" }
-            if (-not $outcome.IsSlotFree -or $outcome.HolderLeft) { "the run slot was not freed after a run ending with $($outcome.Code)" }
+            if (($outcome.Calls | Select-Object -First 1) -ne "Enter-RunSlot $slots" -or ($outcome.Calls | Select-Object -Last 1) -ne 'Exit-RunSlot 1') { "the run slot in $slots was not held for the container's life and freed after a run ending with $($outcome.Code)" }
         })
     $linuxStep = [pscustomobject]@{ Name = $linuxStepName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
 }
