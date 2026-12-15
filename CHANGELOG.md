@@ -7,7 +7,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 ## `1.0.0-preview.31`
 
-*Unreleased*
+*December 15, 2026*
 
 - `FormaLanguagePicker`, in [the component catalog](docs/component-catalog.md), is a drop-down menu choosing the one
   language an editor shows. Each language is marked by how much of the editor's text is written in it, all, part or
