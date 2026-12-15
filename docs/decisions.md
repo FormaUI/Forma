@@ -7,6 +7,24 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The side navigation lays out its section and folds in place
+
+*December 15, 2026, by the maintainer, approving the design a session proposed.*
+
+- **Decided:** `FormaSideNavigation` is built as [the side navigation design](side-navigation-design.md) states:
+  - it takes the page as its child content and folds by its own width, through a container query;
+  - a host gives its links as `SideNavigationGroup` and `SideNavigationLink` records, and the rule for the current
+    page is one that `FormaLinkTabs` shares;
+  - at a narrow width the links fold into a native `<details>` disclosure above the page, which pushes the page down.
+- **Why:** a navigation stacked above the page at a narrow width is wide, so only a component holding the whole
+  section can tell from its own width that it should fold, and a container query does so without script, in static
+  and interactive pages alike. A disclosure opens without script and needs no placement, and `::details-content` draws
+  its links in place at a wide width, so each link stands in the page once.
+- **Turned down:**
+  - a navigation alone, placed by the host's layout and folded at a viewport width the host gives;
+  - groups of `FormaLinkTabs`' `LinkTab`, whose trailing position and tab name mean nothing in a side navigation;
+  - the links in a popover sheet over the page, as the share menu's static sheet is drawn.
+
 ## A release leaves nothing open
 
 *November 15, 2026, by the maintainer, who added to it on November 25, December 3 and December 4, 2026.*

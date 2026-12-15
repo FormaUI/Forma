@@ -233,7 +233,7 @@ An icon button for sharing. Its design is [icon-buttons-design.md](icon-buttons-
 
 ### `FormaSideNavigation`
 
-Links to a section's pages under group headings beside the page, the current page's link marked, folded into a menu above the page at a narrow width.
+Links to a section's pages under group headings beside the page, the current page's link marked, folded into a disclosure above the page at a narrow width. Its design is [side-navigation-design.md](side-navigation-design.md).
 
 | | |
 |---|---|
