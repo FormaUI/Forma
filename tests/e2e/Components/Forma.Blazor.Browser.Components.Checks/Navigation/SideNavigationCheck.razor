@@ -1,0 +1,31 @@
+@page "/{Runtime}/side-navigation"
+@page "/{Runtime}/side-navigation/members"
+@page "/{Runtime}/side-navigation/settings"
+
+@* A section's three pages under two groups, its overview matched exactly, in a box of 48rem, wide enough for the column beside the
+   page, and in one of 24rem, narrower than the 40rem it folds below. Going between the pages keeps the page and its parameters, so
+   the navigations follow the address alone. A keyboard walk starts from the span before each. *@
+<span id="before-side-navigation" tabindex="-1"></span>
+<div style="inline-size: 48rem">
+    <FormaSideNavigation Id="side-navigation" Groups="Groups" Label="Section">
+        <p id="side-navigation-page">The section's page.</p>
+    </FormaSideNavigation>
+</div>
+
+<span id="before-narrow-side-navigation" tabindex="-1"></span>
+<div style="inline-size: 24rem">
+    <FormaSideNavigation Id="narrow-side-navigation" Groups="Groups" Label="Narrow section">
+        <p id="narrow-side-navigation-page">The narrow section's page.</p>
+    </FormaSideNavigation>
+</div>
+
+@code {
+    private SideNavigationGroup[] Groups =>
+    [
+        new([
+            new("Overview", $"{Runtime}/side-navigation") { Match = NavLinkMatch.All },
+            new("Members", $"{Runtime}/side-navigation/members") { Count = 3, CountLabel = "3 waiting" },
+        ]) { Title = "Section" },
+        new([new("Settings", $"{Runtime}/side-navigation/settings")]) { Title = "Setup" },
+    ];
+}

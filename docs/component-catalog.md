@@ -2,7 +2,7 @@
 
 The components Forma ships and those in progress, each with what it is, the pattern it replaces in the legacy application, and where it is used. The components still to build, and the order they are built in, are in [the component roadmap](component-roadmap.md).
 
-**87 components implemented, none in progress.** In the structure, ✅ marks an implemented component and ◐ one in progress.
+**87 components implemented, one in progress.** In the structure, ✅ marks an implemented component and ◐ one in progress.
 
 ## Components Structure
 
@@ -39,7 +39,7 @@ Forma.Blazor/Components/
 │   ├── ✅ FormaFileUploader
 │   ├── ✅ FormaFileViewer
 │   └── ✅ FormaImagePicker
-├── (17 / 18) Inputs/
+├── (18 / 18) Inputs/
 │   ├── ✅ FormaCheckBox
 │   ├── ✅ FormaColorPicker
 │   ├── ✅ FormaComboBox
@@ -77,11 +77,12 @@ Forma.Blazor/Components/
 │   ├── ✅ FormaLanguagePicker
 │   ├── ✅ FormaOverflowMenu
 │   └── ✅ FormaShareMenu
-├── (5 / 5) Navigation/
+├── (5 / 6) Navigation/
 │   ├── ✅ FormaBreadcrumb
 │   ├── ✅ FormaCommandPalette
 │   ├── ✅ FormaLinkTabs
 │   ├── ✅ FormaPagination
+│   ├── ◐ FormaSideNavigation
 │   └── ✅ FormaStepper
 ├── (1 / 1) Page/
 │   └── ✅ FormaPageTitle

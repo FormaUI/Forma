@@ -64,6 +64,189 @@ public sealed partial class NavigationTests
         }
     }
 
+    public sealed class SideNavigation(BrowserHost host)
+    {
+        // Where the navigation of the id draws its parts: whether its summary shows, how many of its links show, and whether its column
+        // stands beside its page or above it.
+        private const string ReadLayout = """
+            id => {
+                const navigation = document.getElementById(id);
+                const column = navigation.querySelector('.forma-side-navigation-column').getBoundingClientRect();
+                const page = navigation.querySelector('.forma-side-navigation-page').getBoundingClientRect();
+                const summary = navigation.querySelector('summary').checkVisibility() ? 'a summary' : 'no summary';
+                const links = [...navigation.querySelectorAll('a')].filter(link => link.checkVisibility()).length;
+                return `${summary}, ${links} links shown, ${page.top >= column.bottom ? 'above' : 'beside'} the page`;
+            }
+            """;
+
+        // Each link of the wide navigation, by its title, with the style of the outline it draws.
+        private const string ReadOutlines = """
+            () => [...document.querySelectorAll('#side-navigation a')]
+                .map(link => `${link.querySelector('.forma-side-navigation-link-title').textContent}: ${getComputedStyle(link).outlineStyle}`)
+            """;
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_stand_beside_its_page_where_wide_and_fold_its_links_into_a_disclosure_above_it_where_narrow(string runtime)
+        {
+            // Act
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "side-navigation");
+            await using var _ = context;
+            await ComponentChecks.ReleaseScriptsAsync(page);
+
+            // Assert — the folded disclosure names the current page
+            var wide = await page.EvaluateAsync<string>(ReadLayout, "side-navigation");
+            var narrow = await page.EvaluateAsync<string>(ReadLayout, "narrow-side-navigation");
+            Assert.Multiple(
+                () => Assert.Equal("no summary, 3 links shown, beside the page", wide),
+                () => Assert.Equal("a summary, 0 links shown, above the page", narrow));
+            await Assertions.Expect(page.Locator("#narrow-side-navigation .forma-side-navigation-summary-text")).ToHaveTextAsync("Overview");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_mark_the_link_of_the_page_it_opens_on_and_name_it_in_its_summary(string runtime)
+        {
+            // Act
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "side-navigation/settings");
+            await using var _ = context;
+            await ComponentChecks.ReleaseScriptsAsync(page);
+
+            // Assert
+            await Assertions.Expect(page.Locator("#side-navigation [aria-current=page] .forma-side-navigation-link-title")).ToHaveTextAsync("Settings");
+            await Assertions.Expect(page.Locator("#side-navigation [aria-current]")).ToHaveCountAsync(1);
+            await Assertions.Expect(page.Locator("#narrow-side-navigation .forma-side-navigation-summary-text")).ToHaveTextAsync("Settings");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_go_to_the_page_of_the_link_pressed_and_close_its_disclosure(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "side-navigation");
+            await using var _ = context;
+            var narrow = page.Locator("#narrow-side-navigation");
+            var membersPath = "side-navigation/members";
+            await narrow.Locator("summary").ClickAsync();
+            await Assertions.Expect(narrow.Locator("details[open]")).ToHaveCountAsync(1);
+
+            // Act
+            await narrow.GetByRole(AriaRole.Link, new() { Name = "Members", Exact = true }).ClickAsync();
+
+            // Assert — the wide navigation follows too
+            await Assertions.Expect(page).ToHaveURLAsync(new Regex($"{Regex.Escape(membersPath)}$"));
+            await Assertions.Expect(narrow.Locator(".forma-side-navigation-summary-text")).ToHaveTextAsync("Members");
+            await Assertions.Expect(narrow.Locator("details[open]")).ToHaveCountAsync(0);
+            await Assertions.Expect(page.Locator("#side-navigation [aria-current=page] .forma-side-navigation-link-title")).ToHaveTextAsync("Members");
+        }
+
+        [Fact]
+        public async Task Should_reach_its_links_from_the_keyboard_where_wide_and_through_its_summary_where_narrow()
+        {
+            // Arrange — Chromium's, since WebKit leaves links out of the Tab order, as Safari does unless its reader asks for them
+            var (context, page) = await ComponentChecks.OpenAsync(host, "server", "side-navigation");
+            await using var _ = context;
+
+            // Act
+            await ComponentChecks.FocusWhenEnabledAsync(page.Locator("#before-side-navigation"));
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(page.Locator("#side-navigation a").First).ToBeFocusedAsync();
+            await ComponentChecks.FocusWhenEnabledAsync(page.Locator("#before-narrow-side-navigation"));
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(page.Locator("#narrow-side-navigation summary")).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Enter");
+            await page.Keyboard.PressAsync("Tab");
+
+            // Assert
+            await Assertions.Expect(page.Locator("#narrow-side-navigation a").First).ToBeFocusedAsync();
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_open_and_close_its_disclosure_from_the_keyboard(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "side-navigation");
+            await using var _ = context;
+            var narrow = page.Locator("#narrow-side-navigation");
+            await ComponentChecks.FocusWhenEnabledAsync(page.Locator("#before-narrow-side-navigation"));
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(narrow.Locator("summary")).ToBeFocusedAsync();
+
+            // Act
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(narrow.Locator("a").First).ToBeVisibleAsync();
+            await page.Keyboard.PressAsync("Space");
+
+            // Assert
+            await Assertions.Expect(narrow.Locator("a").First).ToBeHiddenAsync();
+        }
+
+        [Fact]
+        public async Task Should_open_and_close_its_disclosure_on_a_static_page()
+        {
+            // Arrange
+            var (context, page) = await host.OpenPageAsync(await host.GetComponentsAddressAsync());
+            await using var _ = context;
+            await PageNavigations.GotoAsync(page, "static/side-navigation");
+            await Assertions.Expect(page.Locator("#runtime")).ToHaveTextAsync("Static False");
+            var narrow = page.Locator("#narrow-side-navigation");
+
+            // Act
+            await narrow.Locator("summary").ClickAsync();
+            await Assertions.Expect(narrow.Locator("a").First).ToBeVisibleAsync();
+            await narrow.Locator("summary").ClickAsync();
+
+            // Assert
+            await Assertions.Expect(narrow.Locator("a").First).ToBeHiddenAsync();
+        }
+
+        [Fact]
+        public async Task Should_arrive_at_the_page_of_the_link_pressed_on_a_static_page_with_its_disclosure_closed()
+        {
+            // Arrange
+            var (context, page) = await host.OpenPageAsync(await host.GetComponentsAddressAsync());
+            await using var _ = context;
+            await PageNavigations.GotoAsync(page, "static/side-navigation");
+            await Assertions.Expect(page.Locator("#runtime")).ToHaveTextAsync("Static False");
+            var narrow = page.Locator("#narrow-side-navigation");
+            var membersPath = "static/side-navigation/members";
+            await narrow.Locator("summary").ClickAsync();
+            await Assertions.Expect(narrow.Locator("details[open]")).ToHaveCountAsync(1);
+
+            // Act
+            await narrow.GetByRole(AriaRole.Link, new() { Name = "Members", Exact = true }).ClickAsync();
+
+            // Assert — the page the server sends has the disclosure closed, which an enhanced navigation's merge keeps
+            await Assertions.Expect(page).ToHaveURLAsync(new Regex($"{Regex.Escape(membersPath)}$"));
+            await Assertions.Expect(narrow.Locator(".forma-side-navigation-summary-text")).ToHaveTextAsync("Members");
+            await Assertions.Expect(narrow.Locator("details[open]")).ToHaveCountAsync(0);
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_outline_its_current_link_and_its_focused_link_in_forced_colors(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "side-navigation/members");
+            await using var _ = context;
+            await page.EmulateMediaAsync(new() { ForcedColors = ForcedColors.Active });
+            var current = page.Locator("#side-navigation [aria-current=page]");
+            var currentColor = await current.EvaluateAsync<string>("link => getComputedStyle(link).outlineColor");
+
+            // Act
+            await ComponentChecks.FocusWhenEnabledAsync(page.Locator("#side-navigation").GetByRole(AriaRole.Link, new() { Name = "Settings", Exact = true }));
+            var outlines = await page.EvaluateAsync<string[]>(ReadOutlines);
+            await ComponentChecks.FocusWhenEnabledAsync(current);
+
+            // Assert — focus draws its own outline on the current link too, in a color of its own
+            var focusedCurrentColor = await current.EvaluateAsync<string>("link => getComputedStyle(link).outlineColor");
+            Assert.Multiple(
+                () => Assert.Equal(["Overview: none", "Members: solid", "Settings: solid"], outlines),
+                () => Assert.NotEqual(currentColor, focusedCurrentColor));
+        }
+    }
+
     public sealed partial class Stepper(BrowserHost host)
     {
         [Fact]

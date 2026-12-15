@@ -12,9 +12,10 @@ The steps that build [the side navigation design](side-navigation-design.md), ea
 4. ✅ **Its tests and Showcase page.** bUnit tests of what it draws, and a Showcase page drawing every state it can enter:
    groups with and without titles, a current link by exact address and by prefix, none current, counts, icons, and the
    fold, statically and interactively.
-5. **Its browser checks.** The four gates of `forma-checking-components`, in every render mode, in Chromium and WebKit:
+5. ✅ **Its browser checks.** The four gates of `forma-checking-components`, in every render mode, in Chromium and WebKit:
    the fold by the component's width, the disclosure opening and closing without script, the links reached by the
    keyboard at both widths, the disclosure closing as an interactive page navigates, and the current link's look in
-   forced colors.
+   forced colors. WebKit leaves links out of the Tab order, as Safari does unless its reader asks for them, so Chromium's
+   check reaches the links, and WebKit's opens and closes the disclosure from the keyboard.
 
 Once the maintainer approves the component, it moves from the roadmap to the catalog, and this plan is retired.

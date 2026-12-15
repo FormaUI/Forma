@@ -20,7 +20,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 
 | Work | State |
 | --- | --- |
-| [Components to build](#components-to-build) | The roadmap, the side navigation and the world map first |
+| [Components to build](#components-to-build) | The roadmap, the side navigation in progress, then the world map |
 | [Blazor Hybrid on phones and Macs](#blazor-hybrid-on-phones-and-macs) | The component suite on iOS and Mac Catalyst |
 | [The DOM watcher and engine](#the-dom-watcher-and-engine) | Steps 5 to 11 open |
 | [The composer's later phases](#the-composers-later-phases) | Planned |
@@ -28,7 +28,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [Deterministic checks](#deterministic-checks) | All eight steps landed in `1.0.0-preview.28`; three intermittent failures left to name |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
-| [A host's requests](#a-hosts-requests) | Seven components implemented, two on the roadmap, forty-four changes fixed and one already met |
+| [A host's requests](#a-hosts-requests) | Seven components implemented, one in progress, one on the roadmap, forty-four changes fixed and one already met |
 | [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, fixed in `1.0.0-preview.31`, and another format's locale files embedded by the build, open |
 | [A security check](#a-security-check) | Every step in place |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
@@ -128,7 +128,7 @@ Each feature, the document that states it, its state, and the month it first lan
 
 ## Components to build
 
-[The roadmap](component-roadmap.md) orders what is built next: the side navigation and the world map; the notes editor, export button, design picker and font picker; the permission matrix, product options editor and filter editor; the remaining icon buttons; the context menu; the media picker; the launch bar; the gallery; and the image editor.
+[The roadmap](component-roadmap.md) orders what is built next: the side navigation, now in progress; the world map; the notes editor, export button, design picker and font picker; the permission matrix, product options editor and filter editor; the remaining icon buttons; the context menu; the media picker; the launch bar; the gallery; and the image editor.
 
 <a id="blazor-hybrid-on-phones-and-macs"></a>
 
@@ -297,8 +297,8 @@ A host's list of what it needs from Forma named five components Forma lacked: `F
 
 - forty-five changes to components that exist;
 - a language picker for editors, a component Forma lacked and now implements;
-- a grouped side navigation and a world map, components Forma lacks, which [the roadmap](component-roadmap.md) builds
-  first.
+- a grouped side navigation, a component Forma lacks and now builds, and a world map, which [the roadmap](component-roadmap.md)
+  builds next.
 
 They are listed here in the order they are taken, each under Forma's number for it, with what the code does and its
 state, and, from those after `1.0.0-preview.27`, the release that answers it.
