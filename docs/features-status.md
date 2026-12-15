@@ -36,7 +36,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 
 - **One component at a time,** built, reviewed and approved before the next starts, as the working rules in `CLAUDE.md` set out.
 - **A change is a commit,** each passing its own checks, and the full gate runs at integration and release, as [the verification design](verification-design.md#gates) sets out.
-- **Breaking changes say how to migrate** from the first release on: [the changelog](../CHANGELOG.md)'s entry names each change that breaks what the release before it allowed, as [Dev Workflows' preview stage](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/docs/versions.md#stages) promises. Until then they were made directly, and [the feature history](../FEATURE-HISTORY.md) lists what each month broke.
+- **Breaking changes say how to migrate** from the first release on: [the changelog](../CHANGELOG.md)'s entry names each change that breaks what the release before it allowed, as [Dev-Workflows' preview stage](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/versions.md#stages) promises. Until then they were made directly, and [the feature history](../FEATURE-HISTORY.md) lists what each month broke.
 - **Documents move with their change.** A design, a README, the catalog, the roadmap, this file and the changelog change in the commit that changes what they describe.
 
 <a id="features"></a>
@@ -207,12 +207,14 @@ DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has
     seconds after it opens, its 213 files, 7.6 MB, fetched from the local host within 0.6 of them. A context kept
     between checks, its storage cleared, fetches nothing and is interactive 0.2 seconds sooner, so the time is the
     runtime's own start, which a check in a context of its own pays;
-  - no more than two heavy runs on one machine at once, and the full gate only on a quiet one;
-  - long-lived worktrees reused for parallel work, so their builds stay incremental rather than cold.
+  - a heavy run only in one of the machine's run slots, and the full gate only on a quiet machine;
+  - long-lived worktrees reused for parallel work, so their builds stay incremental rather than cold;
+  - the daily builds the organization's GitHub feed still holds, `1.0.0-daily.*`, which sort above every tip build of
+    `1.0.0` until they're removed, a removal that waits for the maintainer's word.
 - **The SDK follows Microsoft's patches.** `global.json` names SDK 11.0.101, the patch of the December 8 security
   release, and lets a machine build with any later patch of the 11.0.1xx band, so a patch Microsoft installs no longer
-  stops a local build, as 11.0.101 replacing 11.0.100 did, while CI installs exactly the pinned patch. Dev Workflows
-  `1.0.0-preview.17` answers Forma's request 5 with [the SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/README.md#the-sdk-taker),
+  stops a local build, as 11.0.101 replacing 11.0.100 did, while CI installs exactly the pinned patch. Dev-Workflows
+  `1.0.0-preview.17` answered Forma's request 5 with [the SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/README.md#the-sdk-taker),
   a daily workflow that takes each new patch of the band into `dev` through an integration run. `dev-workflows.json`
   at the root opts the repository in, and the taker's GitHub App bypasses "Pull requests" and "Pull requests into
   dev", the two rulesets that ask `dev` for a pull request.

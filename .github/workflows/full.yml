@@ -1,24 +1,20 @@
-# Runs the full gate on every platform a release is held to: Linux's and Windows' gates,
-# WebView2 among Windows', Android's checks on an emulator, the components in its web view and the MAUI example, and
-# every component's early runs on Linux;
-# it builds the MAUI example for iOS and Mac Catalyst as well, and reports those builds without holding a release to them,
-# and it checks every package the repository depends on against the advisories as they stand when it runs.
+# Runs the full gate on every platform a release is held to, through checks.yml, which holds the jobs that check a
+# commit: Linux's and Windows' gates, WebView2 among Windows', Android's checks on an emulator, the components in its web
+# view and the MAUI example, and every component's early runs on Linux; the MAUI example's builds for iOS and Mac
+# Catalyst, reported without holding a release to them; and every package the repository depends on, checked against the
+# advisories as they stand when it runs.
 # It runs on four occasions alone, a push to dev or to a feature branch running nothing. A push to an integration branch
 # runs it on the integrated commit before dev moves to it, and a push to a long-term line's branch, release/X.Y, on the
-# patch it takes. A push to candidate runs it on the candidate, whose run a
-# promotion to main and a release require to have passed for the exact commit, and whose Linux examples job keeps the
-# packages it packed and checked, which the release publishes as they are. The nightly run on dev surfaces an integration
-# regression before a candidate is selected, checking each commit once: only where dev moved since the last nightly run
-# that passed, and never again on a commit a nightly run failed on, unless that run was cancelled or failed in the
-# infrastructure, which earns it one retry; its dependency check alone runs every night. A run dispatched by hand, for
-# the reason it gives, checks the branch it's dispatched on and can repeat the browser checks to show a check that fails
-# sometimes as a rate. Each
-# platform's browser check runs beside its gate rather than after it: one job builds it and publishes its hosts, shares of
-# its checks then run on that build side by side, the components' early runs among them, and another job publishes the
-# examples from the packages and runs their checks. The run passes, whatever the number of shares, once every job a
-# release is held to has passed, and keeps each job's checks' results; its report files what failed as issues on the
-# nightly run alone. The gates themselves live in the repository, not here: this file installs a toolchain and invokes
-# the scripts.
+# patch it takes. A push to candidate runs it on the candidate, whose run a release requires to have passed for the
+# exact commit: that run and a long-term line's keep the packages they packed and checked, which the release publishes as
+# they are, and record the commit, its version and each package's digest for the release to read. The nightly run on
+# dev surfaces an integration regression before a candidate is selected, checking each commit once, with dev's own
+# checks: only where dev moved since the last nightly run that passed, and never again on a commit a nightly run failed
+# on, unless that run was cancelled or failed in the infrastructure, which earns it one retry; its dependency check alone
+# runs every night, and once it passes where dev moved it publishes a tip build. A run dispatched by hand, for the reason
+# it gives, checks the branch it's dispatched on and can repeat the browser checks to show a check that fails sometimes
+# as a rate. The run passes, whatever the number of shares, once every job a release is held to has passed. The gates
+# themselves live in the repository, not here: the workflows install a toolchain and invoke the scripts.
 name: Full
 # A run dispatched by hand is named for the reason it was dispatched; any other takes the name its event gives it.
 run-name: ${{ inputs.reason }}
@@ -43,16 +39,17 @@ on:
         description: The browser checks the shares run, as dotnet test takes a filter; every check where none is given
         type: string
         default: ''
-      daily:
-        description: Publish a daily build of the commit once the run passes, as the nightly run does
+      tip:
+        description: Publish a tip build of the commit once the run passes, as the nightly run does
         type: boolean
         default: false
 
 concurrency:
-  # The nightly run checks dev from the default branch's ref, so it has a group of its own, which a run dispatched on the
-  # default branch never cancels.
-  group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'schedule' || github.ref }}
-  # A candidate or an integrated commit superseded before its run finished is no longer the one to approve.
+  # A newer run of the same event on a ref supersedes the one in progress, and a run of another event never does: a run
+  # dispatched on candidate leaves the push run the release needs to finish, and one dispatched on the default branch
+  # leaves the nightly run's check of dev to finish. A candidate or an integrated commit superseded before its run
+  # finished is no longer the one to approve.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -61,7 +58,7 @@ permissions:
 jobs:
   # The commit every job checks, resolved once so a branch moving during the run changes nothing: the one pushed for a
   # push, dev's tip for the nightly run, which GitHub schedules from the default branch's workflow, and the dispatched
-  # branch's tip for a run dispatched by hand. Dev Workflows' reach works out which of the workflow's parts the change
+  # branch's tip for a run dispatched by hand. Dev-Workflows' reach works out which of the workflow's parts the change
   # reaches, counting from the newest commit the workflow passed on that the change holds: a push to candidate, to an
   # integration branch or to a long-term line's branch, a dispatched run and a change to this file reach every part, and
   # a nightly run names dev's commit and ref, which the action records, so a night dev didn't move since the last
@@ -112,14 +109,14 @@ jobs:
           fetch-depth: 0
 
       # The documents alone reach the documents' check; the code, and the documents a package carries or a check reads,
-      # reach every check.
+      # reach every check. A change to the checks' own workflow reaches every part, as a change to this file does.
       - name: Work out what the change reaches
         id: reach
-        uses: AlonSoft-net/Dev-Workflows/actions/reach@2d091dce8b3253c6362c3b778da231d72c4770bc # v1.0.0-preview.17
+        uses: AlonSoft-net/Dev-Workflows/actions/reach@352797333fe53bfc362715c841d90f207c9d8449 # v1.0.0-rc.1
         with:
           parts: |
-            documents: *.md
-            checks: src/* tests/* examples/* scripts/* eng/* .config/* build.ps1 global.json nuget.config Forma.slnx Directory.* .editorconfig .gitattributes .locali.json *README.md *THIRD-PARTY-NOTICES.md NOTICE LICENSE
+            documents: *.md .github/workflows/checks.yml
+            checks: src/* tests/* examples/* scripts/* eng/* .config/* build.ps1 global.json nuget.config Forma.slnx Directory.* .editorconfig .gitattributes .locali.json *README.md *THIRD-PARTY-NOTICES.md NOTICE LICENSE .github/workflows/checks.yml
 
           commit: ${{ steps.resolve.outputs.sha }}
           ref: ${{ steps.resolve.outputs.ref }}
@@ -135,740 +132,48 @@ jobs:
           fi
           echo "runs=[$(seq -s , 1 "$REPEAT")]" >> "$GITHUB_OUTPUT"
 
-  # Every NuGet package the solution restores, transitive ones included, and every npm package of the script tests,
-  # checked for known vulnerabilities on every run, so an advisory published against a package that hasn't changed fails
-  # the next night's run.
-  dependencies:
-    name: dependencies
+  # The checks of the commit, from this commit for a push or a run dispatched by hand. A schedule runs the default
+  # branch's workflow, so the nightly run calls them at dev instead: the jobs that check dev are dev's own, and a change to
+  # them reaches the nightly run before its release. Each job runs where the change reaches it, but the dependency check,
+  # which runs on every run, so the call runs on every run too.
+  checks:
+    name: checks
     needs: commit
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.commit.outputs.sha }}
-
-      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
-      - name: Read the SDK pin
-        id: pin
-        shell: bash
-        run: |
-          version=$(jq -er .sdk.version global.json)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v6
-        env:
-          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
-        with:
-          dotnet-version: ${{ steps.pin.outputs.version }}
-
-      - name: Set up Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: tests/scripts/package-lock.json
-
-      - name: Check every package for known vulnerabilities
-        run: pwsh ./scripts/Test-Dependencies.ps1
-
-      # A vulnerable package fails the job, which says so for the nightly report to file as a job failed outside its checks.
-      - name: Note the job's failure
-        if: failure() || cancelled()
-        shell: pwsh
-        run: New-Item -ItemType File -Force -Path 'artifacts/dependencies/job-failed' | Out-Null
-
-      - name: Keep the job's result
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: checks-dependencies-linux-1
-          path: artifacts/dependencies
-          if-no-files-found: ignore
-          retention-days: 14
-
-  # The gate on each platform, its browser check left to the jobs below, which run beside it.
-  gate:
-    name: gate (${{ matrix.os }})
-    needs: commit
-    if: fromJSON(needs.commit.outputs.parts).checks
-    runs-on: ${{ matrix.os }}
-
-    strategy:
-      # One platform failing is the interesting case, so the other is allowed to finish and say so.
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.commit.outputs.sha }}
-
-      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
-      - name: Read the SDK pin
-        id: pin
-        shell: bash
-        run: |
-          version=$(jq -er .sdk.version global.json)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v6
-        env:
-          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
-        with:
-          dotnet-version: ${{ steps.pin.outputs.version }}
-
-      - name: Set up Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: tests/scripts/package-lock.json
-
-      - name: Run the gate's .NET half
-        run: pwsh ./build.ps1 DotNet
-
-      # The script tests run whatever the .NET half found, as one run of the gate runs every step.
-      - name: Run the gate's script tests
-        if: ${{ !cancelled() }}
-        run: pwsh ./build.ps1 Scripts
-
-      # A job that failed says so, so the nightly report finds a failure outside the checks; a job that ran out of time is
-      # cancelled rather than failed, and says so as well.
-      - name: Note the job's failure
-        if: failure() || cancelled()
-        shell: pwsh
-        run: New-Item -ItemType File -Force -Path 'artifacts/gate/job-failed' | Out-Null
-
-      - name: Keep the job's result
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: checks-gate-${{ runner.os == 'Windows' && 'windows' || 'linux' }}-1
-          path: artifacts/gate
-          if-no-files-found: ignore
-          retention-days: 14
-
-  # The browser check's build on each platform, made once for its shares: the checks built, and the host, the components
-  # host and the full client published into emptied folders as an unfiltered browser run publishes them, the WebView check
-  # host among them on Windows, archived with what a share reads beside them. Each platform's build is a job of its own,
-  # so its shares start once it alone has finished.
-  browser-build-linux:
-    name: browser build (ubuntu-latest)
-    needs: commit
-    if: fromJSON(needs.commit.outputs.parts).checks
-    runs-on: ubuntu-latest
-
-    steps: &browser-build-steps
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.commit.outputs.sha }}
-
-      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
-      - name: Read the SDK pin
-        id: pin
-        shell: bash
-        run: |
-          version=$(jq -er .sdk.version global.json)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v6
-        env:
-          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
-        with:
-          dotnet-version: ${{ steps.pin.outputs.version }}
-
-      - name: Build the checks and publish their hosts
-        run: pwsh ./scripts/build/browser.ps1 -Publish
-
-      # The archive keeps each executable's mode, the driver Playwright keeps in a hidden folder among them, which an
-      # artifact's files lose.
-      - name: Keep the build for its shares
-        uses: actions/upload-artifact@v7
-        with:
-          name: browser-build-${{ runner.os == 'Windows' && 'windows' || 'linux' }}
-          path: artifacts/browser/shared-build.tar
-          if-no-files-found: error
-          compression-level: 1
-          retention-days: 1
-
-  browser-build-windows:
-    name: browser build (windows-latest)
-    needs: commit
-    if: fromJSON(needs.commit.outputs.parts).checks
-    runs-on: windows-latest
-    steps: *browser-build-steps
-
-  # Each share of a platform's browser check, run on the build its browser build job kept: six on Windows, whose web
-  # view's checks run one at a time, and three on Linux, a share taking whole classes of checks, the largest first, each to
-  # the share holding the fewest checks; a run dispatched by hand can make every share more than once, each on a runner of
-  # its own, and narrow the checks they share.
-  browser-linux:
-    name: browser (ubuntu-latest, ${{ matrix.share }} of 3${{ matrix.attempt != 1 && format(', run {0}', matrix.attempt) || '' }})
-    needs: [commit, browser-build-linux]
-    runs-on: ubuntu-latest
-
-    strategy:
-      fail-fast: false
-      matrix:
-        share: [1, 2, 3]
-        attempt: ${{ fromJSON(needs.commit.outputs.runs) }}
-
-    steps: &browser-steps
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.commit.outputs.sha }}
-
-      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
-      - name: Read the SDK pin
-        id: pin
-        shell: bash
-        run: |
-          version=$(jq -er .sdk.version global.json)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v6
-        env:
-          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
-        with:
-          dotnet-version: ${{ steps.pin.outputs.version }}
-
-      # The WebView checks drive Blazor Hybrid's web views through WebView2, whose runtime an image may lack; the
-      # evergreen bootstrapper installs the current one, and the run names the version it checked against and the
-      # policies the image sets on Edge and WebView2, which decide which of the checks' browser arguments it takes.
-      - name: Install the WebView2 runtime
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $key = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
-          $version = if (Test-Path $key) { (Get-ItemProperty $key).pv } else { $null }
-          if ([string]::IsNullOrEmpty($version) -or $version -eq '0.0.0.0') {
-              $setup = Join-Path $env:RUNNER_TEMP 'MicrosoftEdgeWebview2Setup.exe'
-              Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $setup
-              Start-Process -FilePath $setup -ArgumentList '/silent', '/install' -Wait
-              $version = (Get-ItemProperty $key).pv
-          }
-          "WebView2 runtime $version"
-          foreach ($policy in 'HKLM:\SOFTWARE\Policies\Microsoft\Edge', 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2', 'HKCU:\SOFTWARE\Policies\Microsoft\Edge') {
-              if (Test-Path $policy) {
-                  "Policies under $policy"
-                  Get-ItemProperty $policy | Format-List | Out-String
-              }
-          }
-
-      # The share unpacks the archive where the browser step finds it.
-      - name: Take the browser check's build
-        uses: actions/download-artifact@v8
-        with:
-          name: browser-build-${{ runner.os == 'Windows' && 'windows' || 'linux' }}
-          path: artifacts/browser
-
-      - name: Run the share's checks
-        shell: pwsh
-        env:
-          SHARE: ${{ matrix.share }}/${{ runner.os == 'Windows' && 6 || 3 }}
-          FILTER: ${{ github.event_name == 'workflow_dispatch' && inputs.filter || '' }}
-        run: |
-          $filter = @{}
-          if ($env:FILTER) { $filter.Filter = $env:FILTER }
-          ./scripts/build/browser.ps1 -Shard $env:SHARE @filter
-
-      - name: Note the job's failure
-        if: failure() || cancelled()
-        shell: pwsh
-        run: New-Item -ItemType File -Force -Path 'artifacts/browser/results/job-failed' | Out-Null
-
-      # Each share's results, read beside the other shares' and runs' by the nightly report, numbered by run and share.
-      - name: Keep the checks' results
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: checks-browser-${{ runner.os == 'Windows' && 'windows' || 'linux' }}-${{ format('{0}{1}', matrix.attempt, matrix.share) }}
-          path: artifacts/browser/results
-          if-no-files-found: ignore
-          retention-days: 14
-
-  browser-windows:
-    name: browser (windows-latest, ${{ matrix.share }} of 6${{ matrix.attempt != 1 && format(', run {0}', matrix.attempt) || '' }})
-    needs: [commit, browser-build-windows]
-    runs-on: windows-latest
-
-    strategy:
-      fail-fast: false
-      matrix:
-        share: [1, 2, 3, 4, 5, 6]
-        attempt: ${{ fromJSON(needs.commit.outputs.runs) }}
-
-    steps: *browser-steps
-
-  # The examples on each platform: the solution packed, the example hosts published from its packages, the Blazor Hybrid
-  # ones among them on Windows, where the examples' locales are linted too, and their smoke checks and the checks of the
-  # example hosts run; a run dispatched by hand can make them more than once, each on a runner of its own.
-  examples:
-    name: examples (${{ matrix.os }}${{ matrix.attempt != 1 && format(', run {0}', matrix.attempt) || '' }})
-    needs: commit
-    if: fromJSON(needs.commit.outputs.parts).checks
-    runs-on: ${{ matrix.os }}
-
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-        attempt: ${{ fromJSON(needs.commit.outputs.runs) }}
-
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.commit.outputs.sha }}
-
-      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
-      - name: Read the SDK pin
-        id: pin
-        shell: bash
-        run: |
-          version=$(jq -er .sdk.version global.json)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v6
-        env:
-          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
-        with:
-          dotnet-version: ${{ steps.pin.outputs.version }}
-
-      - name: Install the WebView2 runtime
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $key = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
-          $version = if (Test-Path $key) { (Get-ItemProperty $key).pv } else { $null }
-          if ([string]::IsNullOrEmpty($version) -or $version -eq '0.0.0.0') {
-              $setup = Join-Path $env:RUNNER_TEMP 'MicrosoftEdgeWebview2Setup.exe'
-              Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $setup
-              Start-Process -FilePath $setup -ArgumentList '/silent', '/install' -Wait
-              $version = (Get-ItemProperty $key).pv
-          }
-          "WebView2 runtime $version"
-
-      # The MAUI example host builds against the maui-windows workload, which the SDK set up above comes without.
-      - name: Install the MAUI workload
-        if: runner.os == 'Windows'
-        run: dotnet workload install maui-windows
-
-      # WebView2 on the runner ignores the environment variables the check opens an application's DevTools through; its policy for each
-      # example host's executable opens them instead, on a port the browser chooses, which the check reads back from the browser's data
-      # folder, the one its command line names, and clears once the application stops. The policy also gives the browser no spelling
-      # dictionary and no random local ports, as every Chromium the checks start has neither.
-      - name: Open the example hosts' DevTools through WebView2's policy
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
-          New-Item -Path $key -Force | Out-Null
-          $examples = 'Forma.Examples.Wpf', 'Forma.Examples.WinForms', 'Forma.Examples.Maui'
-          foreach ($example in $examples) {
-              Set-ItemProperty -Path $key -Name "$example.exe" -Value '--remote-debugging-port=0 "--host-resolver-rules=MAP redirector.gvt1.com ~NOTFOUND" --disable-features=TcpPortRandomizationWin'
-          }
-          "FORMA_WEBVIEW_POLICY_APPS=$($examples -join ';')" >> $env:GITHUB_ENV
-
-      - name: Run the examples' checks
-        run: pwsh ./scripts/build/browser.ps1 -Examples
-
-      - name: Note the job's failure
-        if: failure() || cancelled()
-        shell: pwsh
-        run: New-Item -ItemType File -Force -Path 'artifacts/browser/results/job-failed' | Out-Null
-
-      - name: Keep the checks' results
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: checks-examples-${{ runner.os == 'Windows' && 'windows' || 'linux' }}-${{ matrix.attempt }}
-          path: artifacts/browser/results
-          if-no-files-found: ignore
-          retention-days: 14
-
-      # The packages the candidate's examples were built from and checked, which the candidate's packages are made of.
-      - name: Keep the packages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/candidate' && runner.os == 'Linux' && matrix.attempt == 1
-        uses: actions/upload-artifact@v7
-        with:
-          name: packages-gate
-          path: artifacts/browser/packages
-          if-no-files-found: error
-          retention-days: 90
-
-  # The theme's MAUI part targets each platform it reaches, Android and Windows, which the examples' Linux pack can't build, so a Windows
-  # machine with both MAUI workloads packs it, at the version the examples' pack packs the solution at.
-  maui-package:
-    name: package (MAUI)
-    needs: commit
-    if: github.event_name == 'push' && github.ref == 'refs/heads/candidate'
-    runs-on: windows-latest
-
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.commit.outputs.sha }}
-
-      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
-      - name: Read the SDK pin
-        id: pin
-        shell: bash
-        run: |
-          version=$(jq -er .sdk.version global.json)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v6
-        env:
-          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
-        with:
-          dotnet-version: ${{ steps.pin.outputs.version }}
-
-      - name: Install the MAUI workloads
-        run: dotnet workload install maui-android maui-windows
-
-      - name: Pack the theme's MAUI part
-        shell: pwsh
-        run: dotnet pack src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/Forma.Framework.Themes.Blazor.WebView.Maui.csproj -c Release -o artifacts/maui-packages -p:FormaMauiPlatforms=android%3Bwindows --nologo
-
-      - name: Keep the MAUI part's package
-        uses: actions/upload-artifact@v7
-        with:
-          name: packages-maui
-          path: artifacts/maui-packages
-          if-no-files-found: error
-          retention-days: 90
-
-  # The candidate's packages, the gate's and the MAUI part's, kept as one for its release.
-  packages:
-    name: packages
-    needs: [examples, maui-package]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/candidate'
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Gather the packages
-        uses: actions/download-artifact@v8
-        with:
-          pattern: packages-*
-          path: packages
-          merge-multiple: true
-
-      - name: Keep the candidate's packages
-        uses: actions/upload-artifact@v7
-        with:
-          name: packages
-          path: packages
-          if-no-files-found: error
-          retention-days: 90
-
-  # A Blazor Hybrid application on a phone, a tablet or a Mac builds from Forma's packages on the platform's own machine,
-  # with the MAUI workload for its platform, which the gate's machines have no use for. Android's builds on Linux, and
-  # Apple's on a Mac carrying the Xcode their workloads name; a run passes on Android's, the platform a release is held
-  # to, and reports Apple's.
-  mobile:
-    name: mobile (${{ matrix.platform }})
-    needs: commit
-    if: fromJSON(needs.commit.outputs.parts).checks
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 75
-    continue-on-error: ${{ matrix.platform != 'Android' }}
-
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: Android
-            os: ubuntu-latest
-            workload: maui-android
-            results: linux
-          - platform: iOS
-            os: xcode-27
-            workload: maui-ios
-            results: ios
-          - platform: MacCatalyst
-            os: xcode-27
-            workload: maui-maccatalyst
-            results: maccatalyst
-
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.commit.outputs.sha }}
-
-      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
-      - name: Read the SDK pin
-        id: pin
-        shell: bash
-        run: |
-          version=$(jq -er .sdk.version global.json)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v6
-        env:
-          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
-        with:
-          dotnet-version: ${{ steps.pin.outputs.version }}
-
-      # The workload unpacks its packs into the temp directory, which on a hosted Linux machine is too small for Android's.
-      - name: Install the platform's MAUI workload
-        env:
-          TMPDIR: ${{ runner.temp }}
-        run: dotnet workload install ${{ matrix.workload }}
-
-      # An Apple workload builds with the one Xcode its SDK pack is named for, which the Mac carries beside the default it
-      # selects.
-      - name: Select the Xcode the platform's workload names
-        if: matrix.platform != 'Android'
-        shell: bash
-        run: |
-          pack=$(ls -d "$DOTNET_ROOT"/packs/Microsoft.${{ matrix.platform }}.Sdk.net*_* | sort -V | tail -1)
-          version=${pack##*_}
-          xcode=$(ls -d /Applications/Xcode_"$version".app /Applications/Xcode_"$version".*.app 2>/dev/null | head -1)
-          if [ -z "$xcode" ]; then
-            echo "The workload in $pack builds with Xcode $version, which this Mac doesn't carry:"
-            ls -d /Applications/Xcode*.app
-            exit 1
-          fi
-          sudo xcode-select -s "$xcode"
-          xcodebuild -version
-
-      # The mobile step drives the Android build on the Android environment's emulator, installed and booted before the step starts.
-      - name: Start an Android emulator
-        if: matrix.platform == 'Android'
-        uses: ./.github/actions/android-emulator
-
-      - name: Build the MAUI example host for the platform
-        run: pwsh ./scripts/build/mobile.ps1 -Platform ${{ matrix.platform }}
-
-      # The mobile step builds without driving where the Android environment isn't installed, as on a machine without it;
-      # here it was installed and its emulator booted, so its smoke checks' results are what the job is for.
-      - name: Require the smoke checks' results
-        if: matrix.platform == 'Android'
-        shell: pwsh
-        run: |
-          if (-not (Test-Path -LiteralPath 'artifacts/browser/mobile-results/run-1/maui.json')) {
-              throw "The MAUI example's smoke checks wrote no results; the Android environment's emulator didn't drive them."
-          }
-
-      # A device that went unreachable is described where it happened: its process, the runner's memory and its log.
-      - name: Describe the Android emulator
-        if: (failure() || cancelled()) && matrix.platform == 'Android'
-        uses: ./.github/actions/android-emulator-state
-
-      # A job that failed says so beside its results, so the nightly report finds a failure outside the checks too; a job
-      # that ran out of time is cancelled rather than failed, and says so as well.
-      - name: Note the job's failure
-        if: failure() || cancelled()
-        shell: pwsh
-        run: New-Item -ItemType File -Force -Path 'artifacts/browser/mobile-results/job-failed' | Out-Null
-
-      - name: Keep the checks' results
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: checks-mobile-${{ matrix.results }}-1
-          path: artifacts/browser/mobile-results
-          if-no-files-found: ignore
-          retention-days: 14
-
-  # Every component in an Android web view, the Android check host's on an emulator, beside the browser check's
-  # browsers and WebView2, in two shares, each on an emulator of its own.
-  android:
-    name: components on Android (${{ matrix.share }} of 2)
-    needs: commit
-    if: fromJSON(needs.commit.outputs.parts).checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 150
-
-    strategy:
-      fail-fast: false
-      matrix:
-        share: [1, 2]
-
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.commit.outputs.sha }}
-
-      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
-      - name: Read the SDK pin
-        id: pin
-        shell: bash
-        run: |
-          version=$(jq -er .sdk.version global.json)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v6
-        env:
-          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
-        with:
-          dotnet-version: ${{ steps.pin.outputs.version }}
-
-      # The Android check host builds against the maui-android workload, which the SDK set up above comes without.
-      - name: Install the MAUI workload
-        env:
-          TMPDIR: ${{ runner.temp }}
-        run: dotnet workload install maui-android
-
-      - name: Start an Android emulator
-        uses: ./.github/actions/android-emulator
-
-      # The gate's jobs check the components in every other runtime, so this one checks its share of them on Android alone.
-      - name: Check the components on Android
-        run: pwsh ./scripts/build/browser.ps1 -Android -Shard ${{ matrix.share }}/2
-
-      # A device that went unreachable is described where it happened: its process, the runner's memory and its log.
-      - name: Describe the Android emulator
-        if: failure() || cancelled()
-        uses: ./.github/actions/android-emulator-state
-
-      # A job that failed says so beside its results, so the nightly report finds a failure outside the checks too; a job
-      # that ran out of time is cancelled rather than failed, and says so as well.
-      - name: Note the job's failure
-        if: failure() || cancelled()
-        shell: pwsh
-        run: New-Item -ItemType File -Force -Path 'artifacts/browser/results/job-failed' | Out-Null
-
-      - name: Keep the checks' results
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: checks-android-linux-${{ matrix.share }}
-          path: artifacts/browser/results
-          if-no-files-found: ignore
-          retention-days: 14
-
-  # Every component's early runs, its Forma scripts held while the check acts, in two shares on the Linux browser build,
-  # each taking whole classes of the early runs as the browser shares take theirs. The other shares run every other runtime.
-  early:
-    name: components early (${{ matrix.share }} of 2${{ matrix.attempt != 1 && format(', run {0}', matrix.attempt) || '' }})
-    needs: [commit, browser-build-linux]
-    runs-on: ubuntu-latest
-
-    strategy:
-      fail-fast: false
-      matrix:
-        share: [1, 2]
-        attempt: ${{ fromJSON(needs.commit.outputs.runs) }}
-
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.commit.outputs.sha }}
-
-      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
-      - name: Read the SDK pin
-        id: pin
-        shell: bash
-        run: |
-          version=$(jq -er .sdk.version global.json)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v6
-        env:
-          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
-        with:
-          dotnet-version: ${{ steps.pin.outputs.version }}
-
-      - name: Take the browser check's build
-        uses: actions/download-artifact@v8
-        with:
-          name: browser-build-linux
-          path: artifacts/browser
-
-      - name: Run the share's early runs
-        shell: pwsh
-        env:
-          SHARE: ${{ matrix.share }}/2
-          FILTER: ${{ github.event_name == 'workflow_dispatch' && inputs.filter || '' }}
-        run: |
-          $filter = if ($env:FILTER) { "($env:FILTER)&(Runtime=server-early|Runtime=webassembly-early)" } else { 'Runtime=server-early|Runtime=webassembly-early' }
-          ./scripts/build/browser.ps1 -Early -Shard $env:SHARE -Filter $filter
-
-      - name: Note the job's failure
-        if: failure() || cancelled()
-        shell: pwsh
-        run: New-Item -ItemType File -Force -Path 'artifacts/browser/results/job-failed' | Out-Null
-
-      - name: Keep the checks' results
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: checks-early-linux-${{ format('{0}{1}', matrix.attempt, matrix.share) }}
-          path: artifacts/browser/results
-          if-no-files-found: ignore
-          retention-days: 14
-
-  # The run's report, made whatever the jobs before it did: every run's results read together and what failed named in the
-  # run's summary. The nightly run files each failing check as an issue, an unreachable device as one, and a job that
-  # failed outside its checks as one of its own; any other run files none, its failures read in its results by whoever
-  # started it, and its summary says so.
-  report:
-    name: report
-    needs: [commit, dependencies, gate, browser-linux, browser-windows, examples, mobile, android, early]
-    # A run cancelled as a whole files nothing; a job of it that ran out of time is reported as failed.
-    if: always() && !cancelled() && fromJSON(needs.commit.outputs.parts).checks
-    runs-on: ubuntu-latest
+    if: github.event_name != 'schedule'
 
     permissions:
       contents: read
+      # The report files what failed as issues.
       issues: write
 
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.commit.outputs.sha }}
+    uses: ./.github/workflows/checks.yml
+    with:
+      commit: ${{ needs.commit.outputs.sha }}
+      parts: ${{ needs.commit.outputs.parts }}
+      runs: ${{ needs.commit.outputs.runs }}
+      filter: ${{ github.event_name == 'workflow_dispatch' && inputs.filter || '' }}
 
-      - name: Gather the checks' results
-        uses: actions/download-artifact@v8
-        with:
-          pattern: checks-*
-          path: results
-
-      - name: File what failed
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          COMMIT: ${{ needs.commit.outputs.sha }}
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          REPOSITORY: ${{ github.repository }}
-          EVENT: ${{ github.event_name }}
-        run: ./scripts/Update-CheckIssue.ps1 -Results results -Commit $env:COMMIT -Run $env:RUN -Repository $env:REPOSITORY -Event $env:EVENT -Summary $env:GITHUB_STEP_SUMMARY
-
-  # Every Markdown document's links and anchors, through Dev Workflows' documents check, where the change reaches the
-  # documents.
-  documents:
-    name: documents
+  checks-of-dev:
+    name: checks of dev
     needs: commit
-    if: fromJSON(needs.commit.outputs.parts).documents
-    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule'
 
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.commit.outputs.sha }}
+    permissions:
+      contents: read
+      # The report files what failed as issues.
+      issues: write
 
-      - name: Check the documents' links
-        uses: AlonSoft-net/Dev-Workflows/actions/documents@2d091dce8b3253c6362c3b778da231d72c4770bc # v1.0.0-preview.17
-        with:
-          exclude: .git .sandbox node_modules artifacts bin obj
+    uses: FormaUI/Forma/.github/workflows/checks.yml@dev
+    with:
+      commit: ${{ needs.commit.outputs.sha }}
+      parts: ${{ needs.commit.outputs.parts }}
+      runs: ${{ needs.commit.outputs.runs }}
 
-  # The workflow's one status, which a ruleset or the promotion can require: every job the change reached passed, and a
-  # job it didn't reach, skipped, counts as passed.
+  # The workflow's one status, which a ruleset can require and the release check reads: every job the change reached
+  # passed, and a job it didn't reach, skipped, counts as passed.
   status:
     name: Gate
-    needs: [commit, dependencies, gate, browser-build-linux, browser-build-windows, browser-linux, browser-windows, examples, maui-package, packages, mobile, android, early, report, documents]
+    needs: [commit, checks, checks-of-dev]
     if: always()
     runs-on: ubuntu-latest
 
@@ -892,13 +197,13 @@ jobs:
           }
           'Every job the change reached passed.'
 
-  # The release in development, packed as a daily build, X.Y.Z-daily.YYYYMMDD.N, and published to the organization's
+  # The release in development, packed as a tip build, X.Y.Z-0.tip.YYYYMMDD.N, and published to the organization's
   # GitHub feed alone, once the nightly run passed where dev moved, or a run dispatched by hand asked for one: the
-  # solution's packages and the theme's MAUI part, as a release carries them, through Dev Workflows' daily build.
-  daily-build:
-    name: daily build
+  # solution's packages and the theme's MAUI part, as a release carries them, through Dev-Workflows' tip build.
+  tip-build:
+    name: tip build
     needs: [commit, status]
-    if: always() && needs.status.result == 'success' && fromJSON(needs.commit.outputs.parts).checks && (github.event_name == 'schedule' || inputs.daily)
+    if: always() && needs.status.result == 'success' && fromJSON(needs.commit.outputs.parts).checks && (github.event_name == 'schedule' || inputs.tip)
     runs-on: windows-latest
 
     permissions:
@@ -929,15 +234,14 @@ jobs:
         run: dotnet workload install maui-android maui-windows
 
       # The action names the version, and each package it pushed or found the feed already held.
-      - name: Pack and publish the daily build
-        uses: AlonSoft-net/Dev-Workflows/actions/daily-build@2d091dce8b3253c6362c3b778da231d72c4770bc # v1.0.0-preview.17
+      - name: Pack and publish the tip build
+        uses: AlonSoft-net/Dev-Workflows/actions/tip-build@352797333fe53bfc362715c841d90f207c9d8449 # v1.0.0-rc.1
         with:
           version-command: |
             Import-Module ./scripts/build/Forma.Build.psd1
             (Initialize-BuildContext).Version
           pack-command: |
-            dotnet pack Forma.slnx -c Release -o $env:DAILY_PACKAGES "-p:Version=$env:DAILY_VERSION" --nologo -v:q
+            dotnet pack Forma.slnx -c Release -o $env:TIP_PACKAGES "-p:Version=$env:TIP_VERSION" --nologo -v:q
             if ($LASTEXITCODE -ne 0) { throw 'Packing the solution failed.' }
-            dotnet pack src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/Forma.Framework.Themes.Blazor.WebView.Maui.csproj -c Release -o $env:DAILY_PACKAGES "-p:Version=$env:DAILY_VERSION" -p:FormaMauiPlatforms=android%3Bwindows --nologo -v:q
+            dotnet pack src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/Forma.Framework.Themes.Blazor.WebView.Maui.csproj -c Release -o $env:TIP_PACKAGES "-p:Version=$env:TIP_VERSION" -p:FormaMauiPlatforms=android%3Bwindows --nologo -v:q
             if ($LASTEXITCODE -ne 0) { throw 'Packing the theme''s MAUI part failed.' }
-

@@ -22,18 +22,19 @@ on:
         required: true
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   # A run superseded before it finished is answering about a tree that no longer exists. Pushes to a pull
   # request arrive in bursts, so canceling is what keeps the gate reporting on the head anyone is actually
   # waiting for. The cost is that a commit passed over mid-burst is never judged on its own, which matters
-  # only to a bisect that reaches for it later.
+  # only to a bisect that reaches for it later. A run of another event, such as one dispatched by hand, is
+  # never superseded by a pull request's.
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  # What the change reaches, by Dev Workflows' reach, for a fork's pull request and a run dispatched by hand alone: a
+  # What the change reaches, by Dev-Workflows' reach, for a fork's pull request and a run dispatched by hand alone: a
   # pull request from one of the repository's own branches skips every job, which its required checks take as passed.
   # The documents alone reach the documents' check; the code, and the documents a package carries or a check reads,
   # reach the fast gate. A dispatched run, and a change to this file, reach both.
@@ -57,13 +58,13 @@ jobs:
 
       - name: Work out what the change reaches
         id: reach
-        uses: AlonSoft-net/Dev-Workflows/actions/reach@2d091dce8b3253c6362c3b778da231d72c4770bc # v1.0.0-preview.17
+        uses: AlonSoft-net/Dev-Workflows/actions/reach@352797333fe53bfc362715c841d90f207c9d8449 # v1.0.0-rc.1
         with:
           parts: |
             documents: *.md
             checks: src/* tests/* examples/* scripts/* eng/* .config/* build.ps1 global.json nuget.config Forma.slnx Directory.* .editorconfig .gitattributes .locali.json *README.md *THIRD-PARTY-NOTICES.md NOTICE LICENSE
 
-  # Every Markdown document's links and anchors, through Dev Workflows' documents check.
+  # Every Markdown document's links and anchors, through Dev-Workflows' documents check.
   documents:
     name: documents
     needs: reach
@@ -74,7 +75,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Check the documents' links
-        uses: AlonSoft-net/Dev-Workflows/actions/documents@2d091dce8b3253c6362c3b778da231d72c4770bc # v1.0.0-preview.17
+        uses: AlonSoft-net/Dev-Workflows/actions/documents@352797333fe53bfc362715c841d90f207c9d8449 # v1.0.0-rc.1
         with:
           exclude: .git .sandbox node_modules artifacts bin obj
 

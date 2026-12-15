@@ -65,6 +65,15 @@ jobs:
       - name: Report the compiler this run used
         run: dotnet --version
 
+      # The build's own cases run the Linux tier's step, which takes one of the machine's run slots through the tooling of
+      # the Dev-Workflows release the repository follows, so the job holds that release's checkout where a machine does.
+      - name: Take the Dev-Workflows release the repository follows
+        shell: pwsh
+        run: |
+          $release = (Get-Content -LiteralPath .claude/dev-workflows.json -Raw | ConvertFrom-Json).release
+          git clone --quiet --depth 1 --branch "v$release" https://github.com/AlonSoft-net/Dev-Workflows (Join-Path $HOME '.dev-workflows' "v$release")
+          if ($LASTEXITCODE -ne 0) { throw "Dev-Workflows v$release could not be cloned." }
+
       # Allowed to fail loudly. A scheduled run is not a required check, so failing here blocks nothing,
       # and a run that reported itself green would hide the single thing it exists to say.
       - name: Run the gate

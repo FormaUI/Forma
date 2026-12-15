@@ -3632,7 +3632,12 @@ function Invoke-CheckLoop {
     $getBrowserCheckOutcome = ${function:Get-BrowserCheckOutcome}
     $writeCheckOutcome = ${function:Write-CheckOutcome}
 
-    $description = "dotnet build what the browser checks, the components host and the host the culture checks start are built from that changed since the loop's last build, start the components host from a copy of that build where its build changed or it isn't answering and keep it running between runs, then run the checks filtered by $Filter against it"
+    # Each run holds one of the machine's run slots, through the tooling of the Dev-Workflows release the repository follows,
+    # from its build to its checks' end, and the host kept between runs holds none.
+    $importDevWorkflowsModule = ${function:Import-DevWorkflowsModule}
+    $runSlotFolder = $script:RunSlotFolder
+
+    $description = "dotnet build what the browser checks, the components host and the host the culture checks start are built from that changed since the loop's last build, start the components host from a copy of that build where its build changed or it isn't answering and keep it running between runs, then run the checks filtered by $Filter against it, holding one of the machine's run slots for the run"
 
     if ($isEarly) {
         $description += ", with the component checks' early runs"
@@ -3655,6 +3660,24 @@ function Invoke-CheckLoop {
         }
         catch [System.IO.IOException] {
             throw "Another run of the loop holds $loopOutput; let it finish."
+        }
+
+        try {
+            $devWorkflowsModule = & $importDevWorkflowsModule -RepositoryRoot $root
+
+            # The slot's holder names the folder the run is made from, the location it's taken in.
+            Push-Location -LiteralPath $root
+
+            try {
+                $runSlot = & $devWorkflowsModule.ExportedCommands['Enter-RunSlot'] -Directory $runSlotFolder
+            }
+            finally {
+                Pop-Location
+            }
+        }
+        catch {
+            $lock.Dispose()
+            throw
         }
 
         try {
@@ -3861,7 +3884,12 @@ function Invoke-CheckLoop {
             $global:LASTEXITCODE = if ($failedRuns -gt 0 -or $outcome.FailingChecks.Count -gt 0 -or $outcome.MissingResults.Count -gt 0) { 1 } else { 0 }
         }
         finally {
-            $lock.Dispose()
+            try {
+                & $devWorkflowsModule.ExportedCommands['Exit-RunSlot'] -Slot $runSlot
+            }
+            finally {
+                $lock.Dispose()
+            }
         }
     }.GetNewClosure()
 }
@@ -5233,12 +5261,13 @@ function Clear-BuildOutput {
 
 # ── The Linux tier ────────────────────────────────────────────────────────────
 
-# The folder the machine's run slots are in, the one Dev Workflows keeps for every project on the machine.
+# The folder the machine's run slots are in, where Dev-Workflows' Enter-RunSlot takes them for every project on the
+# machine.
 $script:RunSlotFolder = Join-Path $HOME '.dev-workflows' 'slots'
 
 <#
 .SYNOPSIS
-Tells which Dev Workflows release the repository follows, and where its checkout is in the machine's Dev Workflows home.
+Tells which Dev-Workflows release the repository follows, and where its checkout is in the machine's Dev-Workflows home.
 
 .PARAMETER RepositoryRoot
 The repository whose install record, .claude/dev-workflows.json, names the release.
@@ -5251,17 +5280,42 @@ function Get-DevWorkflowsCheckout {
     $record = Join-Path $RepositoryRoot '.claude' 'dev-workflows.json'
 
     if (-not (Test-Path -LiteralPath $record)) {
-        throw "$record, which names the Dev Workflows release the repository follows, is missing."
+        throw "$record, which names the Dev-Workflows release the repository follows, is missing."
     }
 
     $release = (Get-Content -LiteralPath $record -Raw | ConvertFrom-Json).release
 
     if (-not $release) {
-        throw "$record names no Dev Workflows release."
+        throw "$record names no Dev-Workflows release."
     }
 
     $tag = "v$release"
     [pscustomobject]@{ Tag = $tag; Path = Join-Path $HOME '.dev-workflows' $tag }
+}
+
+<#
+.SYNOPSIS
+Imports the tooling of the Dev-Workflows release the repository follows, out of its checkout in the machine's
+Dev-Workflows home.
+
+.PARAMETER RepositoryRoot
+The repository whose install record, .claude/dev-workflows.json, names the release.
+
+.OUTPUTS
+The module, whose commands a caller runs through its ExportedCommands.
+#>
+function Import-DevWorkflowsModule {
+    [CmdletBinding()]
+    [OutputType([psmoduleinfo])]
+    param([Parameter(Mandatory)] [string] $RepositoryRoot)
+
+    $release = Get-DevWorkflowsCheckout -RepositoryRoot $RepositoryRoot
+
+    if (-not (Test-Path -LiteralPath $release.Path)) {
+        throw "Dev-Workflows $($release.Tag), the release the repository follows, has no checkout at $($release.Path), which holds its tooling. This makes it: git clone --quiet --depth 1 --branch $($release.Tag) https://github.com/AlonSoft-net/Dev-Workflows $($release.Path)"
+    }
+
+    Import-Module (Join-Path $release.Path 'modules' 'Dev-Workflows.psd1') -PassThru
 }
 
 <#
@@ -5512,79 +5566,6 @@ function Copy-ProgressEvent {
 
 <#
 .SYNOPSIS
-Takes one of the machine's run slots once one is free.
-
-.DESCRIPTION
-The machine's run slots are the ones Dev Workflows keeps for every project on the machine: lock files in a folder of
-the user's, which a run holds open, so the system frees a slot however the run ends, beside a file naming its holder.
-While every slot is held, the run waits, and says so once.
-
-.PARAMETER Folder
-The folder the machine's run slots are in.
-
-.PARAMETER Count
-The machine's number of run slots.
-
-.PARAMETER Holder
-The folder the run is made from, which the holder's file names.
-
-.OUTPUTS
-The slot: its Number, the Lock held open on it and the HolderPath.
-#>
-function Enter-MachineRunSlot {
-    [CmdletBinding()]
-    [OutputType([psobject])]
-    param(
-        [string] $Folder = $script:RunSlotFolder,
-        [ValidateRange(1, 64)] [int] $Count = 2,
-        [Parameter(Mandatory)] [string] $Holder
-    )
-
-    $null = New-Item -ItemType Directory -Path $Folder -Force
-    $hasSaidWaiting = $false
-
-    while ($true) {
-        for ($number = 1; $number -le $Count; $number++) {
-            try {
-                $lock = [System.IO.FileStream]::new((Join-Path $Folder "slot-$number.lock"), [System.IO.FileMode]::OpenOrCreate, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
-            }
-            catch [System.IO.IOException] {
-                continue
-            }
-
-            $holderPath = Join-Path $Folder "slot-$number.json"
-            [System.IO.File]::WriteAllText($holderPath, ([ordered]@{ ProcessId = $PID; Directory = $Holder; Started = [datetime]::UtcNow.ToString('o') } | ConvertTo-Json -Compress))
-            Write-Host "   holding the machine's run slot $number"
-
-            return [pscustomobject]@{ Number = $number; Lock = $lock; HolderPath = $holderPath }
-        }
-
-        if (-not $hasSaidWaiting) {
-            Write-Host "   every one of the machine's run slots is held, so the run waits for one"
-            $hasSaidWaiting = $true
-        }
-
-        Start-Sleep -Seconds 1
-    }
-}
-
-<#
-.SYNOPSIS
-Frees a run slot Enter-MachineRunSlot took.
-
-.PARAMETER Slot
-The slot.
-#>
-function Exit-MachineRunSlot {
-    [CmdletBinding()]
-    param([Parameter(Mandatory)] [psobject] $Slot)
-
-    Remove-Item -LiteralPath $Slot.HolderPath -Force -ErrorAction SilentlyContinue
-    $Slot.Lock.Dispose()
-}
-
-<#
-.SYNOPSIS
 Runs the browser checks, a test project or the fast gate on Linux, in a container, from the working tree as it stands.
 
 .DESCRIPTION
@@ -5661,9 +5642,10 @@ function Test-LinuxCheck {
 
     $runText = (@([System.IO.Path]::GetFileName($run[0])) + @($run | Select-Object -Skip 1 | ForEach-Object { if ($_ -match '\s|[~&|=]') { "'$_'" } else { $_ } })) -join ' '
     $commit = "$(git -C $root log -1 --format='%h %s' 2>$null)".Trim()
-    $enterRunSlot = ${function:Enter-MachineRunSlot}
+    # The run slot is taken through the tooling of the Dev-Workflows release the repository follows, imported as the step
+    # runs, so the count of the machine's slots moves with each release the repository takes.
+    $importDevWorkflowsModule = ${function:Import-DevWorkflowsModule}
     $runSlotFolder = $script:RunSlotFolder
-    $exitRunSlot = ${function:Exit-MachineRunSlot}
     $writeWorkingTreeArchive = ${function:Write-WorkingTreeArchive}
     $copyProgressEvent = ${function:Copy-ProgressEvent}
     $writeBuildPhase = ${function:Write-BuildPhase}
@@ -5672,16 +5654,14 @@ function Test-LinuxCheck {
     $nodeVersion = $tier.NodeVersion
     $isFast = $PSCmdlet.ParameterSetName -eq 'Fast'
 
-    # The fast gate checks the documents through the Dev Workflows release the repository follows, so a fast run takes
-    # that release's checkout into the container, read-only, where the machine holds one, at the same place in its home.
+    # The fast gate checks the documents through the Dev-Workflows release the repository follows, so a fast run takes
+    # that release's checkout into the container, read-only, at the same place in its home. The run slot is taken through
+    # the same checkout, so a machine without it fails the run before it starts.
     $devWorkflows = $null
 
     if ($isFast) {
         $release = Get-DevWorkflowsCheckout -RepositoryRoot $root
-
-        if (Test-Path -LiteralPath $release.Path) {
-            $devWorkflows = [pscustomobject]@{ Checkout = $release.Path; Target = "/root/.dev-workflows/$($release.Tag)" }
-        }
+        $devWorkflows = [pscustomobject]@{ Checkout = $release.Path; Target = "/root/.dev-workflows/$($release.Tag)" }
     }
 
     $dotNetVolume = $tier.DotNetVolume
@@ -5732,17 +5712,27 @@ google-chrome --version
     $description += "copy the working tree in, uncommitted changes among it, into the copy its build output is kept beside in $buildVolume, "
     $description += 'changing what changed and deleting what the tree no longer holds, '
     $description += if ($isBrowser) { 'install Google Chrome, ' } elseif ($isFast) { "with Node $nodeVersion for the script tests and the task programs' builds kept in the build volume, " } else { '' }
-    $description += if (-not $isFast) { '' } elseif ($devWorkflows) { "with the Dev Workflows checkout $($devWorkflows.Checkout) mounted for the documents check, " } else { 'with no Dev Workflows checkout, since this machine holds none of the release the repository follows, for the documents check, ' }
+    $description += if ($isFast) { "with the Dev-Workflows checkout $($devWorkflows.Checkout) mounted for the documents check, " } else { '' }
     $description += "and run $runText there, its progress copied into this run's feed"
     $description += if ($isBrowser) { ' and its results to artifacts/browser/results' } else { '' }
     $description += ', then remove the container'
 
     Invoke-BuildStep -Name 'linux' -Target $image -Description $description -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
-        $slot = & $enterRunSlot -Folder $runSlotFolder -Holder $root
+        $devWorkflowsModule = & $importDevWorkflowsModule -RepositoryRoot $root
         $runFolder = Join-Path $temporaryFolder "linux-$([guid]::NewGuid().ToString('N'))"
         $container = "forma-linux-$([guid]::NewGuid().ToString('N').Substring(0, 12))"
         $isStarted = $false
         $code = 1
+
+        # The slot's holder names the folder the run is made from, the location it's taken in.
+        Push-Location -LiteralPath $root
+
+        try {
+            $slot = & $devWorkflowsModule.ExportedCommands['Enter-RunSlot'] -Directory $runSlotFolder
+        }
+        finally {
+            Pop-Location
+        }
 
         try {
             docker version --format '{{.Server.Version}}' *> $null
@@ -5834,12 +5824,16 @@ google-chrome --version
             }
         }
         finally {
-            if ($isStarted) {
-                docker rm --force $container *> $null
-            }
+            try {
+                if ($isStarted) {
+                    docker rm --force $container *> $null
+                }
 
-            Remove-Item -LiteralPath $runFolder -Recurse -Force -ErrorAction SilentlyContinue
-            & $exitRunSlot -Slot $slot
+                Remove-Item -LiteralPath $runFolder -Recurse -Force -ErrorAction SilentlyContinue
+            }
+            finally {
+                & $devWorkflowsModule.ExportedCommands['Exit-RunSlot'] -Slot $slot
+            }
         }
 
         # The run's own code is the step's, set once the cleanup, whose commands set codes of their own, has run.
@@ -5923,32 +5917,31 @@ function Invoke-Gate {
         Write-BuildProgress -ProgressEvent @{ type = 'plan'; steps = @($steps) }
     }
 
-    # Every link and anchor the documents give is checked first, in seconds, by Dev Workflows' documents check, from the
-    # release the repository follows. CI checks them in each workflow's documents job, through the release's
-    # actions/documents, so a CI machine, which holds no checkout of the release, leaves the step to that job.
+    # Every link and anchor the documents give, and every Mermaid diagram they hold, is checked first, in seconds, by
+    # Dev-Workflows' documents check, from the release the repository follows. CI checks them in the documents job,
+    # through the release's actions/documents, so a CI machine leaves the step to that job.
     if ($Target -in 'Fast', 'DotNet', 'All') {
         $root = $Context.RepositoryRoot
         $devWorkflows = Get-DevWorkflowsCheckout -RepositoryRoot $root
-        $results.Add((Invoke-BuildStep -Name 'documents' -Target $root -Description "check every link and anchor the repository's Markdown documents give, through the Test-DocumentLink of Dev Workflows $($devWorkflows.Tag)" -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
-                    if (-not (Test-Path -LiteralPath $devWorkflows.Path)) {
-                        if ($env:GITHUB_ACTIONS -eq 'true') {
-                            Write-Host "   the workflow's documents job checks them, through Dev Workflows' actions/documents"
-                            $global:LASTEXITCODE = 0
-                            return
-                        }
-
-                        throw "Dev Workflows $($devWorkflows.Tag), the release the repository follows, has no checkout at $($devWorkflows.Path), which holds its documents check. This makes it: git clone --quiet --depth 1 --branch $($devWorkflows.Tag) https://github.com/AlonSoft-net/Dev-Workflows $($devWorkflows.Path)"
+        $results.Add((Invoke-BuildStep -Name 'documents' -Target $root -Description "check every link and anchor the repository's Markdown documents give and every Mermaid diagram they hold, through the documents check of Dev-Workflows $($devWorkflows.Tag)" -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
+                    if ($env:GITHUB_ACTIONS -eq 'true') {
+                        Write-Host "   the workflow's documents job checks them, through Dev-Workflows' actions/documents"
+                        $global:LASTEXITCODE = 0
+                        return
                     }
 
-                    $module = Join-Path $devWorkflows.Path 'actions' 'DevWorkflows.psm1'
+                    if (-not (Test-Path -LiteralPath $devWorkflows.Path)) {
+                        throw "Dev-Workflows $($devWorkflows.Tag), the release the repository follows, has no checkout at $($devWorkflows.Path), which holds its documents check. This makes it: git clone --quiet --depth 1 --branch $($devWorkflows.Tag) https://github.com/AlonSoft-net/Dev-Workflows $($devWorkflows.Path)"
+                    }
+
+                    $check = Join-Path $devWorkflows.Path 'actions' 'documents' 'Test-Document.ps1'
                     pwsh -NoProfile -Command {
-                        param($Module, $Root)
-                        Import-Module $Module
-                        $result = Test-DocumentLink -Root $Root -Exclude '.git', '.sandbox', 'node_modules', 'artifacts', 'bin', 'obj'
-                        Write-Host "Checked $($result.Documents) documents and the $($result.Links) links they give."
-                        $result.Problems | ForEach-Object { Write-Host "  $_" }
-                        exit $(if (@($result.Problems).Count -gt 0) { 1 } else { 0 })
-                    } -args $module, $root
+                        param($Check, $Root)
+                        # The check exits with 1 where it fails and ends without an exit where it passes, so its own outcome,
+                        # rather than the code of the last program it ran, decides.
+                        & $Check -Root $Root -Exclude '.git', '.sandbox', 'node_modules', 'artifacts', 'bin', 'obj'
+                        exit $(if ($?) { 0 } else { 1 })
+                    } -args $check, $root
                 }.GetNewClosure()))
     }
 

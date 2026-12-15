@@ -22,6 +22,7 @@
         'Get-AffectedCheck',
         'Get-AndroidEnvironment',
         'Get-PlatformCheck',
+        'Import-DevWorkflowsModule',
         'Invoke-AffectedCheck',
         'Invoke-CheckLoop',
         'Invoke-Gate',

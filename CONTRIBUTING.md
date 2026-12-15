@@ -10,10 +10,9 @@ that's wrong and `feature/<name>` for every other change.
    required check. It lands by fast-forward: the branch is rebased onto `dev` and `dev` advances to it, so every
    commit keeps its signature and `dev`'s history stays linear.
 
-Every commit on `dev`, `candidate` and `main` carries a verified signature. `main` holds the latest release and
-receives it from `candidate` alone, so a pull request into `main` from any other branch fails its promotion check
-until its base is changed to `dev`.
+Every commit on `dev`, `candidate` and `main` carries a verified signature. `main` holds the latest release, and only
+the maintainer's release command moves it, to the exact commit of a tested candidate, so a pull request goes into `dev`.
 
-[Dev Workflows](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/README.md) sets out the rules every FormaUI project follows for its branches, commits and
+[Dev-Workflows](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/README.md) sets out the rules every FormaUI project follows for its branches, commits and
 releases, [the repository's structure](docs/repository-structure.md) the build and the checks, and
-[the verification design](docs/verification-design.md#branches-and-promotion) when each check runs.
+[the verification design](docs/verification-design.md#branches-and-releases) when each check runs.

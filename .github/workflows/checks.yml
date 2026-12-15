@@ -13,7 +13,7 @@ on:
         type: string
         required: true
       parts:
-        description: The parts of the gate the change reaches, as Dev Workflows' reach names them, in JSON
+        description: The parts of the gate the change reaches, as Dev-Workflows' reach names them, in JSON
         type: string
         required: true
       runs:
@@ -119,6 +119,15 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: tests/scripts/package-lock.json
+
+      # The build's own cases run the Linux tier's step, which takes one of the machine's run slots through the tooling of
+      # the Dev-Workflows release the repository follows, so the job holds that release's checkout where a machine does.
+      - name: Take the Dev-Workflows release the repository follows
+        shell: pwsh
+        run: |
+          $release = (Get-Content -LiteralPath .claude/dev-workflows.json -Raw | ConvertFrom-Json).release
+          git clone --quiet --depth 1 --branch "v$release" https://github.com/AlonSoft-net/Dev-Workflows (Join-Path $HOME '.dev-workflows' "v$release")
+          if ($LASTEXITCODE -ne 0) { throw "Dev-Workflows v$release could not be cloned." }
 
       - name: Run the gate's .NET half
         run: pwsh ./build.ps1 DotNet
@@ -382,9 +391,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      # The packages the candidate's examples were built from and checked, which the candidate's packages are made of.
+      # The packages a candidate's or a long-term line's examples were built from and checked, which its release's packages
+      # are made of.
       - name: Keep the packages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/candidate' && runner.os == 'Linux' && matrix.attempt == 1
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/')) && runner.os == 'Linux' && matrix.attempt == 1
         uses: actions/upload-artifact@v7
         with:
           name: packages-gate
@@ -396,7 +406,7 @@ jobs:
   # machine with both MAUI workloads packs it, at the version the examples' pack packs the solution at.
   maui-package:
     name: package (MAUI)
-    if: github.event_name == 'push' && github.ref == 'refs/heads/candidate'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/'))
     runs-on: windows-latest
 
     steps:
@@ -434,14 +444,20 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-  # The candidate's packages, the gate's and the MAUI part's, kept as one for its release.
+  # A candidate's or a long-term line's packages, the gate's and the MAUI part's, kept as one for its release, and the
+  # run's record of the commit it checked, the version that commit declares and each package's file name and digest, which
+  # the release command and the release check hold the release to.
   packages:
     name: packages
     needs: [examples, maui-package]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/candidate'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/'))
     runs-on: ubuntu-latest
 
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+
       - name: Gather the packages
         uses: actions/download-artifact@v8
         with:
@@ -449,13 +465,23 @@ jobs:
           path: packages
           merge-multiple: true
 
-      - name: Keep the candidate's packages
+      - name: Keep the packages
         uses: actions/upload-artifact@v7
         with:
           name: packages
           path: packages
           if-no-files-found: error
           retention-days: 90
+
+      - name: Record the commit, its version and its packages
+        uses: AlonSoft-net/Dev-Workflows/actions/gate-record@352797333fe53bfc362715c841d90f207c9d8449 # v1.0.0-rc.1
+        with:
+          commit: ${{ inputs.commit }}
+          packages: packages
+          # The build reads the version as every package ships at it, a suffix or none.
+          version-command: |
+            Import-Module ./scripts/build/Forma.Build.psd1
+            (Initialize-BuildContext).Version
 
   # A Blazor Hybrid application on a phone, a tablet or a Mac builds from Forma's packages on the platform's own machine,
   # with the MAUI workload for its platform, which the gate's machines have no use for. Android's builds on Linux, and
@@ -732,7 +758,7 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: ./scripts/Update-CheckIssue.ps1 -Results results -Commit $env:COMMIT -Run $env:RUN -Repository $env:REPOSITORY -Event $env:EVENT -Summary $env:GITHUB_STEP_SUMMARY
 
-  # Every Markdown document's links and anchors, through Dev Workflows' documents check, where the change reaches the
+  # Every Markdown document's links and anchors, through Dev-Workflows' documents check, where the change reaches the
   # documents.
   documents:
     name: documents
@@ -745,6 +771,6 @@ jobs:
           ref: ${{ inputs.commit }}
 
       - name: Check the documents' links
-        uses: AlonSoft-net/Dev-Workflows/actions/documents@2d091dce8b3253c6362c3b778da231d72c4770bc # v1.0.0-preview.17
+        uses: AlonSoft-net/Dev-Workflows/actions/documents@352797333fe53bfc362715c841d90f207c9d8449 # v1.0.0-rc.1
         with:
           exclude: .git .sandbox node_modules artifacts bin obj

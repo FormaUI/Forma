@@ -1,8 +1,8 @@
-# Publishes a release from its signed annotated vX.Y.Z tag, which marks the commit promoted to main. Dev Workflows'
-# release check holds the tag to the release rules first; the packages the candidate's full run packed and checked are
-# then attached to the tag's GitHub release with their digests, and published from there, each after the packages it
-# depends on, to nuget.org and to the organization's GitHub feed. A publication that stops partway runs again for the
-# same tag and publishes what the feeds lack.
+# Publishes a release from its signed annotated vX.Y.Z tag, which marks the candidate's commit the release command moved
+# main to. Dev-Workflows' release check holds the tag to the release rules and to the full run's record of that commit
+# first; the packages the candidate's full run packed and checked are then attached to the tag's GitHub release with
+# their digests, and published from there, each after the packages it depends on, to nuget.org and to the organization's
+# GitHub feed. A publication that stops partway runs again for the same tag and publishes what the feeds lack.
 name: Release
 
 on:
@@ -16,10 +16,8 @@ concurrency:
 permissions:
   # The release's packages are attached to its GitHub release.
   contents: write
-  # The candidate's full run and the packages it kept are read.
+  # The candidate's full run, its record and the packages it kept are read.
   actions: read
-  # The promotion's pull request is read.
-  pull-requests: read
   # The packages are pushed to the organization's feed.
   packages: write
   # nuget.org exchanges the run's OIDC token for a key that lasts an hour, through its trusted publishing policy for this
@@ -39,7 +37,7 @@ jobs:
 
       - name: Hold the tag to the release check
         id: check
-        uses: AlonSoft-net/Dev-Workflows/actions/release-check@2d091dce8b3253c6362c3b778da231d72c4770bc # v1.0.0-preview.17
+        uses: AlonSoft-net/Dev-Workflows/actions/release-check@352797333fe53bfc362715c841d90f207c9d8449 # v1.0.0-rc.1
         with:
           gate-workflow: full.yml
           packages-artifact: packages
@@ -50,7 +48,7 @@ jobs:
 
       - name: Attach the release's packages
         id: packages
-        uses: AlonSoft-net/Dev-Workflows/actions/release-packages@2d091dce8b3253c6362c3b778da231d72c4770bc # v1.0.0-preview.17
+        uses: AlonSoft-net/Dev-Workflows/actions/release-packages@352797333fe53bfc362715c841d90f207c9d8449 # v1.0.0-rc.1
         with:
           gate-run-id: ${{ steps.check.outputs.gate-run-id }}
           packages-artifact: packages
@@ -80,7 +78,7 @@ jobs:
           user: soyeyalon
 
       - name: Publish to nuget.org
-        uses: AlonSoft-net/Dev-Workflows/actions/publish-packages@2d091dce8b3253c6362c3b778da231d72c4770bc # v1.0.0-preview.17
+        uses: AlonSoft-net/Dev-Workflows/actions/publish-packages@352797333fe53bfc362715c841d90f207c9d8449 # v1.0.0-rc.1
         with:
           directory: ${{ steps.packages.outputs.directory }}
           nuget-source: https://api.nuget.org/v3/index.json
@@ -88,7 +86,7 @@ jobs:
 
       # The organization's feed takes no symbols packages.
       - name: Publish to the organization's GitHub feed
-        uses: AlonSoft-net/Dev-Workflows/actions/publish-packages@2d091dce8b3253c6362c3b778da231d72c4770bc # v1.0.0-preview.17
+        uses: AlonSoft-net/Dev-Workflows/actions/publish-packages@352797333fe53bfc362715c841d90f207c9d8449 # v1.0.0-rc.1
         with:
           directory: ${{ steps.packages.outputs.directory }}
           nuget-source: https://nuget.pkg.github.com/FormaUI/index.json

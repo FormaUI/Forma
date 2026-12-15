@@ -1,0 +1,189 @@
+# Decisions
+
+The decisions a later session must keep for Forma, newest first, as
+[What outlives a session](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/records.md#what-outlives-a-session)
+sets out: each with what was decided, who decided it and when, why, and what was turned down. A decision that another
+document states, such as a design or a skill, is kept by that document, and its entry links it. A decision that
+changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
+decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
+
+## A release leaves nothing open
+
+*November 15, 2026, by the maintainer, who added to it on November 25, December 3 and December 4, 2026.*
+
+- **Decided:** a release sequence starts from the repository's open GitHub issues, where the nightly run files each
+  check that fails, as [Branches and releases](verification-design.md#branches-and-releases) sets out. Before the
+  release commit goes to `candidate`:
+  - each open issue is fixed, or its fixing commit found, by reproducing it filtered, repeated and under load;
+  - each issue is closed by hand once its fix is reviewed, with a comment naming what was wrong, the fixing commit and
+    the evidence that the fix works, such as the failure rate before it and the runs that pass after it;
+  - whatever the release's own runs turn up, a check that fails only under load among them, is fixed and proven;
+  - a fix known before the release goes into it, unless the maintainer puts it later.
+
+  A commit carries no closing keyword, such as `Fixes`.
+  [When a release is cut](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/releases.md#when-a-release-is-cut)
+  states the general rule: a release carries every fix known when its candidate is cut.
+- **Why:** the nightly run opens an issue for each failing check, comments on it each night the check fails, and
+  closes none. The open issues are where a flaky or failing check shows, so a release planned without them misses what
+  blocks it. A closing keyword closes its issue unreviewed once its commit reaches `main`. A finding left open after a
+  release is a loose end the maintainer has to raise again.
+- **Turned down:** releasing while a check that failed only under load was still being hunted, as Forma's
+  `1.0.0-preview.27` was; scheduling known fixes for after the next release; and closing an issue before its fix is
+  reviewed.
+
+## Forma's word for the concept is localization
+
+*November 14, 2026, by the maintainer, who had raised it once before.*
+
+- **Decided:** Forma's word for the concern is localization, and for a file or a culture it's locale, in code,
+  documents, tests and the Showcase. The words around them are:
+  - an **entry**, a key with its text, in a file, a source or the model;
+  - a **text**, what a key maps to;
+  - a **string**, what a locale serves its caller;
+  - **localized** and **unlocalized**, whether a key has text in a culture;
+  - **localize**, the verb: a file localizes a key.
+
+  "Translation", "translator" and "translate" are retired for the concept. They keep their other senses, such as the
+  glyph `Glyph.Translation`, the CSS `translate` property, the browser's `translate="no"` and a demo's Translate
+  action.
+- **Why:** one concept takes one word, as [the repository vocabulary](repository-vocabulary.md) asks of every concept.
+  A second word for it makes a reader wonder whether the two differ, and it came back one plausible name at a time.
+  Locali keeps the same vocabulary.
+- **Turned down:** "translation" as the word for it, in a design for the locale packs and again in the layout
+  redesign's `LocaleTranslations` type and its Translations section.
+
+## Forma's repository is public, and nothing committed names a private host or the legacy application
+
+*November 4, 2026, by the maintainer.*
+
+- **Decided:** Forma's repository is public, with its history as it stood, and so is Locali's. Nothing committed from
+  then on names a private consumer of Forma or the legacy application its components replace: a commit, a document,
+  code, a test's name or a fixture. Each is named by its role, "a host" or "the legacy application", as
+  [Origins](repository-structure.md#origins) and [Consumers](repository-structure.md#consumers) name them. A commit's
+  diff is checked for such names before it's made, and whatever names them stays in the ignored `.sandbox`.
+- **Why:** everything committed is published at once: commit messages, documents, test names and fixtures.
+- **Turned down:** no record shows.
+
+## A capability is one behavior, and a new aspect of it is an option
+
+*October 2026, by the maintainer. No record shows the day.*
+
+- **Decided:** a capability the browser layer gives an element is one behavior, named for the capability, with one C#
+  entry. A new aspect of the capability is an option on that behavior, in place of a sibling behavior and wrapper
+  beside it. A supporting type, such as an option enum, sits beside the wrapper. Focus is the case: `DomFocus` attaches
+  one interaction, and wrapping, the order of regions, roving and the element that takes the focus when its holder goes
+  away are options of `FocusInteractionOptions`. Its script modules sit together in the focus folder, one concept to a
+  module, as [The DOM watcher and engine](../.claude/skills/forma-scripting/SKILL.md#the-dom-watcher-and-engine) sets
+  out.
+- **Why:** the behavior is focus, and handing the focus on is an aspect of it. A sibling for each aspect splits one
+  capability across several classes and scripts, so a reader looks for it in several places.
+- **Turned down:** `FocusHandOff` beside `Focus`, a split a session made without a recorded decision, which was folded
+  back into `Focus` as its `heir` option.
+
+## Forma is one library, with no paid tier
+
+*September 20, 2026, by the maintainer.*
+
+- **Decided:** Forma is one library under one license. The composer and the explorer, with their Framework engines,
+  are ordinary parts of it, in this repository. A paid tier is the maintainer's to raise, and a session proposes none.
+- **Why:** the split's engineering cost fell on the free side: a package feed, a second Showcase, a packaged
+  test-support project and contracts across two repositories. A permissive license, MIT then and Apache 2.0 from
+  September 28, 2026, removed the boundary the split existed to serve. The maintainer holds the whole copyright, so a
+  paid tier stays possible, and a proposal for one starts from this trade-off.
+- **Turned down:** a separate `Forma.Blazor.Pro` repository holding the composer and the explorer as a paid tier, made
+  in September 2026 and folded back within days.
+
+## A reference is favored over an id where it serves better
+
+*No record shows the date. By the maintainer.*
+
+- **Decided:** references, typed values and objects are favored over identifiers where they serve the design better,
+  for the type safety and clarity they give. An id stays where it's the better choice: each place an id travels weighs
+  the two and keeps the better one. A name holding an id says so, in the term the codebase already has for the value.
+  `RuntimeKey` is the text form of `RuntimeId`, and it keeps its name on both sides of the interop boundary, as
+  `runtimeKey` in the browser.
+- **Why:** a bare name hides that it holds an id. Two names for one value, differing only in form, make a reader
+  wonder whether the two differ.
+- **Turned down:** a bare `owner` holding a runtime id's text; and `OwnerId` beside `RuntimeId`, a second name for the
+  same value.
+
+## A test project has a README only where its code needs one
+
+*No record shows the date. By the maintainer.*
+
+- **Decided:** the rule that every project has a README, as
+  [READMEs](../.claude/skills/forma-documenting/SKILL.md#readmes) sets out, covers the source projects: the packages,
+  the internal assemblies, the locale packs and the Showcase. A test project gets one only where a contributor needs
+  something its code doesn't show.
+  `Forma.Framework.Localization.Json.Tests` is the model: its README lays out how its embedded fixtures' names meet the
+  names the runtime derives from types, since moving a fixture changes what is tested.
+- **Why:** a test project whose tests read plainly from their names has nothing for a README to say, and one written
+  for it is churn.
+- **Turned down:** a README for every test project, which a session had begun writing.
+
+## Forma's scale targets come from what any host may give it
+
+*No record shows the date. By the maintainer.*
+
+- **Decided:** a benchmark, a scale target or a performance budget is set from what a general-purpose component
+  library is expected to carry and from the web's own thresholds, such as its 200-millisecond threshold for an
+  interaction. A host can hand any view any number of items, so the data volumes of the hosts Forma serves set none of
+  them. The legacy application and the hosts still give a component its real states, vocabulary, edge cases and
+  behavior, as [Designing from what came before](../CLAUDE.md#designing-from-what-came-before) asks.
+- **Why:** Forma is published to the public. A host's small numbers would justify a view that can't carry a larger
+  set, a limit a public library can't assume.
+- **Turned down:** sizing the data view's list, cards and tree by the data the hosts Forma serves hold.
+
+## A Showcase page's tabs come from its variant files
+
+*No record shows the date. By the maintainer.*
+
+- **Decided:** a Showcase page that needs tabs is split into variant files, one for each tab. A variant is a sibling
+  file named `{Page}.{Variant}.razor`, such as `FormaEmojiPage.Twemoji.razor`, with a route of its own under the
+  page's. The Showcase's catalog finds it by its name, and the layout draws the tab strip over the page, each tab a
+  link to its page's route, labeled with its variant's name. A page draws no tab strip of its own.
+- **Why:** the Showcase already has the convention, so a tab takes one file, and each tab has an address of its own.
+- **Turned down:** wrapping a page's demos in the library's tabs component inside the page, as a session first did for
+  the data view's views.
+
+## A concept gets a project of its own, however small
+
+*No record shows the date. By the maintainer.*
+
+- **Decided:** each concept is its own project and package, however small it is, laid out as
+  [Solution structure](repository-structure.md#solution-structure) sets out. Small projects stay apart, and a session
+  never proposes folding them into a shared core or common assembly, nor asks whether one is too small to be a
+  project. The README, test project and project file each one carries are a cost the maintainer accepts for it.
+- **Why:** a shared core is the assembly every other depends on. Nothing placed there can be reshaped, deprecated or
+  removed without touching every consumer at once, so it only grows. A small assembly holding one concept can be
+  replaced or retired on its own.
+- **Turned down:** folding the smallest dependency-free assemblies of the time, `Events`, `Timing` and
+  `Emojis.Unicode`, into a shared `Forma.Framework` core, with a size under which a new primitive would join the core.
+
+## Code that stays is written in its own language's idiom
+
+*No record shows the date. By the maintainer.*
+
+- **Decided:** everything in the repository that stays is written to the conventions, patterns and best practices of
+  its own language, at the quality the library holds, whatever folder it sits in. A C# task program is held to the
+  library's standard, and a PowerShell script is written as PowerShell. Only throwaway work, which lives in
+  `.sandbox`, is exempt. [Task scripts](../.claude/skills/forma-verifying/SKILL.md#task-scripts) gives PowerShell's
+  case: a here-string builds a file, never a `StringBuilder` appended a line at a time.
+- **Why:** a pattern carried over from another language reads as that language in the wrong syntax. Whether code
+  stays decides the quality it's held to.
+- **Turned down:** holding task scripts to a lower standard than the library, as `scripts/` was written when the
+  maintainer raised it.
+
+## Configuration sits in the file of the scope it applies to
+
+*No record shows the date. By the maintainer.*
+
+- **Decided:** where a directory or a project has a `Directory.Build.props` or an `.editorconfig` of its own, such as
+  `tests/Directory.Build.props` or `src/Blazor/Forma.Blazor/.editorconfig`, a setting for that scope goes in that
+  file. The root files hold what is repository-wide, and reach into such a scope by neither a path glob nor an MSBuild
+  condition naming a project.
+- **Why:** a reach from the root repeats a boundary a nearer file already draws, breaks when something is renamed or
+  moved, and puts the setting far from the code it governs.
+- **Turned down:** a `NoWarn` in the root `Directory.Build.targets` behind a condition naming `Forma.Blazor.Tests`,
+  where `tests/Directory.Build.props` already set `NoWarn` for that scope; and sections of the root `.editorconfig`
+  keyed by path globs for the JavaScript interop assembly and the tests.

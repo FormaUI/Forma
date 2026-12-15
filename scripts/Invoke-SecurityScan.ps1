@@ -8,7 +8,9 @@ and on an error the Showcase logs.
 
 .DESCRIPTION
 Starts the Showcase through Start-Showcase.ps1 and runs ZAP's automation plan, zap/ScanShowcase.yaml, against it in a
-container of ZAP's official image. What the run keeps is under artifacts/security/, emptied as a run starts: ZAP's
+container of ZAP's official image. The Showcase holds one of the machine's run slots while it builds and the scan holds
+one while ZAP runs, each taken through the tooling of the Dev-Workflows release the repository follows, so the scan runs
+inside no other run slot. What the run keeps is under artifacts/security/, emptied as a run starts: ZAP's
 report in HTML and JSON, ZAP's own log, its record of the server errors it received, and the Showcase's log and error
 output. The Showcase is stopped and the container removed as the run ends, however it ends.
 
@@ -345,9 +347,26 @@ try {
         $zapImage, 'zap.sh', '-cmd', '-autorun', '/zap/plan/ScanShowcase.yaml'
     )
 
-    # ZAP's own diagnostics go to its log, which the run keeps; the plan's progress is what is shown.
-    & docker @dockerArguments 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -notmatch '^\d+ \[[^\]]+\] (INFO|DEBUG) |^\s+at |FileSystemPreferences|^INFO: ' } | Out-Host
-    $zapExitCode = $LASTEXITCODE
+    # The scan, whose rule drives browsers, holds one of the machine's run slots, taken once the Showcase, which holds its
+    # own while it builds, serves. The slot's holder names the folder the run is made from, the location it's taken in.
+    Import-Module (Join-Path $PSScriptRoot 'build' 'Forma.Build.psd1')
+    $devWorkflowsModule = Import-DevWorkflowsModule -RepositoryRoot $repositoryRoot
+    Push-Location -LiteralPath $repositoryRoot
+    try {
+        $slot = & $devWorkflowsModule.ExportedCommands['Enter-RunSlot']
+    }
+    finally {
+        Pop-Location
+    }
+
+    try {
+        # ZAP's own diagnostics go to its log, which the run keeps; the plan's progress is what is shown.
+        & docker @dockerArguments 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -notmatch '^\d+ \[[^\]]+\] (INFO|DEBUG) |^\s+at |FileSystemPreferences|^INFO: ' } | Out-Host
+        $zapExitCode = $LASTEXITCODE
+    }
+    finally {
+        & $devWorkflowsModule.ExportedCommands['Exit-RunSlot'] -Slot $slot
+    }
 
     # ZAP rolls its log over at 4 MB and keeps the three before it, so each is kept where it's there.
     foreach ($zapLogName in 'zap.log', 'zap.log.1', 'zap.log.2', 'zap.log.3') {

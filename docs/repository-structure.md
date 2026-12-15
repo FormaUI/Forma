@@ -337,6 +337,9 @@ dotnet run --project src/Blazor/Forma.Blazor.Showcase
 - **`scripts/Start-Showcase.ps1` does both**, with `-Force` stopping the one already listening and `-Port` choosing
   where. It sets the address and the environment itself rather than leaving them to the launch profile, which is not
   checked in and so exists only where a project has been run from an editor.
+- **It builds in one of the machine's run slots, then serves.** The build takes a slot through the tooling of the
+  Dev-Workflows release the repository follows and frees it before the Showcase starts, so a Showcase left running
+  holds none.
 
 ## Tests
 
@@ -682,12 +685,19 @@ a task program fails it, and runs the unit and bUnit suites from that build, thr
 `artifacts/fast/`. It also runs the script tests, in their order alone, and the task programs' tests, for feedback
 within minutes. The examples, which build from the packed packages, stay with the browser check.
 
-**The documents check is Dev Workflows'.** The gate's `documents` step, in the fast gate too, runs `Test-DocumentLink`
-from the Dev Workflows release the repository follows, which `.claude/dev-workflows.json` names, out of its checkout in
-the machine's Dev Workflows home, `~/.dev-workflows/<tag>`: every relative link and anchor the repository's Markdown
-documents give resolves, past the sandbox, the build output and the installed packages. A machine without that
-checkout fails the step, naming the command that makes it. In CI each workflow's `documents` job runs the release's `actions/documents` on the same
-documents, and a CI machine's gate leaves the step to that job.
+**The documents check is Dev-Workflows'.** The gate's `documents` step, in the fast gate too, runs the documents check
+of the Dev-Workflows release the repository follows, which `.claude/dev-workflows.json` names, out of its checkout in
+the machine's Dev-Workflows home, `~/.dev-workflows/<tag>`. It reads the repository's Markdown documents that git
+doesn't ignore, past the sandbox, the build output and the installed packages:
+
+- every relative link and anchor they give resolves, through `Test-DocumentLink`;
+- every Mermaid diagram they hold parses, through `Test-DocumentDiagram`, by Mermaid's own parser, which Node.js 20.19
+  or later runs, installed into `.sandbox/tools` the first time.
+
+A machine without that checkout fails the step, naming the command that makes it, and so does every script that takes
+one of the machine's run slots through its tooling: `linux.ps1`, `loop.ps1`, `Start-Showcase.ps1` and
+`Invoke-SecurityScan.ps1`. In CI each workflow's `documents` job
+runs the release's `actions/documents` on the same documents, and a CI machine's gate leaves the step to that job.
 
 **The full gate runs every check the machine can.** On Windows that includes WebView2's checks. Where the Android
 environment is installed as `.config/android.json` declares it and the `maui-android` workload is installed, it
@@ -733,10 +743,11 @@ other case lists a JS initializer twice and stops in its compression.
 | Workflow | Runs | When |
 |----------|------|------|
 | `fast.yml` | The fast gate, on Linux, and the documents check, each where the change reaches it | A pull request into `dev` from a fork, and a run dispatched by hand; a push runs nothing, its author having run the fast gate first |
-| `full.yml` | The full gate on Linux and on Windows, each platform's browser check beside its gate: one job building it and publishing its hosts, six shares of its checks on Windows and three on Linux run on that build side by side, the components' early runs in two more on Linux, and one job packing the solution and running the examples' checks; the MAUI example's build and smoke check on Android, and the components in Android's web view in two shares, each on an emulator of 1280 by 800 points; every package checked for known vulnerabilities; a report naming what failed in the run's summary, which files each failing check as an issue on the nightly run alone; and the documents check, each where the change reaches it; and once the nightly run passes, or a run dispatched with `daily` asks, a daily build of the solution's packages and the theme's MAUI part at `X.Y.Z-daily.YYYYMMDD.N`, published to the organization's GitHub feed alone | A push to an `integration/` branch, to a long-term line's `release/` branch and to `candidate`; nightly on `dev`, the checks only where `dev` moved since the last nightly run that passed and the dependency check every night; and a run dispatched by hand for the reason it gives, which can repeat the shares and the examples' checks and narrow the shares by a filter |
+| `full.yml` | The full gate on Linux and on Windows, through the checks of `checks.yml`, which it calls with the commit it checks, and the nightly run with `dev`'s own `checks.yml`; and once the nightly run passes, or a run dispatched with `tip` asks, a tip build of the solution's packages and the theme's MAUI part at `X.Y.Z-0.tip.YYYYMMDD.N`, published to the organization's GitHub feed alone | A push to an `integration/` branch, to a long-term line's `release/` branch and to `candidate`; nightly on `dev`, the checks only where `dev` moved since the last nightly run that passed and the dependency check every night; and a run dispatched by hand for the reason it gives, which can repeat the shares and the examples' checks and narrow the shares by a filter |
+| `checks.yml` | The full gate's checks, each where the change reaches it: each platform's gate with its browser check beside it, one job building it and publishing its hosts, six shares of its checks on Windows and three on Linux run on that build side by side, the components' early runs in two more on Linux, and one job packing the solution and running the examples' checks; the MAUI example's build and smoke check on Android, and the components in Android's web view in two shares, each on an emulator of 1280 by 800 points; every package checked for known vulnerabilities; a report naming what failed in the run's summary, which files each failing check as an issue on the nightly run alone; and the documents check. On a push to `candidate` or to a `release/` branch, it keeps the packages and the gate's record, which the release check reads | Called by `full.yml`, never by an event of its own |
 | `canary.yml` | The full gate on Linux against the newest preview SDK in place of the pinned one, then the list of packages with newer versions, as a report alone | Every Monday at 06:00 UTC, and a run dispatched by hand |
 
-**Each workflow runs a job where the change reaches it.** Its first job works it out through Dev Workflows'
+**Each workflow runs a job where the change reaches it.** Its first job works it out through Dev-Workflows'
 `actions/reach`, counting from the newest commit the workflow passed on: the documents alone reach the documents check,
 and the code, and the documents a package carries or a check reads, reach every other check. A push to `candidate`, to
 an integration branch or to a long-term line's branch, a run dispatched by hand and a change to the workflow reach every
@@ -744,9 +755,9 @@ job, and the nightly run
 names `dev`'s commit, which the action records, so a night `dev` didn't move checks nothing. Each workflow's last job,
 `Gate`, gives its one status: every job the change reached passed.
 
-**`dev-workflows.json` at the root names the Dev Workflows jobs the repository takes,** which run in the
-maintainer's automation through Dev Workflows' GitHub App, in
-[the format Dev Workflows sets](https://github.com/AlonSoft-net/Dev-Workflows/blob/dev/README.md#a-projects-dev-workflowsjson):
+**`dev-workflows.json` at the root names the Dev-Workflows jobs the repository takes,** which run in the
+maintainer's automation through Dev-Workflows' GitHub App, in
+[the format Dev-Workflows sets](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/README.md#a-projects-dev-workflowsjson):
 
 - **The CI watcher** reads the repository's recent CI runs every six hours and reports a failed run, or a scheduled
   workflow overdue, in an issue labeled `ci-watch`. The file names the scheduled workflows with their periods,
@@ -811,7 +822,9 @@ them, their project alone, unrestored and without its references, where a check 
 filter selects, reads off the checks' sources which hosts they open, and builds a host a change reached only where a
 check selected opens it, leaving the other waiting until a run needs it. It starts the components host again where its
 build changed or it stopped answering, and runs the checks against it; the checks start everything else as in any run,
-the browsers among them. The host stops itself once it has answered nothing for half an hour, and `loop.ps1 -Stop` or a
+the browsers among them. Each run holds one of the machine's run slots, through the tooling of the Dev-Workflows
+release the repository follows, from its build to its checks' end, so the host it keeps holds none between runs and
+the loop is never run inside another slot. The host stops itself once it has answered nothing for half an hour, and `loop.ps1 -Stop` or a
 clean stops it at once. A filter selecting a web view's or an Android device's row, or a check that reads a published
 host, the full client or the examples, is refused, since `browser.ps1` runs those. The loop writes its state, its copy
 of the host and its results under `artifacts/loop/`, and takes `-Early`, `-Visible` and `-Times` as `browser.ps1` does.
@@ -847,7 +860,7 @@ tracks or would track and nothing it ignores, and synced into the copy the volum
 where the working tree stands, keeps with the build output beside it: a file changed is copied, a file the tree no
 longer holds is deleted, and the build output is left alone, so the build is incremental. The volume also keeps the
 user's data folder, where Linux builds the task programs, and, for the fast gate's script tests, the Node the fast
-workflow sets up, installed the first time. A fast run mounts the checkout of the Dev Workflows release the repository
+workflow sets up, installed the first time. A fast run mounts the checkout of the Dev-Workflows release the repository
 follows, read-only, for the documents check. The run's progress is copied
 into the run's feed as it goes, and the browser checks' results are copied to `artifacts/browser/results`. The
 container is removed however the run ends, and the volumes and the image are kept.
@@ -938,7 +951,7 @@ approved verb, as PowerShell requires of anything a module exports.
 beside them is the module the brand-artwork scripts share.
 
 **`Update-CheckIssue.ps1`** is the full run's report, which CI runs: it reads every run's results and, on the nightly
-run alone, files each failing check as an issue, as [the verification design](verification-design.md#branches-and-promotion)
+run alone, files each failing check as an issue, as [the verification design](verification-design.md#branches-and-releases)
 sets out. `-Event` names the event that started the run, and any but the nightly run's, `schedule`, names what failed
 and files nothing; either way the report says which it did and why, in its output and in the Markdown file `-Summary`
 names, the run's summary in CI. `-WhatIf` describes what it would file without reading or changing an issue.
@@ -1007,9 +1020,9 @@ else run from a single file on the machine.
 
 ## Branches and releases
 
-Work lands on `dev`, and a release reaches `main` by promotion, as
-[the verification design](verification-design.md#branches-and-promotion) sets out after
-[Dev Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/README.md).
+Work lands on `dev`, and a release moves `main` to a tested candidate's exact commit, as
+[the verification design](verification-design.md#branches-and-releases) sets out after
+[Dev-Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/README.md).
 
 **Every package ships at the one version the root properties file holds.** A commit on `dev` sets it before the
 candidate's final run, and the examples read it from that file.
@@ -1019,17 +1032,17 @@ A release takes these steps:
 1. **`candidate` fast-forwards to the candidate**, whose push runs the full workflow. Its Linux gate keeps the
    packages the browser step packed at that version, built the examples from and checked, and a Windows job packs the
    theme's MAUI part, which targets each platform it reaches, for Android and Windows; the run keeps both as the artifact
-   `packages`.
-2. **A pull request from `candidate` into `main`** carries the required `promotion` check, which `promotion.yml` runs
-   through Dev Workflows' promotion check.
-3. **The maintainer's release command promotes and tags the candidate.** Dev Workflows'
-   [`commands/New-Release.ps1`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/README.md#the-release-command),
-   run from a checkout of the Dev Workflows release Forma follows, holds the release to the rules, signs the annotated
-   tag `vX.Y.Z` on the candidate's exact commit, and pushes `main` and the tag in one atomic push, which marks the pull
-   request merged.
-4. **The tag starts `release.yml`.** It runs Dev Workflows' release check and attaches the candidate's packages to the
-   tag's GitHub release with their digests. It then publishes those packages, each after the packages it depends on,
-   to nuget.org through its trusted publishing and to the organization's GitHub feed.
+   `packages`, beside the gate's record, which Dev-Workflows' `actions/gate-record` writes: the commit checked, the
+   version it declares, and each package's file name and SHA-256 digest.
+2. **The maintainer's release command moves `main` and tags the candidate.** Dev-Workflows'
+   [`commands/New-Release.ps1`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/README.md#the-release-command),
+   run from a checkout of the Dev-Workflows release Forma follows, holds the release to the rules and to the gate's
+   record, signs the annotated tag `vX.Y.Z` on the candidate's exact commit, and pushes `main` and the tag in one atomic
+   push.
+3. **The tag starts `release.yml`.** It runs Dev-Workflows' release check, which holds the tag to the gate's record,
+   and attaches the candidate's packages to the tag's GitHub release with their digests. It then publishes those
+   packages, each after the packages it depends on, to nuget.org through its trusted publishing and to the
+   organization's GitHub feed.
 
 A publication that stops partway runs again for the same tag and publishes what the feeds lack, so a tag marks
 exactly the commit its packages were built from.

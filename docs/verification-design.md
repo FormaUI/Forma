@@ -2,7 +2,7 @@
 
 Forma's code is checked by tests of five kinds, run by two gates. This design states what each kind proves,
 where its suites live and what they are named, where the helpers they share live, which gate runs what and
-when, and how a commit is promoted from the integrated work to a release.
+when, and how a commit goes from the integrated work to a release.
 
 ## Kinds of test
 
@@ -139,8 +139,9 @@ nothing about why it failed on the first.
 
 ## Gates
 
-- **Fast,** `./build.ps1 Fast`: every link and anchor the documents give, through Dev Workflows' documents check, every unit and bUnit test, the JavaScript
-  unit tests and the task programs' tests. It restores and builds the whole solution and every task program once,
+- **Fast,** `./build.ps1 Fast`: every link and anchor the documents give and every Mermaid diagram they hold, through
+  Dev-Workflows' documents check, every unit and bUnit test, the JavaScript unit tests and the task programs' tests. It
+  restores and builds the whole solution and every task program once,
   analyzers on, so every commit leaves everything the solution holds compiling, then runs the unit and bUnit tests
   without rebuilding, leaving out packaging, the examples, which build from the packages, and every check that needs a
   published host. Whoever pushes to the repository runs it before the push, and CI runs it on a pull request into `dev`
@@ -155,7 +156,7 @@ nothing about why it failed on the first.
   platform's browser check, every share of it among them, and its examples, Android's E2E in each of its shares, and
   the components' early runs on Linux in each of theirs. The MAUI example's builds for iOS and Mac Catalyst, on a
   hosted Mac, are reported beside them and hold nothing. A local full run leaves each required platform it names as one
-  it couldn't run to CI's full run of the same SHA, which promotion waits for. The nightly run on `dev` holds the same
+  it couldn't run to CI's full run of the same SHA, which a release waits for. The nightly run on `dev` holds the same
   coverage as a candidate's. It runs the JavaScript unit tests once in the order each file declares them and, once they
   pass, again with each file's tests shuffled on a seed taken from the commit, its first eight hexadecimal digits, which
   the run names: a test passing only after the one before it fails, the same commit runs the same order again and
@@ -313,31 +314,35 @@ sets out, and a text a field took before its edits listened reaches the componen
   as an autofill's animation, since what the browser did earlier reaches the script through the element's own state,
   such as `:autofill`.
 
-## Branches and promotion
+## Branches and releases
 
-Forma follows [Dev Workflows `1.0.0-preview.17`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/README.md): its [branches](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/docs/branches.md)
+Forma follows [Dev-Workflows `1.0.0-rc.1`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/README.md): its [branches](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/branches.md)
 set out how work lands on `dev` and how a candidate is stabilized on `candidate`, and its
-[releases](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/docs/releases.md) how `main` receives the candidate by promotion and how its tag is
-released. What Forma adds is when each of its gates runs. CI runs the full gate on four occasions alone, and the fast
+[releases](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/releases.md) how the release command moves `main` to the candidate's tested commit and how its
+tag is released. What Forma adds is when each of its gates runs. CI runs the full gate on four occasions alone, and the fast
 gate on a fork's pull request; a push to `dev` or to a fix or feature branch runs nothing, since whoever pushes runs the
-fast gate first. Within a run, each job runs where the change reaches it, as Dev Workflows' `actions/reach` works it out
+fast gate first. Within a run, each job runs where the change reaches it, as Dev-Workflows' `actions/reach` works it out
 from the newest commit the workflow passed on: a change to documents alone runs the documents' check alone, and a push
 to `candidate` or to an integration branch, a dispatched run and a change to the workflow reach every job. Each
-workflow's last job, `Gate`, gives its one status. The nightly run, which GitHub schedules from the default branch's
-workflow, resolves `dev` to one commit, which every job checks out and `actions/reach` records, so a night `dev`
-didn't move since the last passing run checks nothing; a run dispatched by hand checks the branch it's dispatched on.
+workflow's last job, `Gate`, gives its one status. The full gate's jobs live in `checks.yml`, which `full.yml` calls with
+the commit it checks. The nightly run, which GitHub schedules from the default branch's workflow, resolves `dev` to one
+commit, which every job checks out and `actions/reach` records, so a night `dev` didn't move since the last passing run
+checks nothing. It calls `dev`'s own `checks.yml`, so a change to a check reaches the nightly run before its release.
+The default branch's `full.yml` and a long-term line's call that `checks.yml` too, since GitHub loads a called workflow
+even for a job it skips, so its inputs and the permissions its jobs ask for change only by addition: a new input is
+optional, and no job asks for a permission `full.yml` doesn't grant. A run dispatched by hand checks the branch it's
+dispatched on.
 
 | Event | What runs |
 | --- | --- |
 | A push to `dev` or to a fix or feature branch | Nothing: whoever pushes runs the fast gate before the push. |
 | A pull request into `dev` | The fast gate, its required check, where the pull request comes from a fork; one from the repository's own branches skips it, which the required check takes as passed, its author having run the gate before pushing. |
 | A push to an `integration/` branch | The full gate on the integrated commit, before `dev` moves to it. |
-| A push to a long-term line's branch, `release/X.Y` | The full gate on the patch it takes. |
-| Nightly on `dev` | The full gate on each commit once, Android's E2E included, so an integration regression surfaces before a candidate is selected: where `dev` moved since the last nightly run that passed, and never again on a commit a nightly run failed on, unless that run was cancelled or failed in the infrastructure, which earns it one retry. Once it passes, a daily build of the release in development, `X.Y.Z-daily.YYYYMMDD.N`, is published to the organization's GitHub feed alone. The dependency check runs every night. Every job keeps its checks' results. |
+| A push to a long-term line's branch, `release/X.Y` | The full gate on the patch it takes, its packages kept and recorded as a candidate's are. |
+| Nightly on `dev` | The full gate on each commit once, Android's E2E included, so an integration regression surfaces before a candidate is selected: where `dev` moved since the last nightly run that passed, and never again on a commit a nightly run failed on, unless that run was cancelled or failed in the infrastructure, which earns it one retry. Once it passes, a tip build of the release in development, `X.Y.Z-0.tip.YYYYMMDD.N`, is published to the organization's GitHub feed alone. The dependency check runs every night. Every job keeps its checks' results. |
 | A run of `full.yml` dispatched by hand | The full gate on the branch it's dispatched on, for the reason it gives, which can repeat each share of the browser checks and the examples' checks, each run on a runner of its own, and narrow the shares by a filter, so a check that fails sometimes shows as a rate. |
-| A push to `candidate` | The full gate on the candidate's SHA, packaging, integration, smoke, the browsers, WebView2 and Android's E2E included; its Linux examples job keeps the packages it packed, built the examples from and checked. |
-| A pull request into `main` | Dev Workflows' promotion check, the required check `promotion`. |
-| A release tag | Dev Workflows' release check, then the candidate's packages attached to the tag's GitHub release and published from there to nuget.org and the organization's GitHub feed. |
+| A push to `candidate` | The full gate on the candidate's SHA, packaging, integration, smoke, the browsers, WebView2 and Android's E2E included; its Linux examples job keeps the packages it packed, built the examples from and checked, and the run records the commit, the version it declares and each package's digest, which the release command and the release check hold the release to. |
+| A release tag | Dev-Workflows' release check, which holds the tag to that record, then the candidate's packages attached to the tag's GitHub release and published from there to nuget.org and the organization's GitHub feed. |
 
 **The nightly run files what fails.** A last job reads every run's results together and opens or updates one issue
 for each failing check, labeled `nightly`. It's labeled `flaky` where the check passed in some runs of the commit and
