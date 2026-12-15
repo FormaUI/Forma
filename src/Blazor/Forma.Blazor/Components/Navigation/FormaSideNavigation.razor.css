@@ -1,0 +1,198 @@
+/* FormaSideNavigation — a section's links in a backdrop column at the reading-start side of its page, the current page's link
+   marked by a bar, a weight and a tint, folded into a disclosure above the page while the component is narrow. */
+
+/* Container queries size against the component's own width, so a narrow pane folds it as a phone does. */
+.forma-side-navigation {
+    container-type: inline-size;
+}
+
+/* ── The section ── */
+/* Narrow, the column stands above the page, a seam of canvas between them. */
+.forma-side-navigation-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+}
+
+::deep .forma-side-navigation-column {
+    align-content: start;
+    padding: var(--space-2);
+}
+
+.forma-side-navigation-page {
+    min-inline-size: 0;
+}
+
+/* ── The disclosure ── */
+/* The summary names the current page, and opens the links beneath it, pushing the page down. */
+.forma-side-navigation-summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--target-size-md);
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary-color);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    list-style: none;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+/* WebKit draws its triangle through a pseudo-element of its own rather than the list marker. */
+.forma-side-navigation-summary::-webkit-details-marker {
+    display: none;
+}
+
+.forma-side-navigation-summary-text {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+/* The arrow down while the disclosure is closed, and up while it is open. */
+.forma-side-navigation-disclosure[open] ::deep .forma-side-navigation-summary-open-arrow,
+.forma-side-navigation-disclosure:not([open]) ::deep .forma-side-navigation-summary-close-arrow {
+    display: none;
+}
+
+.forma-side-navigation-disclosure[open] > .forma-side-navigation-summary {
+    margin-block-end: var(--space-2);
+}
+
+.forma-side-navigation-summary:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring-inset);
+}
+
+/* ── The groups ── */
+.forma-side-navigation-group + .forma-side-navigation-group {
+    margin-block-start: var(--space-4);
+}
+
+.forma-side-navigation-group-title {
+    padding: var(--space-2) var(--space-3);
+    color: var(--text-secondary-color);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+}
+
+.forma-side-navigation-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* ── The links ── */
+.forma-side-navigation-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--target-size-md);
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary-color);
+    font-size: var(--font-size-sm);
+    text-decoration: none;
+    touch-action: manipulation;
+}
+
+.forma-side-navigation-link-title {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+    .forma-side-navigation-summary:hover,
+    .forma-side-navigation-link:hover {
+        background: var(--hover-bg-color);
+    }
+}
+
+/* Inward, so a link's ring stays inside the column. */
+.forma-side-navigation-link:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring-inset);
+}
+
+/* After the hover, so the current link keeps its tint under the pointer. */
+.forma-side-navigation-link[aria-current="page"] {
+    background: var(--primary-subtle-color);
+    color: var(--primary-ink-color);
+    font-weight: 500;
+}
+
+/* The bar at the current link's reading-start edge, so it reads without its color. */
+.forma-side-navigation-link[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    inset-block: var(--space-2);
+    inset-inline-start: 0;
+    inline-size: 3px;
+    border-radius: var(--radius-pill);
+    background: var(--primary-ink-color);
+}
+
+/* A count beside the title, a pill taking the current link's color with it. */
+.forma-side-navigation-count {
+    flex-shrink: 0;
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--hover-bg-color);
+    color: var(--text-secondary-color);
+    font-size: var(--font-size-xs);
+    font-weight: 400;
+    line-height: var(--line-height-target);
+    font-variant-numeric: tabular-nums;
+}
+
+.forma-side-navigation-link[aria-current="page"] .forma-side-navigation-count {
+    background: var(--primary-subtle-color);
+    color: var(--primary-ink-color);
+}
+
+@media (pointer: coarse) {
+    .forma-side-navigation-summary,
+    .forma-side-navigation-link {
+        min-block-size: var(--target-size-touch);
+    }
+}
+
+/* Forced colors drop the tint, the bar and the focus ring's shadow, so the current link draws a border of its own and focus an
+   outline, after the current link's so it shows there too. */
+@media (forced-colors: active) {
+    .forma-side-navigation-link[aria-current="page"] {
+        outline: 2px solid CanvasText;
+        outline-offset: -2px;
+    }
+
+    .forma-side-navigation-summary:focus-visible,
+    .forma-side-navigation-link:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+}
+
+/* ── Wide ── */
+/* From 40rem the column stands beside the page, 15rem wide, leaving the page 25rem at the least. The disclosure's summary is
+   hidden and its closed content drawn in place, where a browser draws ::details-content; elsewhere the disclosure stays. */
+@container (min-width: 40rem) {
+    .forma-side-navigation-section {
+        grid-template-columns: 15rem minmax(0, 1fr);
+    }
+
+    @supports selector(::details-content) {
+        .forma-side-navigation-summary {
+            display: none;
+        }
+
+        .forma-side-navigation-disclosure::details-content {
+            content-visibility: visible;
+        }
+    }
+}

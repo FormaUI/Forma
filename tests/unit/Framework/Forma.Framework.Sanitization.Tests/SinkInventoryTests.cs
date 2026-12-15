@@ -47,6 +47,7 @@ public sealed partial class SinkInventoryTests
         [$"{Components}/Menus/FormaShareMenu.razor | href=@EmailAddress"] = $"{BlazorTests}/Menus/FormaShareMenuTests.razor | Should_carry_a_hostile_name_and_address_in_the_mail_it_offers_as_text_alone",
         [$"{Components}/Navigation/FormaBreadcrumb.razor | href=@_itemAddresses[index]"] = $"{BlazorTests}/Navigation/FormaBreadcrumbTests.razor | Should_write_an_address_a_link_refuses_inert",
         [$"{Components}/Navigation/FormaLinkTabs.razor | href=@_tabAddresses[index]"] = $"{BlazorTests}/Navigation/FormaLinkTabsTests.razor | Should_write_an_address_a_link_refuses_inert",
+        [$"{Components}/Navigation/FormaSideNavigation.razor | href=@_linkAddresses[index]"] = $"{BlazorTests}/Navigation/FormaSideNavigationTests.razor | Should_write_an_address_a_link_refuses_inert",
         [$"{Components}/Navigation/FormaStepper.razor | href=@address"] = $"{BlazorTests}/Navigation/FormaStepperTests.razor | Should_draw_a_step_whose_address_a_link_refuses_without_a_link",
         [$"{Components}/Symbols/FormaEmoji.razor | href=@GetSpriteHref(sprite)"] = $"{BlazorTests}/Symbols/FormaEmojiTests.razor | Should_draw_an_emoji_whose_sheet_an_image_refuses_as_its_own_character_and_load_no_sheet",
         [$"{Components}/Symbols/FormaEmoji.razor | src=@image.Url"] = $"{BlazorTests}/Symbols/FormaEmojiTests.razor | Should_draw_an_emoji_whose_image_an_image_refuses_as_its_own_character",

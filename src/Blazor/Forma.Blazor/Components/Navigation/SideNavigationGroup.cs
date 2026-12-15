@@ -1,6 +1,6 @@
 namespace Forma.Blazor.Components.Navigation;
 
-/// <summary>A group of a side navigation's links, under the title that names them.</summary>
+/// <summary>A group of a <see cref="FormaSideNavigation"/>'s links, under the title that names them.</summary>
 public sealed record SideNavigationGroup
 {
     /// <summary>The group's links, in order.</summary>

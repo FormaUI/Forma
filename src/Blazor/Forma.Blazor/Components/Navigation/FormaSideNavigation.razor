@@ -1,0 +1,72 @@
+@namespace Forma.Blazor.Components.Navigation
+@inherits FormaElementBase
+<div id="@Id"
+     data-rid="@Context.RuntimeId"
+     class="@RootClass"
+     style="@RootStyle"
+     @attributes="AdditionalAttributes"
+     @ref="RootElement">
+    @* The section's grid stands inside the root, since a container query styles what the container holds and never the container. *@
+    <div class="forma-side-navigation-section">
+        <FormaBackdrop Class="forma-side-navigation-column">
+            <nav class="forma-side-navigation-landmark" aria-label="@Label">
+                <details class="forma-side-navigation-disclosure" @key="_disclosureKey">
+                    <summary class="forma-side-navigation-summary">
+                        <span class="forma-side-navigation-summary-text">@SummaryText</span>
+                        @* Both arrows, since the browser holds whether the disclosure is open, and its stylesheet shows the one that fits. *@
+                        <FormaIcon Icon="Glyph.ChevronDown" Size="IconSize.Small" Class="forma-side-navigation-summary-open-arrow" />
+                        <FormaIcon Icon="Glyph.ChevronUp" Size="IconSize.Small" Class="forma-side-navigation-summary-close-arrow" />
+                    </summary>
+                    @{
+                        var linkIndex = 0;
+                    }
+                    @for (var groupIndex = 0; groupIndex < Groups.Count; groupIndex++)
+                    {
+                        var group = Groups[groupIndex];
+
+                        if (group.Links.Count == 0)
+                        {
+                            continue;
+                        }
+
+                        <div class="forma-side-navigation-group">
+                            @if (group.Title is { } title)
+                            {
+                                <div id="@GetGroupTitleId(groupIndex)" class="forma-side-navigation-group-title">@title</div>
+                            }
+                            <ul class="forma-side-navigation-list" aria-labelledby="@(group.Title is null ? null : GetGroupTitleId(groupIndex))">
+                                @foreach (var link in group.Links)
+                                {
+                                    var index = linkIndex++;
+                                    var countText = link.Count is { } count ? FormatCount(count) : null;
+
+                                    <li class="forma-side-navigation-item">
+                                        <a class="forma-side-navigation-link"
+                                           href="@_linkAddresses[index]"
+                                           aria-current="@(index == _currentIndex ? "page" : null)"
+                                           aria-describedby="@(countText is null ? null : GetCountId(index))">
+                                            @if (link.Icon is { } icon)
+                                            {
+                                                <FormaIcon Icon="icon" Size="IconSize.Small" />
+                                            }
+                                            <span class="forma-side-navigation-link-title">@link.Title</span>
+                                            @if (countText is not null)
+                                            {
+                                                <span class="forma-side-navigation-count" aria-hidden="true">@countText</span>
+                                            }
+                                        </a>
+                                        @if (countText is not null)
+                                        {
+                                            <span id="@GetCountId(index)" hidden>@(link.CountLabel ?? countText)</span>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                </details>
+            </nav>
+        </FormaBackdrop>
+        <div class="forma-side-navigation-page">@ChildContent</div>
+    </div>
+</div>

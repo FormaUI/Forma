@@ -9,6 +9,12 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 *Unreleased*
 
+- `FormaSideNavigation`, in [the side navigation design](docs/side-navigation-design.md), lists a section's pages under
+  group headings beside the page, in a navigation landmark the host names. The link of the page the reader is on is
+  marked current by a bar and a weight as well as its color, as a tab of `FormaLinkTabs` is current. While the
+  component is narrow, by its own width, its links fold into a disclosure above the page that names the current page
+  and opens with no script. A host gives its links in `SideNavigationGroup` records of `SideNavigationLink` values,
+  each link carrying an optional icon and count.
 - A `FormaFrame`, and the `FormaChrome` or `FormaWindow` it moves, comes to rest where the reader lets go of a drag and
   tells its host once the drag ends, as [the window design](docs/window-design.md#formaframe) sets out. A measure
   landing part-way through a drag, as the frame's first can just after its script attaches, told the host where the

@@ -6,7 +6,7 @@ using Forma.Framework.Icons;
 
 using Microsoft.AspNetCore.Components.Routing;
 
-/// <summary>One link of a side navigation, to a page of its section.</summary>
+/// <summary>One link of a <see cref="FormaSideNavigation"/>, to a page of its section.</summary>
 [SuppressMessage("Design", "CA1054:URI parameters should not be strings")]
 [SuppressMessage("Design", "CA1056:URI properties should not be strings")]
 public sealed record SideNavigationLink

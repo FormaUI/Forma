@@ -1,0 +1,57 @@
+@page "/side-navigation/static"
+@using Forma.Blazor.Components.Navigation
+@using Forma.Framework.Culture.Router
+@inject CultureRouter Router
+@inject CultureSwitcher Switcher
+
+<h1>FormaSideNavigation</h1>
+<p class="description">@L["A section's pages listed under group headings beside the page, for a section with more pages than a strip of tabs carries. The link of the page the reader is on is marked current by a bar and a weight as well as its color, and every link works before the page is interactive. While the navigation is narrow, its links fold into a disclosure above the page, which names the current page."]</p>
+
+<div class="demo-section">
+    <h2>@L["On a Statically Rendered Page"]</h2>
+    <p class="description">@L["Rendered statically, every link is a plain link, and the side navigation's link is marked current, since this page lies beneath its address."]</p>
+    <div class="demo-box">
+        <FormaSideNavigation Groups="SectionGroups" Label="@L["Showcase Pages"]">
+            <p>@L["The section's page stands here."]</p>
+        </FormaSideNavigation>
+    </div>
+</div>
+
+<div class="demo-section">
+    <h2>@L["Folded"]</h2>
+    <p class="description">@L["Rendered statically, the disclosure opens and closes in the browser, with no script."]</p>
+    <div class="demo-box demo-box-narrow">
+        <FormaSideNavigation Groups="SectionGroups" Label="@L["Folded Showcase Pages"]">
+            <p>@L["The section's page stands here."]</p>
+        </FormaSideNavigation>
+    </div>
+</div>
+
+@code {
+    private SideNavigationGroup[] SectionGroups =>
+    [
+        new(
+        [
+            CreateLink(L["Breadcrumb"], "/breadcrumb"),
+            CreateLink(L["Command Palette"], "/command-palette"),
+            CreateLink(L["Link Tabs"], "/link-tabs"),
+            CreateLink(L["Pagination"], "/pagination"),
+            CreateLink(L["Side Navigation"], "/side-navigation"),
+            CreateLink(L["Stepper"], "/stepper"),
+        ]) { Title = L["Navigation"] },
+        new(
+        [
+            CreateLink(L["Tabs"], "/tabs"),
+            CreateLink(L["Splitter"], "/splitter"),
+            CreateLink(L["Freeze Pane"], "/freeze-pane"),
+        ]) { Title = L["Layout"] },
+    ];
+
+    /// <inheritdoc />
+    protected override Type LocaleSourceType
+        => typeof(FormaSideNavigationPage);
+
+    // A link goes to the page in the culture the showcase reads in, as its own links do.
+    private SideNavigationLink CreateLink(string title, string path)
+        => new(title, Router.GetPath(Switcher.CurrentRoute, path));
+}

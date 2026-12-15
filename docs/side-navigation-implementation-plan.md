@@ -6,9 +6,10 @@ The steps that build [the side navigation design](side-navigation-design.md), ea
    internal type, which the link tabs then use, their checks unchanged.
 2. ✅ **The records.** `SideNavigationGroup` and `SideNavigationLink`, beside the component, each checking what a host
    gives it.
-3. **The component.** `FormaSideNavigation`'s markup, code and stylesheet: the section's layout, the groups, the
-   current link, the counts and the fold, with its strings in the navigation category's locale files.
-4. **Its tests and Showcase page.** bUnit tests of what it draws, and a Showcase page drawing every state it can enter:
+3. ✅ **The component.** `FormaSideNavigation`'s markup, code and stylesheet: the section's layout, the groups, the
+   current link, the counts and the fold. It draws only the text its host gives it, so the navigation category's
+   locale files are unchanged.
+4. ✅ **Its tests and Showcase page.** bUnit tests of what it draws, and a Showcase page drawing every state it can enter:
    groups with and without titles, a current link by exact address and by prefix, none current, counts, icons, and the
    fold, statically and interactively.
 5. **Its browser checks.** The four gates of `forma-checking-components`, in every render mode, in Chromium and WebKit:

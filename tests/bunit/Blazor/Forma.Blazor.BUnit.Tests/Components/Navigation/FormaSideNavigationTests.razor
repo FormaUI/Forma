@@ -1,0 +1,370 @@
+@inherits FormaBunitContext
+@using Forma.Blazor.Components.Navigation
+@using Forma.Framework.Culture.Browser.Interop
+@using Forma.Tests.Sanitization
+@using Microsoft.Extensions.Logging
+@using Forma.Tests.Localization
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.Extensions.DependencyInjection
+
+@code {
+    private static SideNavigationGroup[] CreateSettingsGroups() =>
+    [
+        new([new("General", "settings/general"), new("Members", "settings/members")]) { Title = "Workspace" },
+        new([new("Failures", "monitoring/failures"), new("Storage", "monitoring/storage")]) { Title = "Monitoring" },
+    ];
+
+    private static IReadOnlyList<string?> GetCurrentMarks<TComponent>(IRenderedComponent<TComponent> cut)
+        where TComponent : IComponent
+        => [.. cut.FindAll("a.forma-side-navigation-link").Select(link => link.GetAttribute("aria-current"))];
+
+    public sealed class Component
+    {
+        [Fact]
+        public void Should_render_a_navigation_landmark_named_by_its_label_holding_its_groups_links_beside_the_page()
+        {
+            // Arrange
+            using var ctx = new FormaSideNavigationTests();
+
+            // Act
+            var cut = ctx.Render(
+                @<FormaSideNavigation Groups="CreateSettingsGroups()" Label="Settings">
+                    <h1>General</h1>
+                </FormaSideNavigation>);
+
+            // Assert
+            var links = cut.FindAll("nav details ul.forma-side-navigation-list > li > a.forma-side-navigation-link");
+            Assert.Multiple(
+                () => Assert.Equal("Settings", cut.Find("nav").GetAttribute("aria-label")),
+                () => Assert.Equal(["General", "Members", "Failures", "Storage"], links.Select(link => link.TextContent.Trim())),
+                () => Assert.Equal(
+                    ["settings/general", "settings/members", "monitoring/failures", "monitoring/storage"],
+                    links.Select(link => link.GetAttribute("href"))),
+                () => Assert.Equal("General", cut.Find(".forma-side-navigation-page > h1").TextContent));
+        }
+
+        [Fact]
+        public void Should_label_a_titled_group_s_list_by_its_title_and_leave_an_untitled_group_s_list_unlabeled()
+        {
+            // Arrange
+            using var ctx = new FormaSideNavigationTests();
+            SideNavigationGroup[] groups =
+            [
+                new([new("Overview", "settings")]),
+                new([new("General", "settings/general")]) { Title = "Workspace" },
+            ];
+
+            // Act
+            var cut = ctx.Render(@<FormaSideNavigation Id="settings" Groups="groups" Label="Settings" />);
+
+            // Assert
+            var lists = cut.FindAll("ul.forma-side-navigation-list");
+            var titles = cut.FindAll(".forma-side-navigation-group-title");
+            Assert.Multiple(
+                () => Assert.False(lists[0].HasAttribute("aria-labelledby")),
+                () => Assert.Equal("settings-group-1", lists[1].GetAttribute("aria-labelledby")),
+                () => Assert.Equal("Workspace", Assert.Single(titles).TextContent),
+                () => Assert.Equal("settings-group-1", titles[0].Id));
+        }
+
+        [Fact]
+        public void Should_draw_nothing_for_a_group_with_no_links()
+        {
+            // Arrange
+            using var ctx = new FormaSideNavigationTests();
+            SideNavigationGroup[] groups = [new([]) { Title = "Billing" }, new([new("General", "settings/general")])];
+
+            // Act
+            var cut = ctx.Render(@<FormaSideNavigation Groups="groups" Label="Settings" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Single(cut.FindAll(".forma-side-navigation-group")),
+                () => Assert.Empty(cut.FindAll(".forma-side-navigation-group-title")));
+        }
+
+        [Fact]
+        public void Should_draw_a_link_s_icon_before_its_title()
+        {
+            // Arrange
+            using var ctx = new FormaSideNavigationTests();
+            SideNavigationGroup[] groups = [new([new("General", "settings/general") { Icon = Glyph.Cart }, new("Members", "settings/members")])];
+
+            // Act
+            var cut = ctx.Render(@<FormaSideNavigation Groups="groups" Label="Settings" />);
+
+            // Assert
+            var links = cut.FindAll("a.forma-side-navigation-link");
+            Assert.Multiple(
+                () => Assert.Same(links[0].FirstElementChild, links[0].QuerySelector(".forma-icon-sm")),
+                () => Assert.Empty(links[1].QuerySelectorAll(".forma-icon-sm")));
+        }
+
+        [Fact]
+        public void Should_draw_a_link_s_count_after_its_title_and_describe_its_link_by_what_the_count_counts()
+        {
+            // Arrange
+            using var ctx = new FormaSideNavigationTests();
+            SideNavigationGroup[] groups =
+            [
+                new([new("General", "settings/general")]),
+                new([new("Failures", "monitoring/failures") { Count = 3, CountLabel = "3 failures to review" }]),
+            ];
+
+            // Act
+            var cut = ctx.Render(@<FormaSideNavigation Id="settings" Groups="groups" Label="Settings" />);
+
+            // Assert
+            var links = cut.FindAll("a.forma-side-navigation-link");
+            var count = links[1].QuerySelector(".forma-side-navigation-count")!;
+            var description = cut.Find("#settings-count-1");
+            Assert.Multiple(
+                () => Assert.Equal("3", count.TextContent),
+                () => Assert.Equal("true", count.GetAttribute("aria-hidden")),
+                () => Assert.Same(links[1].LastElementChild, count),
+                () => Assert.Equal("settings-count-1", links[1].GetAttribute("aria-describedby")),
+                () => Assert.Equal("3 failures to review", description.TextContent),
+                () => Assert.True(description.HasAttribute("hidden")),
+                () => Assert.Empty(links[0].QuerySelectorAll(".forma-side-navigation-count")),
+                () => Assert.False(links[0].HasAttribute("aria-describedby")));
+        }
+
+        [Fact]
+        public void Should_describe_a_link_by_its_count_in_the_culture_where_the_link_says_nothing_of_what_it_counts()
+        {
+            // Arrange
+            using var ctx = new FormaSideNavigationTests();
+            using var culture = new CultureFixture("es");
+            SideNavigationGroup[] groups = [new([new("Failures", "monitoring/failures") { Count = 1234 }])];
+
+            // Act
+            var cut = ctx.Render(@<FormaSideNavigation Id="settings" Groups="groups" Label="Settings" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("1.234", cut.Find(".forma-side-navigation-count").TextContent),
+                () => Assert.Equal("1.234", cut.Find("#settings-count-0").TextContent));
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData(" ")]
+        public void Should_refuse_a_navigation_with_no_label(string label)
+        {
+            // Arrange
+            using var ctx = new FormaSideNavigationTests();
+
+            // Act
+            var exception = Record.Exception(() => ctx.Render(@<FormaSideNavigation Groups="CreateSettingsGroups()" Label="@label" />));
+
+            // Assert
+            Assert.IsType<ArgumentException>(exception);
+        }
+
+        [Fact]
+        public void Should_refuse_a_navigation_with_no_groups()
+        {
+            // Arrange
+            using var ctx = new FormaSideNavigationTests();
+
+            // Act
+            var exception = Record.Exception(() => ctx.Render<FormaSideNavigation>(parameters => parameters
+                .Add(navigation => navigation.Groups, null!)
+                .Add(navigation => navigation.Label, "Settings")));
+
+            // Assert
+            Assert.IsType<ArgumentNullException>(exception);
+        }
+
+        [Fact]
+        public void Should_render_its_links_enabled_and_the_current_one_marked_before_the_renderer_is_interactive()
+        {
+            // Arrange
+            using var ctx = new FormaSideNavigationTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+            ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("settings/members");
+
+            // Act
+            var cut = ctx.Render(@<FormaSideNavigation Groups="CreateSettingsGroups()" Label="Settings" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.All(cut.FindAll("a.forma-side-navigation-link"), link => Assert.False(link.HasAttribute("disabled"))),
+                () => Assert.Equal([null, "page", null, null], GetCurrentMarks(cut)));
+        }
+
+        public static TheoryData<string> HostileScripts
+            => [.. HostileAddresses.Scripts];
+
+        [Theory]
+        [MemberData(nameof(HostileScripts))]
+        public void Should_write_an_address_a_link_refuses_inert(string address)
+        {
+            // Arrange
+            using var ctx = new FormaSideNavigationTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            SideNavigationGroup[] groups = [new([new("General", "settings/general"), new("Results", address)])];
+
+            // Act
+            var cut = ctx.Render(@<FormaSideNavigation Groups="groups" Label="Settings" />);
+
+            // Assert
+            var links = cut.FindAll("a.forma-side-navigation-link");
+            var entry = Assert.Single(loggerFactory.GetAddressRefusals());
+            Assert.Multiple(
+                () => Assert.Equal(["settings/general", null], links.Select(link => link.GetAttribute("href"))),
+                () => Assert.Equal("Results", links[1].TextContent.Trim()),
+                () => Assert.Equal(AddressPolicy.GetScheme(address), entry.Fields["Scheme"]),
+                () => Assert.DoesNotContain(address.Trim(), entry.Message, StringComparison.Ordinal));
+        }
+    }
+
+    public sealed class CurrentPageLink
+    {
+        [Fact]
+        public void Should_mark_the_link_whose_address_is_the_page_s_in_whichever_group_it_stands()
+        {
+            // Arrange
+            using var ctx = new FormaSideNavigationTests();
+            ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("monitoring/storage");
+
+            // Act
+            var cut = ctx.Render(@<FormaSideNavigation Groups="CreateSettingsGroups()" Label="Settings" />);
+
+            // Assert
+            Assert.Equal([null, null, null, "page"], GetCurrentMarks(cut));
+        }
+
+        [Fact]
+        public void Should_mark_only_the_link_with_the_longest_address_of_those_the_page_matches_across_its_groups()
+        {
+            // Arrange
+            using var ctx = new FormaSideNavigationTests();
+            ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("settings/members/invitations");
+            SideNavigationGroup[] groups =
+            [
+                new([new("Overview", "settings")]),
+                new([new("Members", "settings/members"), new("General", "settings/general")]) { Title = "Workspace" },
+            ];
+
+            // Act
+            var cut = ctx.Render(@<FormaSideNavigation Groups="groups" Label="Settings" />);
+
+            // Assert
+            Assert.Equal([null, "page", null], GetCurrentMarks(cut));
+        }
+
+        [Fact]
+        public void Should_name_the_current_page_in_its_disclosure_s_summary()
+        {
+            // Arrange
+            using var ctx = new FormaSideNavigationTests();
+            ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("settings/members");
+
+            // Act
+            var cut = ctx.Render(@<FormaSideNavigation Groups="CreateSettingsGroups()" Label="Settings" />);
+
+            // Assert
+            Assert.Equal("Members", cut.Find("details > summary").TextContent.Trim());
+        }
+
+        [Fact]
+        public void Should_name_the_navigation_in_its_disclosure_s_summary_on_a_page_none_of_its_links_matches()
+        {
+            // Arrange
+            using var ctx = new FormaSideNavigationTests();
+            ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("account");
+
+            // Act
+            var cut = ctx.Render(@<FormaSideNavigation Groups="CreateSettingsGroups()" Label="Settings" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal([null, null, null, null], GetCurrentMarks(cut)),
+                () => Assert.Equal("Settings", cut.Find("details > summary").TextContent.Trim()));
+        }
+
+        [Fact]
+        public void Should_arrive_with_its_disclosure_closed()
+        {
+            // Arrange
+            using var ctx = new FormaSideNavigationTests();
+            ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("settings/members");
+
+            // Act
+            var cut = ctx.Render(@<FormaSideNavigation Groups="CreateSettingsGroups()" Label="Settings" />);
+
+            // Assert
+            Assert.False(cut.Find("details").HasAttribute("open"));
+        }
+
+        [Fact]
+        public void Should_mark_the_link_of_the_address_asked_for_on_a_status_page_the_server_re_executed_the_request_for()
+        {
+            // Arrange — the reader asked for settings/members/missing, and the server renders its not found page at status/404
+            using var ctx = new FormaSideNavigationTests();
+            ctx.Services.AddSingleton<IRequestedAddressSource>(new FixedRequestedAddressSource(new Uri("http://localhost/settings/members/missing")));
+            ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("status/404");
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+
+            // Act
+            var cut = ctx.Render(@<FormaSideNavigation Groups="CreateSettingsGroups()" Label="Settings" />);
+
+            // Assert
+            Assert.Equal([null, "page", null, null], GetCurrentMarks(cut));
+        }
+
+        [Fact]
+        public void Should_mark_the_link_of_each_page_the_reader_goes_to_and_name_it_in_its_summary()
+        {
+            // Arrange
+            using var ctx = new FormaSideNavigationTests();
+            var navigation = ctx.Services.GetRequiredService<NavigationManager>();
+            navigation.NavigateTo("settings/general");
+            var cut = ctx.Render(@<FormaSideNavigation Groups="CreateSettingsGroups()" Label="Settings" />);
+
+            // Act
+            navigation.NavigateTo("monitoring/failures");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal([null, null, "page", null], GetCurrentMarks(cut)),
+                () => Assert.Equal("Failures", cut.Find("details > summary").TextContent.Trim()));
+        }
+
+        [Fact]
+        public void Should_draw_its_disclosure_anew_as_the_location_changes()
+        {
+            // Arrange
+            using var ctx = new FormaSideNavigationTests();
+            var navigation = ctx.Services.GetRequiredService<NavigationManager>();
+            navigation.NavigateTo("settings/general");
+            var cut = ctx.Render(@<FormaSideNavigation Groups="CreateSettingsGroups()" Label="Settings" />);
+            var summaryGlyph = cut.FindComponent<FormaIcon>().Instance;
+
+            // Act
+            navigation.NavigateTo("settings/members");
+
+            // Assert — a disclosure drawn anew is closed, whatever the reader opened
+            Assert.NotSame(summaryGlyph, cut.FindComponent<FormaIcon>().Instance);
+        }
+
+        [Fact]
+        public void Should_mark_the_link_of_the_page_among_groups_handed_to_it_again()
+        {
+            // Arrange
+            using var ctx = new FormaSideNavigationTests();
+            ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("monitoring/storage");
+            var cut = ctx.Render<FormaSideNavigation>(parameters => parameters
+                .Add(navigation => navigation.Groups, CreateSettingsGroups())
+                .Add(navigation => navigation.Label, "Settings"));
+
+            // Act — the monitoring group alone, its storage link now the second of two
+            cut.Render(parameters => parameters.Add(navigation => navigation.Groups, [CreateSettingsGroups()[1]]));
+
+            // Assert
+            Assert.Equal([null, "page"], GetCurrentMarks(cut));
+        }
+    }
+}
