@@ -42,7 +42,8 @@ nothing for the product, and it says what a project is:
   project that connects a Framework assembly to a platform, a backend or another library's contracts, as
   `Forma.Framework.Browser.Maui` connects the browser layer to MAUI, `Forma.Framework.Localization.Json` the
   localization to its JSON files and `Forma.Framework.Localization.StringLocalizerAdapter` to Microsoft's
-  `IStringLocalizer`.
+  `IStringLocalizer`. Localization's runtime, `Forma.Framework.Localization.Runtime`, and each of its formats,
+  `Forma.Framework.Localization.{Format}`, are packages of their own.
 - **An AddOn** adds content or a capability a host chooses, built on a Framework assembly it extends: artwork,
   share destinations, document converters, a composer plugin. Optional alone makes nothing an AddOn.
 
@@ -96,7 +97,7 @@ and horizontal concerns, visual or not. A Framework assembly references only Fra
 - a concept of its own, such as input routing or culture routing.
 
 The product need not reference every Framework assembly: `Forma.Blazor` does not reference
-`Forma.Framework.Localization.Json`. The contracts the components speak live in Framework assemblies too.
+`Forma.Framework.Localization.Runtime`, which a host registers. The contracts the components speak live in Framework assemblies too.
 
 **`Forma.AddOns.*` is a host opt-in that depends on a Framework assembly and extends it:** an artwork pack over the
 emoji or icon contracts, destinations over the share contracts, converters over the resource contracts.
@@ -154,8 +155,8 @@ every AddOn, every locale pack and every Framework assembly, a new one included.
 - Which types a host may name is decided by their visibility, never by how an assembly ships, so what no caller names
   stays internal.
 
-**A locale pack depends on `Forma.Framework.Localization` alone.** The targets file in its package stamps a
-referencing project with that assembly's attribute. A pack never depends on the assemblies it localizes, since a host
+**A locale pack depends on `Forma.Framework.Localization` and on the format its files are written in, and on nothing
+else.** The targets file in its package stamps a referencing project with that assembly's attribute. A pack never depends on the assemblies it localizes, since a host
 installs a pack beside whichever of them it already has, and nothing it holds is reached by name.
 
 **A feature whose contracts something outside it extends keeps those contracts in an assembly named for their

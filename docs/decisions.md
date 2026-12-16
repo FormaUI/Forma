@@ -7,14 +7,50 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A locale file format is declared once, and the runtime names none
+
+*December 16, 2026, by the maintainer, approving the architecture a session proposed after reviewing the first design
+for Locali's request 52, and the naming ledger it brought. Supersedes
+[the runtime reads every format an application's build records](#the-runtime-reads-every-format-an-applications-build-records),
+and the JSON declaration and the reasons of
+[the library's build embeds every format's locale files](#the-librarys-build-embeds-every-formats-locale-files).*
+
+- **Decided:**
+  - A format's `LocaleFileFormat` item, in the format's own project file, is its one declaration: its extension, its
+    marker and its `ImplementationType`. The library's build writes `LocaleFileFormatAttribute` into the format's
+    assembly from it, carries it in the format's package under `buildTransitive`, answers a project reference with it,
+    and records each format reaching an application in `LocaleFileFormatReferenceAttribute`, as
+    [the localization design](localization-design.md#locale-file-formats) states. Both attributes name the type
+    `ImplementationType`.
+  - Localization ships as three kinds of package: the contract, `Forma.Framework.Localization`; the runtime,
+    `Forma.Framework.Localization.Runtime`, registered with `AddFormaLocalization()`; and a package for each format,
+    `Forma.Framework.Localization.{Format}`, JSON's being `Forma.Framework.Localization.Json`. The contract and the
+    runtime name no format, and JSON is declared by its own package, as any format is.
+  - The runtime's types drop the `Json` prefix, `JsonStringLocaleFactory` becoming `StringLocaleFactory` and
+    `JsonStringLocale<T>` becoming `StringLocale<T>`, and its log class is `LocalizationRuntimeLog`, since the contract
+    has a `LocalizationLog`.
+  - The architecture's test: a third party adds a format with no change to Forma or to Locali, and neither knows of it
+    beforehand.
+- **Why:** the build needs the item to embed a format's files, so writing the attributes from it keeps one
+  declaration, which the build, the runtime and a tool all read. A format reaching a project through a package or a
+  project reference brings what the build embeds and what the runtime reads together, and a package referenced
+  without its build assets brings neither. A runtime naming no format reads a third party's as it reads JSON, and an
+  application carries only the formats it reads.
+- **Turned down:**
+  - the application's build deriving each format's implementation from a `LocaleFileFormatAttribute` the format's
+    author writes, by a source generator or a task reading metadata, which keeps a second declaration beside the item
+    embedding still needs and reads compile references rather than what the build embeds;
+  - the runtime staying in the JSON package, which made JSON the one format the runtime knew and every application
+    carry it.
 ## The runtime reads every format an application's build records
 
-*December 16, 2026, by the maintainer, approving the design a session proposed for Locali's request 52.*
+*December 16, 2026, by the maintainer, approving the design a session proposed for Locali's request 52. Superseded
+the same day by [a locale file format is declared once](#a-locale-file-format-is-declared-once-and-the-runtime-names-none).*
 
 - **Decided:** a locale file format's `LocaleFileFormat` item names its format's type, an application's build records
   each such format in the application, and every source reads its files through every recorded format, each file
   through the format its extension names, as
-  [the localization design](localization-design.md#the-runtime-reads-every-format-the-build-declares) states. It
+  [the localization design](localization-design.md#the-runtime-reads-every-format-the-applications-build-records) states. It
   replaces the design's statement that a host registers the format it reads by, which no code carried out.
 - **Why:** an application's locale files and its libraries' can be written in different formats, Forma's own in JSON,
   so the runtime reads several at once. A record the build writes needs no code of the host's, keeps each format under
@@ -97,11 +133,14 @@ decision goes to the maintainer first. The entries whose date no record shows fo
 
 ## The library's build embeds every format's locale files
 
-*December 16, 2026, by the maintainer, approving the design a session proposed for Locali's request 50.*
+*December 16, 2026, by the maintainer, approving the design a session proposed for Locali's request 50. Its JSON
+declaration and its reasons superseded the same day by
+[a locale file format is declared once](#a-locale-file-format-is-declared-once-and-the-runtime-names-none), which moves JSON's
+declaration to its own package.*
 
 - **Decided:** a locale file format's package declares its format to the build with a `LocaleFileFormat` item, its
   extension and the marker its locale files match, and the library's build finds, names and embeds every format's
-  files by one set of rules, as [the localization design](localization-design.md#a-format-declares-its-files-to-the-build)
+  files by one set of rules, as [the localization design](localization-design.md#a-format-declares-itself-once)
   states. JSON's declaration stays in the library's own build files.
 - **Why:** one step naming every file keeps a format's files under the names the runtime reads and holds them to a
   pack's cultures with no rule of the format's own, and an item is read wherever MSBuild runs, .NET Framework among

@@ -190,7 +190,7 @@ in, so in an application it reads other assemblies' strings as well as the appli
 The build embeds every locale file itself, through the targets the library ships and the tasks they
 run, compiled from a C# file beside them, so a project names none. A locale file is a file of a
 format the build knows carrying the `$localization` entry, as
-[a format declares its files](#a-format-declares-its-files-to-the-build), so the build finds the
+[a format declares itself once](#a-format-declares-itself-once), so the build finds the
 files by that entry wherever they sit in the project, outside its build output and outside any
 folder whose name starts with a dot but the folder of locale files the assembly's `localesDir`
 names, `.locales` by default, and embeds each once.
@@ -219,63 +219,106 @@ takes only from just before the extension, as in `Bars.he.json`, and holds a fil
 under that name, culture and all. A source lists a satellite's files under the names they would
 carry in the assembly itself, and leaves out a name holding another culture than the satellite's.
 
-### A format declares its files to the build
+## Locale file formats
 
-The build knows a format by a `LocaleFileFormat` item. The item's `Include` is the format's extension,
-written exactly as the format's `Extension` gives it, case and all, since the runtime matches a
-resource's name to it as written. Its `Marker` is a regular expression the format's locale files
-match where they write the `$localization` entry, run once over a file's whole text, so a marker
-anchored to a line's start opens with `(?m)`.
+A locale file format reads one kind of file into the entries every source holds. JSON is one format, and a third party
+adds another without Forma or a tool such as Locali knowing of it beforehand: the contract, the runtime and the build
+name no format, and each format declares itself.
+
+### A format is a package of its own
+
+Localization ships as three kinds of package:
+
+| Package | What it holds |
+| --- | --- |
+| `Forma.Framework.Localization` | The contract: the locale a component reads strings through, the format a locale file is read through, the sources files are read from, and the build that embeds every format's files |
+| `Forma.Framework.Localization.Runtime` | The factory an application registers with `AddFormaLocalization()`, which reads every format the application's build records |
+| `Forma.Framework.Localization.{Format}` | One format: its type, implementing `ILocaleFileFormat`, and its declaration. `Forma.Framework.Localization.Json` is JSON's |
+
+A format's package references the contract alone. A library references the format its own locale files are written
+in, since the application hosting it reads them through that format, so Forma's libraries reference JSON's package.
+An application reads the formats of the packages it references and no other, so one whose files are all written in
+YAML carries no JSON.
+
+### A format declares itself once
+
+A format declares itself with one `LocaleFileFormat` item in its own project file:
 
 ```xml
 <ItemGroup>
-    <LocaleFileFormat Include=".yaml" Marker="(?m)^\$localization\s*:" Type="Contoso.Localization.Yaml.YamlLocaleFileFormat" />
+    <LocaleFileFormat Include=".yaml" Marker="(?m)^\$localization\s*:" ImplementationType="Contoso.Localization.Yaml.YamlLocaleFileFormat" />
 </ItemGroup>
 ```
 
-Its `Type` is the full name of the format's type, which reads the format's files at runtime, as
-[the runtime reads every format the build declares](#the-runtime-reads-every-format-the-build-declares) sets out. The
-type implements `ILocaleFileFormat`, has a public parameterless constructor, and lives in the format's package, so every
-project that holds the item references it.
+- **`Include`** is the format's extension, written exactly as the format's `Extension` gives it, case and all, since
+  the runtime matches a resource's name to it as written.
+- **`Marker`** is a regular expression the format's locale files match where they write the `$localization` entry,
+  run once over a file's whole text, so a marker anchored to a line's start opens with `(?m)`.
+- **`ImplementationType`** is the full name of the format's type, which reads its files. The type is public,
+  implements `ILocaleFileFormat`, has a public parameterless constructor, and is compiled in the project that declares
+  the item.
 
-The library's build files declare JSON, whose marker is `"$localization"` followed by a colon, so a
-project referencing the library alone embeds its JSON files. JSON's declaration names no type, since the JSON backend
-reads JSON itself. Another format's package declares its
-own format in the build files it ships under `buildTransitive`, as the library ships its own, so the
-declaration reaches every project that references the format, directly or through another package,
-beside the `LocaleFileFormatAttribute` that names the format to a tool. The build learns a format from the item rather than from the format's code, because MSBuild
-can run on .NET Framework, where that code doesn't load.
+The item is the format's only declaration, and the library's build derives everything else from it:
 
-The library's build is the one step that finds, names and embeds locale files, for every format
-alike. It gathers each format's files as it gathers JSON's, keeps those its marker matches, and
-names, embeds and holds them to a pack's cultures by the rules above, with the format's extension in
-the place `.json` takes. A format's package adds no target of its own, and a locale pack carries
-another format's files once it references that format's package.
+1. **The format's assembly** carries `LocaleFileFormatAttribute`, naming the implementation type and the extension,
+   for a tool reading metadata, as [a format declares itself to tools](#a-format-declares-itself-to-tools) sets out.
+   The build writes it for each item the project file itself declares.
+2. **The format's package** carries the item in the build file it ships under `buildTransitive`, so the item reaches
+   every project that references the package, directly or through other packages.
+3. **A project referencing the format's project** asks it for its formats through its `GetLocaleFileFormats` target,
+   since a package's build files never reach a project reference. A project answers with its own formats and those
+   its references bring, so a format reaches through project references as it reaches through packages, and the
+   referenced project needs no build to answer.
 
-An extension starts with a dot and names no folder or wildcard, a marker is a regular expression
-.NET reads, and a type is a full name C# writes, its namespaces and its name joined with dots. A file is the format's
+A project's formats are the items that reach it by these routes, and `GetLocaleFileFormats` returns them. Identical
+declarations, one extension, marker and implementation type, reaching a project by several routes are one. A package
+referenced without its build assets brings no format: the project neither embeds that format's files nor records it,
+though it references the format's assembly.
+
+An extension starts with a dot and names no folder or wildcard, a marker is a regular expression .NET reads, and an
+implementation type is a full name C# writes, its namespaces and its name joined with dots. A file is the format's
 whose extension its name ends with as written, so a file whose extension differs in case is no format's, on Windows as
-on Linux. Two formats whose files could share a name, one's extension the other's or ending with it, compared without
-case, as `.json` and `.strings.json` are, fail the build. A declaration breaking any of these rules fails it too, and
-so does a format other than JSON declared without a type, and each failure names the file that declared the format.
+on Linux. Two distinct declarations whose files could share a name, one's extension the other's or ending with it,
+compared without case, as `.json` and `.strings.json` are, fail the build. A declaration breaking any of these rules
+fails it too, and each failure names the file that declared the format.
 
-### The runtime reads every format the build declares
+The build runs no format's code, so the runtime checks that an item's extension is its type's `Extension` as it
+creates the format, and a tool checks it as it loads one.
+
+### The build embeds every format's files
+
+The library's build is the one step that finds, names and embeds locale files, for every format alike. It gathers the
+files of each of the project's formats, keeps those its marker matches, and names, embeds and holds them to a pack's
+cultures by the rules of [embedded files and resource names](#embedded-files-and-resource-names), with the format's
+extension in the place `.json` takes. A format's package adds no target of its own, and a locale pack carries a
+format's files once it references that format's package. A project with no format embeds no locale file.
+
+### The runtime reads every format the application's build records
 
 An application's locale files and its libraries' may be written in several formats at once, Forma's own in JSON beside
-an application's in another, so the runtime reads every format the application's build declares, and reads each file
+an application's in another, so the runtime reads every format the application's build records, and reads each file
 through the format its extension names.
 
 - **The build records the formats.** An application's build writes `LocaleFileFormatReferenceAttribute` into the
-  application for each format whose item names a type, as it records the locale packs it references. The attribute
-  holds the type itself, so the application references the format's assembly and trimming keeps the type and its
-  constructor. A host writes no code to read another format: it references the format's package beside the JSON
-  backend's.
-- **The backend creates each format once.** The registrar reads the recorded formats with the application's packs,
-  each type once, and creates each through its constructor. `LocalizationOptions.LocaleFileFormats` names formats beside
-  them, for a factory a host creates itself. The JSON backend reads JSON beside them.
+  application for each of its formats, naming the implementation type and the extension, as it records the locale
+  packs it references. The attribute holds the type itself, so the application references the format's assembly and
+  trimming keeps the type and its constructor. A host writes no code to read a format: it references the format's
+  package.
+- **The runtime creates each format once.** `AddFormaLocalization()` reads the recorded formats with the
+  application's packs, each type once, creates each through its constructor, and refuses a format whose `Extension`
+  isn't the extension its declaration gave, naming both. `LocalizationOptions.LocaleFileFormats` names formats beside
+  them, for a factory a host creates itself, and a format it names stands in place of the one the build recorded of
+  its type, so a host's own instance keeps its settings. A factory with no format reads no locale file.
+- **A server reads its client's files through its own formats.** The formats are the server's build's record, and
+  the client's formats reach the server as they reach any project referencing the client, through the client's
+  package or its project.
 - **Every source reads every format.** A file is read through the format whose extension its name ends with, and a
-  name ending with none is no locale file. Files of one canonical name are read together whatever their formats, so a
-  JSON file and a YAML file giving one entry two texts are a conflict, as two JSON files are.
+  name ending with none is no locale file.
+- **No format takes precedence over another.** No two formats' extensions overlap, so at most one format reads any
+  name, and the order formats are recorded or named in changes nothing. Files of one canonical name are read together
+  whatever their formats, by the [precedence](#precedence) every file follows: a JSON file and a YAML file giving one
+  entry two texts are a conflict, as two JSON files are, and a later source wins over an earlier one whatever their
+  formats.
 - **Two formats claiming the same files are refused,** by the rule the build applies, where the source is created.
 
 ## The application's files
@@ -416,7 +459,7 @@ library and makes a project of nothing but locale files into one, whoever writes
 package then carries a targets file, which MSBuild imports into the project referencing it. It
 stamps that project with an assembly attribute naming the pack, and roots the pack for the trimmer.
 The application's own assembly then says which packs it was built against, in its own metadata, and
-`AddJsonLocalization` reads those attributes and loads each pack named. A host writes one
+`AddFormaLocalization` reads those attributes and loads each pack named. A host writes one
 `PackageReference` and no code. A pack named in an attribute but missing from the output is
 reported and left out, so a deployment that lost a language still renders in the language its keys
 are written in.
@@ -519,7 +562,7 @@ invariant culture.
 
 A tool reads a locale file through the runtime's own parser, and sees the file as it is written. The
 [Locali](https://github.com/FormaUI/Locali) linter reads every file this way, so the runtime and the linter can't
-disagree about whether a file loads, and the linter reads any format a backend ships.
+disagree about whether a file loads, and the linter reads any format a package ships.
 
 ### A format reads and inspects through one parser
 
@@ -600,18 +643,19 @@ both: it lists its findings, and the read throws for the first that refuses.
 
 ### A format declares itself to tools
 
-`LocaleFileFormatAttribute`, at assembly level and repeatable, names a type of the assembly that is a format, and the
-extension its files carry, the format's own `Extension`. The type is public, implements `ILocaleFileFormat`, and has a
-public parameterless constructor. `Forma.Framework.Localization.Json` carries one naming `JsonLocaleFileFormat` and
-`.json`.
+`LocaleFileFormatAttribute`, at assembly level and repeatable, names a type of the assembly that is a format, its
+`ImplementationType`, and the extension its files carry, the format's own `Extension`. The build writes it from the
+format's item, as [a format declares itself once](#a-format-declares-itself-once) sets out, so a format's author writes
+neither attribute. `Forma.Framework.Localization.Json` carries one naming `JsonLocaleFileFormat` and `.json`.
 
-A tool reads the attribute from the assembly's metadata without running its code, so it matches files to formats, and
-finds two formats claiming one extension, before it loads any. It then creates the format the attribute names and
-inspects through it where it implements `ILocaleFileInspector`. The runtime never reads the attribute, since the
-application's build records the formats it reads by, as
-[the runtime reads every format the build declares](#the-runtime-reads-every-format-the-build-declares) sets out, and
-the build learns the format from the item its package declares, as
-[a format declares its files to the build](#a-format-declares-its-files-to-the-build) does.
+A tool reads the attribute from the assembly's metadata without running its code, so it knows which assembly holds each
+implementation before it loads any, and loads only the one a file needs. Which formats a project reads is its build's
+to say, never what its references happen to hold: the formats `GetLocaleFileFormats` returns for the project, which an
+application's build records in `LocaleFileFormatReferenceAttribute`. A tool creates the format the attribute names,
+checks that its `Extension` is the declared one, and inspects through it where it implements `ILocaleFileInspector`.
+The runtime never reads `LocaleFileFormatAttribute`, since the application's build records the formats it reads, as
+[the runtime reads every format the application's build records](#the-runtime-reads-every-format-the-applications-build-records)
+sets out.
 
 ## Microsoft's string localizer
 
@@ -680,8 +724,10 @@ host wanting Forma's strings registers the adapter in its place or before it.
 | L34 | How broad is a reported miss? | As broad as the resolver establishes: the assembly where no source holds an entry for any of its types in the culture or a culture it falls back to, the type where the assembly holds some and the type doesn't, and the key otherwise. The broader report stands for the narrower ones beneath it. |
 | L35 | What does `RequireMatchingLocalization` guarantee? | That a lookup finds its text: an entry in the UI culture or a culture it falls back to, or, in the source language and the invariant culture, the key itself. |
 | L36 | How does the runtime find the application? | By the mark its build writes into the application alone. The entry assembly is read alone where its build marked it; where it is unmarked, as a test runner's is, or absent, as under a native host, every loaded assembly its build marked is read, then what an unmarked entry assembly recorded, so a test hosting the application reads the packs and files the application recorded without referencing them itself. |
-| L37 | How does a tool read a locale file as the runtime does? | Through the format's own parser. A format may implement `ILocaleFileInspector` beside `ILocaleFileFormat`, and the JSON format does both through one parser, so the two can't disagree, a linter keeps no reader of its own to drift from the runtime's, and it reads any format a backend ships. |
+| L37 | How does a tool read a locale file as the runtime does? | Through the format's own parser. A format may implement `ILocaleFileInspector` beside `ILocaleFileFormat`, and the JSON format does both through one parser, so the two can't disagree, a linter keeps no reader of its own to drift from the runtime's, and it reads any format a package ships. |
 | L38 | Does inspection cost the read anything? | No. The parser is generic over a struct recorder, and the read's records nothing, which the JIT compiles away; paired measurements of the read, its time and its allocations, show it. |
 | L39 | Why is a finding's identifier a string rather than an enum? | A third party's format adds findings of its own, which a closed enum in the core couldn't name. The identifier's first segment names what produced it, so two producers never collide. What a finding is stays closed: each has one of five kinds every format shares, so a tool treats a finding it doesn't know by its kind, and on a project built for another version of the runtime tells what is wrong in any version from what this one doesn't understand. |
-| L40 | How does a tool find the formats a backend ships? | By `LocaleFileFormatAttribute`, read from the assembly's metadata, which names each format and the extension its files carry, so a tool matches files to formats, and finds two claiming one extension, without running the backend's code. The runtime doesn't read it, since the application's build records the formats it reads by, as L41 sets out. |
-| L41 | How does the runtime learn the formats an application's locale files are written in? | From the application's build, which records each format its packages declare with a type on `LocaleFileFormatReferenceAttribute`, so a host writes no code, trimming keeps each format, and the linter reads the formats the runtime reads. Every source reads every format, each file through the one its extension names. A host registering its formats at startup was turned down, since a linter can't read it and a host that forgot the call would have every lookup answered in the source language. |
+| L40 | How does a tool find a format's implementation? | By `LocaleFileFormatAttribute`, read from the assembly's metadata, which names the implementation type and the extension its files carry, so a tool loads only the format a file needs, without running code to find it. Which formats a project reads comes from its build, as L41 sets out, so an assembly a project references without its build assets brings no format. |
+| L41 | How does the runtime learn the formats an application's locale files are written in? | From the application's build, which records each format reaching the application in `LocaleFileFormatReferenceAttribute`, so a host writes no code, trimming keeps each format, and the linter reads the formats the runtime reads. Every source reads every format, each file through the one its extension names. A host registering its formats at startup was turned down, since a linter can't read it and a host that forgot the call would have every lookup answered in the source language. |
+| L42 | Why is a format declared by an MSBuild item rather than in its code? | The build needs the item to embed the format's files, by their extension and marker, so the build writes both attributes from it and a format is declared once. The build, the runtime and a tool then read one declaration, and a format reaching a project through a package or a project reference brings what the build embeds and what the runtime reads together. A source generator writing the application's record from its references' attributes was turned down: it keeps a second declaration beside the item embedding still needs, reads compile references rather than what the build embeds, and adds an analyzer to every compile. |
+| L43 | Why do the contract and the runtime name no format? | So a third party's format works as JSON does, with no change to Forma or to a tool, and an application carries only the formats its packages bring. JSON is a format package like any other, which Forma's libraries reference because their own files are written in JSON. |
