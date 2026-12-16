@@ -210,8 +210,6 @@ DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has
     runtime's own start, which a check in a context of its own pays;
   - a heavy run only in one of the machine's run slots, and the full gate only on a quiet machine;
   - long-lived worktrees reused for parallel work, so their builds stay incremental rather than cold;
-  - the daily builds the organization's GitHub feed still holds, `1.0.0-daily.*`, which sort above every tip build of
-    `1.0.0` until they're removed, a removal that waits for the maintainer's word;
   - Dev-Workflows' rule that a change passes its whole affected set before it lands, which Forma's request 14 to
     Dev-Workflows asks it to relax for
     [a wide change set](decisions.md#a-wide-change-set-lands-through-an-integration-branch), one landing through an
