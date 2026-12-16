@@ -7,7 +7,7 @@
     // The pages embed their own locale files, and the folder beside the application holds the host's.
     "src/Blazor/Forma.Blazor.Showcase/**": ["embedded", "host"],
     // The tests read a host's folder; every other arrangement they cover is a fixture, left unread on purpose.
-    "tests/unit/Framework/Forma.Framework.Localization.Json.Tests/**": ["host"],
+    "tests/unit/Framework/Forma.Framework.Localization.Runtime.Tests/**": ["host"],
     // The full client is a WebAssembly client, whose build embeds the host's folder for the browser to read.
     "tests/e2e/Clients/Forma.Blazor.Browser.Full/**": ["embedded", "host"],
     // The WebView check host is a Blazor Hybrid application, whose build embeds the host's folder in its assembly.
@@ -19,7 +19,7 @@
     // The page shows a hit and a miss side by side, so its miss is a sentence no file localizes, and it demonstrates a plural that omits 'other' on purpose.
     "src/Blazor/Forma.Blazor.Showcase/**/LocalizationPage.razor": ["LOC0204", "LOC0207"],
     // The test proves the metadata entry is never served, which takes looking it up by its reserved name.
-    "tests/unit/Framework/Forma.Framework.Localization.Json.Tests/LocalizationMetadataTests.cs": ["LOC0212"],
+    "tests/unit/Framework/Forma.Framework.Localization.Runtime.Tests/LocalizationMetadataTests.cs": ["LOC0212"],
     // A page's sections word one key differently on purpose, where the same English fits two sentences.
     "src/Blazor/Forma.Blazor.Showcase/Components/Pages/Feedback/.locales/he.json": ["LOC0113"],
     "src/Blazor/Forma.Blazor.Showcase/Components/Pages/Inputs/.locales/es.json": ["LOC0113"],

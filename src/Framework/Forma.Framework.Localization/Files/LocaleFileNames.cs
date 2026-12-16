@@ -75,7 +75,7 @@ public static class LocaleFileNames
     /// </remarks>
     /// <param name="name">The file's name from where its source's names begin.</param>
     /// <param name="localesDir">The name of a folder of locale files, written with <c>/</c>.</param>
-    /// <param name="extension">The extension the backend's files carry.</param>
+    /// <param name="extension">The extension the format's files carry.</param>
     /// <param name="comparison">How names compare.</param>
     /// <param name="fileName">What the reading took from the name.</param>
     public static bool TryRead(string name, string localesDir, string extension, StringComparison comparison, [NotNullWhen(true)] out LocaleFileName? fileName)

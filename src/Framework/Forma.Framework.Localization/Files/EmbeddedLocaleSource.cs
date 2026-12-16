@@ -6,12 +6,20 @@ using System.Reflection;
 
 /// <summary>The locale files embedded in one assembly, in the assembly itself or in a culture's satellite assembly, known by their resource names.</summary>
 /// <param name="assembly">The assembly the files are embedded in.</param>
-/// <param name="format">The format the files are written in.</param>
-public sealed class EmbeddedLocaleSource(Assembly assembly, ILocaleFileFormat format) : LocaleSource(format)
+/// <param name="formats">The formats the files are written in, each file read through the format whose extension its name ends with.</param>
+public sealed class EmbeddedLocaleSource(Assembly assembly, IReadOnlyList<ILocaleFileFormat> formats) : LocaleSource(formats)
 {
     private readonly Assembly _assembly = assembly ?? throw new ArgumentNullException(nameof(assembly));
     private readonly ConcurrentDictionary<string, SatelliteResource> _satelliteResources = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, string[]> _satelliteNames = new(StringComparer.Ordinal);
+
+    /// <summary>Creates a source of the files an assembly embeds in one format.</summary>
+    /// <param name="assembly">The assembly the files are embedded in.</param>
+    /// <param name="format">The format the files are written in.</param>
+    public EmbeddedLocaleSource(Assembly assembly, ILocaleFileFormat format)
+        : this(assembly, [format ?? throw new ArgumentNullException(nameof(format))])
+    {
+    }
 
     /// <inheritdoc />
     protected override IEnumerable<string> EnumerateNames()
@@ -47,16 +55,16 @@ public sealed class EmbeddedLocaleSource(Assembly assembly, ILocaleFileFormat fo
         var names = new List<string>();
         foreach (var resourceName in satellite.GetManifestResourceNames())
         {
-            if (!resourceName.EndsWith(Format.Extension, StringComparison.Ordinal))
+            if (GetFormat(resourceName) is not { } format)
             {
                 continue;
             }
 
             // A name holding another culture is that culture's file, which this satellite doesn't carry.
-            var withoutExtension = resourceName[..^Format.Extension.Length];
+            var withoutExtension = resourceName[..^format.Extension.Length];
             var name = GetCulture(withoutExtension) switch
             {
-                null => $"{withoutExtension}.{cultureName}{Format.Extension}",
+                null => $"{withoutExtension}.{cultureName}{format.Extension}",
                 var culture when string.Equals(culture, cultureName, StringComparison.Ordinal) => resourceName,
                 _ => null,
             };

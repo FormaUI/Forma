@@ -9,14 +9,14 @@ forms of
 
 ```pwsh
 dotnet add package formaui-net.Framework.Localization.StringLocalizerAdapter --prerelease
-dotnet add package formaui-net.Framework.Localization.Json --prerelease
+dotnet add package formaui-net.Framework.Localization.Runtime --prerelease
 ```
 
 ```csharp
-using Forma.Framework.Localization.Json;
+using Forma.Framework.Localization.Runtime;
 using Forma.Framework.Localization.StringLocalizerAdapter;
 
-builder.Services.AddJsonLocalization();
+builder.Services.AddFormaLocalization();
 builder.Services.AddFormaStringLocalizerAdapter();
 ```
 

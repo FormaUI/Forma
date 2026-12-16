@@ -11,6 +11,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Localization\Forma.Framework.Localization.csproj" />
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Localization.Json\Forma.Framework.Localization.Json.csproj" />
+        <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Localization.Runtime\Forma.Framework.Localization.Runtime.csproj" />
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Localization.StringLocalizerAdapter\Forma.Framework.Localization.StringLocalizerAdapter.csproj" />
         <ProjectReference Include="..\..\..\support\Forma.Tests.Support\Forma.Tests.Support.csproj" />
     </ItemGroup>

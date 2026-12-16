@@ -264,6 +264,27 @@ public sealed class EmbeddedLocaleSourceTests
         }
 
         [Fact]
+        public void Should_read_a_satellite_s_files_of_each_format_under_their_names_with_the_culture()
+        {
+            // Arrange — Bars.he.fake and Bars/Toolbar.he.yaml, which the SDK names without their culture in the satellite.
+            var assembly = new FakeAssembly(Assembly);
+            assembly.Satellites["he"] = new FakeAssembly(Assembly) { Resources = { ["Contoso.Widgets.Bars.fake"] = string.Empty, ["Contoso.Widgets.Bars.Toolbar.yaml"] = string.Empty } };
+            var fake = new FakeLocaleFileFormat { Files = { ["Contoso.Widgets.Bars.he.fake"] = new(CreateToolbarSection("fake")) } };
+            var yaml = new FakeLocaleFileFormat(".yaml") { Files = { ["Contoso.Widgets.Bars.Toolbar.he.yaml"] = new(CreateEntries(("Italic", "yaml"))) } };
+
+            // Act
+            var entries = new EmbeddedLocaleSource(assembly, [fake, yaml]).Read(Assembly, Toolbar, "he");
+
+            // Assert
+            Assert.Equal(
+                [
+                    new LocaleSourceEntry("Contoso.Widgets.Bars.he.fake", "Toolbar", "Bold", "fake"),
+                    new LocaleSourceEntry("Contoso.Widgets.Bars.Toolbar.he.yaml", string.Empty, "Italic", "yaml"),
+                ],
+                entries.OrderBy(entry => entry.Key, StringComparer.Ordinal));
+        }
+
+        [Fact]
         public void Should_read_a_satellite_s_file_its_item_named_under_that_name()
         {
             // Arrange — a name an item gave, which the satellite keeps, culture and all.

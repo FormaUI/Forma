@@ -2,10 +2,10 @@ namespace Forma.Framework.Localization.Files;
 
 using System.Collections.Concurrent;
 using System.Collections.Frozen;
+using System.Globalization;
 
-/// <summary>A store locale files are read from, each file placed at the anchor its assembly's paths read it for.</summary>
-/// <param name="format">The format the files are written in.</param>
-public abstract class LocaleSource(ILocaleFileFormat format)
+/// <summary>A store locale files are read from, each file placed at the anchor its assembly's paths read it for, and read through the format whose extension its name ends with.</summary>
+public abstract class LocaleSource
 {
     // Joins an anchor's segments into a key no segment can carry.
     private const char AnchorKeySeparator = '\u001F';
@@ -17,8 +17,48 @@ public abstract class LocaleSource(ILocaleFileFormat format)
     private readonly ConcurrentDictionary<(string Name, string LocalesDir), LocaleFileName?> _fileNames = new();
     private IReadOnlyList<string>? _names;
 
-    /// <summary>The format the files are written in.</summary>
-    protected ILocaleFileFormat Format { get; } = format ?? throw new ArgumentNullException(nameof(format));
+    /// <summary>Creates a source of files written in one format.</summary>
+    /// <param name="format">The format the files are written in.</param>
+    protected LocaleSource(ILocaleFileFormat format)
+        : this([format ?? throw new ArgumentNullException(nameof(format))])
+    {
+    }
+
+    /// <summary>Creates a source of files written in the given formats, each file read through the format whose extension its name ends with.</summary>
+    /// <param name="formats">The formats the files are written in.</param>
+    /// <exception cref="ArgumentException">A format is null or carries an extension that doesn't start with a dot, or two formats claim the same files, one's extension ending with the other's, compared without case.</exception>
+    protected LocaleSource(IReadOnlyList<ILocaleFileFormat> formats)
+    {
+        ArgumentNullException.ThrowIfNull(formats);
+
+        for (var index = 0; index < formats.Count; index++)
+        {
+            if (formats[index] is not { } format)
+            {
+                throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"A source reads files through formats, and the format at {index} is null."), nameof(formats));
+            }
+
+            if (format.Extension is not ['.', _, ..])
+            {
+                throw new ArgumentException($"The locale file format '{format.GetType().FullName}' carries the extension '{format.Extension}', which isn't one: a format's extension starts with a dot, as .json does.", nameof(formats));
+            }
+
+            for (var earlier = 0; earlier < index; earlier++)
+            {
+                var earlierExtension = formats[earlier].Extension;
+
+                if (format.Extension.EndsWith(earlierExtension, StringComparison.OrdinalIgnoreCase) || earlierExtension.EndsWith(format.Extension, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new ArgumentException($"The locale file formats '{earlierExtension}' and '{format.Extension}' claim the same files; a format's extension is its own, which no other format's ends with.", nameof(formats));
+                }
+            }
+        }
+
+        Formats = [.. formats];
+    }
+
+    /// <summary>The formats the files are written in, no two claiming the same files.</summary>
+    protected IReadOnlyList<ILocaleFileFormat> Formats { get; }
 
     /// <summary>Whether every name the source holds starts with the name of the assembly whose strings it holds, as a pack's and a host's do.</summary>
     protected virtual bool NamesStartWithAssemblyName
@@ -188,15 +228,32 @@ public abstract class LocaleSource(ILocaleFileFormat format)
     /// <param name="cultureName">The culture the file's name gives it.</param>
     protected virtual LocaleFile? ReadFile(string name, string cultureName)
     {
-        if (OpenFile(name) is not { } stream)
+        if (GetFormat(name) is not { } format || OpenFile(name) is not { } stream)
         {
             return null;
         }
 
         using (stream)
         {
-            return Format.Read(stream, GetDisplayName(name), cultureName);
+            return format.Read(stream, GetDisplayName(name), cultureName);
         }
+    }
+
+    /// <summary>The format whose extension a name ends with, as the source compares names.</summary>
+    /// <param name="name">The file's name in the source.</param>
+    protected ILocaleFileFormat? GetFormat(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        foreach (var format in Formats)
+        {
+            if (name.Length > format.Extension.Length && name.EndsWith(format.Extension, NameComparison))
+            {
+                return format;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Reads a config file the source lists.</summary>
@@ -278,17 +335,21 @@ public abstract class LocaleSource(ILocaleFileFormat format)
         var rootNamespace = key.IsOutsideRootNamespace ? string.Empty : root.RootNamespace;
 
         var nameComparer = StringComparer.FromComparison(NameComparison);
-        var values = new LocalePathValues(key.AssemblyName, rootNamespace, rootDir, root.LocalesDir, key.CultureName, Format.Extension);
-        var matcher = new LocalePathMatcher(values, NameComparison);
+        var matchers = Formats.ToDictionary(
+            format => format,
+            format => new LocalePathMatcher(new LocalePathValues(key.AssemblyName, rootNamespace, rootDir, root.LocalesDir, key.CultureName, format.Extension), NameComparison));
         var placedFiles = new Dictionary<string, List<PlacedFile>>(nameComparer);
         var order = 0;
 
         foreach (var name in GetNames().Concat(EnumerateCultureNames(key.CultureName)))
         {
-            if (TryGetConfigFolder(name, out _))
+            // A path's extension is the extension of the format the file is written in.
+            if (TryGetConfigFolder(name, out _) || GetFormat(name) is not { } format)
             {
                 continue;
             }
+
+            var matcher = matchers[format];
 
             for (var pathIndex = 0; pathIndex < paths.Count; pathIndex++)
             {
@@ -377,7 +438,7 @@ public abstract class LocaleSource(ILocaleFileFormat format)
     }
 
     private LocaleFileName? ReadFileName((string Name, string LocalesDir) key)
-        => LocaleFileNames.TryRead(key.Name, key.LocalesDir, Format.Extension, NameComparison, out var fileName) ? fileName : null;
+        => GetFormat(key.Name) is { } format && LocaleFileNames.TryRead(key.Name, key.LocalesDir, format.Extension, NameComparison, out var fileName) ? fileName : null;
 
     // Every file the paths place in the culture is read once, its entries placed by the name it stands for and its
     // rooted sections by the names they spell, which every reading of names takes, as a type may be counted either way.

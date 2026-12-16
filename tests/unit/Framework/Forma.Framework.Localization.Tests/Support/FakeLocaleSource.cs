@@ -3,9 +3,10 @@ namespace Forma.Framework.Localization.Tests.Support;
 using Forma.Framework.Localization.Files;
 
 /// <summary>A locale source over files and configs held in memory, each named by its folders joined with slashes and rooted at a folder named for the assembly.</summary>
-public sealed class FakeLocaleSource : LocaleSource
+/// <param name="formats">The formats, each holding its own files.</param>
+public sealed class FakeLocaleSource(params FakeLocaleFileFormat[] formats) : LocaleSource(formats)
 {
-    private readonly FakeLocaleFileFormat _format;
+    private readonly FakeLocaleFileFormat[] _formats = formats;
 
     /// <summary>Creates an empty locale source.</summary>
     public FakeLocaleSource()
@@ -13,14 +14,8 @@ public sealed class FakeLocaleSource : LocaleSource
     {
     }
 
-    private FakeLocaleSource(FakeLocaleFileFormat format)
-        : base(format)
-    {
-        _format = format;
-    }
-
-    /// <summary>The locale files, each keyed by its name.</summary>
-    public Dictionary<string, LocaleFile> Files => _format.Files;
+    /// <summary>The first format's locale files, each keyed by its name.</summary>
+    public Dictionary<string, LocaleFile> Files => _formats[0].Files;
 
     /// <summary>The config files, each keyed by its name.</summary>
     public Dictionary<string, LocaleConfig> Configs { get; } = new(StringComparer.Ordinal);
@@ -33,7 +28,7 @@ public sealed class FakeLocaleSource : LocaleSource
 
     /// <inheritdoc />
     protected override IEnumerable<string> EnumerateNames()
-        => Files.Keys.Concat(Malformed).Concat(Configs.Keys);
+        => _formats.SelectMany(format => format.Files.Keys).Concat(Malformed).Concat(Configs.Keys);
 
     /// <inheritdoc />
     protected override string GetDefaultRootDir(string assemblyName)
@@ -44,7 +39,7 @@ public sealed class FakeLocaleSource : LocaleSource
     {
         Requests.Add(name);
 
-        return Files.ContainsKey(name) || Malformed.Contains(name) ? new MemoryStream() : null;
+        return _formats.Any(format => format.Files.ContainsKey(name)) || Malformed.Contains(name) ? new MemoryStream() : null;
     }
 
     /// <inheritdoc />

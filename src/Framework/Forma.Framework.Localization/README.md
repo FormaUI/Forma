@@ -14,21 +14,23 @@ A library that looks strings up references the contract alone:
 dotnet add package formaui-net.Framework.Localization --prerelease
 ```
 
-An application registers a backend to read the locale files. `Forma.Framework.Localization.Json`
-is the one Forma ships, reading JSON locale files:
+An application registers the runtime that reads the locale files, and references the format they are written in,
+JSON for Forma's own:
 
 ```pwsh
+dotnet add package formaui-net.Framework.Localization.Runtime --prerelease
 dotnet add package formaui-net.Framework.Localization.Json --prerelease
 ```
 
 ```csharp
-using Forma.Framework.Localization.Json;
+using Forma.Framework.Localization.Runtime;
 
-builder.Services.AddJsonLocalization();
+builder.Services.AddFormaLocalization();
 ```
 
-That registers `IStringLocaleFactory` and `IStringLocale<T>`. A backend of your own implements the
-same two contracts. Code written against Microsoft's `IStringLocalizer` reads the same strings through
+That registers `IStringLocaleFactory` and `IStringLocale<T>`, reading every locale file format the application's
+build records, as [locale files in another format](#locale-files-in-another-format) sets out. A runtime of your own
+implements the same two contracts. Code written against Microsoft's `IStringLocalizer` reads the same strings through
 [`formaui-net.Framework.Localization.StringLocalizerAdapter`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Localization.StringLocalizerAdapter/README.md). `NullStringLocaleFactory.Instance` is a factory whose locales return every key
 as its own text, with holes filled and plural and gender forms resolved in the source language, and
 `GetStringLocaleFactory` resolves the registered factory or that one, which is how Forma's components
@@ -352,11 +354,11 @@ assembly chose.
 
 A locale pack is an assembly of locale files alone, carrying one language for other assemblies'
 types and shipped as its own package. An application installs a language by referencing the pack's
-package; the package records the pack in the application at build time, and `AddJsonLocalization`
+package; the package records the pack in the application at build time, and `AddFormaLocalization`
 reads the packs recorded.
 
 A project becomes a pack by declaring `IsLocalePack`, naming its culture in `LocalePackCulture`,
-and referencing this package, whose build does the rest:
+and referencing this package, whose build does the rest, and the format its files are written in:
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -368,7 +370,8 @@ and referencing this package, whose build does the rest:
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="formaui-net.Framework.Localization" Version="1.0.0-preview.31" />
+        <PackageReference Include="formaui-net.Framework.Localization" Version="1.0.0-preview.32" />
+        <PackageReference Include="formaui-net.Framework.Localization.Json" Version="1.0.0-preview.32" />
     </ItemGroup>
 
 </Project>
@@ -390,16 +393,17 @@ instead.
 
 ## Settings
 
-`LocalizationOptions` carries the settings every backend shares, passed to its registrar:
+`LocalizationOptions` carries the settings every runtime shares, passed to its registrar:
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `SourceLanguage` | `en` | The language the keys are written in. |
 | `RequireMatchingLocalization` | `false` | Throws `LocalizationNotFoundException` for a key that the UI culture and the cultures it falls back to don't hold an entry for, so a test fails where a string is missing. A culture of the source language, and the invariant culture, show the key itself, which satisfies it. |
-| `Diagnostics` | none | The checks run on every lookup, a `LocalizationDiagnostics`, which log each key without an entry in the lookup's culture and in the `Cultures` it names, as `Forma.Framework.Localization.Json` sets out. |
+| `Diagnostics` | none | The checks run on every lookup, a `LocalizationDiagnostics`, which log each key without an entry in the lookup's culture and in the `Cultures` it names, as `Forma.Framework.Localization.Runtime` sets out. |
 | `LocalesPath` | `.locales` | The host's folder of locale files beside the running application, relative to its base directory; empty reads none. |
 | `LocalePacks` | none | Locale packs read beside the ones the application's build recorded. |
 | `HostLocaleAssemblies` | none | Applications whose embedded files are read for other assemblies' strings, beside the ones the application's build recorded. |
+| `LocaleFileFormats` | none | Locale file formats read beside the ones the application's build recorded, for a factory a host creates itself; one of a recorded format's type stands in its place. |
 
 ## Reference
 
@@ -420,20 +424,45 @@ locale files and their syntax by the same rules the runtime uses, for a tool tha
 `ILocaleFileInspector` to inspect a file through the parser its read uses, giving the file as written and every finding
 with its place, and an assembly names its formats and their extensions to a tool through `LocaleFileFormatAttribute`.
 
-A format's package declares the format to the build in the build files it ships under `buildTransitive`, so the build
-embeds the format's locale files as it embeds JSON files, in every project that references the format, directly or
-through another package, and in a locale pack alike. The declaration is an item whose `Include` is the extension,
-exactly as the format's `Extension` gives it, with a `Marker`, a regular expression the format's locale files match
-where they write the `$localization` entry, run over a file's whole text:
+### Locale files in another format
+
+A format is a package of its own, which references this package alone and declares the format once, with one
+`LocaleFileFormat` item in its project file:
 
 ```xml
 <ItemGroup>
-    <LocaleFileFormat Include=".yaml" Marker="(?m)^\$localization\s*:" />
+    <LocaleFileFormat Include=".yaml" Marker="(?m)^\$localization\s*:" ImplementationType="Contoso.Localization.Yaml.YamlLocaleFileFormat" />
 </ItemGroup>
 ```
 
+- `Include` is the extension, exactly as the format's `Extension` gives it.
+- `Marker` is a regular expression the format's locale files match where they write the `$localization` entry, run
+  over a file's whole text.
+- `ImplementationType` is the full name of the format's type as C# writes it. The type is public, implements
+  `ILocaleFileFormat`, has a public parameterless constructor, and is compiled in the project declaring the item.
+
+This package's build derives everything else from the item, so the format's author writes nothing more:
+
+1. The format's assembly carries `LocaleFileFormatAttribute`, naming the type and the extension, which a tool reads
+   from its metadata.
+2. The format's package carries the item in `buildTransitive/{PackageId}.props`, so every project referencing the
+   package, directly or through another, embeds the format's locale files as it embeds any format's, a locale pack
+   among them. The build writes that file, so the package's own build logic goes in `{PackageId}.targets`.
+3. A project referencing the format's project asks it for its formats, so a format reaches through project references
+   as it reaches through packages.
+4. The build of an application, or of any executable, records each of its formats in its assembly, which
+   `AddFormaLocalization()` reads.
+
+A host reading the format writes no code for it: it references the format's package, and the runtime reads the
+application's locale files and its libraries' through every recorded format at once, each file through the format its
+extension names. No format takes precedence over another, and two files giving one entry different texts conflict
+whatever their formats. A package referenced without its build assets brings no format, and neither does a project
+referenced without its assembly.
+
 MSBuild reads the marker as it reads any metadata, so a `%`, a `@(` or a `$(` in it is written escaped, `%25` for a
-`%`. Two formats whose extensions end alike, as `.json` and `.strings.json` do, fail the build.
+`%`. The build fails where two distinct declarations' extensions end alike, as `.json` and `.strings.json` do, and
+where a declaration names no extension, marker or type, or a type C# can't write. The runtime refuses a recorded format
+whose `Extension` isn't the extension its item gave.
 
 ## License
 

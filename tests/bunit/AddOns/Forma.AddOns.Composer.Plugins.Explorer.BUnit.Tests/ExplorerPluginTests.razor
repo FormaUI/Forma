@@ -5,6 +5,7 @@
 @using Forma.Framework.Composer.Plugins
 @using Forma.Framework.Localization
 @using Forma.Framework.Localization.Json
+@using Forma.Framework.Localization.Runtime
 
 @code {
     public sealed class Component
@@ -20,7 +21,7 @@
             // Arrange — a host that requires every lookup to find its localization, and the explorer alone in the media group.
             using var culture = new CultureFixture(language);
             using var ctx = new ExplorerPluginTests();
-            ctx.Services.AddSingleton<IStringLocaleFactory>(new JsonStringLocaleFactory(new LocalizationOptions { LocalePacks = LocalePacks, RequireMatchingLocalization = true }));
+            ctx.Services.AddSingleton<IStringLocaleFactory>(new StringLocaleFactory(new LocalizationOptions { LocalePacks = LocalePacks, LocaleFileFormats = [new JsonLocaleFileFormat()], RequireMatchingLocalization = true }));
             var document = new ComposerDocument(ComposerDocumentFormat.Html, string.Empty);
 
             // Act

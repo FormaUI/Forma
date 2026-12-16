@@ -1,6 +1,8 @@
 namespace Forma.AddOns.Resources.Office.Tests;
 
+using Forma.Framework.Localization;
 using Forma.Framework.Localization.Json;
+using Forma.Framework.Localization.Runtime;
 using Forma.Framework.Resources;
 using Forma.Framework.Resources.Office;
 using Forma.Tests.Resources;
@@ -10,8 +12,8 @@ using OfficeIMO;
 
 public sealed class OfficeResourceProviderTests
 {
-    private static JsonStringLocale<OfficeResourceProvider> CreateLocalizer()
-        => new(new JsonStringLocaleFactory());
+    private static StringLocale<OfficeResourceProvider> CreateLocalizer()
+        => new(new StringLocaleFactory(new LocalizationOptions { LocaleFileFormats = [new JsonLocaleFileFormat()] }));
 
     [Theory]
     [InlineData("/media/report.pdf")]

@@ -7,9 +7,11 @@
         the config file and every locale file, found by the $localization entry each one carries, under the
         project's root namespace and the file's path, so a project names none of them and a browser, with
         no folder to read, an application MAUI packages, with none beside it, and a server, whose build
-        copies none beside its binary, read them all; for an application it marks the assembly as the
-        application; for a server it records the client it references that is an application embedding
-        locale files; and for a locale pack, a project that declared IsLocalePack, it does the rest: a pack
+        copies none beside its binary, read them all; for a project declaring a locale file format it
+        writes the format's declaration into its assembly and its package; for an application it marks the
+        assembly as the application and records its formats; for a server it records the client it
+        references that is an application embedding locale files; and for a locale pack, a project that
+        declared IsLocalePack, it does the rest: a pack
         is a project of nothing but locale files, for other assemblies' types, so it compiles no code,
         embeds its locale files under their paths alone so that a resource name spells the tree a reader
         sees, holds them to the cultures it declares, and carries in its own package a targets file that
@@ -23,17 +25,6 @@
         <EmbeddedResource Include=".locale.json" LogicalName=".locale.json" Condition="'$(RootNamespace)' == ''" />
         <Content Remove=".locale.json" />
         <None Remove=".locale.json" />
-    </ItemGroup>
-
-    <!--
-        The formats whose locale files the build embeds, each its extension and the Marker, a regular
-        expression its locale files match where they write the $localization entry, since MSBuild, which
-        can run on .NET Framework, can't load a format's code to ask. JSON is declared here, so every
-        project referencing the library embeds its JSON files; another format's package declares its own
-        in the build files it ships under buildTransitive, as this file ships.
-    -->
-    <ItemGroup>
-        <LocaleFileFormat Include=".json" Marker="&quot;\$localization&quot;\s*:" />
     </ItemGroup>
 
     <ItemGroup>
@@ -52,6 +43,61 @@
         </Task>
     </UsingTask>
 
+    <UsingTask TaskName="ResolveLocaleFileFormats" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+        <Task>
+            <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)LocaleBuildTasks.cs" />
+        </Task>
+    </UsingTask>
+
+    <UsingTask TaskName="WriteLocaleFileFormatProps" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+        <Task>
+            <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)LocaleBuildTasks.cs" />
+        </Task>
+    </UsingTask>
+
+    <!--
+        The formats whose locale files the project embeds. A format declares itself with one
+        LocaleFileFormat item in its own project file: its extension, the Marker its locale files match
+        where they write the $localization entry, and the ImplementationType that reads its files. The
+        item reaches a project referencing the format's package through the build file the package
+        carries under buildTransitive, and a project referencing the format's project by asking that
+        project, so a project's formats are the items it holds and those its project references answer
+        with, each declaration once.
+    -->
+    <Target Name="ResolveLocaleFileFormats" DependsOnTargets="CollectReferencedLocaleFileFormats">
+        <ResolveLocaleFileFormats Formats="@(LocaleFileFormat)" ReferencedFormats="@(_ReferencedLocaleFileFormat)" ProjectFile="$(MSBuildProjectFullPath)">
+            <Output TaskParameter="ResolvedFormats" ItemName="_LocaleFileFormat" />
+        </ResolveLocaleFileFormats>
+    </Target>
+
+    <!--
+        Asks each referenced project whose assembly the project references for its formats, with the properties the SDK
+        builds the reference with, since a package's build files never reach a project reference. A reference leaving
+        the project's assembly out brings no format, as a package referenced without its build assets brings none.
+    -->
+    <Target Name="CollectReferencedLocaleFileFormats" DependsOnTargets="PrepareProjectReferences" Condition="'@(ProjectReference)' != ''">
+        <ItemGroup>
+            <_LocaleFileFormatProjectReference Include="@(_MSBuildProjectReferenceExistent)" Condition="'%(_MSBuildProjectReferenceExistent.ReferenceOutputAssembly)' != 'false'" />
+        </ItemGroup>
+        <MSBuild Projects="@(_LocaleFileFormatProjectReference)" Targets="GetLocaleFileFormats" BuildInParallel="$(BuildInParallel)" SkipNonexistentTargets="true" Properties="%(_LocaleFileFormatProjectReference.SetConfiguration); %(_LocaleFileFormatProjectReference.SetPlatform); %(_LocaleFileFormatProjectReference.SetTargetFramework)" RemoveProperties="%(_LocaleFileFormatProjectReference.GlobalPropertiesToRemove)$(_GlobalPropertiesToRemoveFromProjectReferences)" Condition="'@(_LocaleFileFormatProjectReference)' != ''">
+            <Output TaskParameter="TargetOutputs" ItemName="_ReferencedLocaleFileFormat" />
+        </MSBuild>
+    </Target>
+
+    <!-- Answers a project referencing this one, and a tool, with this project's formats, its own and those its references bring, each carrying the file that declared it as DeclaredIn. -->
+    <Target Name="GetLocaleFileFormats" DependsOnTargets="ResolveLocaleFileFormats" Returns="@(_LocaleFileFormat)" />
+
+    <!-- Writes LocaleFileFormatAttribute into the assembly for each format its project file declares, which a tool reads from its metadata. -->
+    <Target Name="RecordLocaleFileFormats" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="ResolveLocaleFileFormats">
+        <ItemGroup>
+            <AssemblyAttribute Include="Forma.Framework.Localization.Files.LocaleFileFormatAttribute" Condition="'%(_LocaleFileFormat.IsOwn)' == 'true'">
+                <_Parameter1>%(_LocaleFileFormat.ImplementationType)</_Parameter1>
+                <_Parameter1_TypeName>System.Type</_Parameter1_TypeName>
+                <_Parameter2>%(_LocaleFileFormat.Identity)</_Parameter2>
+            </AssemblyAttribute>
+        </ItemGroup>
+    </Target>
+
     <!--
         The project's locale files: every file of a declared format that its format's marker finds the
         $localization entry in, in the folder of locale files its .locale.json names, .locales by default,
@@ -63,7 +109,7 @@
         output an executable or, on Android, whose build compiles an application's code as a library, the
         project the Android SDK marks as an application.
     -->
-    <Target Name="CollectLocaleFiles">
+    <Target Name="CollectLocaleFiles" DependsOnTargets="ResolveLocaleFileFormats">
         <PropertyGroup>
             <_IsLocaleApplication Condition="'$(UsingMicrosoftNETSdkBlazorWebAssembly)' == 'true' or '$(UsingMicrosoftNETSdkWeb)' == 'true' or ('@(_BlazorWebViewPlatformPackage)' != '' and ('$(OutputType)' == 'Exe' or '$(OutputType)' == 'WinExe' or '$(AndroidApplication)' == 'true'))">true</_IsLocaleApplication>
             <_LocaleResourcePrefix Condition="'$(RootNamespace)' != '' and '$(IsLocalePack)' != 'true'">$(RootNamespace)/</_LocaleResourcePrefix>
@@ -80,10 +126,10 @@
         <ItemGroup>
             <_CopiedFile Include="@(Content)" Condition="'%(Content.DefiningProjectFullPath)' == '$(MSBuildProjectFullPath)' and '%(Content.CopyToOutputDirectory)' != '' and '%(Content.CopyToOutputDirectory)' != 'Never'" />
             <_CopiedFile Include="@(None)" Condition="'%(None.DefiningProjectFullPath)' == '$(MSBuildProjectFullPath)' and '%(None.CopyToOutputDirectory)' != '' and '%(None.CopyToOutputDirectory)' != 'Never'" />
-            <_LocaleFileCandidate Include="**/$(_LocalesDir)/**/*%(LocaleFileFormat.Identity)" Exclude="$(DefaultItemExcludes);**/node_modules/**;@(EmbeddedResource);@(_CopiedFile)" Condition="'%(LocaleFileFormat.Identity)' != ''" />
-            <_LocaleFileCandidate Include="**/*%(LocaleFileFormat.Identity)" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder);**/node_modules/**;@(EmbeddedResource);@(_CopiedFile);@(_LocaleFileCandidate)" Condition="'%(LocaleFileFormat.Identity)' != ''" />
+            <_LocaleFileCandidate Include="**/$(_LocalesDir)/**/*%(_LocaleFileFormat.Identity)" Exclude="$(DefaultItemExcludes);**/node_modules/**;@(EmbeddedResource);@(_CopiedFile)" Condition="'%(_LocaleFileFormat.Identity)' != ''" />
+            <_LocaleFileCandidate Include="**/*%(_LocaleFileFormat.Identity)" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder);**/node_modules/**;@(EmbeddedResource);@(_CopiedFile);@(_LocaleFileCandidate)" Condition="'%(_LocaleFileFormat.Identity)' != ''" />
         </ItemGroup>
-        <PrepareLocaleResources Formats="@(LocaleFileFormat)" Files="@(_LocaleFileCandidate)" Prefix="$(_LocaleResourcePrefix)" LocalesDir="$(_LocalesDir)" Cultures="$(_LocaleFileCultures)">
+        <PrepareLocaleResources Formats="@(_LocaleFileFormat)" Files="@(_LocaleFileCandidate)" Prefix="$(_LocaleResourcePrefix)" LocalesDir="$(_LocalesDir)" Cultures="$(_LocaleFileCultures)">
             <Output TaskParameter="LocaleFiles" ItemName="_LocaleFile" />
         </PrepareLocaleResources>
     </Target>
@@ -109,8 +155,8 @@
     </Target>
 
     <!-- Records each referenced project that is an application embedding locale files, as a Web App's server references its client, so the server reads them as well as its own. -->
-    <Target Name="RecordHostLocaleAssemblies" BeforeTargets="GetAssemblyAttributes" Condition="'@(ProjectReference)' != ''">
-        <MSBuild Projects="@(ProjectReference)" Targets="GetHostLocaleAssemblyName" SkipNonexistentTargets="true">
+    <Target Name="RecordHostLocaleAssemblies" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="PrepareProjectReferences" Condition="'@(ProjectReference)' != ''">
+        <MSBuild Projects="@(_MSBuildProjectReferenceExistent)" Targets="GetHostLocaleAssemblyName" BuildInParallel="$(BuildInParallel)" SkipNonexistentTargets="true" Properties="%(_MSBuildProjectReferenceExistent.SetConfiguration); %(_MSBuildProjectReferenceExistent.SetPlatform); %(_MSBuildProjectReferenceExistent.SetTargetFramework)" RemoveProperties="%(_MSBuildProjectReferenceExistent.GlobalPropertiesToRemove)$(_GlobalPropertiesToRemoveFromProjectReferences)">
             <Output TaskParameter="TargetOutputs" ItemName="_ReferencedHostLocaleAssembly" />
         </MSBuild>
         <ItemGroup>
@@ -120,13 +166,52 @@
         </ItemGroup>
     </Target>
 
-    <!-- Marks an application's assembly, whose recorded locales the runtime reads where it names no entry assembly, as a native host on Android or iOS names none, with the root namespace its locale files are named under, written as a literal so that an empty one is still a string. -->
+    <!--
+        Marks an application's assembly, whose recorded locales the runtime reads where it names no entry assembly, as a
+        native host on Android or iOS names none, with the root namespace its locale files are named under, written as a
+        literal so that an empty one is still a string. Records each format in an application and in any executable,
+        which the runtime reads as the entry assembly, a test runner's among them, so the packs it records are read
+        through the formats it records.
+    -->
     <Target Name="RecordLocaleApplication" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="CollectLocaleFiles" Condition="'$(IsLocalePack)' != 'true'">
         <ItemGroup Condition="'$(_IsLocaleApplication)' == 'true'">
             <AssemblyAttribute Include="Forma.Framework.Localization.LocaleApplicationAttribute">
                 <_Parameter1>"$(RootNamespace)"</_Parameter1>
                 <_Parameter1_IsLiteral>true</_Parameter1_IsLiteral>
             </AssemblyAttribute>
+        </ItemGroup>
+        <ItemGroup Condition="'$(_IsLocaleApplication)' == 'true' or '$(OutputType)' == 'Exe' or '$(OutputType)' == 'WinExe'">
+            <AssemblyAttribute Include="Forma.Framework.Localization.LocaleFileFormatReferenceAttribute" Condition="'%(_LocaleFileFormat.Identity)' != ''">
+                <_Parameter1>%(_LocaleFileFormat.ImplementationType)</_Parameter1>
+                <_Parameter1_TypeName>System.Type</_Parameter1_TypeName>
+                <_Parameter2>%(_LocaleFileFormat.Identity)</_Parameter2>
+            </AssemblyAttribute>
+        </ItemGroup>
+    </Target>
+
+    <PropertyGroup>
+        <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);IncludeLocaleFileFormatsInPackage</TargetsForTfmSpecificContentInPackage>
+    </PropertyGroup>
+
+    <!--
+        The build file NuGet imports into every project referencing this package, directly or through
+        another, declaring the formats this project file declares, so a format's item is written once
+        and still reaches every project that embeds or reads its files. It is a props file, which NuGet
+        imports before the referencing project's own items. The package carries one for every target
+        framework, so a project targeting several writes it in its first framework's build alone.
+    -->
+    <Target Name="IncludeLocaleFileFormatsInPackage" DependsOnTargets="ResolveLocaleFileFormats">
+        <ItemGroup>
+            <_OwnLocaleFileFormat Include="@(_LocaleFileFormat->WithMetadataValue('IsOwn', 'true'))" />
+        </ItemGroup>
+        <PropertyGroup>
+            <_LocaleFileFormatPropsPath>$(BaseIntermediateOutputPath)$(PackageId).props</_LocaleFileFormatPropsPath>
+            <_FirstLocaleTargetFramework>$([System.Text.RegularExpressions.Regex]::Replace('$(TargetFrameworks)', '^[\s;]*([^;\s]*)[\s\S]*$', '$1'))</_FirstLocaleTargetFramework>
+            <_PacksLocaleFileFormats Condition="'@(_OwnLocaleFileFormat)' != '' and ('$(TargetFrameworks)' == '' or '$(TargetFramework)' == '$(_FirstLocaleTargetFramework)')">true</_PacksLocaleFileFormats>
+        </PropertyGroup>
+        <WriteLocaleFileFormatProps Formats="@(_OwnLocaleFileFormat)" File="$(_LocaleFileFormatPropsPath)" Condition="'$(_PacksLocaleFileFormats)' == 'true'" />
+        <ItemGroup Condition="'$(_PacksLocaleFileFormats)' == 'true'">
+            <TfmSpecificPackageFile Include="$(_LocaleFileFormatPropsPath)" PackagePath="buildTransitive\$(PackageId).props" />
         </ItemGroup>
     </Target>
 

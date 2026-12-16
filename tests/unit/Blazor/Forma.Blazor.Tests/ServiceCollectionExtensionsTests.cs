@@ -10,7 +10,7 @@ using Forma.Framework.Icons;
 using Forma.Framework.Input;
 using Forma.Framework.Input.Keyboard;
 using Forma.Framework.JavaScript.Interop;
-using Forma.Framework.Localization.Json;
+using Forma.Framework.Localization.Runtime;
 using Forma.Framework.Themes;
 using Forma.Tests.Interop;
 using Forma.Tests.Localization;
@@ -162,7 +162,7 @@ public sealed class ServiceCollectionExtensionsTests
         // Act
         services.TryAddScoped(_ => runtime);
         services.AddLogging(logging => logging.AddProvider(loggerProvider));
-        services.AddJsonLocalization();
+        services.AddFormaLocalization();
         services.AddFormaTwemojiPack();
 
         // Assert
@@ -172,7 +172,7 @@ public sealed class ServiceCollectionExtensionsTests
         Assert.Multiple(
             () => Assert.Same(runtime, scope.ServiceProvider.GetJSRuntime()),
             () => Assert.Contains(loggerProvider.Entries, entry => entry.Message == "Logged."),
-            () => Assert.IsType<JsonStringLocaleFactory>(scope.ServiceProvider.GetStringLocaleFactory()),
+            () => Assert.IsType<StringLocaleFactory>(scope.ServiceProvider.GetStringLocaleFactory()),
             () => Assert.IsType<TwemojiEmojiProvider>(scope.ServiceProvider.GetRequiredService<IEmojiProvider>()));
     }
 

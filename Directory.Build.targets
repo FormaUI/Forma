@@ -81,8 +81,8 @@
     <Import Project="$(MSBuildThisFileDirectory)src\Framework\Forma.Framework.Localization\build\Forma.Framework.Localization.targets" />
 
     <!-- A project referencing a pack directly rather than through its package imports no targets file from it, so it asks each referenced project whether it is a pack and records the ones that say so, as the package's own targets file would. -->
-    <Target Name="RecordReferencedLocalePacks" BeforeTargets="GetAssemblyAttributes" Condition="'@(ProjectReference)' != ''">
-        <MSBuild Projects="@(ProjectReference)" Targets="GetLocalePackName" SkipNonexistentTargets="true">
+    <Target Name="RecordReferencedLocalePacks" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="PrepareProjectReferences" Condition="'@(ProjectReference)' != ''">
+        <MSBuild Projects="@(_MSBuildProjectReferenceExistent)" Targets="GetLocalePackName" BuildInParallel="$(BuildInParallel)" SkipNonexistentTargets="true" Properties="%(_MSBuildProjectReferenceExistent.SetConfiguration); %(_MSBuildProjectReferenceExistent.SetPlatform); %(_MSBuildProjectReferenceExistent.SetTargetFramework)" RemoveProperties="%(_MSBuildProjectReferenceExistent.GlobalPropertiesToRemove)$(_GlobalPropertiesToRemoveFromProjectReferences)">
             <Output TaskParameter="TargetOutputs" ItemName="_ReferencedLocalePack" />
         </MSBuild>
         <ItemGroup>

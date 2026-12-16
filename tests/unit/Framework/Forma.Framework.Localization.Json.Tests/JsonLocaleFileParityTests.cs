@@ -135,6 +135,6 @@ public sealed class JsonLocaleFileParityTests
         var declaration = Assert.Single(typeof(JsonLocaleFileFormat).Assembly.GetCustomAttributes<LocaleFileFormatAttribute>());
 
         // Assert
-        Assert.Equal((typeof(JsonLocaleFileFormat), new JsonLocaleFileFormat().Extension), (declaration.FormatType, declaration.Extension));
+        Assert.Equal((typeof(JsonLocaleFileFormat), new JsonLocaleFileFormat().Extension), (declaration.ImplementationType, declaration.Extension));
     }
 }

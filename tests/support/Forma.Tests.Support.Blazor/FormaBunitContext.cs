@@ -11,6 +11,7 @@ using Forma.Framework.Culture;
 using Forma.Framework.Emojis.Twemoji;
 using Forma.Framework.Localization;
 using Forma.Framework.Localization.Json;
+using Forma.Framework.Localization.Runtime;
 using Forma.Tests.Culture;
 
 using Microsoft.AspNetCore.Components;
@@ -45,7 +46,7 @@ public abstract class FormaBunitContext : BunitContext
     /// </remarks>
     protected FormaBunitContext()
     {
-        Services.AddJsonLocalization(new LocalizationOptions { LocalePacks = LocalePacks });
+        Services.AddFormaLocalization(new LocalizationOptions { LocalePacks = LocalePacks, LocaleFileFormats = [new JsonLocaleFileFormat()] });
         Services.AddFormaTwemojiPack();
         Services.AddScoped<ICultureSwitch, TestCultureSwitch>();
         Services.AddFormaUIServices();

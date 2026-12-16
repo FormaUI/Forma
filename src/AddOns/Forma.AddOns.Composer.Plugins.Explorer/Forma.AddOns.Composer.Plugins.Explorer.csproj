@@ -23,6 +23,11 @@
         <ProjectReference Include="..\..\Framework\Forma.Framework.Explorer\Forma.Framework.Explorer.csproj" />
     </ItemGroup>
 
+    <!-- The format the plugin's own locale files are written in, which the application hosting it reads them through. -->
+    <ItemGroup>
+        <ProjectReference Include="..\..\Framework\Forma.Framework.Localization.Json\Forma.Framework.Localization.Json.csproj" />
+    </ItemGroup>
+
     <Import Project="$(ComponentAnalyzersTargets)" />
 
 </Project>

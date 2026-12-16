@@ -4,7 +4,7 @@ using System.Globalization;
 
 using Forma.Blazor;
 using Forma.Blazor.Browser.Components.Checks;
-using Forma.Framework.Localization.Json;
+using Forma.Framework.Localization.Runtime;
 using Forma.Framework.Themes.Blazor.WebView.Maui;
 
 /// <summary>Builds the Android check host: the culture its checks read the components in, what the checked components need, ahead of Forma's own registration, and its web view.</summary>
@@ -28,7 +28,7 @@ public static class MauiProgram
         builder.Services.AddCheckedComponents();
         builder.Services.AddMauiBlazorWebView();
         builder.Services.AddFormaWebViewIntegration(options => options.InputRouting = CheckServices.InputRouting);
-        builder.Services.AddJsonLocalization();
+        builder.Services.AddFormaLocalization();
         builder.Services.AddFormaThemeMauiIntegration();
 
         return builder.Build();

@@ -57,16 +57,207 @@ public sealed class ReadLocaleConfiguration : Task
     }
 }
 
-/// <summary>Keeps the files whose format's marker finds the <c>$localization</c> entry in them, names each by its path, refuses two files taking one name and two formats claiming one file, and holds a pack's files to the cultures it declares.</summary>
-public sealed class PrepareLocaleResources : Task
+/// <summary>Resolves a project's locale file formats: the declarations its project file and its packages' build files hold and those its project references answer with, each declaration once, refusing one that breaks a rule and two that claim the same files.</summary>
+public sealed class ResolveLocaleFileFormats : Task
 {
     private static readonly char[] NotInExtension = ['*', '?', '/', '\\'];
 
+    // A type's full name as C# writes it: identifiers joined by dots.
+    private static readonly Regex TypeName = new(@"^@?[_\p{L}\p{Nl}][\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\p{Cf}]*(\.@?[_\p{L}\p{Nl}][\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\p{Cf}]*)*$", RegexOptions.CultureInvariant);
+
+    /// <summary>The <c>LocaleFileFormat</c> items the project holds, from its project file or a package's build files, each its extension carrying its <c>Marker</c> and its <c>ImplementationType</c>.</summary>
+    public ITaskItem[] Formats { get; set; } = [];
+
+    /// <summary>The formats the project's references answered with, each carrying the file that declared it as <c>DeclaredIn</c>.</summary>
+    public ITaskItem[] ReferencedFormats { get; set; } = [];
+
+    /// <summary>The project file, whose own declarations are formats compiled in the project.</summary>
+    [Required]
+    public string ProjectFile { get; set; } = string.Empty;
+
+    /// <summary>The project's formats, each its extension carrying its <c>Marker</c>, its <c>ImplementationType</c>, the file that declared it as <c>DeclaredIn</c>, and whether the project file declared it as <c>IsOwn</c>.</summary>
+    [Output]
+    public ITaskItem[] ResolvedFormats { get; set; } = [];
+
+    /// <inheritdoc />
+    public override bool Execute()
+    {
+        var declarations = Formats.Select(format => (Format: format, DeclaredIn: format.GetMetadata("DefiningProjectFullPath")))
+            .Concat(ReferencedFormats.Select(format => (Format: format, DeclaredIn: format.GetMetadata("DeclaredIn"))));
+        var formats = new List<ITaskItem>();
+
+        foreach (var (format, declaredIn) in declarations)
+        {
+            if (Read(format, declaredIn) is not { } resolved)
+            {
+                continue;
+            }
+
+            // A declaration reaching the project by several routes is one, and is the project's own where its project file is one of them.
+            var same = formats.FirstOrDefault(other => IsSameDeclaration(other, resolved));
+
+            if (same is null)
+            {
+                formats.Add(resolved);
+            }
+            else if (resolved.GetMetadata("IsOwn") == "true")
+            {
+                same.SetMetadata("IsOwn", "true");
+            }
+        }
+
+        // Two formats whose files could share a name, one's extension the other's or ending with it, compared without case as
+        // Windows compares file names, are refused.
+        for (var first = 0; first < formats.Count; first++)
+        {
+            for (var second = first + 1; second < formats.Count; second++)
+            {
+                var firstExtension = formats[first].ItemSpec;
+                var secondExtension = formats[second].ItemSpec;
+
+                if (firstExtension.EndsWith(secondExtension, StringComparison.OrdinalIgnoreCase) || secondExtension.EndsWith(firstExtension, StringComparison.OrdinalIgnoreCase))
+                {
+                    Log.LogError($"{formats[first].GetMetadata("DeclaredIn")} declares the locale file format '{firstExtension}' read by {formats[first].GetMetadata("ImplementationType")}, and {formats[second].GetMetadata("DeclaredIn")} the format '{secondExtension}' read by {formats[second].GetMetadata("ImplementationType")}, which claim the same files. A format's extension is its own, which no other format's ends with.");
+                }
+            }
+        }
+
+        ResolvedFormats = formats.ToArray();
+        return !Log.HasLoggedErrors;
+    }
+
+    // A declaration as the project's format: an extension that starts with a dot and names no folder or wildcard, a marker .NET
+    // reads as a regular expression, and the full name of the format's type.
+    private TaskItem Read(ITaskItem format, string declaredIn)
+    {
+        var extension = format.ItemSpec;
+
+        if (extension.Length < 2 || extension[0] != '.' || extension.IndexOfAny(NotInExtension) >= 0)
+        {
+            Log.LogError($"{declaredIn} declares the locale file format '{extension}', which isn't an extension: a format's extension starts with a dot and names no folder or wildcard, as .json does.");
+            return null;
+        }
+
+        var implementationType = format.GetMetadata("ImplementationType");
+
+        if (implementationType.Length == 0)
+        {
+            Log.LogError($"{declaredIn} declares the locale file format '{extension}' with no ImplementationType, the full name of the format's type, which reads its files.");
+            return null;
+        }
+
+        if (!TypeName.IsMatch(implementationType))
+        {
+            Log.LogError($"{declaredIn} declares the locale file format '{extension}' with the ImplementationType '{implementationType}', which isn't a type's full name as C# writes it, such as Contoso.Localization.Yaml.YamlLocaleFileFormat.");
+            return null;
+        }
+
+        var marker = format.GetMetadata("Marker");
+
+        if (marker.Length == 0)
+        {
+            Log.LogError($"{declaredIn} declares the locale file format '{extension}' with no Marker, the regular expression its locale files match where they write the $localization entry.");
+            return null;
+        }
+
+        try
+        {
+            _ = new Regex(marker, RegexOptions.CultureInvariant);
+        }
+        catch (ArgumentException exception)
+        {
+            Log.LogError($"{declaredIn} declares the locale file format '{extension}' with the Marker '{marker}', which isn't a regular expression .NET reads: {exception.Message}");
+            return null;
+        }
+
+        var resolved = new TaskItem(extension);
+        resolved.SetMetadata("Marker", marker);
+        resolved.SetMetadata("ImplementationType", implementationType);
+        resolved.SetMetadata("DeclaredIn", declaredIn);
+        resolved.SetMetadata("IsOwn", string.Equals(declaredIn, ProjectFile, StringComparison.Ordinal) ? "true" : "false");
+        return resolved;
+    }
+
+    private static bool IsSameDeclaration(ITaskItem first, ITaskItem second)
+        => string.Equals(first.ItemSpec, second.ItemSpec, StringComparison.Ordinal)
+            && string.Equals(first.GetMetadata("Marker"), second.GetMetadata("Marker"), StringComparison.Ordinal)
+            && string.Equals(first.GetMetadata("ImplementationType"), second.GetMetadata("ImplementationType"), StringComparison.Ordinal);
+}
+
+/// <summary>Writes the build file a format's package carries under <c>buildTransitive</c>, declaring the formats the project file declares to every project that references the package, directly or through another.</summary>
+public sealed class WriteLocaleFileFormatProps : Task
+{
+    /// <summary>The formats the project file declares, each its extension carrying its <c>Marker</c> and its <c>ImplementationType</c>.</summary>
+    [Required]
+    public ITaskItem[] Formats { get; set; } = [];
+
+    /// <summary>The build file to write.</summary>
+    [Required]
+    public string File { get; set; } = string.Empty;
+
+    /// <inheritdoc />
+    public override bool Execute()
+    {
+        var content = new StringBuilder();
+        content.Append("<Project>\n\n");
+        content.Append("    <!-- The locale file formats this package declares, written by Forma.Framework.Localization's build from the LocaleFileFormat items in the package's project file. -->\n");
+        content.Append("    <ItemGroup>\n");
+
+        foreach (var format in Formats)
+        {
+            content.Append($"        <LocaleFileFormat Include=\"{Escape(format.ItemSpec)}\" Marker=\"{Escape(format.GetMetadata("Marker"))}\" ImplementationType=\"{Escape(format.GetMetadata("ImplementationType"))}\" />\n");
+        }
+
+        content.Append("    </ItemGroup>\n\n");
+        content.Append("</Project>\n");
+
+        var text = content.ToString();
+
+        if (!System.IO.File.Exists(File) || System.IO.File.ReadAllText(File) != text)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(File)));
+            System.IO.File.WriteAllText(File, text);
+        }
+
+        return true;
+    }
+
+    // A value as MSBuild reads it back unchanged, escaping what it expands or splits, then as XML writes it in an attribute.
+    private static string Escape(string value)
+    {
+        var escaped = new StringBuilder(value.Length);
+
+        foreach (var character in value)
+        {
+            escaped.Append(character switch
+            {
+                '%' => "%25",
+                '$' => "%24",
+                '@' => "%40",
+                '\'' => "%27",
+                ';' => "%3B",
+                '?' => "%3F",
+                '*' => "%2A",
+                '&' => "&amp;",
+                '<' => "&lt;",
+                '>' => "&gt;",
+                '"' => "&quot;",
+                _ => character.ToString(),
+            });
+        }
+
+        return escaped.ToString();
+    }
+}
+
+/// <summary>Keeps the files whose format's marker finds the <c>$localization</c> entry in them, names each by its path, refuses two files taking one name, and holds a pack's files to the cultures it declares.</summary>
+public sealed class PrepareLocaleResources : Task
+{
     // The task compiles against .NET Standard, which lacks the overload the runtime calls, so it is found where MSBuild runs on
     // .NET; MSBuild on .NET Framework knows the predefined cultures alone.
     private static readonly MethodInfo PredefinedCulture = typeof(CultureInfo).GetMethod("GetCultureInfo", [typeof(string), typeof(bool)]);
 
-    /// <summary>The formats the build embeds the files of, each its extension carrying the <c>Marker</c> its locale files match.</summary>
+    /// <summary>The project's formats, as <see cref="ResolveLocaleFileFormats"/> resolves them, each its extension carrying the <c>Marker</c> its locale files match.</summary>
     public ITaskItem[] Formats { get; set; } = [];
 
     /// <summary>The files of those formats a locale file may be among, by their paths in the project.</summary>
@@ -89,13 +280,7 @@ public sealed class PrepareLocaleResources : Task
     /// <inheritdoc />
     public override bool Execute()
     {
-        var formats = ReadFormats();
-
-        if (Log.HasLoggedErrors)
-        {
-            return false;
-        }
-
+        var formats = Formats.Select(format => (Extension: format.ItemSpec, Marker: new Regex(format.GetMetadata("Marker"), RegexOptions.CultureInvariant))).ToList();
         var localeFiles = new List<(ITaskItem File, string Extension)>();
 
         foreach (var file in Files)
@@ -134,59 +319,6 @@ public sealed class PrepareLocaleResources : Task
 
         LocaleFiles = localeFiles.Select(localeFile => localeFile.File).ToArray();
         return !Log.HasLoggedErrors;
-    }
-
-    // The declared formats, each an extension that starts with a dot and names no folder or wildcard, with a marker .NET reads as
-    // a regular expression. Two formats whose files could share a name, one's extension the other's or ending with it, compared
-    // without case as Windows compares file names, are refused.
-    private List<(string Extension, Regex Marker)> ReadFormats()
-    {
-        var formats = new List<(string Extension, Regex Marker, string DeclaredIn)>();
-
-        foreach (var format in Formats)
-        {
-            var extension = format.ItemSpec;
-            var declaredIn = format.GetMetadata("DefiningProjectFullPath");
-
-            if (extension.Length < 2 || extension[0] != '.' || extension.IndexOfAny(NotInExtension) >= 0)
-            {
-                Log.LogError($"{declaredIn} declares the locale file format '{extension}', which isn't an extension: a format's extension starts with a dot and names no folder or wildcard, as .json does.");
-                continue;
-            }
-
-            var marker = format.GetMetadata("Marker");
-
-            if (marker.Length == 0)
-            {
-                Log.LogError($"{declaredIn} declares the locale file format '{extension}' with no Marker, the regular expression its locale files match where they write the $localization entry.");
-                continue;
-            }
-
-            try
-            {
-                formats.Add((extension, new Regex(marker, RegexOptions.CultureInvariant), declaredIn));
-            }
-            catch (ArgumentException exception)
-            {
-                Log.LogError($"{declaredIn} declares the locale file format '{extension}' with the Marker '{marker}', which isn't a regular expression .NET reads: {exception.Message}");
-            }
-        }
-
-        for (var first = 0; first < formats.Count; first++)
-        {
-            for (var second = first + 1; second < formats.Count; second++)
-            {
-                var (firstExtension, _, firstDeclaredIn) = formats[first];
-                var (secondExtension, _, secondDeclaredIn) = formats[second];
-
-                if (firstExtension.EndsWith(secondExtension, StringComparison.OrdinalIgnoreCase) || secondExtension.EndsWith(firstExtension, StringComparison.OrdinalIgnoreCase))
-                {
-                    Log.LogError($"{firstDeclaredIn} declares the locale file format '{firstExtension}' and {secondDeclaredIn} the format '{secondExtension}', which claim the same files. A format's extension is its own, which no other format's ends with.");
-                }
-            }
-        }
-
-        return formats.Select(format => (format.Extension, format.Marker)).ToList();
     }
 
     // A file's culture, read from its path as the runtime's default reading does: a folder and a dot separate the name alike, the

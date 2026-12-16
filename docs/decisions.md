@@ -42,6 +42,7 @@ and the JSON declaration and the reasons of
     embedding still needs and reads compile references rather than what the build embeds;
   - the runtime staying in the JSON package, which made JSON the one format the runtime knew and every application
     carry it.
+
 ## The runtime reads every format an application's build records
 
 *December 16, 2026, by the maintainer, approving the design a session proposed for Locali's request 52. Superseded
@@ -327,7 +328,7 @@ declaration to its own package.*
   [READMEs](../.claude/skills/forma-documenting/SKILL.md#readmes) sets out, covers the source projects: the packages,
   the internal assemblies, the locale packs and the Showcase. A test project gets one only where a contributor needs
   something its code doesn't show.
-  `Forma.Framework.Localization.Json.Tests` is the model: its README lays out how its embedded fixtures' names meet the
+  `Forma.Framework.Localization.Runtime.Tests` is the model: its README lays out how its embedded fixtures' names meet the
   names the runtime derives from types, since moving a fixture changes what is tested.
 - **Why:** a test project whose tests read plainly from their names has nothing for a README to say, and one written
   for it is churn.

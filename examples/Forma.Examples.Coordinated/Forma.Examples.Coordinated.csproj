@@ -12,6 +12,7 @@
         <PackageReference Include="formaui-net.Blazor.Server" />
         <PackageReference Include="formaui-net.Blazor.Locales.Hebrew" />
         <PackageReference Include="formaui-net.Framework.Localization.Json" />
+        <PackageReference Include="formaui-net.Framework.Localization.Runtime" />
     </ItemGroup>
 
     <ItemGroup>

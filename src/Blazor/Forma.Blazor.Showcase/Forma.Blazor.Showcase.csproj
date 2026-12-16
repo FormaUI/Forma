@@ -45,6 +45,7 @@
         <ProjectReference Include="..\..\AddOns\Forma.AddOns.Emojis.Twemoji\Forma.AddOns.Emojis.Twemoji.csproj" />
         <ProjectReference Include="..\..\Framework\Forma.Framework.Localization\Forma.Framework.Localization.csproj" />
         <ProjectReference Include="..\..\Framework\Forma.Framework.Localization.Json\Forma.Framework.Localization.Json.csproj" />
+        <ProjectReference Include="..\..\Framework\Forma.Framework.Localization.Runtime\Forma.Framework.Localization.Runtime.csproj" />
         <ProjectReference Include="..\..\AddOns\Forma.AddOns.Composer.Plugins.Explorer\Forma.AddOns.Composer.Plugins.Explorer.csproj" />
         <ProjectReference Include="..\..\AddOns\Forma.AddOns.Share.Targets\Forma.AddOns.Share.Targets.csproj" />
         <ProjectReference Include="..\..\Framework\Forma.Framework.Share\Forma.Framework.Share.csproj" />

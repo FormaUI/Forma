@@ -103,7 +103,42 @@ public sealed class LocalizationOptionsTests
             // Assert
             Assert.Multiple(
                 () => Assert.Same(options.LocalePacks, configured.LocalePacks),
-                () => Assert.Equal([application], configured.HostLocaleAssemblies));
+                () => Assert.Equal([application], configured.HostLocaleAssemblies),
+                () => Assert.Same(options.LocaleFileFormats, configured.LocaleFileFormats));
+        }
+
+        [Fact]
+        public void Should_lay_the_recorded_formats_before_the_named_ones()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            var named = new FakeLocaleFileFormat(".yaml");
+            var application = new FakeAssembly("Contoso.App") { Attributes = { new LocaleFileFormatReferenceAttribute(typeof(RecordedLocaleFileFormat), ".recorded") } };
+            var options = new LocalizationOptions { LocaleFileFormats = [named] };
+
+            // Act
+            var configured = options.WithRecordedLocales(application, loggerFactory.CreateLogger("formats"));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal([typeof(RecordedLocaleFileFormat), typeof(FakeLocaleFileFormat)], configured.LocaleFileFormats.Select(format => format.GetType())),
+                () => Assert.Same(named, configured.LocaleFileFormats[1]));
+        }
+
+        [Fact]
+        public void Should_keep_a_named_format_in_place_of_the_one_the_build_recorded_of_its_type()
+        {
+            // Arrange — a host's own instance of the recorded format, which may carry settings of its own
+            using var loggerFactory = new FakeLoggerFactory();
+            var named = new RecordedLocaleFileFormat();
+            var application = new FakeAssembly("Contoso.App") { Attributes = { new LocaleFileFormatReferenceAttribute(typeof(RecordedLocaleFileFormat), ".recorded") } };
+            var options = new LocalizationOptions { LocaleFileFormats = [named] };
+
+            // Act
+            var configured = options.WithRecordedLocales(application, loggerFactory.CreateLogger("formats"));
+
+            // Assert
+            Assert.Same(named, Assert.Single(configured.LocaleFileFormats));
         }
     }
 }

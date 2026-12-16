@@ -264,7 +264,8 @@ The item is the format's only declaration, and the library's build derives every
    for a tool reading metadata, as [a format declares itself to tools](#a-format-declares-itself-to-tools) sets out.
    The build writes it for each item the project file itself declares.
 2. **The format's package** carries the item in the build file it ships under `buildTransitive`, so the item reaches
-   every project that references the package, directly or through other packages.
+   every project that references the package, directly or through other packages. The build writes that file,
+   `buildTransitive/{PackageId}.props`, so a format package's own build logic goes in `{PackageId}.targets` beside it.
 3. **A project referencing the format's project** asks it for its formats through its `GetLocaleFileFormats` target,
    since a package's build files never reach a project reference. A project answers with its own formats and those
    its references bring, so a format reaches through project references as it reaches through packages, and the
@@ -273,14 +274,15 @@ The item is the format's only declaration, and the library's build derives every
 A project's formats are the items that reach it by these routes, and `GetLocaleFileFormats` returns them. Identical
 declarations, one extension, marker and implementation type, reaching a project by several routes are one. A package
 referenced without its build assets brings no format: the project neither embeds that format's files nor records it,
-though it references the format's assembly.
+though it references the format's assembly. A project referenced without its assembly, as
+`ReferenceOutputAssembly="false"` references one, brings none either.
 
 An extension starts with a dot and names no folder or wildcard, a marker is a regular expression .NET reads, and an
-implementation type is a full name C# writes, its namespaces and its name joined with dots. A file is the format's
-whose extension its name ends with as written, so a file whose extension differs in case is no format's, on Windows as
-on Linux. Two distinct declarations whose files could share a name, one's extension the other's or ending with it,
-compared without case, as `.json` and `.strings.json` are, fail the build. A declaration breaking any of these rules
-fails it too, and each failure names the file that declared the format.
+implementation type is a full name C# writes, its namespaces and its name joined with dots. The build embeds a file as
+the format's where its name ends with the extension as written, so a file whose extension differs in case is no
+format's, on Windows as on Linux. Two distinct declarations whose files could share a name, one's extension the
+other's or ending with it, compared without case, as `.json` and `.strings.json` are, fail the build. A declaration
+breaking any of these rules fails it too, and each failure names the file that declared the format.
 
 The build runs no format's code, so the runtime checks that an item's extension is its type's `Extension` as it
 creates the format, and a tool checks it as it loads one.
@@ -299,11 +301,12 @@ An application's locale files and its libraries' may be written in several forma
 an application's in another, so the runtime reads every format the application's build records, and reads each file
 through the format its extension names.
 
-- **The build records the formats.** An application's build writes `LocaleFileFormatReferenceAttribute` into the
-  application for each of its formats, naming the implementation type and the extension, as it records the locale
-  packs it references. The attribute holds the type itself, so the application references the format's assembly and
-  trimming keeps the type and its constructor. A host writes no code to read a format: it references the format's
-  package.
+- **The build records the formats.** An application's build, and any executable's, writes
+  `LocaleFileFormatReferenceAttribute` into its assembly for each of its formats, naming the implementation type and
+  the extension, as it records the locale packs it references, so an entry assembly the runtime reads, a test runner's
+  among them, reads its packs through its formats. The attribute holds the type itself, so the application references
+  the format's assembly and trimming keeps the type and its constructor. A host writes no code to read a format: it
+  references the format's package.
 - **The runtime creates each format once.** `AddFormaLocalization()` reads the recorded formats with the
   application's packs, each type once, creates each through its constructor, and refuses a format whose `Extension`
   isn't the extension its declaration gave, naming both. `LocalizationOptions.LocaleFileFormats` names formats beside
@@ -728,6 +731,6 @@ host wanting Forma's strings registers the adapter in its place or before it.
 | L38 | Does inspection cost the read anything? | No. The parser is generic over a struct recorder, and the read's records nothing, which the JIT compiles away; paired measurements of the read, its time and its allocations, show it. |
 | L39 | Why is a finding's identifier a string rather than an enum? | A third party's format adds findings of its own, which a closed enum in the core couldn't name. The identifier's first segment names what produced it, so two producers never collide. What a finding is stays closed: each has one of five kinds every format shares, so a tool treats a finding it doesn't know by its kind, and on a project built for another version of the runtime tells what is wrong in any version from what this one doesn't understand. |
 | L40 | How does a tool find a format's implementation? | By `LocaleFileFormatAttribute`, read from the assembly's metadata, which names the implementation type and the extension its files carry, so a tool loads only the format a file needs, without running code to find it. Which formats a project reads comes from its build, as L41 sets out, so an assembly a project references without its build assets brings no format. |
-| L41 | How does the runtime learn the formats an application's locale files are written in? | From the application's build, which records each format reaching the application in `LocaleFileFormatReferenceAttribute`, so a host writes no code, trimming keeps each format, and the linter reads the formats the runtime reads. Every source reads every format, each file through the one its extension names. A host registering its formats at startup was turned down, since a linter can't read it and a host that forgot the call would have every lookup answered in the source language. |
+| L41 | How does the runtime learn the formats an application's locale files are written in? | From the build of the application, and of any executable the runtime reads as the entry assembly, which records each format reaching it in `LocaleFileFormatReferenceAttribute`, so a host writes no code, trimming keeps each format, and the linter reads the formats the runtime reads. Every source reads every format, each file through the one its extension names. A host registering its formats at startup was turned down, since a linter can't read it and a host that forgot the call would have every lookup answered in the source language. |
 | L42 | Why is a format declared by an MSBuild item rather than in its code? | The build needs the item to embed the format's files, by their extension and marker, so the build writes both attributes from it and a format is declared once. The build, the runtime and a tool then read one declaration, and a format reaching a project through a package or a project reference brings what the build embeds and what the runtime reads together. A source generator writing the application's record from its references' attributes was turned down: it keeps a second declaration beside the item embedding still needs, reads compile references rather than what the build embeds, and adds an analyzer to every compile. |
 | L43 | Why do the contract and the runtime name no format? | So a third party's format works as JSON does, with no change to Forma or to a tool, and an application carries only the formats its packages bring. JSON is a format package like any other, which Forma's libraries reference because their own files are written in JSON. |

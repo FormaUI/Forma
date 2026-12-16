@@ -140,4 +140,104 @@ public sealed class LocaleAssemblyLoaderTests
                 () => Assert.Contains("Contoso.Missing", Assert.Single(loggerFactory.Entries).Message, StringComparison.Ordinal));
         }
     }
+
+    public sealed class Formats
+    {
+        [Fact]
+        public void Should_create_each_recorded_format_once()
+        {
+            // Arrange — one format recorded twice
+            var application = new FakeAssembly("Contoso.App")
+            {
+                Attributes =
+                {
+                    new LocaleFileFormatReferenceAttribute(typeof(RecordedLocaleFileFormat), ".recorded"),
+                    new LocaleFileFormatReferenceAttribute(typeof(RecordedLocaleFileFormat), ".recorded"),
+                },
+            };
+
+            // Act
+            var formats = LocaleAssemblyLoader.CreateFormats(application);
+
+            // Assert
+            Assert.IsType<RecordedLocaleFileFormat>(Assert.Single(formats));
+        }
+
+        [Theory]
+        [InlineData(".yaml")]
+        [InlineData(".RECORDED")]
+        public void Should_refuse_a_recorded_format_whose_own_extension_differs_from_the_one_recorded_naming_both(string recorded)
+        {
+            // Arrange — a format item giving an extension the format doesn't read
+            var application = new FakeAssembly("Contoso.App") { Attributes = { new LocaleFileFormatReferenceAttribute(typeof(RecordedLocaleFileFormat), recorded) } };
+
+            // Act
+            var exception = Assert.Throws<InvalidOperationException>(() => LocaleAssemblyLoader.CreateFormats(application));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Contains("'Contoso.App'", exception.Message, StringComparison.Ordinal),
+                () => Assert.Contains($"'{typeof(RecordedLocaleFileFormat).FullName}'", exception.Message, StringComparison.Ordinal),
+                () => Assert.Contains($"'{recorded}'", exception.Message, StringComparison.Ordinal),
+                () => Assert.Contains("'.recorded'", exception.Message, StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void Should_create_no_format_where_the_build_recorded_none()
+        {
+            // Act
+            var formats = LocaleAssemblyLoader.CreateFormats(new FakeAssembly("Contoso.App"));
+
+            // Assert
+            Assert.Empty(formats);
+        }
+
+        [Fact]
+        public void Should_refuse_a_recorded_type_that_isn_t_a_locale_file_format_naming_it_and_the_application()
+        {
+            // Arrange
+            var application = new FakeAssembly("Contoso.App") { Attributes = { new LocaleFileFormatReferenceAttribute(typeof(Uri), ".uri") } };
+
+            // Act
+            var exception = Assert.Throws<InvalidOperationException>(() => LocaleAssemblyLoader.CreateFormats(application));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Contains("'Contoso.App'", exception.Message, StringComparison.Ordinal),
+                () => Assert.Contains("'System.Uri'", exception.Message, StringComparison.Ordinal));
+        }
+
+        [Theory]
+        [InlineData(typeof(FakeLocaleFileFormat))]
+        [InlineData(typeof(ILocaleFileFormat))]
+        public void Should_refuse_a_recorded_format_with_no_public_parameterless_constructor_naming_it_and_the_application(Type formatType)
+        {
+            // Arrange — a format whose one constructor takes an argument, and an interface
+            var application = new FakeAssembly("Contoso.App") { Attributes = { new LocaleFileFormatReferenceAttribute(formatType, ".fake") } };
+
+            // Act
+            var exception = Assert.Throws<InvalidOperationException>(() => LocaleAssemblyLoader.CreateFormats(application));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Contains("'Contoso.App'", exception.Message, StringComparison.Ordinal),
+                () => Assert.Contains($"'{formatType.FullName}'", exception.Message, StringComparison.Ordinal),
+                () => Assert.Contains("no public parameterless constructor", exception.Message, StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void Should_refuse_a_recorded_format_whose_constructor_throws_with_what_it_threw()
+        {
+            // Arrange
+            var application = new FakeAssembly("Contoso.App") { Attributes = { new LocaleFileFormatReferenceAttribute(typeof(FailingLocaleFileFormat), ".failing") } };
+
+            // Act
+            var exception = Assert.Throws<InvalidOperationException>(() => LocaleAssemblyLoader.CreateFormats(application));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Contains($"'{typeof(FailingLocaleFileFormat).FullName}'", exception.Message, StringComparison.Ordinal),
+                () => Assert.Equal("The format can't be created.", Assert.IsType<InvalidOperationException>(exception.InnerException).Message));
+        }
+    }
 }

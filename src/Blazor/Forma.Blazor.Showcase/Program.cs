@@ -16,7 +16,7 @@ using Forma.Framework.Icons;
 using Forma.Framework.Input;
 using Forma.Framework.Input.Keyboard;
 using Forma.Framework.Localization;
-using Forma.Framework.Localization.Json;
+using Forma.Framework.Localization.Runtime;
 using Forma.Framework.Media;
 using Forma.Framework.Resources;
 using Forma.Framework.Themes;
@@ -29,7 +29,7 @@ using Forma.Framework.Share.Targets;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
-builder.Services.AddJsonLocalization();
+builder.Services.AddFormaLocalization();
 builder.Services.AddFormaTwemojiPack();
 builder.Services.AddSingleton(new SandboxAssets(builder.Environment.ContentRootPath));
 // The showcase's own input routes: a preemptive palette shortcut and a fallback help key.

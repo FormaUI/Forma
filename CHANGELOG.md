@@ -23,11 +23,34 @@ set out. What Forma gained before its first release, month by month, is in [the 
   transparent outline beside its ring, and forced colors draws that outline in a system color, on tabs, menus, selects,
   rows and the composer's editors among the rest. A host's own focus rule keeps focus visible the same way, with
   `outline: var(--focus-ring-width) solid transparent` beside its ring.
-- The build embeds another format's locale files as it embeds JSON files, in an assembly and in a locale pack alike, as
-  [the localization design](docs/localization-design.md#a-format-declares-its-files-to-the-build) sets out. A format's
-  package declares its format in the build files it ships, with a `LocaleFileFormat` item giving the extension and a
-  `Marker`, the regular expression its locale files match where they write the `$localization` entry. This answers
-  [Locali's request 50](docs/features-status.md#localis-requests).
+- The build embeds every locale file format's files alike, in an assembly and in a locale pack, as
+  [the localization design](docs/localization-design.md#a-format-declares-itself-once) sets out. A format declares
+  itself once, with a `LocaleFileFormat` item in its own project file giving its extension, the `Marker` its locale
+  files match where they write the `$localization` entry, and the `ImplementationType` that reads them. The build
+  derives the rest: `LocaleFileFormatAttribute` in the format's assembly, the item in the build file the format's
+  package carries under `buildTransitive`, and the answer to a project referencing the format's project. Two
+  declarations whose extensions end alike fail the build. This answers [Locali's request 50](docs/features-status.md#localis-requests).
+- Localization is three kinds of package, as
+  [the localization design](docs/localization-design.md#a-format-is-a-package-of-its-own) sets out:
+  `formaui-net.Framework.Localization`, the contract; the new `formaui-net.Framework.Localization.Runtime`, which an
+  application registers with `AddFormaLocalization()`; and a package for each format, JSON's in
+  `formaui-net.Framework.Localization.Json`. The runtime reads every format the build records in the application or
+  any other executable, each file through the format its extension names, and no format takes precedence over another,
+  so a format a third party writes needs no change to Forma, and an application whose files are written in another
+  format carries no JSON.
+  This answers [Locali's request 52](docs/features-status.md#localis-requests). To migrate:
+  - Register `AddFormaLocalization()`, from `Forma.Framework.Localization.Runtime` in
+    `formaui-net.Framework.Localization.Runtime`, in place of `AddJsonLocalization()`. `JsonStringLocaleFactory` is
+    `StringLocaleFactory` and `JsonStringLocale<T>` is `StringLocale<T>`, in the same namespace.
+  - Reference `formaui-net.Framework.Localization.Json` from a project with JSON locale files of its own, a library's
+    or an application's. A project that references no format embeds no locale file, and one that references Forma's
+    locale packs takes JSON through them.
+  - Name the formats a factory created directly reads in `LocalizationOptions.LocaleFileFormats`,
+    `[new JsonLocaleFileFormat()]` for JSON. A factory naming none reads no locale file.
+  - Read `LocaleFileFormatAttribute.ImplementationType` in place of `FormatType`, and declare a format with its
+    `LocaleFileFormat` item in place of a hand-written `[assembly: LocaleFileFormat(...)]`, which the build writes.
+  - Read a `LocaleSource`'s formats from `Formats`, which replaces `Format`: pick a name's format with `GetFormat`, or
+    read `Formats[0]` in a source created with one format.
 - Controls drawn by their fill stay visible in forced colors, which paints every fill in the page's color and drops
   every shadow. `FormaToggleSwitch` draws its track's edge and a knob in the system's colors, its on track highlighted;
   `FormaCapacityIndicator` draws its track's edge and its fill in the text color; a raised `FormaBackdrop`, and the

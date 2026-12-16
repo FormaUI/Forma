@@ -4,7 +4,7 @@ using Forma.Blazor.Components.Composer;
 using Forma.Blazor.Components.Composer.Plugins;
 using Forma.Blazor.Components.DataView;
 using Forma.Framework.Emojis.Twemoji;
-using Forma.Framework.Localization.Json;
+using Forma.Framework.Localization.Runtime;
 using Forma.Framework.Resources;
 using Forma.Framework.Resources.Markdown;
 using Forma.Framework.Resources.Office;
@@ -17,7 +17,7 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 // What Forma logs, the failures it absorbs at Debug among it, which a check that fails tells from what its page's console logged.
 builder.Logging.AddFilter("Forma", LogLevel.Debug);
 builder.RootComponents.Add<App>("#app");
-builder.Services.AddJsonLocalization();
+builder.Services.AddFormaLocalization();
 builder.Services.AddFormaTwemojiPack();
 builder.Services.AddFormaWebAssemblyIntegration();
 builder.Services.AddFormaDataViewServices();

@@ -38,13 +38,16 @@ In this README:
 
 ```pwsh
 dotnet add package formaui-net.Blazor.Server --prerelease
+dotnet add package formaui-net.Framework.Localization.Runtime --prerelease
 dotnet add package formaui-net.Framework.Localization.Json --prerelease
 ```
 
 - `formaui-net.Blazor.Server` is the library's server half. It brings the library and the Framework packages it
   builds on.
-- `formaui-net.Framework.Localization.Json` is the JSON localization backend the components read their strings
-  through.
+- `formaui-net.Framework.Localization.Runtime` is the localization runtime the components read their strings
+  through, in every locale file format the application's build records.
+- `formaui-net.Framework.Localization.Json` is the JSON locale file format, which the locale packs and the
+  application's own files are written in.
 
 The library's strings are English. Each other language is a locale pack of its own:
 
@@ -63,11 +66,11 @@ application follows [Blazor Hybrid](#blazor-hybrid) instead.
 
 ```csharp
 using Forma.Blazor;
-using Forma.Framework.Localization.Json;
+using Forma.Framework.Localization.Runtime;
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
-builder.Services.AddJsonLocalization();
+builder.Services.AddFormaLocalization();
 builder.AddFormaServerIntegration();
 ```
 
@@ -465,9 +468,9 @@ sets one where it differs. A page with a sticky header moves the toasts below it
 
 ## Localization
 
-Components localize themselves in the culture in force. With a locale pack installed and `AddJsonLocalization()`
+Components localize themselves in the culture in force. With a locale pack installed and `AddFormaLocalization()`
 registered, a Hebrew request renders Hebrew. The application references the locale pack, and its build records the
-pack for `AddJsonLocalization()` to find.
+pack, and the locale file formats it references, for `AddFormaLocalization()` to find.
 
 ### Your own strings
 
@@ -523,7 +526,7 @@ A host's file overrides the library's and the pack's for the keys it holds.
 [`Forma.Framework.Localization`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Localization/README.md)
 documents the lookup, the plural syntax and every place a file may sit, and
 [`Forma.Framework.Localization.Json`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Localization.Json/README.md)
-the file format.
+the JSON file format.
 
 ### Checking the files
 
@@ -537,13 +540,13 @@ key it computes included. Each key without an entry in the lookup's culture, or 
 logged once as a warning:
 
 ```csharp
-builder.Services.AddJsonLocalization(new LocalizationOptions
+builder.Services.AddFormaLocalization(new LocalizationOptions
 {
     Diagnostics = builder.Environment.IsDevelopment() ? new() { Cultures = ["he", "es"] } : null,
 });
 ```
 
-[`Forma.Framework.Localization.Json`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Localization.Json/README.md#finding-what-is-missing)
+[`Forma.Framework.Localization.Runtime`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Localization.Runtime/README.md#finding-what-is-missing)
 lists the events it logs.
 
 ## Switching the culture
@@ -671,7 +674,7 @@ one reaches both and the document, and a prerendered client starts in the cultur
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents()
     .AddInteractiveWebAssemblyComponents();
-builder.Services.AddJsonLocalization();
+builder.Services.AddFormaLocalization();
 builder.AddFormaServerIntegration();
 ```
 
@@ -691,11 +694,12 @@ Two requirements hold for a coordinated page:
 - **`FormaPageHead` is in the page's head.** It publishes the cultures the server rendered the page in, which the
   page's coordinator starts from.
 
-**The client** installs, in its own project, the library's WebAssembly half, the JSON localization backend and the
-locale packs of the languages it shows:
+**The client** installs, in its own project, the library's WebAssembly half, the localization runtime, the JSON locale
+file format and the locale packs of the languages it shows:
 
 ```pwsh
 dotnet add package formaui-net.Blazor.WebAssembly --prerelease
+dotnet add package formaui-net.Framework.Localization.Runtime --prerelease
 dotnet add package formaui-net.Framework.Localization.Json --prerelease
 dotnet add package formaui-net.Blazor.Locales.Hebrew --prerelease
 dotnet add package formaui-net.Blazor.Locales.Spanish --prerelease
@@ -707,7 +711,7 @@ It registers its half:
 ```csharp
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 
-builder.Services.AddJsonLocalization();
+builder.Services.AddFormaLocalization();
 builder.Services.AddFormaWebAssemblyIntegration();
 
 await builder.Build().RunAsync();
@@ -788,6 +792,7 @@ builds from Forma's packages and drives through WebView2. `MyApp` stands for the
 
 ```pwsh
 dotnet add package formaui-net.Blazor.WebView --prerelease
+dotnet add package formaui-net.Framework.Localization.Runtime --prerelease
 dotnet add package formaui-net.Framework.Localization.Json --prerelease
 ```
 
@@ -814,7 +819,7 @@ A WPF application builds the provider as it starts:
 var services = new ServiceCollection();
 services.AddWpfBlazorWebView();
 services.AddFormaWebViewIntegration();
-services.AddJsonLocalization();
+services.AddFormaLocalization();
 ```
 
 A Windows Forms application builds it in its `Main`. `Main` runs on the single-threaded apartment WebView2 needs, so
@@ -832,7 +837,7 @@ private static void Main()
 ```csharp
 var services = new ServiceCollection();
 services.AddFormaWebViewIntegration();
-services.AddJsonLocalization();
+services.AddFormaLocalization();
 services.AddWindowsFormsBlazorWebView();
 ```
 
@@ -846,7 +851,7 @@ and Mac Catalyst, whose web views do none of the three:
 builder.Services.AddMauiBlazorWebView();
 builder.Services.AddFormaWebViewIntegration();
 builder.Services.AddFormaBrowserMauiIntegration();
-builder.Services.AddJsonLocalization();
+builder.Services.AddFormaLocalization();
 ```
 
 `AddFormaWebViewIntegration()` registers what `AddFormaUIServices()` does, and the culture's half for an application's web views:
@@ -1047,7 +1052,7 @@ language in step with each circuit.
 registered for it yet.
 
 **The calls can come in any order.** The registration adds no stand-in for what the platform or a package supplies:
-logging, the JS runtime, the string locale factory `AddJsonLocalization()` registers, or an artwork pack's
+logging, the JS runtime, the string locale factory `AddFormaLocalization()` registers, or an artwork pack's
 providers.
 
 **Options** are passed to `AddFormaServerIntegration(options => ...)`:

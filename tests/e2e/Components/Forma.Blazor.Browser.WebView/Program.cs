@@ -6,7 +6,7 @@ using System.Windows;
 using Forma.Blazor.Browser.Components.Checks;
 using Forma.Framework.Culture;
 using Forma.Framework.Culture.Router;
-using Forma.Framework.Localization.Json;
+using Forma.Framework.Localization.Runtime;
 using Forma.Framework.Themes;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -44,7 +44,7 @@ internal static class Program
         if (Environment.GetEnvironmentVariable("FORMA_WEBVIEW_ORDER") == "forma-first")
         {
             AddRouting(services);
-            services.AddJsonLocalization();
+            services.AddFormaLocalization();
             services.AddFormaWebViewIntegration(ConfigureForma);
             services.AddWpfBlazorWebView();
         }
@@ -53,7 +53,7 @@ internal static class Program
             services.AddWpfBlazorWebView();
             services.AddFormaWebViewIntegration(ConfigureForma);
             AddRouting(services);
-            services.AddJsonLocalization();
+            services.AddFormaLocalization();
         }
 
         // What Forma and the web view log, written for the browser check to report where a web view never opens or never closes; the

@@ -1,18 +1,24 @@
 namespace Forma.Framework.Localization.Integration.Tests.Support;
 
 using System.Diagnostics;
+using System.IO.Compression;
 using System.Text.Json;
+using System.Xml.Linq;
 
 using Forma.Tests.Shared;
 
-/// <summary>A folder of projects made for one case, each importing the localization package's targets, which MSBuild is asked what a build of them would embed and record.</summary>
+/// <summary>A folder of projects made for one case, each importing the localization package's targets, which MSBuild is asked what a build of them would embed, record and pack.</summary>
 /// <remarks>The folder sits under the repository's ignored <c>.sandbox/tmp</c> with build files of its own, empty but for central package management turned off, which MSBuild finds before the repository's, so a project builds there as it would outside the repository.</remarks>
 public sealed class FixtureProjects : IDisposable
 {
     private static readonly string Repository = RepositoryFolder.Find();
     private static readonly string Targets = Path.Combine(Repository, "src", "Framework", "Forma.Framework.Localization", "build", "Forma.Framework.Localization.targets");
+    private static readonly string JsonProject = Path.Combine(Repository, "src", "Framework", "Forma.Framework.Localization.Json", "Forma.Framework.Localization.Json.csproj");
 
     private readonly TempDirectory _folder = new("forma-locale-targets-");
+
+    /// <summary>The build file the JSON format's package carries, declaring the format as JSON's project file does.</summary>
+    public const string JsonFormat = "Forma.Framework.Localization.Json/buildTransitive/formaui-net.Framework.Localization.Json.props";
 
     /// <summary>Creates the folder, building with the SDK the repository names.</summary>
     public FixtureProjects()
@@ -22,6 +28,7 @@ public sealed class FixtureProjects : IDisposable
         _folder.Write("Directory.Build.targets", "<Project />");
         _folder.Write("Directory.Packages.props", "<Project><PropertyGroup><ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally></PropertyGroup></Project>");
         _folder.Write(".editorconfig", "root = true");
+        WriteFile(JsonFormat, $"<Project><ItemGroup>{XDocument.Load(JsonProject).Descendants("LocaleFileFormat").Single()}</ItemGroup></Project>");
     }
 
     /// <summary>Writes the project <paramref name="name"/>, a library unless <paramref name="properties"/> makes it an application, with <paramref name="items"/> of its own.</summary>
@@ -82,17 +89,49 @@ public sealed class FixtureProjects : IDisposable
         return [.. items.Select(item => item.GetProperty("Identity").GetString()!.Replace('\\', '/'))];
     }
 
-    /// <summary>The first argument of each assembly attribute of <paramref name="attributeType"/> a build of the project <paramref name="name"/> writes.</summary>
+    /// <summary>The first argument, or another of its metadata, of each assembly attribute of <paramref name="attributeType"/> a build of the project <paramref name="name"/> writes.</summary>
     /// <param name="name">The project's name.</param>
     /// <param name="attributeType">The attribute's full type name.</param>
-    public async Task<IReadOnlyList<string>> GetAssemblyAttributeArgumentsAsync(string name, string attributeType)
+    /// <param name="metadata">The attribute item's metadata read, such as <c>_Parameter1_TypeName</c>.</param>
+    public async Task<IReadOnlyList<string>> GetAssemblyAttributeArgumentsAsync(string name, string attributeType, string metadata = "_Parameter1")
     {
         var items = await GetItemsAsync(name, "GetAssemblyAttributes", "AssemblyAttribute").ConfigureAwait(false);
 
         return [.. items
             .Where(item => item.GetProperty("Identity").GetString() == attributeType)
-            .Select(item => item.GetProperty("_Parameter1").GetString()!)];
+            .Select(item => item.GetProperty(metadata).GetString()!)];
     }
+
+    /// <summary>The build files a package of the project <paramref name="name"/> carries, each by its path in the package, with its content, packed with a file added twice failing the pack.</summary>
+    /// <param name="name">The project's name.</param>
+    public async Task<IReadOnlyDictionary<string, string>> GetPackageBuildFilesAsync(string name)
+    {
+        var feed = Path.Combine(_folder.Root, "feed");
+        var (exitCode, output) = await RunAsync(name, "Pack", [$"-p:PackageOutputPath={feed}", "-p:MSBuildWarningsAsErrors=NU5118"]).ConfigureAwait(false);
+
+        if (exitCode != 0)
+        {
+            throw new InvalidOperationException($"MSBuild failed on {name}: {output}");
+        }
+
+        var package = await ZipFile.OpenReadAsync(Path.Combine(feed, $"{name}.1.0.0.nupkg"), CancellationToken.None).ConfigureAwait(false);
+        await using var _ = package.ConfigureAwait(false);
+        var files = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var entry in package.Entries.Where(entry => entry.FullName.StartsWith("build", StringComparison.Ordinal)))
+        {
+            var stream = await entry.OpenAsync(CancellationToken.None).ConfigureAwait(false);
+            using var reader = new StreamReader(stream);
+            files[entry.FullName] = await reader.ReadToEndAsync().ConfigureAwait(false);
+        }
+
+        return files;
+    }
+
+    /// <summary>Whether the project <paramref name="name"/> has a build output.</summary>
+    /// <param name="name">The project's name.</param>
+    public bool HasBuildOutput(string name)
+        => Directory.Exists(Path.Combine(_folder.Root, name, "bin"));
 
     /// <summary>What a build of the project <paramref name="name"/> prints where running <paramref name="target"/> fails, and null where it succeeds.</summary>
     /// <param name="name">The project's name.</param>

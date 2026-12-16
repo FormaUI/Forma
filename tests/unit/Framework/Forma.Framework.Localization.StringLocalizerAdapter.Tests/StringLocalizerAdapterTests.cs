@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 public sealed class StringLocalizerAdapterTests
 {
     private static ServiceProvider CreateServiceProvider()
-        => new ServiceCollection().AddJsonLocalization().AddFormaStringLocalizerAdapter().BuildServiceProvider();
+        => new ServiceCollection().AddFormaLocalization(new LocalizationOptions { LocaleFileFormats = [new JsonLocaleFileFormat()] }).AddFormaStringLocalizerAdapter().BuildServiceProvider();
 
     private static IStringLocalizer CreateLocalizer(ServiceProvider serviceProvider)
         => serviceProvider.GetRequiredService<IStringLocalizer<Greeting>>();
@@ -280,7 +280,7 @@ public sealed class StringLocalizerAdapterTests
         public void Should_be_kept_when_a_factory_is_added_after_it_with_try_add()
         {
             // Arrange
-            var services = new ServiceCollection().AddJsonLocalization().AddFormaStringLocalizerAdapter();
+            var services = new ServiceCollection().AddFormaLocalization().AddFormaStringLocalizerAdapter();
 
             // Act
             services.TryAddSingleton<IStringLocalizerFactory>(new HostLocalizerFactory());

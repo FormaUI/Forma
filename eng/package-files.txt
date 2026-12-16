@@ -485,7 +485,14 @@ formaui-net.Framework.Localization
     THIRD-PARTY-NOTICES.md
 
 formaui-net.Framework.Localization.Json
+    buildTransitive/formaui-net.Framework.Localization.Json.props
     lib/net11.0/Forma.Framework.Localization.Json.dll
+    LICENSE
+    NOTICE
+    README.md
+
+formaui-net.Framework.Localization.Runtime
+    lib/net11.0/Forma.Framework.Localization.Runtime.dll
     LICENSE
     NOTICE
     README.md

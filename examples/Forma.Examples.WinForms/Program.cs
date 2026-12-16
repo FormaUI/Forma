@@ -1,7 +1,7 @@
 namespace Forma.Examples.WinForms;
 
 using Forma.Blazor;
-using Forma.Framework.Localization.Json;
+using Forma.Framework.Localization.Runtime;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,7 +16,7 @@ internal static class Program
 
         var services = new ServiceCollection();
         services.AddFormaWebViewIntegration();
-        services.AddJsonLocalization();
+        services.AddFormaLocalization();
         services.AddWindowsFormsBlazorWebView();
         services.AddSingleton<NativeWindows>();
         var provider = services.BuildServiceProvider();

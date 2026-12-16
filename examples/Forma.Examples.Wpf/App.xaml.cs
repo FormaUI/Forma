@@ -3,7 +3,7 @@ namespace Forma.Examples.Wpf;
 using System.Windows;
 
 using Forma.Blazor;
-using Forma.Framework.Localization.Json;
+using Forma.Framework.Localization.Runtime;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -19,7 +19,7 @@ public partial class App : Application
         var services = new ServiceCollection();
         services.AddWpfBlazorWebView();
         services.AddFormaWebViewIntegration();
-        services.AddJsonLocalization();
+        services.AddFormaLocalization();
         services.AddSingleton<NativeWindows>();
         var provider = services.BuildServiceProvider();
 

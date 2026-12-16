@@ -49,6 +49,7 @@
         <PackageReference Include="formaui-net.Framework.Browser.Maui" />
         <PackageReference Include="formaui-net.Blazor.Locales.Hebrew" />
         <PackageReference Include="formaui-net.Framework.Localization.Json" />
+        <PackageReference Include="formaui-net.Framework.Localization.Runtime" />
     </ItemGroup>
 
     <!-- The theme's MAUI part targets Android and Windows. -->

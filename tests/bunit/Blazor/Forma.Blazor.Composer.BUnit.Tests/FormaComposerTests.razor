@@ -15,6 +15,7 @@
 @using Forma.Blazor.Components.Composer.Dialogs
 @using Forma.Framework.Localization
 @using Forma.Framework.Localization.Json
+@using Forma.Framework.Localization.Runtime
 @using Forma.Tests.Interop
 @using Forma.Tests.Localization
 @using Forma.Tests.Sanitization
@@ -611,7 +612,7 @@
             // Arrange — a host that requires every lookup to find its localization, with every default plugin and feature.
             using var culture = new CultureScope(language);
             using var ctx = new FormaComposerTests();
-            ctx.Services.AddSingleton<IStringLocaleFactory>(new JsonStringLocaleFactory(new LocalizationOptions { LocalePacks = LocalePacks, RequireMatchingLocalization = true }));
+            ctx.Services.AddSingleton<IStringLocaleFactory>(new StringLocaleFactory(new LocalizationOptions { LocalePacks = LocalePacks, LocaleFileFormats = [new JsonLocaleFileFormat()], RequireMatchingLocalization = true }));
             var model = new HtmlModel();
             var plugins = ComposerDefinition.Create(composer => composer
                 .AddRichTextEditor(editor => editor.TryAddDefaultFeatures())

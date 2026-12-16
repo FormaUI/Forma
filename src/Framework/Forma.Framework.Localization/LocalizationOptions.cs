@@ -6,7 +6,7 @@ using Forma.Framework.Localization.Files;
 
 using Microsoft.Extensions.Logging;
 
-/// <summary>Settings shared by every localization backend.</summary>
+/// <summary>Settings shared by every localization runtime.</summary>
 public sealed record LocalizationOptions
 {
     /// <summary>The language the localization keys are written in.</summary>
@@ -27,9 +27,13 @@ public sealed record LocalizationOptions
     /// <summary>The applications whose embedded locale files are read for other assemblies' types, before the folder beside the running application, in the order given.</summary>
     public IReadOnlyList<Assembly> HostLocaleAssemblies { get; init; } = [];
 
-    /// <summary>The options with what an application's build recorded in its assembly: the packs it references, placed before the ones named, each once, and the applications whose files it reads, each one it names and then itself, placed before the ones named, each once.</summary>
-    /// <param name="application">The application, whose build recorded the packs and the applications it names.</param>
+    /// <summary>The locale file formats every source reads, each file read through the format whose extension its name ends with.</summary>
+    public IReadOnlyList<ILocaleFileFormat> LocaleFileFormats { get; init; } = [];
+
+    /// <summary>The options with what an application's build recorded in its assembly: the packs it references, placed before the ones named, each once; the applications whose files it reads, each one it names and then itself, placed before the ones named, each once; and the formats its locale files are written in, placed before the ones named, a named format standing in place of the one the build recorded of its type.</summary>
+    /// <param name="application">The application, whose build recorded the packs, the applications and the formats it names.</param>
     /// <param name="logger">Where a pack or a named application that cannot be loaded is reported.</param>
+    /// <exception cref="InvalidOperationException">A recorded format's type isn't a locale file format or can't be created, or its extension isn't the one recorded.</exception>
     public LocalizationOptions WithRecordedLocales(Assembly application, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(application);
@@ -41,9 +45,15 @@ public sealed record LocalizationOptions
             : this with { LocalePacks = [.. recordedPacks, .. LocalePacks.Where(pack => !recordedPacks.Contains(pack))] };
 
         var hosts = LocaleAssemblyLoader.LoadHostLocaleAssemblies(application, logger);
+        if (hosts.Count > 0)
+        {
+            configuredOptions = configuredOptions with { HostLocaleAssemblies = [.. hosts, .. HostLocaleAssemblies.Where(host => !hosts.Contains(host))] };
+        }
 
-        return hosts.Count == 0
+        var recordedFormats = LocaleAssemblyLoader.CreateFormats(application);
+
+        return recordedFormats.Count == 0
             ? configuredOptions
-            : configuredOptions with { HostLocaleAssemblies = [.. hosts, .. HostLocaleAssemblies.Where(host => !hosts.Contains(host))] };
+            : configuredOptions with { LocaleFileFormats = [.. recordedFormats.Where(recorded => !LocaleFileFormats.Any(named => named.GetType() == recorded.GetType())), .. LocaleFileFormats] };
     }
 }

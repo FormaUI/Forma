@@ -5,6 +5,7 @@
 @using Forma.Framework.Culture.Router
 @using Forma.Framework.Localization
 @using Forma.Framework.Localization.Json
+@using Forma.Framework.Localization.Runtime
 @using Forma.Framework.Localization.Language
 @inject CultureRouter Router
 
@@ -299,13 +300,13 @@
         => Router.Routes.First(route => route.Token == "fr");
 
     private IStringLocale EnglishSource
-        => field ??= new JsonStringLocaleFactory().Create(typeof(LocalizationPage), CultureState);
+        => field ??= new StringLocaleFactory(new LocalizationOptions { LocaleFileFormats = [new JsonLocaleFileFormat()] }).Create(typeof(LocalizationPage), CultureState);
 
     private IStringLocale HebrewSource
-        => field ??= new JsonStringLocaleFactory(new LocalizationOptions { SourceLanguage = "he" }).Create(typeof(LocalizationPage), CultureState);
+        => field ??= new StringLocaleFactory(new LocalizationOptions { SourceLanguage = "he", LocaleFileFormats = [new JsonLocaleFileFormat()] }).Create(typeof(LocalizationPage), CultureState);
 
     private IStringLocale WithoutHostFiles
-        => field ??= new JsonStringLocaleFactory(new LocalizationOptions { LocalesPath = string.Empty }).Create(typeof(LocalizationPage), CultureState);
+        => field ??= new StringLocaleFactory(new LocalizationOptions { LocalesPath = string.Empty, LocaleFileFormats = [new JsonLocaleFileFormat()] }).Create(typeof(LocalizationPage), CultureState);
 
     // Looks the key up under French, leaving the culture on screen as it is.
     private string GetFrench(string key)

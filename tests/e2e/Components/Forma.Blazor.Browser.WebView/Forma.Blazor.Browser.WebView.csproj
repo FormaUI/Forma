@@ -24,6 +24,7 @@
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Culture.Router\Forma.Framework.Culture.Router.csproj" />
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Localization\Forma.Framework.Localization.csproj" />
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Localization.Json\Forma.Framework.Localization.Json.csproj" />
+        <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Localization.Runtime\Forma.Framework.Localization.Runtime.csproj" />
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Themes\Forma.Framework.Themes.csproj" />
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Themes.WebView\Forma.Framework.Themes.WebView.csproj" />
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Themes.WebView2\Forma.Framework.Themes.WebView2.csproj" />

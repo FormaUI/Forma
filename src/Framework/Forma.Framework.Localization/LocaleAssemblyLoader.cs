@@ -1,12 +1,13 @@
 namespace Forma.Framework.Localization;
 
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 using Forma.Framework.Localization.Files;
 
 using Microsoft.Extensions.Logging;
 
-/// <summary>Reads what an application's build recorded of its locales: the locale packs it was built against, from the <see cref="LocalePackAttribute"/>s its build wrote into it, and the applications whose files it reads, itself and each one a <see cref="LocaleReferenceAttribute"/> names.</summary>
+/// <summary>Reads what an application's build recorded of its locales: the locale packs it was built against, from the <see cref="LocalePackAttribute"/>s its build wrote into it, the applications whose files it reads, itself and each one a <see cref="LocaleReferenceAttribute"/> names, and the formats its locale files are written in, each one a <see cref="LocaleFileFormatReferenceAttribute"/> names.</summary>
 public static class LocaleAssemblyLoader
 {
     /// <summary>The name of every pack the assembly was built against, in the order the attributes were written, each named once.</summary>
@@ -87,6 +88,56 @@ public static class LocaleAssemblyLoader
         }
 
         return packs;
+    }
+
+    /// <summary>The formats the application's locale files are written in, one created for each type its attributes name, in their order, each type once.</summary>
+    /// <param name="application">The assembly whose build recorded them.</param>
+    /// <exception cref="InvalidOperationException">A recorded type isn't a locale file format, can't be created, or reads files of another extension than its declaration gave.</exception>
+    public static IReadOnlyList<ILocaleFileFormat> CreateFormats(Assembly application)
+    {
+        ArgumentNullException.ThrowIfNull(application);
+
+        var formats = new Dictionary<Type, ILocaleFileFormat>();
+        foreach (var reference in application.GetCustomAttributes<LocaleFileFormatReferenceAttribute>())
+        {
+            var implementationType = reference.ImplementationType;
+            if (!formats.TryGetValue(implementationType, out var format))
+            {
+                format = Create(application, implementationType);
+                formats.Add(implementationType, format);
+            }
+
+            // The build embedded the files ending in the recorded extension, so the format reads that extension or none of them.
+            if (!string.Equals(format.Extension, reference.Extension, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException($"'{application.GetName().Name}' records the locale file format '{implementationType.FullName}' for the extension '{reference.Extension}', and the format's own extension is '{format.Extension}'. The format's LocaleFileFormat item gives the extension its Extension does.");
+            }
+        }
+
+        return [.. formats.Values];
+    }
+
+    // Creates a recorded format through its public parameterless constructor.
+    private static ILocaleFileFormat Create(Assembly application, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] Type implementationType)
+    {
+        if (!typeof(ILocaleFileFormat).IsAssignableFrom(implementationType))
+        {
+            throw new InvalidOperationException($"'{application.GetName().Name}' records '{implementationType.FullName}' as a locale file format, which doesn't implement '{nameof(ILocaleFileFormat)}'.");
+        }
+
+        if (implementationType.IsAbstract || implementationType.ContainsGenericParameters || implementationType.GetConstructor(Type.EmptyTypes) is null)
+        {
+            throw new InvalidOperationException($"'{application.GetName().Name}' records the locale file format '{implementationType.FullName}', which has no public parameterless constructor to create it through.");
+        }
+
+        try
+        {
+            return (ILocaleFileFormat)Activator.CreateInstance(implementationType)!;
+        }
+        catch (TargetInvocationException exception)
+        {
+            throw new InvalidOperationException($"'{application.GetName().Name}' records the locale file format '{implementationType.FullName}', whose constructor threw.", exception.InnerException ?? exception);
+        }
     }
 
     // Whether the assembly's build marked it as an application.

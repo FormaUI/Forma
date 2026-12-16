@@ -27,6 +27,6 @@ public enum LocalePathToken
     /// <summary>The culture a file is for, written <c>$Culture</c>.</summary>
     Culture,
 
-    /// <summary>The extension the backend's files carry, written <c>$Extension</c>.</summary>
+    /// <summary>The extension the format's files carry, written <c>$Extension</c>.</summary>
     Extension,
 }

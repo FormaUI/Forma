@@ -6,7 +6,7 @@ namespace Forma.Framework.Localization.Files;
 /// <param name="RootDir">Where the source's names begin, written with <c>/</c> between folders, or empty when the source has no known root.</param>
 /// <param name="LocalesDir">The name of a folder of locale files, written with <c>/</c> between folders.</param>
 /// <param name="Culture">The culture the file is for.</param>
-/// <param name="Extension">The extension the backend's files carry, with its leading dot.</param>
+/// <param name="Extension">The extension the format's files carry, with its leading dot.</param>
 public readonly record struct LocalePathValues(
     string AssemblyName,
     string RootNamespace,

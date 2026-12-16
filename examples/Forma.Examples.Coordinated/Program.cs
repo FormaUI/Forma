@@ -1,13 +1,13 @@
 using Forma.Blazor;
 using Forma.Examples.Coordinated.Components;
-using Forma.Framework.Localization.Json;
+using Forma.Framework.Localization.Runtime;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents()
     .AddInteractiveWebAssemblyComponents();
-builder.Services.AddJsonLocalization();
+builder.Services.AddFormaLocalization();
 builder.AddFormaServerIntegration();
 
 var app = builder.Build();

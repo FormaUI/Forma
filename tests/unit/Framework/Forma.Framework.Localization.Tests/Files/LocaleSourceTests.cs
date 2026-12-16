@@ -709,6 +709,130 @@ public sealed class LocaleSourceTests
         }
     }
 
+    public sealed class Formats
+    {
+        [Fact]
+        public void Should_read_each_file_through_the_format_its_extension_names()
+        {
+            // Arrange — the root's file in one format and the type's own in another
+            const string RootFile = "Contoso.Widgets/.locales/he.fake";
+            const string OwnFile = "Contoso.Widgets/Bars/Toolbar/.locales/he.yaml";
+            var fake = new FakeLocaleFileFormat { Files = { [RootFile] = new(CreateSections(("Bars.Toolbar", CreateEntries(("Bold", "root file"))))) } };
+            var yaml = new FakeLocaleFileFormat(".yaml") { Files = { [OwnFile] = new(CreateEntries(("Italic", "type's own file"))) } };
+            var source = new FakeLocaleSource(fake, yaml);
+
+            // Act
+            var entries = source.Read(Assembly, Toolbar, "he");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(
+                    [
+                        new("Contoso.Widgets/.locales/he.fake", "Bars.Toolbar", "Bold", "root file"),
+                        new("Contoso.Widgets/Bars/Toolbar/.locales/he.yaml", string.Empty, "Italic", "type's own file"),
+                    ],
+                    ByKey(entries)),
+                () => Assert.Equal([RootFile], fake.Reads),
+                () => Assert.Equal([OwnFile], yaml.Reads));
+        }
+
+        [Fact]
+        public void Should_name_a_conflict_between_files_of_two_formats_as_between_files_of_one()
+        {
+            // Arrange — the root's file in each format gives its shared key a different text
+            const string FakeFile = "Contoso.Widgets/.locales/he.fake";
+            const string YamlFile = "Contoso.Widgets/.locales/he.yaml";
+            var fake = new FakeLocaleFileFormat { Files = { [FakeFile] = new(CreateSections().WithShared(("Close", "fake"))) } };
+            var yaml = new FakeLocaleFileFormat(".yaml") { Files = { [YamlFile] = new(CreateSections().WithShared(("Close", "yaml"))) } };
+            var source = new FakeLocaleSource(fake, yaml);
+
+            // Act
+            var conflicts = source.ReadEntries(Assembly, "he").Conflicts;
+
+            // Assert
+            Assert.Equal([new LocaleConflict(Assembly, "Close", YamlFile, FakeFile, IsShared: true)], conflicts);
+        }
+
+        [Fact]
+        public void Should_place_a_file_a_stated_path_names_by_its_own_format_s_extension()
+        {
+            // Arrange — a path beside the folder it completes, matched by a file of each format
+            var fake = new FakeLocaleFileFormat { Files = { ["Contoso.Widgets/Bars.he.fake"] = new(CreateSections(("Toolbar", CreateEntries(("Bold", "fake"))))) } };
+            var yaml = new FakeLocaleFileFormat(".yaml") { Files = { ["Contoso.Widgets/Bars.Toolbar.he.yaml"] = new(CreateEntries(("Italic", "yaml"))) } };
+            var source = new FakeLocaleSource(fake, yaml)
+            {
+                Configs = { ["Contoso.Widgets/.locale.json"] = LocaleConfig.Empty with { Paths = [Beside] } },
+            };
+
+            // Act
+            var entries = source.Read(Assembly, Toolbar, "he");
+
+            // Assert
+            Assert.Equal(
+                [
+                    new("Contoso.Widgets/Bars.he.fake", "Toolbar", "Bold", "fake"),
+                    new("Contoso.Widgets/Bars.Toolbar.he.yaml", string.Empty, "Italic", "yaml"),
+                ],
+                ByKey(entries));
+        }
+
+        [Theory]
+        [InlineData(".yaml", ".yaml")]
+        [InlineData(".yaml", ".YAML")]
+        [InlineData(".yaml", ".strings.yaml")]
+        [InlineData(".strings.yaml", ".yaml")]
+        public void Should_refuse_two_formats_claiming_the_same_files(string first, string second)
+        {
+            // Act
+            var exception = Assert.Throws<ArgumentException>(() => new FakeLocaleSource(new FakeLocaleFileFormat(first), new FakeLocaleFileFormat(second)));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("formats", exception.ParamName),
+                () => Assert.Contains("claim the same files", exception.Message, StringComparison.Ordinal));
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("yaml")]
+        [InlineData(".")]
+        public void Should_refuse_a_format_whose_extension_doesn_t_start_with_a_dot(string extension)
+        {
+            // Act
+            var exception = Assert.Throws<ArgumentException>(() => new FakeLocaleSource(new FakeLocaleFileFormat(), new FakeLocaleFileFormat(extension)));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("formats", exception.ParamName),
+                () => Assert.Contains($"'{extension}'", exception.Message, StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void Should_refuse_a_null_format()
+        {
+            // Act
+            var exception = Assert.Throws<ArgumentException>(() => new FakeLocaleSource(new FakeLocaleFileFormat(), null!));
+
+            // Assert
+            Assert.Equal("formats", exception.ParamName);
+        }
+
+        [Fact]
+        public void Should_read_no_file_where_it_is_given_no_format()
+        {
+            // Arrange — a file the source lists, which reading would refuse
+            var source = new FakeLocaleSource([]) { Malformed = { "Contoso.Widgets/.locales/he.fake" } };
+
+            // Act
+            var entries = source.Read(Assembly, Toolbar, "he");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(entries),
+                () => Assert.Empty(source.Requests));
+        }
+    }
+
     // A source settles one text for each key, in no order a test can rely on, so entries are compared by key.
     private static IReadOnlyList<LocaleSourceEntry> ByKey(IReadOnlyList<LocaleSourceEntry> entries)
         => [.. entries.OrderBy(entry => entry.Key, StringComparer.Ordinal)];

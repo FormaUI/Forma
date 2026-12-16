@@ -2,7 +2,7 @@ namespace Forma.Examples.Maui;
 
 using Forma.Blazor;
 using Forma.Framework.Browser.Maui;
-using Forma.Framework.Localization.Json;
+using Forma.Framework.Localization.Runtime;
 #if ANDROID || WINDOWS
 using Forma.Framework.Themes.Blazor.WebView.Maui;
 #endif
@@ -21,7 +21,7 @@ public static class MauiProgram
         builder.Services.AddMauiBlazorWebView();
         builder.Services.AddFormaWebViewIntegration();
         builder.Services.AddFormaBrowserMauiIntegration();
-        builder.Services.AddJsonLocalization();
+        builder.Services.AddFormaLocalization();
 #if ANDROID || WINDOWS
         builder.Services.AddFormaThemeMauiIntegration();
 #endif

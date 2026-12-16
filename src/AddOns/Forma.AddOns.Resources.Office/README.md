@@ -8,15 +8,15 @@ A resource provider that converts Word, Excel and PowerPoint documents into sani
 
 ```pwsh
 dotnet add package formaui-net.AddOns.Resources.Office --prerelease
-dotnet add package formaui-net.Framework.Localization.Json --prerelease
+dotnet add package formaui-net.Framework.Localization.Runtime --prerelease
 ```
 
 ```csharp
-using Forma.Framework.Localization.Json;
+using Forma.Framework.Localization.Runtime;
 using Forma.Framework.Resources;
 using Forma.Framework.Resources.Office;
 
-builder.Services.AddJsonLocalization();
+builder.Services.AddFormaLocalization();
 var uploads = Path.Combine(builder.Environment.ContentRootPath, "uploads");
 
 builder.Services.AddScoped<IResourceContentReader>(_ => new UploadFolderReader(uploads));
@@ -25,7 +25,7 @@ builder.Services.AddScoped<IResourceProvider, OfficeResourceProvider>();
 
 `OfficeResourceProvider` reads the document through the host's `IResourceContentReader`;
 [`Forma.Framework.Resources`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Resources/README.md)
-shows a reader over an upload folder. Its own strings come through `AddJsonLocalization()`. A viewer
+shows a reader over an upload folder. Its own strings come through `AddFormaLocalization()`. A viewer
 pointed at an Office file then renders the page:
 
 ```razor

@@ -1,14 +1,14 @@
 using Forma.Blazor;
 using Forma.Examples.Independent.Components;
 using Forma.Framework.Culture;
-using Forma.Framework.Localization.Json;
+using Forma.Framework.Localization.Runtime;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents()
     .AddInteractiveWebAssemblyComponents();
-builder.Services.AddJsonLocalization();
+builder.Services.AddFormaLocalization();
 builder.AddFormaServerIntegration(options => options.CultureArrangement = CultureArrangement.Independent);
 
 var app = builder.Build();

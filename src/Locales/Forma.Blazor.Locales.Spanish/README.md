@@ -9,17 +9,17 @@ Spanish. The strings are written in Latin American Spanish and address the reade
 
 ```pwsh
 dotnet add package formaui-net.Blazor.Locales.Spanish --prerelease
-dotnet add package formaui-net.Framework.Localization.Json --prerelease
+dotnet add package formaui-net.Framework.Localization.Runtime --prerelease
 ```
 
 Reference the pack from the application itself. The package records the pack in the application
-when it builds, and `AddJsonLocalization()` reads it:
+when it builds, and `AddFormaLocalization()` reads it:
 
 ```csharp
 using Forma.Blazor;
-using Forma.Framework.Localization.Json;
+using Forma.Framework.Localization.Runtime;
 
-builder.Services.AddJsonLocalization();
+builder.Services.AddFormaLocalization();
 builder.AddFormaServerIntegration();
 ```
 

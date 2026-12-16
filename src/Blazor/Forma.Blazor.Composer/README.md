@@ -259,8 +259,8 @@ with its type, or its id where it has no type.
 
 ## Localization
 
-The composer's strings localize through the library's localization, with `AddJsonLocalization()` from
-`formaui-net.Framework.Localization.Json`.
+The composer's strings localize through the library's localization, with `AddFormaLocalization()` from
+`formaui-net.Framework.Localization.Runtime`.
 Each language is a locale pack the application references, such as
 `formaui-net.Blazor.Locales.Hebrew` or `formaui-net.Blazor.Locales.Spanish`.
 

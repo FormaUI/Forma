@@ -8,14 +8,20 @@ public sealed class LocalizationTargetsTests
 {
     private const string LocaleReferenceAttribute = "Forma.Framework.Localization.LocaleReferenceAttribute";
     private const string LocaleApplicationAttribute = "Forma.Framework.Localization.LocaleApplicationAttribute";
+    private const string LocaleFileFormatReferenceAttribute = "Forma.Framework.Localization.LocaleFileFormatReferenceAttribute";
+    private const string LocaleFileFormatAttribute = "Forma.Framework.Localization.Files.LocaleFileFormatAttribute";
+
+    // The build file the JSON format's package carries.
+    private const string JsonFormat = FixtureProjects.JsonFormat;
 
     // What a server built on the Web SDK and a WebAssembly client declare, which is how the targets know an application.
     private const string Server = "<UsingMicrosoftNETSdkWeb>true</UsingMicrosoftNETSdkWeb>";
     private const string Client = "<UsingMicrosoftNETSdkBlazorWebAssembly>true</UsingMicrosoftNETSdkBlazorWebAssembly>";
 
-    // A format of YAML files, declared in the build file its package would ship.
-    private const string YamlFormatFile = "Contoso.Yaml/buildTransitive/Contoso.Yaml.targets";
-    private const string YamlFormat = """<Project><ItemGroup><LocaleFileFormat Include=".yaml" Marker="(?m)^\$localization\s*:" /></ItemGroup></Project>""";
+    // A format of YAML files, declared in its project file, and in the build file its package ships.
+    private const string YamlDeclaration = """<LocaleFileFormat Include=".yaml" Marker="(?m)^\$localization\s*:" ImplementationType="Contoso.Yaml.YamlLocaleFileFormat" />""";
+    private const string YamlFormatFile = "Contoso.Yaml.Package/buildTransitive/Contoso.Yaml.props";
+    private const string YamlFormat = $"<Project><ItemGroup>{YamlDeclaration}</ItemGroup></Project>";
 
     public sealed class OwnFiles
     {
@@ -24,7 +30,7 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange — a library's files in the default layout and one at a path its config would state
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Library");
+            projects.WriteProject("Contoso.Library", imports: JsonFormat);
             projects.WriteLocaleFile("Contoso.Library/.locales/he.json");
             projects.WriteLocaleFile("Contoso.Library/Components/.locales/he.json");
             projects.WriteLocaleFile("Contoso.Library/Components/.locales/Toolbar.he.json");
@@ -49,7 +55,7 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange — one file in a folder for its namespace, one with the namespace in its name
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Library");
+            projects.WriteProject("Contoso.Library", imports: JsonFormat);
             projects.WriteLocaleFile("Contoso.Library/Uploads/UploadStatus.he.json");
             projects.WriteLocaleFile("Contoso.Library/Uploads.UploadStatus.he.json");
 
@@ -70,7 +76,7 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange — the project embeds a file of its own under the name the build gives its root's locale file
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Library", items: """<EmbeddedResource Include="Strings\Other.json" LogicalName="Contoso.Library/.locales/he.json" WithCulture="false" />""");
+            projects.WriteProject("Contoso.Library", items: """<EmbeddedResource Include="Strings\Other.json" LogicalName="Contoso.Library/.locales/he.json" WithCulture="false" />""", imports: JsonFormat);
             projects.WriteFile("Contoso.Library/Strings/Other.json", "{}");
             projects.WriteLocaleFile("Contoso.Library/.locales/he.json");
 
@@ -86,7 +92,7 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange — the root's file, a namespace's, a type's and a culture folder's, each named apart
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Library");
+            projects.WriteProject("Contoso.Library", imports: JsonFormat);
             projects.WriteLocaleFile("Contoso.Library/.locales/he.json");
             projects.WriteLocaleFile("Contoso.Library/Uploads/.locales/he.json");
             projects.WriteLocaleFile("Contoso.Library/Uploads/.locales/UploadStatus.he.json");
@@ -104,7 +110,7 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange — a folder of locale files named .strings, whose name starts with a dot as .locales does
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Library");
+            projects.WriteProject("Contoso.Library", imports: JsonFormat);
             projects.WriteFile("Contoso.Library/.locale.json", """{ /* the folder of locale files */ "localesDir": ".strings" }""");
             projects.WriteLocaleFile("Contoso.Library/.strings/he.json");
             projects.WriteLocaleFile("Contoso.Library/Uploads/.strings/he.json");
@@ -127,7 +133,7 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Library", items: """<EmbeddedResource Include=".locales\he.json" LogicalName="Contoso.Strings.he.json" WithCulture="false" />""");
+            projects.WriteProject("Contoso.Library", items: """<EmbeddedResource Include=".locales\he.json" LogicalName="Contoso.Strings.he.json" WithCulture="false" />""", imports: JsonFormat);
             projects.WriteLocaleFile("Contoso.Library/.locales/he.json");
 
             // Act
@@ -142,7 +148,7 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange — culture folders in the root .locales, one of them regional, which the SDK's own naming would spell es_419
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Library");
+            projects.WriteProject("Contoso.Library", imports: JsonFormat);
             projects.WriteLocaleFile("Contoso.Library/.locales/es/Accounts.Admin.json", "es");
             projects.WriteLocaleFile("Contoso.Library/.locales/es-419/Accounts.Admin.json", "es-419");
 
@@ -163,7 +169,7 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange — a client keeping its own root file and a folder for another assembly in one .locales, with an item of its own for the files directly in a .locales
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Client", Client, """<EmbeddedResource Include="**\.locales\*.json" WithCulture="false" />""");
+            projects.WriteProject("Contoso.Client", Client, """<EmbeddedResource Include="**\.locales\*.json" WithCulture="false" />""", imports: JsonFormat);
             projects.WriteLocaleFile("Contoso.Client/.locales/es.json", "es");
             projects.WriteLocaleFile("Contoso.Client/Layout/.locales/es.json", "es");
             projects.WriteLocaleFile("Contoso.Client/.locales/Forma.Blazor/Components/Bars/es.json", "es");
@@ -189,7 +195,7 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange — a folder of locale files the project copies beside its output, as a test reading a host's folder from disk does
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Library", items: """<Content Include="Hosts\**\*.json" CopyToOutputDirectory="PreserveNewest" />""");
+            projects.WriteProject("Contoso.Library", items: """<Content Include="Hosts\**\*.json" CopyToOutputDirectory="PreserveNewest" />""", imports: JsonFormat);
             projects.WriteLocaleFile("Contoso.Library/Hosts/Contoso.Library/he.json");
 
             // Act
@@ -207,7 +213,7 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange — a file at a path a config states, which the Web SDK takes as content by default
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Server", sdk: "Microsoft.NET.Sdk.Web");
+            projects.WriteProject("Contoso.Server", sdk: "Microsoft.NET.Sdk.Web", imports: JsonFormat);
             projects.WriteLocaleFile("Contoso.Server/Strings/App.he.json");
 
             // Act
@@ -228,7 +234,7 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Server", Server);
+            projects.WriteProject("Contoso.Server", Server, imports: JsonFormat);
             projects.WriteLocaleFile("Contoso.Server/.locales/Forma.Blazor/Components/Bars/he.json");
             projects.WriteLocaleFile("Contoso.Server/.locales/Forma.Blazor/he.json");
 
@@ -249,7 +255,7 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange — a library's folder for another assembly, which the runtime reads only from an application
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Library");
+            projects.WriteProject("Contoso.Library", imports: JsonFormat);
             projects.WriteLocaleFile("Contoso.Library/.locales/Forma.Blazor/Components/Bars/he.json");
 
             // Act
@@ -267,7 +273,7 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange — a locale file beside JSON that isn't one, and locale files where no locale file belongs
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Library");
+            projects.WriteProject("Contoso.Library", imports: JsonFormat);
             projects.WriteLocaleFile("Contoso.Library/.locales/he.json");
             projects.WriteFile("Contoso.Library/appsettings.json", """{ "Logging": { "LogLevel": { "Default": "Information" } } }""");
             projects.WriteLocaleFile("Contoso.Library/bin/Debug/he.json");
@@ -283,15 +289,15 @@ public sealed class LocalizationTargetsTests
         }
     }
 
-    public sealed class OtherFormats
+    public sealed class Formats
     {
         [Fact]
-        public async Task Should_embed_another_format_s_files_its_marker_finds_under_the_names_their_paths_form()
+        public async Task Should_embed_each_declared_format_s_files_its_marker_finds_under_the_names_their_paths_form()
         {
             // Arrange — a JSON locale file, two of another format's, and a file of that format that isn't a locale file
             using var projects = new FixtureProjects();
             projects.WriteFile(YamlFormatFile, YamlFormat);
-            projects.WriteProject("Contoso.Library", imports: YamlFormatFile);
+            projects.WriteProject("Contoso.Library", imports: [JsonFormat, YamlFormatFile]);
             projects.WriteLocaleFile("Contoso.Library/.locales/he.json");
             projects.WriteFile("Contoso.Library/.locales/he.yaml", YamlLocaleFile("he"));
             projects.WriteFile("Contoso.Library/Strings/App.es-419.yaml", YamlLocaleFile("es-419"));
@@ -310,35 +316,12 @@ public sealed class LocalizationTargetsTests
                 resources.OrderBy(resource => resource.Path, StringComparer.Ordinal));
         }
 
-        [Theory]
-        [InlineData(".json")]
-        [InlineData(".JSON")]
-        [InlineData(".strings.json")]
-        public async Task Should_fail_where_two_formats_claim_the_same_files_naming_the_file_that_declared_each(string extension)
-        {
-            // Arrange — a package's format whose files JSON's would claim too, in a project with no locale files
-            using var projects = new FixtureProjects();
-            projects.WriteFile("Contoso.Strings/buildTransitive/Contoso.Strings.targets", $"""<Project><ItemGroup><LocaleFileFormat Include="{extension}" Marker="^\$localization:" /></ItemGroup></Project>""");
-            projects.WriteProject("Contoso.Library", imports: "Contoso.Strings/buildTransitive/Contoso.Strings.targets");
-
-            // Act
-            var failure = await projects.GetFailureAsync("Contoso.Library", "CollectLocaleFiles");
-
-            // Assert
-            Assert.Multiple(
-                () => Assert.Contains($"'{extension}'", failure, StringComparison.Ordinal),
-                () => Assert.Contains("claim the same files", failure, StringComparison.Ordinal),
-                () => Assert.Contains("Contoso.Strings.targets", failure, StringComparison.Ordinal),
-                () => Assert.Contains("Forma.Framework.Localization.targets", failure, StringComparison.Ordinal));
-        }
-
         [Fact]
         public async Task Should_embed_no_file_where_no_format_is_declared()
         {
-            // Arrange — a build file taking JSON's declaration away, as a project opting out of every format does
+            // Arrange — a project that references no format, with a file JSON's format would read
             using var projects = new FixtureProjects();
-            projects.WriteFile("Contoso.Library/NoFormats.targets", """<Project><ItemGroup><LocaleFileFormat Remove="@(LocaleFileFormat)" /></ItemGroup></Project>""");
-            projects.WriteProject("Contoso.Library", imports: "Contoso.Library/NoFormats.targets");
+            projects.WriteProject("Contoso.Library");
             projects.WriteLocaleFile("Contoso.Library/.locales/he.json");
 
             // Act
@@ -353,7 +336,7 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange — a locale file whose extension the runtime, matching it as written, would never read
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Library");
+            projects.WriteProject("Contoso.Library", imports: JsonFormat);
             projects.WriteLocaleFile("Contoso.Library/.locales/he.json");
             projects.WriteLocaleFile("Contoso.Library/.locales/es.JSON", "es");
 
@@ -365,21 +348,317 @@ public sealed class LocalizationTargetsTests
         }
 
         [Theory]
-        [InlineData("yaml", "^\\$localization:", "isn't an extension")]
-        [InlineData(".", "^\\$localization:", "isn't an extension")]
-        [InlineData(".yaml", "", "with no Marker")]
-        [InlineData(".yaml", "(", "isn't a regular expression")]
-        public async Task Should_fail_where_a_format_declares_no_extension_or_no_marker_it_reads(string extension, string marker, string reason)
+        [InlineData(".json")]
+        [InlineData(".JSON")]
+        [InlineData(".strings.json")]
+        public async Task Should_fail_where_two_formats_claim_the_same_files_naming_the_file_and_type_of_each(string extension)
+        {
+            // Arrange — a package's format whose files JSON's would claim too, in a project with no locale files
+            using var projects = new FixtureProjects();
+            projects.WriteFile("Contoso.Strings/buildTransitive/Contoso.Strings.targets", $"""<Project><ItemGroup><LocaleFileFormat Include="{extension}" Marker="^\$localization:" ImplementationType="Contoso.Strings.StringsLocaleFileFormat" /></ItemGroup></Project>""");
+            projects.WriteProject("Contoso.Library", imports: [JsonFormat, "Contoso.Strings/buildTransitive/Contoso.Strings.targets"]);
+
+            // Act
+            var failure = await projects.GetFailureAsync("Contoso.Library", "CollectLocaleFiles");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Contains($"'{extension}'", failure, StringComparison.Ordinal),
+                () => Assert.Contains("claim the same files", failure, StringComparison.Ordinal),
+                () => Assert.Contains("Contoso.Strings.targets", failure, StringComparison.Ordinal),
+                () => Assert.Contains("Contoso.Strings.StringsLocaleFileFormat", failure, StringComparison.Ordinal),
+                () => Assert.Contains("formaui-net.Framework.Localization.Json.props", failure, StringComparison.Ordinal),
+                () => Assert.Contains("Forma.Framework.Localization.Json.JsonLocaleFileFormat", failure, StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public async Task Should_fail_where_two_declarations_of_one_extension_name_different_types()
+        {
+            // Arrange — two packages, each reading YAML files through a type of its own
+            using var projects = new FixtureProjects();
+            projects.WriteFile(YamlFormatFile, YamlFormat);
+            projects.WriteFile("Fabrikam.Yaml/buildTransitive/Fabrikam.Yaml.props", YamlFormat.Replace("Contoso.Yaml.", "Fabrikam.Yaml.", StringComparison.Ordinal));
+            projects.WriteProject("Contoso.Library", imports: [YamlFormatFile, "Fabrikam.Yaml/buildTransitive/Fabrikam.Yaml.props"]);
+
+            // Act
+            var failure = await projects.GetFailureAsync("Contoso.Library", "CollectLocaleFiles");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Contains("claim the same files", failure, StringComparison.Ordinal),
+                () => Assert.Contains("Contoso.Yaml.YamlLocaleFileFormat", failure, StringComparison.Ordinal),
+                () => Assert.Contains("Fabrikam.Yaml.YamlLocaleFileFormat", failure, StringComparison.Ordinal));
+        }
+
+        [Theory]
+        [InlineData("yaml", "^\\$localization:", "Contoso.Yaml.YamlLocaleFileFormat", "isn't an extension")]
+        [InlineData(".", "^\\$localization:", "Contoso.Yaml.YamlLocaleFileFormat", "isn't an extension")]
+        [InlineData(".yaml", "^\\$localization:", "", "with no ImplementationType")]
+        [InlineData(".yaml", "^\\$localization:", "Contoso Yaml", "isn't a type's full name")]
+        [InlineData(".yaml", "^\\$localization:", "Contoso..Yaml", "isn't a type's full name")]
+        [InlineData(".yaml", "^\\$localization:", "Contoso.Yaml.Format+Nested", "isn't a type's full name")]
+        [InlineData(".yaml", "", "Contoso.Yaml.YamlLocaleFileFormat", "with no Marker")]
+        [InlineData(".yaml", "(", "Contoso.Yaml.YamlLocaleFileFormat", "isn't a regular expression")]
+        public async Task Should_fail_where_a_format_declares_no_extension_implementation_type_or_marker_it_reads(string extension, string marker, string implementationType, string reason)
         {
             // Arrange — a project with no locale files
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Library", items: $"""<LocaleFileFormat Include="{extension}" Marker="{marker}" />""");
+            projects.WriteProject("Contoso.Library", items: $"""<LocaleFileFormat Include="{extension}" Marker="{marker}" ImplementationType="{implementationType}" />""");
 
             // Act
             var failure = await projects.GetFailureAsync("Contoso.Library", "CollectLocaleFiles");
 
             // Assert
             Assert.Contains(reason, failure, StringComparison.Ordinal);
+        }
+    }
+
+    public sealed class FormatRecords
+    {
+        [Fact]
+        public async Task Should_record_every_format_in_an_application_with_its_extension()
+        {
+            // Arrange — a server referencing the JSON format's package and another format's
+            using var projects = new FixtureProjects();
+            projects.WriteFile(YamlFormatFile, YamlFormat);
+            projects.WriteProject("Contoso.Server", Server, imports: [JsonFormat, YamlFormatFile]);
+
+            // Act
+            var types = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Server", LocaleFileFormatReferenceAttribute);
+            var typeNames = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Server", LocaleFileFormatReferenceAttribute, "_Parameter1_TypeName");
+            var extensions = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Server", LocaleFileFormatReferenceAttribute, "_Parameter2");
+
+            // Assert — the first argument is a type, which the attribute's code names with typeof
+            Assert.Multiple(
+                () => Assert.Equal(["Forma.Framework.Localization.Json.JsonLocaleFileFormat", "Contoso.Yaml.YamlLocaleFileFormat"], types),
+                () => Assert.Equal(["System.Type", "System.Type"], typeNames),
+                () => Assert.Equal([".json", ".yaml"], extensions));
+        }
+
+        [Fact]
+        public async Task Should_record_a_format_once_where_several_files_declare_it_alike()
+        {
+            // Arrange — a server reaching one declaration through two packages' build files
+            using var projects = new FixtureProjects();
+            projects.WriteFile(YamlFormatFile, YamlFormat);
+            projects.WriteFile("Fabrikam.Localization/buildTransitive/Fabrikam.Localization.props", YamlFormat);
+            projects.WriteProject("Contoso.Server", Server, imports: [YamlFormatFile, "Fabrikam.Localization/buildTransitive/Fabrikam.Localization.props"]);
+
+            // Act
+            var types = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Server", LocaleFileFormatReferenceAttribute);
+
+            // Assert
+            Assert.Equal(["Contoso.Yaml.YamlLocaleFileFormat"], types);
+        }
+
+        [Theory]
+        [InlineData("Exe")]
+        [InlineData("WinExe")]
+        public async Task Should_record_every_format_in_an_executable_the_runtime_reads_as_the_entry_assembly(string outputType)
+        {
+            // Arrange — an executable that is no application, as a console program and a test runner's are
+            using var projects = new FixtureProjects();
+            projects.WriteProject("Contoso.Tool", $"<OutputType>{outputType}</OutputType>", imports: JsonFormat);
+
+            // Act
+            var types = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Tool", LocaleFileFormatReferenceAttribute);
+            var marks = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Tool", LocaleApplicationAttribute);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["Forma.Framework.Localization.Json.JsonLocaleFileFormat"], types),
+                () => Assert.Empty(marks));
+        }
+
+        [Fact]
+        public async Task Should_record_no_format_reference_in_a_library_and_no_format_it_doesn_t_declare_itself()
+        {
+            // Arrange — a library whose own locale files are a package's format
+            using var projects = new FixtureProjects();
+            projects.WriteFile(YamlFormatFile, YamlFormat);
+            projects.WriteProject("Contoso.Library", imports: YamlFormatFile);
+            projects.WriteFile("Contoso.Library/.locales/he.yaml", YamlLocaleFile("he"));
+
+            // Act
+            var references = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Library", LocaleFileFormatReferenceAttribute);
+            var declarations = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Library", LocaleFileFormatAttribute);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(references),
+                () => Assert.Empty(declarations));
+        }
+
+        [Fact]
+        public async Task Should_declare_a_format_its_project_file_declares_in_its_assembly_once()
+        {
+            // Arrange — a format's own project, whose declaration also reaches it through a package's build file
+            using var projects = new FixtureProjects();
+            projects.WriteFile(YamlFormatFile, YamlFormat);
+            projects.WriteProject("Contoso.Yaml", items: YamlDeclaration, imports: YamlFormatFile);
+
+            // Act
+            var types = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Yaml", LocaleFileFormatAttribute);
+            var typeNames = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Yaml", LocaleFileFormatAttribute, "_Parameter1_TypeName");
+            var extensions = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Yaml", LocaleFileFormatAttribute, "_Parameter2");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["Contoso.Yaml.YamlLocaleFileFormat"], types),
+                () => Assert.Equal(["System.Type"], typeNames),
+                () => Assert.Equal([".yaml"], extensions));
+        }
+    }
+
+    public sealed class ReferencedFormats
+    {
+        [Fact]
+        public async Task Should_read_the_formats_a_referenced_project_declares_without_building_it()
+        {
+            // Arrange — a server referencing a format's project, with a locale file of the format
+            using var projects = new FixtureProjects();
+            projects.WriteProject("Contoso.Yaml", items: YamlDeclaration);
+            projects.WriteProject("Contoso.Server", Server, """<ProjectReference Include="..\Contoso.Yaml\Contoso.Yaml.csproj" />""");
+            projects.WriteFile("Contoso.Server/.locales/he.yaml", YamlLocaleFile("he"));
+
+            // Act
+            var types = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Server", LocaleFileFormatReferenceAttribute);
+            var resources = await projects.GetEmbeddedResourcesAsync("Contoso.Server");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["Contoso.Yaml.YamlLocaleFileFormat"], types),
+                () => Assert.Equal([(".locales/he.yaml", "Contoso.Server/.locales/he.yaml", "false")], resources),
+                () => Assert.False(projects.HasBuildOutput("Contoso.Yaml")));
+        }
+
+        [Fact]
+        public async Task Should_read_a_format_a_referenced_project_takes_from_its_own_reference()
+        {
+            // Arrange — a server referencing a library that references a format's project
+            using var projects = new FixtureProjects();
+            projects.WriteProject("Contoso.Yaml", items: YamlDeclaration);
+            projects.WriteProject("Contoso.Library", items: """<ProjectReference Include="..\Contoso.Yaml\Contoso.Yaml.csproj" />""");
+            projects.WriteProject("Contoso.Server", Server, """<ProjectReference Include="..\Contoso.Library\Contoso.Library.csproj" />""");
+
+            // Act
+            var types = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Server", LocaleFileFormatReferenceAttribute);
+
+            // Assert
+            Assert.Equal(["Contoso.Yaml.YamlLocaleFileFormat"], types);
+        }
+
+        [Fact]
+        public async Task Should_take_no_format_from_a_project_referenced_without_its_assembly()
+        {
+            // Arrange — a server referencing a format's project for its build alone, with a locale file of the format
+            using var projects = new FixtureProjects();
+            projects.WriteProject("Contoso.Yaml", items: YamlDeclaration);
+            projects.WriteProject("Contoso.Server", Server, """<ProjectReference Include="..\Contoso.Yaml\Contoso.Yaml.csproj" ReferenceOutputAssembly="false" />""");
+            projects.WriteFile("Contoso.Server/.locales/he.yaml", YamlLocaleFile("he"));
+
+            // Act
+            var types = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Server", LocaleFileFormatReferenceAttribute);
+            var resources = await projects.GetEmbeddedResourcesAsync("Contoso.Server");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(types),
+                () => Assert.Empty(resources));
+        }
+
+        [Fact]
+        public async Task Should_read_a_format_once_where_a_package_and_a_referenced_project_both_bring_it()
+        {
+            // Arrange — a server referencing a format's package, and a library whose project declares the same format
+            using var projects = new FixtureProjects();
+            projects.WriteFile(YamlFormatFile, YamlFormat);
+            projects.WriteProject("Contoso.Yaml", items: YamlDeclaration);
+            projects.WriteProject("Contoso.Server", Server, """<ProjectReference Include="..\Contoso.Yaml\Contoso.Yaml.csproj" />""", imports: [JsonFormat, YamlFormatFile]);
+
+            // Act
+            var types = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Server", LocaleFileFormatReferenceAttribute);
+
+            // Assert
+            Assert.Equal(["Forma.Framework.Localization.Json.JsonLocaleFileFormat", "Contoso.Yaml.YamlLocaleFileFormat"], types);
+        }
+    }
+
+    public sealed class PackagedFormats
+    {
+        // A marker carrying the characters MSBuild reads in a build file, which the package's build file escapes.
+        private const string EscapedDeclaration = """<LocaleFileFormat Include=".yaml" Marker="(?m)^\$localization\s*:(?=[^;]*;)" ImplementationType="Contoso.Yaml.YamlLocaleFileFormat" />""";
+
+        // The attribute a format's build writes and the type it names, which a format's project compiles against.
+        private const string FormatSources = """
+            namespace Forma.Framework.Localization.Files
+            {
+                public sealed class LocaleFileFormatAttribute : System.Attribute
+                {
+                    public LocaleFileFormatAttribute(System.Type implementationType, string extension) { }
+                }
+            }
+
+            namespace Contoso.Yaml
+            {
+                public sealed class YamlLocaleFileFormat { }
+            }
+            """;
+
+        [Fact]
+        public async Task Should_pack_the_formats_its_project_file_declares_for_every_project_referencing_its_package()
+        {
+            // Arrange — a format's project, compiling against the attribute its build writes and the type it names
+            using var projects = new FixtureProjects();
+            projects.WriteProject("Contoso.Yaml", items: EscapedDeclaration);
+            projects.WriteFile("Contoso.Yaml/YamlLocaleFileFormat.cs", FormatSources);
+
+            // Act — pack, then build a server that imports the package's build file as NuGet would
+            var files = await projects.GetPackageBuildFilesAsync("Contoso.Yaml");
+            projects.WriteFile("Contoso.Yaml.Package/buildTransitive/Contoso.Yaml.props", files["buildTransitive/Contoso.Yaml.props"]);
+            projects.WriteProject("Contoso.Server", Server, imports: "Contoso.Yaml.Package/buildTransitive/Contoso.Yaml.props");
+            projects.WriteFile("Contoso.Server/.locales/he.yaml", YamlLocaleFile("he"));
+            var types = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Server", LocaleFileFormatReferenceAttribute);
+            var extensions = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Server", LocaleFileFormatReferenceAttribute, "_Parameter2");
+            var resources = await projects.GetEmbeddedResourcesAsync("Contoso.Server");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["buildTransitive/Contoso.Yaml.props"], files.Keys),
+                () => Assert.Equal(["Contoso.Yaml.YamlLocaleFileFormat"], types),
+                () => Assert.Equal([".yaml"], extensions),
+                () => Assert.Equal([(".locales/he.yaml", "Contoso.Server/.locales/he.yaml", "false")], resources));
+        }
+
+        [Fact]
+        public async Task Should_pack_one_build_file_for_a_format_project_targeting_several_frameworks()
+        {
+            // Arrange — a format's project whose build for each framework resolves the format
+            using var projects = new FixtureProjects();
+            projects.WriteProject("Contoso.Yaml", "<TargetFramework></TargetFramework><TargetFrameworks>net11.0;net11.0-windows</TargetFrameworks><EnableWindowsTargeting>true</EnableWindowsTargeting>", EscapedDeclaration);
+            projects.WriteFile("Contoso.Yaml/YamlLocaleFileFormat.cs", FormatSources);
+
+            // Act
+            var files = await projects.GetPackageBuildFilesAsync("Contoso.Yaml");
+
+            // Assert
+            Assert.Equal(["buildTransitive/Contoso.Yaml.props"], files.Keys);
+        }
+
+        [Fact]
+        public async Task Should_pack_no_format_its_project_file_doesn_t_declare()
+        {
+            // Arrange — a library whose locale files are a package's format
+            using var projects = new FixtureProjects();
+            projects.WriteFile(YamlFormatFile, YamlFormat);
+            projects.WriteProject("Contoso.Library", imports: YamlFormatFile);
+            projects.WriteFile("Contoso.Library/.locales/he.yaml", YamlLocaleFile("he"));
+
+            // Act
+            var files = await projects.GetPackageBuildFilesAsync("Contoso.Library");
+
+            // Assert
+            Assert.Empty(files);
         }
     }
 
@@ -390,9 +669,9 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Client", Client);
+            projects.WriteProject("Contoso.Client", Client, imports: JsonFormat);
             projects.WriteLocaleFile("Contoso.Client/.locales/Forma.Blazor/he.json");
-            projects.WriteProject("Contoso.Server", Server, """<ProjectReference Include="..\Contoso.Client\Contoso.Client.csproj" />""");
+            projects.WriteProject("Contoso.Server", Server, """<ProjectReference Include="..\Contoso.Client\Contoso.Client.csproj" />""", imports: JsonFormat);
 
             // Act
             var named = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Server", LocaleReferenceAttribute);
@@ -406,9 +685,9 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Client", Client);
+            projects.WriteProject("Contoso.Client", Client, imports: JsonFormat);
             projects.WriteLocaleFile("Contoso.Client/Components/.locales/he.json");
-            projects.WriteProject("Contoso.Server", Server, """<ProjectReference Include="..\Contoso.Client\Contoso.Client.csproj" />""");
+            projects.WriteProject("Contoso.Server", Server, """<ProjectReference Include="..\Contoso.Client\Contoso.Client.csproj" />""", imports: JsonFormat);
 
             // Act
             var named = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Server", LocaleReferenceAttribute);
@@ -422,10 +701,10 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange — a client with no locale files, and a library with some, which isn't an application
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Client", Client);
-            projects.WriteProject("Contoso.Library");
+            projects.WriteProject("Contoso.Client", Client, imports: JsonFormat);
+            projects.WriteProject("Contoso.Library", imports: JsonFormat);
             projects.WriteLocaleFile("Contoso.Library/.locales/he.json");
-            projects.WriteProject("Contoso.Server", Server, """<ProjectReference Include="..\Contoso.Client\Contoso.Client.csproj" /><ProjectReference Include="..\Contoso.Library\Contoso.Library.csproj" />""");
+            projects.WriteProject("Contoso.Server", Server, """<ProjectReference Include="..\Contoso.Client\Contoso.Client.csproj" /><ProjectReference Include="..\Contoso.Library\Contoso.Library.csproj" />""", imports: JsonFormat);
 
             // Act
             var named = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Server", LocaleReferenceAttribute);
@@ -439,7 +718,7 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange — a server whose root namespace isn't its name
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Server", Server + "<RootNamespace>Contoso.Web</RootNamespace>");
+            projects.WriteProject("Contoso.Server", Server + "<RootNamespace>Contoso.Web</RootNamespace>", imports: JsonFormat);
 
             // Act
             var named = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Server", LocaleApplicationAttribute);
@@ -459,7 +738,7 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange — the culture in a name, in a folder before the assembly's name, and in a .locales folder
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Locales.Hebrew", HebrewPack);
+            projects.WriteProject("Contoso.Locales.Hebrew", HebrewPack, imports: JsonFormat);
             projects.WriteLocaleFile("Contoso.Locales.Hebrew/Forma.Blazor/Components/Bars/he.json");
             projects.WriteLocaleFile("Contoso.Locales.Hebrew/he/Forma.Blazor.Composer.json");
             projects.WriteLocaleFile("Contoso.Locales.Hebrew/Forma.Blazor.Explorer/.locales/he.json");
@@ -476,7 +755,7 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange — the culture in a name, in a folder before the assembly's name, and in a .locales folder
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Locales.Hebrew", HebrewPack);
+            projects.WriteProject("Contoso.Locales.Hebrew", HebrewPack, imports: JsonFormat);
             projects.WriteLocaleFile("Contoso.Locales.Hebrew/Forma.Blazor/Components/Bars/he.json");
             projects.WriteLocaleFile("Contoso.Locales.Hebrew/he/Forma.Blazor.Composer.json");
             projects.WriteLocaleFile("Contoso.Locales.Hebrew/Forma.Blazor.Explorer/.locales/he.json");
@@ -499,7 +778,7 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange — a config naming another folder, which a pack, read by the runtime with .locales left out, has no use for
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Locales.Hebrew", HebrewPack);
+            projects.WriteProject("Contoso.Locales.Hebrew", HebrewPack, imports: JsonFormat);
             projects.WriteFile("Contoso.Locales.Hebrew/.locale.json", """{ "localesDir": ".strings" }""");
             projects.WriteLocaleFile("Contoso.Locales.Hebrew/Forma.Blazor/.locales/he.json");
             projects.WriteLocaleFile("Contoso.Locales.Hebrew/Forma.Blazor/.strings/he.json");
@@ -518,7 +797,7 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange — a Spanish folder, and a name with no culture at all
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Locales.Hebrew", HebrewPack);
+            projects.WriteProject("Contoso.Locales.Hebrew", HebrewPack, imports: JsonFormat);
             projects.WriteLocaleFile("Contoso.Locales.Hebrew/Forma.Blazor/he.json");
             projects.WriteLocaleFile("Contoso.Locales.Hebrew/es/Forma.Blazor.Composer.json", "es");
             projects.WriteLocaleFile("Contoso.Locales.Hebrew/Forma.Blazor.Explorer/Strings.json");
@@ -557,7 +836,7 @@ public sealed class LocalizationTargetsTests
         {
             // Arrange — one file in a folder for each part of the namespace, one with the namespace in a folder's name
             using var projects = new FixtureProjects();
-            projects.WriteProject("Contoso.Locales.Hebrew", HebrewPack);
+            projects.WriteProject("Contoso.Locales.Hebrew", HebrewPack, imports: JsonFormat);
             projects.WriteLocaleFile("Contoso.Locales.Hebrew/Forma.Blazor/Components/he.json");
             projects.WriteLocaleFile("Contoso.Locales.Hebrew/Forma.Blazor.Components/he.json");
 

@@ -12,7 +12,7 @@ and uploads go into the host's `IFileStore`.
 
 ```pwsh
 dotnet add package formaui-net.Blazor.Explorer --prerelease
-dotnet add package formaui-net.Framework.Localization.Json --prerelease
+dotnet add package formaui-net.Framework.Localization.Runtime --prerelease
 ```
 
 The package depends on `formaui-net.Blazor` and `formaui-net.Framework.Catalog`, which restore
@@ -30,12 +30,12 @@ component's assembly beside the library's when mapping components:
 
 ```csharp
 using Forma.Blazor;
-using Forma.Framework.Localization.Json;
+using Forma.Framework.Localization.Runtime;
 using Forma.Framework.Resources;
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
-builder.Services.AddJsonLocalization();
+builder.Services.AddFormaLocalization();
 builder.AddFormaServerIntegration();
 builder.Services.AddScoped<IFileStore, MediaFileStore>();
 

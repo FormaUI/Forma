@@ -27,6 +27,7 @@
     <Project Path="src\Framework\Forma.Framework.Input.Interop\Forma.Framework.Input.Interop.csproj" />
     <Project Path="src\Framework\Forma.Framework.Input\Forma.Framework.Input.csproj" />
     <Project Path="src\Framework\Forma.Framework.Localization.Json\Forma.Framework.Localization.Json.csproj" />
+    <Project Path="src\Framework\Forma.Framework.Localization.Runtime\Forma.Framework.Localization.Runtime.csproj" />
     <Project Path="src\Framework\Forma.Framework.Localization.StringLocalizerAdapter\Forma.Framework.Localization.StringLocalizerAdapter.csproj" />
     <Project Path="src\Framework\Forma.Framework.Localization\Forma.Framework.Localization.csproj" />
     <Project Path="src\Framework\Forma.Framework.Media\Forma.Framework.Media.csproj" />
@@ -143,5 +144,6 @@
     <Project Path="tests\unit\AddOns\Forma.AddOns.Resources.Markdown.Tests\Forma.AddOns.Resources.Markdown.Tests.csproj" />
     <Project Path="tests\unit\Framework\Forma.Framework.Localization.Tests\Forma.Framework.Localization.Tests.csproj" />
     <Project Path="tests\unit\Framework\Forma.Framework.Localization.Json.Tests\Forma.Framework.Localization.Json.Tests.csproj" />
+    <Project Path="tests\unit\Framework\Forma.Framework.Localization.Runtime.Tests\Forma.Framework.Localization.Runtime.Tests.csproj" />
     <Project Path="tests\unit\Framework\Forma.Framework.Localization.StringLocalizerAdapter.Tests\Forma.Framework.Localization.StringLocalizerAdapter.Tests.csproj" />
 </Solution>
