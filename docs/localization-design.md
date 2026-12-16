@@ -304,9 +304,14 @@ through the format its extension names.
 - **The build records the formats.** An application's build, and any executable's, writes
   `LocaleFileFormatReferenceAttribute` into its assembly for each of its formats, naming the implementation type and
   the extension, as it records the locale packs it references, so an entry assembly the runtime reads, a test runner's
-  among them, reads its packs through its formats. The attribute holds the type itself, so the application references
-  the format's assembly and trimming keeps the type and its constructor. A host writes no code to read a format: it
-  references the format's package.
+  among them, reads its packs through its formats. The attribute holds the type itself, so the application compiles
+  against the format's assembly and trimming keeps the type and its constructor. A format whose assembly the project
+  doesn't compile against fails the build before the compiler meets its type, naming the project or the package to
+  reference: a format a referenced project takes from its own reference, where `DisableTransitiveProjectReferences`
+  keeps that reference from the compile, or from a package it takes with `PrivateAssets="all"`. The build knows a
+  format's assembly by its file name, which the format's package's build file and its project's answer carry, and
+  looks for it among the files the compile references, which every compile lists, WPF's temporary assembly's among
+  them. A host writes no code to read a format: it references the format's package.
 - **The runtime creates each format once.** `AddFormaLocalization()` reads the recorded formats with the
   application's packs, each type once, creates each through its constructor, and refuses a format whose `Extension`
   isn't the extension its declaration gave, naming both. `LocalizationOptions.LocaleFileFormats` names formats beside

@@ -49,6 +49,12 @@
         </Task>
     </UsingTask>
 
+    <UsingTask TaskName="CheckLocaleFileFormatAssemblies" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+        <Task>
+            <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)LocaleBuildTasks.cs" />
+        </Task>
+    </UsingTask>
+
     <UsingTask TaskName="WriteLocaleFileFormatProps" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
         <Task>
             <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)LocaleBuildTasks.cs" />
@@ -65,7 +71,7 @@
         with, each declaration once.
     -->
     <Target Name="ResolveLocaleFileFormats" DependsOnTargets="CollectReferencedLocaleFileFormats">
-        <ResolveLocaleFileFormats Formats="@(LocaleFileFormat)" ReferencedFormats="@(_ReferencedLocaleFileFormat)" ProjectFile="$(MSBuildProjectFullPath)">
+        <ResolveLocaleFileFormats Formats="@(LocaleFileFormat)" ReferencedFormats="@(_ReferencedLocaleFileFormat)" ProjectFile="$(MSBuildProjectFullPath)" AssemblyFileName="$(TargetFileName)">
             <Output TaskParameter="ResolvedFormats" ItemName="_LocaleFileFormat" />
         </ResolveLocaleFileFormats>
     </Target>
@@ -84,7 +90,7 @@
         </MSBuild>
     </Target>
 
-    <!-- Answers a project referencing this one, and a tool, with this project's formats, its own and those its references bring, each carrying the file that declared it as DeclaredIn. -->
+    <!-- Answers a project referencing this one, and a tool, with this project's formats, its own and those its references bring, each carrying the file that declared it as DeclaredIn and the file name of the assembly it is compiled in as AssemblyFileName. -->
     <Target Name="GetLocaleFileFormats" DependsOnTargets="ResolveLocaleFileFormats" Returns="@(_LocaleFileFormat)" />
 
     <!-- Writes LocaleFileFormatAttribute into the assembly for each format its project file declares, which a tool reads from its metadata. -->
@@ -187,6 +193,14 @@
                 <_Parameter2>%(_LocaleFileFormat.Identity)</_Parameter2>
             </AssemblyAttribute>
         </ItemGroup>
+    </Target>
+
+    <!--
+        Refuses a format the project records whose assembly it doesn't compile against, before the compiler meets the
+        format's type in the record, naming the project or the package to reference.
+    -->
+    <Target Name="CheckLocaleFileFormatAssemblies" BeforeTargets="CoreCompile" DependsOnTargets="RecordLocaleApplication" Condition="'$(IsLocalePack)' != 'true'">
+        <CheckLocaleFileFormatAssemblies Formats="@(_LocaleFileFormat)" References="@(ReferencePath)" ProjectFile="$(MSBuildProjectFullPath)" Condition="'@(_LocaleFileFormat)' != '' and ('$(_IsLocaleApplication)' == 'true' or '$(OutputType)' == 'Exe' or '$(OutputType)' == 'WinExe')" />
     </Target>
 
     <PropertyGroup>

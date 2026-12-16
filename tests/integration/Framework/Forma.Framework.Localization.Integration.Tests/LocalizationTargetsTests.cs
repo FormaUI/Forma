@@ -18,10 +18,11 @@ public sealed class LocalizationTargetsTests
     private const string Server = "<UsingMicrosoftNETSdkWeb>true</UsingMicrosoftNETSdkWeb>";
     private const string Client = "<UsingMicrosoftNETSdkBlazorWebAssembly>true</UsingMicrosoftNETSdkBlazorWebAssembly>";
 
-    // A format of YAML files, declared in its project file, and in the build file its package ships.
+    // A format of YAML files, declared in its project file, and in the build file its package ships, which names the format's
+    // assembly as the build writes it.
     private const string YamlDeclaration = """<LocaleFileFormat Include=".yaml" Marker="(?m)^\$localization\s*:" ImplementationType="Contoso.Yaml.YamlLocaleFileFormat" />""";
     private const string YamlFormatFile = "Contoso.Yaml.Package/buildTransitive/Contoso.Yaml.props";
-    private const string YamlFormat = $"<Project><ItemGroup>{YamlDeclaration}</ItemGroup></Project>";
+    private const string YamlFormat = """<Project><ItemGroup><LocaleFileFormat Include=".yaml" Marker="(?m)^\$localization\s*:" ImplementationType="Contoso.Yaml.YamlLocaleFileFormat" AssemblyFileName="Contoso.Yaml.dll" /></ItemGroup></Project>""";
 
     public sealed class OwnFiles
     {
@@ -512,6 +513,30 @@ public sealed class LocalizationTargetsTests
 
     public sealed class ReferencedFormats
     {
+        // The format's type and the attributes its project and an executable referencing it record, which they compile against.
+        private const string RecordedTypes = """
+            namespace Forma.Framework.Localization
+            {
+                public sealed class LocaleFileFormatReferenceAttribute : System.Attribute
+                {
+                    public LocaleFileFormatReferenceAttribute(System.Type implementationType, string extension) { }
+                }
+            }
+
+            namespace Forma.Framework.Localization.Files
+            {
+                public sealed class LocaleFileFormatAttribute : System.Attribute
+                {
+                    public LocaleFileFormatAttribute(System.Type implementationType, string extension) { }
+                }
+            }
+
+            namespace Contoso.Yaml
+            {
+                public sealed class YamlLocaleFileFormat { }
+            }
+            """;
+
         [Fact]
         public async Task Should_read_the_formats_a_referenced_project_declares_without_building_it()
         {
@@ -565,6 +590,95 @@ public sealed class LocalizationTargetsTests
             Assert.Multiple(
                 () => Assert.Empty(types),
                 () => Assert.Empty(resources));
+        }
+
+        [Fact]
+        public async Task Should_build_an_executable_compiling_against_every_format_it_records()
+        {
+            // Arrange — a tool referencing a library that references a format's project
+            using var projects = new FixtureProjects();
+            projects.WriteProject("Contoso.Yaml", items: YamlDeclaration);
+            projects.WriteFile("Contoso.Yaml/YamlLocaleFileFormat.cs", RecordedTypes);
+            projects.WriteProject("Contoso.Library", items: """<ProjectReference Include="..\Contoso.Yaml\Contoso.Yaml.csproj" />""");
+            projects.WriteProject("Contoso.Tool", "<OutputType>Exe</OutputType>", """<ProjectReference Include="..\Contoso.Library\Contoso.Library.csproj" />""");
+            projects.WriteFile("Contoso.Tool/Program.cs", "System.Console.WriteLine();");
+
+            // Act
+            var failure = await projects.GetFailureAsync("Contoso.Tool", "Build");
+
+            // Assert
+            Assert.Null(failure);
+        }
+
+        [Fact]
+        public async Task Should_build_an_executable_whose_compile_knows_its_references_by_their_files_alone()
+        {
+            // Arrange — a tool referencing a library that references a format's project, its references stripped to their
+            // files before it compiles, as WPF's temporary assembly's are
+            using var projects = new FixtureProjects();
+            projects.WriteProject("Contoso.Yaml", items: YamlDeclaration);
+            projects.WriteFile("Contoso.Yaml/YamlLocaleFileFormat.cs", RecordedTypes);
+            projects.WriteProject("Contoso.Library", items: """<ProjectReference Include="..\Contoso.Yaml\Contoso.Yaml.csproj" />""");
+            projects.WriteFile("Contoso.Tool/BareReferences.targets", """
+                <Project>
+                    <Target Name="StripReferences" AfterTargets="ResolveAssemblyReferences">
+                        <ItemGroup>
+                            <_BareReference Include="%(ReferencePath.FullPath)" />
+                            <ReferencePath Remove="@(ReferencePath)" />
+                            <ReferencePath Include="@(_BareReference)" />
+                        </ItemGroup>
+                    </Target>
+                </Project>
+                """);
+            projects.WriteProject("Contoso.Tool", "<OutputType>Exe</OutputType>", """<ProjectReference Include="..\Contoso.Library\Contoso.Library.csproj" />""", imports: "Contoso.Tool/BareReferences.targets");
+            projects.WriteFile("Contoso.Tool/Program.cs", "System.Console.WriteLine();");
+
+            // Act
+            var failure = await projects.GetFailureAsync("Contoso.Tool", "Build");
+
+            // Assert
+            Assert.Null(failure);
+        }
+
+        [Fact]
+        public async Task Should_fail_naming_the_format_s_project_where_the_compile_doesn_t_reach_its_assembly()
+        {
+            // Arrange — a tool whose compile takes a library alone, not the format's project the library references
+            using var projects = new FixtureProjects();
+            projects.WriteProject("Contoso.Yaml", items: YamlDeclaration);
+            projects.WriteFile("Contoso.Yaml/YamlLocaleFileFormat.cs", RecordedTypes);
+            projects.WriteProject("Contoso.Library", items: """<ProjectReference Include="..\Contoso.Yaml\Contoso.Yaml.csproj" />""");
+            projects.WriteProject("Contoso.Tool", "<OutputType>Exe</OutputType><DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>", """<ProjectReference Include="..\Contoso.Library\Contoso.Library.csproj" />""");
+            projects.WriteFile("Contoso.Tool/Program.cs", "System.Console.WriteLine();");
+
+            // Act
+            var failure = await projects.GetFailureAsync("Contoso.Tool", "Build");
+
+            // Assert — the build stops before the compiler meets the format's type
+            Assert.Multiple(
+                () => Assert.Contains("Contoso.Yaml.YamlLocaleFileFormat", failure, StringComparison.Ordinal),
+                () => Assert.Contains($"Contoso.Yaml{Path.DirectorySeparatorChar}Contoso.Yaml.csproj from the project.", failure, StringComparison.Ordinal),
+                () => Assert.DoesNotContain("CS0246", failure, StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public async Task Should_fail_naming_the_format_s_package_where_the_compile_doesn_t_reach_its_assembly()
+        {
+            // Arrange — a tool referencing a library that takes a format's package, whose assembly the tool doesn't compile against
+            using var projects = new FixtureProjects();
+            projects.WriteFile(YamlFormatFile, YamlFormat);
+            projects.WriteProject("Contoso.Library", imports: YamlFormatFile);
+            projects.WriteProject("Contoso.Tool", "<OutputType>Exe</OutputType>", """<ProjectReference Include="..\Contoso.Library\Contoso.Library.csproj" />""");
+            projects.WriteFile("Contoso.Tool/Program.cs", "System.Console.WriteLine();");
+
+            // Act
+            var failure = await projects.GetFailureAsync("Contoso.Tool", "Build");
+
+            // Assert — the build stops before the compiler meets the format's type
+            Assert.Multiple(
+                () => Assert.Contains("Contoso.Yaml.YamlLocaleFileFormat, which the package Contoso.Yaml declares", failure, StringComparison.Ordinal),
+                () => Assert.Contains("Reference Contoso.Yaml from the project.", failure, StringComparison.Ordinal),
+                () => Assert.DoesNotContain("CS0246", failure, StringComparison.Ordinal));
         }
 
         [Fact]
@@ -625,6 +739,7 @@ public sealed class LocalizationTargetsTests
             // Assert
             Assert.Multiple(
                 () => Assert.Equal(["buildTransitive/Contoso.Yaml.props"], files.Keys),
+                () => Assert.Contains("""AssemblyFileName="Contoso.Yaml.dll" """, files["buildTransitive/Contoso.Yaml.props"], StringComparison.Ordinal),
                 () => Assert.Equal(["Contoso.Yaml.YamlLocaleFileFormat"], types),
                 () => Assert.Equal([".yaml"], extensions),
                 () => Assert.Equal([(".locales/he.yaml", "Contoso.Server/.locales/he.yaml", "false")], resources));

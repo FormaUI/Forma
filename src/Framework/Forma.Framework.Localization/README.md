@@ -457,7 +457,9 @@ A host reading the format writes no code for it: it references the format's pack
 application's locale files and its libraries' through every recorded format at once, each file through the format its
 extension names. No format takes precedence over another, and two files giving one entry different texts conflict
 whatever their formats. A package referenced without its build assets brings no format, and neither does a project
-referenced without its assembly.
+referenced without its assembly. A format whose assembly the application doesn't compile against fails its build,
+naming the project or the package to reference, as where `DisableTransitiveProjectReferences` keeps a library's own
+reference from the application.
 
 MSBuild reads the marker as it reads any metadata, so a `%`, a `@(` or a `$(` in it is written escaped, `%25` for a
 `%`. The build fails where two distinct declarations' extensions end alike, as `.json` and `.strings.json` do, and

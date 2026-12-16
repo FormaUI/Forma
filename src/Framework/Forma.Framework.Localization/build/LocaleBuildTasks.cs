@@ -75,7 +75,11 @@ public sealed class ResolveLocaleFileFormats : Task
     [Required]
     public string ProjectFile { get; set; } = string.Empty;
 
-    /// <summary>The project's formats, each its extension carrying its <c>Marker</c>, its <c>ImplementationType</c>, the file that declared it as <c>DeclaredIn</c>, and whether the project file declared it as <c>IsOwn</c>.</summary>
+    /// <summary>The file name of the project's assembly, which the project's own formats are compiled in.</summary>
+    [Required]
+    public string AssemblyFileName { get; set; } = string.Empty;
+
+    /// <summary>The project's formats, each its extension carrying its <c>Marker</c>, its <c>ImplementationType</c>, the file that declared it as <c>DeclaredIn</c>, whether the project file declared it as <c>IsOwn</c>, and the file name of the assembly it is compiled in as <c>AssemblyFileName</c>.</summary>
     [Output]
     public ITaskItem[] ResolvedFormats { get; set; } = [];
 
@@ -170,11 +174,13 @@ public sealed class ResolveLocaleFileFormats : Task
             return null;
         }
 
+        var isOwn = string.Equals(declaredIn, ProjectFile, StringComparison.Ordinal);
         var resolved = new TaskItem(extension);
         resolved.SetMetadata("Marker", marker);
         resolved.SetMetadata("ImplementationType", implementationType);
         resolved.SetMetadata("DeclaredIn", declaredIn);
-        resolved.SetMetadata("IsOwn", string.Equals(declaredIn, ProjectFile, StringComparison.Ordinal) ? "true" : "false");
+        resolved.SetMetadata("IsOwn", isOwn ? "true" : "false");
+        resolved.SetMetadata("AssemblyFileName", isOwn ? AssemblyFileName : format.GetMetadata("AssemblyFileName"));
         return resolved;
     }
 
@@ -184,10 +190,63 @@ public sealed class ResolveLocaleFileFormats : Task
             && string.Equals(first.GetMetadata("ImplementationType"), second.GetMetadata("ImplementationType"), StringComparison.Ordinal);
 }
 
+/// <summary>Refuses a format a project records whose assembly the project doesn't compile against, since the record names the format's type, naming the project or the package to reference.</summary>
+public sealed class CheckLocaleFileFormatAssemblies : Task
+{
+    /// <summary>The formats the project records, each carrying the file that declared it as <c>DeclaredIn</c>, whether the project file declared it as <c>IsOwn</c>, and the file name of the assembly it is compiled in as <c>AssemblyFileName</c>.</summary>
+    public ITaskItem[] Formats { get; set; } = [];
+
+    /// <summary>The assemblies the project compiles against.</summary>
+    public ITaskItem[] References { get; set; } = [];
+
+    /// <summary>The project file.</summary>
+    [Required]
+    public string ProjectFile { get; set; } = string.Empty;
+
+    /// <inheritdoc />
+    public override bool Execute()
+    {
+        // Every compile lists its references' files, WPF's temporary assembly's among them, which lists nothing more.
+        var referenced = new HashSet<string>(References.Select(reference => Path.GetFileName(reference.ItemSpec)), Path.DirectorySeparatorChar == '\\' ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+
+        foreach (var format in Formats.Where(format => format.GetMetadata("IsOwn") != "true"))
+        {
+            var assemblyFileName = format.GetMetadata("AssemblyFileName");
+
+            if (assemblyFileName.Length == 0 || referenced.Contains(assemblyFileName))
+            {
+                continue;
+            }
+
+            var declaredIn = format.GetMetadata("DeclaredIn");
+            var recorded = $"{ProjectFile} records the locale file format '{format.ItemSpec}' read by {format.GetMetadata("ImplementationType")}";
+
+            if (GetDeclaringPackage(declaredIn) is { } package)
+            {
+                Log.LogError($"{recorded}, which the package {package} declares, but doesn't compile against the package's assembly, {assemblyFileName}, as where a project it references takes the package with PrivateAssets=\"all\". Reference {package} from the project.");
+            }
+            else
+            {
+                Log.LogError($"{recorded}, which {declaredIn} declares, but doesn't compile against its assembly, {assemblyFileName}, as where DisableTransitiveProjectReferences keeps a referenced project's own references from it. Reference {declaredIn} from the project.");
+            }
+        }
+
+        return !Log.HasLoggedErrors;
+    }
+
+    // The package whose build file declared a format, which NuGet imports from the package's buildTransitive folder under the
+    // package's id; null where a package's build file didn't declare it.
+    private static string GetDeclaringPackage(string declaredIn)
+        => string.Equals(Path.GetFileName(Path.GetDirectoryName(declaredIn)), "buildTransitive", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(Path.GetExtension(declaredIn), ".props", StringComparison.OrdinalIgnoreCase)
+                ? Path.GetFileNameWithoutExtension(declaredIn)
+                : null;
+}
+
 /// <summary>Writes the build file a format's package carries under <c>buildTransitive</c>, declaring the formats the project file declares to every project that references the package, directly or through another.</summary>
 public sealed class WriteLocaleFileFormatProps : Task
 {
-    /// <summary>The formats the project file declares, each its extension carrying its <c>Marker</c> and its <c>ImplementationType</c>.</summary>
+    /// <summary>The formats the project file declares, each its extension carrying its <c>Marker</c>, its <c>ImplementationType</c> and the file name of the project's assembly as <c>AssemblyFileName</c>.</summary>
     [Required]
     public ITaskItem[] Formats { get; set; } = [];
 
@@ -205,7 +264,7 @@ public sealed class WriteLocaleFileFormatProps : Task
 
         foreach (var format in Formats)
         {
-            content.Append($"        <LocaleFileFormat Include=\"{Escape(format.ItemSpec)}\" Marker=\"{Escape(format.GetMetadata("Marker"))}\" ImplementationType=\"{Escape(format.GetMetadata("ImplementationType"))}\" />\n");
+            content.Append($"        <LocaleFileFormat Include=\"{Escape(format.ItemSpec)}\" Marker=\"{Escape(format.GetMetadata("Marker"))}\" ImplementationType=\"{Escape(format.GetMetadata("ImplementationType"))}\" AssemblyFileName=\"{Escape(format.GetMetadata("AssemblyFileName"))}\" />\n");
         }
 
         content.Append("    </ItemGroup>\n\n");

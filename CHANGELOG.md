@@ -37,7 +37,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `formaui-net.Framework.Localization.Json`. The runtime reads every format the build records in the application or
   any other executable, each file through the format its extension names, and no format takes precedence over another,
   so a format a third party writes needs no change to Forma, and an application whose files are written in another
-  format carries no JSON.
+  format carries no JSON. A format whose assembly the application doesn't compile against fails its build, naming the
+  project or the package to reference.
   This answers [Locali's request 52](docs/features-status.md#localis-requests). To migrate:
   - Register `AddFormaLocalization()`, from `Forma.Framework.Localization.Runtime` in
     `formaui-net.Framework.Localization.Runtime`, in place of `AddJsonLocalization()`. `JsonStringLocaleFactory` is
