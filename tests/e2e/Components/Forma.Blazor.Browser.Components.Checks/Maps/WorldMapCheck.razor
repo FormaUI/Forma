@@ -1,0 +1,20 @@
+@page "/{Runtime}/world-map"
+
+@* Five countries, one in each of the classes the breakpoints 10, 20, 30 and 40 make, between two buttons, so Tab from the
+   first reaches the second where the map takes no tab stop of its own. *@
+<button id="before-map" type="button" data-check-scaffold>Before the Map</button>
+<FormaWorldMap Id="check" Title="Visitors" Values="Values" ValueFormat="#,0" Breakpoints="Breakpoints" />
+<button id="after-map" type="button" data-check-scaffold>After the Map</button>
+
+@code {
+    private static IReadOnlyDictionary<string, double> Values { get; } = new Dictionary<string, double>(StringComparer.Ordinal)
+    {
+        ["BR"] = 5,
+        ["FR"] = 15,
+        ["IN"] = 25,
+        ["US"] = 35,
+        ["AU"] = 45,
+    };
+
+    private static IReadOnlyList<double> Breakpoints { get; } = [10, 20, 30, 40];
+}

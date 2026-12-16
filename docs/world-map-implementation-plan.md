@@ -20,7 +20,9 @@ it, and adds each term it introduces to [the vocabulary](repository-vocabulary.m
      test holds every theme's scale tokens to their lightness; the locale lint passes with every country's name.
    - Landed with `ThemeContrast` measuring the map's scale, its target 6, which Forma's theme, Forma High Contrast
      and the checks' Harbor theme meet in both schemes by at least 8.5. Forma's tokens derive the scale from the first
-     chart series, the paper and the ink. The table landed in the keyboard's order, ahead of step 3.
+     chart series, the paper and the ink. The table landed in the keyboard's order, ahead of step 3, and the map's
+     check page landed in the render mode inventory, which holds a component in progress to one, ahead of step 6: a
+     browser check in every runtime holds the shading and the table, and Tab passing over the map.
    - Departed from the design, each for the maintainer to take into it or turn down:
      - A country takes a dot where its largest part spans fewer than 4 pixels at the tier's width, where the design
        says a 24-pixel target. A 24-pixel threshold turns most of Europe, the Caribbean and the Gulf into clusters at a
@@ -46,6 +48,6 @@ it, and adds each term it introduces to [the vocabulary](repository-vocabulary.m
    - Gate: bUnit tests and browser checks, by pointer, touch and keyboard, in every render mode.
 5. **Forced colors and print.** The scale's patterns and the legend's.
    - Gate: browser checks under forced colors and print media.
-6. **The Showcase and the record.** A Showcase page in every state the map can enter, its check page in the render
-   mode inventory, the README, the catalog entry and the changelog.
+6. **The Showcase and the record.** A Showcase page in every state the map can enter, its check page covering the
+   states the browser checks reach, the README, the catalog entry and the changelog.
    - Gate: the affected browser checks, the fast gate, and an independent review.
