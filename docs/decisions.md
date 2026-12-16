@@ -7,6 +7,32 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The world map is built as its design states
+
+*December 16, 2026, by the maintainer, approving a session's proposal with changes of the maintainer's own.*
+
+- **Decided:** `FormaWorldMap` is built as [the world map design](world-map-design.md) states, and starts while the
+  hold on every other new component stands:
+  - it ships in an assembly of its own, from Natural Earth's countries in the Equal Earth projection, generated ahead
+    of time with no dependency at run time;
+  - it draws every code ISO 3166-1 assigns but Antarctica's, and `XK` for Kosovo, a country too small for a shape
+    drawn as a dot;
+  - it draws one geography, folding Natural Earth's two units without an ISO code into Cyprus and Somalia;
+  - it shades five classes at the values' quantiles by default, or at breakpoints the host gives;
+  - hovering, the keyboard's place and the selection are separate states, a tap selects without choosing, and the
+    table chooses as the map does;
+  - overlapping dots form clusters that list their countries.
+- **Why:** the map is a general Forma component, so sales, orders or response times by country need nothing its
+  parameters lack. Quantiles suit values spread over orders of magnitude, but move a country between shades when other
+  countries' values change, so a host comparing periods gives fixed breakpoints. Dots at the label points of small
+  countries can stand less than a pixel apart, so a larger dot alone can't make them reachable.
+- **Turned down:**
+  - the 237 countries Natural Earth's 1:50m countries give, which leave out territories such as Réunion and Gibraltar;
+  - national points of view on the borders, which would multiply the data to ship and maintain;
+  - quantiles alone, and a continuous gradient, which leaves most countries in the lightest shade where one country's
+    value dwarfs the rest;
+  - choosing a country on its first tap, which would leave a touch reader no way to read a value without acting on it.
+
 ## A chart's value axis steps by what its format writes
 
 *December 16, 2026, by a session, answering a host's request 51.*
@@ -72,7 +98,8 @@ decision goes to the maintainer first. The entries whose date no record shows fo
 
 ## No new component starts for now
 
-*December 16, 2026, by the maintainer.*
+*December 16, 2026, by the maintainer. Superseded for `FormaWorldMap` alone by
+[the world map's entry](#the-world-map-is-built-as-its-design-states).*
 
 - **Decided:** no component on [the roadmap](component-roadmap.md) starts until the maintainer lifts the hold,
   `FormaWorldMap`, which a host's request 49 asks for, among them. The work goes to fixing what Forma has: its

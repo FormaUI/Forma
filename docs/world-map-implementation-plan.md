@@ -1,0 +1,29 @@
+# Forma World Map Implementation Plan
+
+The steps that carry out [the world map design](world-map-design.md), in order, each landing with its tests and its
+gate. Each step changes the READMEs, the features status and the changelog its change reaches in the commits that make
+it, and adds each term it introduces to [the vocabulary](repository-vocabulary.md) as its type lands.
+
+`FormaWorldMap` answers a host's request 49, as [the features status](features-status.md#a-hosts-requests) records.
+
+## Steps
+
+1. **The countries' data.** `scripts/Update-WorldMapData.ps1` reads Natural Earth v5.1.2 and a pinned CLDR release
+   and writes the countries' shapes and label points in the Equal Earth projection, the clusters for each width and the
+   countries' names, as [the design](world-map-design.md#the-countries-data) sets out.
+   - Gate: the script fails where its countries aren't exactly CLDR's territories, less the codes ISO reserves and
+     Antarctica's; the task scripts' contract passes.
+2. **The map drawn.** `Forma.Blazor.Maps` and `FormaWorldMap` draw the countries, dots and clusters shaded by class,
+   from quantiles or the host's breakpoints, with the legend, the tokens and the table, statically and interactively.
+   - Gate: bUnit tests hold the classes to the design's rules, its edges among them, and refuse the host's errors; a
+     test holds every theme's scale tokens to their lightness; the locale lint passes with every country's name.
+3. **Reading the values.** The hover readout, the keyboard's range control and its outline, and the table's order.
+   - Gate: bUnit tests and browser checks in every render mode, the static rendering leaving the range control out.
+4. **Selecting and choosing.** `SelectedCountry`, the card, `OnChoose` and `ChooseText`, Enter through the input
+   router, the clusters' popovers and the table's buttons.
+   - Gate: bUnit tests and browser checks, by pointer, touch and keyboard, in every render mode.
+5. **Forced colors and print.** The scale's patterns and the legend's.
+   - Gate: browser checks under forced colors and print media.
+6. **The Showcase and the record.** A Showcase page in every state the map can enter, its check page in the render
+   mode inventory, the README, the catalog entry and the changelog.
+   - Gate: the affected browser checks, the fast gate, and an independent review.
