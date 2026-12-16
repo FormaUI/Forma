@@ -7,8 +7,10 @@
         <StaticWebAssetBasePath>_content/$(AssemblyName)</StaticWebAssetBasePath>
     </PropertyGroup>
 
+    <!-- Embedded in the assembly, so packing it again as content only duplicates it. -->
     <ItemGroup>
         <EmbeddedResource Include="_assets\**\*.json" />
+        <Content Remove="_assets\**\*.json" />
     </ItemGroup>
 
     <ItemGroup>
