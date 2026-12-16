@@ -1,0 +1,22 @@
+{
+  "$localization": "SchemaVersion: 1.0.0; Culture: es;",
+  "FormaWorldMapPage": {
+    "The world's countries, each shaded by the class its value falls in, with a legend of the classes and a table of the values that assistive technology reads. A country too small to see is a dot, and dots that would overlap are one cluster that counts them.": "Los países del mundo, cada uno sombreado según la clase en la que cae su valor, con una leyenda de las clases y una tabla de los valores que leen las tecnologías de asistencia. Un país demasiado pequeño para verse es un punto, y los puntos que se superpondrían son un solo grupo que los cuenta.",
+    "Visitors by Country": "Visitantes por país",
+    "Five classes at the quantiles of the values, so each holds about as many countries, their breakpoints rounded to two significant figures. A country without visitors is drawn in the plain land color.": "Cinco clases en los cuantiles de los valores, de modo que cada una tiene más o menos los mismos países, con sus cortes redondeados a dos cifras significativas. Un país sin visitantes se dibuja en el color liso de la tierra.",
+    "Visitors": "Visitantes",
+    "Revenue in Fixed Classes": "Ingresos en clases fijas",
+    "Three breakpoints the host gives, which keep the classes the same from one period to the next, so four classes spread across the scale; the table opens from a toggle beneath the map.": "Tres cortes que da el anfitrión, que mantienen las mismas clases de un período a otro, así que cuatro clases se reparten por la escala; la tabla se abre desde un botón debajo del mapa.",
+    "Revenue": "Ingresos",
+    "Orders, a Zero Apart From No Data": "Pedidos, un cero aparte de sin datos",
+    "A country with no orders holds a zero, which takes the first class's shade; a country the host gives no value for stays plain.": "Un país sin pedidos tiene un cero, que toma el tono de la primera clase; un país al que el anfitrión no da ningún valor queda liso.",
+    "Orders": "Pedidos",
+    "Equal Values": "Valores iguales",
+    "Values that are all equal make one class, in the last step, its value beside its key.": "Valores que son todos iguales forman una sola clase, en el último tono, con su valor junto a su clave.",
+    "Offices": "Oficinas",
+    "No Data": "Sin datos",
+    "A map without values draws every country plain, and its legend keys no data alone.": "Un mapa sin valores dibuja todos los países lisos, y su leyenda muestra solo la clave de sin datos.",
+    "A Narrow Width": "Un ancho estrecho",
+    "At a phone's width the small countries of a region gather into clusters, each counting the countries it holds.": "Al ancho de un teléfono, los países pequeños de una región se juntan en grupos, y cada uno cuenta los países que contiene."
+  }
+}

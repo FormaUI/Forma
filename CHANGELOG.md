@@ -36,6 +36,11 @@ set out. What Forma gained before its first release, month by month, is in [the 
   [the charts design](docs/charts-design.md#decision-summary) sets out, so a format of whole numbers, such as `#,0`,
   steps by whole numbers. Counts that stay at 0 read 0 and 1 rather than `0, 0, 1, 1, 1`, and counts below four read
   0, 1, 2 and 3. This answers [a host's request 51](docs/features-status.md#a-hosts-requests).
+- `FormaWorldMap`, in the new package `formaui-net.Blazor.Maps` and [the world map design](docs/world-map-design.md),
+  shades the world's countries by the values a host gives under their ISO 3166-1 alpha-2 codes. It draws up to five
+  classes of one hue, from the values' quantiles or the host's `Breakpoints`, with a legend, and assistive technology
+  reads the values as a table. A country too small to see is a dot, and dots that would overlap are a cluster.
+  `WorldMapCountries.Codes` lists the codes the map knows, and Forma's language packs carry the countries' names.
 - `ThemeContrast`, in `formaui-net.Framework.Themes.Testing`, holds a theme's map scale to its target: each of
   `--map-land-color` and `--map-scale-1-color` to `--map-scale-5-color` stands further from the flat backdrop in OKLab
   lightness than the one before it, by `ThemeContrastTargets.MapScaleStep`, 6 by default. The report lists each step

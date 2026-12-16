@@ -1,6 +1,6 @@
 # Forma Component Roadmap
 
-**21 components not yet implemented, none in progress.** Each moves to [the component catalog](component-catalog.md) when it is approved; the structure lists the 21 not yet started, and a component in progress stands in the catalog's structure until then.
+**21 components not yet implemented, one in progress.** Each moves to [the component catalog](component-catalog.md) when it is approved; the structure lists the 20 not yet started, and a component in progress stands in the catalog's structure until then.
 
 ## Components Structure
 
@@ -33,10 +33,8 @@ Forma.Blazor/Components/
     └── FormaLaunchBar
 
 src/Blazor/
-├── (1) Forma.Blazor.Gallery/
-│   └── FormaGallery
-└── (1) Forma.Blazor.Maps/
-    └── FormaWorldMap
+└── (1) Forma.Blazor.Gallery/
+    └── FormaGallery
 ```
 
 ## Build order

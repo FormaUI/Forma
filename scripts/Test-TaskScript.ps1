@@ -201,6 +201,14 @@ Test-Case -Name 'the currency data update describes the snapshot it would write'
 Test-Case -Name 'a CLDR release that is not a version is refused' -Script 'Update-CurrencyData.ps1' `
     -Arguments @('-CldrVersion', 'forty-eight', '-WhatIf') -Fails
 
+# The world map's countries are read from the network and rewrite checked-in files, so what runs here is what it
+# describes and what it refuses.
+Test-Case -Name 'the world map data update describes the countries it would write' -Script 'Update-WorldMapData.ps1' `
+    -Arguments @('-WhatIf') -Expect @('Natural Earth 5.1.2', 'CLDR 49.0.0', 'world.json')
+
+Test-Case -Name 'a Natural Earth release that is not a version is refused' -Script 'Update-WorldMapData.ps1' `
+    -Arguments @('-NaturalEarthVersion', 'five', '-WhatIf') -Fails
+
 # The Android environment is downloaded and installed outside the repository, so what runs here is what it describes,
 # from the declaration as it stands, and what it refuses.
 $androidDeclaration = Get-Content -LiteralPath (Join-Path $repositoryRoot '.config' 'android.json') -Raw | ConvertFrom-Json

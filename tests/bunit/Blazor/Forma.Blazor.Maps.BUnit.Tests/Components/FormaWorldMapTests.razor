@@ -1,0 +1,383 @@
+@inherits FormaBunitContext
+
+@code {
+    // Ten countries the map draws as shapes, in the order their values are given.
+    private static readonly string[] TenCountries = ["BR", "AR", "CL", "PE", "CO", "VE", "BO", "EC", "PY", "UY"];
+
+    // The ten countries holding the values given, in order.
+    private static Dictionary<string, double> CreateValues(params double[] values)
+        => TenCountries.Zip(values).ToDictionary(pair => pair.First, pair => pair.Second, StringComparer.Ordinal);
+
+    // The context in the culture named, disposed where the culture fails to apply.
+    private static async Task<FormaWorldMapTests> CreateContextAsync(string culture = "en-US")
+    {
+        var ctx = new FormaWorldMapTests();
+
+        try
+        {
+            await ctx.ChangeCultureAsync(culture);
+
+            return ctx;
+        }
+        catch
+        {
+            ctx.Dispose();
+            throw;
+        }
+    }
+
+    // The breakpoints the legend writes between its keys.
+    private static string[] ReadBreakpoints(IRenderedComponent<ContainerFragment> cut)
+        => [.. cut.FindAll(".forma-world-map-breakpoint").Select(breakpoint => breakpoint.TextContent.Trim())];
+
+    // The step each of the legend's keys wears, the no-data key's aside.
+    private static int[] ReadKeySteps(IRenderedComponent<ContainerFragment> cut)
+        => [.. cut.FindAll(".forma-world-map-legend .forma-world-map-key").Select(ReadStep).OfType<int>()];
+
+    // The step the country's shape wears, or null for the land color.
+    private static int? ReadShapeStep(IRenderedComponent<ContainerFragment> cut, string code)
+        => ReadStep(cut.Find($"path[data-country='{code}']"));
+
+    private static int? ReadStep(AngleSharp.Dom.IElement element)
+        => element.ClassList.FirstOrDefault(name => name.StartsWith("is-step-", StringComparison.Ordinal)) is { } stepClass
+            ? int.Parse(stepClass["is-step-".Length..], CultureInfo.InvariantCulture)
+            : null;
+
+    // Each row of the map's table: its country and its value.
+    private static string[][] ReadTable(IRenderedComponent<ContainerFragment> cut)
+        => [.. cut.FindAll(".forma-world-map-table tbody tr").Select(row => row.Children.Select(cell => cell.TextContent.Trim()).ToArray())];
+
+    public sealed class Classes
+    {
+        [Fact]
+        public async Task Should_place_its_breakpoints_at_the_quantiles_so_each_class_holds_as_many_countries()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)" />);
+
+            // Assert — a value equal to a breakpoint falls in the class above it
+            Assert.Multiple(
+                () => Assert.Equal(["3", "5", "7", "9"], ReadBreakpoints(cut)),
+                () => Assert.Equal([1, 2, 3, 4, 5], ReadKeySteps(cut)),
+                () => Assert.Equal([1, 1, 2, 2, 3, 3, 4, 4, 5, 5], TenCountries.Select(code => ReadShapeStep(cut, code))));
+        }
+
+        [Fact]
+        public async Task Should_keep_a_run_of_equal_values_in_one_class_and_part_it_from_the_value_above_it()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1, 1, 1, 1, 1, 1, 1, 1, 1, 100)" />);
+
+            // Assert — every quantile falls on the run of ones, so the one breakpoint moves up to the value above it
+            Assert.Multiple(
+                () => Assert.Equal(["100"], ReadBreakpoints(cut)),
+                () => Assert.Equal([1, 5], ReadKeySteps(cut)),
+                () => Assert.Equal([1, 1, 1, 1, 1, 1, 1, 1, 1, 5], TenCountries.Select(code => ReadShapeStep(cut, code))));
+        }
+
+        [Fact]
+        public async Task Should_give_each_value_after_a_run_of_equal_values_a_class_of_its_own_where_the_quantiles_reach_it()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1, 1, 1, 1, 1, 1, 2, 3, 4, 5)" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["2", "3", "4", "5"], ReadBreakpoints(cut)),
+                () => Assert.Equal([1, 1, 1, 1, 1, 1, 2, 3, 4, 5], TenCountries.Select(code => ReadShapeStep(cut, code))));
+        }
+
+        [Fact]
+        public async Task Should_round_each_breakpoint_to_two_significant_figures()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act
+            var cut = ctx.Render(@<FormaWorldMap Title="Revenue" Values="CreateValues(1234, 2345, 3456, 4567, 5678, 6789, 7890, 8901, 9012, 9999)" />);
+
+            // Assert
+            Assert.Equal(["3,500", "5,700", "7,900", "9,000"], ReadBreakpoints(cut));
+        }
+
+        [Fact]
+        public async Task Should_round_each_breakpoint_to_a_value_its_format_writes()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act
+            var cut = ctx.Render(@<FormaWorldMap Title="Orders" Values="CreateValues(1.2, 2.3, 3.4, 4.5, 5.6, 6.7, 7.8, 8.9, 9.1, 10.2)" ValueFormat="#,0" />);
+
+            // Assert
+            Assert.Equal(["3", "6", "8", "9"], ReadBreakpoints(cut));
+        }
+
+        [Fact]
+        public async Task Should_draw_one_class_where_every_breakpoint_rounds_onto_another_or_leaves_a_class_empty()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act — to two significant figures, the quantiles round to 100 and 110, beneath every value or above every one
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(100, 101, 102, 103, 104, 105, 106, 107, 108, 109)" />);
+
+            // Assert — one class, in the last step, its lowest and highest values beside its key
+            Assert.Multiple(
+                () => Assert.Empty(ReadBreakpoints(cut)),
+                () => Assert.Equal([5], ReadKeySteps(cut)),
+                () => Assert.Equal(["100", "–", "109"], cut.Find(".forma-world-map-single-class").Children.Skip(1).Select(part => part.TextContent)),
+                () => Assert.All(TenCountries, code => Assert.Equal(5, ReadShapeStep(cut, code))));
+        }
+
+        [Fact]
+        public async Task Should_draw_equal_values_in_one_class_in_the_last_step()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(7, 7, 7)" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal([5], ReadKeySteps(cut)),
+                () => Assert.Equal("7", cut.Find(".forma-world-map-single-class").TextContent.Trim()),
+                () => Assert.All(TenCountries.Take(3), code => Assert.Equal(5, ReadShapeStep(cut, code))));
+        }
+
+        [Fact]
+        public async Task Should_take_the_host_s_breakpoints_and_spread_their_classes_across_the_scale()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(5, 15, 20, 30)" Breakpoints="[10, 20]" />);
+
+            // Assert — three classes take the first, middle and last steps, a value on a breakpoint the class above it
+            Assert.Multiple(
+                () => Assert.Equal(["10", "20"], ReadBreakpoints(cut)),
+                () => Assert.Equal([1, 3, 5], ReadKeySteps(cut)),
+                () => Assert.Equal([1, 3, 5, 5], TenCountries.Take(4).Select(code => ReadShapeStep(cut, code))));
+        }
+
+        [Fact]
+        public async Task Should_keep_a_class_of_the_host_s_breakpoints_that_holds_no_country()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1, 2, 3)" Breakpoints="[1000]" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["1,000"], ReadBreakpoints(cut)),
+                () => Assert.Equal([1, 5], ReadKeySteps(cut)),
+                () => Assert.All(TenCountries.Take(3), code => Assert.Equal(1, ReadShapeStep(cut, code))));
+        }
+
+        [Fact]
+        public async Task Should_shade_a_zero_in_its_class_and_draw_a_country_without_a_value_in_the_land_color()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act
+            var cut = ctx.Render(@<FormaWorldMap Title="Orders" Values='new Dictionary<string, double> { ["BR"] = 0, ["AR"] = 5 }' />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(1, ReadShapeStep(cut, "BR")),
+                () => Assert.Equal(5, ReadShapeStep(cut, "AR")),
+                () => Assert.Null(ReadShapeStep(cut, "CL")));
+        }
+
+        [Fact]
+        public async Task Should_draw_every_country_in_the_land_color_and_its_legend_s_no_data_key_alone_without_values()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="new Dictionary<string, double>()" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(ReadKeySteps(cut)),
+                () => Assert.Equal("No data", cut.Find(".forma-world-map-no-data").TextContent.Trim()),
+                () => Assert.All(cut.FindAll("path[data-country], .forma-world-map-dot"), mark => Assert.Null(ReadStep(mark))),
+                () => Assert.Equal([["No data"]], ReadTable(cut)));
+        }
+
+        [Fact]
+        public async Task Should_shade_a_country_drawn_as_a_dot_by_its_class_at_every_width()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act — Saint Helena is a dot at every width
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values='new Dictionary<string, double> { ["SH"] = 3, ["BR"] = 1 }' />);
+
+            // Assert
+            var dots = cut.FindAll(".forma-world-map-dot[data-country='SH']");
+            Assert.Equal(3, dots.Count);
+            Assert.All(dots, dot => Assert.Equal(5, ReadStep(dot)));
+        }
+    }
+
+    public sealed class Refusals
+    {
+        [Theory]
+        [InlineData("UK")]
+        [InlineData("fr")]
+        [InlineData("EU")]
+        public async Task Should_refuse_a_value_under_a_code_the_map_doesn_t_know(string code)
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+            var values = new Dictionary<string, double> { [code] = 1 };
+
+            // Act
+            var exception = Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaWorldMap Title="Visitors" Values="values" />));
+
+            // Assert
+            Assert.Contains(code, exception.Message, StringComparison.Ordinal);
+        }
+
+        [Theory]
+        [InlineData(double.NaN)]
+        [InlineData(double.PositiveInfinity)]
+        [InlineData(double.NegativeInfinity)]
+        public async Task Should_refuse_a_value_that_isn_t_a_finite_number(double value)
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+            var values = new Dictionary<string, double> { ["FR"] = value };
+
+            // Act and assert
+            Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaWorldMap Title="Visitors" Values="values" />));
+        }
+
+        [Fact]
+        public async Task Should_refuse_no_breakpoints_more_than_four_and_any_not_finite_ascending_or_written_apart()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+            var values = CreateValues(1, 2);
+
+            // Act and assert
+            Assert.Multiple(
+                () => Assert.Throws<ArgumentOutOfRangeException>(() => ctx.Render(@<FormaWorldMap Title="Visitors" Values="values" Breakpoints="[]" />)),
+                () => Assert.Throws<ArgumentOutOfRangeException>(() => ctx.Render(@<FormaWorldMap Title="Visitors" Values="values" Breakpoints="[1, 2, 3, 4, 5]" />)),
+                () => Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaWorldMap Title="Visitors" Values="values" Breakpoints="[double.NaN]" />)),
+                () => Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaWorldMap Title="Visitors" Values="values" Breakpoints="[2, 1]" />)),
+                () => Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaWorldMap Title="Visitors" Values="values" Breakpoints="[1, 1]" />)),
+                () => Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaWorldMap Title="Visitors" Values="values" Breakpoints="[1.001, 1.002]" />)));
+        }
+
+        [Fact]
+        public async Task Should_refuse_a_title_that_is_blank()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act and assert
+            Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaWorldMap Title=" " Values="CreateValues(1)" />));
+        }
+    }
+
+    public sealed class Table
+    {
+        [Fact]
+        public async Task Should_list_each_country_holding_a_value_from_the_highest_to_the_lowest_and_equal_values_by_name()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+            var values = new Dictionary<string, double> { ["FR"] = 5, ["DE"] = 7, ["ES"] = 5, ["AQ"] = 1 };
+
+            // Act
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="values" />);
+
+            // Assert — Antarctica, which the map doesn't draw, stands in the table
+            Assert.Equal([["Germany", "7"], ["France", "5"], ["Spain", "5"], ["Antarctica", "1"]], ReadTable(cut));
+        }
+
+        [Fact]
+        public async Task Should_name_every_country_it_knows_in_the_culture_it_renders_in()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync("he-IL");
+            var values = WorldMapCountries.Codes.ToDictionary(code => code, _ => 1d, StringComparer.Ordinal);
+
+            // Act
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="values" />);
+
+            // Assert — every name in Hebrew script, none left in its English key
+            var names = ReadTable(cut).Select(row => row[0]).ToList();
+            Assert.Equal(WorldMapCountries.Codes.Count, names.Count);
+            Assert.All(names, name => Assert.DoesNotMatch("[A-Za-z]", name));
+        }
+
+        [Fact]
+        public async Task Should_stand_its_table_open_and_hidden_from_view_unless_a_toggle_shows_it()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act
+            var hidden = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1)" />);
+            var shown = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1)" ShowTable="true" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.True(hidden.Find("details").HasAttribute("open")),
+                () => Assert.Empty(hidden.FindAll("summary")),
+                () => Assert.False(shown.Find("details").HasAttribute("open")),
+                () => Assert.Equal("Show as Table", shown.Find("summary").TextContent.Trim()));
+        }
+    }
+
+    public sealed class Countries
+    {
+        [Fact]
+        public void Should_know_every_code_iso_3166_1_assigns_and_kosovo_s()
+        {
+            // Act
+            var codes = WorldMapCountries.Codes;
+
+            // Assert — 249 assigned codes and XK
+            Assert.Multiple(
+                () => Assert.Equal(250, codes.Count),
+                () => Assert.Contains("XK", codes),
+                () => Assert.Contains("AQ", codes),
+                () => Assert.DoesNotContain("UK", codes),
+                () => Assert.DoesNotContain("EU", codes));
+        }
+
+        [Fact]
+        public async Task Should_draw_the_countries_its_shapes_hold_and_antarctica_nowhere()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="new Dictionary<string, double>()" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(176, cut.FindAll("path[data-country]").Count),
+                () => Assert.Empty(cut.FindAll("[data-country='AQ']")));
+        }
+    }
+}

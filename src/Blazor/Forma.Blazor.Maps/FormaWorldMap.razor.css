@@ -1,0 +1,211 @@
+/* ============================================================
+   FormaWorldMap — the world's countries, each shaded by its class. The shapes are a drawing stretched over the map's
+   width; the dots and clusters are placed in fractions of it, the set formed for the widest width the map reaches
+   drawn by a container query. The legend and the table are laid out by logical properties; the drawing is geography,
+   drawn left to right in every culture.
+   ============================================================ */
+
+/* A map fills the inline size it's given, and keeps a floor where a host sizes it by its content, since its drawing
+   has no width of its own. */
+.forma-world-map {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    inline-size: 100%;
+    min-inline-size: min(var(--map-min-inline-size), 100%);
+    margin: 0;
+    color: var(--text-primary-color);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-target);
+}
+
+.forma-world-map-title {
+    font-weight: 600;
+}
+
+/* Each step's color, which the countries, dots and keys of its class wear; text always wears the text tokens. */
+.is-step-1 {
+    --forma-world-map-step-color: var(--map-scale-1-color);
+}
+
+.is-step-2 {
+    --forma-world-map-step-color: var(--map-scale-2-color);
+}
+
+.is-step-3 {
+    --forma-world-map-step-color: var(--map-scale-3-color);
+}
+
+.is-step-4 {
+    --forma-world-map-step-color: var(--map-scale-4-color);
+}
+
+.is-step-5 {
+    --forma-world-map-step-color: var(--map-scale-5-color);
+}
+
+/* ---- Legend ---- */
+
+.forma-world-map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    color: var(--text-secondary-color);
+    font-variant-numeric: tabular-nums;
+}
+
+.forma-world-map-classes,
+.forma-world-map-single-class,
+.forma-world-map-no-data {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+/* A key wears its class's step, or the land color for no data, its edge drawn so the land stays apart from the surface. */
+.forma-world-map-key {
+    inline-size: var(--map-key-inline-size);
+    block-size: var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--forma-world-map-step-color, var(--map-land-color));
+}
+
+.forma-world-map-no-data .forma-world-map-key {
+    box-shadow: inset 0 0 0 1px var(--chart-grid-color);
+}
+
+/* ---- Drawing ---- */
+
+/* The drawing stands half a target in from the figure's edges, so a dot at the edge of the world keeps its target. */
+.forma-world-map-drawing {
+    position: relative;
+    padding: calc(var(--target-size-sm) / 2);
+    container-type: inline-size;
+}
+
+.forma-world-map-countries {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    overflow: visible;
+}
+
+/* A country's border is a hairline in the border color, as thin at every width the drawing stretches to. */
+.forma-world-map-shape {
+    fill: var(--forma-world-map-step-color, var(--map-land-color));
+    fill-rule: evenodd;
+    stroke: var(--map-border-color);
+    stroke-width: 0.5px;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+/* A width's dots and clusters stand over the drawing, each placed by fractions of it; only the set formed for the
+   widest width the map reaches draws. */
+.forma-world-map-tier {
+    position: absolute;
+    inset: calc(var(--target-size-sm) / 2);
+    display: none;
+}
+
+@container (inline-size < 40rem) {
+    .forma-world-map-tier.is-tier-320 {
+        display: block;
+    }
+}
+
+@container (40rem <= inline-size < 80rem) {
+    .forma-world-map-tier.is-tier-640 {
+        display: block;
+    }
+}
+
+@container (inline-size >= 80rem) {
+    .forma-world-map-tier.is-tier-1280 {
+        display: block;
+    }
+}
+
+.forma-world-map-dot,
+.forma-world-map-cluster {
+    position: absolute;
+    inset-inline-start: var(--forma-world-map-x);
+    inset-block-start: var(--forma-world-map-y);
+    translate: -50% -50%;
+}
+
+/* A dot wears its class's step, or the land color, ringed in the surface so it stands apart from what it overlaps. */
+.forma-world-map-dot {
+    inline-size: var(--map-dot-size);
+    block-size: var(--map-dot-size);
+    border-radius: 50%;
+    background: var(--forma-world-map-step-color, var(--map-land-color));
+    box-shadow: 0 0 0 1px var(--chart-surface-color);
+}
+
+/* A cluster is ringed in the text color on the surface, its count inside, growing past a circle where the count is wide. */
+.forma-world-map-cluster {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    min-inline-size: var(--map-cluster-size);
+    block-size: var(--map-cluster-size);
+    padding-inline: 2px;
+    border: 1px solid var(--text-primary-color);
+    border-radius: var(--radius-pill);
+    background: var(--chart-surface-color);
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+/* ---- Reading without the drawing ---- */
+
+/* The table, unless a toggle shows it, stays in the accessibility tree, hidden from view. */
+.forma-world-map-table-view:not(.is-shown) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* The table a toggle shows, for every reader. */
+.forma-world-map-table-toggle {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--target-size-sm);
+    color: var(--text-secondary-color);
+    cursor: pointer;
+}
+
+@media (pointer: coarse) {
+    .forma-world-map-table-toggle {
+        min-block-size: var(--target-size-touch);
+    }
+}
+
+.forma-world-map-table-view.is-shown .forma-world-map-table {
+    inline-size: 100%;
+    margin-block-start: var(--space-2);
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.forma-world-map-table-view.is-shown :is(th, td) {
+    padding: var(--space-1) var(--space-2);
+    border-block-end: 1px solid var(--chart-grid-color);
+    text-align: start;
+}
+
+/* A printed map keeps its shading, which a browser leaves out of a print by default. */
+@media print {
+    .forma-world-map {
+        print-color-adjust: exact;
+    }
+}

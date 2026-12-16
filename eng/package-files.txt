@@ -175,6 +175,7 @@ formaui-net.Blazor.Locales.Hebrew
     LICENSE
     NOTICE
     README.md
+    THIRD-PARTY-NOTICES.md
 
 formaui-net.Blazor.Locales.Spanish
     build/formaui-net.Blazor.Locales.Spanish.targets
@@ -182,6 +183,20 @@ formaui-net.Blazor.Locales.Spanish
     LICENSE
     NOTICE
     README.md
+    THIRD-PARTY-NOTICES.md
+
+formaui-net.Blazor.Maps
+    build/formaui-net.Blazor.Maps.PackageAssets.json
+    build/formaui-net.Blazor.Maps.targets
+    build/Microsoft.AspNetCore.StaticWebAssets.targets
+    buildMultiTargeting/formaui-net.Blazor.Maps.targets
+    buildTransitive/formaui-net.Blazor.Maps.targets
+    lib/net11.0/Forma.Blazor.Maps.dll
+    LICENSE
+    NOTICE
+    README.md
+    staticwebassets/formaui-net.Blazor.Maps.{fingerprint}.bundle.scp.css
+    THIRD-PARTY-NOTICES.md
 
 formaui-net.Blazor.Server
     lib/net11.0/Forma.Blazor.Server.dll

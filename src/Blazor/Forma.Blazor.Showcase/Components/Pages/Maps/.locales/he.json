@@ -1,0 +1,22 @@
+{
+  "$localization": "SchemaVersion: 1.0.0; Culture: he;",
+  "FormaWorldMapPage": {
+    "The world's countries, each shaded by the class its value falls in, with a legend of the classes and a table of the values that assistive technology reads. A country too small to see is a dot, and dots that would overlap are one cluster that counts them.": "מדינות העולם, כל אחת מוצללת לפי המחלקה שערכה נופל בה, עם מקרא של המחלקות וטבלה של הערכים שטכנולוגיות מסייעות קוראות. מדינה קטנה מכדי שתיראה מסומנת בנקודה, ונקודות שהיו חופפות הן אשכול אחד שסופר אותן.",
+    "Visitors by Country": "מבקרים לפי מדינה",
+    "Five classes at the quantiles of the values, so each holds about as many countries, their breakpoints rounded to two significant figures. A country without visitors is drawn in the plain land color.": "חמש מחלקות בחלוקה לפי הכמותונים של הערכים, כך שבכל אחת בערך אותו מספר מדינות, ונקודות החלוקה שלהן מעוגלות לשתי ספרות משמעותיות. מדינה ללא מבקרים מצוירת בצבע היבשה הפשוט.",
+    "Visitors": "מבקרים",
+    "Revenue in Fixed Classes": "הכנסות במחלקות קבועות",
+    "Three breakpoints the host gives, which keep the classes the same from one period to the next, so four classes spread across the scale; the table opens from a toggle beneath the map.": "שלוש נקודות חלוקה שהמארח נותן, השומרות על אותן מחלקות מתקופה לתקופה, ולכן ארבע מחלקות הפרושות לאורך הסולם; הטבלה נפתחת ממתג מתחת למפה.",
+    "Revenue": "הכנסות",
+    "Orders, a Zero Apart From No Data": "הזמנות, אפס בנפרד מהיעדר נתונים",
+    "A country with no orders holds a zero, which takes the first class's shade; a country the host gives no value for stays plain.": "מדינה ללא הזמנות מחזיקה אפס, שמקבל את הגוון של המחלקה הראשונה; מדינה שהמארח לא נותן לה ערך נשארת פשוטה.",
+    "Orders": "הזמנות",
+    "Equal Values": "ערכים שווים",
+    "Values that are all equal make one class, in the last step, its value beside its key.": "ערכים ששווים כולם יוצרים מחלקה אחת, בדרגה האחרונה, וערכה לצד המפתח שלה.",
+    "Offices": "משרדים",
+    "No Data": "אין נתונים",
+    "A map without values draws every country plain, and its legend keys no data alone.": "מפה ללא ערכים מציירת כל מדינה פשוטה, והמקרא שלה מציג רק את המפתח של היעדר נתונים.",
+    "A Narrow Width": "רוחב צר",
+    "At a phone's width the small countries of a region gather into clusters, each counting the countries it holds.": "ברוחב של טלפון המדינות הקטנות של אזור מתקבצות לאשכולות, שכל אחד מהם סופר את המדינות שבו."
+  }
+}

@@ -1,8 +1,8 @@
 # Forma.Blazor.Locales.Spanish
 
 The Spanish localization of Forma, as a locale pack: a package of locale files alone, carrying the
-Spanish strings of `Forma.Blazor`, `Forma.Blazor.Composer`, `Forma.Blazor.DataView` and
-`Forma.Blazor.Explorer`. Installing it is all an application does to show Forma's components in
+Spanish strings of `Forma.Blazor`, `Forma.Blazor.Charts`, `Forma.Blazor.Composer`,
+`Forma.Blazor.DataView`, `Forma.Blazor.Explorer` and `Forma.Blazor.Maps`. Installing it is all an application does to show Forma's components in
 Spanish. The strings are written in Latin American Spanish and address the reader as *tú*.
 
 ## Install
@@ -24,7 +24,7 @@ builder.AddFormaServerIntegration();
 ```
 
 Forma's strings then appear in Spanish wherever the culture state's UI culture is `es` or a culture
-beneath it, such as `es-419` or `es-MX`. The pack carries strings for each of the four
+beneath it, such as `es-419` or `es-MX`. The pack carries strings for each of the six
 assemblies, so it serves whichever of them the application installs.
 
 ## Rewording a string
@@ -51,4 +51,7 @@ a test names a pack in `LocalizationOptions.LocalePacks`.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE). The
+countries' names the world map shows come from [Unicode CLDR](https://cldr.unicode.org), under the Unicode License,
+whose notice the package carries in
+[`THIRD-PARTY-NOTICES.md`](https://github.com/FormaUI/Forma/blob/main/src/Locales/Forma.Blazor.Locales.Spanish/THIRD-PARTY-NOTICES.md).

@@ -8,15 +8,31 @@ it, and adds each term it introduces to [the vocabulary](repository-vocabulary.m
 
 ## Steps
 
-1. **The countries' data.** `scripts/Update-WorldMapData.ps1` reads Natural Earth v5.1.2 and a pinned CLDR release
+1. ✅ **The countries' data.** `scripts/Update-WorldMapData.ps1` reads Natural Earth v5.1.2 and a pinned CLDR release
    and writes the countries' shapes and label points in the Equal Earth projection, the clusters for each width and the
    countries' names, as [the design](world-map-design.md#the-countries-data) sets out.
    - Gate: the script fails where its countries aren't exactly CLDR's territories, less the codes ISO reserves and
      Antarctica's; the task scripts' contract passes.
-2. **The map drawn.** `Forma.Blazor.Maps` and `FormaWorldMap` draw the countries, dots and clusters shaded by class,
+   - Landed with CLDR 49.0.0, the names in English, Hebrew and Spanish.
+2. ✅ **The map drawn.** `Forma.Blazor.Maps` and `FormaWorldMap` draw the countries, dots and clusters shaded by class,
    from quantiles or the host's breakpoints, with the legend, the tokens and the table, statically and interactively.
    - Gate: bUnit tests hold the classes to the design's rules, its edges among them, and refuse the host's errors; a
      test holds every theme's scale tokens to their lightness; the locale lint passes with every country's name.
+   - Landed with `ThemeContrast` measuring the map's scale, its target 6, which Forma's theme, Forma High Contrast
+     and the checks' Harbor theme meet in both schemes by at least 8.5. Forma's tokens derive the scale from the first
+     chart series, the paper and the ink. The table landed in the keyboard's order, ahead of step 3.
+   - Departed from the design, each for the maintainer to take into it or turn down:
+     - A country takes a dot where its largest part spans fewer than 4 pixels at the tier's width, where the design
+       says a 24-pixel target. A 24-pixel threshold turns most of Europe, the Caribbean and the Gulf into clusters at a
+       phone's width, hiding their shades, while the table and the range control reach every country, which WCAG 2.5.8
+       accepts in place of a target.
+     - A quantile falling on the lowest value of the class below it moves up to the next value rather than being
+       dropped, so nine values of 1 and one of 100 draw two classes rather than one. No class is empty, and equal
+       values still share one.
+     - A single class writes its lowest and highest values beside its swatch, as "100 – 109", where the format writes
+       them apart, where the design says one value beneath it.
+     - `WorldMapCountries.Codes` lists the codes the map knows, so a host can check its figures before handing them
+       over.
 3. **Reading the values.** The hover readout, the keyboard's range control and its outline, and the table's order.
    - Gate: bUnit tests and browser checks in every render mode, the static rendering leaving the range control out.
 4. **Selecting and choosing.** `SelectedCountry`, the card, `OnChoose` and `ChooseText`, Enter through the input

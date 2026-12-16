@@ -1,8 +1,8 @@
 # Forma.Blazor.Locales.Hebrew
 
 The Hebrew localization of Forma, as a locale pack: a package of locale files alone, carrying the
-Hebrew strings of `Forma.Blazor`, `Forma.Blazor.Composer`, `Forma.Blazor.DataView` and
-`Forma.Blazor.Explorer`. Installing it is all an application does to show Forma's components in
+Hebrew strings of `Forma.Blazor`, `Forma.Blazor.Charts`, `Forma.Blazor.Composer`,
+`Forma.Blazor.DataView`, `Forma.Blazor.Explorer` and `Forma.Blazor.Maps`. Installing it is all an application does to show Forma's components in
 Hebrew.
 
 ## Install
@@ -24,7 +24,7 @@ builder.AddFormaServerIntegration();
 ```
 
 Forma's strings then appear in Hebrew wherever the culture state's UI culture is `he` or a culture
-beneath it, such as `he-IL`. The pack carries strings for each of the four assemblies, so it serves
+beneath it, such as `he-IL`. The pack carries strings for each of the six assemblies, so it serves
 whichever of them the application installs.
 
 ## Rewording a string
@@ -51,4 +51,7 @@ a test names a pack in `LocalizationOptions.LocalePacks`.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE). The
+countries' names the world map shows come from [Unicode CLDR](https://cldr.unicode.org), under the Unicode License,
+whose notice the package carries in
+[`THIRD-PARTY-NOTICES.md`](https://github.com/FormaUI/Forma/blob/main/src/Locales/Forma.Blazor.Locales.Hebrew/THIRD-PARTY-NOTICES.md).

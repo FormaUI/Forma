@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+    <PropertyGroup>
+        <Description>FormaWorldMap, the map of the Forma component library that shades the world's countries by a host's values.</Description>
+        <!-- The map borrows the product's namespace, so its locale files embed and resolve as the product's own do. -->
+        <RootNamespace>Forma.Blazor.Components.Maps</RootNamespace>
+        <StaticWebAssetBasePath>_content/$(AssemblyName)</StaticWebAssetBasePath>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <EmbeddedResource Include="_assets\**\*.json" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.Components" />
+        <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+    </ItemGroup>
+
+    <!-- The product, whose package this one depends on. -->
+    <ItemGroup>
+        <ProjectReference Include="..\Forma.Blazor\Forma.Blazor.csproj" />
+    </ItemGroup>
+
+    <!-- The Framework assemblies the map compiles against, each a package this one depends on. -->
+    <ItemGroup>
+        <ProjectReference Include="..\..\Framework\Forma.Framework.Css\Forma.Framework.Css.csproj" />
+        <ProjectReference Include="..\..\Framework\Forma.Framework.Localization\Forma.Framework.Localization.csproj" />
+    </ItemGroup>
+
+    <Import Project="$(ComponentAnalyzersTargets)" />
+
+</Project>

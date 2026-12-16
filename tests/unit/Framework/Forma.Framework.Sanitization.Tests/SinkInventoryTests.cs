@@ -22,6 +22,7 @@ public sealed partial class SinkInventoryTests
     private const string BrowserScripts = "src/Framework/Forma.Framework.Browser.Interop/wwwroot/scripts";
     private const string DataView = "src/Blazor/Forma.Blazor.DataView";
     private const string Charts = "src/Blazor/Forma.Blazor.Charts/FormaChartFrame.razor";
+    private const string Maps = "src/Blazor/Forma.Blazor.Maps/FormaWorldMap.razor";
 
     // Each sink, as its file and what it writes, with the test that gives it hostile input, as its file and its name.
     private static readonly Dictionary<string, string> CoveredSinks = new(StringComparer.Ordinal)
@@ -119,6 +120,8 @@ public sealed partial class SinkInventoryTests
         [$"{Charts} | style=@GetPeriodStyle(periodIndex)"] = "Fractions of the chart's timeline, numbers it formats as percentages",
         [$"{Charts} | style=@GetTimeLabelStyle(label)"] = "A fraction of the chart's timeline, a number it formats as a percentage",
         [$"{Charts} | style=@ValueGutterStyle"] = "The value labels' gutter, a CssLength",
+        [$"{Maps} | style=@GetPlaceStyle(cluster.X, cluster.Y)"] = "A cluster's place, numbers from the drawing the assembly carries, formatted as percentages",
+        [$"{Maps} | style=@GetPlaceStyle(dot.LabelX, dot.LabelY)"] = "A dot's place, numbers from the drawing the assembly carries, formatted as percentages",
         [$"{Composer}/RichTextEditor/Views/FormaRichTextPreview.razor | style=@PageStyle"] = "The page's size and zoom, numbers the preview formats itself",
         [$"{DataView}/FormaDataCards.razor | style=@PlaceholderStyle"] = "A row's height, a number the view formats itself",
         [$"{DataView}/FormaDataGridRow.razor | style=@Grid.GetCellStyle(column)"] = "A frozen column's offset and width, each a CssLength",
