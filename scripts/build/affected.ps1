@@ -9,7 +9,8 @@ List the browser checks a change set reaches, each with why, and run them throug
 Inner-loop wrapper that works out a change set's browser checks by delegating to the Forma.Build module. The change set
 is what HEAD and the working tree hold since their common ancestor with the base. A change to a component reaches the
 components naming it and each check opening a page that uses any of them; a change that is no one component's reaches
-every check opening a host built from it; a change to what every check reads, or to the build, reaches every check.
+every check opening a host built from it; a change to what every check reads, or to what the build reads, reaches every
+check; and a change to the build's own scripts reaches none.
 The checks the loop doesn't serve, the web view's rows among them, are named with the browser.ps1 command that runs them.
 
 .PARAMETER Base

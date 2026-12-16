@@ -203,11 +203,16 @@ the full gate at integration and release.
 **The affected set** is what a change reaches: the projects, components and behaviors it changed and everything that
 depends on them, transitive dependencies and shared foundations included. A change to the component bases,
 `FormaField`, the input router, the DOM watcher and engine, `FormaFreezePane`, the tokens or a shared stylesheet reaches
-every component resting on it; one to the bases, the hosts or the build reaches every component. Where what a change
-reaches can't be determined reliably, the set widens until it can be trusted. The command that computes it,
+every component resting on it; one to the bases, the hosts or what the build reads reaches every component. Where what
+a change reaches can't be determined reliably, the set widens until it can be trusted. The command that computes it,
 `scripts/build/affected.ps1`, names why it chose each check: a change to a component reaches the components using it and
 each check opening a page that uses any of them, a change that is no one component's reaches every check opening a host
-built from it, and a change to what every check reads, or to the build, reaches every check.
+built from it, and a change to what every check reads, or to what the build reads, reaches every check.
+
+**A change to the build's own scripts reaches no browser check.** The build's own cases and the fast gate check it where
+it's made, and the full gate runs every check through it, nightly and at integration. Its scripts drive the checks
+rather than build what they check: the build's own cases hold each step to what it says it does, and a run of every
+browser check would repeat the full gate on one machine.
 
 **The checks run in stages the work chooses and orders, and stop at the first failure.** Each stage runs only once the
 one before it passes; a stage that fails short-circuits the cycle, the failure is fixed, the fix passes that stage, and

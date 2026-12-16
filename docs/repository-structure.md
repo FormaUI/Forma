@@ -836,8 +836,8 @@ declaring it, and a script by the code naming its file, an interop wrapper's amo
 whose code names it, and a service reaches the code naming an interface it implements, outward; a check page or a
 host's code naming a type reached reaches the checks opening that page or host. A check's own file reaches its checks,
 a check page the checks opening it, and a file declaring no type the types of its folder, or every check opening a
-host built from its project where its folder holds none; a support project, the build's own scripts and a build file
-outside the projects reach every check, and the documents, the workflows, the script tests and the task scripts none.
+host built from its project where its folder holds none; a support project and a build file outside the projects reach
+every check, and the documents, the workflows, the script tests, the build's own scripts and the task scripts none.
 What each check opens is read off the checks' sources, member by member: the hosts its members reach and the pages its
 string literals name, a theory's data among them. It lists each check with the chain that reached it, then the filter
 selecting them all, and names the web view's rows and the checks the loop doesn't serve with the `browser.ps1` command

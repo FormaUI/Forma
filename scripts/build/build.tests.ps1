@@ -1174,8 +1174,9 @@ catch {
 }
 
 # The checks a change reaches are worked out from the repository's own checks, pages and components, so it runs for real here:
-# a check's file, a check page, a component, a document, the automation's file and a build properties file.
-$affectedName = "a change reaches its own checks, the checks opening a page it changed or one using a component it changed, none for a document or the automation's file and every check for a build file"
+# a check's file, a check page, a component, a document, the automation's file, the build's own scripts and a build
+# properties file.
+$affectedName = "a change reaches its own checks, the checks opening a page it changed or one using a component it changed, none for a document, the automation's file or the build's own scripts and every check for a build file"
 
 try {
     $module = Get-Module Forma.Build
@@ -1192,6 +1193,7 @@ try {
             Component = & $names @('src/Blazor/Forma.Blazor/Components/Menus/FormaOverflowMenu.razor.cs')
             Document  = & $names @('docs/verification-design.md')
             Automation = & $names @('dev-workflows.json')
+            Build     = & $names @('scripts/build/Forma.Build.psm1', 'build.ps1')
             Props     = & $names @('Directory.Build.props')
         }
     } $repositoryRoot
@@ -1202,6 +1204,7 @@ try {
         if ($reached.Component.Name -notcontains 'MenusTests+OverflowMenu' -or $reached.Component.Name -contains 'MenusTests+ShareMenu') { "a component reached $($reached.Component.Name -join ', ') rather than the checks of the pages using it" }
         if (@($reached.Document).Count -ne 0) { "a document reached $(@($reached.Document).Name -join ', ')" }
         if (@($reached.Automation).Count -ne 0) { "the automation's file reached $(@($reached.Automation).Name -join ', ')" }
+        if (@($reached.Build).Count -ne 0) { "the build's own scripts reached $(@($reached.Build).Name -join ', ')" }
         if (@($reached.Props).Count -eq 0 -or -not @($reached.Props)[0].Everything) { 'a build properties file did not reach every check' }
     )
     $affected = [pscustomobject]@{ Name = $affectedName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }

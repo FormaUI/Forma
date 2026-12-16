@@ -7,6 +7,20 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A change to the build's own scripts reaches no browser check
+
+*December 16, 2026, by the maintainer, approving a session's proposal.*
+
+- **Decided:** a change to the build's own scripts, those under `scripts/build/` and `build.ps1`, reaches no browser
+  check in a change's affected set. The build's own cases and the fast gate check it where it's made, and the full gate
+  runs every check through it, as
+  [the verification design](verification-design.md#what-a-change-runs) states.
+- **Why:** the scripts drive the checks rather than build what they check, and a change to them reached every browser
+  check. The loop took 40 minutes on one machine for 124 of the 129 classes of checks, before the web view's rows and
+  the examples' checks, where the full gate checks every one in CI in 20 minutes.
+- **Turned down:** mapping each of the build module's functions to the checks it runs, which would follow every change
+  to the module's structure for a reach that comes to every check for most of its steps.
+
 ## The library's build embeds every format's locale files
 
 *December 16, 2026, by the maintainer, approving the design a session proposed for Locali's request 50.*

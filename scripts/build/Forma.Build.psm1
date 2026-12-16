@@ -4357,9 +4357,8 @@ A change reaches more where what it changed declares no type:
   file of the check pages' or the components host's projects every check opening the components host;
 - any other file of a product project, a stylesheet or locale file among them, reaches the types of its folder where
   it holds any, and otherwise every check opening a host built from its project;
-- a support project of the tests, the build's own scripts and a file outside every project that the build reads reach
-  every check;
-- the documents, the workflows, the script tests, the task scripts and the sandbox reach none.
+- a support project of the tests and a file outside every project that the build reads reach every check;
+- the documents, the workflows, the script tests, the build's own scripts, the task scripts and the sandbox reach none.
 
 .PARAMETER Context
 The build context.
@@ -4382,7 +4381,7 @@ function Get-AffectedCheck {
     $root = $Context.RepositoryRoot
     $checksFolder = ([System.IO.Path]::GetRelativePath($root, (Split-Path -Parent $Context.BrowserChecks)) -replace '\\', '/') + '/'
     $pagesFolder = 'tests/e2e/Components/Forma.Blazor.Browser.Components.Checks/'
-    $unbuilt = '^(docs|\.github|\.sandbox|\.claude|\.vscode|tests/scripts)/|^scripts/(?!build/)|\.md$|^(LICENSE|NOTICE|\.gitignore|\.gitattributes|[^/]+\.code-workspace|dev-workflows\.json)$'
+    $unbuilt = '^(docs|\.github|\.sandbox|\.claude|\.vscode|tests/scripts|scripts)/|\.md$|^(LICENSE|NOTICE|\.gitignore|\.gitattributes|[^/]+\.code-workspace|dev-workflows\.json|build\.ps1)$'
     $built = @($ChangedPath | Where-Object { $_ -notmatch $unbuilt })
 
     if ($built.Count -eq 0) {
@@ -4596,7 +4595,7 @@ function Get-AffectedCheck {
                 if (-not $reachedHosts.ContainsKey('examples')) { $reachedHosts['examples'] = "$path, an example's, changed" }
             }
             elseif (-not $everything) {
-                $everything = if ($path.StartsWith('scripts/build/', [System.StringComparison]::Ordinal)) { "$path, the build's own, changed" } else { "$path, which the build reads, changed" }
+                $everything = "$path, which the build reads, changed"
             }
 
             continue
