@@ -188,11 +188,12 @@ in, so in an application it reads other assemblies' strings as well as the appli
 ## Embedded files and resource names
 
 The build embeds every locale file itself, through the targets the library ships and the tasks they
-run, compiled from a C# file beside them, so a project names none. A locale file is a JSON file
-carrying the `$localization` entry, so the build finds the files by that entry wherever they sit in
-the project, outside its build output and outside any folder whose name starts with a dot but the
-folder of locale files the assembly's `localesDir` names, `.locales` by default, and embeds each
-once.
+run, compiled from a C# file beside them, so a project names none. A locale file is a file of a
+format the build knows carrying the `$localization` entry, as
+[a format declares its files](#a-format-declares-its-files-to-the-build), so the build finds the
+files by that entry wherever they sit in the project, outside its build output and outside any
+folder whose name starts with a dot but the folder of locale files the assembly's `localesDir`
+names, `.locales` by default, and embeds each once.
 
 An embedded file is known by its resource name: the project's root namespace, a `/`, then the
 file's path, as `Forma.Blazor/Components/Bars/.locales/he.json`, with `/` between folders on every
@@ -217,6 +218,40 @@ A culture's satellite assembly holds a file the SDK moved there without its cult
 takes only from just before the extension, as in `Bars.he.json`, and holds a file an item named
 under that name, culture and all. A source lists a satellite's files under the names they would
 carry in the assembly itself, and leaves out a name holding another culture than the satellite's.
+
+### A format declares its files to the build
+
+The build knows a format by a `LocaleFileFormat` item. The item's `Include` is the format's extension,
+written exactly as the format's `Extension` gives it, case and all, since the runtime matches a
+resource's name to it as written. Its `Marker` is a regular expression the format's locale files
+match where they write the `$localization` entry, run once over a file's whole text, so a marker
+anchored to a line's start opens with `(?m)`.
+
+```xml
+<ItemGroup>
+    <LocaleFileFormat Include=".yaml" Marker="(?m)^\$localization\s*:" />
+</ItemGroup>
+```
+
+The library's build files declare JSON, whose marker is `"$localization"` followed by a colon, so a
+project referencing the library alone embeds its JSON files. Another format's package declares its
+own format in the build files it ships under `buildTransitive`, as the library ships its own, so the
+declaration reaches every project that references the format, directly or through another package,
+beside the `LocaleFileFormatAttribute` that names the format to a tool. The build learns a format from the item rather than from the format's code, because MSBuild
+can run on .NET Framework, where that code doesn't load.
+
+The library's build is the one step that finds, names and embeds locale files, for every format
+alike. It gathers each format's files as it gathers JSON's, keeps those its marker matches, and
+names, embeds and holds them to a pack's cultures by the rules above, with the format's extension in
+the place `.json` takes. A format's package adds no target of its own, and a locale pack carries
+another format's files once it references that format's package.
+
+An extension starts with a dot and names no folder or wildcard, and a marker is a regular expression
+.NET reads. A file is the format's whose extension its name ends with as written, so a file whose
+extension differs in case is no format's, on Windows as on Linux. Two formats whose files could
+share a name, one's extension the other's or ending with it, compared without case, as `.json` and
+`.strings.json` are, fail the build. A declaration breaking either rule fails it too, and each
+failure names the file that declared the format.
 
 ## The application's files
 
@@ -548,7 +583,8 @@ public parameterless constructor. `Forma.Framework.Localization.Json` carries on
 A tool reads the attribute from the assembly's metadata without running its code, so it matches files to formats, and
 finds two formats claiming one extension, before it loads any. It then creates the format the attribute names and
 inspects through it where it implements `ILocaleFileInspector`. The runtime never reads the attribute, since a host
-registers the format it reads by.
+registers the format it reads by, and the build learns the format from the item its package declares, as
+[a format declares its files to the build](#a-format-declares-its-files-to-the-build) sets out.
 
 ## Microsoft's string localizer
 

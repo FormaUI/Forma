@@ -25,6 +25,17 @@
         <None Remove=".locale.json" />
     </ItemGroup>
 
+    <!--
+        The formats whose locale files the build embeds, each its extension and the Marker, a regular
+        expression its locale files match where they write the $localization entry, since MSBuild, which
+        can run on .NET Framework, can't load a format's code to ask. JSON is declared here, so every
+        project referencing the library embeds its JSON files; another format's package declares its own
+        in the build files it ships under buildTransitive, as this file ships.
+    -->
+    <ItemGroup>
+        <LocaleFileFormat Include=".json" Marker="&quot;\$localization&quot;\s*:" />
+    </ItemGroup>
+
     <ItemGroup>
         <_BlazorWebViewPlatformPackage Include="@(PackageReference->WithMetadataValue('Identity', 'Microsoft.AspNetCore.Components.WebView.Wpf'));@(PackageReference->WithMetadataValue('Identity', 'Microsoft.AspNetCore.Components.WebView.WindowsForms'));@(PackageReference->WithMetadataValue('Identity', 'Microsoft.AspNetCore.Components.WebView.Maui'))" />
     </ItemGroup>
@@ -42,9 +53,10 @@
     </UsingTask>
 
     <!--
-        The project's locale files: every JSON file carrying the $localization entry, in the folder of
-        locale files its .locale.json names, .locales by default, or anywhere outside a folder whose name
-        starts with a dot, outside the build output, and left to an item that embeds it, which keeps the
+        The project's locale files: every file of a declared format that its format's marker finds the
+        $localization entry in, in the folder of locale files its .locale.json names, .locales by default,
+        or anywhere outside a folder whose name starts with a dot, outside the build output, and left to
+        an item that embeds it, which keeps the
         name it gives the file, or to an item in the project file that copies it beside the output, which
         keeps it a file there. An application is a WebAssembly client, a server built on the Web SDK, or a
         Blazor Hybrid application, known as an application referencing its platform's web view package, its
@@ -68,10 +80,10 @@
         <ItemGroup>
             <_CopiedFile Include="@(Content)" Condition="'%(Content.DefiningProjectFullPath)' == '$(MSBuildProjectFullPath)' and '%(Content.CopyToOutputDirectory)' != '' and '%(Content.CopyToOutputDirectory)' != 'Never'" />
             <_CopiedFile Include="@(None)" Condition="'%(None.DefiningProjectFullPath)' == '$(MSBuildProjectFullPath)' and '%(None.CopyToOutputDirectory)' != '' and '%(None.CopyToOutputDirectory)' != 'Never'" />
-            <_LocaleFileCandidate Include="**/$(_LocalesDir)/**/*.json" Exclude="$(DefaultItemExcludes);**/node_modules/**;@(EmbeddedResource);@(_CopiedFile)" />
-            <_LocaleFileCandidate Include="**/*.json" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder);**/node_modules/**;@(EmbeddedResource);@(_CopiedFile);@(_LocaleFileCandidate)" />
+            <_LocaleFileCandidate Include="**/$(_LocalesDir)/**/*%(LocaleFileFormat.Identity)" Exclude="$(DefaultItemExcludes);**/node_modules/**;@(EmbeddedResource);@(_CopiedFile)" Condition="'%(LocaleFileFormat.Identity)' != ''" />
+            <_LocaleFileCandidate Include="**/*%(LocaleFileFormat.Identity)" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder);**/node_modules/**;@(EmbeddedResource);@(_CopiedFile);@(_LocaleFileCandidate)" Condition="'%(LocaleFileFormat.Identity)' != ''" />
         </ItemGroup>
-        <PrepareLocaleResources Files="@(_LocaleFileCandidate)" Prefix="$(_LocaleResourcePrefix)" LocalesDir="$(_LocalesDir)" Cultures="$(_LocaleFileCultures)" Condition="'@(_LocaleFileCandidate)' != ''">
+        <PrepareLocaleResources Formats="@(LocaleFileFormat)" Files="@(_LocaleFileCandidate)" Prefix="$(_LocaleResourcePrefix)" LocalesDir="$(_LocalesDir)" Cultures="$(_LocaleFileCultures)">
             <Output TaskParameter="LocaleFiles" ItemName="_LocaleFile" />
         </PrepareLocaleResources>
     </Target>

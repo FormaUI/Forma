@@ -29,7 +29,8 @@ public sealed class FixtureProjects : IDisposable
     /// <param name="properties">The project's own properties, as MSBuild elements.</param>
     /// <param name="items">The project's own items, as MSBuild elements.</param>
     /// <param name="sdk">The SDK the project builds with.</param>
-    public void WriteProject(string name, string properties = "", string items = "", string sdk = "Microsoft.NET.Sdk")
+    /// <param name="imports">The build files the project imports after the localization package's targets, by their paths in the folder, as a package's build files are imported.</param>
+    public void WriteProject(string name, string properties = "", string items = "", string sdk = "Microsoft.NET.Sdk", params string[] imports)
         => WriteFile(Path.Combine(name, $"{name}.csproj"), $"""
             <Project Sdk="{sdk}">
                 <PropertyGroup>
@@ -40,6 +41,7 @@ public sealed class FixtureProjects : IDisposable
                     {items}
                 </ItemGroup>
                 <Import Project="{Targets}" />
+                {string.Concat(imports.Select(import => $"""<Import Project="{Path.Combine(_folder.Root, import)}" />"""))}
             </Project>
             """);
 

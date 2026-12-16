@@ -420,6 +420,21 @@ locale files and their syntax by the same rules the runtime uses, for a tool tha
 `ILocaleFileInspector` to inspect a file through the parser its read uses, giving the file as written and every finding
 with its place, and an assembly names its formats and their extensions to a tool through `LocaleFileFormatAttribute`.
 
+A format's package declares the format to the build in the build files it ships under `buildTransitive`, so the build
+embeds the format's locale files as it embeds JSON files, in every project that references the format, directly or
+through another package, and in a locale pack alike. The declaration is an item whose `Include` is the extension,
+exactly as the format's `Extension` gives it, with a `Marker`, a regular expression the format's locale files match
+where they write the `$localization` entry, run over a file's whole text:
+
+```xml
+<ItemGroup>
+    <LocaleFileFormat Include=".yaml" Marker="(?m)^\$localization\s*:" />
+</ItemGroup>
+```
+
+MSBuild reads the marker as it reads any metadata, so a `%`, a `@(` or a `$(` in it is written escaped, `%25` for a
+`%`. Two formats whose extensions end alike, as `.json` and `.strings.json` do, fail the build.
+
 ## License
 
 Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).

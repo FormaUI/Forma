@@ -7,6 +7,25 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The library's build embeds every format's locale files
+
+*December 16, 2026, by the maintainer, approving the design a session proposed for Locali's request 50.*
+
+- **Decided:** a locale file format's package declares its format to the build with a `LocaleFileFormat` item, its
+  extension and the marker its locale files match, and the library's build finds, names and embeds every format's
+  files by one set of rules, as [the localization design](localization-design.md#a-format-declares-its-files-to-the-build)
+  states. JSON's declaration stays in the library's own build files.
+- **Why:** one step naming every file keeps a format's files under the names the runtime reads and holds them to a
+  pack's cultures with no rule of the format's own, and an item is read wherever MSBuild runs, .NET Framework among
+  them, where a format's code doesn't load.
+- **Turned down:**
+  - targets in each format's package that find and embed its own files, which would repeat the naming and the pack
+    rules in every format;
+  - the build loading a format's assembly to ask which files are its locale files, which fails under MSBuild on .NET
+    Framework;
+  - JSON's declaration moved to `Forma.Framework.Localization.Json`, which would stop a library referencing the core
+    package alone from embedding its JSON files.
+
 ## No new component starts for now
 
 *December 16, 2026, by the maintainer.*
