@@ -45,6 +45,23 @@ public sealed class ButtonsTests
         }
 
         [Theory]
+        [MemberData(nameof(ComponentChecks.EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_draw_the_mini_size_s_edge_in_forced_colors(string runtime)
+        {
+            // Arrange — forced colors paint a button's fill in the page's color, so its border is all that marks where it stands
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "button");
+            await using var _ = context;
+            var mini = page.Locator("#mini");
+            await Assertions.Expect(mini).ToHaveCSSAsync("border-top-width", "0px");
+
+            // Act
+            await page.EmulateMediaAsync(new() { ForcedColors = ForcedColors.Active });
+
+            // Assert
+            await Assertions.Expect(mini).ToHaveCSSAsync("border-top-width", "1px");
+        }
+
+        [Theory]
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_draw_a_link_in_its_variant_s_look_and_a_disabled_one_without_its_address(string runtime)
         {

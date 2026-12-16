@@ -70,3 +70,17 @@
     color: var(--text-secondary-color);
     font-size: var(--font-size-xs);
 }
+
+/* Forced colors paint every fill in the page's color, so the track draws its edge and the fill takes the text color. */
+@media (forced-colors: active) {
+    .forma-capacity-indicator-track {
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
+    }
+
+    .forma-capacity-indicator-fill,
+    .forma-capacity-indicator-near .forma-capacity-indicator-fill,
+    .forma-capacity-indicator-full .forma-capacity-indicator-fill {
+        background: CanvasText;
+    }
+}

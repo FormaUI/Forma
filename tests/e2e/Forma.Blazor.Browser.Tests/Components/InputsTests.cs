@@ -50,6 +50,39 @@ public sealed partial class InputsTests
 
     public sealed class ToggleSwitch(BrowserHost host)
     {
+        // The track's outline style, then the knob's and the track's fill as red, green and blue, once the track's transitions end.
+        private const string ReadTrack = """
+            async track => {
+                await Promise.all(track.getAnimations({ subtree: true }).map(animation => animation.finished));
+                const fill = part => getComputedStyle(part).backgroundColor.match(/\d+(\.\d+)?/g).slice(0, 3).join(', ');
+                return [getComputedStyle(track).outlineStyle, fill(track.querySelector('.forma-toggle-switch-knob')), fill(track)];
+            }
+            """;
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_draw_its_track_and_knob_off_and_on_in_forced_colors(string runtime)
+        {
+            // Arrange — forced colors paint every fill in the page's color
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "toggle-switch");
+            await using var _ = context;
+            await page.EmulateMediaAsync(new() { ForcedColors = ForcedColors.Active });
+            var track = page.Locator("label.forma-toggle-switch .forma-toggle-switch-track");
+            var off = await track.EvaluateAsync<string[]>(ReadTrack);
+
+            // Act
+            await page.Locator("label.forma-toggle-switch").ClickAsync();
+            await Assertions.Expect(page.Locator("#check")).ToBeCheckedAsync();
+            var on = await track.EvaluateAsync<string[]>(ReadTrack);
+
+            // Assert — the track draws its edge, the knob stands apart from it either way, and on fills it
+            Assert.Multiple(
+                () => Assert.Equal("solid", off[0]),
+                () => Assert.NotEqual(off[1], off[2]),
+                () => Assert.NotEqual(on[1], on[2]),
+                () => Assert.NotEqual(off[2], on[2]));
+        }
+
         [Theory]
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_turn_on_by_click_and_off_by_space(string runtime)

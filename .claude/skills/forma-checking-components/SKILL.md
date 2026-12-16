@@ -18,6 +18,7 @@ A component is not finished until it works without color, without a mouse, and w
 - Do take a text tone from its role and nowhere else: content and every enabled target's label or glyph from `--text-primary-color` or `--quiet-text-color`, supporting text — a caption, a count, a placeholder, an empty state, a hint — from `--text-secondary-color`, and a disabled target alone from `--disabled-text-color`.
 - Don't paint an enabled target in a gray near the disabled tone, and don't invent a fourth gray; an enabled target that reads as disabled is a defect, whatever each tone measures on its own.
 - Don't rely on color or opacity alone to communicate on/off, selected, current, validity, severity, disabled, sorted, or dragging states.
+- Do give anything drawn by its fill or its shadow alone — a track, a knob, a bar, a card, a button — an edge or a system color under `@media (forced-colors: active)`, since forced colors paint every fill in the page's color and drop every shadow; check it in Chromium with forced colors emulated, where WebKit only matches the media query.
 
 Opacity changes lightness while preserving shape, so it is too weak for anything more important than a disabled affordance. White on a mid-gray track measures roughly 2:1 and fails; darken the glyph instead of lightening the track.
 

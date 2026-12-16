@@ -27,6 +27,24 @@ public sealed class LayoutTests
             await Assertions.Expect(backdrop).ToContainClassAsync("forma-backdrop-raised");
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("Raised");
         }
+
+        [Theory]
+        [MemberData(nameof(EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_draw_a_raised_backdrop_s_edge_in_forced_colors(string runtime)
+        {
+            // Arrange — forced colors drop a raised backdrop's shadow and paint its fill in the page's color
+            var (context, page) = await OpenAsync(host, runtime, "backdrop");
+            await using var _ = context;
+            await page.EmulateMediaAsync(new() { ForcedColors = ForcedColors.Active });
+            var backdrop = page.Locator("#backdrop");
+            await Assertions.Expect(backdrop).ToHaveCSSAsync("outline-style", "none");
+
+            // Act
+            await page.Locator("#raise").ClickAsync();
+
+            // Assert
+            await Assertions.Expect(backdrop).ToHaveCSSAsync("outline-style", "solid");
+        }
     }
 
     public sealed class Chrome(BrowserHost host)

@@ -106,3 +106,29 @@
         padding-block: calc((var(--target-size-touch) - var(--target-size-sm)) / 2);
     }
 }
+
+/* Forced colors paint every fill in the page's color, so the track draws its edge, and the knob and an on track take
+   the system's colors. */
+@media (forced-colors: active) {
+    .forma-toggle-switch-track {
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
+    }
+
+    .forma-toggle-switch-knob {
+        background-color: CanvasText;
+    }
+
+    .forma-toggle-switch-input:checked + .forma-toggle-switch-track {
+        background-color: Highlight;
+        outline-color: Highlight;
+    }
+
+    .forma-toggle-switch-input:checked + .forma-toggle-switch-track .forma-toggle-switch-knob {
+        background-color: HighlightText;
+    }
+
+    .forma-toggle-switch-input:checked + .forma-toggle-switch-track .forma-toggle-switch-mark {
+        color: HighlightText;
+    }
+}

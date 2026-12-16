@@ -23,6 +23,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   transparent outline beside its ring, and forced colors draws that outline in a system color, on tabs, menus, selects,
   rows and the composer's editors among the rest. A host's own focus rule keeps focus visible the same way, with
   `outline: var(--focus-ring-width) solid transparent` beside its ring.
+- Controls drawn by their fill stay visible in forced colors, which paints every fill in the page's color and drops
+  every shadow. `FormaToggleSwitch` draws its track's edge and a knob in the system's colors, its on track highlighted;
+  `FormaCapacityIndicator` draws its track's edge and its fill in the text color; a raised `FormaBackdrop`, and the
+  frames and windows standing on one, draws its edge; and a mini `FormaButton` draws the edge every other size has.
 
 ## `1.0.0-preview.31`
 

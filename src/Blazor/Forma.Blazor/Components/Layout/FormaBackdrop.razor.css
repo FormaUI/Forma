@@ -39,3 +39,11 @@
     background: var(--backdrop-canvas-bg-color);
     border-radius: var(--radius-md);
 }
+
+/* Forced colors drop a card's shadow and paint its fill in the page's color, so it draws its edge. */
+@media (forced-colors: active) {
+    .forma-backdrop-raised {
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
+    }
+}

@@ -32,6 +32,24 @@ public sealed class FeedbackTests
             await Assertions.Expect(indicator).ToHaveAttributeAsync("aria-valuetext", "10 of 10, full");
             await Assertions.Expect(indicator.GetByText("Full", new() { Exact = true })).ToBeVisibleAsync();
         }
+
+        [Theory]
+        [MemberData(nameof(EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_draw_its_bar_in_forced_colors(string runtime)
+        {
+            // Arrange — forced colors paint every fill in the page's color
+            var (context, page) = await OpenAsync(host, runtime, "capacity-indicator");
+            await using var _ = context;
+            var track = page.Locator("#capacity .forma-capacity-indicator-track");
+
+            // Act
+            await page.EmulateMediaAsync(new() { ForcedColors = ForcedColors.Active });
+
+            // Assert — the track draws its edge, and the fill stands apart from it
+            await Assertions.Expect(track).ToHaveCSSAsync("outline-style", "solid");
+            var fills = await track.EvaluateAsync<string[]>("track => [track, track.firstElementChild].map(part => getComputedStyle(part).backgroundColor.match(/\\d+(\\.\\d+)?/g).slice(0, 3).join(', '))");
+            Assert.NotEqual(fills[0], fills[1]);
+        }
     }
 
     public sealed class ConfirmDialog(BrowserHost host)

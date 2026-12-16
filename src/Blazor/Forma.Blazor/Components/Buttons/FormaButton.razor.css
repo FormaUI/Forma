@@ -152,6 +152,13 @@
     font-size: var(--font-size-xs);
 }
 
+/* Forced colors paint the fill in the page's color, so the mini size draws the edge every other size has. */
+@media (forced-colors: active) {
+    .forma-button-mini {
+        border-width: 1px;
+    }
+}
+
 /* An unsized glyph takes the small glyph size; a sized one keeps its own. */
 .forma-button ::deep .forma-icon:not([class*="forma-icon-"]) {
     font-size: var(--icon-size-sm);
