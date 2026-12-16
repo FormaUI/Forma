@@ -214,6 +214,14 @@ it's made, and the full gate runs every check through it, nightly and at integra
 rather than build what they check: the build's own cases hold each step to what it says it does, and a run of every
 browser check would repeat the full gate on one machine.
 
+**A wide change set lands through an integration branch.** A change set whose browser checks hold more than 50 facts
+and theories, about 300 checks once each runs in its runtimes, or that reaches every check, runs none of them on one
+machine, and `affected.ps1` says so. Where it's made, it runs its targeted checks, the probe proving a fix and the fast
+gate. It then lands as commits on an integration branch, whose full gate in CI is its broad run, the browser coverage
+of its development gate among it, and `dev` moves to it once that passes. The full gate splits the checks across
+machines and takes about 20 minutes, where the loop took 40 minutes on one machine for 384 facts and theories, before
+the web view's rows and the examples' checks.
+
 **The checks run in stages the work chooses and orders, and stop at the first failure.** Each stage runs only once the
 one before it passes; a stage that fails short-circuits the cycle, the failure is fixed, the fix passes that stage, and
 the cycle goes on from there. The stages run by priority, the cheapest and nearest to the work first: unit tests, a component's

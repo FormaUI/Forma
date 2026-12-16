@@ -4745,6 +4745,34 @@ function Get-AffectedCheck {
     }
 }
 
+# The most facts and theories a change set's browser checks run on one machine, about 300 checks once each runs in its
+# runtimes.
+$script:AffectedCheckLocalLimit = 50
+
+<#
+.SYNOPSIS
+Tells whether the browser checks a change set reaches run on one machine: none of them is chosen for reaching every
+check, and they hold no more facts and theories than the limit.
+
+.PARAMETER Check
+The checks chosen, as Get-AffectedCheck gives them.
+
+.OUTPUTS
+Whether the checks run on one machine.
+#>
+function Test-AffectedCheckRunsLocally {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param([AllowEmptyCollection()] [psobject[]] $Check = @())
+
+    if (@($Check | Where-Object { $_.Everything }).Count -gt 0) {
+        return $false
+    }
+
+    $factAndTheoryCount = ($Check | ForEach-Object { $_.Checks.Count } | Measure-Object -Sum).Sum
+    $factAndTheoryCount -le $script:AffectedCheckLocalLimit
+}
+
 <#
 .SYNOPSIS
 Lists the browser checks a change set reaches, each with why it was chosen, and runs them through the check loop where
@@ -4756,8 +4784,9 @@ reads it, and the checks it reaches are worked out as Get-AffectedCheck sets out
 reasons, then the filter selecting them. A check the loop doesn't serve, one reading a published host, the examples or
 a web view, and the web view's and Android's rows of every check chosen, are named apart with the browser.ps1 command
 that runs them. -Run hands the rest to the check loop, with the component checks' early runs, which a change set's
-development gate runs for the components it reaches. A change set reaching no check runs none, and one reaching every
-check is told to run them all through browser.ps1.
+development gate runs for the components it reaches. A change set reaching no check runs none. One whose checks don't
+run on one machine, as Test-AffectedCheckRunsLocally decides, is told that it lands through an integration branch, whose
+full gate in CI runs its checks, and -Run runs none of them.
 
 .PARAMETER Context
 The build context.
@@ -4795,6 +4824,8 @@ function Invoke-AffectedCheck {
     $getChangeSetPath = ${function:Get-ChangeSetPath}
     $getAffectedCheck = ${function:Get-AffectedCheck}
     $testLoopServedCheck = ${function:Test-LoopServedCheck}
+    $testAffectedCheckRunsLocally = ${function:Test-AffectedCheckRunsLocally}
+    $localLimit = $script:AffectedCheckLocalLimit
     $selection = [pscustomobject]@{ Filter = $null; Everything = $false }
     $description = "list the browser checks the change set since $Base reaches, each with why"
 
@@ -4814,7 +4845,7 @@ function Invoke-AffectedCheck {
 
         if ($checks[0].Everything) {
             $selection.Everything = $true
-            Write-Host "   every browser check, since $($checks[0].Reasons[0]); browser.ps1 -Early runs them"
+            Write-Host "   every browser check, since $($checks[0].Reasons[0]); the change set lands through an integration branch, whose full gate in CI runs them"
             return
         }
 
@@ -4848,14 +4879,20 @@ function Invoke-AffectedCheck {
 
         Write-Host ''
         Write-Host "   the filter: $($allTerms -join '|')"
+        $runsLocally = & $testAffectedCheckRunsLocally -Check $checks
 
-        if ($terms.Count -gt 0) {
+        if ($terms.Count -gt 0 -and $runsLocally) {
             $selection.Filter = "($($terms -join '|'))&Runtime!=webview&Runtime!=android"
         }
 
         # What the loop doesn't serve runs through the browser step.
         $apart = @($unserved | ForEach-Object { "FullyQualifiedName~$($_.FullName)." }) + @(if ($terms.Count -gt 0) { "($($terms -join '|'))&Runtime=webview" })
         Write-Host "   the loop doesn't serve the web view's rows or $(if ($unserved.Count -gt 0) { ($unserved.Name -join ', ') } else { 'any other check chosen' }); browser.ps1 runs them: ./scripts/build/browser.ps1 -Filter '$($apart -join '|')'"
+
+        if (-not $runsLocally) {
+            $factAndTheoryCount = ($checks | ForEach-Object { $_.Checks.Count } | Measure-Object -Sum).Sum
+            Write-Host "   $factAndTheoryCount facts and theories, more than the $localLimit one machine runs: the change set lands through an integration branch, whose full gate in CI runs them, and the loop runs none"
+        }
     }.GetNewClosure()
 
     $result

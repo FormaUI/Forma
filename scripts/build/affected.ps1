@@ -12,6 +12,8 @@ components naming it and each check opening a page that uses any of them; a chan
 every check opening a host built from it; a change to what every check reads, or to what the build reads, reaches every
 check; and a change to the build's own scripts reaches none.
 The checks the loop doesn't serve, the web view's rows among them, are named with the browser.ps1 command that runs them.
+A change set whose checks hold more than 50 facts and theories, or that reaches every check, lands through an
+integration branch, whose full gate in CI runs them, and -Run runs none of them.
 
 .PARAMETER Base
 The commit or branch the change set left, dev by default.

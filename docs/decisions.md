@@ -7,6 +7,23 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A wide change set lands through an integration branch
+
+*December 16, 2026, by the maintainer, approving a session's proposal.*
+
+- **Decided:** a change set whose browser checks hold more than 50 facts and theories, about 300 checks in their
+  runtimes, or that reaches every check, runs its targeted checks, the probe proving a fix and the fast gate where it's
+  made, and lands through an integration branch whose full gate in CI is its broad run, as
+  [the verification design](verification-design.md#what-a-change-runs) states. `affected.ps1` counts the checks and
+  says so, and runs none of them through the loop.
+- **Why:** the loop took 40 minutes on one machine for a change reaching 384 facts and theories, where CI's full gate,
+  split across machines, checked the change set in 18 minutes. Dev-Workflows has each change pass its whole affected set
+  before it lands, so Forma asked Dev-Workflows for the same rule.
+- **Turned down:**
+  - running a wide affected set on a snapshot while work goes on, which still holds a run slot for most of an hour and
+    finds what the full gate finds;
+  - a limit in checks rather than facts and theories, which `affected.ps1` can't count before the checks are listed.
+
 ## A change to the build's own scripts reaches no browser check
 
 *December 16, 2026, by the maintainer, approving a session's proposal.*

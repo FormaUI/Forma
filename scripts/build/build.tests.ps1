@@ -1175,8 +1175,8 @@ catch {
 
 # The checks a change reaches are worked out from the repository's own checks, pages and components, so it runs for real here:
 # a check's file, a check page, a component, a document, the automation's file, the build's own scripts and a build
-# properties file.
-$affectedName = "a change reaches its own checks, the checks opening a page it changed or one using a component it changed, none for a document, the automation's file or the build's own scripts and every check for a build file"
+# properties file; and whether checks run on one machine, at the limit of facts and theories, past it and for every check.
+$affectedName = "a change reaches its own checks, the checks opening a page it changed or one using a component it changed, none for a document, the automation's file or the build's own scripts and every check for a build file, and its checks run on one machine up to the limit of facts and theories, never where it reaches every check"
 
 try {
     $module = Get-Module Forma.Build
@@ -1185,8 +1185,18 @@ try {
 
         $context = Initialize-BuildContext -RepositoryRoot $Root
         $names = { param($Paths) @(Get-AffectedCheck -Context $context -ChangedPath $Paths) }
+        $withFacts = {
+            param($Count)
+            $facts = @{}
+            foreach ($index in 1..$Count) { $facts["Fact$index"] = $null }
+            [pscustomobject]@{ Checks = $facts; Everything = $false }
+        }
+        $props = & $names @('Directory.Build.props')
 
         @{
+            AtLimit   = Test-AffectedCheckRunsLocally -Check @(& $withFacts $script:AffectedCheckLocalLimit)
+            PastLimit = Test-AffectedCheckRunsLocally -Check @((& $withFacts $script:AffectedCheckLocalLimit), (& $withFacts 1))
+            PropsRunLocally = Test-AffectedCheckRunsLocally -Check $props
             Own       = @(Get-BrowserCheckMap -Context $context | Where-Object { [System.IO.Path]::GetFileName($_.File) -eq 'MenusTests.cs' })
             Check     = & $names @('tests/e2e/Forma.Blazor.Browser.Tests/Components/MenusTests.cs')
             Page      = & $names @('tests/e2e/Components/Forma.Blazor.Browser.Components.Checks/Menus/OverflowMenuCheck.razor')
@@ -1194,7 +1204,7 @@ try {
             Document  = & $names @('docs/verification-design.md')
             Automation = & $names @('dev-workflows.json')
             Build     = & $names @('scripts/build/Forma.Build.psm1', 'build.ps1')
-            Props     = & $names @('Directory.Build.props')
+            Props     = $props
         }
     } $repositoryRoot
 
@@ -1206,6 +1216,9 @@ try {
         if (@($reached.Automation).Count -ne 0) { "the automation's file reached $(@($reached.Automation).Name -join ', ')" }
         if (@($reached.Build).Count -ne 0) { "the build's own scripts reached $(@($reached.Build).Name -join ', ')" }
         if (@($reached.Props).Count -eq 0 -or -not @($reached.Props)[0].Everything) { 'a build properties file did not reach every check' }
+        if (-not $reached.AtLimit) { "checks holding as many facts and theories as the limit didn't run on one machine" }
+        if ($reached.PastLimit) { 'checks holding one fact past the limit, across two classes, ran on one machine' }
+        if ($reached.PropsRunLocally) { 'the checks of a change reaching every check ran on one machine' }
     )
     $affected = [pscustomobject]@{ Name = $affectedName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
 }

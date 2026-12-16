@@ -192,7 +192,8 @@ DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has
   after a change to it in 24 seconds, 18 to 23 of them compiling the checks' project, whether the code style's
   analyzers run or not. `affected.ps1` computes a change set's
   browser checks from Git, following each change through the types naming what it changed to the pages and hosts naming
-  them, each check with the chain that chose it, and runs them through the loop. CI's full run checks each platform's
+  them, each check with the chain that chose it, and runs them through the loop, up to 50 facts and theories; a change
+  set reaching more lands through an integration branch, whose full run checks it. CI's full run checks each platform's
   browser check beside its gate rather than after it: one job builds the checks, publishes their hosts side by side and
   archives that build, six shares of the checks on Windows and three on Linux run on it, the components' early runs in
   two more, and another job packs the solution and runs the checks of the examples; the Android checks run in two
@@ -210,7 +211,12 @@ DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has
   - a heavy run only in one of the machine's run slots, and the full gate only on a quiet machine;
   - long-lived worktrees reused for parallel work, so their builds stay incremental rather than cold;
   - the daily builds the organization's GitHub feed still holds, `1.0.0-daily.*`, which sort above every tip build of
-    `1.0.0` until they're removed, a removal that waits for the maintainer's word.
+    `1.0.0` until they're removed, a removal that waits for the maintainer's word;
+  - Dev-Workflows' rule that a change passes its whole affected set before it lands, which Forma's request 14 to
+    Dev-Workflows asks it to relax for
+    [a wide change set](decisions.md#a-wide-change-set-lands-through-an-integration-branch), one landing through an
+    integration branch whose integration run is its broad run, as Forma's change sets land meanwhile. Dev-Workflows'
+    contract is frozen for its release candidates, so a later release answers it.
 - **The SDK follows Microsoft's patches.** `global.json` names SDK 11.0.101, the patch of the December 8 security
   release, and lets a machine build with any later patch of the 11.0.1xx band, so a patch Microsoft installs no longer
   stops a local build, as 11.0.101 replacing 11.0.100 did, while CI installs exactly the pinned patch. Dev-Workflows

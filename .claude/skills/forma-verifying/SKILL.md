@@ -33,6 +33,9 @@ beside it, as the repository's build documentation sets out with every command a
 
 - Do run the early runs of the components in a change's affected set, `browser.ps1 -Early` with the set's filter, in its
   development gate; the full gate runs every component's.
+- Do land a change set through an integration branch where `affected.ps1` says its checks don't run on one machine,
+  and let CI's full gate be its broad run; where it's made, run its targeted checks, the probe proving a fix and the
+  fast gate.
 - Do keep one gate worktree, `.sandbox/worktrees/gate`, and move it to each commit a gate closes, so its build is
   incremental; run there the steps the set reaches, `compile.ps1`, `test.ps1 DotNet -Project <name> -NoBuild` for
   each affected project, `format.ps1` where C# changed, the locale lint where strings changed, the build's own tests

@@ -841,7 +841,8 @@ every check, and the documents, the workflows, the script tests, the build's own
 What each check opens is read off the checks' sources, member by member: the hosts its members reach and the pages its
 string literals name, a theory's data among them. It lists each check with the chain that reached it, then the filter
 selecting them all, and names the web view's rows and the checks the loop doesn't serve with the `browser.ps1` command
-that runs them.
+that runs them. A change set whose checks hold more than 50 facts and theories, or that reaches every check, is told
+that it lands through an integration branch, and `-Run` runs none of them.
 
 **`linux.ps1` runs the Linux tier,** which [the verification design](verification-design.md#the-linux-tier) sets out,
 in Docker. It runs the Windows run's own script in a container of `mcr.microsoft.com/playwright/dotnet` at the tag of
