@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- A library whose own strings are written as lines, so its package brings the format of lines to whatever references it. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <IsTrimmable>true</IsTrimmable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Contoso.Localization.Lines" />
+    </ItemGroup>
+
+</Project>

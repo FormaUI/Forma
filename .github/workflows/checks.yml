@@ -306,8 +306,9 @@ jobs:
     steps: *browser-steps
 
   # The examples on each platform: the solution packed, the example hosts published from its packages, the Blazor Hybrid
-  # ones among them on Windows, where the examples' locales are linted too, and their smoke checks and the checks of the
-  # example hosts run; a run dispatched by hand can make them more than once, each on a runner of its own.
+  # ones among them on Windows, where the examples' locales are linted too, and their smoke checks, the locale file format
+  # checks and the checks of the example hosts run; a run dispatched by hand can make them more than once, each on a
+  # runner of its own.
   examples:
     name: examples (${{ matrix.os }}${{ matrix.attempt != 1 && format(', run {0}', matrix.attempt) || '' }})
     if: fromJSON(inputs.parts).checks

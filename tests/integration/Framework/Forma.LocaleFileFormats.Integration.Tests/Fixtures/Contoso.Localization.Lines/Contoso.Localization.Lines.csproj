@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- A format of locale files written as lines of a key and its text, a package of its own built on Forma's contract alone. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <IsTrimmable>true</IsTrimmable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="formaui-net.Framework.Localization" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <LocaleFileFormat Include=".lines" Marker="(?m)^\$localization=" ImplementationType="Contoso.Localization.Lines.LinesLocaleFileFormat" />
+    </ItemGroup>
+
+</Project>

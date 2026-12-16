@@ -1,0 +1,35 @@
+<Project>
+
+    <!--
+        Locale File Format Fixture Build Properties
+
+        The projects here are a developer's own, built outside Forma's repository: a format of locale files, a library
+        and the applications built on them, which reach Forma through its packages alone. The repository's properties,
+        analyzers and targets stop here.
+    -->
+
+    <PropertyGroup>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <MSBuildTreatWarningsAsErrors>true</MSBuildTreatWarningsAsErrors>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <!-- The fixture's own packages are prereleases, as a package built on a prerelease of Forma's is. -->
+    <PropertyGroup>
+        <Version>1.0.0-preview.1</Version>
+    </PropertyGroup>
+
+    <!--
+        Every build writes beneath the repository's artifacts folder, the packages the formats and the library pack
+        among them, and restores into the examples' packages folder, which holds the Forma packages the same run packed
+        once the examples have restored them.
+    -->
+    <PropertyGroup>
+        <UseArtifactsOutput>true</UseArtifactsOutput>
+        <ArtifactsPath>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', '..', '..', '..', 'artifacts', 'browser', 'formats'))</ArtifactsPath>
+        <PackageOutputPath>$(ArtifactsPath)feed</PackageOutputPath>
+        <RestorePackagesPath>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', '..', '..', '..', 'artifacts', 'r'))</RestorePackagesPath>
+    </PropertyGroup>
+
+</Project>

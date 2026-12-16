@@ -102,6 +102,7 @@ function Initialize-BuildContext {
         BrowserChecks  = Join-Path $RepositoryRoot 'tests' 'e2e' 'Forma.Blazor.Browser.Tests' 'Forma.Blazor.Browser.Tests.csproj'
         AndroidChecks  = Join-Path $RepositoryRoot 'tests' 'smoke' 'Forma.Examples.Maui.Smoke.Tests' 'Forma.Examples.Maui.Smoke.Tests.csproj'
         ExampleChecks  = Join-Path $RepositoryRoot 'tests' 'smoke' 'Forma.Examples.Smoke.Tests' 'Forma.Examples.Smoke.Tests.csproj'
+        FormatChecks   = Join-Path $RepositoryRoot 'tests' 'integration' 'Framework' 'Forma.LocaleFileFormats.Integration.Tests' 'Forma.LocaleFileFormats.Integration.Tests.csproj'
         BrowserExamples = Join-Path $RepositoryRoot 'examples'
         ThemesMaui     = Join-Path $RepositoryRoot 'src' 'Framework' 'Forma.Framework.Themes.Blazor.WebView.Maui' 'Forma.Framework.Themes.Blazor.WebView.Maui.csproj'
         BrowserOutput  = Join-Path $RepositoryRoot 'artifacts' 'browser'
@@ -2312,7 +2313,7 @@ function Get-CheckShare {
 
 <#
 .SYNOPSIS
-Publishes the browser check's host, its full client, the components host, the WebView check host and the example hosts, lints the examples' locales, runs the examples' smoke checks and drives them.
+Publishes the browser check's host, its full client, the components host, the WebView check host and the example hosts, lints the examples' locales, runs the examples' smoke checks and the locale file format checks, and drives them.
 
 .DESCRIPTION
 The components are checked in each runtime a Web App renders them in, a published client's download is held to
@@ -2328,8 +2329,9 @@ at the same version can depend on a package it didn't, which a restore that find
 the examples' solution under the linting configuration the examples' folder keeps, as the locale step lints the
 solution. Elsewhere the Blazor Hybrid examples don't publish, so the lint is left out, and the gate names it among
 the checks the machine couldn't run. The examples' smoke checks run first, each starting
-an example afresh and turning a page of the library's pagination, and the browser check after them, each run
-reporting. The WebView check host and the Blazor Hybrid example hosts are published on Windows alone, the one platform WebView2 runs on, and their checks report themselves skipped
+an example afresh and turning a page of the library's pagination, then the locale file format checks, which build a
+developer's own format of locale files and the applications its package reaches from the same packages, and the browser
+check after them, each run reporting. The WebView check host and the Blazor Hybrid example hosts are published on Windows alone, the one platform WebView2 runs on, and their checks report themselves skipped
 elsewhere; the MAUI example needs the maui-windows workload, which a Windows machine installs once. -Android also
 builds the Android check host with the JDK of the Android environment .config/android.json declares, which
 scripts/Install-Android.ps1 installs, and the maui-android workload, and checks every component in its web view on
@@ -2338,8 +2340,8 @@ their own. The browser is headless unless -Visible asks for a
 browser window to watch, which also brings the WebView check host's native windows into sight.
 
 A filtered run builds what the checks it selects read and runs only the projects they stand in: the example hosts,
-packed and published as above, where it selects a smoke check or a check that opens an example, the
-WebView check host where it selects a check in the web view, and the check hosts into the folders the last run
+packed and published as above, where it selects a smoke check, a locale file format check or a check that opens an
+example, the WebView check host where it selects a check in the web view, and the check hosts into the folders the last run
 left, so only what changed is published again, unless it selects a download check, which counts a client's
 files. An unfiltered run, which the gate makes, builds and runs all of it, into emptied folders.
 
@@ -2363,8 +2365,8 @@ Also runs the component checks' early runs, server-early and webassembly-early, 
 component imports as it attaches while the check acts.
 
 .PARAMETER Filter
-Narrows the examples' smoke checks and the browser checks, as dotnet test takes a filter, Runtime=server among its
-terms narrowing them to one runtime. A filter that selects no check is refused before anything is published, and a
+Narrows the examples' smoke checks, the locale file format checks and the browser checks, as dotnet test takes a
+filter, Runtime=server among its terms narrowing them to one runtime. A filter that selects no check is refused before anything is published, and a
 filtered run builds what the checks it selects read.
 
 .PARAMETER Times
@@ -2389,7 +2391,8 @@ does, its check host untrimmed, and runs its share of the Android checks alone o
 
 .PARAMETER Examples
 Packs the solution, publishes the example hosts from its packages, lints their locales where the Blazor Hybrid
-examples publish, and runs the examples' smoke checks and the checks of the example hosts, and does no more.
+examples publish, and runs the examples' smoke checks, the locale file format checks and the checks of the example
+hosts, and does no more.
 
 .OUTPUTS
 The step's result.
@@ -2436,6 +2439,7 @@ function Test-BrowserCheck {
     $fullProject = $Context.BrowserFull
     $checks = $Context.BrowserChecks
     $exampleChecks = $Context.ExampleChecks
+    $formatChecks = $Context.FormatChecks
     $hostOutput = Join-Path $Context.BrowserOutput 'host'
     $fullOutput = Join-Path $Context.BrowserOutput 'full'
     $componentsProject = $Context.BrowserComponents
@@ -2490,7 +2494,7 @@ function Test-BrowserCheck {
         $description = "run share $shareIndex of $shareCount of the browser checks, whole classes of checks split by how many each holds, the examples' left to -Examples, on the build and the published hosts already on disk, building and publishing nothing, and drive them in a browser, the components in Playwright's WebKit as well"
     }
     else {
-        $description = 'dotnet build the browser checks, the examples'' smoke checks and the hosts they start, once, through a solution filter, then '
+        $description = 'dotnet build the browser checks, the examples'' smoke checks, the locale file format checks and the hosts they start, once, through a solution filter, then '
 
         if ($isExamplesPart) {
             $description += 'dotnet pack the solution'
@@ -2521,7 +2525,7 @@ function Test-BrowserCheck {
                 $description += ', and dotnet locali over the examples'' solution'
             }
 
-            $description += if ($isExamplesPart) { ', then run the examples'' smoke checks and the checks of the example hosts' } else { ', then run the examples'' smoke checks and drive them in a browser, the components in Playwright''s WebKit as well' }
+            $description += if ($isExamplesPart) { ', then run the examples'' smoke checks, the locale file format checks and the checks of the example hosts' } else { ', then run the examples'' smoke checks and the locale file format checks and drive them in a browser, the components in Playwright''s WebKit as well' }
         }
     }
 
@@ -2568,7 +2572,7 @@ function Test-BrowserCheck {
         if (-not $shareCount -or $isAndroid) {
             $buildFilter = Join-Path $temporaryFolder 'browser.slnf'
             $null = New-Item -ItemType Directory -Path $temporaryFolder -Force
-            $builtProjects = @($checks, $exampleChecks, $hostProject, $componentsProject | ForEach-Object { [System.IO.Path]::GetRelativePath((Split-Path -Parent $solution), $_) })
+            $builtProjects = @($checks, $exampleChecks, $formatChecks, $hostProject, $componentsProject | ForEach-Object { [System.IO.Path]::GetRelativePath((Split-Path -Parent $solution), $_) })
             [ordered]@{ solution = [ordered]@{ path = $solution; projects = $builtProjects } } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $buildFilter
             & $writeBuildPhase -Name 'building the checks and the hosts they start'
             dotnet build $buildFilter -c Release --nologo -v:q
@@ -2581,6 +2585,7 @@ function Test-BrowserCheck {
         # The checks a filter selects are listed before anything is published, so a filter that selects none is refused
         # at once rather than after minutes of publishing, and a filtered run builds what the checks it selects read.
         $runsSmokeChecks = -not ($isPublishOnly -or $shareCount)
+        $runsFormatChecks = $runsSmokeChecks
         $runsChecks = $true
         $needsExamples = -not ($isPublishOnly -or $shareCount)
         $needsWebView = $isWebViewPublished -and -not ($isExamplesPart -or $shareCount)
@@ -2705,7 +2710,7 @@ function Test-BrowserCheck {
             $selectedChecks = @{}
             & $writeBuildPhase -Name 'listing the checks the filter selects'
 
-            foreach ($project in @($exampleChecks, $checks)) {
+            foreach ($project in @($exampleChecks, $formatChecks, $checks)) {
                 $listedChecks = @(dotnet run --project $project -c Release --no-build -- -list tests -preEnumerateTheories -filterVSTest $Filter 2>&1 | ForEach-Object { "$_" })
 
                 if ($LASTEXITCODE -ne 0) {
@@ -2717,20 +2722,23 @@ function Test-BrowserCheck {
             }
 
             $selectedSmokeChecks = $selectedChecks[$exampleChecks]
+            $selectedFormatChecks = $selectedChecks[$formatChecks]
             $selectedChecks = $selectedChecks[$checks]
             $runChecks = $selectedChecks
 
-            if ($selectedSmokeChecks.Count + $selectedChecks.Count -eq 0) {
-                throw "The filter $Filter selects no check among the examples' smoke checks and the browser checks."
+            if ($selectedSmokeChecks.Count + $selectedFormatChecks.Count + $selectedChecks.Count -eq 0) {
+                throw "The filter $Filter selects no check among the examples' smoke checks, the locale file format checks and the browser checks."
             }
 
-            # The example hosts serve the smoke checks and every check that opens an example, the WebView check host the
-            # checks in the web view, and the download checks count a client's files, which only an emptied folder holds
-            # alone; every other publish goes into the folder the last one left, which publishes only what changed.
+            # The example hosts serve the smoke checks and every check that opens an example, and the packages packed for
+            # them the locale file format checks; the WebView check host serves the checks in the web view, and the
+            # download checks count a client's files, which only an emptied folder holds alone; every other publish goes
+            # into the folder the last one left, which publishes only what changed.
             # The Android checks run in a run of their own, so the component checks run where a check besides them is selected.
             $runsSmokeChecks = $selectedSmokeChecks.Count -gt 0
+            $runsFormatChecks = $selectedFormatChecks.Count -gt 0
             $runsChecks = @($selectedChecks | Where-Object { -not ($isAndroid -and $_ -match 'runtime: "android"') }).Count -gt 0
-            $needsExamples = $runsSmokeChecks -or (& $testExampleCheck -Checks $checks -SelectedChecks $selectedChecks)
+            $needsExamples = $runsSmokeChecks -or $runsFormatChecks -or (& $testExampleCheck -Checks $checks -SelectedChecks $selectedChecks)
             $needsWebView = $isWebViewPublished -and [bool]($selectedChecks -match 'runtime: "webview"|\.WebView(?!Example)\w*Tests\b')
             $clearsOutputs = [bool]($selectedChecks -match '\.DownloadTests\b')
         }
@@ -3047,6 +3055,14 @@ function Test-BrowserCheck {
                         $isFailed = $LASTEXITCODE -ne 0
                     }
 
+                    # The locale file format checks build a developer's own format, and the applications its package reaches,
+                    # from the packages packed for the examples.
+                    if ($runsFormatChecks) {
+                        & $writeBuildPhase -Name 'the locale file format checks'
+                        dotnet run --project $formatChecks -c Release @build -- @smokeArguments -reporter json -noColor -result-ctrf (Join-Path $runResults 'formats.json') | & $convertXunitReport -Suite 'formats'
+                        $isFailed = $isFailed -or $LASTEXITCODE -ne 0
+                    }
+
                     if ($runsChecks) {
                         & $writeBuildPhase -Name 'the component checks'
                         dotnet @checksCommand @checkArguments -reporter json -noColor -result-ctrf (Join-Path $runResults 'checks.json') | & $convertXunitReport -Suite 'checks'
@@ -3085,7 +3101,7 @@ function Test-BrowserCheck {
             $loadFailed
         }
 
-        $expectedResults = @(if ($runsSmokeChecks) { 'examples.json' }) + @(if ($runsChecks) { 'checks.json' }) + @(if ($isAndroid) { 'android.json' })
+        $expectedResults = @(if ($runsSmokeChecks) { 'examples.json' }) + @(if ($runsFormatChecks) { 'formats.json' }) + @(if ($runsChecks) { 'checks.json' }) + @(if ($isAndroid) { 'android.json' })
         & $writeBuildPhase -Name "reading the checks' results"
         $outcome =& $getBrowserCheckOutcome -Path $resultsOutput -RunCount $runs -ExpectedResult $expectedResults -Filter $Filter
         & $writeCheckOutcome -Outcome $outcome -RunCount $runs

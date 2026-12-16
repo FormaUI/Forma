@@ -27,6 +27,6 @@
     "src/Blazor/Forma.Blazor.Showcase/Components/Pages/Menus/.locales/es.json": ["LOC0113"],
     "src/Blazor/Forma.Blazor.Showcase/Components/Pages/Symbols/.locales/es.json": ["LOC0113"]
   },
-  // The fixtures are malformed on purpose, each proving what its test asserts.
+  // The fixtures are their tests' inputs, malformed on purpose or a developer's projects built apart from the solution.
   "excludeFiles": ["*/Fixtures/*"]
 }

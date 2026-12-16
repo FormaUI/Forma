@@ -1,0 +1,25 @@
+<Project>
+
+    <!--
+        Locale File Format Fixture Package Versions
+
+        The platform's packages at the versions the repository builds with, so the fixture takes each update the
+        repository takes; Forma's at the version a run packed them at; and the fixture's own at the version its build
+        packs them at.
+    -->
+
+    <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Packages.props', '$(MSBuildThisFileDirectory)..'))" />
+
+    <ItemGroup>
+        <PackageVersion Include="formaui-net.Framework.Localization" Version="$(FormaVersion)" />
+        <PackageVersion Include="formaui-net.Framework.Localization.Json" Version="$(FormaVersion)" />
+        <PackageVersion Include="formaui-net.Framework.Localization.Runtime" Version="$(FormaVersion)" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageVersion Include="Contoso.Localization.Lines" Version="$(Version)" />
+        <PackageVersion Include="Contoso.Widgets" Version="$(Version)" />
+        <PackageVersion Include="Fabrikam.Localization.Lines" Version="$(Version)" />
+    </ItemGroup>
+
+</Project>

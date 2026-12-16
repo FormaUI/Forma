@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- Another vendor's format of locale files ending in .lines, written as lines of a key, a tab and its text. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <IsTrimmable>true</IsTrimmable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="formaui-net.Framework.Localization" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <LocaleFileFormat Include=".lines" Marker="(?m)^\$localization\t" ImplementationType="Fabrikam.Localization.Lines.LinesLocaleFileFormat" />
+    </ItemGroup>
+
+</Project>

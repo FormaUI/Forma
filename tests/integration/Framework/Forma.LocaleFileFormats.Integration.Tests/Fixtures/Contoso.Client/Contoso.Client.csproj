@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+    <!-- A WebAssembly client reading its locale files, written as lines, through the format's package; it publishes its assemblies as plain assemblies, which a check reads without a browser. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <WasmEnableWebcil>false</WasmEnableWebcil>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+        <PackageReference Include="formaui-net.Framework.Localization.Runtime" />
+        <PackageReference Include="Contoso.Localization.Lines" />
+    </ItemGroup>
+
+</Project>

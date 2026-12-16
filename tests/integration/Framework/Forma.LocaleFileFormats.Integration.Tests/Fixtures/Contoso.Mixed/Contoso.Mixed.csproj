@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+    <!-- A Web App reading its own files written as lines and as JSON, and a library's written as lines, each through its own format. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="formaui-net.Framework.Localization.Runtime" />
+        <PackageReference Include="formaui-net.Framework.Localization.Json" />
+        <PackageReference Include="Contoso.Localization.Lines" />
+        <PackageReference Include="Contoso.Widgets" />
+    </ItemGroup>
+
+</Project>

@@ -1,0 +1,8 @@
+<Project>
+
+    <!-- Forma's packages are the ones a run of the examples' step packed, at the version it names. -->
+    <Target Name="RequireFormaVersion" BeforeTargets="CollectPackageReferences" Condition="'$(FormaVersion)' == ''">
+        <Error Text="The fixture builds against the Forma packages the examples' step packs into artifacts/browser/packages, at the version FormaVersion names, and this build names none." />
+    </Target>
+
+</Project>

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+    <!-- A Blazor Hybrid application on WPF reading its locale files, written as lines, through the format's package, built on any platform. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0-windows</TargetFramework>
+        <OutputType>WinExe</OutputType>
+        <UseWPF>true</UseWPF>
+        <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Wpf" />
+        <PackageReference Include="formaui-net.Framework.Localization.Runtime" />
+        <PackageReference Include="Contoso.Localization.Lines" />
+    </ItemGroup>
+
+</Project>

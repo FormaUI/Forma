@@ -7,6 +7,25 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A third party's format is checked through Forma's packages in every full run
+
+*December 16, 2026, by the maintainer, making the package probe built for Locali's request 52 a permanent check.*
+
+- **Decided:** the locale file format checks, `Forma.LocaleFileFormats.Integration.Tests`, hold the architecture's
+  test as a third-party developer meets it. A format package, a library and applications in a fixture of their own
+  take Forma through its packed packages alone, with no project reference to Forma and none of the repository's build,
+  reading only the platform's package versions from it, as the examples do. The checks hold each application to
+  finding, registering, embedding and reading the format with no line of it naming the format's type. The browser
+  step runs them from the packages it packed for the examples, so they run in the full gate's examples job on each
+  platform and stay out of the fast gate, as
+  [the repository document](repository-structure.md#the-locale-file-format-checks) sets out.
+- **Why:** the guarantee rests on what a package carries and what a consumer's build does with it, which no project
+  within the repository exercises, since every one imports the localization targets from source. Packing is the full
+  gate's work, so the checks read the packages the examples' step packed rather than packing their own.
+- **Turned down:**
+  - the probe staying in `.sandbox`, run once, which leaves the guarantee unchecked by every change after it;
+  - the checks running in the fast gate or through `dotnet test`, which would pack the solution for every commit.
+
 ## A locale file format is declared once, and the runtime names none
 
 *December 16, 2026, by the maintainer, approving the architecture a session proposed after reviewing the first design

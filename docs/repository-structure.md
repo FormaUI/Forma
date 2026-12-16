@@ -632,6 +632,30 @@ of each check's own, so no check, and no run sharing the machine, reads what ano
 
 **`tests/unit/Examples/Forma.Examples.Tests`** holds each README block tagged with an example's file to that file.
 
+### The locale file format checks
+
+**`tests/integration/Framework/Forma.LocaleFileFormats.Integration.Tests` holds the guarantee the localization
+design gives a format Forma doesn't ship:** a developer declares a format of locale files in a package of their own,
+and an application the package reaches finds, registers, embeds and reads it, with no line of the application naming
+the format's type. The suite is an xUnit program the browser step runs after the examples' smoke checks, from the
+packages it packed for the examples, never `dotnet test`.
+
+**Its `Fixtures/` folder is that developer's repository.** It has build files, a NuGet configuration and package
+versions of its own, takes Forma's packages from the folder the browser step packs them into, and references no Forma
+project; it reads only the platform's package versions from the repository, as the examples do. It holds:
+
+- a format package, `Contoso.Localization.Lines`, and a second claiming the same files, `Fabrikam.Localization.Lines`;
+- a library whose locale files are in that format, `Contoso.Widgets`;
+- applications taking the format directly, through the library, beside the JSON format, in a WebAssembly client and in
+  a Blazor Hybrid application;
+- an application excluding the format package's build assets, which takes no format from it, and one referencing both
+  format packages, whose build fails.
+
+**Each run packs the fixture's packages afresh** into `artifacts/browser/formats`, where the fixture builds, and
+clears them and Forma's packed version from the examples' packages folder, so no package restored before stands in
+for one just packed. The fixture's packages are prereleases, since a package depending on a prerelease of Forma's must be
+one.
+
 ### Known failures
 
 What the code does today is a plain check. A requirement it doesn't meet yet is a known failure, carrying the `Kind`
@@ -671,20 +695,26 @@ dotnet run --project src/Blazor/Forma.Blazor.Showcase
 [The verification design](verification-design.md#gates) sets out which gates a change runs before its commit, and
 what it leaves to the full runs in CI.
 
-**The browser step builds its checks and hosts once.** It builds the browser checks, the examples' smoke checks
-and the host and the components host they start in one build, through a solution filter of the run's own, and the
-listing, the publishes and the runs read that build. A filtered run, `browser.ps1 -Filter`, starts the host and the
-components host from that build, each serving the libraries' static files from where the build left them, and
-publishes only what the checks it selects read as published files: the full client for the culture checks, which
-serve it as files, every host into emptied folders for a download check, which counts a client's files, the example
-hosts where it selects a smoke check or a check that opens an example, which it packs the solution for, and
-the WebView check host for a check in the web view. `Runtime=server` in the filter narrows the checks to one runtime.
-An unfiltered run, which the gate makes, publishes every host from that build.
+**The browser step builds its checks and hosts once.** It builds the browser checks, the examples' smoke checks,
+the locale file format checks and the host and the components host they start in one build, through a solution
+filter of the run's own, and the listing, the publishes and the runs read that build. A filtered run,
+`browser.ps1 -Filter`, starts the host and the components host from that build, each serving the libraries' static
+files from where the build left them, and publishes only what the checks it selects read as published files:
+
+- the full client for the culture checks, which serve it as files;
+- every host into emptied folders for a download check, which counts a client's files;
+- the example hosts where it selects a smoke check, a locale file format check or a check that opens an example,
+  which it packs the solution for;
+- the WebView check host for a check in the web view.
+
+`Runtime=server` in the filter narrows the checks to one runtime. An unfiltered run, which the gate makes, publishes
+every host from that build.
 
 **The fast gate** builds the solution and every task program, so a change that breaks the Showcase, a check host or
 a task program fails it, and runs the unit and bUnit suites from that build, through a solution filter it writes under
 `artifacts/fast/`. It also runs the script tests, in their order alone, and the task programs' tests, for feedback
-within minutes. The examples, which build from the packed packages, stay with the browser check.
+within minutes. The examples and the locale file format checks, which build from the packed packages, stay with the
+browser check.
 
 **The documents check is Dev-Workflows'.** The gate's `documents` step, in the fast gate too, runs the documents check
 of the Dev-Workflows release the repository follows, which `.claude/dev-workflows.json` names, out of its checkout in
@@ -745,7 +775,7 @@ other case lists a JS initializer twice and stops in its compression.
 |----------|------|------|
 | `fast.yml` | The fast gate, on Linux, and the documents check, each where the change reaches it | A pull request into `dev` from a fork, and a run dispatched by hand; a push runs nothing, its author having run the fast gate first |
 | `full.yml` | The full gate on Linux and on Windows, through the checks of `checks.yml`, which it calls with the commit it checks, and the nightly run with `dev`'s own `checks.yml`; and once the nightly run passes, or a run dispatched with `tip` asks, a tip build of the solution's packages and the theme's MAUI part at `X.Y.Z-0.tip.YYYYMMDD.N`, published to the organization's GitHub feed alone | A push to an `integration/` branch, to a long-term line's `release/` branch and to `candidate`; nightly on `dev`, the checks only where `dev` moved since the last nightly run that passed and the dependency check every night; and a run dispatched by hand for the reason it gives, which can repeat the shares and the examples' checks and narrow the shares by a filter |
-| `checks.yml` | The full gate's checks, each where the change reaches it: each platform's gate with its browser check beside it, one job building it and publishing its hosts, six shares of its checks on Windows and three on Linux run on that build side by side, the components' early runs in two more on Linux, and one job packing the solution and running the examples' checks; the MAUI example's build and smoke check on Android, and the components in Android's web view in two shares, each on an emulator of 1280 by 800 points; every package checked for known vulnerabilities; a report naming what failed in the run's summary, which files each failing check as an issue on the nightly run alone; and the documents check. On a push to `candidate` or to a `release/` branch, it keeps the packages and the gate's record, which the release check reads | Called by `full.yml`, never by an event of its own |
+| `checks.yml` | The full gate's checks, each where the change reaches it: each platform's gate with its browser check beside it, one job building it and publishing its hosts, six shares of its checks on Windows and three on Linux run on that build side by side, the components' early runs in two more on Linux, and one job packing the solution and running the examples' checks and the locale file format checks; the MAUI example's build and smoke check on Android, and the components in Android's web view in two shares, each on an emulator of 1280 by 800 points; every package checked for known vulnerabilities; a report naming what failed in the run's summary, which files each failing check as an issue on the nightly run alone; and the documents check. On a push to `candidate` or to a `release/` branch, it keeps the packages and the gate's record, which the release check reads | Called by `full.yml`, never by an event of its own |
 | `canary.yml` | The full gate on Linux against the newest preview SDK in place of the pinned one, then the list of packages with newer versions, as a report alone | Every Monday at 06:00 UTC, and a run dispatched by hand |
 
 **Each workflow runs a job where the change reaches it.** Its first job works it out through Dev-Workflows'
@@ -809,11 +839,12 @@ ran it failed it:
 
 | Parameter | Does |
 |-----------|------|
-| `-Filter` | Narrows the examples' smoke checks and the browser checks, as `dotnet test` takes a filter; a filter that selects no check is refused before anything is published |
+| `-Filter` | Narrows the examples' smoke checks, the locale file format checks and the browser checks, as `dotnet test` takes a filter; a filter that selects no check is refused before anything is published |
 | `-Times` | Repeats the checks on the hosts the run built or published once, continuing past a failure |
-| `-LoadWith` | Runs test projects over and over beside the checks, from the output already on disk, to load the machine || `-Publish` | Builds the checks and publishes every host an unfiltered run publishes, side by side, archives them with what a share reads beside them in `artifacts/browser/shared-build.tar`, and runs nothing: the build a split run's shares run on |
+| `-LoadWith` | Runs test projects over and over beside the checks, from the output already on disk, to load the machine |
+| `-Publish` | Builds the checks and publishes every host an unfiltered run publishes, side by side, archives them with what a share reads beside them in `artifacts/browser/shared-build.tar`, and runs nothing: the build a split run's shares run on |
 | `-Shard` | Runs one share of the checks, as `2/5`, on the build and the publishes on disk, unpacking the archive first where it's handed over, building and publishing nothing; each share takes whole classes of checks, the largest first, to the share holding the fewest, and the shares together run every check but the ones opening an example. With `-Early`, the early runs count among the checks a share takes; with `-Android`, a share builds as a filtered run does and runs its share of the Android checks alone |
-| `-Examples` | Packs the solution, publishes the example hosts from it, lints their locales on Windows, and runs the examples' smoke checks and the checks of the example hosts |
+| `-Examples` | Packs the solution, publishes the example hosts from it, lints their locales on Windows, and runs the examples' smoke checks, the locale file format checks and the checks of the example hosts |
 
 
 **`loop.ps1` keeps what a rerun would start again.** It keeps a build of the browser checks, of the components host and

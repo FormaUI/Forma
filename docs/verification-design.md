@@ -141,11 +141,11 @@ nothing about why it failed on the first.
 
 - **Fast,** `./build.ps1 Fast`: every link and anchor the documents give and every Mermaid diagram they hold, through
   Dev-Workflows' documents check, every unit and bUnit test, the JavaScript unit tests and the task programs' tests. It
-  restores and builds the whole solution and every task program once,
-  analyzers on, so every commit leaves everything the solution holds compiling, then runs the unit and bUnit tests
-  without rebuilding, leaving out packaging, the examples, which build from the packages, and every check that needs a
-  published host. Whoever pushes to the repository runs it before the push, and CI runs it on a pull request into `dev`
-  from a fork, a change to prose alone running the documents check alone. It returns feedback in a few minutes: two
+  restores and builds the whole solution and every task program once, analyzers on, so every commit leaves everything
+  the solution holds compiling, then runs the unit and bUnit tests without rebuilding, leaving out packaging, the
+  examples and the locale file format checks, which build from the packages, and every check that needs a published
+  host. Whoever pushes to the repository runs it before the push, and CI runs it on a pull request into `dev` from a
+  fork, a change to prose alone running the documents check alone. It returns feedback in a few minutes: two
   where practical, five or six acceptable, and a routine push rarely tens. A selected suite that needs another platform
   than Linux runs in a job that can run it.
 - **Full,** `./build.ps1`: everything, packaging, integration, smoke, the browsers, WebView2 and Android's E2E

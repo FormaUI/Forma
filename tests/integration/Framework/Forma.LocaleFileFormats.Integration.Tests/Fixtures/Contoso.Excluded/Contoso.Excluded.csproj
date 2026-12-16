@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- A console program referencing the format's package without its build assets, which brings no format. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <OutputType>Exe</OutputType>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="formaui-net.Framework.Localization.Runtime" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+        <PackageReference Include="Contoso.Localization.Lines" ExcludeAssets="build;buildTransitive" />
+    </ItemGroup>
+
+</Project>
