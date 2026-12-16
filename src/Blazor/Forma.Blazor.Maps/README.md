@@ -57,7 +57,7 @@ and the classes above it part the values left. Each breakpoint is rounded to two
 `ValueFormat` writes, so the legend reads round numbers. Where the values can't fill five classes, the map draws fewer
 rather than an empty one: values all equal draw one class, and a map without values draws its no-data key alone.
 
-A host gives `Breakpoints` to keep the classes the same from one period to the next, where quantiles would move a
+A host gives `Breakpoints` to keep the classes the same from one period to the next, where equal shares would move a
 country between shades though its value didn't change:
 
 ```razor
@@ -86,7 +86,7 @@ class takes the last, which stands furthest from the backdrop.
 | `Title` | The map's title, which names the figure and its table |
 | `Values` | Each country's value, under its ISO 3166-1 alpha-2 code |
 | `ValueFormat` | The .NET numeric format of the legend and the table, up to two decimals where it is null |
-| `Breakpoints` | One to four values between the classes, ascending, in place of the quantiles |
+| `Breakpoints` | One to four values between the classes, ascending, in place of the equal shares |
 | `ShowTable` | Whether a toggle beneath the map shows its table to every reader |
 
 The map refuses a `ValueFormat` that isn't a .NET numeric format for a double, such as `D`, with an

@@ -7,6 +7,33 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The world map classes equal shares, as written, and dots only what can't be seen
+
+*December 17, 2026, by the maintainer, taking a session's recommendation on the departures the map's first two steps
+made from its design. Supersedes the default classing of
+[the world map is built as its design states](#the-world-map-is-built-as-its-design-states).*
+
+- **Decided:** [the world map design](world-map-design.md) takes each departure:
+  - without a host's breakpoints, each class takes an equal share of the values not yet classed, a run of the class's
+    lowest value that fills its share is a class of its own, and a breakpoint whose nearest rounding would leave its
+    class empty rounds up;
+  - a value is classed as `ValueFormat` writes it;
+  - a country takes a dot where its largest part spans fewer than 4 pixels at the map's width, the dot's target still
+    24 pixels;
+  - a single class writes its lowest and highest values beside its swatch;
+  - `WorldMapCountries.Codes` lists the codes the map knows.
+- **Why:** quantiles of all the values, with a breakpoint dropped where it would leave a class empty, draw one class for
+  nine values of 1 and one of 100, and three for sixty values of 1 beneath forty others, where equal shares draw two
+  and five. Classing as written keeps the legend and the table agreeing on every country's class. A 24-pixel threshold
+  turns most of Europe, the Caribbean and the Gulf into clusters at a phone's width, while the table and the range
+  control reach every country, as WCAG 2.5.8 accepts in place of a target. The codes let a host check its figures
+  before the map refuses them.
+- **Turned down:**
+  - quantiles of all the values, which empty classes where many values are equal;
+  - classing the values themselves, which can shade two countries the legend writes alike in different classes;
+  - a dot for every country smaller than a 24-pixel target, which hides the shades of the regions densest in
+    countries.
+
 ## A third party's format is checked through Forma's packages in every full run
 
 *December 16, 2026, by the maintainer, making the package probe built for Locali's request 52 a permanent check.*
@@ -83,7 +110,9 @@ the same day by [a locale file format is declared once](#a-locale-file-format-is
 
 ## The world map is built as its design states
 
-*December 16, 2026, by the maintainer, approving a session's proposal with changes of the maintainer's own.*
+*December 16, 2026, by the maintainer, approving a session's proposal with changes of the maintainer's own. Its
+default classing superseded on December 17 by
+[the world map classes equal shares](#the-world-map-classes-equal-shares-as-written-and-dots-only-what-cant-be-seen).*
 
 - **Decided:** `FormaWorldMap` is built as [the world map design](world-map-design.md) states, and starts while the
   hold on every other new component stands:

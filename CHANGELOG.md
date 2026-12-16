@@ -66,7 +66,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   sees, and Enter closed the table and took it from assistive technology.
 - `FormaWorldMap`, in the new package `formaui-net.Blazor.Maps` and [the world map design](docs/world-map-design.md),
   shades the world's countries by the values a host gives under their ISO 3166-1 alpha-2 codes. It draws up to five
-  classes of one hue, from the values' quantiles or the host's `Breakpoints`, with a legend, and assistive technology
+  classes of one hue, from equal shares of the values or the host's `Breakpoints`, with a legend, and assistive technology
   reads the values as a table. A country too small to see is a dot, and dots that would overlap are a cluster.
   `WorldMapCountries.Codes` lists the codes the map knows, and Forma's language packs carry the countries' names.
 - `ThemeContrast`, in `formaui-net.Framework.Themes.Testing`, holds a theme's map scale to its target: each of

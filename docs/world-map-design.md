@@ -42,21 +42,29 @@ is the first use, and nothing in the map is particular to it.
   no data, which is never a zero.
 - **The host's errors are refused.** A code that isn't a country the map knows, such as `UK` for the United Kingdom,
   and a value that isn't a finite number are errors in the host's figures. The map refuses them, as the charts refuse
-  `NaN`.
+  `NaN`. `WorldMapCountries.Codes` lists the codes the map knows, so a host can check its figures before handing them
+  over.
 - **`ValueFormat`**, a .NET numeric format string, writes the values in the readout, the legend and the table in the
   culture, up to two decimals where it is null.
 
 ## The scale
 
 - **Five classes of one hue.** Each country holding a value is shaded by its class, from the first step of the scale,
-  nearest the land color, for the lowest class to the fifth, furthest from it, for the highest. A value equal to a
-  breakpoint falls in the class above it, and equal values always share a class.
-- **Quantiles by default.** Without `Breakpoints`, the map places up to four breakpoints at the quantiles of the
-  countries' values, so each class holds about as many countries. Each breakpoint is rounded to two significant
-  figures and to a value `ValueFormat` writes. A breakpoint that rounds onto another, or that would leave a class
-  empty, is dropped, so the map draws fewer classes rather than an empty one.
+  nearest the land color, for the lowest class to the fifth, furthest from it, for the highest.
+- **Classed as written.** A value is classed as `ValueFormat` writes it. Values written alike share a class, and a value
+  written as a breakpoint falls in the class above it, so the legend and the table never disagree about a country's
+  class.
+- **Equal shares by default.** Without `Breakpoints`, the map parts the values into classes from the lowest, each class
+  taking an equal share of the values not yet classed, so each holds about as many countries:
+  - A class's breakpoint is the value at its share, rounded to two significant figures and to a value `ValueFormat`
+    writes, and rounded up where the nearest rounding would leave the class empty.
+  - Where the class's lowest value runs as far as its share, the run is a class of its own, and its breakpoint is the
+    value after it. Nine values of 1 and one of 100 draw two classes, and sixty values of 1 beneath forty from 2 to 41
+    draw five.
+  - A breakpoint written as the one before it is dropped, and the classes end where no value stands at or above the
+    next breakpoint, so the map draws fewer classes rather than an empty one.
 - **Breakpoints a host gives.** `Breakpoints` takes one to four values in ascending order, which make two to five
-  classes. A host gives them to keep the classes the same from one period to the next, where quantiles would move a
+  classes. A host gives them to keep the classes the same from one period to the next, where equal shares would move a
   country between shades though its value didn't change. A class of a host's breakpoints may be empty. The map refuses
   breakpoints that aren't finite, aren't ascending, number more than four, or that `ValueFormat` writes alike.
 - **Fewer classes spread across the scale.** Fewer than five classes take steps spread across it, the first and the
@@ -74,7 +82,8 @@ is the first use, and nothing in the map is particular to it.
 ## The legend
 
 - **A key per class.** The legend draws one swatch per class, in order from the inline start, and writes each
-  breakpoint between the two swatches it parts, by `ValueFormat`. A single class writes its value beneath its swatch.
+  breakpoint between the two swatches it parts, by `ValueFormat`. A single class writes its lowest and highest values
+  beside its swatch, as "100 – 109", or its one value where the format writes them alike.
 - **No data apart.** A separate key names the land color as having no data.
 
 ## Reading the values
@@ -109,9 +118,13 @@ on a different country than the others.
 
 ## Small countries
 
-- **A dot where a shape is too small.** A country drawn as a dot, and a country whose shape is smaller than a target at
-  the map's width, takes a dot at its label point, shaded by its class. The dot's target is 24 pixels across, wider
-  than the dot.
+- **A dot where a shape is too small to see.** A country drawn as a dot, and a country whose largest part spans fewer
+  than 4 pixels at the map's width, takes a dot at its label point, shaded by its class. The dot's target is 24 pixels
+  across, wider than the dot.
+- **Shapes smaller than a target.** A shape that spans 4 pixels or more stays a shape, though it is smaller than a
+  target. Drawing every country smaller than a target as a dot would turn most of Europe, the Caribbean and the Gulf
+  into clusters at a phone's width, hiding their shades. The table and the range control reach every country, which
+  WCAG 2.5.8 accepts in place of a target.
 - **Clusters where dots would overlap.** Dots whose targets would overlap at the map's width are drawn as one cluster,
   which shows how many countries it holds. Activating a cluster opens a native popover listing its countries, each with
   its value, and each a button that selects it.

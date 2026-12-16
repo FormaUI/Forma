@@ -23,7 +23,9 @@ it, and adds each term it introduces to [the vocabulary](repository-vocabulary.m
      chart series, the paper and the ink. The table landed in the keyboard's order, ahead of step 3, and the map's
      check page landed in the render mode inventory, which holds a component in progress to one, ahead of step 6: a
      browser check in every runtime holds the shading and the table, and Tab passing over the map.
-   - Departed from the design, each for the maintainer to take into it or turn down:
+   - ✅ Departed from the design, each taken into it, as
+     [the decision record](decisions.md#the-world-map-classes-equal-shares-as-written-and-dots-only-what-cant-be-seen)
+     records:
      - A country takes a dot where its largest part spans fewer than 4 pixels at the tier's width, where the design
        says a 24-pixel target. A 24-pixel threshold turns most of Europe, the Caribbean and the Gulf into clusters at a
        phone's width, hiding their shades, while the table and the range control reach every country, which WCAG 2.5.8

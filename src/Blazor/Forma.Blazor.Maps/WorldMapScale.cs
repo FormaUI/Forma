@@ -47,7 +47,7 @@ internal sealed class WorldMapScale
     /// <summary>The step of the scale, from 1 nearest the land color to 5 furthest from it, each class takes, in order.</summary>
     public IReadOnlyList<int> Steps { get; }
 
-    /// <summary>Creates the classes of <paramref name="values"/>, from <paramref name="breakpoints"/> where the host gives them and from the values' quantiles otherwise.</summary>
+    /// <summary>Creates the classes of <paramref name="values"/>, from <paramref name="breakpoints"/> where the host gives them and from equal shares of the values otherwise.</summary>
     /// <param name="values">The countries' values.</param>
     /// <param name="breakpoints">The host's breakpoints, ascending.</param>
     /// <param name="valueFormat">The .NET numeric format the map writes its values in.</param>
