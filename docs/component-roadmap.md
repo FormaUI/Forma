@@ -41,7 +41,7 @@ src/Blazor/
 
 ## Build order
 
-The components still to build, in the order dependency and reuse suggest. What is in progress finishes before the next starts.
+The components still to build, in the order dependency and reuse suggest. What is in progress finishes before the next starts, and none starts while the maintainer holds new components, as [the decision record](decisions.md#no-new-component-starts-for-now) states.
 
 | Order | Components | Rationale |
 |---|---|---|

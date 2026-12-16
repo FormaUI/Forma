@@ -7,6 +7,18 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## No new component starts for now
+
+*December 16, 2026, by the maintainer.*
+
+- **Decided:** no component on [the roadmap](component-roadmap.md) starts until the maintainer lifts the hold,
+  `FormaWorldMap`, which a host's request 49 asks for, among them. The work goes to fixing what Forma has: its
+  defects, its failing and unexplained checks, and the requests that change its existing components or its build, as
+  Locali's request 50 does.
+- **Why:** the maintainer wants what Forma has fixed before it grows.
+- **Turned down:** designing and building `FormaWorldMap` next, as a session recommended once `FormaSideNavigation`
+  was approved.
+
 ## A focus rule keeps a transparent outline beside its ring
 
 *December 16, 2026, by the maintainer, approving what a session proposed.*

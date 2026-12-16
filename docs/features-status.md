@@ -2,7 +2,7 @@
 
 ## Current state
 
-**Forma has 83 implemented components. It runs statically, under Interactive Server, WebAssembly and Auto, and in Blazor Hybrid on WPF, Windows Forms and MAUI on Windows. Every component is checked statically, under each interactive render mode and in a WPF web view, every call it makes to a script and every call back among it; each Blazor Hybrid host's setup is checked from its example; and an inventory holds every component to every render mode.** The product, infrastructure and release work that remains is tracked below, beside the [components still to build](#components-to-build).
+**Forma has 88 implemented components. It runs statically, under Interactive Server, WebAssembly and Auto, and in Blazor Hybrid on WPF, Windows Forms and MAUI on Windows. Every component is checked statically, under each interactive render mode and in a WPF web view, every call it makes to a script and every call back among it; each Blazor Hybrid host's setup is checked from its example; and an inventory holds every component to every render mode.** The product, infrastructure and release work that remains is tracked below, beside the [components still to build](#components-to-build).
 
 | Measure | Now |
 | --- | --- |
@@ -20,15 +20,15 @@ The gate runs every check [the verification design](verification-design.md#gates
 
 | Work | State |
 | --- | --- |
-| [Components to build](#components-to-build) | The roadmap, the world map first |
+| [Components to build](#components-to-build) | Held by the maintainer: no new component starts for now |
 | [Blazor Hybrid on phones and Macs](#blazor-hybrid-on-phones-and-macs) | The component suite on iOS and Mac Catalyst |
 | [The DOM watcher and engine](#the-dom-watcher-and-engine) | Steps 5 to 11 open |
 | [The composer's later phases](#the-composers-later-phases) | Planned |
 | [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own, the examples' locale lint, the check loop, the affected-checks command, CI's full run in 15 minutes on four occasions alone, and the SDK's pin following Microsoft's patches daily |
-| [Deterministic checks](#deterministic-checks) | All eight steps landed in `1.0.0-preview.28`; three intermittent failures left to name |
+| [Deterministic checks](#deterministic-checks) | All eight steps landed in `1.0.0-preview.28`; two intermittent failures left to name |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
-| [A host's requests](#a-hosts-requests) | Eight components implemented, one on the roadmap, forty-four changes fixed and one already met |
+| [A host's requests](#a-hosts-requests) | Eight components implemented, one on the roadmap and held, forty-four changes fixed and one already met |
 | [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, fixed in `1.0.0-preview.31`, and another format's locale files embedded by the build, open |
 | [A security check](#a-security-check) | Every step in place |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
@@ -128,7 +128,7 @@ Each feature, the document that states it, its state, and the month it first lan
 
 ## Components to build
 
-[The roadmap](component-roadmap.md) orders what is built next: the world map; the notes editor, export button, design picker and font picker; the permission matrix, product options editor and filter editor; the remaining icon buttons; the context menu; the media picker; the launch bar; the gallery; and the image editor.
+The maintainer holds every new component for now, as [the decision record](decisions.md#no-new-component-starts-for-now) states, so fixes come first. [The roadmap](component-roadmap.md) orders what is built once the hold ends: the world map; the notes editor, export button, design picker and font picker; the permission matrix, product options editor and filter editor; the remaining icon buttons; the context menu; the media picker; the launch bar; the gallery; and the image editor.
 
 <a id="blazor-hybrid-on-phones-and-macs"></a>
 
@@ -233,9 +233,6 @@ where each depends on timing, on load or on the tests before it, and
   check, the early runs released by the check, the script tests isolated and off real time, the component and unit
   tests off the clock, the checks waiting on signals the product shows, the remaining script-test waits, and a guard
   against the patterns coming back.
-- **Left.** A WebKit check that stalls now and then with its page drawing nothing, [issue 95](https://github.com/FormaUI/Forma/issues/95),
-  as #61 and #77 did; a check failing on a Playwright timeout now says how each page it held answered, so its next
-  occurrence names whether the page itself stopped.
 - **Left.** A composer command lost in WebKit on Windows, twice: a host plugin's "Insert Picture" on December 8, and its
   "Show Selection" on December 10. Each was pressed in the plugins' bar just after the editor lost the focus to it. The
   page kept answering and drawing, the command changed nothing, and Forma logged nothing on its host or its pages,
@@ -298,7 +295,7 @@ A host's list of what it needs from Forma named five components Forma lacked: `F
 - forty-five changes to components that exist;
 - a language picker for editors, a component Forma lacked and now implements;
 - a grouped side navigation, a component Forma lacked and now implements;
-- a world map, a component Forma lacks, which [the roadmap](component-roadmap.md) builds first.
+- a world map, a component Forma lacks, on [the roadmap](component-roadmap.md) and held with every new component.
 
 They are listed here in the order they are taken, each under Forma's number for it, with what the code does and its
 state, and, from those after `1.0.0-preview.27`, the release that answers it.
