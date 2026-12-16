@@ -467,7 +467,7 @@
         }
 
         [Fact]
-        public async Task Should_show_its_table_behind_a_toggle_where_asked_and_keep_it_open_for_assistive_technology_otherwise()
+        public async Task Should_show_its_table_behind_a_toggle_where_asked_and_keep_it_outside_any_toggle_for_assistive_technology_otherwise()
         {
             // Arrange
             using var ctx = await CreateContextAsync();
@@ -479,8 +479,8 @@
 
             // Assert
             Assert.Multiple(
-                () => Assert.True(hidden.Find("details.forma-chart-table-view").HasAttribute("open")),
-                () => Assert.Empty(hidden.FindAll("summary")),
+                () => Assert.NotNull(hidden.Find("div.forma-chart-table-view > table")),
+                () => Assert.Empty(hidden.FindAll("details")),
                 () => Assert.False(shown.Find("details.forma-chart-table-view").HasAttribute("open")),
                 () => Assert.True(shown.Find("details.forma-chart-table-view").ClassList.Contains("is-shown")),
                 () => Assert.Equal("Show as Table", shown.Find("summary").TextContent));

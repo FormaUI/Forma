@@ -83,9 +83,6 @@ public sealed partial class FormaChartFrame : FormaElementBase
         }
     }
 
-    private string TableViewClass
-        => ShowTable ? "forma-chart-table-view is-shown" : "forma-chart-table-view";
-
     // Whether the legend draws: for two or more series, or for the marks a line chart's points carry.
     private bool HasLegend
         => Series.Count > 1 || HasMarkLegend;

@@ -36,6 +36,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   [the charts design](docs/charts-design.md#decision-summary) sets out, so a format of whole numbers, such as `#,0`,
   steps by whole numbers. Counts that stay at 0 read 0 and 1 rather than `0, 0, 1, 1, 1`, and counts below four read
   0, 1, 2 and 3. This answers [a host's request 51](docs/features-status.md#a-hosts-requests).
+- The table of `FormaLineChart` and `FormaBarChart` that assistive technology reads stands outside any toggle unless
+  `ShowTable` asks for one, as [the charts design](docs/charts-design.md#decision-summary) sets out. It stood in an open
+  toggle without a summary, which the browser gives a summary of its own, so the keyboard stopped on a control no one
+  sees, and Enter closed the table and took it from assistive technology.
 - `FormaWorldMap`, in the new package `formaui-net.Blazor.Maps` and [the world map design](docs/world-map-design.md),
   shades the world's countries by the values a host gives under their ISO 3166-1 alpha-2 codes. It draws up to five
   classes of one hue, from the values' quantiles or the host's `Breakpoints`, with a legend, and assistive technology

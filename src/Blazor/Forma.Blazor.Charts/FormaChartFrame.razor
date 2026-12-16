@@ -1,6 +1,39 @@
 @namespace Forma.Blazor.Components.Charts
 @inherits FormaElementBase
 
+@{
+    RenderFragment table = @<table class="forma-chart-table" aria-labelledby="@TitleId">
+        <thead>
+            <tr>
+                <th scope="col">@L["Time"]</th>
+                @foreach (var series in Series)
+                {
+                    <th scope="col">@series.Name</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            <FormaItemRuns TItem="int" Items="PeriodIndexes" ItemKey="index => index" Context="rowIndex">
+                <ItemContent>
+                <tr>
+                    <th scope="row">@Layout.PeriodTexts[rowIndex]</th>
+                    @for (var seriesIndex = 0; seriesIndex < Series.Count; seriesIndex++)
+                    {
+                        <td>
+                            @GetValueText(seriesIndex, rowIndex)
+                            @if (GetPointNote(seriesIndex, rowIndex) is { } note)
+                            {
+                                <span class="forma-chart-table-note">@note</span>
+                            }
+                        </td>
+                    }
+                </tr>
+                </ItemContent>
+            </FormaItemRuns>
+        </tbody>
+    </table>;
+}
+
 <figure id="@Id"
         data-rid="@Context.RuntimeId"
         class="@RootClass"
@@ -165,41 +198,16 @@
                @bind:event="oninput" />
     }
 
-    @* The table stands open and visually hidden for assistive technology, or behind a toggle every reader opens. *@
-    <details class="@TableViewClass" open="@(!ShowTable)">
-        @if (ShowTable)
-        {
+    @* The table stands visually hidden for assistive technology, or behind a toggle every reader opens. *@
+    @if (ShowTable)
+    {
+        <details class="forma-chart-table-view is-shown">
             <summary class="forma-chart-table-toggle">@L["Show as Table"]</summary>
-        }
-        <table class="forma-chart-table" aria-labelledby="@TitleId">
-            <thead>
-                <tr>
-                    <th scope="col">@L["Time"]</th>
-                    @foreach (var series in Series)
-                    {
-                        <th scope="col">@series.Name</th>
-                    }
-                </tr>
-            </thead>
-            <tbody>
-                <FormaItemRuns TItem="int" Items="PeriodIndexes" ItemKey="index => index" Context="rowIndex">
-                    <ItemContent>
-                    <tr>
-                        <th scope="row">@Layout.PeriodTexts[rowIndex]</th>
-                        @for (var seriesIndex = 0; seriesIndex < Series.Count; seriesIndex++)
-                        {
-                            <td>
-                                @GetValueText(seriesIndex, rowIndex)
-                                @if (GetPointNote(seriesIndex, rowIndex) is { } note)
-                                {
-                                    <span class="forma-chart-table-note">@note</span>
-                                }
-                            </td>
-                        }
-                    </tr>
-                    </ItemContent>
-                </FormaItemRuns>
-            </tbody>
-        </table>
-    </details>
+            @table
+        </details>
+    }
+    else
+    {
+        <div class="forma-chart-table-view">@table</div>
+    }
 </figure>
