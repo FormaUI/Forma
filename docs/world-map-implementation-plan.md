@@ -43,8 +43,11 @@ it, and adds each term it introduces to [the vocabulary](repository-vocabulary.m
        them apart, where the design says one value beneath it.
      - `WorldMapCountries.Codes` lists the codes the map knows, so a host can check its figures before handing them
        over.
-3. **Reading the values.** The hover readout, the keyboard's range control and its outline, and the table's order.
+3. ✅ **Reading the values.** The hover readout, the keyboard's range control and its outline, and the table's order.
    - Gate: bUnit tests and browser checks in every render mode, the static rendering leaving the range control out.
+   - Landed with each country's shape drawn in an SVG of its own over the map, beside its dots and its readout, so
+     hovering any of them shows the readout by CSS alone. The range control's outline and readout show while it holds
+     the focus, as the charts' scrubber's do.
 4. **Selecting and choosing.** `SelectedCountry`, the card, `OnChoose` and `ChooseText`, Enter through the input
    router, the clusters' popovers and the table's buttons.
    - Gate: bUnit tests and browser checks, by pointer, touch and keyboard, in every render mode.

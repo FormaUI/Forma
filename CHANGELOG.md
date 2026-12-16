@@ -68,6 +68,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   shades the world's countries by the values a host gives under their ISO 3166-1 alpha-2 codes. It draws up to five
   classes of one hue, from equal shares of the values or the host's `Breakpoints`, with a legend, and assistive technology
   reads the values as a table. A country too small to see is a dot, and dots that would overlap are a cluster.
+  Hovering a country shows its name and value in a line beneath the map, and a cluster names its countries, statically
+  too; an interactive map's range control steps through the countries from the highest value, outlining each.
   `WorldMapCountries.Codes` lists the codes the map knows, and Forma's language packs carry the countries' names.
 - `ThemeContrast`, in `formaui-net.Framework.Themes.Testing`, holds a theme's map scale to its target: each of
   `--map-land-color` and `--map-scale-1-color` to `--map-scale-5-color` stands further from the flat backdrop in OKLab

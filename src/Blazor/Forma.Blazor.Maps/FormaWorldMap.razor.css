@@ -1,8 +1,9 @@
 /* ============================================================
    FormaWorldMap — the world's countries, each shaded by its class. The shapes are a drawing stretched over the map's
    width; the dots and clusters are placed in fractions of it, the set formed for the widest width the map reaches
-   drawn by a container query. The legend and the table are laid out by logical properties; the drawing is geography,
-   drawn left to right in every culture.
+   drawn by a container query. The country or cluster under the pointer, and the country the range control reads while
+   it holds the focus, shows its readout in the line beneath the drawing. The legend, the readouts and the table are laid
+   out by logical properties; the drawing is geography, drawn left to right in every culture.
    ============================================================ */
 
 /* A map fills the inline size it's given, and keeps a floor where a host sizes it by its content, since its drawing
@@ -77,62 +78,104 @@
 
 /* ---- Drawing ---- */
 
-/* The drawing stands half a target in from the figure's edges, so a dot at the edge of the world keeps its target. */
+/* The drawing stands half a target in from the figure's edges, so a dot at the edge of the world keeps its target, and keeps a
+   line beneath the map for the readout. */
 .forma-world-map-drawing {
-    position: relative;
     padding: calc(var(--target-size-sm) / 2);
+    padding-block-end: calc(var(--target-size-sm) / 2 + var(--line-height-target) * 1em);
     container-type: inline-size;
 }
 
-.forma-world-map-countries {
-    display: block;
+/* The plane the countries stand on, in the drawing's proportions, each country's shape, dots and readout placed over it. */
+.forma-world-map-plane {
+    position: relative;
+    isolation: isolate;
+}
+
+/* A country holds its shape, its dots and its readout, so hovering any of them shows its readout. */
+.forma-world-map-country,
+.forma-world-map-cluster-group {
+    display: contents;
+}
+
+/* A country's shape is a drawing of its own over the whole plane, which the pointer reaches only where the shape is painted. */
+.forma-world-map-shape {
+    position: absolute;
+    inset: 0;
     inline-size: 100%;
-    block-size: auto;
+    block-size: 100%;
     overflow: visible;
+    pointer-events: none;
 }
 
 /* A country's border is a hairline in the border color, as thin at every width the drawing stretches to. */
-.forma-world-map-shape {
+.forma-world-map-shape path {
     fill: var(--forma-world-map-step-color, var(--map-land-color));
     fill-rule: evenodd;
     stroke: var(--map-border-color);
     stroke-width: 0.5px;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
+    pointer-events: visiblePainted;
 }
 
-/* A width's dots and clusters stand over the drawing, each placed by fractions of it; only the set formed for the
-   widest width the map reaches draws. */
-.forma-world-map-tier {
-    position: absolute;
-    inset: calc(var(--target-size-sm) / 2);
+/* Each width's dots and clusters are placed by fractions of the plane; only the set formed for the widest width the map
+   reaches draws. */
+.forma-world-map-dot,
+.forma-world-map-cluster-group {
     display: none;
 }
 
 /* 40rem and 80rem are 640px and 1280px, the widths the dots and clusters are formed for. */
 @container (inline-size < 40rem) {
-    .forma-world-map-tier.is-tier-320 {
+    .forma-world-map-dot.is-tier-320 {
         display: block;
+    }
+
+    .forma-world-map-cluster-group.is-tier-320 {
+        display: contents;
     }
 }
 
 @container (40rem <= inline-size < 80rem) {
-    .forma-world-map-tier.is-tier-640 {
+    .forma-world-map-dot.is-tier-640 {
         display: block;
+    }
+
+    .forma-world-map-cluster-group.is-tier-640 {
+        display: contents;
     }
 }
 
 @container (inline-size >= 80rem) {
-    .forma-world-map-tier.is-tier-1280 {
+    .forma-world-map-dot.is-tier-1280 {
         display: block;
+    }
+
+    .forma-world-map-cluster-group.is-tier-1280 {
+        display: contents;
     }
 }
 
 .forma-world-map-dot,
 .forma-world-map-cluster {
     position: absolute;
+    z-index: 2;
     inset-inline-start: var(--forma-world-map-x);
     inset-block-start: var(--forma-world-map-y);
+    translate: -50% -50%;
+}
+
+/* A dot's or a cluster's target is wider than its mark, centered on it. */
+.forma-world-map-dot::before,
+.forma-world-map-cluster::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 50%;
+    inset-block-start: 50%;
+    inline-size: var(--target-size-sm);
+    block-size: var(--target-size-sm);
+    border-radius: 50%;
     translate: -50% -50%;
 }
 
@@ -161,9 +204,59 @@
     line-height: 1;
 }
 
+/* ---- Readout ---- */
+
+/* A country's or a cluster's readout stands in the line beneath the map, in the culture's direction; a longer one wraps over what
+   follows the map. */
+.forma-world-map-readout {
+    position: absolute;
+    z-index: 3;
+    inset-block-start: calc(100% + var(--target-size-sm) / 2);
+    inset-inline: 0;
+    display: none;
+    background: var(--chart-surface-color);
+    text-align: start;
+    pointer-events: none;
+}
+
+.forma-world-map-readout-value {
+    margin-inline-start: var(--space-2);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The country or cluster under the pointer shows its readout, and so does the country the range control reads while it holds
+   the focus, unless the pointer hovers another. */
+.forma-world-map-country:hover > .forma-world-map-readout,
+.forma-world-map-cluster-group:hover > .forma-world-map-readout,
+.forma-world-map:has(.forma-world-map-range:focus-visible) .forma-world-map-country.is-read > .forma-world-map-readout {
+    display: block;
+}
+
+.forma-world-map-plane:has(.forma-world-map-country:hover, .forma-world-map-cluster-group:hover) .forma-world-map-country.is-read:not(:hover) > .forma-world-map-readout {
+    display: none;
+}
+
+/* The country the range control reads is outlined in the focus ring's color and width while the control holds the focus, its
+   shape raised over its neighbors', and so is the cluster holding it. */
+.forma-world-map:has(.forma-world-map-range:focus-visible) .forma-world-map-country.is-read > .forma-world-map-shape {
+    z-index: 1;
+}
+
+.forma-world-map:has(.forma-world-map-range:focus-visible) .forma-world-map-country.is-read > .forma-world-map-shape path {
+    stroke: var(--focus-color);
+    stroke-width: var(--focus-ring-width);
+}
+
+.forma-world-map:has(.forma-world-map-range:focus-visible) .forma-world-map-country.is-read > .forma-world-map-dot,
+.forma-world-map:has(.forma-world-map-range:focus-visible) .forma-world-map-cluster-group.is-read > .forma-world-map-cluster {
+    box-shadow: var(--focus-ring);
+}
+
 /* ---- Reading without the drawing ---- */
 
-/* The table, unless a toggle shows it, stays in the accessibility tree, hidden from view. */
+/* The range control, and the table unless a toggle shows it, stay in the accessibility tree, hidden from view. */
+.forma-world-map-range,
 .forma-world-map-table-view:not(.is-shown) {
     position: absolute;
     inline-size: 1px;

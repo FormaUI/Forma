@@ -38,7 +38,7 @@ internal sealed class WorldMapDrawing
     /// <summary>The code of every country the map knows: those it draws and those its table alone holds.</summary>
     public FrozenSet<string> Codes { get; }
 
-    /// <summary>The dots and clusters for each width a map is drawn at, the narrowest first.</summary>
+    /// <summary>The clusters for each width a map is drawn at, the narrowest first.</summary>
     public IReadOnlyList<WorldMapTier> Tiers { get; }
 
     private static WorldMapDrawing Load()
@@ -49,8 +49,11 @@ internal sealed class WorldMapDrawing
         var rawData = JsonSerializer.Deserialize(stream, WorldMapJsonContext.Default.RawWorldMap)
             ?? throw new InvalidOperationException($"The resource '{ResourceName}' could not be read.");
 
-        var countries = rawData.Countries.Select(country => new WorldMapCountry(country.Code, country.Shape, country.Label[0], country.Label[1])).ToArray();
-        var countryByCode = countries.ToFrozenDictionary(country => country.Code, StringComparer.Ordinal);
+        var dotWidths = rawData.Tiers
+            .SelectMany(tier => tier.Dots.Select(code => (Code: code, tier.Width)))
+            .GroupBy(dot => dot.Code, StringComparer.Ordinal)
+            .ToFrozenDictionary(dots => dots.Key, dots => (IReadOnlyList<int>)Array.AsReadOnly([.. dots.Select(dot => dot.Width)]), StringComparer.Ordinal);
+        var countries = rawData.Countries.Select(country => new WorldMapCountry(country.Code, country.Shape, country.Label[0], country.Label[1], dotWidths.GetValueOrDefault(country.Code, []))).ToArray();
 
         return new WorldMapDrawing(
             rawData.Width,
@@ -59,16 +62,15 @@ internal sealed class WorldMapDrawing
             rawData.Countries.Select(country => country.Code).Concat(rawData.TableOnly).ToFrozenSet(StringComparer.Ordinal),
             Array.AsReadOnly([.. rawData.Tiers.Select(tier => new WorldMapTier(
                 tier.Width,
-                Array.AsReadOnly([.. tier.Dots.Select(code => countryByCode[code])]),
                 Array.AsReadOnly([.. tier.Clusters.Select(cluster => new WorldMapCluster(cluster.At[0], cluster.At[1], cluster.Codes))])))]));
     }
 }
 
-/// <summary>A country the map draws: its code, the path of its shape where it has one, and its label point, in the drawing's units.</summary>
-internal sealed record WorldMapCountry(string Code, string? Shape, double LabelX, double LabelY);
+/// <summary>A country the map draws: its code, the path of its shape where it has one, its label point, in the drawing's units, and the widths of the maps that draw it as a dot.</summary>
+internal sealed record WorldMapCountry(string Code, string? Shape, double LabelX, double LabelY, IReadOnlyList<int> DotWidths);
 
-/// <summary>The countries a map of a width draws as dots, and the clusters it draws.</summary>
-internal sealed record WorldMapTier(int Width, IReadOnlyList<WorldMapCountry> Dots, IReadOnlyList<WorldMapCluster> Clusters);
+/// <summary>The clusters a map of a width draws.</summary>
+internal sealed record WorldMapTier(int Width, IReadOnlyList<WorldMapCluster> Clusters);
 
 /// <summary>Countries whose dots would overlap, drawn as one mark at their center, in the drawing's units.</summary>
 internal sealed record WorldMapCluster(double X, double Y, IReadOnlyList<string> Codes);

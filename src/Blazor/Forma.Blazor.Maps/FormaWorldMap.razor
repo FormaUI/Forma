@@ -10,7 +10,7 @@
             </tr>
         </thead>
         <tbody>
-            @foreach (var (name, value) in Rows)
+            @foreach (var (_, name, value) in Rows)
             {
                 <tr>
                     <th scope="row">@name</th>
@@ -69,32 +69,61 @@
         </span>
     </div>
 
-    @* The drawing is geography, drawn left to right in every culture, and hidden from assistive technology, which reads the table. *@
+    @* The drawing is geography, drawn left to right in every culture, and hidden from assistive technology, which reads the table
+       and the range control. Each country holds its readout beside its shape and its dots, as each cluster does, so hovering one
+       shows its readout by CSS alone. *@
     <div class="forma-world-map-drawing" dir="ltr" aria-hidden="true">
-        <svg class="forma-world-map-countries" viewBox="@ViewBox" focusable="false">
+        <div class="forma-world-map-plane" style="@PlaneStyle">
             @foreach (var country in Drawing.Countries)
             {
-                @if (country.Shape is { } shape)
-                {
-                    <path class="forma-world-map-shape@(GetStepClass(country.Code))" d="@shape" data-country="@country.Code" />
-                }
+                <span class="@GetCountryClass(country.Code)" data-country="@country.Code">
+                    @if (country.Shape is { } shape)
+                    {
+                        <svg class="forma-world-map-shape" viewBox="@ViewBox" focusable="false"><path d="@shape" /></svg>
+                    }
+                    @foreach (var width in country.DotWidths)
+                    {
+                        <span class="forma-world-map-dot is-tier-@width" style="@GetPlaceStyle(country.LabelX, country.LabelY)"></span>
+                    }
+                    <span class="forma-world-map-readout" dir="@TextDirection">
+                        <span class="forma-world-map-readout-name">@GetCountryName(country.Code)</span>
+                        <span class="forma-world-map-readout-value"><bdi>@GetValueText(country.Code)</bdi></span>
+                    </span>
+                </span>
             }
-        </svg>
-
-        @foreach (var tier in Drawing.Tiers)
-        {
-            <div class="forma-world-map-tier is-tier-@tier.Width">
-                @foreach (var dot in tier.Dots)
-                {
-                    <span class="forma-world-map-dot@(GetStepClass(dot.Code))" style="@GetPlaceStyle(dot.LabelX, dot.LabelY)" data-country="@dot.Code"></span>
-                }
+            @foreach (var tier in Drawing.Tiers)
+            {
                 @foreach (var cluster in tier.Clusters)
                 {
-                    <span class="forma-world-map-cluster" style="@GetPlaceStyle(cluster.X, cluster.Y)">@cluster.Codes.Count</span>
+                    <span class="@GetClusterClass(tier.Width, cluster)">
+                        <span class="forma-world-map-cluster" style="@GetPlaceStyle(cluster.X, cluster.Y)">@cluster.Codes.Count</span>
+                        <span class="forma-world-map-readout" dir="@TextDirection">
+                            @foreach (var (name, index) in GetClusterNames(cluster).Select((name, index) => (name, index)))
+                            {
+                                @(index > 0 ? ", " : null)<span class="forma-world-map-readout-name">@name</span>
+                            }
+                        </span>
+                    </span>
                 }
-            </div>
-        }
+            }
+        </div>
     </div>
+
+    @* The keyboard moves through the countries holding a value by a native range control, which a renderer must answer to move
+       the outline and the readout. *@
+    @if (RendererInfo.IsInteractive && Rows.Length > 0)
+    {
+        <input class="forma-world-map-range"
+               type="range"
+               min="0"
+               max="@(Rows.Length - 1)"
+               step="1"
+               aria-labelledby="@TitleId"
+               aria-valuetext="@GetReading(ReadIndex)"
+               @bind:get="ReadIndex"
+               @bind:set="SetReadIndex"
+               @bind:event="oninput" />
+    }
 
     @* The table stands visually hidden for assistive technology, or behind a toggle every reader opens. *@
     @if (ShowTable)

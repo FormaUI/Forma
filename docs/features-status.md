@@ -20,7 +20,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 
 | Work | State |
 | --- | --- |
-| [Components to build](#components-to-build) | `FormaWorldMap` in progress, two of its six steps landed; every other new component held by the maintainer |
+| [Components to build](#components-to-build) | `FormaWorldMap` in progress, three of its six steps landed; every other new component held by the maintainer |
 | [Blazor Hybrid on phones and Macs](#blazor-hybrid-on-phones-and-macs) | The component suite on iOS and Mac Catalyst |
 | [The DOM watcher and engine](#the-dom-watcher-and-engine) | Steps 5 to 11 open |
 | [The composer's later phases](#the-composers-later-phases) | Planned |
@@ -128,7 +128,7 @@ Each feature, the document that states it, its state, and the month it first lan
 
 ## Components to build
 
-`FormaWorldMap` is being built, as [the world map design](world-map-design.md) states and [its implementation plan](world-map-implementation-plan.md) orders: its countries' data and the map drawn have landed, and reading the values, selecting and choosing, forced colors and print, and its Showcase come next. The maintainer holds every other new component for now, as [the decision record](decisions.md#no-new-component-starts-for-now) states, so fixes come first. [The roadmap](component-roadmap.md) orders what is built once the hold ends: the notes editor, export button, design picker and font picker; the permission matrix, product options editor and filter editor; the remaining icon buttons; the context menu; the media picker; the launch bar; the gallery; and the image editor.
+`FormaWorldMap` is being built, as [the world map design](world-map-design.md) states and [its implementation plan](world-map-implementation-plan.md) orders: its countries' data, the map drawn and reading the values have landed, and selecting and choosing, forced colors and print, and its Showcase come next. The maintainer holds every other new component for now, as [the decision record](decisions.md#no-new-component-starts-for-now) states, so fixes come first. [The roadmap](component-roadmap.md) orders what is built once the hold ends: the notes editor, export button, design picker and font picker; the permission matrix, product options editor and filter editor; the remaining icon buttons; the context menu; the media picker; the launch bar; the gallery; and the image editor.
 
 <a id="blazor-hybrid-on-phones-and-macs"></a>
 

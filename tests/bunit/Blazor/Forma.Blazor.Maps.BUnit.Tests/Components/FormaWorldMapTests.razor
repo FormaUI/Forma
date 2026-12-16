@@ -34,9 +34,21 @@
     private static int[] ReadKeySteps(IRenderedComponent<ContainerFragment> cut)
         => [.. cut.FindAll(".forma-world-map-legend .forma-world-map-key").Select(ReadStep).OfType<int>()];
 
-    // The step the country's shape wears, or null for the land color.
-    private static int? ReadShapeStep(IRenderedComponent<ContainerFragment> cut, string code)
-        => ReadStep(cut.Find($"path[data-country='{code}']"));
+    // The country's part of the drawing: its shape or dots, and its readout.
+    private static AngleSharp.Dom.IElement FindCountry(IRenderedComponent<ContainerFragment> cut, string code)
+        => cut.Find($".forma-world-map-country[data-country='{code}']");
+
+    // The step the country wears, or null for the land color.
+    private static int? ReadCountryStep(IRenderedComponent<ContainerFragment> cut, string code)
+        => ReadStep(FindCountry(cut, code));
+
+    // The parts of the country's readout: its name, and its value or no data.
+    private static string[] ReadReadout(IRenderedComponent<ContainerFragment> cut, string code)
+        => [.. FindCountry(cut, code).QuerySelector(".forma-world-map-readout")!.Children.Select(part => part.TextContent.Trim())];
+
+    // The countries the range control reads.
+    private static string?[] ReadReadCountries(IRenderedComponent<ContainerFragment> cut)
+        => [.. cut.FindAll(".forma-world-map-country.is-read").Select(country => country.GetAttribute("data-country"))];
 
     private static int? ReadStep(AngleSharp.Dom.IElement element)
         => element.ClassList.FirstOrDefault(name => name.StartsWith("is-step-", StringComparison.Ordinal)) is { } stepClass
@@ -50,7 +62,7 @@
     public sealed class Classes
     {
         [Fact]
-        public async Task Should_place_its_breakpoints_at_the_quantiles_so_each_class_holds_as_many_countries()
+        public async Task Should_part_its_values_into_equal_shares_so_each_class_holds_as_many_countries()
         {
             // Arrange
             using var ctx = await CreateContextAsync();
@@ -62,7 +74,7 @@
             Assert.Multiple(
                 () => Assert.Equal(["3", "5", "7", "9"], ReadBreakpoints(cut)),
                 () => Assert.Equal([1, 2, 3, 4, 5], ReadKeySteps(cut)),
-                () => Assert.Equal([1, 1, 2, 2, 3, 3, 4, 4, 5, 5], TenCountries.Select(code => ReadShapeStep(cut, code))));
+                () => Assert.Equal([1, 1, 2, 2, 3, 3, 4, 4, 5, 5], TenCountries.Select(code => ReadCountryStep(cut, code))));
         }
 
         [Fact]
@@ -74,15 +86,15 @@
             // Act
             var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1, 1, 1, 1, 1, 1, 1, 1, 1, 100)" />);
 
-            // Assert — every quantile falls on the run of ones, so the one breakpoint moves up to the value above it
+            // Assert — every share falls on the run of ones, so the one breakpoint moves up to the value above it
             Assert.Multiple(
                 () => Assert.Equal(["100"], ReadBreakpoints(cut)),
                 () => Assert.Equal([1, 5], ReadKeySteps(cut)),
-                () => Assert.Equal([1, 1, 1, 1, 1, 1, 1, 1, 1, 5], TenCountries.Select(code => ReadShapeStep(cut, code))));
+                () => Assert.Equal([1, 1, 1, 1, 1, 1, 1, 1, 1, 5], TenCountries.Select(code => ReadCountryStep(cut, code))));
         }
 
         [Fact]
-        public async Task Should_give_each_value_after_a_run_of_equal_values_a_class_of_its_own_where_the_quantiles_reach_it()
+        public async Task Should_give_each_value_after_a_run_of_equal_values_a_class_of_its_own_where_its_share_reaches_it()
         {
             // Arrange
             using var ctx = await CreateContextAsync();
@@ -93,7 +105,7 @@
             // Assert
             Assert.Multiple(
                 () => Assert.Equal(["2", "3", "4", "5"], ReadBreakpoints(cut)),
-                () => Assert.Equal([1, 1, 1, 1, 1, 1, 2, 3, 4, 5], TenCountries.Select(code => ReadShapeStep(cut, code))));
+                () => Assert.Equal([1, 1, 1, 1, 1, 1, 2, 3, 4, 5], TenCountries.Select(code => ReadCountryStep(cut, code))));
         }
 
         [Fact]
@@ -122,12 +134,12 @@
             // lists them by name
             Assert.Multiple(
                 () => Assert.Equal(["3", "6", "8", "9"], ReadBreakpoints(cut)),
-                () => Assert.Equal([1, 1, 2, 2, 3, 3, 4, 5, 5, 5], TenCountries.Select(code => ReadShapeStep(cut, code))),
+                () => Assert.Equal([1, 1, 2, 2, 3, 3, 4, 5, 5, 5], TenCountries.Select(code => ReadCountryStep(cut, code))),
                 () => Assert.Equal([["Uruguay", "10"], ["Ecuador", "9"], ["Paraguay", "9"]], ReadTable(cut).Take(3)));
         }
 
         [Fact]
-        public async Task Should_part_the_values_above_a_run_of_equal_values_at_their_own_quantiles()
+        public async Task Should_part_the_values_above_a_run_of_equal_values_into_equal_shares_of_their_own()
         {
             // Arrange — sixty countries at 1, then forty from 2 to 41
             using var ctx = await CreateContextAsync();
@@ -162,7 +174,7 @@
             // Arrange
             using var ctx = await CreateContextAsync();
 
-            // Act — to two significant figures, the quantile 102 rounds to 100, which leaves no value beneath it, so it rounds up to 110
+            // Act — to two significant figures, the share 102 rounds to 100, which leaves no value beneath it, so it rounds up to 110
             var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(100, 101, 102, 103, 104, 105, 106, 107, 108, 109)" />);
 
             // Assert — one class, in the last step, its lowest and highest values beside its key
@@ -170,7 +182,7 @@
                 () => Assert.Empty(ReadBreakpoints(cut)),
                 () => Assert.Equal([5], ReadKeySteps(cut)),
                 () => Assert.Equal(["100", "–", "109"], cut.Find(".forma-world-map-single-class").Children.Skip(1).Select(part => part.TextContent)),
-                () => Assert.All(TenCountries, code => Assert.Equal(5, ReadShapeStep(cut, code))));
+                () => Assert.All(TenCountries, code => Assert.Equal(5, ReadCountryStep(cut, code))));
         }
 
         [Fact]
@@ -186,7 +198,7 @@
             Assert.Multiple(
                 () => Assert.Equal([5], ReadKeySteps(cut)),
                 () => Assert.Equal("7", cut.Find(".forma-world-map-single-class").TextContent.Trim()),
-                () => Assert.All(TenCountries.Take(3), code => Assert.Equal(5, ReadShapeStep(cut, code))));
+                () => Assert.All(TenCountries.Take(3), code => Assert.Equal(5, ReadCountryStep(cut, code))));
         }
 
         [Fact]
@@ -202,7 +214,7 @@
             Assert.Multiple(
                 () => Assert.Equal(["10", "20"], ReadBreakpoints(cut)),
                 () => Assert.Equal([1, 3, 5], ReadKeySteps(cut)),
-                () => Assert.Equal([1, 3, 5, 5], TenCountries.Take(4).Select(code => ReadShapeStep(cut, code))));
+                () => Assert.Equal([1, 3, 5, 5], TenCountries.Take(4).Select(code => ReadCountryStep(cut, code))));
         }
 
         [Fact]
@@ -218,7 +230,7 @@
             Assert.Multiple(
                 () => Assert.Equal(["1,000"], ReadBreakpoints(cut)),
                 () => Assert.Equal([1, 5], ReadKeySteps(cut)),
-                () => Assert.All(TenCountries.Take(3), code => Assert.Equal(1, ReadShapeStep(cut, code))));
+                () => Assert.All(TenCountries.Take(3), code => Assert.Equal(1, ReadCountryStep(cut, code))));
         }
 
         [Fact]
@@ -232,9 +244,9 @@
 
             // Assert
             Assert.Multiple(
-                () => Assert.Equal(1, ReadShapeStep(cut, "BR")),
-                () => Assert.Equal(5, ReadShapeStep(cut, "AR")),
-                () => Assert.Null(ReadShapeStep(cut, "CL")));
+                () => Assert.Equal(1, ReadCountryStep(cut, "BR")),
+                () => Assert.Equal(5, ReadCountryStep(cut, "AR")),
+                () => Assert.Null(ReadCountryStep(cut, "CL")));
         }
 
         [Fact]
@@ -264,9 +276,9 @@
             var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values='new Dictionary<string, double> { ["SH"] = 3, ["BR"] = 1 }' />);
 
             // Assert
-            var dots = cut.FindAll(".forma-world-map-dot[data-country='SH']");
-            Assert.Equal(3, dots.Count);
-            Assert.All(dots, dot => Assert.Equal(5, ReadStep(dot)));
+            Assert.Multiple(
+                () => Assert.Equal(3, FindCountry(cut, "SH").QuerySelectorAll(".forma-world-map-dot").Length),
+                () => Assert.Equal(5, ReadCountryStep(cut, "SH")));
         }
     }
 
@@ -395,6 +407,122 @@
         }
     }
 
+    public sealed class Reading
+    {
+        [Fact]
+        public async Task Should_write_each_country_s_name_and_value_in_its_readout_and_no_data_where_it_holds_none()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values='new Dictionary<string, double> { ["BR"] = 1234.5 }' />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["Brazil", "1,234.5"], ReadReadout(cut, "BR")),
+                () => Assert.Equal(["Germany", "No data"], ReadReadout(cut, "DE")));
+        }
+
+        [Fact]
+        public async Task Should_name_each_of_a_cluster_s_countries_in_its_readout()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="new Dictionary<string, double>()" />);
+
+            // Assert — a cluster names as many countries as it counts
+            var clusters = cut.FindAll(".forma-world-map-cluster-group");
+            Assert.NotEmpty(clusters);
+            Assert.All(clusters, cluster => Assert.Equal(
+                int.Parse(cluster.QuerySelector(".forma-world-map-cluster")!.TextContent, CultureInfo.InvariantCulture),
+                cluster.QuerySelectorAll(".forma-world-map-readout-name").Length));
+        }
+
+        [Fact]
+        public async Task Should_write_its_readouts_in_the_culture_s_direction_over_a_drawing_drawn_left_to_right()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync("he-IL");
+
+            // Act
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1, 2)" />);
+
+            // Assert
+            Assert.All(cut.FindAll(".forma-world-map-readout"), readout => Assert.Equal("rtl", readout.GetAttribute("dir")));
+        }
+
+        [Fact]
+        public async Task Should_read_the_countries_from_its_range_control_from_the_highest_value_to_the_lowest()
+        {
+            // Arrange — Brazil 1, Argentina 2 and Chile 3
+            using var ctx = await CreateContextAsync();
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1, 2, 3)" ValueFormat="#,0" />);
+            var control = cut.Find("input.forma-world-map-range");
+            var readsHighest = control.GetAttribute("aria-valuetext") == "Chile, 3" && control.GetAttribute("max") == "2" && ReadReadCountries(cut) is ["CL"];
+
+            // Act
+            control.Input("1");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.True(readsHighest, "The range control doesn't start on Chile, the highest of three values."),
+                () => Assert.Equal("Argentina, 2", cut.Find("input.forma-world-map-range").GetAttribute("aria-valuetext")),
+                () => Assert.Equal(["AR"], ReadReadCountries(cut)));
+        }
+
+        [Fact]
+        public async Task Should_mark_each_cluster_holding_the_country_its_range_control_reads()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act — Monaco, a dot clustered with its neighbors at a phone's width
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values='new Dictionary<string, double> { ["MC"] = 1 }' />);
+
+            // Assert
+            var held = cut.FindAll(".forma-world-map-cluster-group.is-read");
+            Assert.Multiple(
+                () => Assert.Equal(["MC"], ReadReadCountries(cut)),
+                () => Assert.NotEmpty(held),
+                () => Assert.All(held, cluster => Assert.Contains("Monaco", cluster.TextContent, StringComparison.Ordinal)));
+        }
+
+        [Fact]
+        public async Task Should_leave_its_range_control_out_and_keep_its_readouts_when_rendered_statically()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+
+            // Act
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1, 2)" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(cut.FindAll("input.forma-world-map-range")),
+                () => Assert.Empty(ReadReadCountries(cut)),
+                () => Assert.Equal(["Brazil", "1"], ReadReadout(cut, "BR")));
+        }
+
+        [Fact]
+        public async Task Should_leave_its_range_control_out_without_values()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="new Dictionary<string, double>()" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(cut.FindAll("input.forma-world-map-range")),
+                () => Assert.Empty(ReadReadCountries(cut)));
+        }
+    }
+
     public sealed class Countries
     {
         [Fact]
@@ -423,7 +551,8 @@
 
             // Assert
             Assert.Multiple(
-                () => Assert.Equal(176, cut.FindAll("path[data-country]").Count),
+                () => Assert.Equal(249, cut.FindAll(".forma-world-map-country").Count),
+                () => Assert.Equal(176, cut.FindAll(".forma-world-map-shape path").Count),
                 () => Assert.Empty(cut.FindAll("[data-country='AQ']")));
         }
 
