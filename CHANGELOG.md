@@ -36,6 +36,12 @@ set out. What Forma gained before its first release, month by month, is in [the 
   [the charts design](docs/charts-design.md#decision-summary) sets out, so a format of whole numbers, such as `#,0`,
   steps by whole numbers. Counts that stay at 0 read 0 and 1 rather than `0, 0, 1, 1, 1`, and counts below four read
   0, 1, 2 and 3. This answers [a host's request 51](docs/features-status.md#a-hosts-requests).
+- `ThemeContrast`, in `formaui-net.Framework.Themes.Testing`, holds a theme's map scale to its target: each of
+  `--map-land-color` and `--map-scale-1-color` to `--map-scale-5-color` stands further from the flat backdrop in OKLab
+  lightness than the one before it, by `ThemeContrastTargets.MapScaleStep`, 6 by default. The report lists each step
+  as a `MapScaleStep`, in `MapScaleSteps` and `MissedMapScaleSteps`. Forma's tokens derive the map's colors from the
+  first chart series, the paper and the ink, so a theme that sets those is measured on the map scale they draw; a
+  theme whose scale misses the target sets the map's tokens itself.
 
 ## `1.0.0-preview.31`
 

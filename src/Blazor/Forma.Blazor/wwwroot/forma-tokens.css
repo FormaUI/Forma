@@ -292,6 +292,24 @@
     --chart-mark-size: 0.75rem;        /* 12px: a point carrying a mark, drawn apart from the markers */
 
     /* ============================================================
+       Maps — the land a country without a value is drawn in, a step from the paper toward the ink, and
+       the scale shading a country by its class, in the first chart series' hue: from the land to the
+       series, then toward the ink, so each step's lightness stands further from the paper than the one
+       before it in either scheme.
+       ============================================================ */
+    --map-land-color: color-mix(in oklab, var(--gray-800) 12%, var(--gray-0));
+    --map-scale-1-color: color-mix(in oklab, var(--chart-series-1-color) 30%, var(--map-land-color));
+    --map-scale-2-color: color-mix(in oklab, var(--chart-series-1-color) 65%, var(--map-land-color));
+    --map-scale-3-color: var(--chart-series-1-color);
+    --map-scale-4-color: color-mix(in oklab, var(--chart-series-1-color) 70%, var(--gray-800));
+    --map-scale-5-color: color-mix(in oklab, var(--chart-series-1-color) 40%, var(--gray-800));
+    --map-border-color: var(--chart-surface-color);  /* the line between two countries */
+    --map-min-inline-size: 16rem;    /* 256px: the least a map sized by its content takes */
+    --map-key-inline-size: 1.5rem;   /* 24px: a class's swatch in the legend */
+    --map-dot-size: 0.5rem;          /* 8px: a country too small to see as a shape */
+    --map-cluster-size: 1rem;        /* 16px: the dots that would overlap, as one mark */
+
+    /* ============================================================
        Chrome — the band a specific kind of surface paints for itself, each themable on its own. A frame
        is a raised backdrop with chrome: a title bar, an optional header band, the body, an optional
        footer band; a window floats a frame and a dialog is a modal window, and both read the same tokens.

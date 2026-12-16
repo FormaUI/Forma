@@ -4,7 +4,7 @@ using Forma.Framework.Css;
 
 using Microsoft.Playwright;
 
-/// <summary>The contrast check a theme is held to: every pair of tokens the theme design's contrast targets name, in each color scheme, as a browser draws them.</summary>
+/// <summary>The contrast check a theme is held to: every pair of tokens the theme design's contrast targets name, in each color scheme, as a browser draws them, with the chart series' separations and the map scale's steps.</summary>
 /// <remarks>
 /// The browser draws each token inside an element naming the theme and the scheme, through <c>color-mix(in srgb, …)</c>, so
 /// <c>light-dark()</c>, <c>color-mix()</c> and every color space resolve as they draw, and reports it in sRGB. Each pair is then
@@ -12,7 +12,8 @@ using Microsoft.Playwright;
 /// backdrop and the popover's surface over the canvas, and the canvas over white. A role's fills are its solid, its hover fill
 /// and its pressed fill: a button's where the role has a button of its own, and otherwise its emphasis. A pressed toggle's label
 /// is the primary ink on a quiet button's hover fill. Chart series are seen in protanopia and deuteranopia through Machado,
-/// Oliveira and Fernandes' simulations at full severity.
+/// Oliveira and Fernandes' simulations at full severity. The map's scale is measured by each step's lightness in OKLab as drawn on the flat
+/// backdrop, from the land color to the fifth step.
 /// </remarks>
 public static class ThemeContrast
 {
@@ -54,6 +55,9 @@ public static class ThemeContrast
 
     private static readonly string[] Series = ["--chart-series-1-color", "--chart-series-2-color", "--chart-series-3-color", "--chart-series-4-color"];
 
+    // The land color, then the map's scale from its step nearest the flat backdrop to its furthest.
+    private static readonly string[] MapScale = ["--map-land-color", "--map-scale-1-color", "--map-scale-2-color", "--map-scale-3-color", "--map-scale-4-color", "--map-scale-5-color"];
+
     /// <summary>Every token the targets name.</summary>
     public static IReadOnlyList<string> Tokens { get; } =
     [
@@ -67,6 +71,7 @@ public static class ThemeContrast
         "--border-emphasis-color",
         "--focus-color",
         .. Series,
+        .. MapScale,
     ];
 
     /// <summary>Reads the colors <paramref name="theme"/> draws every token the targets name in, in <paramref name="scheme"/>, on <paramref name="page"/>.</summary>
@@ -108,10 +113,10 @@ public static class ThemeContrast
             : throw new InvalidOperationException($"The page draws no color for {string.Join(", ", undrawn)} in the {theme} theme's {ColorSchemeNames.Of(scheme)} scheme; it links Forma's tokens and the theme's stylesheet before the theme is measured.");
     }
 
-    /// <summary>Measures every pair and every separation the targets name in <paramref name="colors"/>.</summary>
+    /// <summary>Measures every pair, separation and step the targets name in <paramref name="colors"/>.</summary>
     /// <param name="colors">The colors a theme draws its tokens in, in one scheme.</param>
     /// <param name="targets">The targets the theme is held to, the theme design's by default.</param>
-    /// <returns>The report of every pair and separation in the colors' scheme.</returns>
+    /// <returns>The report of every pair, separation and step in the colors' scheme.</returns>
     /// <exception cref="InvalidOperationException">The colors lack a token the targets name.</exception>
     public static ThemeContrastReport Measure(ThemeColors colors, ThemeContrastTargets? targets = null)
     {
@@ -125,15 +130,15 @@ public static class ThemeContrast
             throw new InvalidOperationException($"The {colors.Theme} theme's colors lack {string.Join(", ", missing)}, which the targets name.");
         }
 
-        return new ThemeContrastReport(colors.Theme, MeasurePairs(colors, targets), MeasureSeparations(colors, targets));
+        return new ThemeContrastReport(colors.Theme, MeasurePairs(colors, targets), MeasureSeparations(colors, targets), MeasureMapScaleSteps(colors, targets));
     }
 
-    /// <summary>Measures every pair and every separation the targets name for <paramref name="theme"/> in each of <paramref name="schemes"/>, on <paramref name="page"/>.</summary>
+    /// <summary>Measures every pair, separation and step the targets name for <paramref name="theme"/> in each of <paramref name="schemes"/>, on <paramref name="page"/>.</summary>
     /// <param name="page">A page linking Forma's tokens and the theme's stylesheet.</param>
     /// <param name="theme">The theme's name, as <c>data-forma-theme</c> takes it.</param>
     /// <param name="schemes">The color schemes the theme is drawn in.</param>
     /// <param name="targets">The targets the theme is held to, the theme design's by default.</param>
-    /// <returns>The report of every pair and separation in each scheme, the light scheme's first.</returns>
+    /// <returns>The report of every pair, separation and step in each scheme, the light scheme's first.</returns>
     /// <exception cref="InvalidOperationException">The page draws no color for a token the targets name.</exception>
     public static async Task<ThemeContrastReport> MeasureAsync(IPage page, string theme, ColorSchemes schemes, ThemeContrastTargets? targets = null)
     {
@@ -155,7 +160,7 @@ public static class ThemeContrast
             }
         }
 
-        return new ThemeContrastReport(theme, reports.SelectMany(report => report.Pairs), reports.SelectMany(report => report.Separations));
+        return new ThemeContrastReport(theme, reports.SelectMany(report => report.Pairs), reports.SelectMany(report => report.Separations), reports.SelectMany(report => report.MapScaleSteps));
     }
 
     private static IEnumerable<ContrastPair> MeasurePairs(ThemeColors colors, ThemeContrastTargets targets)
@@ -236,9 +241,13 @@ public static class ThemeContrast
         }
     }
 
+    // The flat backdrop as drawn, over the canvas over white.
+    private static DrawnColor DrawFlat(ThemeColors colors)
+        => DrawnColor.From(colors.Tokens[Flat]).Over(DrawnColor.From(colors.Tokens[Canvas]).Over(DrawnColor.White));
+
     private static IEnumerable<SeriesSeparation> MeasureSeparations(ThemeColors colors, ThemeContrastTargets targets)
     {
-        var surface = DrawnColor.From(colors.Tokens[Flat]).Over(DrawnColor.From(colors.Tokens[Canvas]).Over(DrawnColor.White));
+        var surface = DrawFlat(colors);
 
         for (var index = 0; index < Series.Length - 1; index++)
         {
@@ -257,6 +266,28 @@ public static class ThemeContrast
                     Target = vision is ColorVision.Full ? targets.SeriesSeparationInFullVision : targets.SeriesSeparation,
                 };
             }
+        }
+    }
+
+    private static IEnumerable<MapScaleStep> MeasureMapScaleSteps(ThemeColors colors, ThemeContrastTargets targets)
+    {
+        var surface = DrawFlat(colors);
+
+        double MeasureDistanceFromSurface(string token)
+        {
+            return Math.Abs(DrawnColor.From(colors.Tokens[token]).Over(surface).Lightness - surface.Lightness);
+        }
+
+        for (var index = 0; index < MapScale.Length - 1; index++)
+        {
+            yield return new MapScaleStep
+            {
+                Scheme = colors.Scheme,
+                First = MapScale[index],
+                Second = MapScale[index + 1],
+                Distance = 100 * (MeasureDistanceFromSurface(MapScale[index + 1]) - MeasureDistanceFromSurface(MapScale[index])),
+                Target = targets.MapScaleStep,
+            };
         }
     }
 }

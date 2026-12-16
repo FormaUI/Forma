@@ -51,6 +51,10 @@ internal readonly record struct DrawnColor(double Red, double Green, double Blue
         return (lighter + 0.05) / (darker + 0.05);
     }
 
+    // The lightness in OKLab of an opaque color in full color vision, from 0 for black to 1 for white.
+    public double Lightness
+        => ToOklab(ColorVision.Full).Lightness;
+
     // The Euclidean distance in OKLab, times 100, between two opaque colors as seen in a color vision.
     public static double Distance(DrawnColor first, DrawnColor second, ColorVision vision)
     {

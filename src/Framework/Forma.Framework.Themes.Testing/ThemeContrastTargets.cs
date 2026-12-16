@@ -26,4 +26,7 @@ public sealed record ThemeContrastTargets
 
     /// <summary>The least distance in OKLab, times 100, between adjacent chart series in full color vision.</summary>
     public double SeriesSeparationInFullVision { get; init; } = 15;
+
+    /// <summary>The least distance in OKLab lightness, times 100, by which each step of the map's scale stands further from the flat backdrop than the step before it, the land color before the first.</summary>
+    public double MapScaleStep { get; init; } = 6;
 }

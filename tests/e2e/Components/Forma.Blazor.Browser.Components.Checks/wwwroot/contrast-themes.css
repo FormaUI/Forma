@@ -1,6 +1,7 @@
 /*
     contrast-themes.css — Two themes the contrast checks measure: meets, which meets every target of the theme design in
-    both color schemes, and misses, which misses a pair of each kind in one scheme or the other.
+    both color schemes, and misses, which misses a pair of each kind, a separation and a step of the map's scale in one
+    scheme or the other.
 */
 
 [data-forma-theme="meets"],
@@ -79,4 +80,5 @@
     --focus-color: light-dark(#003a70, #222222);
     --button-quiet-hover-color: light-dark(#e5e5e5, #7a9cc6);
     --chart-series-4-color: light-dark(#1baf7a, #c98500);
+    --map-scale-5-color: light-dark(color-mix(in oklab, var(--chart-series-1-color) 40%, var(--gray-800)), var(--map-scale-4-color));
 }

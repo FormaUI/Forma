@@ -54,8 +54,11 @@ popover's surface.
 | A field's border, and the focus ring, on each surface | 3:1 |
 | Adjacent chart series in protanopia and deuteranopia | 8 apart |
 | Adjacent chart series in full color vision | 15 apart |
+| Each step of the map's scale, the land color before the first | 6 further from the flat backdrop |
 
-A ratio is WCAG's contrast ratio, and a distance between series is their distance in OKLab, times 100. Each pair is
+A ratio is WCAG's contrast ratio, and a distance between series is their distance in OKLab, times 100. A map's step
+stands further from the flat backdrop than the step before it by the difference of their distances from it in OKLab
+lightness, times 100, so the steps read in order without color. Each pair is
 measured as it's drawn, a translucent token laid over what it stands on.
 
 ## The report
@@ -64,7 +67,8 @@ measured as it's drawn, a translucent token laid over what it stands on.
 | --- | --- |
 | `Pairs` | Every `ContrastPair` measured: its scheme, its foreground and background tokens, the backdrop beneath a translucent background, its ratio and its target |
 | `Separations` | Every `SeriesSeparation` measured: its scheme, its two series, the `ColorVision` they're seen in, their distance and its target |
-| `MissedPairs`, `MissedSeparations` | Those that miss their targets |
+| `MapScaleSteps` | Every `MapScaleStep` measured: its scheme, its two tokens, how much further from the flat backdrop the second stands, and its target |
+| `MissedPairs`, `MissedSeparations`, `MissedMapScaleSteps` | Those that miss their targets |
 | `MeetsEveryTarget` | Whether nothing missed |
 | `ToString()` | The theme and each miss, one to a line |
 

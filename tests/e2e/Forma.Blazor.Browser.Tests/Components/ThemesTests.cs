@@ -288,6 +288,9 @@ public sealed class ThemesTests
                 [(ColorSchemes.Light, ColorVision.Protanopia), (ColorSchemes.Light, ColorVision.Deuteranopia), (ColorSchemes.Light, ColorVision.Full)],
                 report.MissedSeparations.Select(separation => (separation.Scheme, separation.Vision)));
             Assert.All(report.MissedSeparations, separation => Assert.Equal("--chart-series-4-color", separation.Second));
+            Assert.Equal(
+                [(ColorSchemes.Dark, "--map-scale-4-color", "--map-scale-5-color")],
+                report.MissedMapScaleSteps.Select(step => (step.Scheme, step.First, step.Second)));
         }
     }
 

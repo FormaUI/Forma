@@ -10,7 +10,7 @@ public sealed class ThemeContrastTests
 {
     // A light scheme meeting every target of the theme design: black text on white backdrops and a white popover, dark solids
     // under white text and a light warning solid under black, each ink a darker step, a light gray quiet hover fill, and
-    // Forma's own chart series.
+    // Forma's own chart series and map scale.
     private static Dictionary<string, CssColor> CreateMeetingColors()
     {
         var colors = new Dictionary<string, CssColor>(StringComparer.Ordinal)
@@ -30,6 +30,12 @@ public sealed class ThemeContrastTests
             ["--chart-series-2-color"] = CssColor.FromHex(0xeb6834),
             ["--chart-series-3-color"] = CssColor.FromHex(0x1baf7a),
             ["--chart-series-4-color"] = CssColor.FromHex(0xeda100),
+            ["--map-land-color"] = CssColor.FromHex(0xe1e2e5),
+            ["--map-scale-1-color"] = CssColor.FromHex(0xacc4e3),
+            ["--map-scale-2-color"] = CssColor.FromHex(0x6f9fde),
+            ["--map-scale-3-color"] = CssColor.FromHex(0x2a78d6),
+            ["--map-scale-4-color"] = CssColor.FromHex(0x2a5fa3),
+            ["--map-scale-5-color"] = CssColor.FromHex(0x274873),
         };
 
         foreach (var (role, solid, emphasis, fg, ink) in (ValueTuple<string, int, int, int, int>[])
@@ -64,15 +70,16 @@ public sealed class ThemeContrastTests
     public sealed class Measurement
     {
         [Fact]
-        public void Should_measure_every_pair_and_separation_the_targets_name_and_find_each_met()
+        public void Should_measure_every_pair_separation_and_step_the_targets_name_and_find_each_met()
         {
             // Act
             var report = ThemeContrast.Measure(CreateLightColors(CreateMeetingColors()));
 
             // Assert — on five surfaces, ten texts, five secondary texts, 60 inks, five pressed toggles and ten boundaries, with
-            // 15 fills; three adjacent series in three visions
+            // 15 fills; three adjacent series in three visions; five steps from the land color to the map scale's darkest
             Assert.Equal(105, report.Pairs.Count);
             Assert.Equal(9, report.Separations.Count);
+            Assert.Equal(5, report.MapScaleSteps.Count);
             Assert.True(report.MeetsEveryTarget, report.ToString());
         }
 
@@ -107,13 +114,15 @@ public sealed class ThemeContrastTests
         }
 
         [Fact]
-        public void Should_refuse_each_pair_and_separation_a_theme_misses_pair_by_pair()
+        public void Should_refuse_each_pair_separation_and_step_a_theme_misses_one_by_one()
         {
-            // Arrange — gray primary text, a pale field border, and a fourth series drawn as the third
+            // Arrange — gray primary text, a pale field border, a fourth series drawn as the third, and the map scale's third step
+            // drawn as its second
             var colors = CreateMeetingColors();
             colors["--text-primary-color"] = CssColor.FromHex(0x777777);
             colors["--border-emphasis-color"] = CssColor.FromHex(0xdddddd);
             colors["--chart-series-4-color"] = CssColor.FromHex(0x1baf7a);
+            colors["--map-scale-3-color"] = colors["--map-scale-2-color"];
             string[] surfaces = ["--backdrop-canvas-bg-color", "--backdrop-flat-bg-color", "--backdrop-inset-bg-color", "--backdrop-raised-bg-color", "--popover-bg-color"];
 
             // Act
@@ -128,6 +137,8 @@ public sealed class ThemeContrastTests
                 [ColorVision.Protanopia, ColorVision.Deuteranopia, ColorVision.Full],
                 report.MissedSeparations.Select(separation => separation.Vision));
             Assert.All(report.MissedSeparations, separation => Assert.Equal(("--chart-series-3-color", "--chart-series-4-color"), (separation.First, separation.Second)));
+            var step = Assert.Single(report.MissedMapScaleSteps);
+            Assert.Equal(("--map-scale-2-color", "--map-scale-3-color", 0d), (step.First, step.Second, step.Distance));
             Assert.False(report.MeetsEveryTarget);
         }
 
@@ -161,6 +172,38 @@ public sealed class ThemeContrastTests
             var pair = Assert.Single(report.MissedPairs);
             Assert.Equal(("--success-fg-color", "--success-color", "--backdrop-flat-bg-color"), (pair.Foreground, pair.Background, pair.Backdrop));
             Assert.Empty(report.MissedSeparations);
+        }
+
+        [Fact]
+        public void Should_measure_each_step_of_forma_s_map_scale_further_from_white_paper_than_the_one_before_it()
+        {
+            // Act
+            var report = ThemeContrast.Measure(CreateLightColors(CreateMeetingColors()));
+
+            // Assert — darker at each step, the fifth the nearest to the one before it
+            Assert.Equal(["--map-land-color", "--map-scale-1-color", "--map-scale-2-color", "--map-scale-3-color", "--map-scale-4-color"], report.MapScaleSteps.Select(step => step.First));
+            Assert.Equal([10.03, 11.85, 11.88, 8.99, 8.69], report.MapScaleSteps.Select(step => Math.Round(step.Distance, 2)));
+            Assert.All(report.MapScaleSteps, step => Assert.Equal(6, step.Target));
+        }
+
+        [Fact]
+        public void Should_measure_each_step_of_forma_s_dark_map_scale_further_from_dark_paper_as_it_grows_lighter()
+        {
+            // Arrange — Forma's dark paper under its dark map scale, which grows lighter away from it
+            var colors = CreateMeetingColors();
+            colors["--backdrop-canvas-bg-color"] = CssColor.FromHex(0x0f1115);
+            colors["--backdrop-flat-bg-color"] = CssColor.FromHex(0x16191e);
+            foreach (var (token, color) in (ValueTuple<string, int>[])[("--map-land-color", 0x2b2e33), ("--map-scale-1-color", 0x324864), ("--map-scale-2-color", 0x3867a3), ("--map-scale-3-color", 0x3987e5), ("--map-scale-4-color", 0x71a6ea), ("--map-scale-5-color", 0xa3c4ee)])
+            {
+                colors[token] = CssColor.FromHex(color);
+            }
+
+            // Act
+            var report = ThemeContrast.Measure(new ThemeColors("check", ColorSchemes.Dark, colors));
+
+            // Assert
+            Assert.Equal([9.6, 11.34, 11.24, 9.39, 9.47], report.MapScaleSteps.Select(step => Math.Round(step.Distance, 2)));
+            Assert.Empty(report.MissedMapScaleSteps);
         }
 
         [Fact]
