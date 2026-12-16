@@ -2480,7 +2480,7 @@ function Test-BrowserCheck {
     $getExampleCheckClass = ${function:Get-ExampleCheckClass}
     $writeBuildPhase = ${function:Write-BuildPhase}
     $convertXunitReport = ${function:ConvertFrom-XunitReport}
-    $addUbuntuArchiveSource = ${function:Add-UbuntuArchiveSource}
+    $setUbuntuArchiveSource = ${function:Set-UbuntuArchiveSource}
     $runs = $Times
 
     if ($Shard -and $isAndroid) {
@@ -2988,7 +2988,7 @@ function Test-BrowserCheck {
             & $writeBuildPhase -Name 'installing WebKit'
 
             if ($withDependencies) {
-                & $addUbuntuArchiveSource
+                & $setUbuntuArchiveSource
             }
 
             pwsh -NoProfile -File $installer.FullName install @withDependencies webkit
@@ -3102,27 +3102,36 @@ function Test-BrowserCheck {
 
 <#
 .SYNOPSIS
-Names Ubuntu's archive in apt's sources where they name none, so the libraries a browser needs can be installed.
+Makes Ubuntu's archive apt's only source, so the libraries a browser needs install from it alone.
 #>
-function Add-UbuntuArchiveSource {
+function Set-UbuntuArchiveSource {
     [CmdletBinding()]
     param()
 
-    # Some of GitHub's Ubuntu runners leave ubuntu.sources empty, so apt reads only the packages Microsoft publishes.
+    # Some of GitHub's Ubuntu runners leave ubuntu.sources empty, so apt reads only the packages Microsoft publishes, and
+    # apt's update fails when any source it reads fails, so a source the libraries don't come from is set aside.
     bash -c @'
 set -euo pipefail
 sources=/etc/apt/sources.list.d/ubuntu.sources
-if grep -qs -E 'archive\.ubuntu\.com|apt-mirrors\.txt' "$sources" /etc/apt/sources.list; then
-    exit 0
+if ! grep -qs -E 'archive\.ubuntu\.com|apt-mirrors\.txt' "$sources" /etc/apt/sources.list; then
+    . /etc/os-release
+    printf 'Types: deb\nURIs: http://azure.archive.ubuntu.com/ubuntu/\nSuites: %s %s-updates %s-backports %s-security\nComponents: main restricted universe multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' \
+        "$VERSION_CODENAME" "$VERSION_CODENAME" "$VERSION_CODENAME" "$VERSION_CODENAME" | sudo tee "$sources" > /dev/null
+    echo "   apt's sources named no Ubuntu archive, so $sources now names azure.archive.ubuntu.com's $VERSION_CODENAME"
 fi
-. /etc/os-release
-printf 'Types: deb\nURIs: http://azure.archive.ubuntu.com/ubuntu/\nSuites: %s %s-updates %s-backports %s-security\nComponents: main restricted universe multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' \
-    "$VERSION_CODENAME" "$VERSION_CODENAME" "$VERSION_CODENAME" "$VERSION_CODENAME" | sudo tee "$sources" > /dev/null
-echo "   apt's sources named no Ubuntu archive, so $sources now names azure.archive.ubuntu.com's $VERSION_CODENAME"
+aside=/etc/apt/sources-set-aside
+for source in /etc/apt/sources.list.d/*; do
+    if [ ! -e "$source" ] || [ "$source" = "$sources" ]; then
+        continue
+    fi
+    sudo mkdir -p "$aside"
+    sudo mv "$source" "$aside/"
+    echo "   apt reads Ubuntu's archive alone, so $(basename "$source") is set aside in $aside"
+done
 '@
 
     if ($LASTEXITCODE -ne 0) {
-        throw "Ubuntu's archive couldn't be named in apt's sources, so the libraries WebKit needs can't be installed."
+        throw "Ubuntu's archive couldn't be made apt's only source, so the libraries WebKit needs can't be installed."
     }
 }
 
