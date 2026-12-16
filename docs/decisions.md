@@ -7,6 +7,24 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The runtime reads every format an application's build records
+
+*December 16, 2026, by the maintainer, approving the design a session proposed for Locali's request 52.*
+
+- **Decided:** a locale file format's `LocaleFileFormat` item names its format's type, an application's build records
+  each such format in the application, and every source reads its files through every recorded format, each file
+  through the format its extension names, as
+  [the localization design](localization-design.md#the-runtime-reads-every-format-the-build-declares) states. It
+  replaces the design's statement that a host registers the format it reads by, which no code carried out.
+- **Why:** an application's locale files and its libraries' can be written in different formats, Forma's own in JSON,
+  so the runtime reads several at once. A record the build writes needs no code of the host's, keeps each format under
+  trimming, and lets the linter read the formats the runtime reads, as Locali asked.
+- **Turned down:**
+  - a host registering its formats at startup, which a linter can't read, and which, forgotten, has every lookup
+    answered in the source language;
+  - the runtime finding formats by `LocaleFileFormatAttribute` in the loaded assemblies, which misses a format's
+    assembly the application's code never names, since the compiler records only the references code uses.
+
 ## The world map is built as its design states
 
 *December 16, 2026, by the maintainer, approving a session's proposal with changes of the maintainer's own.*
