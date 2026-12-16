@@ -106,6 +106,7 @@ function Initialize-BuildContext {
         ThemesMaui     = Join-Path $RepositoryRoot 'src' 'Framework' 'Forma.Framework.Themes.Blazor.WebView.Maui' 'Forma.Framework.Themes.Blazor.WebView.Maui.csproj'
         BrowserOutput  = Join-Path $RepositoryRoot 'artifacts' 'browser'
         LoopOutput     = Join-Path $RepositoryRoot 'artifacts' 'loop'
+        GateResults    = Join-Path $RepositoryRoot 'artifacts' 'gate'
         FastSelection  = Join-Path $RepositoryRoot 'artifacts' 'fast' 'Forma.Fast.slnf'
         Timings        = Join-Path $RepositoryRoot 'artifacts' 'build' 'timings.json'
         TemporaryFolder = Join-Path $RepositoryRoot '.sandbox' 'tmp'
@@ -868,6 +869,9 @@ Test projects run over and over from the output on disk while the runs last, so 
 busy machine fails here. A project that isn't built is refused before any
 run.
 
+.PARAMETER ReportPath
+The CTRF report each test's outcome in every run is written to, as Write-CheckReport writes one.
+
 .OUTPUTS
 The step's result.
 #>
@@ -881,7 +885,8 @@ function Test-Solution {
         [string] $Filter,
         [switch] $NoBuild,
         [ValidateRange(1, 10000)] [int] $Times = 1,
-        [string[]] $LoadWith
+        [string[]] $LoadWith,
+        [string] $ReportPath
     )
 
     # A build writes the output the loading projects are running from, so the build has to come first.
@@ -900,6 +905,8 @@ function Test-Solution {
     $confirmTestLoad = ${function:Confirm-TestLoad}
     $startTestLoad = ${function:Start-TestLoad}
     $stopTestLoad = ${function:Stop-TestLoad}
+    $readTrxOutcome = ${function:Read-TrxOutcome}
+    $writeCheckReport = ${function:Write-CheckReport}
     $temporaryFolder = $Context.TemporaryFolder
     $fastProjects = @(if ($Fast) { Get-FastTestProject -Context $Context })
     $projectCount = if ($Fast) { $fastProjects.Count } else { Get-TestProjectCount -Target $target }
@@ -965,6 +972,7 @@ function Test-Solution {
         }
 
         $failures = [System.Collections.Generic.List[int]]::new()
+        $outcomes = [System.Collections.Generic.List[psobject]]::new()
         $stopLoad = [System.Threading.CancellationTokenSource]::new()
         $loaders = @()
         $loadFailed = $false
@@ -996,6 +1004,10 @@ function Test-Solution {
                     }
                 }
                 finally {
+                    if ($ReportPath) {
+                        $outcomes.AddRange([psobject[]]@(& $readTrxOutcome -ResultsDirectory $resultsDirectory))
+                    }
+
                     Remove-Item -LiteralPath $resultsDirectory -Recurse -Force -ErrorAction SilentlyContinue
                 }
             }
@@ -1003,6 +1015,10 @@ function Test-Solution {
         finally {
             $loadFailed =-not (& $stopTestLoad -Loader $loaders -Source $stopLoad)
             $stopLoad.Dispose()
+
+            if ($ReportPath) {
+                & $writeCheckReport -Path $ReportPath -Tool 'dotnet test' -Outcome $outcomes
+            }
         }
 
         if ($runs -gt 1) {
@@ -1559,6 +1575,9 @@ Runs the tests of each file in a shuffled order, on the seed -Seed names or on o
 .PARAMETER Seed
 The seed a shuffled run orders each file's tests by.
 
+.PARAMETER ReportPath
+The CTRF report each test's outcome is written to, as Write-CheckReport writes one.
+
 .OUTPUTS
 The steps' results, which include the restore where one was needed.
 #>
@@ -1568,7 +1587,8 @@ function Test-BrowserScript {
     param(
         [Parameter(Mandatory)] [psobject] $Context,
         [switch] $Shuffle,
-        [Nullable[long]] $Seed
+        [Nullable[long]] $Seed,
+        [string] $ReportPath
     )
 
     if ($null -ne $Seed -and -not $Shuffle) {
@@ -1599,12 +1619,30 @@ function Test-BrowserScript {
 
     $name = if ($Shuffle) { 'shuffle' } else { 'scripts' }
 
+    # Vitest writes its JSON report beside its own output, read into the CTRF report once it ends.
+    $vitestReport = if ($ReportPath) { Join-Path $Context.TemporaryFolder "forma-vitest-$([guid]::NewGuid().ToString('N')).json" }
+    $reporting = @(if ($vitestReport) { '--reporter=default', '--reporter=json', "--outputFile.json=$vitestReport" })
+    $readVitestOutcome = ${function:Read-VitestOutcome}
+    $writeCheckReport = ${function:Write-CheckReport}
+
     Invoke-BuildStep -Name $name -Target $scriptTests -Description $description -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
         if ($null -ne $Seed) {
             Write-Host "./scripts/build/test.ps1 Scripts -Shuffle -Seed $Seed runs the tests in this order again."
         }
 
-        npm test --prefix $scriptTests -- @order
+        npm test --prefix $scriptTests -- @order @reporting
+        $exitCode = $LASTEXITCODE
+
+        if ($vitestReport -and (Test-Path -LiteralPath $vitestReport)) {
+            try {
+                & $writeCheckReport -Path $ReportPath -Tool 'vitest' -Outcome @(& $readVitestOutcome -Path $vitestReport -Root $scriptTests)
+            }
+            finally {
+                Remove-Item -LiteralPath $vitestReport -Force -ErrorAction SilentlyContinue
+            }
+        }
+
+        $global:LASTEXITCODE = $exitCode
     }.GetNewClosure()
 }
 
@@ -1799,6 +1837,107 @@ function Assert-ExamplePackagePath {
 
     if ($longest.Length -gt 259) {
         throw "$longest is $($longest.Length) characters long, past the 259 Windows takes where long paths aren't enabled, and MSBuild finds no file there, so the examples build without what a package's file there adds; the examples' packages folder, $folder, lies $($longest.Length - 259) $(if ($longest.Length - 259 -eq 1) { 'character' } else { 'characters' }) too deep, so the checkout must be that much shallower, or long paths enabled."
+    }
+}
+
+<#
+.SYNOPSIS
+Writes checks' outcomes as a CTRF report, the form the browser checks write theirs in.
+
+.DESCRIPTION
+The nightly report reads each job's CTRF reports through Get-CheckRate and names every check that failed, so a step
+that writes its outcomes here is read check by check rather than as a job that failed outside its checks.
+
+.PARAMETER Path
+The report's file, its folder made where it doesn't exist.
+
+.PARAMETER Tool
+What ran the checks.
+
+.PARAMETER Outcome
+Each check's outcome: its Name, its Status, passed, failed or skipped, and its Message where it failed.
+#>
+function Write-CheckReport {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] [string] $Path,
+        [Parameter(Mandatory)] [string] $Tool,
+        [AllowEmptyCollection()] [psobject[]] $Outcome = @()
+    )
+
+    $tests = @(foreach ($check in $Outcome) {
+            $test = [ordered]@{ name = [string]$check.Name; status = [string]$check.Status; duration = 0 }
+
+            if ($check.Status -eq 'failed') {
+                $test.message = if ($check.Message) { [string]$check.Message } else { 'no message' }
+            }
+
+            $test
+        })
+    $count = { param($Status) @($tests | Where-Object { $_.status -eq $Status }).Count }
+    $report = [ordered]@{
+        results = [ordered]@{
+            tool    = [ordered]@{ name = $Tool }
+            summary = [ordered]@{ tests = $tests.Count; passed = & $count 'passed'; failed = & $count 'failed'; pending = 0; skipped = & $count 'skipped'; other = 0; start = 0; stop = 0 }
+            tests   = $tests
+        }
+    }
+
+    $null = New-Item -ItemType Directory -Path (Split-Path -Parent $Path) -Force
+    Set-Content -LiteralPath $Path -Value ($report | ConvertTo-Json -Depth 8) -Encoding utf8NoBOM
+}
+
+# Each test's outcome in the TRX files the testing platform wrote under the folder: its name, passed, failed or skipped,
+# and its failure's message; a test the platform didn't run is skipped, and one that errored, timed out or was aborted
+# failed. A file that doesn't parse, as one a crashed test host left half written, is a failed check named by its file.
+function Read-TrxOutcome {
+    [CmdletBinding()]
+    [OutputType([psobject])]
+    param([Parameter(Mandatory)] [string] $ResultsDirectory)
+
+    foreach ($file in Get-ChildItem -LiteralPath $ResultsDirectory -Filter '*.trx' -File -Recurse -ErrorAction SilentlyContinue) {
+        try {
+            $run = [xml][System.IO.File]::ReadAllText($file.FullName)
+        }
+        catch {
+            [pscustomobject]@{ Name = $file.Name; Status = 'failed'; Message = "The results file doesn't parse: $($_.Exception.Message)" }
+            continue
+        }
+
+        foreach ($result in $run.SelectNodes("//*[local-name()='UnitTestResult']")) {
+            $outcome = $result.GetAttribute('outcome')
+            $status = switch ($outcome) { 'Passed' { 'passed' } { $_ -in 'NotExecuted', 'Inconclusive' } { 'skipped' } default { 'failed' } }
+            $message = $result.SelectSingleNode(".//*[local-name()='ErrorInfo']/*[local-name()='Message']")
+            [pscustomobject]@{ Name = $result.GetAttribute('testName'); Status = $status; Message = if ($message) { $message.InnerText } else { $outcome } }
+        }
+    }
+}
+
+# Each test's outcome in the JSON report Vitest wrote: its file and full name, passed, failed or skipped, and its first
+# failure; a file that failed where none of its tests did, as one that doesn't load or whose hook throws, is a failed
+# check of its own.
+function Read-VitestOutcome {
+    [CmdletBinding()]
+    [OutputType([psobject])]
+    param(
+        [Parameter(Mandatory)] [string] $Path,
+        [Parameter(Mandatory)] [string] $Root
+    )
+
+    $report = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json -Depth 64
+
+    foreach ($file in @($report.testResults)) {
+        $fileName = [System.IO.Path]::GetRelativePath($Root, $file.name) -replace '\\', '/'
+        $tests = @($file.assertionResults)
+
+        if ($file.status -eq 'failed' -and @($tests | Where-Object { $_.status -eq 'failed' }).Count -eq 0) {
+            [pscustomobject]@{ Name = $fileName; Status = 'failed'; Message = $file.message }
+        }
+
+        foreach ($test in $tests) {
+            $status = switch ($test.status) { 'passed' { 'passed' } 'failed' { 'failed' } default { 'skipped' } }
+            [pscustomobject]@{ Name = "$fileName > $($test.fullName)"; Status = $status; Message = @($test.failureMessages) | Select-Object -First 1 }
+        }
     }
 }
 
@@ -5963,12 +6102,13 @@ function Invoke-Gate {
         return $results
     }
 
+    # The gate's checks write their outcomes to the gate's results, which the nightly job keeps for the nightly report.
     if ($Target -in 'DotNet', 'All') {
         $build = Build-Solution -Context $Context -WhatIf:$WhatIfPreference
         $results.Add($build)
 
         if ($build.Passed) {
-            $results.Add((Test-Solution -Context $Context -NoBuild -WhatIf:$WhatIfPreference))
+            $results.Add((Test-Solution -Context $Context -NoBuild -ReportPath (Join-Path $Context.GateResults 'tests.json') -WhatIf:$WhatIfPreference))
             $results.Add((Test-SolutionFormat -Context $Context -WhatIf:$WhatIfPreference))
         }
         else {
@@ -5983,10 +6123,11 @@ function Invoke-Gate {
         # so a script added and covered by nothing fails rather than accumulating quietly.
         $contract = Join-Path $Context.Scripts 'Test-TaskScript.ps1'
         $cases = Join-Path $Context.Scripts 'build' 'build.tests.ps1'
+        $casesReport = Join-Path $Context.GateResults 'build-cases.json'
         $results.Add((Invoke-BuildStep -Name 'tooling' -Target $contract -Description "check every script keeps its contract, then run the build's own cases" -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
                     pwsh -NoProfile -File $contract
                     $exitCode = $LASTEXITCODE
-                    pwsh -NoProfile -File $cases
+                    pwsh -NoProfile -File $cases -ReportPath $casesReport
 
                     if ($exitCode -ne 0) {
                         $global:LASTEXITCODE = $exitCode
@@ -5997,11 +6138,11 @@ function Invoke-Gate {
     }
 
     if ($Target -in 'Scripts', 'All') {
-        $scriptResults = [psobject[]]@(Test-BrowserScript -Context $Context -WhatIf:$WhatIfPreference)
+        $scriptResults = [psobject[]]@(Test-BrowserScript -Context $Context -ReportPath (Join-Path $Context.GateResults 'scripts.json') -WhatIf:$WhatIfPreference)
         $results.AddRange($scriptResults)
 
         if ($scriptResults[-1].Passed) {
-            $results.AddRange([psobject[]]@(Test-BrowserScript -Context $Context -Shuffle -Seed (Get-CommitSeed -Context $Context) -WhatIf:$WhatIfPreference))
+            $results.AddRange([psobject[]]@(Test-BrowserScript -Context $Context -Shuffle -Seed (Get-CommitSeed -Context $Context) -ReportPath (Join-Path $Context.GateResults 'shuffle.json') -WhatIf:$WhatIfPreference))
         }
         else {
             Write-Host ''

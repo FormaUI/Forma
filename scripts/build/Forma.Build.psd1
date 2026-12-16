@@ -33,7 +33,8 @@
         'Test-Solution',
         'Test-SolutionFormat',
         'Test-SolutionLocale',
-        'Write-BuildSummary'
+        'Write-BuildSummary',
+        'Write-CheckReport'
     )
 
     CmdletsToExport   = @()

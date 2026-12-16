@@ -17,15 +17,24 @@ an argument silently ignored is a run narrowed in a way nobody asked for.
 .PARAMETER Detailed
 Prints each case's output, including the ones that passed.
 
+.PARAMETER ReportPath
+Writes each check's outcome to this CTRF report, which the nightly report reads to name a check that failed.
+
 .EXAMPLE
 ./scripts/build/build.tests.ps1
 
 .EXAMPLE
 ./scripts/build/build.tests.ps1 -Detailed
+
+.EXAMPLE
+./scripts/build/build.tests.ps1 -ReportPath artifacts/gate/build-cases.json
 #>
 
 [CmdletBinding()]
-param([switch] $Detailed)
+param(
+    [switch] $Detailed,
+    [string] $ReportPath
+)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -409,6 +418,78 @@ catch {
 }
 finally {
     Remove-Item -LiteralPath $rateFolder -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+# The gate's own steps write their outcomes as CTRF reports the nightly report reads as it reads the browser checks', so
+# a test the testing platform's TRX holds and one Vitest's JSON holds read back as checks with their failures named.
+$reportFolder = Join-Path $temporaryFolder "forma-reports-$([guid]::NewGuid().ToString('N'))"
+$reportName = "the gate's tests, script tests and build cases are written as reports the nightly report names each failure from"
+
+try {
+    $null = New-Item -ItemType Directory -Path (Join-Path $reportFolder 'trx' 'Forma.Tests')
+    Set-Content -LiteralPath (Join-Path $reportFolder 'trx' 'Forma.Tests' 'Forma.Tests.trx') -Value @'
+<?xml version="1.0" encoding="utf-8"?>
+<TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Results>
+    <UnitTestResult testName="Forma.Tests.Passes" outcome="Passed" />
+    <UnitTestResult testName="Forma.Tests.Fails" outcome="Failed"><Output><ErrorInfo><Message>Expected 1 but was 2</Message></ErrorInfo></Output></UnitTestResult>
+    <UnitTestResult testName="Forma.Tests.Skipped" outcome="NotExecuted" />
+  </Results>
+</TestRun>
+'@
+    $scriptRoot = Join-Path $reportFolder 'scripts'
+    $vitest = Join-Path $reportFolder 'vitest.json'
+    $vitestReport = [ordered]@{
+        testResults = @(
+            [ordered]@{ name = (Join-Path $scriptRoot 'Scroll.test.js'); status = 'failed'; message = ''; assertionResults = @(
+                    [ordered]@{ fullName = 'Scroll steps by a page'; status = 'passed'; failureMessages = @() }
+                    [ordered]@{ fullName = 'Scroll stops at the end'; status = 'failed'; failureMessages = @("expected 3 to be 4`n    at Scroll.test.js:9") }
+                ) }
+            [ordered]@{ name = (Join-Path $scriptRoot 'Broken.test.js'); status = 'failed'; message = 'SyntaxError: Unexpected token'; assertionResults = @() }
+        )
+    }
+    Set-Content -LiteralPath $vitest -Value ($vitestReport | ConvertTo-Json -Depth 8)
+
+    $module = Get-Module Forma.Build
+    $testsReport = Join-Path $reportFolder 'gate' 'tests.json'
+    $scriptsReport = Join-Path $reportFolder 'gate' 'scripts.json'
+    $casesReport = Join-Path $reportFolder 'gate' 'build-cases.json'
+    & $module { param($Trx, $Path) Write-CheckReport -Path $Path -Tool 'dotnet test' -Outcome @(Read-TrxOutcome -ResultsDirectory $Trx) } (Join-Path $reportFolder 'trx') $testsReport
+    & $module { param($Vitest, $Root, $Path) Write-CheckReport -Path $Path -Tool 'vitest' -Outcome @(Read-VitestOutcome -Path $Vitest -Root $Root) } $vitest $scriptRoot $scriptsReport
+    Write-CheckReport -Path $casesReport -Tool 'build.tests.ps1' -Outcome @([pscustomobject]@{ Name = 'a case'; Status = 'failed'; Message = "nothing said 'build'`nnothing said 'test'" })
+
+    $byName = @{}
+
+    foreach ($rate in @(Get-CheckRate -Path @($testsReport, $scriptsReport, $casesReport))) {
+        $byName[$rate.Name] = $rate
+    }
+
+    $passes = $byName['Forma.Tests.Passes']
+    $fails = $byName['Forma.Tests.Fails']
+    $skipped = $byName['Forma.Tests.Skipped']
+    $steps = $byName['Scroll.test.js > Scroll steps by a page']
+    $stops = $byName['Scroll.test.js > Scroll stops at the end']
+    $broken = $byName['Broken.test.js']
+    $case = $byName['a case']
+
+    $wrong = @(
+        if ($byName.Count -ne 7) { "the reports read as $($byName.Count) checks rather than 7" }
+        if (-not $passes -or $passes.Executed -ne 1 -or $passes.Failed -ne 0) { 'a test the TRX holds as passed did not read as a passed check' }
+        if (-not $fails -or $fails.Failed -ne 1 -or $fails.Error -ne 'Expected 1 but was 2') { "a test the TRX holds as failed did not read as a failed check with its message" }
+        if (-not $skipped -or $skipped.Executed -ne 0) { 'a test the TRX holds as not run counted as run' }
+        if (-not $steps -or $steps.Failed -ne 0 -or $steps.Executed -ne 1) { "a test Vitest passed did not read as a passed check named by its file and full name" }
+        if (-not $stops -or $stops.Failed -ne 1 -or $stops.Error -ne 'expected 3 to be 4') { "a test Vitest failed did not read as a failed check with its failure's first line" }
+        if (-not $broken -or $broken.Failed -ne 1 -or $broken.Error -ne 'SyntaxError: Unexpected token') { 'a script test file that failed with no test failing did not read as a failed check of its own' }
+        if (-not $case -or $case.Failed -ne 1 -or $case.Error -ne "nothing said 'build'") { "a build case that failed did not read as a failed check with its first problem" }
+    )
+
+    $checkReports = [pscustomobject]@{ Name = $reportName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $checkReports = [pscustomobject]@{ Name = $reportName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+finally {
+    Remove-Item -LiteralPath $reportFolder -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 # The progress is read off the results each project writes, each in a folder named for it, so it runs for real
@@ -1485,7 +1566,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $checkMap, $affected, $tree, $relayCheck, $linuxStep, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $checkMap, $affected, $tree, $relayCheck, $linuxStep, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
@@ -1498,6 +1579,12 @@ foreach ($check in $realRuns) {
 
 $all = @($results) + $realRuns
 $failed = @($all | Where-Object { -not $_.Passed })
+
+if ($ReportPath) {
+    Write-CheckReport -Path $ReportPath -Tool 'build.tests.ps1' -Outcome @($all | ForEach-Object {
+            [pscustomobject]@{ Name = $_.Name; Status = if ($_.Passed) { 'passed' } else { 'failed' }; Message = $_.Problems -join "`n" }
+        })
+}
 
 Write-Host ''
 

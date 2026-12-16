@@ -345,7 +345,8 @@ dispatched on.
 | A release tag | Dev-Workflows' release check, which holds the tag to that record, then the candidate's packages attached to the tag's GitHub release and published from there to nuget.org and the organization's GitHub feed. |
 
 **The nightly run files what fails.** A last job reads every run's results together and opens or updates one issue
-for each failing check, labeled `nightly`. It's labeled `flaky` where the check passed in some runs of the commit and
+for each failing check, labeled `nightly`. Each run's results are CTRF reports, which the browser checks, the gate's
+tests, its script tests and the build's own cases each write, so a failure in any of them names its check. It's labeled `flaky` where the check passed in some runs of the commit and
 failed in others, and `regression` where it failed every run that ran it, unless an earlier night showed it
 intermittent. Each later night it fails comments on the issue with the commit, the machine, the runtime, its rate, its
 first error and the run. A check an unreachable Android device interrupted counts as not run, and the night's
