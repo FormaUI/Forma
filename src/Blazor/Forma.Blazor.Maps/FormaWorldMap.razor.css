@@ -109,6 +109,7 @@
     display: none;
 }
 
+/* 40rem and 80rem are 640px and 1280px, the widths the dots and clusters are formed for. */
 @container (inline-size < 40rem) {
     .forma-world-map-tier.is-tier-320 {
         display: block;

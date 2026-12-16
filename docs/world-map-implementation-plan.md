@@ -26,9 +26,15 @@ it, and adds each term it introduces to [the vocabulary](repository-vocabulary.m
        says a 24-pixel target. A 24-pixel threshold turns most of Europe, the Caribbean and the Gulf into clusters at a
        phone's width, hiding their shades, while the table and the range control reach every country, which WCAG 2.5.8
        accepts in place of a target.
-     - A quantile falling on the lowest value of the class below it moves up to the next value rather than being
-       dropped, so nine values of 1 and one of 100 draw two classes rather than one. No class is empty, and equal
+     - Each class takes an equal share of the values not yet classed, where the design places the breakpoints at the
+       quantiles of all the values. A run of the class's lowest value that fills its share is a class of its own,
+       ending at the value after it, and a breakpoint whose nearest rounding would leave its class empty rounds up,
+       where the design drops both. Nine values of 1 and one of 100 then draw two classes where the design draws one,
+       and sixty values of 1 beneath forty from 2 to 41 draw five where it draws three. No class is empty, and equal
        values still share one.
+     - Values are classed as `ValueFormat` writes them, where the design compares the values themselves, so values
+       written alike share a class and a value written as a breakpoint falls in the class above it. The legend and the
+       table then never disagree about a country's class.
      - A single class writes its lowest and highest values beside its swatch, as "100 – 109", where the format writes
        them apart, where the design says one value beneath it.
      - `WorldMapCountries.Codes` lists the codes the map knows, so a host can check its figures before handing them

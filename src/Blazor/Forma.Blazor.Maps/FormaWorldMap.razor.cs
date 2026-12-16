@@ -31,6 +31,7 @@ public sealed partial class FormaWorldMap : FormaElementBase
     /// <summary>Whether a toggle beneath the map shows its table to every reader.</summary>
     [Parameter] public bool ShowTable { get; set; }
 
+    // The classes, valid until the parameters are set again or the culture changes, and made again on the next read after either.
     private WorldMapScale? _scale;
     private CultureInfo? _scaleCulture;
     private bool _isScaleStale = true;
@@ -76,10 +77,7 @@ public sealed partial class FormaWorldMap : FormaElementBase
         }
     }
 
-    private string TableViewClass
-        => ShowTable ? "forma-world-map-table-view is-shown" : "forma-world-map-table-view";
-
-    // The countries holding a value, from the highest value to the lowest and, among equal values, by name in the culture's order.
+    // The countries holding a value, from the highest value as written to the lowest and, among values written alike, by name in the culture's order.
     private IEnumerable<(string Name, double Value)> Rows
     {
         get
@@ -88,7 +86,7 @@ public sealed partial class FormaWorldMap : FormaElementBase
 
             return Values
                 .Select(entry => (Name: GetCountryName(entry.Key), entry.Value))
-                .OrderByDescending(row => row.Value)
+                .OrderByDescending(row => Scale.RoundToResolution(row.Value))
                 .ThenBy(row => row.Name, nameComparer);
         }
     }
@@ -114,34 +112,50 @@ public sealed partial class FormaWorldMap : FormaElementBase
             }
         }
 
+        ValidateValueFormat();
+
         if (Breakpoints is not null)
         {
-            ValidateBreakpoints(Breakpoints, Format, Context.CultureState.Culture);
+            ValidateBreakpoints();
         }
 
         _isScaleStale = true;
     }
 
-    private static void ValidateBreakpoints(IReadOnlyList<double> breakpoints, string valueFormat, CultureInfo culture)
+    private void ValidateValueFormat()
     {
-        ArgumentOutOfRangeException.ThrowIfZero(breakpoints.Count, nameof(Breakpoints));
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(breakpoints.Count, WorldMapScale.MaximumBreakpointCount, nameof(Breakpoints));
-
-        for (var index = 0; index < breakpoints.Count; index++)
+        try
         {
-            if (!double.IsFinite(breakpoints[index]))
+            _ = 0d.ToString(Format, Context.CultureState.Culture);
+        }
+        catch (FormatException exception)
+        {
+            throw new ArgumentException($"The value format is a .NET numeric format string for a double; '{ValueFormat}' isn't one.", nameof(ValueFormat), exception);
+        }
+    }
+
+    private void ValidateBreakpoints()
+    {
+        var culture = Context.CultureState.Culture;
+
+        ArgumentOutOfRangeException.ThrowIfZero(Breakpoints!.Count, nameof(Breakpoints));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(Breakpoints.Count, WorldMapScale.MaximumBreakpointCount, nameof(Breakpoints));
+
+        for (var index = 0; index < Breakpoints.Count; index++)
+        {
+            if (!double.IsFinite(Breakpoints[index]))
             {
-                throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"A breakpoint is a finite number; the map's breakpoint {index + 1} is {breakpoints[index]}."), nameof(breakpoints));
+                throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"A breakpoint is a finite number; the map's breakpoint {index + 1} is {Breakpoints[index]}."), nameof(Breakpoints));
             }
 
-            if (index > 0 && breakpoints[index] <= breakpoints[index - 1])
+            if (index > 0 && Breakpoints[index] <= Breakpoints[index - 1])
             {
-                throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"Breakpoints ascend; the map's breakpoint {index + 1}, {breakpoints[index]}, doesn't stand above {breakpoints[index - 1]}."), nameof(breakpoints));
+                throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"Breakpoints ascend; the map's breakpoint {index + 1}, {Breakpoints[index]}, doesn't stand above {Breakpoints[index - 1]}."), nameof(Breakpoints));
             }
 
-            if (index > 0 && string.Equals(breakpoints[index].ToString(valueFormat, culture), breakpoints[index - 1].ToString(valueFormat, culture), StringComparison.Ordinal))
+            if (index > 0 && string.Equals(Breakpoints[index].ToString(Format, culture), Breakpoints[index - 1].ToString(Format, culture), StringComparison.Ordinal))
             {
-                throw new ArgumentException($"Each breakpoint is written apart from the others; the map's value format writes breakpoints {index} and {index + 1} alike, as {breakpoints[index].ToString(valueFormat, culture)}.", nameof(breakpoints));
+                throw new ArgumentException($"Each breakpoint is written apart from the others; the map's value format writes breakpoints {index} and {index + 1} alike, as {Breakpoints[index].ToString(Format, culture)}.", nameof(Breakpoints));
             }
         }
     }

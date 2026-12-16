@@ -48,11 +48,14 @@ with an `ArgumentException` naming the code.
 
 ## The classes
 
-Without `Breakpoints`, the map places up to four breakpoints at the quantiles of the values, so each class holds about
-as many countries. Each breakpoint is rounded to two significant figures, and to a value `ValueFormat` writes, so the
-legend reads round numbers. Equal values always share a class, and a value equal to a breakpoint falls in the class
-above it. Where the values can't fill five classes, the map draws fewer rather than an empty one: values all equal
-draw one class, and a map without values draws its no-data key alone.
+The map classes each value as `ValueFormat` writes it, so values the format writes alike share a class, and a value
+written as a breakpoint falls in the class above it.
+
+Without `Breakpoints`, each class takes an equal share of the values not yet classed, so the classes hold about as many
+countries each. Where one value fills its class's share, as a run of zeros can, its countries are a class of their own,
+and the classes above it part the values left. Each breakpoint is rounded to two significant figures, and to a value
+`ValueFormat` writes, so the legend reads round numbers. Where the values can't fill five classes, the map draws fewer
+rather than an empty one: values all equal draw one class, and a map without values draws its no-data key alone.
 
 A host gives `Breakpoints` to keep the classes the same from one period to the next, where quantiles would move a
 country between shades though its value didn't change:
@@ -85,6 +88,9 @@ class takes the last, which stands furthest from the backdrop.
 | `ValueFormat` | The .NET numeric format of the legend and the table, up to two decimals where it is null |
 | `Breakpoints` | One to four values between the classes, ascending, in place of the quantiles |
 | `ShowTable` | Whether a toggle beneath the map shows its table to every reader |
+
+The map refuses a `ValueFormat` that isn't a .NET numeric format for a double, such as `D`, with an
+`ArgumentException`.
 
 ## Small countries
 

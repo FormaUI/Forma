@@ -4,11 +4,18 @@ using System.Globalization;
 
 /// <summary>The classes a map shades its countries in: the breakpoints between them, and the step of the scale each class takes.</summary>
 /// <remarks>
-/// Without a host's breakpoints, each breakpoint starts the class at a fifth, two fifths, three fifths and four fifths of the
-/// values in order. One that falls on the lowest value its class below would hold moves up to the next value, so a run of equal
-/// values stays in one class. Each is rounded to two significant figures and to the smallest power of ten the format writes apart
-/// from zero. A breakpoint written as the one before it, or with no value between it and the one before it, is dropped, and so is
-/// the last while no value stands at or above it, so every class holds a value.
+/// <para>
+/// A value is classed as the format writes it: rounded to the smallest power of ten the format writes apart from zero, from the
+/// fifteen significant digits a .NET custom format writes from, half away from zero. Values written alike share a class, and a
+/// value written as a breakpoint falls in the class above it.
+/// </para>
+/// <para>
+/// Without a host's breakpoints, each class takes an equal share of the values not yet classed, so its breakpoint is the value at
+/// that share. Where the class's lowest value runs as far as that share, the run is a class of its own and the breakpoint is the
+/// value after it. Each breakpoint is rounded to two significant figures, or to the format's resolution where that is coarser,
+/// and up where rounding would leave its class empty. A breakpoint written as the one before it is dropped, and the classes end
+/// where no value stands at or above the next breakpoint, so every class holds a value.
+/// </para>
 /// </remarks>
 internal sealed class WorldMapScale
 {
@@ -22,16 +29,19 @@ internal sealed class WorldMapScale
     private const int FinestResolutionExponent = -10;
     private const int CoarsestResolutionExponent = 15;
 
-    private WorldMapScale(IReadOnlyList<double> breakpoints, IReadOnlyList<int> steps)
+    // The magnitude past which a double converts to no decimal, and at which fifteen significant digits round to whole numbers.
+    private const double LargestRoundedMagnitude = 1e28;
+
+    private readonly int _resolutionExponent;
+
+    private WorldMapScale(IReadOnlyList<double> breakpoints, IReadOnlyList<int> steps, int resolutionExponent)
     {
         Breakpoints = breakpoints;
         Steps = steps;
+        _resolutionExponent = resolutionExponent;
     }
 
-    /// <summary>The classes of a map without values: none.</summary>
-    public static WorldMapScale Empty { get; } = new([], []);
-
-    /// <summary>The values between the classes, ascending; a value equal to one falls in the class above it.</summary>
+    /// <summary>The values between the classes, ascending, each as the format writes it; a value written as one falls in the class above it.</summary>
     public IReadOnlyList<double> Breakpoints { get; }
 
     /// <summary>The step of the scale, from 1 nearest the land color to 5 furthest from it, each class takes, in order.</summary>
@@ -44,65 +54,68 @@ internal sealed class WorldMapScale
     /// <param name="culture">The culture the map writes its values in.</param>
     public static WorldMapScale Create(IReadOnlyCollection<double> values, IReadOnlyList<double>? breakpoints, string valueFormat, CultureInfo culture)
     {
+        var resolutionExponent = GetResolutionExponent(valueFormat, culture);
+
         if (values.Count == 0)
         {
-            return Empty;
+            return new WorldMapScale([], [], resolutionExponent);
         }
 
         if (breakpoints is not null)
         {
-            return new WorldMapScale(Array.AsReadOnly([.. breakpoints]), SpreadSteps(breakpoints.Count + 1));
+            return new WorldMapScale(Array.AsReadOnly([.. breakpoints.Select(breakpoint => RoundToResolution(breakpoint, resolutionExponent))]), SpreadSteps(breakpoints.Count + 1), resolutionExponent);
         }
 
-        var sorted = values.Order().ToArray();
-        var resolutionExponent = GetResolutionExponent(valueFormat, culture);
+        var written = values.Select(value => RoundToResolution(value, resolutionExponent)).Order().ToArray();
         var kept = new List<double>();
+        var classStart = 0;
 
-        for (var quantileIndex = 1; quantileIndex <= MaximumBreakpointCount; quantileIndex++)
+        for (var classesLeft = StepCount; classesLeft > 1; classesLeft--)
         {
-            var lower = kept.Count > 0 ? kept[^1] : double.NegativeInfinity;
-            var lowest = sorted.FirstOrDefault(value => value >= lower, double.NaN);
-            var quantile = sorted[quantileIndex * sorted.Length / StepCount];
+            var lowest = written[classStart];
+            var share = written[classStart + ((written.Length - classStart) / classesLeft)];
 
-            // No value above the last breakpoint leaves no class to part; the last is then dropped below.
-            if (double.IsNaN(lowest))
+            // A run of the class's lowest value that reaches its share is a class of its own, ending at the value after it.
+            if (share <= lowest)
+            {
+                var afterRun = Array.FindIndex(written, classStart, value => value > lowest);
+
+                if (afterRun < 0)
+                {
+                    break;
+                }
+
+                share = written[afterRun];
+            }
+
+            var breakpoint = RoundAbove(share, lowest, resolutionExponent);
+
+            if (kept.Count > 0 && string.Equals(kept[^1].ToString(valueFormat, culture), breakpoint.ToString(valueFormat, culture), StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var nextClassStart = Array.FindIndex(written, classStart, value => value >= breakpoint);
+
+            if (nextClassStart < 0)
             {
                 break;
             }
 
-            if (quantile <= lowest)
-            {
-                quantile = sorted.FirstOrDefault(value => value > lowest, double.NaN);
-
-                if (double.IsNaN(quantile))
-                {
-                    break;
-                }
-            }
-
-            var breakpoint = Round(quantile, resolutionExponent);
-            var isWrittenAlike = kept.Count > 0 && string.Equals(lower.ToString(valueFormat, culture), breakpoint.ToString(valueFormat, culture), StringComparison.Ordinal);
-
-            if (!isWrittenAlike && sorted.Any(value => value >= lower && value < breakpoint))
-            {
-                kept.Add(breakpoint);
-            }
+            kept.Add(breakpoint);
+            classStart = nextClassStart;
         }
 
-        while (kept.Count > 0 && sorted[^1] < kept[^1])
-        {
-            kept.RemoveAt(kept.Count - 1);
-        }
-
-        return new WorldMapScale(kept.AsReadOnly(), SpreadSteps(kept.Count + 1));
+        return new WorldMapScale(kept.AsReadOnly(), SpreadSteps(kept.Count + 1), resolutionExponent);
     }
 
     /// <summary>The step of the scale the class holding <paramref name="value"/> takes.</summary>
     public int GetStep(double value)
     {
+        var written = RoundToResolution(value, _resolutionExponent);
         var classIndex = 0;
 
-        while (classIndex < Breakpoints.Count && value >= Breakpoints[classIndex])
+        while (classIndex < Breakpoints.Count && written >= Breakpoints[classIndex])
         {
             classIndex++;
         }
@@ -110,26 +123,54 @@ internal sealed class WorldMapScale
         return Steps[classIndex];
     }
 
+    /// <summary>Rounds <paramref name="value"/> to the value the format writes.</summary>
+    public double RoundToResolution(double value)
+        => RoundToResolution(value, _resolutionExponent);
+
     // The steps a number of classes take, spread across the scale with its first and last among them, a single class the last.
     private static int[] SpreadSteps(int classCount)
         => classCount == 1
             ? [StepCount]
             : [.. Enumerable.Range(0, classCount).Select(classIndex => 1 + (int)Math.Round(classIndex * (StepCount - 1) / (double)(classCount - 1), MidpointRounding.AwayFromZero))];
 
-    // A value rounded to two significant figures, or to the format's resolution where that is coarser.
-    private static double Round(double value, int resolutionExponent)
+    // A value as a .NET custom format writes it at a resolution: its fifteen significant digits, rounded half away from zero.
+    private static double RoundToResolution(double value, int resolutionExponent)
     {
-        if (value == 0)
+        if (Math.Abs(value) >= LargestRoundedMagnitude)
         {
-            return 0;
+            return value;
         }
 
-        var exponent = Math.Max((int)Math.Floor(Math.Log10(Math.Abs(value))) - (SignificantFigures - 1), resolutionExponent);
+        var exact = ToDecimal(value);
 
-        return exponent < 0
-            ? Math.Round(value, Math.Min(-exponent, 15), MidpointRounding.AwayFromZero)
-            : Math.Round(value / Math.Pow(10, exponent), MidpointRounding.AwayFromZero) * Math.Pow(10, exponent);
+        return resolutionExponent < 0
+            ? (double)decimal.Round(exact, -resolutionExponent, MidpointRounding.AwayFromZero)
+            : (double)(decimal.Round(exact / Power(resolutionExponent), MidpointRounding.AwayFromZero) * Power(resolutionExponent));
     }
+
+    // A breakpoint above a class's lowest value: the share rounded to two significant figures, or to the format's resolution where
+    // that is coarser, and rounded up where the nearest would leave the class empty.
+    private static double RoundAbove(double share, double lowest, int resolutionExponent)
+    {
+        if (share == 0 || Math.Abs(share) >= LargestRoundedMagnitude)
+        {
+            return share;
+        }
+
+        var exponent = Math.Max((int)Math.Floor(Math.Log10(Math.Abs(share))) - (SignificantFigures - 1), resolutionExponent);
+        var unit = Power(exponent);
+        var exact = ToDecimal(share);
+        var nearest = (double)(decimal.Round(exact / unit, MidpointRounding.AwayFromZero) * unit);
+
+        return nearest > lowest ? nearest : (double)(decimal.Ceiling(exact / unit) * unit);
+    }
+
+    // A value's fifteen significant digits, the digits a .NET custom format rounds from.
+    private static decimal ToDecimal(double value)
+        => decimal.Parse(value.ToString("E14", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);
+
+    private static decimal Power(int exponent)
+        => exponent < 0 ? 1m / Power(-exponent) : Enumerable.Repeat(10m, exponent).Aggregate(1m, (product, ten) => product * ten);
 
     // The exponent of the smallest power of ten the format writes apart from zero.
     private static int GetResolutionExponent(string valueFormat, CultureInfo culture)

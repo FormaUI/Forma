@@ -48,9 +48,9 @@ is the first use, and nothing in the map is particular to it.
 
 ## The scale
 
-- **Five classes of one hue.** Each country holding a value is shaded by its class, from the lightest step of the
-  scale for the lowest class to the darkest for the highest. A value equal to a breakpoint falls in the class above
-  it, and equal values always share a class.
+- **Five classes of one hue.** Each country holding a value is shaded by its class, from the first step of the scale,
+  nearest the land color, for the lowest class to the fifth, furthest from it, for the highest. A value equal to a
+  breakpoint falls in the class above it, and equal values always share a class.
 - **Quantiles by default.** Without `Breakpoints`, the map places up to four breakpoints at the quantiles of the
   countries' values, so each class holds about as many countries. Each breakpoint is rounded to two significant
   figures and to a value `ValueFormat` writes. A breakpoint that rounds onto another, or that would leave a class
@@ -59,8 +59,8 @@ is the first use, and nothing in the map is particular to it.
   classes. A host gives them to keep the classes the same from one period to the next, where quantiles would move a
   country between shades though its value didn't change. A class of a host's breakpoints may be empty. The map refuses
   breakpoints that aren't finite, aren't ascending, number more than four, or that `ValueFormat` writes alike.
-- **Fewer classes spread across the scale.** Fewer than five classes take steps spread across it, the lightest and
-  the darkest always among them, and a single class takes the darkest.
+- **Fewer classes spread across the scale.** Fewer than five classes take steps spread across it, the first and the
+  fifth always among them, and a single class takes the fifth.
 - **Edges.** A map without values draws every country plain and its legend's no-data key alone. A map whose values
   are all equal draws one class.
 - **Zero isn't missing.** A zero is a value and takes its class's shade. A country without a value is drawn in the
@@ -68,7 +68,7 @@ is the first use, and nothing in the map is particular to it.
 - **Drawn from tokens.** The steps are tokens, `--map-scale-1-color` to `--map-scale-5-color`, beside
   `--map-land-color` for a country without a value and `--map-border-color` for the lines between countries. In every
   theme and scheme, each step's lightness in OKLab moves further from the surface's than the step before it, by at
-  least a set distance, and the lightest step stands that far from the land color too, so the classes read in order
+  least a set distance, and the first step stands that far from the land color too, so the classes read in order
   without color. A test holds every theme's tokens to it.
 
 ## The legend

@@ -1,6 +1,32 @@
 @namespace Forma.Blazor.Components.Maps
 @inherits FormaElementBase
 
+@{
+    RenderFragment table = @<table class="forma-world-map-table" aria-labelledby="@TitleId">
+        <thead>
+            <tr>
+                <th scope="col">@L["Country"]</th>
+                <th scope="col">@L["Value"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var (name, value) in Rows)
+            {
+                <tr>
+                    <th scope="row">@name</th>
+                    <td><bdi>@FormatValue(value)</bdi></td>
+                </tr>
+            }
+            @if (Values.Count == 0)
+            {
+                <tr>
+                    <td colspan="2">@L["No data"]</td>
+                </tr>
+            }
+        </tbody>
+    </table>;
+}
+
 <figure id="@Id"
         data-rid="@Context.RuntimeId"
         class="@RootClass"
@@ -70,34 +96,16 @@
         }
     </div>
 
-    @* The table stands open and visually hidden for assistive technology, or behind a toggle every reader opens. *@
-    <details class="@TableViewClass" open="@(!ShowTable)">
-        @if (ShowTable)
-        {
+    @* The table stands visually hidden for assistive technology, or behind a toggle every reader opens. *@
+    @if (ShowTable)
+    {
+        <details class="forma-world-map-table-view is-shown">
             <summary class="forma-world-map-table-toggle">@L["Show as Table"]</summary>
-        }
-        <table class="forma-world-map-table" aria-labelledby="@TitleId">
-            <thead>
-                <tr>
-                    <th scope="col">@L["Country"]</th>
-                    <th scope="col">@L["Value"]</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var (name, value) in Rows)
-                {
-                    <tr>
-                        <th scope="row">@name</th>
-                        <td><bdi>@FormatValue(value)</bdi></td>
-                    </tr>
-                }
-                @if (Values.Count == 0)
-                {
-                    <tr>
-                        <td colspan="2">@L["No data"]</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </details>
+            @table
+        </details>
+    }
+    else
+    {
+        <div class="forma-world-map-table-view">@table</div>
+    }
 </figure>
