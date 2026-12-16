@@ -36,8 +36,9 @@ try
     var mapsFolder = Path.Combine(repositoryRoot, "src", "Blazor", "Forma.Blazor.Maps");
     WorldMapOutput.WriteAsset(Path.Combine(mapsFolder, "_assets", "world.json"), drawing, accepted, naturalEarthVersion, cldrVersion, switches.Contains("--format"));
     WorldMapOutput.WriteNameLookups(Path.Combine(mapsFolder, "FormaWorldMap.Countries.cs"), accepted, names["en"], cldrVersion);
-    WorldMapOutput.WriteLanguagePack(Path.Combine(repositoryRoot, "src", "Locales", "Forma.Blazor.Locales.Hebrew", "Forma.Blazor.Maps", "he.json"), "he", accepted, names["en"], names["he"]);
-    WorldMapOutput.WriteLanguagePack(Path.Combine(repositoryRoot, "src", "Locales", "Forma.Blazor.Locales.Spanish", "Forma.Blazor.Maps", "es.json"), "es", accepted, names["en"], names["es"]);
+    var ownKeys = WorldMapSources.ReadOwnKeys(mapsFolder);
+    WorldMapOutput.WriteLanguagePack(Path.Combine(repositoryRoot, "src", "Locales", "Forma.Blazor.Locales.Hebrew", "Forma.Blazor.Maps", "he.json"), "he", ownKeys, accepted, names["en"], names["he"]);
+    WorldMapOutput.WriteLanguagePack(Path.Combine(repositoryRoot, "src", "Locales", "Forma.Blazor.Locales.Spanish", "Forma.Blazor.Maps", "es.json"), "es", ownKeys, accepted, names["en"], names["es"]);
 
     Console.WriteLine($"{drawing.Countries.Count} countries drawn, {drawing.Countries.Count(country => country.Shape is not null)} of them as shapes, and {accepted.Count - drawing.Countries.Count} in the table alone.");
     foreach (var tier in drawing.Tiers)
@@ -71,9 +72,12 @@ internal sealed record MapTier(int Width, IReadOnlyList<string> Dots, IReadOnlyL
 /// <summary>The whole drawing: its size, its countries and its tiers.</summary>
 internal sealed record WorldMapDrawingData(int Width, int Height, IReadOnlyList<DrawnCountry> Countries, IReadOnlyList<MapTier> Tiers);
 
-/// <summary>Reads the countries and their names from Natural Earth and CLDR.</summary>
+/// <summary>Reads the countries and their names from Natural Earth and CLDR, and the strings the component looks up itself.</summary>
 internal static class WorldMapSources
 {
+    private const string LookupStart = "L[\"";
+    private const string LookupEnd = "\"]";
+
     // Natural Earth's units without an ISO code, drawn as part of the country whose code their values arrive under.
     private static readonly Dictionary<string, string> s_foldedUnits = new(StringComparer.Ordinal)
     {
@@ -224,6 +228,30 @@ internal static class WorldMapSources
         }
 
         return JsonNode.Parse(File.ReadAllText(path), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip })!;
+    }
+
+    // The keys the component's markup and code look up, the generated name lookups aside.
+    public static IReadOnlySet<string> ReadOwnKeys(string mapsFolder)
+    {
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var path in Directory.EnumerateFiles(mapsFolder, "*.razor").Concat(Directory.EnumerateFiles(mapsFolder, "*.razor.cs")))
+        {
+            var text = File.ReadAllText(path);
+
+            for (var start = text.IndexOf(LookupStart, StringComparison.Ordinal); start >= 0; start = text.IndexOf(LookupStart, start + 1, StringComparison.Ordinal))
+            {
+                var keyStart = start + LookupStart.Length;
+                var keyEnd = text.IndexOf(LookupEnd, keyStart, StringComparison.Ordinal);
+
+                if (keyEnd > keyStart)
+                {
+                    keys.Add(text[keyStart..keyEnd]);
+                }
+            }
+        }
+
+        return keys;
     }
 }
 
@@ -473,12 +501,11 @@ internal static class WorldMapOutput
         File.WriteAllText(path, source.ToString(), new UTF8Encoding(false));
     }
 
-    // The pack's section keeps the component's own strings first, in their order, and takes the names after them.
-    public static void WriteLanguagePack(string path, string culture, IReadOnlyList<string> accepted, IReadOnlyDictionary<string, string> english, IReadOnlyDictionary<string, string> localized)
+    // The pack's section keeps the localizations of the component's own strings first, in their order, and takes the names after them.
+    public static void WriteLanguagePack(string path, string culture, IReadOnlySet<string> ownKeys, IReadOnlyList<string> accepted, IReadOnlyDictionary<string, string> english, IReadOnlyDictionary<string, string> localized)
     {
-        var englishNames = english.Values.ToHashSet(StringComparer.Ordinal);
         var existing = File.Exists(path) ? JsonNode.Parse(File.ReadAllText(path))!.AsObject() : null;
-        var ownStrings = existing?["FormaWorldMap"]?.AsObject().Where(entry => !englishNames.Contains(entry.Key)).ToList() ?? [];
+        var ownStrings = existing?["FormaWorldMap"]?.AsObject().Where(entry => ownKeys.Contains(entry.Key)).ToList() ?? [];
 
         var section = new JsonObject();
         foreach (var (key, value) in ownStrings)

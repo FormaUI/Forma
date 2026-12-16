@@ -38,7 +38,12 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
-$assetPath = Join-Path $repositoryRoot 'src' 'Blazor' 'Forma.Blazor.Maps' '_assets' 'world.json'
+$outputs = @(
+    Join-Path 'src' 'Blazor' 'Forma.Blazor.Maps' '_assets' 'world.json'
+    Join-Path 'src' 'Blazor' 'Forma.Blazor.Maps' 'FormaWorldMap.Countries.cs'
+    Join-Path 'src' 'Locales' 'Forma.Blazor.Locales.Hebrew' 'Forma.Blazor.Maps' 'he.json'
+    Join-Path 'src' 'Locales' 'Forma.Blazor.Locales.Spanish' 'Forma.Blazor.Maps' 'es.json'
+)
 $program = Join-Path $PSScriptRoot 'cs' 'BuildWorldMapData.cs'
 
 # Natural Earth publishes its GeoJSON in its repository, at a tag for each release; CLDR publishes its JSON as one
@@ -48,7 +53,7 @@ $naturalEarthFiles = 'ne_110m_admin_0_map_units', 'ne_10m_admin_0_countries', 'n
 $registry = 'https://registry.npmjs.org'
 $cldrPackages = 'cldr-core', 'cldr-localenames-full'
 
-if (-not $PSCmdlet.ShouldProcess($assetPath, "Write the countries of Natural Earth $NaturalEarthVersion and CLDR $CldrVersion")) {
+if (-not $PSCmdlet.ShouldProcess($outputs -join ', ', "Write the countries of Natural Earth $NaturalEarthVersion and CLDR $CldrVersion")) {
     return
 }
 
