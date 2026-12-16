@@ -7,6 +7,19 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A chart's value axis steps by what its format writes
+
+*December 16, 2026, by a session, answering a host's request 51.*
+
+- **Decided:** a chart's value scale steps by a whole multiple of the smallest power of ten its `ValueFormat` writes
+  apart from zero, so a format of whole numbers, such as `#,0`, steps by whole numbers, as
+  [the charts design](charts-design.md#decision-summary) states.
+- **Why:** a step finer than the format writes draws gridlines whose labels repeat or misstate their values, as counts
+  under `#,0` drew `0, 0, 1, 1, 1`. The format is already where the host says how precisely its values are written, so
+  a count's format says its values are whole.
+- **Turned down:** a parameter saying the values are counts, a second way to say what the format already says, which
+  a chart with the format alone would still draw wrongly.
+
 ## A wide change set lands through an integration branch
 
 *December 16, 2026, by the maintainer, approving a session's proposal.*

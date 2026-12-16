@@ -108,7 +108,7 @@ reader opens.
 | `Range` | `ChartRange.Hour` of one-minute periods, `Day` of one-hour periods, `SevenDays` or `ThirtyDays` of one-day periods, `ThirteenMonths` of one-month periods, or on the line chart a `Span` whose points stand at their own times |
 | `Start` | On the line chart, the time a span starts at, its first point's time where it is null |
 | `End` | The time the last period holds, now where it is null, or the time a span ends at, its last point's time where it is null |
-| `ValueFormat` | The .NET numeric format of the axis, the readout and the table, up to two decimals where it is null |
+| `ValueFormat` | The .NET numeric format of the axis, the readout and the table, up to two decimals where it is null; the axis steps by no less than it writes, so `#,0` steps by whole numbers |
 | `Threshold` | A `ChartThreshold`, a value and its label, drawn as a line across the plot |
 | `Band` | On the line chart, a `ChartBand` between the series at two indexes in `Series` |
 | `IncludeZero` | On the line chart, whether the scale reaches zero, true by default |

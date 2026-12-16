@@ -183,6 +183,31 @@
                 () => Assert.Equal("1,234.5 ms", ReadTable(cut)[^1][1]),
                 () => Assert.Equal(["0.0 ms", "500.0 ms", "1,000.0 ms", "1,500.0 ms"], cut.FindAll(".forma-chart-value-label").Select(label => label.TextContent.Trim())));
         }
+
+        [Fact]
+        public async Task Should_step_its_scale_by_no_less_than_its_format_writes()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+            var end = DateTimeOffset.Parse("2026-11-23T12:00:30Z", CultureInfo.InvariantCulture);
+            var quiet = CreateSeries("Visitors", ("2026-11-23T11:59:00Z", 0), ("2026-11-23T12:00:00Z", 0));
+            var few = CreateSeries("Visitors", ("2026-11-23T11:59:00Z", 1), ("2026-11-23T12:00:00Z", 2));
+            var more = CreateSeries("Visitors", ("2026-11-23T11:59:00Z", 4), ("2026-11-23T12:00:00Z", 10));
+
+            // Act
+            var quietChart = ctx.Render(@<FormaLineChart Title="Visitors" Series="[quiet]" Range="ChartRange.Hour" End="end" ValueFormat="#,0" />);
+            var fewChart = ctx.Render(@<FormaLineChart Title="Visitors" Series="[few]" Range="ChartRange.Hour" End="end" ValueFormat="#,0" />);
+            var moreChart = ctx.Render(@<FormaLineChart Title="Visitors" Series="[more]" Range="ChartRange.Hour" End="end" ValueFormat="#,0" />);
+
+            // Assert — a format of whole numbers steps by whole numbers, passing over a step of two and a half for one of five
+            Assert.Multiple(
+                () => Assert.Equal(["0", "1"], ReadValueLabels(quietChart)),
+                () => Assert.Equal(["0", "1", "2"], ReadValueLabels(fewChart)),
+                () => Assert.Equal(["0", "5", "10"], ReadValueLabels(moreChart)));
+
+            static IEnumerable<string> ReadValueLabels(IRenderedComponent<ContainerFragment> cut)
+                => cut.FindAll(".forma-chart-value-label").Select(label => label.TextContent.Trim());
+        }
     }
 
     public sealed class Lines

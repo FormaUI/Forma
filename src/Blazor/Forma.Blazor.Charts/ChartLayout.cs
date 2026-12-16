@@ -88,7 +88,7 @@ internal sealed class ChartLayout
             present.Add(threshold.Value);
         }
 
-        var scale = ChartScale.Create(present.Count > 0 ? present.Min() : 0, present.Count > 0 ? present.Max() : 0, includesZero);
+        var scale = ChartScale.Create(present.Count > 0 ? present.Min() : 0, present.Count > 0 ? present.Max() : 0, includesZero, valueFormat, culture);
 
         return new ChartLayout(timeline, points, scale, culture, valueFormat, threshold);
     }

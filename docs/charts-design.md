@@ -38,6 +38,10 @@ question for a reader who can't see it.
   as an account's balance, leaves zero out with `IncludeZero`, fitting the scale to its values; a bar grows from zero,
   so a bar chart's scale always reaches it. `ValueFormat`, a .NET numeric format string, writes the axis, the readout
   and the table in the culture.
+- **A step the format writes.** A scale's step is a whole multiple of the smallest power of ten `ValueFormat` writes
+  apart from zero, so every gridline's label names its own value. A format of whole numbers, such as `#,0` for counts,
+  steps by whole numbers: counts that stay at 0 read 0 and 1, and counts below four read 0, 1, 2 and 3, in fewer steps
+  where the span is too small for three.
 - **A threshold and a band.** Either chart takes a `ChartThreshold`, a value and its label, drawn as a labelled line
   across the plot. The line chart also takes a `ChartBand` between two of its series, such as a median and a 95th
   percentile, filled in the upper series' hue at a wash, and broken where either series has a gap.

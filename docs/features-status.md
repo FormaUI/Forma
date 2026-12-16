@@ -28,7 +28,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [Deterministic checks](#deterministic-checks) | All eight steps landed in `1.0.0-preview.28`; two intermittent failures left to name |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
-| [A host's requests](#a-hosts-requests) | Eight components implemented, one on the roadmap and held, forty-four changes fixed and one already met |
+| [A host's requests](#a-hosts-requests) | Eight components implemented, one on the roadmap and held, forty-five changes fixed and one already met |
 | [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, fixed in `1.0.0-preview.31`, and another format's locale files embedded by the build, fixed in `1.0.0-preview.32` |
 | [A security check](#a-security-check) | Every step in place |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
@@ -294,9 +294,9 @@ Reviewing a host's integration against Forma's source turned up fifteen findings
 
 A host's list of what it needs from Forma named five components Forma lacked: `FormaComboBox`, `FormaLinkTabs`,
 `FormaLineChart`, `FormaBarChart` and `FormaRadioGroup`, all now implemented, as [the catalog](component-catalog.md) lists them. It named a search of its commands too, which
-`FormaCommandPalette` is, and forty-eight more requests:
+`FormaCommandPalette` is, and forty-nine more requests:
 
-- forty-five changes to components that exist;
+- forty-six changes to components that exist;
 - a language picker for editors, a component Forma lacked and now implements;
 - a grouped side navigation, a component Forma lacked and now implements;
 - a world map, a component Forma lacks, on [the roadmap](component-roadmap.md) and held with every new component.
@@ -354,6 +354,7 @@ state, and, from those after `1.0.0-preview.27`, the release that answers it.
 | 47 | A narrow item's actions reached by Tab | A narrow `FormaDataGrid` row and a narrow `FormaDataList` item drew their own actions only while a swipe had shown them or the keyboard's focus was on the item, and took them out of the layout otherwise. Tab from the item gave up the item's focus before the actions could take it, so they left the layout first and the focus fell to the page's body. The actions stand out of sight now, where Tab still reaches them, and the focus they take draws them | Fixed in `1.0.0-preview.31` |
 | 48 | A grouped side navigation | Forma had no component listing a section's pages beside the page under group headings. The host asks for one that marks the current page's link with `aria-current="page"`, draws a list without headings as one group, and can carry a short badge on an item, such as a count that needs attention. At a narrow width it folds into a menu above the page, whose button names the current page. It's a navigation landmark the host labels, it mirrors right to left, and its links are plain anchors that work in static and interactive rendering. `FormaSideNavigation`, in [the catalog](component-catalog.md), is that component | Fixed in `1.0.0-preview.32` |
 | 49 | A world map | Forma has no map. The host asks for the world's countries, each shaded by a value it gives for the country's ISO 3166-1 alpha-2 code, on a scale drawn from the theme's tokens with a legend, a country without a value drawn plain. Hovering or focusing a country shows its name and its value in the host's format, the keyboard moves through the countries that hold a value, and assistive technology reads the values as a table, as the charts give theirs. It draws as SVG without a script, fills its container's width in every theme and scheme, and raises an event when a country is chosen. `FormaWorldMap`, on [the roadmap](component-roadmap.md), is it | Open |
+| 51 | A count chart's whole-number steps | `FormaLineChart` and `FormaBarChart` stepped their value axis by a quarter of its span, so counts drawn with `ValueFormat="#,0"` that stayed at 0 had gridlines at 0, 0.25, 0.5, 0.75 and 1, labelled `0, 0, 1, 1, 1`. A scale's step is a whole multiple of the smallest power of ten the format writes apart from zero now, as [the charts design](charts-design.md#decision-summary) sets out, so a format of whole numbers steps by whole numbers: counts that stay at 0 read 0 and 1, and counts below four read 0, 1, 2 and 3 | Fixed in `1.0.0-preview.32` |
 
 <a id="localis-requests"></a>
 

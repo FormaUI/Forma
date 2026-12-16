@@ -32,6 +32,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   every shadow. `FormaToggleSwitch` draws its track's edge and a knob in the system's colors, its on track highlighted;
   `FormaCapacityIndicator` draws its track's edge and its fill in the text color; a raised `FormaBackdrop`, and the
   frames and windows standing on one, draws its edge; and a mini `FormaButton` draws the edge every other size has.
+- `FormaLineChart` and `FormaBarChart` step their value axis by no less than `ValueFormat` writes, as
+  [the charts design](docs/charts-design.md#decision-summary) sets out, so a format of whole numbers, such as `#,0`,
+  steps by whole numbers. Counts that stay at 0 read 0 and 1 rather than `0, 0, 1, 1, 1`, and counts below four read
+  0, 1, 2 and 3. This answers [a host's request 51](docs/features-status.md#a-hosts-requests).
 
 ## `1.0.0-preview.31`
 
