@@ -267,6 +267,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   the first.
 - `FormaDataTree` asks its nodes again after a refresh a newer load replaced, as a page change does, where the tree
   went on showing what the source held before the refresh.
+- `FormaDataGrid` takes a column or a table wider than any screen at the widest a screen shows, 30,720 pixels, where
+  frozen columns whose widths added up past any number threw as the grid rendered.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

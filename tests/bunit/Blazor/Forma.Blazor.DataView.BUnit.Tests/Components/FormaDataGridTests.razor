@@ -3366,6 +3366,37 @@
         }
 
         [Fact]
+        public async Task Should_take_a_width_past_any_screen_at_the_widest_a_screen_shows()
+        {
+            // Arrange — three frozen columns, each placed by the widths of those before it
+            using var ctx = new FormaDataGridTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            var cut = ctx.Render(
+                @<FormaDataView Items="CreateItems(3)" PageSize="10">
+                    <FormaDataGrid>
+                        <Columns>
+                            <FormaPropertyColumn Property="@(item => item.Id)" Frozen="true" />
+                            <FormaPropertyColumn Property="@(item => item.Title)" Frozen="true" />
+                            <FormaTemplateColumn Title="Note" Frozen="true">-</FormaTemplateColumn>
+                        </Columns>
+                    </FormaDataGrid>
+                </FormaDataView>);
+            Assert.Equal(3, cut.FindAll("tbody tr").Count);
+
+            // Act — every measured cell is as wide as a number goes, so two of them together are past any number
+            await FitAsync(cut, availableWidth: 1000, columnWidth: double.MaxValue);
+
+            // Assert — each column counts as the widest screen, 30,720 pixels
+            var headers = cut.FindAll("thead th");
+            Assert.Multiple(
+                () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted),
+                () => Assert.Contains("--forma-freeze-pane-frozen-offset: 30720px", headers[1].GetAttribute("style"), StringComparison.Ordinal),
+                () => Assert.Contains("--forma-freeze-pane-frozen-offset: 61440px", headers[2].GetAttribute("style"), StringComparison.Ordinal),
+                () => Assert.Contains(loggerFactory.Entries, entry => entry.Level == LogLevel.Debug && entry.Message.Contains("wider than any screen", StringComparison.Ordinal)));
+        }
+
+        [Fact]
         public async Task Should_freeze_the_selection_column_with_a_frozen_column_and_place_each_by_the_widths_before_it()
         {
             // Arrange

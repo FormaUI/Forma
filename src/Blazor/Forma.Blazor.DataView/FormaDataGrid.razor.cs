@@ -159,6 +159,9 @@ public sealed partial class FormaDataGrid<TItem> : FormaElementBase, IDataViewVi
     // The keys the selection column and the menu column measure under, beside the columns' own.
     private const string SelectionColumnKey = "selection";
     private const string MenuColumnKey = "menu";
+
+    // The widest a table or a column is taken to be: an 8K screen, 7,680 pixels across, at the browser's smallest zoom, a quarter.
+    private const double MaximumWidth = 7_680 / 0.25;
     private const string MeasuringClass = "forma-data-grid-measuring";
 
     private FreezePaneOptions PaneOptions
@@ -223,7 +226,7 @@ public sealed partial class FormaDataGrid<TItem> : FormaElementBase, IDataViewVi
     /// <param name="report">The width the table has and the widths its columns want.</param>
     /// <remarks>
     /// A report naming no column, or carrying a width past any number or below none, is refused and logged. The width of a column the grid
-    /// doesn't hold is left out and logged.
+    /// doesn't hold is left out, and a width wider than any screen is taken at the widest a screen shows, each logged.
     /// </remarks>
     [JSInvokable]
     public Task HandleColumnFitAsync(ColumnFitReport report)
@@ -237,6 +240,8 @@ public sealed partial class FormaDataGrid<TItem> : FormaElementBase, IDataViewVi
 
         var widthsChanged = false;
         var holdsEveryColumn = true;
+        var availableWidth = Math.Min(report.AvailableWidth, MaximumWidth);
+        var isWidthCapped = report.AvailableWidth > MaximumWidth;
 
         // A narrow grid draws no columns to measure, so it keeps the widths they wanted when it turned narrow.
         if (!IsNarrow)
@@ -250,8 +255,10 @@ public sealed partial class FormaDataGrid<TItem> : FormaElementBase, IDataViewVi
                     continue;
                 }
 
-                widthsChanged |= !_wantedWidths.TryGetValue(column.Key, out var wantedWidth) || wantedWidth != column.Width;
-                _wantedWidths[column.Key] = column.Width;
+                var width = Math.Min(column.Width, MaximumWidth);
+                isWidthCapped |= column.Width > MaximumWidth;
+                widthsChanged |= !_wantedWidths.TryGetValue(column.Key, out var wantedWidth) || wantedWidth != width;
+                _wantedWidths[column.Key] = width;
             }
         }
 
@@ -260,12 +267,17 @@ public sealed partial class FormaDataGrid<TItem> : FormaElementBase, IDataViewVi
             DataViewLog.ColumnWidthRefused(Context.Logger, Context.RuntimeId);
         }
 
+        if (isWidthCapped)
+        {
+            DataViewLog.ColumnWidthCapped(Context.Logger, Context.RuntimeId);
+        }
+
         _rootFontSize = report.RootFontSize;
 
         // A reader's choice holds until the grid is given a different width.
-        if (Math.Abs(report.AvailableWidth - _availableWidth) >= 1)
+        if (Math.Abs(availableWidth - _availableWidth) >= 1)
         {
-            _availableWidth = report.AvailableWidth;
+            _availableWidth = availableWidth;
             _columnChoices.Clear();
         }
 
