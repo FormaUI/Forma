@@ -357,8 +357,7 @@ types and shipped as its own package. An application installs a language by refe
 package; the package records the pack in the application at build time, and `AddFormaLocalization`
 reads the packs recorded.
 
-A project becomes a pack by declaring `IsLocalePack`, naming its culture in `LocalePackCulture`,
-and referencing this package, whose build does the rest, and the format its files are written in:
+A project becomes a pack by declaring `IsLocalePack` and naming its culture in `LocalePackCulture`:
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -369,12 +368,14 @@ and referencing this package, whose build does the rest, and the format its file
         <LocalePackCulture>fr</LocalePackCulture>
     </PropertyGroup>
 
-    <ItemGroup>
-        <PackageReference Include="formaui-net.Framework.Localization" Version="1.0.0-preview.32" />
-        <PackageReference Include="formaui-net.Framework.Localization.Json" Version="1.0.0-preview.32" />
-    </ItemGroup>
-
 </Project>
+```
+
+It then references this package, whose build does the rest, and the format its files are written in:
+
+```pwsh
+dotnet add package formaui-net.Framework.Localization --prerelease
+dotnet add package formaui-net.Framework.Localization.Json --prerelease
 ```
 
 Its files are laid out as an application's files for another assembly are, each name starting with
