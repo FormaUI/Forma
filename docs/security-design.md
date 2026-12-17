@@ -55,6 +55,15 @@ source, so a test fails on a new one that has no test with hostile input and tak
   opens no complete tag as text, so a tag left open at the end of the content can't take the page's markup after it as
   its end, and every tag in its output is one the sanitizer wrote. A policy narrows what's kept and never lets those
   through. The sanitizer's work grows with the content's length alone, whatever the content holds.
+- **Sanitized markup is contained.** Under any markup policy, with no setting to turn it off, the sanitizer's output
+  stays inside the element it's rendered in and builds the same in a static render as in an interactive one, as
+  [the composer's design](composer-design.md#6-security) states. It writes each tag where the HTML parser builds it as
+  written. It drops a closing tag that closes no element it opened, or that the parser's scope for the element keeps
+  from reaching it; closes explicitly what the parser closes implicitly; closes the elements still open at the end, the
+  last opened first; leaves void elements unclosed; and never writes `html`, `head`, `body`, `frameset`, `frame`,
+  `form` or `plaintext`, which the parser applies outside their place. It keeps well-formed markup as written, and a
+  second pass over its output changes nothing. Each tag is judged against the topmost open element of each name and
+  kind the parser's rules ask about, so its work still grows with the content's length alone.
 - **Addresses.** Forma writes an address as one of two kinds, each allowing the schemes that can't run script where
   it's written. An address its kind doesn't allow, `javascript:` and `vbscript:` among them, is written inert: the
   element keeps its text and takes no address, and the refusal is logged at `Debug`. A component writes every address

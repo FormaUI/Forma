@@ -406,6 +406,134 @@ public sealed class AllowlistHtmlSanitizerTests
         }
     }
 
+    public sealed class Containment
+    {
+        private readonly AllowlistHtmlSanitizer _sut = new();
+
+        [Theory]
+        [InlineData("</div>Stage", "Stage")]
+        [InlineData("Stage</p></td></table></li>", "Stage")]
+        [InlineData("<p>Stage</span></p>", "<p>Stage</p>")]
+        public void Should_drop_a_closing_tag_it_did_not_open(string html, string expected)
+        {
+            // Act
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("<a href=\"https://example.com/\">Stage", "<a href=\"https://example.com/\">Stage</a>")]
+        [InlineData("<details><summary>Stage", "<details><summary>Stage</summary></details>")]
+        [InlineData("<ul><li><strong>Stage", "<ul><li><strong>Stage</strong></li></ul>")]
+        [InlineData("</div><a href=\"/docs\">Docs<p>One<p>Two", "<a href=\"/docs\">Docs<p>One</p><p>Two</p></a>")]
+        public void Should_close_what_is_still_open_at_the_end_in_reverse_order(string html, string expected)
+        {
+            // Act
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("<b><i>Stage</b> after</i>", "<b><i>Stage</i></b> after")]
+        [InlineData("<div><span>Stage</div> after", "<div><span>Stage</span></div> after")]
+        [InlineData("<span><div>Stage</span> inside</div>", "<span><div>Stage inside</div></span>")]
+        [InlineData("<h1>One</h2>Two", "<h1>One</h1>Two")]
+        [InlineData("<div><table><tr><td>Cell</div></td></tr></table></div>", "<div><table><tr><td>Cell</td></tr></table></div>")]
+        public void Should_resolve_a_misnested_closing_tag_as_the_parser_does(string html, string expected)
+        {
+            // Act
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("<p>One<p>Two", "<p>One</p><p>Two</p>")]
+        [InlineData("<p>One<div>Two</div>", "<p>One</p><div>Two</div>")]
+        [InlineData("<p>One<table><tr><td>Two</td></tr></table>", "<p>One</p><table><tr><td>Two</td></tr></table>")]
+        [InlineData("<ul><li>One<li>Two</ul>", "<ul><li>One</li><li>Two</li></ul>")]
+        [InlineData("<ul><li>One<ol><li>Two</ol></ul>", "<ul><li>One<ol><li>Two</li></ol></li></ul>")]
+        [InlineData("<h1>One<h2>Two", "<h1>One</h1><h2>Two</h2>")]
+        [InlineData("<a href=\"/one\">One<a href=\"/two\">Two", "<a href=\"/one\">One</a><a href=\"/two\">Two</a>")]
+        [InlineData("<table><tr><td>One<td>Two<tr><th>Three</table>", "<table><tr><td>One</td><td>Two</td></tr><tr><th>Three</th></tr></table>")]
+        [InlineData("<table><thead><tr><th>One<tbody><tr><td>Two</table>", "<table><thead><tr><th>One</th></tr></thead><tbody><tr><td>Two</td></tr></tbody></table>")]
+        [InlineData("<table><tr><td><div>One<td>Two</table>", "<table><tr><td><div>One</div></td><td>Two</td></tr></table>")]
+        public void Should_close_an_element_the_parser_closes_implicitly(string html, string expected)
+        {
+            // Act
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("<td>Stage</td>", "Stage")]
+        [InlineData("<tr><td>Stage</td></tr>", "Stage")]
+        [InlineData("<div><caption>Stage</caption></div>", "<div>Stage</div>")]
+        public void Should_drop_a_table_part_outside_a_table(string html, string expected)
+        {
+            // Act
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("<p>One<br>Two<hr>Three", "<p>One<br />Two</p><hr />Three")]
+        [InlineData("<div/>Stage", "<div>Stage</div>")]
+        [InlineData("<p>One<img src=\"https://example.com/a.png\">Two</img>", "<p>One<img src=\"https://example.com/a.png\" />Two</p>")]
+        public void Should_leave_a_void_element_unclosed_and_open_any_other_written_self_closing(string html, string expected)
+        {
+            // Act
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("</div></div><p>Stage")]
+        [InlineData("<a href=\"/x\"><details><summary>Stage")]
+        [InlineData("<b><i><p>One</b>Two</i><li>Three<td>Four<table><tr>Five<td>Six</p><h3>Seven<h4>Eight")]
+        [InlineData("<ul><li><p>One<li>Two<dl><dd>Three<dt>Four</ul></dl>")]
+        [InlineData("<table><caption>One<tr><td>Two<table><td>Three</table>Four</td><th>Five</tbody>Six")]
+        public void Should_change_nothing_on_a_second_pass(string html)
+        {
+            // Arrange
+            var once = _sut.Sanitize(html);
+
+            // Act
+            var twice = _sut.Sanitize(once);
+
+            // Assert
+            Assert.Equal(once, twice);
+        }
+
+        [Theory]
+        [InlineData("<div>", "</span>")]
+        [InlineData("<span>", "<li></li>")]
+        [InlineData("<b>", "</p>")]
+        public void Should_balance_a_hundred_thousand_open_elements_against_as_many_tags_in_one_pass(string opening, string following)
+        {
+            // Arrange — each following tag finds its match, or finds none, without reading back through what is open
+            const int Count = 100_000;
+            var html = string.Concat(Enumerable.Repeat(opening, Count)) + string.Concat(Enumerable.Repeat(following, Count));
+
+            // Act
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.EndsWith(string.Concat(Enumerable.Repeat(opening.Replace("<", "</", StringComparison.Ordinal), 3)), result, StringComparison.Ordinal);
+        }
+    }
+
     public sealed class UnderAnyPolicy
     {
         private readonly AllowlistHtmlSanitizer _sut = new(new PermittingPolicy());
@@ -427,7 +555,7 @@ public sealed class AllowlistHtmlSanitizerTests
         }
 
         [Theory]
-        [InlineData("<form action=\"javascript:alert(1)\"><button formaction=\"vbscript:msgbox(1)\">Go</button></form>", "<form><button>Go</button></form>")]
+        [InlineData("<div><button formaction=\"vbscript:msgbox(1)\">Go</button></div>", "<div><button>Go</button></div>")]
         [InlineData("<object data=\"data:text/html,&lt;script&gt;alert(1)&lt;/script&gt;\"></object>", "<object></object>")]
         [InlineData("<svg><a xlink:href=\"javascript:alert(1)\">Stage</a></svg>", "<svg><a>Stage</a></svg>")]
         [InlineData("<table background=\"javascript:alert(1)\"><tr><td>Stage</td></tr></table>", "<table><tr><td>Stage</td></tr></table>")]
@@ -460,6 +588,34 @@ public sealed class AllowlistHtmlSanitizerTests
 
             // Assert
             Assert.Equal(html, result);
+        }
+
+        [Theory]
+        [InlineData("<form action=\"/save\"><p>Stage</p></form>", "<p>Stage</p>")]
+        [InlineData("<body class=\"stage\"><p>Stage</p></body>", "<p>Stage</p>")]
+        [InlineData("<html lang=\"he\"><head><title>Stage</title></head></html>", "<title>Stage</title>")]
+        [InlineData("<plaintext>Stage", "Stage")]
+        [InlineData("<frameset><frame src=\"/stage\"></frameset>", "")]
+        public void Should_drop_an_element_the_parser_applies_outside_its_place_though_the_policy_permits_it(string html, string expected)
+        {
+            // Act
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("</div><input type=\"text\"><embed src=\"https://example.com/a\">Stage", "<input type=\"text\" /><embed src=\"https://example.com/a\" />Stage")]
+        [InlineData("<select><option>One<option>Two</select>", "<select><option>One</option><option>Two</option></select>")]
+        [InlineData("<textarea><div>Stage", "<textarea><div>Stage</div></textarea>")]
+        public void Should_keep_the_output_contained(string html, string expected)
+        {
+            // Act
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.Equal(expected, result);
         }
 
         // A host's policy permitting everything it's asked about.

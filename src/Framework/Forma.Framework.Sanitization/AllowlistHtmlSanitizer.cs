@@ -12,15 +12,25 @@ using System.Text;
 /// is removed together with its content, an event handler attribute, an attribute carrying a document of its own and an
 /// address that can run script are always dropped, an address keeps only a URL the policy permits, a <c>&lt;</c> that opens no tag read whole is escaped as text, so every tag
 /// in the output is one the sanitizer wrote, and every attribute value is read with its character references resolved,
-/// as the browser reads it, judged as read and escaped once as it is kept.
+/// as the browser reads it, judged as read and escaped once as it is kept. The output stays inside the element it's rendered in: each tag
+/// is written where the HTML parser builds it as written, with what the parser closes implicitly closed explicitly, a closing tag kept only
+/// where it closes an element the output opened, and every element still open closed at the end.
 /// </remarks>
 public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
 {
-    /// <summary>The HTML void elements.</summary>
+    /// <summary>The HTML void elements, which the parser closes as it opens them.</summary>
     private static readonly HashSet<string> VoidTags =
     [
         with(StringComparer.OrdinalIgnoreCase),
-        "img", "hr", "br", "source", "col", "wbr"
+        "area", "base", "basefont", "bgsound", "br", "col", "embed", "frame", "hr", "img", "input", "keygen", "link", "meta", "param", "source",
+        "track", "wbr"
+    ];
+
+    /// <summary>The elements the parser applies outside their place: to the document, the page's form or the rest of the page.</summary>
+    private static readonly HashSet<string> UncontainedTags =
+    [
+        with(StringComparer.OrdinalIgnoreCase),
+        "html", "head", "body", "frameset", "frame", "form", "plaintext"
     ];
 
     /// <summary>Attributes whose value is an address.</summary>
@@ -38,6 +48,7 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
     private static readonly SearchValues<char> EscapeTargets = SearchValues.Create("&\"<>");
 
     private static readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> VoidTagLookup = VoidTags.GetAlternateLookup<ReadOnlySpan<char>>();
+    private static readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> UncontainedTagLookup = UncontainedTags.GetAlternateLookup<ReadOnlySpan<char>>();
     private static readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> UrlAttributeLookup = UrlAttributes.GetAlternateLookup<ReadOnlySpan<char>>();
 
     /// <inheritdoc />
@@ -67,6 +78,7 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
 
         var source = html.AsSpan();
         var output = new StringBuilder(html.Length);
+        var openElements = new OpenElements();
         BitArray? unclosedTags = null;
         var index = 0;
 
@@ -76,20 +88,33 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
 
             if (openIndex < 0)
             {
-                output.Append(source[index..]);
+                AppendText(output, openElements, source[index..]);
                 break;
             }
 
             openIndex += index;
-            output.Append(source[index..openIndex]);
-            index = SanitizeMarkup(output, source, openIndex, ref unclosedTags);
+            AppendText(output, openElements, source[index..openIndex]);
+            index = SanitizeMarkup(output, openElements, source, openIndex, ref unclosedTags);
         }
+
+        openElements.CloseAll(output);
 
         return output.ToString();
     }
 
+    private static void AppendText(StringBuilder output, OpenElements openElements, ReadOnlySpan<char> text)
+    {
+        if (text.IsEmpty)
+        {
+            return;
+        }
+
+        openElements.PrepareText(output, text);
+        output.Append(text);
+    }
+
     // Handles one '<' and returns where scanning resumes.
-    private int SanitizeMarkup(StringBuilder output, ReadOnlySpan<char> source, int openIndex, ref BitArray? unclosedTags)
+    private int SanitizeMarkup(StringBuilder output, OpenElements openElements, ReadOnlySpan<char> source, int openIndex, ref BitArray? unclosedTags)
     {
         var remainingSource = source[openIndex..];
 
@@ -108,7 +133,7 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
         // A '<' that opens no tag read whole, one whose tag never closes among them, is written as text.
         if (!TryReadTag(source, openIndex, ref unclosedTags, out var tag, out var afterTag))
         {
-            output.Append("&lt;");
+            AppendText(output, openElements, "&lt;");
             return openIndex + 1;
         }
 
@@ -119,7 +144,7 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
             return SkipElementContent(source, afterTag, name);
         }
 
-        AppendTag(output, source, tag);
+        AppendTag(output, openElements, source, tag);
         return afterTag;
     }
 
@@ -201,7 +226,7 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
         var isSelfClosing = trimmedAttributes.Length > 0 && trimmedAttributes[^1] == '/';
         var attributesEnd = attributesStart + (isSelfClosing ? trimmedAttributes.Length - 1 : attributes.Length);
 
-        tag = new HtmlTag(isClosing, nameRange, attributesStart..attributesEnd, isSelfClosing);
+        tag = new HtmlTag(isClosing, nameRange, attributesStart..attributesEnd);
         afterTag = position + 1;
         return true;
     }
@@ -266,11 +291,12 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
         return source.Length;
     }
 
-    private void AppendTag(StringBuilder output, ReadOnlySpan<char> source, HtmlTag tag)
+    // A tag is written where the parser builds it as written, and a closing tag only where it closes an element the output opened.
+    private void AppendTag(StringBuilder output, OpenElements openElements, ReadOnlySpan<char> source, HtmlTag tag)
     {
         var rawName = source[tag.Name];
 
-        if (!MarkupPolicy.Allows(HtmlSubject.Element, rawName, default, out var canonicalSpelling))
+        if (!MarkupPolicy.Allows(HtmlSubject.Element, rawName, default, out var canonicalSpelling) || UncontainedTagLookup.Contains(rawName))
         {
             return;
         }
@@ -282,15 +308,29 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
         {
             if (!isVoid)
             {
-                output.Append("</").Append(name).Append('>');
+                openElements.Close(output, name);
             }
 
             return;
         }
 
+        if (!openElements.TryPrepareStartTag(output, name))
+        {
+            return;
+        }
+
         output.Append('<').Append(name);
         AppendAttributes(output, name, source[tag.Attributes]);
-        output.Append(tag.IsSelfClosing || isVoid ? " />" : ">");
+
+        // The parser ignores a self-closing slash on any element but a void one, which it closes as it opens it.
+        if (isVoid)
+        {
+            output.Append(" />");
+            return;
+        }
+
+        output.Append('>');
+        openElements.Push(canonicalSpelling ?? rawName.ToString());
     }
 
     private void AppendAttributes(StringBuilder output, ReadOnlySpan<char> tagName, ReadOnlySpan<char> rawAttributes)
@@ -521,5 +561,5 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
         }
     }
 
-    private readonly record struct HtmlTag(bool IsClosing, Range Name, Range Attributes, bool IsSelfClosing);
+    private readonly record struct HtmlTag(bool IsClosing, Range Name, Range Attributes);
 }

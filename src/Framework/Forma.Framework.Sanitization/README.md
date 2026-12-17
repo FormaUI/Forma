@@ -73,6 +73,33 @@ tag as `&lt;`, so the `<` of `2 < 3`, or a tag left open at the end of the conte
 Every tag in its output is one it wrote from what the policy kept. A `style` attribute is kept
 while at least one of its declarations is permitted.
 
+The output stays inside the element it's rendered in, under any policy, and builds the same in a
+static render as in an interactive one. The sanitizer writes each tag where the HTML parser builds
+it as written:
+
+- A closing tag is kept only where it closes an element the output opened, and as far as the
+  parser's rules let it reach, so a stray `</div>` is dropped. A closing tag that closes an element
+  also closes the elements opened after it.
+- What the parser closes implicitly is closed explicitly, such as a paragraph before a block, a list
+  item before the next, and a table cell before the next cell or row. A table's part is kept only
+  within a table.
+- Whatever is still open at the end is closed, the last opened first, so an unclosed `<a>` or
+  `<details>` takes in nothing after the content.
+- A void element is written self-closed, and any other element written self-closing is opened, as
+  the parser reads it.
+- `html`, `head`, `body`, `frameset`, `frame`, `form` and `plaintext` are never written, since the
+  parser applies each outside its place: to the page, to the page's own form, or to the rest of the
+  page.
+
+Markup that is already well formed is kept as written, and sanitizing the output again changes
+nothing. Markup is contained where it's rendered in an element that holds flow content, such as a
+`div`.
+
+```csharp
+sanitizer.Sanitize("</div><a href=\"/docs\">Docs<p>One<p>Two");
+// "<a href=\"/docs\">Docs<p>One</p><p>Two</p></a>"
+```
+
 ## The default policy
 
 `RichContentMarkupPolicy` permits the markup a rich text editor produces:

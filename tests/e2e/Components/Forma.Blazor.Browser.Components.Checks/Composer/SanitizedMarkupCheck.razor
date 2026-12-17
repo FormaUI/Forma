@@ -1,0 +1,31 @@
+@page "/{Runtime}/sanitized-markup"
+@using Forma.Framework.Sanitization
+@inject IHtmlSanitizer Sanitizer
+
+@* Hostile markup through the registered sanitizer, each sample's result in a container between two elements of the host's own. *@
+<section id="sanitized-markup">
+    @foreach (var sample in Samples)
+    {
+        <div class="sanitized-markup-host">
+            <p class="sanitized-markup-before">Before</p>
+            <div class="sanitized-markup-container">@((MarkupString)Sanitizer.Sanitize(sample))</div>
+            <p class="sanitized-markup-after">After</p>
+        </div>
+    }
+</section>
+
+@code {
+    private static readonly string[] Samples =
+    [
+        "</div></div></section>Stray closing tags",
+        "<a href=\"https://example.com/\">An unclosed link",
+        "<details open><summary>An unclosed disclosure",
+        "<p>A paragraph <div>holding a block</p>",
+        "<table><tr><td>An unclosed cell",
+        "<td>A stray cell</td><tr><th>and a row",
+        "<b><i>Misnested</b> formatting</i>",
+        "<ul><li>One<li>Two",
+        "<h2>A heading <p>and a paragraph</h2> left open",
+        "<div/>A block written self-closing",
+    ];
+}

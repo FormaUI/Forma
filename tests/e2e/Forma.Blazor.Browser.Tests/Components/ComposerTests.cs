@@ -584,6 +584,37 @@ public sealed class ComposerTests
         }
     }
 
+    public sealed class SanitizedMarkup(BrowserHost host)
+    {
+        // Each host's elements in order, then what its container holds as the parser built it.
+        private const string ReadHosts = """
+            () => [...document.querySelectorAll('#sanitized-markup > *')].map(host =>
+                `${[...host.children].map(child => `${child.localName}.${child.className} "${child.textContent}"`).join(' ')} holding ${host.querySelector('.sanitized-markup-container')?.innerHTML}`)
+            """;
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_keep_sanitized_markup_inside_its_container_as_a_static_render_does(string runtime)
+        {
+            // Arrange — the page as a static render writes it, which the parser reads within the host's own markup
+            var (staticContext, staticPage) = await host.OpenPageAsync(await host.GetComponentsAddressAsync());
+            await using var __ = staticContext;
+            await PageNavigations.GotoAsync(staticPage, "static/sanitized-markup");
+            var written = await staticPage.EvaluateAsync<string[]>(ReadHosts);
+
+            // Act — the same page rendered interactively, which inserts each sample's markup on its own
+            var (context, page) = await OpenAsync(host, runtime, "sanitized-markup");
+            await using var _ = context;
+            var rendered = await page.EvaluateAsync<string[]>(ReadHosts);
+
+            // Assert — each sample stays between the host's elements, and builds the same in both
+            Assert.Multiple(
+                () => Assert.Equal(10, written.Length),
+                () => Assert.All(written, sample => Assert.Matches("""^p\.sanitized-markup-before "Before" div\.sanitized-markup-container ".*" p\.sanitized-markup-after "After" holding """, sample)),
+                () => Assert.Equal(written, rendered));
+        }
+    }
+
     public sealed class ComposerPlain(BrowserHost host)
     {
         [Theory]
