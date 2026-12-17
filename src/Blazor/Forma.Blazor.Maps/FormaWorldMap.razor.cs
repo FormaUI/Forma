@@ -179,8 +179,9 @@ public sealed partial class FormaWorldMap : FormaElementBase
     private StringComparer NameComparer
         => StringComparer.Create(Context.CultureState.Culture, ignoreCase: false);
 
+    // The row the range control reads, the nearest the map has where the control names one outside its rows.
     private int ReadIndex
-        => Math.Min(_readIndex, Rows.Length - 1);
+        => Math.Max(0, Math.Min(_readIndex, Rows.Length - 1));
 
     // The country the range control reads, which a static render, and a map without values, draws none of.
     private string? ReadCode

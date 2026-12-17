@@ -498,6 +498,22 @@
                 () => Assert.Equal(["AR"], ReadReadCountries(cut)));
         }
 
+        [Theory]
+        [InlineData("-1", "Chile, 3")]
+        [InlineData("3", "Brazil, 1")]
+        public async Task Should_read_the_nearest_country_where_its_range_control_names_one_outside_its_countries(string sent, string reading)
+        {
+            // Arrange — Brazil 1, Argentina 2 and Chile 3, and a value no range control of the map's own sends
+            using var ctx = await CreateContextAsync();
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1, 2, 3)" ValueFormat="#,0" />);
+
+            // Act
+            cut.Find("input.forma-world-map-range").Input(sent);
+
+            // Assert
+            Assert.Equal(reading, cut.Find("input.forma-world-map-range").GetAttribute("aria-valuetext"));
+        }
+
         [Fact]
         public async Task Should_mark_each_cluster_holding_the_country_its_range_control_reads()
         {
