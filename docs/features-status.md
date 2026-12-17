@@ -386,27 +386,34 @@ of them.
 
 The mechanism is Dev-Workflows', and Locali's check follows it:
 
-- **Dev-Workflows** computes the fingerprints, writes the manifest, builds a candidate twice, packs its complete feed,
-  and pins a consumer to a manifest through its manifest command, which Forma's request 16 to Dev-Workflows asks of
-  it. A project turns the model on, so it changes nothing for a project that doesn't, and Dev-Workflows' next release
-  candidate, `1.0.0-rc.3`, carries it.
+- **Dev-Workflows** computes the fingerprints, writes the release manifest, builds a candidate twice, packs its
+  complete feed, and pins a consumer to a release manifest through its upgrade command, which Forma's request 16 to
+  Dev-Workflows asks of it, as
+  [its package versions design](https://github.com/AlonSoft-net/Dev-Workflows/blob/dev/docs/package-versions-design.md)
+  sets out. A project turns the model on with `"packageVersioning": "individual"` in its `dev-workflows.json`, so it
+  changes nothing for a project that doesn't, and Dev-Workflows' next release candidate, `1.0.0-rc.3`, carries it.
 - **Locali** is to check each localization package it bundles, not the core alone, as its request 4 records. That
-  waits for Dev-Workflows' manifest command and for Forma `1.0.0-preview.32`, its first release under the new
+  waits for Dev-Workflows' upgrade command and for Forma `1.0.0-preview.32`, its first release under the new
   versions, and Locali's check of the core's version holds until then.
 
 Forma takes Dev-Workflows `1.0.0-rc.3` and turns the model on in `1.0.0-preview.32`, its first release under it:
 
 1. ✅ A packaged document names no release's version: the localization README's locale pack example installs its
    packages with `dotnet add package … --prerelease`.
-2. The build reads each package's version from Dev-Workflows' targets, and the exact pins of pre-release dependencies
-   follow it.
-3. The full gate builds the candidate twice, holds the two to the same fingerprints, and installs the complete set at
-   the manifest's versions.
-4. The release workflow attaches the manifest, checks each carried-forward package against the release that published
-   it, and pushes only what the release published. Its first release publishes every package as the baseline.
-5. Package validation compares each package with its own previous version.
-6. A candidate for a consumer's pre-test is packed into Dev-Workflows' candidate feed.
-7. The README's install section points a host at the manifest command for upgrading.
+2. The build imports Dev-Workflows' targets for the versions file, and the exact pins of pre-release dependencies read
+   each referenced project's package version.
+3. A package's release-notes link reads the package's own version, so it stays the same at the comparison version.
+4. The full gate runs both passes, the reproducibility check, and the install of the complete set at the release
+   manifest's versions. The examples' Linux job packs its packages first and the MAUI part's job after it, reading
+   its versions file, and the examples are checked against the release's packages, a carried-forward one restored as
+   published.
+5. The release workflow takes Dev-Workflows' actions that attach the release manifest, verify the carried-forward
+   packages and push only what the release published. Its first release publishes every package as the baseline.
+6. Package validation compares each package with its own previous version.
+7. A candidate for a consumer's pre-test is packed into Dev-Workflows' candidate feed.
+8. The README's install section points a host at the upgrade command for upgrading.
+9. `.claude/dev-workflows.json` sets `"packageVersioning": "individual"`, in a commit of its own once Forma takes
+   `1.0.0-rc.3`.
 
 <a id="a-security-check"></a>
 

@@ -46,7 +46,7 @@ decision goes to the maintainer first. The entries whose date no record shows fo
     feed holds the complete set, and a carried-forward package is checked against the record of the release that
     published it.
   - A consumer pre-tests a candidate with its manifest and its packages; a build of the tip publishes every package,
-    and no longer stands in for that test. Dev-Workflows' manifest command pins a consumer's direct and transitive
+    and no longer stands in for that test. Dev-Workflows' upgrade command pins a consumer's direct and transitive
     references on the product to the manifest's versions, and checks the graph the restore resolved.
   - An ordinary release with nothing to publish is refused. The changelog says what changed for a consumer, the release
     notes list the packages published, and the manifest holds the whole inventory.
