@@ -8,7 +8,7 @@
        style="@RootStyle"
        @attributes="AdditionalAttributes"
        @ref="RootElement"
-       href="@_linkAddress"
+       href="@(Disabled ? null : _linkAddress)"
        role="@Role"
        aria-checked="@AriaChecked"
        tabindex="@LinkTabIndex"

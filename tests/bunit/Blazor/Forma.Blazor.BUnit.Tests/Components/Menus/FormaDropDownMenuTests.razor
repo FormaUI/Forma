@@ -1075,6 +1075,24 @@
         }
 
         [Fact]
+        public void Should_give_a_disabled_link_item_no_address_a_reader_can_follow()
+        {
+            // Arrange
+            using var ctx = new FormaDropDownMenuTests();
+            var cut = ctx.Render(
+                @<FormaDropDownMenu>
+                    <Trigger>Options</Trigger>
+                    <ChildContent><FormaDropDownMenuItem Href="/invoice.pdf" Disabled="true">Download invoice</FormaDropDownMenuItem></ChildContent>
+                </FormaDropDownMenu>);
+
+            // Act
+            cut.Find(".forma-dropdown-menu-trigger").Click();
+
+            // Assert
+            Assert.False(cut.Find("a.forma-dropdown-menu-item").HasAttribute("href"));
+        }
+
+        [Fact]
         public void Should_render_an_item_without_href_as_a_button()
         {
             // Arrange
