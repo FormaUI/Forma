@@ -253,6 +253,18 @@ describe('InputRouter structural routing', () => {
         expect(typed).not.toHaveBeenCalled();
         expect(resolve(event).reason).toBe('composition');
     });
+
+    it('leaves a key event naming no key, as a browser raises filling a field, with no owner', () => {
+        const typed = vi.fn();
+        scope(grid(), { routes: [route('test.typed', typed, keyBinding('a'))] });
+        const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true });
+        Object.defineProperty(event, 'key', { value: undefined });
+
+        cell().dispatchEvent(event);
+
+        expect(typed).not.toHaveBeenCalled();
+        expect(resolve(event)).toMatchObject({ action: null, reason: 'no key' });
+    });
 });
 
 describe('InputRouter binding matching', () => {
@@ -1882,6 +1894,25 @@ describe('InputRouter host entry', () => {
 
         expect(globalThis.Forma.InputRouter).toEqual({ configure, registerHost });
         expect(Object.isFrozen(globalThis.Forma.InputRouter)).toBe(true);
+    });
+
+    it('keeps its entry on a page that names an element as the entry is named', () => {
+        const namedElement = document.createElement('a');
+        namedElement.id = 'Forma';
+        document.body.append(namedElement);
+
+        // A browser reaches a named element through the page's prototype, which the test's page stands in for here.
+        const pagePrototype = Object.getPrototypeOf(globalThis);
+        Object.defineProperty(pagePrototype, 'Forma', { get: () => (namedElement.isConnected ? namedElement : undefined), configurable: true });
+
+        try {
+            install();
+            namedElement.remove();
+
+            expect(globalThis.Forma?.InputRouter).toEqual({ configure, registerHost });
+        } finally {
+            delete pagePrototype.Forma;
+        }
     });
 
     it('routes a host key through the routes the page\'s entry registered', () => {

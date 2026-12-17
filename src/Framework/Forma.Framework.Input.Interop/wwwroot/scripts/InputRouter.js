@@ -155,7 +155,12 @@ export function install() {
 
     holdingListener = new AbortController();
     document.addEventListener('keydown', event => holdKey(event), { signal: holdingListener.signal, capture: true });
-    (globalThis.Forma ??= {}).InputRouter = Object.freeze({ configure, registerHost });
+    // An element of the page named Forma is reachable under the same name, which only a property of the page's own replaces.
+    if (!Object.hasOwn(globalThis, 'Forma')) {
+        Object.defineProperty(globalThis, 'Forma', { value: {}, writable: true, configurable: true, enumerable: true });
+    }
+
+    globalThis.Forma.InputRouter = Object.freeze({ configure, registerHost });
 }
 
 /**
@@ -167,7 +172,7 @@ export function uninstall() {
     heldKeys.length = 0;
     replaying = Promise.resolve();
 
-    if (globalThis.Forma?.InputRouter) {
+    if (Object.hasOwn(globalThis, 'Forma') && globalThis.Forma?.InputRouter) {
         delete globalThis.Forma.InputRouter;
 
         if (Object.keys(globalThis.Forma).length === 0) {
@@ -256,6 +261,11 @@ export function registerHost(profile = {}, owner = null) {
 
 /** Resolves an event to its owner without dispatching it. */
 export function resolve(event) {
+    // A key event a browser raises for a field it fills names no key.
+    if (Families[event.type] === 'keyboard' && typeof event.key !== 'string') {
+        return unowned(event, 'no key');
+    }
+
     if (event.type === 'keydown' && isComposing(event)) {
         return unowned(event, 'composition');
     }
