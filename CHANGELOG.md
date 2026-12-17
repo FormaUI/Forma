@@ -165,6 +165,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   taken away was never answered.
 - `FormaToastContainer` removes on time a toast shown before the container was there. Such a toast stayed until
   another toast changed the container.
+- `ToastService` replaces its list of toasts at each change, so a toast shown off the renderer leaves the list a
+  container draws from as it was, and refuses a duration longer than a timer waits, about 49 days. A toast shown
+  while a container drew could throw from the container, and a longer duration made the container throw at every
+  change.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

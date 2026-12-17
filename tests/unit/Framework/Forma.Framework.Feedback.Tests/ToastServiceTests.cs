@@ -54,6 +54,43 @@ public sealed class ToastServiceTests
         }
 
         [Fact]
+        public async Task Should_reject_a_duration_longer_than_a_timer_waits()
+        {
+            var sut = new ToastService();
+
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+                () => sut.ShowAsync("Msg", duration: TimeSpan.FromMilliseconds(uint.MaxValue), cancellationToken: TestContext.Current.CancellationToken));
+        }
+
+        [Fact]
+        public async Task Should_add_a_toast_staying_the_longest_a_timer_waits()
+        {
+            var sut = new ToastService();
+
+            await sut.ShowAsync("Msg", duration: TimeSpan.FromMilliseconds(uint.MaxValue - 1), cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.Equal(TimeSpan.FromMilliseconds(uint.MaxValue - 1), Assert.Single(sut.Toasts).Duration);
+        }
+
+        [Fact]
+        public async Task Should_leave_the_toasts_a_reader_holds_as_they_were_when_the_toasts_change()
+        {
+            // Arrange
+            var sut = new ToastService();
+            await sut.ShowAsync("First", cancellationToken: TestContext.Current.CancellationToken);
+            var held = sut.Toasts;
+
+            // Act
+            await sut.ShowAsync("Second", cancellationToken: TestContext.Current.CancellationToken);
+            await sut.RemoveAsync(held[0].Id, TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["First"], held.Select(toast => toast.Message)),
+                () => Assert.Equal(["Second"], sut.Toasts.Select(toast => toast.Message)));
+        }
+
+        [Fact]
         public async Task Should_add_a_toast_with_its_action_which_stays_without_a_duration()
         {
             // Arrange

@@ -6,8 +6,14 @@ using Forma.Framework.Events;
 /// <summary>The in-memory <see cref="IToastService"/>.</summary>
 public sealed class ToastService : IToastService
 {
+    // The longest a timer waits, which a container removes a toast after.
+    private static readonly TimeSpan MaximumDuration = TimeSpan.FromMilliseconds(uint.MaxValue - 1);
+
     private readonly StateNotifier _notifier = new();
-    private readonly List<ToastMessage> _toasts = [];
+    private readonly Lock _lock = new();
+
+    // A caller may show or remove a toast off the renderer while a container draws, so each change replaces the list.
+    private IReadOnlyList<ToastMessage> _toasts = [];
 
     /// <inheritdoc />
     public IReadOnlyList<ToastMessage> Toasts
@@ -17,7 +23,12 @@ public sealed class ToastService : IToastService
     public async Task RemoveAsync(string id, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
-        _toasts.RemoveAll(t => t.Id == id);
+
+        lock (_lock)
+        {
+            _toasts = [.. _toasts.Where(toast => toast.Id != id)];
+        }
+
         await _notifier.NotifyAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -34,6 +45,7 @@ public sealed class ToastService : IToastService
         if (duration is { } requested)
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(requested, TimeSpan.Zero, nameof(duration));
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(requested, MaximumDuration, nameof(duration));
         }
 
         if (action is not null)
@@ -60,7 +72,11 @@ public sealed class ToastService : IToastService
             Duration = action is null ? duration ?? TimeSpan.FromSeconds(3) : null,
         };
 
-        _toasts.Add(toast);
+        lock (_lock)
+        {
+            _toasts = [.. _toasts, toast];
+        }
+
         await _notifier.NotifyAsync(cancellationToken).ConfigureAwait(false);
     }
 
