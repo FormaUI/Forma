@@ -319,6 +319,33 @@ public sealed class LocalizationTargetsTests
         }
 
         [Fact]
+        public async Task Should_embed_a_file_of_a_format_whose_extension_the_sdk_compiles_as_written()
+        {
+            // Arrange — a format reading RESX's XML, an extension the SDK otherwise compiles into a binary stream
+            const string Resx = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <root>
+                  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+                  <resheader name="version"><value>2.0</value></resheader>
+                  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+                  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+                  <data name="$localization" xml:space="preserve"><value>SchemaVersion: 1.0.0; Culture: he;</value></data>
+                  <data name="Hello" xml:space="preserve"><value>שלום</value></data>
+                </root>
+                """;
+            using var projects = new FixtureProjects();
+            projects.WriteFile("Contoso.Resx.Package/buildTransitive/Contoso.Resx.props", """<Project><ItemGroup><LocaleFileFormat Include=".resx" Marker="\$localization" ImplementationType="Contoso.Resx.ResxLocaleFileFormat" AssemblyFileName="Contoso.Resx.dll" /></ItemGroup></Project>""");
+            projects.WriteProject("Contoso.Library", imports: "Contoso.Resx.Package/buildTransitive/Contoso.Resx.props");
+            projects.WriteFile("Contoso.Library/.locales/Greeter.he.resx", Resx);
+
+            // Act
+            var embedded = await projects.GetEmbeddedResourceTextAsync("Contoso.Library", "Contoso.Library/.locales/Greeter.he.resx");
+
+            // Assert
+            Assert.Equal(Resx, embedded);
+        }
+
+        [Fact]
         public async Task Should_embed_no_file_where_no_format_is_declared()
         {
             // Arrange — a project that references no format, with a file JSON's format would read

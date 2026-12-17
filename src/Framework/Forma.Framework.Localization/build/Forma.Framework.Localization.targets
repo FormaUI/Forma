@@ -142,12 +142,13 @@
 
     <!--
         Embeds the locale files under the names they were read with, named here rather than by the SDK,
-        which would make a culture folder such as es-419 into es_419; an embedded file is no content, which
-        a server would otherwise copy beside its binary.
+        which would make a culture folder such as es-419 into es_419, and as written, where the SDK would
+        compile a .resx file into a binary stream; an embedded file is no content, which a server would
+        otherwise copy beside its binary.
     -->
     <Target Name="EmbedLocaleFiles" BeforeTargets="AssignTargetPaths" DependsOnTargets="CollectLocaleFiles">
         <ItemGroup>
-            <EmbeddedResource Include="@(_LocaleFile)" WithCulture="false" />
+            <EmbeddedResource Include="@(_LocaleFile)" WithCulture="false" Type="Non-Resx" />
             <Content Remove="@(_LocaleFile)" />
             <None Remove="@(_LocaleFile)" />
         </ItemGroup>

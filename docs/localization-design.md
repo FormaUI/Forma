@@ -296,8 +296,10 @@ creates the format, and a tool checks it as it loads one.
 The library's build is the one step that finds, names and embeds locale files, for every format alike. It gathers the
 files of each of the project's formats, keeps those its marker matches, and names, embeds and holds them to a pack's
 cultures by the rules of [embedded files and resource names](#embedded-files-and-resource-names), with the format's
-extension in the place `.json` takes. A format's package adds no target of its own, and a locale pack carries a
-format's files once it references that format's package. A project with no format embeds no locale file.
+extension in the place `.json` takes. It embeds each file as written, so a format reads the bytes it was written in,
+even where its extension is one the SDK compiles, as it compiles a `.resx` file into a binary stream. A format's
+package adds no target of its own, and a locale pack carries a format's files once it references that format's package.
+A project with no format embeds no locale file.
 
 ### The runtime reads every format the application's build records
 

@@ -2,6 +2,9 @@ namespace Forma.Framework.Localization.Integration.Tests.Support;
 
 using System.Diagnostics;
 using System.IO.Compression;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
+using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
 
@@ -78,6 +81,30 @@ public sealed class FixtureProjects : IDisposable
             item.GetProperty("Identity").GetString()!.Replace('\\', '/'),
             item.TryGetProperty("LogicalName", out var logicalName) && logicalName.GetString() is { Length: > 0 } logical ? logical : item.GetProperty("ManifestResourceName").GetString()!,
             item.TryGetProperty("WithCulture", out var withCulture) ? withCulture.GetString() ?? string.Empty : string.Empty))];
+    }
+
+    /// <summary>The text, read as UTF-8, of the resource <paramref name="resourceName"/> a build of the project <paramref name="name"/> embeds in its assembly.</summary>
+    /// <param name="name">The project's name.</param>
+    /// <param name="resourceName">The name the resource is embedded under.</param>
+    public async Task<string> GetEmbeddedResourceTextAsync(string name, string resourceName)
+    {
+        var (exitCode, output) = await RunAsync(name, "Build", []).ConfigureAwait(false);
+
+        if (exitCode != 0)
+        {
+            throw new InvalidOperationException($"MSBuild failed on {name}: {output}");
+        }
+
+        using var file = File.OpenRead(Path.Combine(_folder.Root, name, "bin", "Debug", "net11.0", $"{name}.dll"));
+        using var assembly = new PEReader(file);
+        var metadata = assembly.GetMetadataReader();
+        var resource = metadata.ManifestResources.Select(metadata.GetManifestResource).Single(each => metadata.StringComparer.Equals(each.Name, resourceName));
+        var resources = assembly.GetSectionData(assembly.PEHeaders.CorHeader!.ResourcesDirectory.RelativeVirtualAddress);
+
+        // Each resource is its length, four bytes, and its bytes, at its offset in the assembly's resources.
+        var reader = resources.GetReader((int)resource.Offset, resources.Length - (int)resource.Offset);
+
+        return Encoding.UTF8.GetString(reader.ReadBytes(reader.ReadInt32()));
     }
 
     /// <summary>The content items a build of the project <paramref name="name"/> keeps once it has embedded its resources, each by its path, with <c>/</c> between folders.</summary>
