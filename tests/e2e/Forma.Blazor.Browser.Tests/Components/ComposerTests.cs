@@ -586,10 +586,19 @@ public sealed class ComposerTests
 
     public sealed class SanitizedMarkup(BrowserHost host)
     {
-        // Each host's elements in order, then what its container holds as the parser built it.
+        // Each host's elements in order, then what its container holds as the parser built it, without the comments an interactive render
+        // marks its own content with.
         private const string ReadHosts = """
-            () => [...document.querySelectorAll('#sanitized-markup > *')].map(host =>
-                `${[...host.children].map(child => `${child.localName}.${child.className} "${child.textContent}"`).join(' ')} holding ${host.querySelector('.sanitized-markup-container')?.innerHTML}`)
+            () => [...document.querySelectorAll('#sanitized-markup > *')].map(host => {
+                const contained = host.querySelector('.sanitized-markup-container').cloneNode(true);
+                const comments = document.createNodeIterator(contained, NodeFilter.SHOW_COMMENT);
+                const found = [];
+                for (let comment = comments.nextNode(); comment !== null; comment = comments.nextNode()) {
+                    found.push(comment);
+                }
+                found.forEach(comment => comment.remove());
+                return `${[...host.children].map(child => `${child.localName}.${child.className} "${child.textContent}"`).join(' ')} holding ${contained.innerHTML}`;
+            })
             """;
 
         [Theory]
