@@ -33,6 +33,10 @@ The plan runs a baseline scan and then an active scan:
   a Docker machine has. It leaves out the video player's page, whose players load other sites in frames, a browser
   process for each.
 
+Each request asks the Showcase to close its connection. ZAP opens a connection for each request, and a closed connection
+keeps its port on the side that closed it first, so the wait is on the Showcase's one port and the machine's ports stay
+free for whatever else runs on it.
+
 A run fails on any of these:
 
 - An alert of Low risk or above whose kind the security design doesn't explain. An Informational alert reports what a

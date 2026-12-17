@@ -22,10 +22,19 @@ jobs:
 
   # ZAP's spider reads a page that holds an SVG image element as an SVG document, and passes over its links and its
   # forms. The Showcase's wordmark holds one on every page, so the element is taken out of each response ZAP reads.
+  #
+  # ZAP opens a connection for each request and closes it, and a closed connection keeps its port on the side that
+  # closed it first for the time TCP has it wait. Each request therefore asks the Showcase to close the connection, so
+  # the wait is the Showcase's, on its one port, and the machine's ports stay free for whatever else runs on it.
   - type: replacer
     parameters:
       deleteAllRules: true
     rules:
+      - description: The Showcase closes each connection, which keeps the machine's ports free
+        matchType: req_header
+        matchRegex: false
+        matchString: Connection
+        replacementString: close
       - description: An SVG image element, which stops the spider reading the page's links
         matchType: resp_body_str
         matchRegex: true

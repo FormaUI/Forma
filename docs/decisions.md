@@ -7,6 +7,22 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The security scan has the Showcase close each connection
+
+*December 17, 2026, by a session, checking Forma's security for `1.0.0-preview.32`.*
+
+- **Decided:** every request the scan's plan sends carries `Connection: close`, as
+  [the security design](security-design.md#a-scan-of-the-running-showcase) states.
+- **Why:** ZAP opens a connection for each request, and a closed connection keeps its port on the side that closed it
+  first. Closed by ZAP's side, the scan's connections held 15,000 of the machine's 16,384 dynamic ports and another
+  project's tests found none to connect from. Closed by the Showcase, they wait on its one port, and a port ZAP's side
+  used can be bound again at once.
+- **Turned down:**
+  - slowing the scan until its connections fit the ports, which adds hours to a run of hours;
+  - shortening the time a closed connection waits, or widening the port range, which are the machine's settings and
+    every project's on it;
+  - a `Connection: keep-alive` header, which ZAP sends and still opens a connection for each request.
+
 ## The security scan is held to the pages the Showcase's home page links to
 
 *December 17, 2026, by a session, checking Forma's security for `1.0.0-preview.32`.*

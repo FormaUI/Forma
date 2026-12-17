@@ -105,6 +105,10 @@ gate.
      Showcase's wordmark, drawn inline by then, holds the SVG `image` element that stops ZAP's spider reading a page's
      links. The plan takes that element out of each response ZAP reads, after which the spider reaches every page the
      home page links to, and the script fails a scan that leaves one of them unreached.
+   - The first scan to reach every page held 15,000 of the machine's 16,384 dynamic ports within minutes, since ZAP
+     opens a connection for each request and each closed one kept its port while it waited, and another project's tests
+     found no port to connect from. Each request asks the Showcase to close its connection since, which leaves the wait
+     on the Showcase's port: of 279 connections a probe made, 7 kept a port of the machine's.
 7. ✅ **A Content Security Policy.** The check pages served under a strict policy, what it blocks fixed, and the README's
    policy for a host.
    - The Server check host sends the policy as a header with a nonce of each request's own, which `FormaPageHead`'s new

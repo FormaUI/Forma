@@ -101,6 +101,10 @@ ZAP's spider reads a page that holds an SVG `image` element as an SVG document, 
 forms. The Showcase's wordmark holds one on every page, so the scan takes that element out of each response ZAP reads
 and requests the wordmark's image itself.
 
+ZAP opens a connection for each request, and a closed connection keeps its port, for the time TCP has it wait, on the
+side that closed it first. Each request of the scan asks the Showcase to close its connection, so the wait is on the
+Showcase's one port and the machine's ports stay free for whatever else runs on it.
+
 A malformed request is refused, never answered with a 500. The scan fails on an alert of Low risk or above, a response
 of 500 or above, or an entry at Error or above in the Showcase's log. It also fails where ZAP didn't reach a page the
 Showcase's home page links to, or where the home page links to none, since a scan that reached few pages attacked few.
