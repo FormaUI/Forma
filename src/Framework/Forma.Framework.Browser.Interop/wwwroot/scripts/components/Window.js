@@ -23,8 +23,8 @@ export function attach(target, options) {
     return new Window(target, options);
 }
 
-/** The window shown last, which the top layer keeps in front until another is shown. */
-let topmostWindow = null;
+/** The windows in the top layer, the one shown last last, which the top layer keeps in front of the rest. */
+const shownWindows = [];
 
 class Window {
     #window;
@@ -97,7 +97,7 @@ class Window {
      * browser window losing focus.
      */
     raise() {
-        if (!this.#isPresented || topmostWindow === this) {
+        if (!this.#isPresented || shownWindows.at(-1) === this) {
             return;
         }
 
@@ -149,7 +149,8 @@ class Window {
 
         if (typeof this.#window.showPopover === 'function' && !this.#window.matches(':popover-open')) {
             this.#window.showPopover();
-            topmostWindow = this;
+            this.#leaveShownWindows();
+            shownWindows.push(this);
         }
     }
 
@@ -162,8 +163,14 @@ class Window {
             this.#scrim.hidePopover();
         }
 
-        if (topmostWindow === this) {
-            topmostWindow = null;
+        this.#leaveShownWindows();
+    }
+
+    #leaveShownWindows() {
+        const index = shownWindows.indexOf(this);
+
+        if (index >= 0) {
+            shownWindows.splice(index, 1);
         }
     }
 }

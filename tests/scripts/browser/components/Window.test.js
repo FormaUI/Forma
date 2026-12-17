@@ -85,6 +85,21 @@ describe('Window', () => {
         expect(box.showPopover).toHaveBeenCalledOnce();
     });
 
+    it('leaves alone, when raised, the window a hidden one was shown after', () => {
+        popoverOf(box);
+        const handle = attach(box, options());
+        document.body.insertAdjacentHTML('beforeend', '<div id="other"></div>');
+        const other = document.querySelector('#other');
+        popoverOf(other);
+        const otherHandle = attach(other, options());
+        otherHandle.present(false);
+
+        handle.raise();
+
+        expect(box.hidePopover).not.toHaveBeenCalled();
+        expect(box.showPopover).toHaveBeenCalledOnce();
+    });
+
     it('waits for a press inside it to end before raising', () => {
         popoverOf(box);
         const handle = attach(box, options());
