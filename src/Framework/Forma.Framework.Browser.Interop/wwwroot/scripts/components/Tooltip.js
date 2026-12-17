@@ -172,7 +172,11 @@ function handlePointerOut(event) {
         cancelPending();
     }
 
-    if (shown !== null && !isOverShown(event.relatedTarget) && !shown.control.contains(document.activeElement)) {
+    // A tooltip the keyboard's focus shows stays while that focus does; a control a press left focused shows its tooltip by the pointer alone.
+    const focused = document.activeElement;
+    const isShownByFocus = shown !== null && shown.control.contains(focused) && focused.matches(':focus-visible');
+
+    if (shown !== null && !isOverShown(event.relatedTarget) && !isShownByFocus) {
         hide();
     }
 }

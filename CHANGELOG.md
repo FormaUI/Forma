@@ -107,6 +107,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A component that follows whether the reader is within it, as `FormaComboBox`, `FormaTimeBox`, `FormaDataTree` and
   `FormaWindow` do, learns that the reader left once a press or the focus lands outside after the element holding the
   focus was removed, where it went on as if the reader were still within.
+- A tooltip the pointer shows hides as the pointer leaves a control a click left focused, where it stayed until the
+  control lost the focus. A tooltip the keyboard's focus shows stays as before.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

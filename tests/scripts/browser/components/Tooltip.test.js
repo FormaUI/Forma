@@ -89,6 +89,27 @@ describe('Tooltip', () => {
         expect(isShown()).toBe(true);
     });
 
+    it('hides the tooltip once the pointer leaves a control a press left focused', () => {
+        const matches = control.matches.bind(control);
+        control.matches = selector => selector !== ':focus-visible' && matches(selector);
+        control.focus();
+        point('pointerover', control);
+        vi.advanceTimersByTime(500);
+
+        point('pointerout', control, { relatedTarget: document.querySelector('#elsewhere') });
+
+        expect(isShown()).toBe(false);
+    });
+
+    it('keeps the tooltip the keyboard\'s focus shows as the pointer leaves the control', () => {
+        control.focus();
+        point('pointerover', control);
+
+        point('pointerout', control, { relatedTarget: document.querySelector('#elsewhere') });
+
+        expect(isShown()).toBe(true);
+    });
+
     it('hides the tooltip once the pointer leaves the control and the tooltip', () => {
         point('pointerover', control);
         vi.advanceTimersByTime(500);
