@@ -240,6 +240,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   every point fell after the end, the span ran to the first of them and drew it.
 - `FormaSplitter` refuses a `Min`, `Max` or `Value` that isn't a finite number, and says a value past its bounds as the
   bound it passed. A `NaN` bound passed its check, and a value past a bound was said as it was.
+- `FormaEmojiPicker` refuses `Groups` holding no group, naming the parameter. It threw an index error as it drew.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

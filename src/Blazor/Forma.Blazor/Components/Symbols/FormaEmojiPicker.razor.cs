@@ -149,6 +149,12 @@ public sealed partial class FormaEmojiPicker(IEmojiProvider? emojiProvider = nul
         ArgumentNullException.ThrowIfNull(Options);
         ArgumentOutOfRangeException.ThrowIfLessThan(Options.MaxRecent, 1);
         ArgumentNullException.ThrowIfNull(Options.Search, nameof(Options));
+        ArgumentNullException.ThrowIfNull(Groups);
+
+        if (Groups.Count == 0)
+        {
+            throw new ArgumentException("The picker shows emoji by group, so it needs at least one group.", nameof(Groups));
+        }
 
         InvalidateView();
 

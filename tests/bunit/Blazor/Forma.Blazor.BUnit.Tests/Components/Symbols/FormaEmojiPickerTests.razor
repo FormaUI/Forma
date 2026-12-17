@@ -386,6 +386,19 @@
         }
 
         [Fact]
+        public void Should_reject_a_list_of_no_groups()
+        {
+            // Arrange
+            using var ctx = new FormaEmojiPickerTests();
+
+            // Act
+            var render = () => ctx.Render(@<FormaEmojiPicker Groups="[]" />);
+
+            // Assert
+            Assert.Equal("Groups", Assert.Throws<ArgumentException>(render).ParamName);
+        }
+
+        [Fact]
         public void Should_omit_the_tab_strip_and_search_when_they_are_turned_off()
         {
             // Arrange
