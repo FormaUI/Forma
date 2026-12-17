@@ -381,6 +381,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   It threw the runtime's `FileNotFoundException` or `TypeLoadException`.
 - A culture's satellite assembly the runtime finds but can't load, as one that isn't a valid assembly, leaves the
   culture to the files the assembly itself embeds, as a missing satellite does. Every lookup in the culture threw.
+- `StringLocaleFactory`, and so `AddFormaLocalization()`, logs a warning once created where no locale file format is
+  recorded in the application or named in its options. It read no locale file and said nothing, as where a test
+  runner's entry assembly records no format. A host that meets the warning references the format's package from the
+  application or the executable the runtime starts, or names the format in `LocalizationOptions.LocaleFileFormats`.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

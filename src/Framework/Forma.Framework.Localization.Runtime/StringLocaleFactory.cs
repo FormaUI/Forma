@@ -41,6 +41,12 @@ public sealed class StringLocaleFactory : IStringLocaleFactory
         CultureInfo[]? diagnosedCultures = options.Diagnostics is { } diagnostics ? [.. diagnostics.Cultures.Select(GetCulture)] : null;
 
         var logger = loggerFactory.CreateLogger<StringLocaleFactory>();
+
+        // A factory with no format reads nothing, which would leave every lookup in the source language without a word.
+        if (options.LocaleFileFormats.Count == 0)
+        {
+            LocalizationRuntimeLog.NoLocaleFileFormat(logger);
+        }
         var cache = new ResourceCache(options.LocaleFileFormats, GetLocalesPath(options.LocalesPath), options.LocalePacks, options.HostLocaleAssemblies, logger);
 
         _context = new LocaleContext(

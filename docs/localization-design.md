@@ -323,7 +323,8 @@ through the format its extension names.
   application's packs, each type once, creates each through its constructor, and refuses a format whose `Extension`
   isn't the extension its declaration gave, naming both. `LocalizationOptions.LocaleFileFormats` names formats beside
   them, for a factory a host creates itself, and a format it names stands in place of the one the build recorded of
-  its type, so a host's own instance keeps its settings. A factory with no format reads no locale file.
+  its type, so a host's own instance keeps its settings. A factory with no format reads no locale file, and logs a
+  warning saying so once it is created.
 - **A server reads its client's files through its own formats.** The formats are the server's build's record, and
   the client's formats reach the server as they reach any project referencing the client, through the client's
   package or its project.

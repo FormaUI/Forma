@@ -4,6 +4,7 @@ using Forma.Framework.Localization.Runtime.Tests.Fixtures;
 using Forma.Tests.Localization;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 public sealed class StringLocaleFactoryTests
 {
@@ -134,6 +135,7 @@ public sealed class StringLocaleFactoryTests
     public sealed class Formats
     {
         private const int EntryConflict = 4;
+        private const int NoLocaleFileFormat = 10;
 
         [Theory]
         [InlineData(false)]
@@ -210,6 +212,35 @@ public sealed class StringLocaleFactoryTests
 
             // Assert
             Assert.Equal("Today", localized.Value);
+        }
+
+        [Fact]
+        public void Should_warn_once_created_where_its_options_name_no_format()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+
+            // Act
+            _ = new StringLocaleFactory(new LocalizationOptions(), loggerFactory);
+
+            // Assert
+            var entry = Assert.Single(loggerFactory.Entries);
+            Assert.Multiple(
+                () => Assert.Equal(LogLevel.Warning, entry.Level),
+                () => Assert.Equal(NoLocaleFileFormat, entry.EventId.Id));
+        }
+
+        [Fact]
+        public void Should_log_nothing_once_created_where_its_options_name_a_format()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+
+            // Act
+            _ = new StringLocaleFactory(new LocalizationOptions { LocaleFileFormats = [new JsonLocaleFileFormat()] }, loggerFactory);
+
+            // Assert
+            Assert.Empty(loggerFactory.Entries);
         }
 
         private static ILocaleFileFormat[] InOrder(bool linesFirst)

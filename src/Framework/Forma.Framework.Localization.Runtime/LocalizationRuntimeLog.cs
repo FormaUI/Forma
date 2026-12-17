@@ -19,4 +19,7 @@ internal static partial class LocalizationRuntimeLog
 
     [LoggerMessage(EventId = 8, Level = LogLevel.Warning, Message = "{Type} of {Assembly} is left unchecked in culture {Culture}, since a locale file it reads there could not be read: {Reason}")]
     public static partial void LocaleFileNotRead(ILogger logger, string type, string assembly, string culture, string reason);
+
+    [LoggerMessage(EventId = 10, Level = LogLevel.Warning, Message = "No locale file format is recorded in the application or named in the options, so no locale file is read and every lookup shows its key. The build of the application, or of the executable the runtime starts, records each format whose package it references.")]
+    public static partial void NoLocaleFileFormat(ILogger logger);
 }
