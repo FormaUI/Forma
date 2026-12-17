@@ -325,7 +325,7 @@ public sealed partial class FormaWorldMap : FormaElementBase
         }
 
         _selectedCountry = code;
-        _announcement = L["{Country} selected", GetCountryName(code)];
+        _announcement = L["{Country}, {Value}, selected", GetCountryName(code), GetValueText(code)];
         await SelectedCountryChanged.InvokeAsync(code);
     }
 

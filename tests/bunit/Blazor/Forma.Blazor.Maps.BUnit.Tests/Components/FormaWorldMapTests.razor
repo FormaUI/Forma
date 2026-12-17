@@ -606,7 +606,7 @@
                 () => Assert.Equal("group", card.GetAttribute("role")),
                 () => Assert.Equal("Brazil", cut.Find($"#{card.GetAttribute("aria-labelledby")}").TextContent),
                 () => Assert.Empty(announcementBefore),
-                () => Assert.Equal(["polite", "Brazil selected"], [announcement.GetAttribute("aria-live"), announcement.TextContent]));
+                () => Assert.Equal(["polite", "Brazil, 1,234, selected"], [announcement.GetAttribute("aria-live"), announcement.TextContent]));
         }
 
         [Fact]
@@ -627,12 +627,12 @@
                 () => Assert.Equal(["AR"], selectedBefore),
                 () => Assert.Equal("BR", selected),
                 () => Assert.Equal(["BR"], ReadSelectedCountries(cut)),
-                () => Assert.Equal("Brazil selected", cut.Find(".forma-world-map-announcement").TextContent));
+                () => Assert.Equal("Brazil, 1, selected", cut.Find(".forma-world-map-announcement").TextContent));
         }
 
         [Theory]
-        [InlineData("he-IL", "סומנה: ברזיל")]
-        [InlineData("es-ES", "Seleccionado: Brasil")]
+        [InlineData("he-IL", "סומנה: ברזיל, 1")]
+        [InlineData("es-ES", "Seleccionado: Brasil, 1")]
         public async Task Should_announce_the_selection_in_its_culture(string culture, string expected)
         {
             // Arrange
@@ -665,7 +665,7 @@
             // Assert
             Assert.Multiple(
                 () => Assert.Empty(announcementAfterHost),
-                () => Assert.Equal("Brazil selected", cut.Find(".forma-world-map-announcement").TextContent));
+                () => Assert.Equal("Brazil, 1, selected", cut.Find(".forma-world-map-announcement").TextContent));
         }
 
         [Fact]
@@ -804,7 +804,7 @@
                 () => Assert.All(others, country => Assert.Equal("SPAN", country.TagName)),
                 () => Assert.All(others, country => Assert.Contains("No data", country.TextContent, StringComparison.Ordinal)),
                 () => Assert.Equal(["MC"], ReadSelectedCountries(cut)),
-                () => Assert.Equal("Monaco selected", cut.Find(".forma-world-map-announcement").TextContent));
+                () => Assert.Equal("Monaco, 7, selected", cut.Find(".forma-world-map-announcement").TextContent));
         }
 
         [Fact]

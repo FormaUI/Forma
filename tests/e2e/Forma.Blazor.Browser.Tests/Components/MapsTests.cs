@@ -129,7 +129,7 @@ public sealed partial class MapsTests
             // which Enter presses
             await page.Keyboard.PressAsync("Enter");
             await ExpectCardAsync(map, "Australia", "45");
-            await Assertions.Expect(map.Locator(".forma-world-map-announcement")).ToHaveTextAsync("Australia selected");
+            await Assertions.Expect(map.Locator(".forma-world-map-announcement")).ToHaveTextAsync("Australia, 45, selected");
             await page.Keyboard.PressAsync("Tab");
             await Assertions.Expect(map.GetByRole(AriaRole.Group, new() { Name = "Australia", Exact = true }).GetByRole(AriaRole.Button, new() { Name = "Show Regions", Exact = true })).ToBeFocusedAsync();
             await page.Keyboard.PressAsync("Enter");

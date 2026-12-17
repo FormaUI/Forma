@@ -6,7 +6,7 @@
     "Country": "מדינה",
     "Value": "ערך",
     "Choose": "בחירה",
-    "{Country} selected": "סומנה: {Country}",
+    "{Country}, {Value}, selected": "סומנה: {Country}, {Value}",
     "Afghanistan": "אפגניסטן",
     "Albania": "אלבניה",
     "Algeria": "אלג׳יריה",

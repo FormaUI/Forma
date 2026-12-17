@@ -6,7 +6,7 @@
     "Country": "País",
     "Value": "Valor",
     "Choose": "Elegir",
-    "{Country} selected": "Seleccionado: {Country}",
+    "{Country}, {Value}, selected": "Seleccionado: {Country}, {Value}",
     "Afghanistan": "Afganistán",
     "Albania": "Albania",
     "Algeria": "Argelia",
