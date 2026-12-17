@@ -125,6 +125,22 @@
             });
         }
 
+        [Theory]
+        [InlineData("https://youtu.be/dQw4w9WgXcQ")]
+        [InlineData("https://vimeo.com/123456789")]
+        [InlineData("https://www.twitch.tv/videos/123456789")]
+        public void Should_sandbox_the_player_it_embeds_to_what_the_player_needs_to_play(string source)
+        {
+            // Arrange
+            using var ctx = new FormaVideoPlayerTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaVideoPlayer Source="@source" Title="A video" DeferLoading="false" />);
+
+            // Assert — the player's own scripts and storage, and no navigation of the page, no form and no window
+            Assert.Equal("allow-scripts allow-same-origin", cut.Find("iframe").GetAttribute("sandbox"));
+        }
+
         [Fact]
         public void Should_name_the_player_for_assistive_technology()
         {

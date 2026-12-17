@@ -291,6 +291,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   read through the host's `IResourceContentReader`; SVG, HTML, XHTML and XML in a frame with neither scripts nor an
   origin of its own; and a PDF or any other type as a download. It embedded every type it didn't frame in an
   `<object>`, so an SVG or XHTML document ran its scripts in the origin serving it.
+- `FormaVideoPlayer` sandboxes the frame of a YouTube, Vimeo or Twitch player, or a host's own provider's, to the
+  player's scripts in its own origin, as [the media design](docs/media-design.md#decision-summary) sets out, so the
+  player can't navigate the page, submit a form or open a window. The frame had no sandbox.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

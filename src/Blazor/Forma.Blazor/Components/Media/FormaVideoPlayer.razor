@@ -47,10 +47,12 @@
     }
     else if (Frame is EmbeddedPlayerFrame embeddedFrame)
     {
+        @* A service's player runs its own scripts in its own origin, which it needs to play, and nothing more: no navigation of the page, no form and no window. *@
         <iframe class="forma-video-player-frame"
                 src="@embeddedFrame.Source"
                 title="@Title"
                 loading="lazy"
+                sandbox="allow-scripts allow-same-origin"
                 allow="accelerometer; encrypted-media; picture-in-picture"
                 allowfullscreen></iframe>
     }

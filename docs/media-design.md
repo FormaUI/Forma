@@ -24,6 +24,13 @@ answer with.
   error, and an address a page cannot fetch, such as a local file, is refused with an
   unavailable notice. The player keeps the video's proportions, except where a service
   sizes its own player and the player lets it flow.
+- **A service's frame is sandboxed to what its player needs to play.** The `<iframe>`
+  takes `sandbox="allow-scripts allow-same-origin"`: the player runs its scripts and keeps
+  its storage in its own origin, and it can't navigate the page, submit a form or open a
+  window. YouTube's player plays so in Chrome, Vimeo's and Twitch's load as they do
+  unsandboxed, and with scripts alone none of the three loads its player. A player
+  served from the host's own origin, by a provider of the host's, takes no isolation from
+  the sandbox, since scripts in the host's origin can lift it.
 - **External script belongs to the services whose player is a script.** Those publish no
   embed address, and the iframe services need none.
 - **Loading waits for play.** Deferred loading holds both the embed address and the
