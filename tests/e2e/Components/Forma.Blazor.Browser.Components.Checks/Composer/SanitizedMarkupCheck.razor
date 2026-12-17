@@ -2,13 +2,22 @@
 @using Forma.Framework.Sanitization
 @inject IHtmlSanitizer Sanitizer
 
-@* Hostile markup through the registered sanitizer, each sample's result in a container between two elements of the host's own. *@
+@* Hostile markup through the registered sanitizer, and hostile drawings and formulas through one whose policy keeps them, each sample's
+   result in a container between two elements of the host's own. *@
 <section id="sanitized-markup">
     @foreach (var sample in Samples)
     {
         <div class="sanitized-markup-host">
             <p class="sanitized-markup-before">Before</p>
             <div class="sanitized-markup-container">@((MarkupString)Sanitizer.Sanitize(sample))</div>
+            <p class="sanitized-markup-after">After</p>
+        </div>
+    }
+    @foreach (var sample in ForeignSamples)
+    {
+        <div class="sanitized-markup-host">
+            <p class="sanitized-markup-before">Before</p>
+            <div class="sanitized-markup-container">@((MarkupString)ForeignContentSanitizer.Sanitize(sample))</div>
             <p class="sanitized-markup-after">After</p>
         </div>
     }
@@ -28,4 +37,39 @@
         "<h2>A heading <p>and a paragraph</h2> left open",
         "<div/>A block written self-closing",
     ];
+
+    // Drawings and formulas whose elements the parser breaks out of, closes past or reads another way than the sanitizer. A title, which
+    // the parser reads as text in HTML and as markup in a drawing, stands in for a style, which the page's content policy refuses.
+    private static readonly string[] ForeignSamples =
+    [
+        "<svg><p>A paragraph breaking out of a drawing</p></svg>",
+        "<svg><g></div></section>Stray closing tags in a drawing",
+        "<svg><foreignObject><div>A block in a drawing</svg></div>closed past",
+        "<svg><font color=\"red\">A font breaking out of a drawing</font>",
+        "<svg><table><tr><td>A table breaking out of a drawing</svg>",
+        "<svg><![CDATA[</div>]]>A character data section</svg>",
+        "<svg><title><a title=\"</title><img src='data:,' onerror='document.body.setAttribute(`data-hostile-ran`, ``)'>\">A title in a drawing",
+        "<math><mi>An unclosed formula",
+        "<math><mtext><table><mglyph><title><img src=\"data:,\" onerror=\"document.body.setAttribute('data-hostile-ran', '')\">",
+        "<math><annotation-xml encoding=\"text/html\"><p>Markup in a formula</math></p>",
+    ];
+
+    private static readonly AllowlistHtmlSanitizer ForeignContentSanitizer = new(new ForeignContentPolicy());
+
+    // A host's policy keeping drawings and formulas: every element but a script, every attribute, and the library's rules for addresses and
+    // styles.
+    private sealed class ForeignContentPolicy : IMarkupPolicy
+    {
+        public bool Allows(HtmlSubject subject, ReadOnlySpan<char> value, ReadOnlySpan<char> owner, out string? canonicalSpelling)
+        {
+            canonicalSpelling = null;
+
+            return subject switch
+            {
+                HtmlSubject.Element or HtmlSubject.ElementContent => !value.Equals("script", StringComparison.OrdinalIgnoreCase),
+                HtmlSubject.Attribute => true,
+                _ => RichContentMarkupPolicy.Default.Allows(subject, value, owner, out canonicalSpelling),
+            };
+        }
+    }
 }

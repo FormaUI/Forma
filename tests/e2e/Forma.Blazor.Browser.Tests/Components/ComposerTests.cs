@@ -601,11 +601,15 @@ public sealed class ComposerTests
             })
             """;
 
+        // Whether a sample's handler ran, which marks the page's body.
+        private const string HostileRan = "() => document.body.hasAttribute('data-hostile-ran')";
+
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_keep_sanitized_markup_inside_its_container_as_a_static_render_does(string runtime)
         {
-            // Arrange — the page as a static render writes it, which the parser reads within the host's own markup
+            // Arrange — the page as a static render writes it, which the parser reads within the host's own markup, hostile drawings and
+            // formulas among it
             var (staticContext, staticPage) = await host.OpenPageAsync(await host.GetComponentsAddressAsync());
             await using var __ = staticContext;
             await PageNavigations.GotoAsync(staticPage, "static/sanitized-markup");
@@ -615,12 +619,14 @@ public sealed class ComposerTests
             var (context, page) = await OpenAsync(host, runtime, "sanitized-markup");
             await using var _ = context;
             var rendered = await page.EvaluateAsync<string[]>(ReadHosts);
+            var hostileRan = await staticPage.EvaluateAsync<bool>(HostileRan) || await page.EvaluateAsync<bool>(HostileRan);
 
-            // Assert — each sample stays between the host's elements, and builds the same in both
+            // Assert — each sample stays between the host's elements, builds the same in both and runs nothing
             Assert.Multiple(
-                () => Assert.Equal(10, written.Length),
+                () => Assert.Equal(20, written.Length),
                 () => Assert.All(written, sample => Assert.Matches("""^p\.sanitized-markup-before "Before" div\.sanitized-markup-container ".*" p\.sanitized-markup-after "After" holding """, sample)),
-                () => Assert.Equal(written, rendered));
+                () => Assert.Equal(written, rendered),
+                () => Assert.False(hostileRan));
         }
     }
 
