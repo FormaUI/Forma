@@ -73,22 +73,117 @@
         }
 
         [Fact]
-        public void Should_embed_a_pdf_by_its_media_type()
+        public void Should_offer_a_pdf_it_cannot_trust_as_a_download_rather_than_embed_it()
         {
             // Arrange
             using var ctx = new FormaFileViewerTests();
 
             // Act
             var cut = ctx.Render(@<FormaFileViewer Source="@Pdf" />);
-            var embed = cut.Find("object.forma-file-viewer-document");
 
             // Assert
-            Assert.Multiple(() =>
+            Assert.Multiple(
+                () => Assert.Equal(Pdf, cut.Find("a.forma-file-viewer-unsupported-download").GetAttribute("href")),
+                () => Assert.Empty(cut.FindAll("object, embed, iframe")));
+        }
+
+        [Theory]
+        [InlineData("image/svg+xml")]
+        [InlineData("application/xhtml+xml")]
+        [InlineData("text/xml")]
+        [InlineData("text/html; charset=utf-8")]
+        [InlineData("application/rss+xml")]
+        public void Should_frame_a_document_that_can_carry_script_with_neither_scripts_nor_an_origin_of_its_own(string contentType)
+        {
+            // Arrange — a host's provider declaring the type, which an uploader may have chosen
+            using var ctx = new FormaFileViewerTests();
+            ctx.Services.AddScoped<IResourceProvider>(_ => new FakeResourceProvider(".upload", source => new DocumentResourceInfo(source) { ContentType = contentType }));
+
+            // Act
+            var cut = ctx.Render(@<FormaFileViewer Source="/media/hostile.upload" />);
+            var frame = cut.Find("iframe.forma-file-viewer-document");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("/media/hostile.upload", frame.GetAttribute("src")),
+                () => Assert.Equal(string.Empty, frame.GetAttribute("sandbox")),
+                () => Assert.Empty(cut.FindAll("object, embed")));
+        }
+
+        [Theory]
+        [InlineData("application/pdf")]
+        [InlineData("application/octet-stream")]
+        [InlineData("application/x-shockwave-flash")]
+        [InlineData("video/quicktime")]
+        public void Should_offer_a_document_it_cannot_preview_safely_as_a_download(string contentType)
+        {
+            // Arrange — a declared type, which the server answering for the document needn't honor
+            using var ctx = new FormaFileViewerTests();
+            ctx.Services.AddScoped<IResourceProvider>(_ => new FakeResourceProvider(".upload", source => new DocumentResourceInfo(source) { ContentType = contentType }));
+
+            // Act
+            var cut = ctx.Render(@<FormaFileViewer Source="/media/hostile.upload" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("/media/hostile.upload", cut.Find("a.forma-file-viewer-unsupported-download").GetAttribute("href")),
+                () => Assert.Empty(cut.FindAll("object, embed, iframe")));
+        }
+
+        [Theory]
+        [InlineData("/media/notes.txt", null)]
+        [InlineData("/media/build.ps1", "text/x-powershell")]
+        [InlineData("/media/settings.json", "application/json")]
+        public void Should_show_a_text_document_the_host_s_reader_opens_as_escaped_text(string source, string? contentType)
+        {
+            // Arrange — text that would run as markup
+            using var ctx = new FormaFileViewerTests();
+            const string Text = "<script>alert(1)</script>\n<img src=x onerror=alert(2)>";
+            ctx.Services.AddSingleton<IResourceContentReader>(new FakeResourceContentReader().Add(source, Text));
+
+            if (contentType is not null)
             {
-                Assert.Equal(Pdf, embed.GetAttribute("data"));
-                Assert.Equal("application/pdf", embed.GetAttribute("type"));
-                Assert.NotNull(embed.QuerySelector("a"));
-            });
+                ctx.Services.AddScoped<IResourceProvider>(_ => new FakeResourceProvider(Path.GetExtension(source), resource => new DocumentResourceInfo(resource) { ContentType = contentType }));
+            }
+
+            // Act
+            var cut = ctx.Render(@<FormaFileViewer Source="@source" />);
+            var text = cut.Find("pre.forma-file-viewer-text");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(Text, text.TextContent),
+                () => Assert.Empty(text.Children),
+                () => Assert.Empty(cut.FindAll("script, iframe, object")));
+        }
+
+        [Fact]
+        public void Should_frame_a_text_document_sandboxed_where_the_host_registered_no_reader()
+        {
+            // Arrange
+            using var ctx = new FormaFileViewerTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaFileViewer Source="/media/notes.txt" />);
+
+            // Assert
+            Assert.Equal(string.Empty, cut.Find("iframe.forma-file-viewer-document").GetAttribute("sandbox"));
+        }
+
+        [Fact]
+        public void Should_frame_a_text_document_longer_than_an_escaped_preview_shows()
+        {
+            // Arrange
+            using var ctx = new FormaFileViewerTests();
+            ctx.Services.AddSingleton<IResourceContentReader>(new FakeResourceContentReader().Add("/media/log.txt", new string('x', (1 << 20) + 1)));
+
+            // Act
+            var cut = ctx.Render(@<FormaFileViewer Source="/media/log.txt" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(string.Empty, cut.Find("iframe.forma-file-viewer-document").GetAttribute("sandbox")),
+                () => Assert.Empty(cut.FindAll("pre.forma-file-viewer-text")));
         }
 
         [Fact]
@@ -188,10 +283,10 @@
             ctx.Services.AddScoped<IResourceProvider>(_ => new FakeResourceProvider(".docx", source => new MarkupResourceInfo(source, "<p>Never used.</p>")));
 
             // Act
-            var cut = ctx.Render(@<FormaFileViewer Source="@Pdf" />);
+            var cut = ctx.Render(@<FormaFileViewer Source="@Page" />);
 
             // Assert
-            Assert.Equal(Pdf, cut.Find("object.forma-file-viewer-document").GetAttribute("data"));
+            Assert.Equal(Page, cut.Find("iframe.forma-file-viewer-document").GetAttribute("src"));
         }
 
         [Fact]
@@ -762,7 +857,7 @@
 
         [Theory]
         [MemberData(nameof(HostileDocuments))]
-        public void Should_write_a_document_s_link_an_address_a_link_refuses_inert(string address)
+        public void Should_write_a_document_s_download_an_address_a_download_refuses_inert(string address)
         {
             // Arrange
             using var ctx = new FormaFileViewerTests();
@@ -771,9 +866,8 @@
             var cut = ctx.Render(@<FormaFileViewer Source="@address" />);
 
             // Assert
-            var link = cut.Find("object.forma-file-viewer-document a");
-            Assert.False(link.HasAttribute("href"));
-            Assert.Contains("Open", link.TextContent, StringComparison.Ordinal);
+            var download = cut.Find("a.forma-file-viewer-unsupported-download");
+            Assert.False(download.HasAttribute("href"));
         }
 
         public static TheoryData<string, string, string> HostileSources
@@ -787,7 +881,6 @@
                     hostileSources.Add($"{address}//cover.jpg", "img.forma-file-viewer-image", "src");
                     hostileSources.Add($"{address}//track.mp3", ".forma-file-viewer-audio audio", "src");
                     hostileSources.Add($"{address}//notes.html", "iframe.forma-file-viewer-document", "src");
-                    hostileSources.Add($"{address}//brief.pdf", "object.forma-file-viewer-document", "data");
                 }
 
                 return hostileSources;
@@ -819,7 +912,7 @@
         [Theory]
         [InlineData("data:image/png;base64,iVBORw0KGgo=//cover.png", "img.forma-file-viewer-image", "src")]
         [InlineData("blob:https://example.com/8f4b0c2e//cover.jpg", "img.forma-file-viewer-image", "src")]
-        [InlineData("blob:https://example.com/8f4b0c2e//brief.pdf", "object.forma-file-viewer-document", "data")]
+        [InlineData("blob:https://example.com/8f4b0c2e//notes.html", "iframe.forma-file-viewer-document", "src")]
         public void Should_keep_a_source_its_kind_allows(string address, string selector, string attribute)
         {
             // Arrange
@@ -837,13 +930,13 @@
         {
             // Arrange
             using var ctx = new FormaFileViewerTests();
-            var address = "data:application/pdf;base64,JVBERi0=//brief.pdf";
+            var address = "data:text/html;base64,PHA+//notes.html";
 
             // Act
             var cut = ctx.Render(@<FormaFileViewer Source="@address" />);
 
             // Assert
-            Assert.False(cut.Find("object.forma-file-viewer-document").HasAttribute("data"));
+            Assert.False(cut.Find("iframe.forma-file-viewer-document").HasAttribute("src"));
         }
     }
 }

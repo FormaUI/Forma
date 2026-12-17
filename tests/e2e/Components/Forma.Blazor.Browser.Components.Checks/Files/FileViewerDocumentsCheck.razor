@@ -1,0 +1,22 @@
+@page "/{Runtime}/file-viewer-documents"
+
+@* Viewers on a page that runs script, which the server serves as HTML and the host's provider declares as text, as an SVG drawing and as a
+   PDF. A static render shows none, since a sandboxed frame reports the script it withholds as an error. *@
+@if (RendererInfo.IsInteractive)
+{
+    @foreach (var (id, source) in Documents)
+    {
+        <div style="inline-size: 480px; block-size: 160px">
+            <FormaFileViewer Id="@id" Source="@source" />
+        </div>
+    }
+}
+
+@code {
+    private static readonly (string Id, string Source)[] Documents =
+    [
+        ("as-text", "check:hostile.txt"),
+        ("as-svg", "check:hostile.svg"),
+        ("as-pdf", "check:hostile.pdf"),
+    ];
+}

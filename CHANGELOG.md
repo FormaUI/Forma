@@ -286,6 +286,11 @@ set out. What Forma gained before its first release, month by month, is in [the 
   element other than a void one that was written self-closing, and never writes `html`, `head`, `body`, `frameset`,
   `frame`, `form` or `plaintext`. A stray `</div>` closed the host's element in a static render, and an unclosed `<a>`
   or `<details>` took in the host's content after it.
+- `FormaFileViewer` previews a document only on a surface that is safe whatever the document holds, as
+  [the resources design](docs/resources-design.md#decision-summary) sets out: plain text and source code as escaped text,
+  read through the host's `IResourceContentReader`; SVG, HTML, XHTML and XML in a frame with neither scripts nor an
+  origin of its own; and a PDF or any other type as a download. It embedded every type it didn't frame in an
+  `<object>`, so an SVG or XHTML document ran its scripts in the origin serving it.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

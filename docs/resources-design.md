@@ -81,11 +81,31 @@ without any of them knowing where bytes live.
   `UnsupportedTemplate` replaces that fallback. `ShowMetadata` adds the name and size
   beneath any preview.
 - **Untrusted markup is contained.** A `MarkupResourceInfo` is rendered as trusted markup,
-  so a converting provider must sanitize its output. A `DocumentResourceInfo` whose
-  content type is `text/*` is framed with `sandbox=""`, an opaque origin withholding
-  scripts, forms and navigation, because uploaded HTML is untrusted; anything else goes to
-  `<object>` with a new-tab link as fallback content, and a document with no content type
-  takes the unclaimed fallback.
+  so a converting provider must sanitize its output.
+- **A document's surface is chosen by what the viewer can trust about it.** A
+  `DocumentResourceInfo`'s content type is what its provider declared, which an extension
+  or an uploader may have chosen, and an `<object>`'s declared type doesn't bind what the
+  server answers. So neither decides a surface's security, and every surface but a trusted
+  PDF's is safe whatever the document holds:
+
+  | Document | Surface |
+  | --- | --- |
+  | Plain text and source code | Escaped text |
+  | A trusted PDF | `<object>` |
+  | SVG, HTML, XHTML and XML | A sandboxed `<iframe>` |
+  | An unknown or untrusted document | A sandboxed `<iframe>`, or a download |
+  | An unsupported document | A download |
+
+  Plain text and source code are `text/*` but HTML and XML, and JSON, JavaScript, YAML and
+  the like. The viewer reads their text through the host's `IResourceContentReader`, up to
+  1,048,576 characters, and shows it escaped; where no reader is registered, it opens
+  nothing, or the text runs longer, the document is framed. A sandboxed frame takes
+  `sandbox=""`, an opaque origin withholding scripts, forms and navigation, and never
+  `allow-scripts` or `allow-same-origin`. A PDF is untrusted until the maintainer settles
+  what makes one trusted, and since Chrome and Edge show no PDF in a frame sandboxed so, it
+  downloads, as every other type does, and a document with no content type. The viewer's
+  README says what a host answers for: validating uploaded files, and serving untrusted
+  content from an origin of its own.
 - **Converting packages ship apart.** `Forma.AddOns.Resources.Markdown` claims `.md` and
   `.markdown`, `Forma.AddOns.Resources.Office` claims `.docx`, `.xlsx` and `.pptx`, and
   both return `MarkupResourceInfo`, so neither Markdig nor OfficeIMO lands in the package

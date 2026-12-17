@@ -48,22 +48,20 @@
                 <audio controls src="@AudioAddress"></audio>
             </div>
         }
-        else if (Resource is DocumentResourceInfo { ContentType: not null } document)
+        else if (Resource is DocumentResourceInfo { ContentType: { } contentType } && DocumentPreview.GetSurface(contentType, DocumentText is not null) is var surface && surface != DocumentSurface.Download)
         {
-            @if (document.ContentType.StartsWith("text/", StringComparison.OrdinalIgnoreCase))
+            @if (surface == DocumentSurface.Text)
             {
-                @* An uploaded page is untrusted, so it previews in an opaque origin with scripts, forms and navigation withheld. *@
+                <pre class="forma-file-viewer-text" dir="auto" tabindex="0" role="region" aria-label="@DisplayName">@DocumentText</pre>
+            }
+            else
+            {
+                @* A document is untrusted whatever type it declares, so it previews in an opaque origin with scripts, forms and navigation withheld. *@
                 <iframe class="forma-file-viewer-document"
                         src="@DocumentAddress"
                         title="@DisplayName"
                         loading="lazy"
                         sandbox=""></iframe>
-            }
-            else
-            {
-                <object class="forma-file-viewer-document" type="@document.ContentType" data="@DocumentAddress" aria-label="@DisplayName">
-                    <a href="@DocumentLinkAddress" target="_blank" rel="noopener noreferrer">@L["Open {DisplayName} in a new tab.", DisplayName]</a>
-                </object>
             }
         }
         else if (UnsupportedTemplate is not null)

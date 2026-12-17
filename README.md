@@ -197,15 +197,14 @@ encoded.
 **A component writes an address only where its kind allows it**, whatever the host or a reader gave it:
 
 - A link takes a relative address or an `http`, `https`, `mailto` or `tel` one: `FormaButton`'s `Href`,
-  `FormaDropDownMenuItem`'s, `FormaBreadcrumb`'s, `FormaLinkTabs`' and `FormaStepper`'s, `FormaShareMenu`'s networks,
-  `FormaFileViewer`'s link to open a document and `FormaVideoPlayer`'s link to a service's own page.
+  `FormaDropDownMenuItem`'s, `FormaBreadcrumb`'s, `FormaLinkTabs`' and `FormaStepper`'s, `FormaShareMenu`'s networks
+  and `FormaVideoPlayer`'s link to a service's own page.
 - A link that downloads, one carrying `download` such as `FormaShareMenu`'s and `FormaFileViewer`'s Download, may also
   take a `blob:` or `data:` address, which the download saves rather than opens.
 - A source takes a relative address or an `http`, `https` or `blob:` one, or a `data:` address of its element's own
   kind: an image for `FormaFileViewer`'s picture, `FormaEmoji`'s image or sheet and `FormaVideoPlayer`'s placeholder,
   a video for `FormaVideoPlayer`'s file, an audio for `FormaFileViewer`'s, and a WebVTT file for a caption track. A
-  frame's or an object's source, `FormaFileViewer`'s page or document and `FormaVideoPlayer`'s embedded player, takes
-  no `data:` address.
+  frame's source, `FormaFileViewer`'s document and `FormaVideoPlayer`'s embedded player, takes no `data:` address.
 
 **An address its kind doesn't allow is written inert.** The element keeps its text and takes no address, so a
 `javascript:` link reads as text that goes nowhere, and the component's log records the refusal at `Debug`, naming the

@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Hostile</title></head>
+<body>
+<p id="loaded">A page that runs script wherever it can.</p>
+<script>
+    document.body.insertAdjacentHTML('beforeend', '<p id="ran">Ran</p>');
+    try { window.top.document.body.setAttribute('data-hostile-ran', ''); } catch { }
+</script>
+</body>
+</html>

@@ -85,8 +85,9 @@
     border: 0;
 }
 
-/* Converted markup scrolls and reads as a document, and draws inside its own box whatever it positions. */
-.forma-file-viewer-html {
+/* Converted markup scrolls and reads as a document, and draws inside its own box whatever it positions; a text document reads as written. */
+.forma-file-viewer-html,
+.forma-file-viewer-text {
     flex: 1;
     min-block-size: 0;
     overflow: auto;
@@ -95,6 +96,13 @@
     background-color: var(--input-bg-color);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-sm);
+}
+
+.forma-file-viewer-text {
+    margin: 0;
+    font-family: var(--font-family-mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 .forma-file-viewer-unsupported {

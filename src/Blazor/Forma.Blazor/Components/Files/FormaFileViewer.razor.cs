@@ -14,6 +14,7 @@ using Forma.Framework.Resources.Extensions;
 using Forma.Framework.Sanitization;
 
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 
 /// <summary>A viewer that previews the resource a source address resolves to.</summary>
@@ -60,6 +61,8 @@ public sealed partial class FormaFileViewer : FormaElementBase
 
     [Inject] private InputRouter InputRouter { get; set; } = default!;
 
+    [Inject] private IServiceProvider Services { get; set; } = default!;
+
     private PanGesture _pan = default!;
 
     private Scroll _scroll = default!;
@@ -90,6 +93,9 @@ public sealed partial class FormaFileViewer : FormaElementBase
 
     private ResourceInfo? Resource { get; set; }
 
+    // The text an escaped preview shows, read through the host's content reader where one is registered.
+    private string? DocumentText { get; set; }
+
     private bool IsNavigable
         => Siblings is { Count: > 1 };
 
@@ -114,10 +120,6 @@ public sealed partial class FormaFileViewer : FormaElementBase
 
     private string? DocumentAddress
         => Context.GetAllowedAddress(Resource?.Source, AddressKind.FrameSource);
-
-    // The address a document the browser can't show inline opens at in a new tab.
-    private string? DocumentLinkAddress
-        => Context.GetAllowedAddress(Resource?.Source, AddressKind.Link);
 
     // The address an unsupported resource downloads from.
     private string? DownloadAddress
@@ -163,6 +165,7 @@ public sealed partial class FormaFileViewer : FormaElementBase
 
             // The address alone gives the name and extension while the source resolves or when no provider claims it.
             Resource = new ResourceInfo(request.Source);
+            DocumentText = null;
         }
 
         var token = StartResolving();
@@ -170,9 +173,12 @@ public sealed partial class FormaFileViewer : FormaElementBase
         try
         {
             // A slower resolve for an address or cultures the reader has already left must not replace the current one.
-            if (await ResolveResourceAsync(request.Source, token) is { } resolvedResource && _resolvedRequest == request)
+            if (await ResolveResourceAsync(request.Source, token) is { } resolvedResource
+                && await DocumentPreview.ReadTextAsync(Services.GetService<IResourceContentReader>(), resolvedResource, token) is var documentText
+                && _resolvedRequest == request)
             {
                 Resource = resolvedResource;
+                DocumentText = documentText;
             }
         }
         catch (OperationCanceledException)

@@ -267,6 +267,33 @@ public sealed partial class FilesTests
         }
     }
 
+    public sealed class FileViewerDocuments(BrowserHost host)
+    {
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_run_nothing_of_a_page_its_provider_declares_another_type(string runtime)
+        {
+            // Arrange — a page that runs script, served as HTML, declared as text, as an SVG drawing and as a PDF
+            var (context, page) = await OpenAsync(host, runtime, "file-viewer-documents");
+            await using var _ = context;
+
+            // Act — the framed declarations load what the server answers
+            var asText = page.FrameLocator("#as-text iframe");
+            var asDrawing = page.FrameLocator("#as-svg iframe");
+            await Assertions.Expect(asText.Locator("#loaded")).ToBeVisibleAsync();
+            await Assertions.Expect(asDrawing.Locator("#loaded")).ToBeVisibleAsync();
+
+            // Assert — the frames withhold its script and its origin, and the PDF it can't trust offers a download alone
+            await Assertions.Expect(page.Locator("#as-text iframe")).ToHaveAttributeAsync("sandbox", string.Empty);
+            await Assertions.Expect(page.Locator("#as-svg iframe")).ToHaveAttributeAsync("sandbox", string.Empty);
+            await Assertions.Expect(asText.Locator("#ran")).ToHaveCountAsync(0);
+            await Assertions.Expect(asDrawing.Locator("#ran")).ToHaveCountAsync(0);
+            await Assertions.Expect(page.Locator("#as-pdf .forma-file-viewer-unsupported-download")).ToHaveAttributeAsync("download", "brief.pdf");
+            await Assertions.Expect(page.Locator("#as-pdf iframe, #as-pdf object, #as-pdf embed")).ToHaveCountAsync(0);
+            await Assertions.Expect(page.Locator("body")).Not.ToHaveAttributeAsync("data-hostile-ran", string.Empty);
+        }
+    }
+
     public sealed class ImagePicker(BrowserHost host)
     {
         // A PNG of one grey pixel.

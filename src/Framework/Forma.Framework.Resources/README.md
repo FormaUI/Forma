@@ -90,6 +90,27 @@ the images, audio, video, PDF and text a browser renders itself, answers last wi
 registered. A provider that returns a `MarkupResourceInfo` sanitizes its `Html`, since the viewer
 renders it as markup.
 
+A `DocumentResourceInfo`'s `ContentType` is what its provider declared, which an extension or an
+uploader may have chosen and which the server answering for the document needn't honor. So the
+viewer previews a document only on a surface that is safe whatever the document holds:
+
+| Document | Surface |
+| --- | --- |
+| Plain text and source code: `text/*` but HTML and XML, JSON, JavaScript, YAML and the like | Its text, escaped, read through the host's `IResourceContentReader`; a sandboxed frame where no reader is registered or the text is longer than 1,048,576 characters |
+| SVG, HTML, XHTML and XML | A frame sandboxed with neither scripts nor an origin of its own |
+| PDF, and any other type | A download, or `UnsupportedTemplate` where the host gives one |
+
+Chrome and Edge show no PDF in a frame sandboxed so, so a PDF downloads. A document whose provider
+declares no `ContentType` downloads as well.
+
+The host answers for what it serves:
+
+- **Validating uploaded files**: their type, size and content, as its `IFileStore` does when a
+  file arrives, since the viewer previews whatever an address serves.
+- **Serving untrusted content from an origin of its own**, a domain apart from the application's,
+  so a document opened outside the viewer, through its download link or its address, runs nothing
+  in the application's origin.
+
 ## Register
 
 The host implements the store and the reader over its own storage and registers them, with any
