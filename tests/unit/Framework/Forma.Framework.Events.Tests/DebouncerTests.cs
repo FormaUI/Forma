@@ -54,6 +54,37 @@ public sealed class DebouncerTests
     }
 
     [Fact]
+    public async Task Should_run_a_request_made_as_an_earlier_one_hears_its_cancellation()
+    {
+        // Arrange — the first request's action asks for a second as it hears its cancellation, between the reads of a cancel
+        var (debouncer, clock) = Create();
+        var listening = new TaskCompletionSource();
+        var held = new TaskCompletionSource();
+        var ran = new List<string>();
+        var second = ValueTask.CompletedTask;
+        async Task HoldAsync(CancellationToken token)
+        {
+            using var registration = token.Register(() => second = debouncer.DebounceAsync(_ => { ran.Add("second"); return Task.CompletedTask; }, Delay, TestContext.Current.CancellationToken));
+            listening.SetResult();
+            await held.Task;
+        }
+
+        var first = debouncer.DebounceAsync(HoldAsync, Delay, TestContext.Current.CancellationToken);
+        clock.Advance(Delay);
+        await listening.Task;
+
+        // Act
+        debouncer.Cancel();
+        clock.Advance(Delay);
+        await second;
+        held.SetResult();
+        await first;
+
+        // Assert
+        Assert.Equal(["second"], ran);
+    }
+
+    [Fact]
     public async Task Should_run_nothing_after_cancel()
     {
         // Arrange

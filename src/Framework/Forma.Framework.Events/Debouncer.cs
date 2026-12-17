@@ -5,6 +5,7 @@ namespace Forma.Framework.Events;
 /// <param name="clock">The clock the delays are measured on.</param>
 public sealed class Debouncer(TimeProvider clock) : IDebounceable
 {
+    // Whatever takes a request's cancellation out of this field disposes it, so a request is disposed once, by one caller.
     private CancellationTokenSource? _pendingCancellation;
 
     /// <summary>The clock the delays are measured on.</summary>
@@ -16,18 +17,16 @@ public sealed class Debouncer(TimeProvider clock) : IDebounceable
         ArgumentNullException.ThrowIfNull(action);
         ArgumentOutOfRangeException.ThrowIfLessThan(delay, TimeSpan.Zero);
 
-        Cancel();
-
         var pendingCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var token = pendingCancellation.Token;
-        _pendingCancellation = pendingCancellation;
+        Release(Interlocked.Exchange(ref _pendingCancellation, pendingCancellation));
 
         try
         {
             await Task.Delay(delay, Clock, token).ConfigureAwait(false);
 
             // Only a request still pending once its delay elapses runs.
-            if (!ReferenceEquals(_pendingCancellation, pendingCancellation))
+            if (!ReferenceEquals(Volatile.Read(ref _pendingCancellation), pendingCancellation))
             {
                 return;
             }
@@ -40,9 +39,8 @@ public sealed class Debouncer(TimeProvider clock) : IDebounceable
         }
         finally
         {
-            if (ReferenceEquals(_pendingCancellation, pendingCancellation))
+            if (ReferenceEquals(Interlocked.CompareExchange(ref _pendingCancellation, null, pendingCancellation), pendingCancellation))
             {
-                _pendingCancellation = null;
                 pendingCancellation.Dispose();
             }
         }
@@ -50,9 +48,16 @@ public sealed class Debouncer(TimeProvider clock) : IDebounceable
 
     /// <inheritdoc />
     public void Cancel()
+        => Release(Interlocked.Exchange(ref _pendingCancellation, null));
+
+    private static void Release(CancellationTokenSource? pendingCancellation)
     {
-        _pendingCancellation?.Cancel();
-        _pendingCancellation?.Dispose();
-        _pendingCancellation = null;
+        if (pendingCancellation is null)
+        {
+            return;
+        }
+
+        pendingCancellation.Cancel();
+        pendingCancellation.Dispose();
     }
 }
