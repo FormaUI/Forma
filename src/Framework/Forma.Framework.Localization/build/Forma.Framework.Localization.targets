@@ -140,6 +140,7 @@
         <PrepareLocaleResources Formats="@(_LocaleFileFormat)" Files="@(_LocaleFileCandidate)" Prefix="$(_LocaleResourcePrefix)" LocalesDir="$(_LocalesDir)" Cultures="$(_LocaleFileCultures)">
             <Output TaskParameter="LocaleFiles" ItemName="_LocaleFile" />
         </PrepareLocaleResources>
+        <Error Condition="'$(IsLocalePack)' == 'true' and '@(_LocaleFile)' == ''" Text="This locale pack embeds no locale file. A pack references the package of the format its files are written in, as Forma.Framework.Localization.Json for JSON, and holds files carrying the entry the format's marker finds." />
     </Target>
 
     <!--

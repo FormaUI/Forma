@@ -1066,6 +1066,20 @@ public sealed class LocalizationTargetsTests
         }
 
         [Fact]
+        public async Task Should_refuse_a_pack_that_embeds_no_locale_file()
+        {
+            // Arrange — a pack referencing no format, so no format reads its file
+            using var projects = new FixtureProjects();
+            projects.WriteProject("Contoso.Locales.Hebrew", HebrewPack);
+            projects.WriteLocaleFile("Contoso.Locales.Hebrew/Contoso.Catalog/he.json");
+
+            // Act
+            var failure = await projects.GetFailureAsync("Contoso.Locales.Hebrew", "CollectLocaleFiles");
+
+            // Assert
+            Assert.Contains("embeds no locale file", failure, StringComparison.Ordinal);
+        }
+        [Fact]
         public async Task Should_record_no_pack_for_a_referenced_project_that_isn_t_one()
         {
             // Arrange — a server referencing a library with locale files of its own
@@ -1122,12 +1136,13 @@ public sealed class LocalizationTargetsTests
         [InlineData("Publish")]
         public async Task Should_run_in_isolation_asking_each_reference_and_its_own_references(string target)
         {
-            // Arrange — a tool referencing a pack's project and a library, which references a format's project
+            // Arrange — a tool referencing a pack's project and a library, each of which references a format's project
             using var projects = new FixtureProjects();
             projects.WriteProject("Contoso.Yaml", items: YamlDeclaration);
             projects.WriteFile("Contoso.Yaml/YamlLocaleFileFormat.cs", RecordedTypes);
             projects.WriteProject("Contoso.Library", items: """<ProjectReference Include="..\Contoso.Yaml\Contoso.Yaml.csproj" />""");
-            projects.WriteProject("Contoso.Locales.Hebrew", "<IsLocalePack>true</IsLocalePack><LocalePackCulture>he</LocalePackCulture>");
+            projects.WriteProject("Contoso.Locales.Hebrew", "<IsLocalePack>true</IsLocalePack><LocalePackCulture>he</LocalePackCulture>", """<ProjectReference Include="..\Contoso.Yaml\Contoso.Yaml.csproj" />""");
+            projects.WriteFile("Contoso.Locales.Hebrew/Contoso.Catalog/he.yaml", YamlLocaleFile("he"));
             projects.WriteProject("Contoso.Tool", "<OutputType>Exe</OutputType>", """<ProjectReference Include="..\Contoso.Library\Contoso.Library.csproj" /><ProjectReference Include="..\Contoso.Locales.Hebrew\Contoso.Locales.Hebrew.csproj" />""");
             projects.WriteFile("Contoso.Tool/Program.cs", "System.Console.WriteLine();");
 

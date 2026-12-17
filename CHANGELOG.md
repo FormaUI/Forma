@@ -361,6 +361,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   circuit on the Server.
 - A locale file of a format whose extension the SDK compiles, as `.resx` is, is embedded as written wherever it sits.
   One outside a folder whose name starts with a dot was compiled by the SDK's own item and never read.
+- A locale pack that embeds no locale file fails its build, naming what a pack needs. A pack referencing no format,
+  as one rebuilt without `Forma.Framework.Localization.Json` since JSON became a format package of its own, built
+  empty and shipped no string. A pack that fails references the package of the format its files are written in.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

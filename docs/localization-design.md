@@ -434,7 +434,8 @@ separated by semicolons, and the build refuses a pack that declares nothing and 
 culture but the declared, taking a file's culture as the runtime does, from a culture folder or the
 file's name, so one package is one language by construction. The declaration is written into the
 assembly as metadata, where a tool reading a built pack finds it. The runtime reads a pack for one
-culture at a time, so a pack holding no file for a culture yields nothing for it.
+culture at a time, so a pack holding no file for a culture yields nothing for it. The build refuses
+a pack that embeds no locale file at all, as one referencing no format's package does.
 
 ### A pack's name means nothing to the runtime
 
