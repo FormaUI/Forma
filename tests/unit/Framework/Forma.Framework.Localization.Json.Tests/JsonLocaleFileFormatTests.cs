@@ -187,4 +187,29 @@ public sealed class JsonLocaleFileFormatTests
         // Assert
         Assert.Equal("'file.json' gives '$localization' a value that is not text, so it cannot be read as a localization file.", thrown.Message);
     }
+
+    [Theory]
+    [InlineData("""{ "$localization": "SchemaVersion: 1.0.0; Culture: he;", "Save": "\ud83d" }""")]
+    [InlineData("""{ "$localization": "SchemaVersion: 1.0.0; Culture: he;", "\ud83d": "x" }""")]
+    public void Should_reject_text_that_ends_inside_a_surrogate_pair(string content)
+    {
+        // Act
+        var thrown = Assert.Throws<LocaleFileException>(() => Read(content));
+
+        // Assert
+        Assert.StartsWith("'file.json' is not readable JSON", thrown.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Should_reject_text_that_is_not_utf_8()
+    {
+        // Arrange
+        byte[] content = [.. "{ \"Save\": \""u8, 0xFF, .. "\" }"u8];
+
+        // Act
+        var thrown = Assert.Throws<LocaleFileException>(() => new JsonLocaleFileFormat().Read(new MemoryStream(content), "file.json", "he"));
+
+        // Assert
+        Assert.StartsWith("'file.json' is not readable JSON", thrown.Message, StringComparison.Ordinal);
+    }
 }

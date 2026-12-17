@@ -129,6 +129,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   [the culture design](docs/culture-design.md) sets out. A name the browser sent under an extension of its own, such
   as `en-u-xx-abcdefgh`, passed for a defined culture, and the runtime kept a culture for every such name a client
   sent, for the life of the process.
+- A JSON locale file holding text that can't be decoded, bytes that aren't UTF-8 or half a surrogate pair, is refused
+  as a file that can't be read, and an inspection reports it where that text starts. Reading one failed outside what
+  the runtime handles, so every lookup of its assembly's strings in that culture threw as it rendered.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

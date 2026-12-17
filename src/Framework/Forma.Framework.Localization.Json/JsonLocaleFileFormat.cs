@@ -113,7 +113,7 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
             }
             catch (JsonException exception)
             {
-                var stop = builder.GetStopOffset(exception);
+                var stop = findings.UndecodableTextStart ?? builder.GetStopOffset(exception);
                 builder.Stop(stop);
                 ranked.Add(new(UnreadableId, LocaleFileFindingKind.Unreadable, RefusesFile: true, FormatUnreadable(fileName, exception), builder.GetSpan(stop, stop)));
             }
@@ -204,7 +204,7 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
 
         while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
         {
-            var name = reader.GetString()!;
+            var name = ReadText(ref reader, findings);
             var nameStart = reader.TokenStartIndex;
             var nameEnd = GetTokenEnd<TRecorder>(ref reader);
             reader.Read();
@@ -214,7 +214,7 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
             if (name == LocalizationSchema.Marker && (isRoot || reader.TokenType == JsonTokenType.String))
             {
                 var markerKind = GetValueKind(reader.TokenType);
-                var markerText = markerKind == LocaleFileValueKind.Text ? reader.GetString() : null;
+                var markerText = markerKind == LocaleFileValueKind.Text ? ReadText(ref reader, findings) : null;
                 reader.Skip();
                 var markerEnd = GetTokenEnd<TRecorder>(ref reader);
                 if (isRoot)
@@ -233,7 +233,7 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
             {
                 if (reader.TokenType != JsonTokenType.StartObject)
                 {
-                    var sharedText = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
+                    var sharedText = reader.TokenType == JsonTokenType.String ? ReadText(ref reader, findings) : null;
                     reader.Skip();
                     recorder.RecordValue(name, name, GetValueKind(reader.TokenType), sharedText, nameStart, nameEnd, valueStart, GetTokenEnd<TRecorder>(ref reader));
                     Report(findings, recorder, SharedNotObjectId, LocaleFileFindingKind.Structure, $"'{findings.FileName}' gives '{name}' a value that is not an object.", valueStart, GetTokenEnd<TRecorder>(ref reader));
@@ -270,7 +270,7 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
                     recorder.EndSection(GetTokenEnd<TRecorder>(ref reader));
                     break;
                 case JsonTokenType.String:
-                    var text = reader.GetString();
+                    var text = ReadText(ref reader, findings);
                     entries.Add(new(key, text));
                     recorder.RecordValue(name, key, LocaleFileValueKind.Text, text, nameStart, nameEnd, valueStart, GetTokenEnd<TRecorder>(ref reader));
                     break;
@@ -287,6 +287,21 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
         }
 
         return new LocaleSection(sections, entries, sharedEntries);
+    }
+
+    // Text the reader can't decode, bytes that aren't UTF-8 or half a surrogate pair, stops the parse where the text starts.
+    private static string ReadText(ref Utf8JsonReader reader, Findings findings)
+    {
+        try
+        {
+            return reader.GetString()!;
+        }
+        catch (InvalidOperationException exception)
+        {
+            findings.UndecodableTextStart = reader.TokenStartIndex;
+
+            throw new JsonException(exception.Message, exception);
+        }
     }
 
     private static string GetKey<TRecorder>(string name, Findings findings, TRecorder recorder, long nameStart, long nameEnd)
@@ -407,6 +422,9 @@ public sealed class JsonLocaleFileFormat : ILocaleFileFormat, ILocaleFileInspect
 
         /// <summary>Whether the file writes a value after its object.</summary>
         public bool HasTrailingValue { get; set; }
+
+        /// <summary>Where text the reader couldn't decode starts.</summary>
+        public long? UndecodableTextStart { get; set; }
 
         /// <summary>The first thing the file writes wrongly.</summary>
         public string? Problem { get; private set; }

@@ -249,4 +249,23 @@ public sealed class JsonLocaleFileInspectionTests
         // Assert
         Assert.Equal(At(1, 3), inspection.Members[0].NameSpan.Start);
     }
+
+    [Fact]
+    public void Should_stop_at_text_it_can_t_decode_keeping_what_came_before()
+    {
+        // Act
+        var inspection = Inspect($$"""
+            { {{Marker}},
+              "Bold": "x",
+              "Save": "\ud83d" }
+            """);
+
+        // Assert
+        var stop = Assert.Single(inspection.Findings);
+        Assert.Multiple(
+            () => Assert.False(inspection.IsComplete),
+            () => Assert.Equal(("Json.Unreadable", At(3, 11)), (stop.Id, stop.Span.Start)),
+            () => Assert.Equal("Bold", inspection.Members[1].Key),
+            () => Assert.Equal(LocaleFileAcceptance.Refused, inspection.Acceptance));
+    }
 }
