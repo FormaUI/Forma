@@ -229,6 +229,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   page follows it. It kept the address, which only an interactive click was kept from.
 - `TwemojiEmojiCatalog.Find` parts a search's words at any space, a tab or a no-break space among them. It parted them
   at a plain space alone, so a search parted by any other found nothing.
+- `Emoji` refuses a character longer than 64 UTF-16 code units, past the longest sequence Unicode names. A single letter
+  carrying thousands of accents was taken as an emoji.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

@@ -37,6 +37,21 @@ public sealed class EmojiTests
     public void Should_refuse_anything_but_one_character(string sequence)
         => Assert.Throws<ArgumentException>(() => new Emoji(sequence));
 
+    [Fact]
+    public void Should_refuse_a_single_character_longer_than_any_emoji()
+    {
+        // Arrange — one letter carrying a hundred accents, which the text holds as one character
+        var sequence = "a" + new string('\u0301', 100);
+
+        // Act
+        var named = Emoji.TryCreate(sequence, out _);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.False(named),
+            () => Assert.Throws<ArgumentException>(() => new Emoji(sequence)));
+    }
+
     [Theory]
     [InlineData("😀", true)]
     [InlineData("👨‍👩‍👧", true)]
