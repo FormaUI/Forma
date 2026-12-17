@@ -1095,6 +1095,24 @@ public sealed class LocalizationTargetsTests
             // Assert
             Assert.Contains("embeds no locale file", failure, StringComparison.Ordinal);
         }
+
+        [Fact]
+        public async Task Should_record_no_pack_a_referenced_library_references()
+        {
+            // Arrange — a server referencing a library, which references the pack's project and is stamped with it itself
+            using var projects = new FixtureProjects();
+            projects.WriteProject("Contoso.Locales.Hebrew", HebrewPack, imports: JsonFormat);
+            projects.WriteLocaleFile("Contoso.Locales.Hebrew/Contoso.Catalog/he.json");
+            projects.WriteProject("Contoso.Library", items: """<ProjectReference Include="..\Contoso.Locales.Hebrew\Contoso.Locales.Hebrew.csproj" />""", imports: JsonFormat);
+            projects.WriteProject("Contoso.Server", Server, """<ProjectReference Include="..\Contoso.Library\Contoso.Library.csproj" />""", imports: JsonFormat);
+
+            // Act
+            var named = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Server", LocalePackAttribute);
+
+            // Assert
+            Assert.Empty(named);
+        }
+
         [Fact]
         public async Task Should_record_no_pack_for_a_referenced_project_that_isn_t_one()
         {

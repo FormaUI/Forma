@@ -271,13 +271,14 @@
 
     <!--
         Records each pack whose assembly a project references as a project, which imports no targets file from it, as a
-        pack's package records itself: each referenced project is asked whether it is a pack, and each that is gets the
-        attribute naming it and a root for the trimmer. It runs before the assembly's attributes are written and before a
-        publish, which can trim in a build that compiles nothing.
+        pack's package records itself: each project it references itself is asked whether it is a pack, and each that is
+        gets the attribute naming it and a root for the trimmer. A pack a referenced project references is that project's,
+        as a pack's targets file reaches only the project referencing its package. It runs before the assembly's
+        attributes are written and before a publish, which can trim in a build that compiles nothing.
     -->
     <Target Name="RecordReferencedLocalePacks" BeforeTargets="GetAssemblyAttributes;PrepareForPublish" DependsOnTargets="PrepareProjectReferences" Condition="'@(ProjectReference)' != ''">
         <ItemGroup>
-            <_LocalePackProjectReference Include="@(_MSBuildProjectReferenceExistent)" Condition="'%(_MSBuildProjectReferenceExistent.ReferenceOutputAssembly)' != 'false'" />
+            <_LocalePackProjectReference Include="@(_MSBuildProjectReferenceExistent)" Exclude="@(_TransitiveProjectReferences)" Condition="'%(_MSBuildProjectReferenceExistent.ReferenceOutputAssembly)' != 'false'" />
         </ItemGroup>
         <MSBuild Projects="@(_LocalePackProjectReference)" Targets="GetLocalePackName" BuildInParallel="$(BuildInParallel)" SkipNonexistentTargets="true" Properties="%(_LocalePackProjectReference.SetConfiguration); %(_LocalePackProjectReference.SetPlatform); %(_LocalePackProjectReference.SetTargetFramework)" RemoveProperties="%(_LocalePackProjectReference.GlobalPropertiesToRemove)$(_GlobalPropertiesToRemoveFromProjectReferences)" Condition="'@(_LocalePackProjectReference)' != ''">
             <Output TaskParameter="TargetOutputs" ItemName="_ReferencedLocalePack" />
