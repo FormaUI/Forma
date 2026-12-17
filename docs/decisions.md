@@ -228,6 +228,28 @@ on December 18 by [an embedded player's frame opens no popups](#an-embedded-play
     hostile document there show a convincing page;
   - never embedding a PDF.
 
+## A data view leaves out what the browser or a source sends past what it can draw
+
+*December 17, 2026, by a session, checking Forma's stability for `1.0.0-preview.32`.*
+
+- **Decided:**
+  - a tree whose source names a node beneath itself leaves the repeated node out and logs the source once at
+    `Warning`;
+  - a grid takes a column width past 30,720 pixels, the widest a screen shows, as 30,720 and logs it at `Debug`, as the
+    virtualizer takes a viewport past its maximum;
+  - a grid's report of widths naming a column it doesn't hold leaves that width out, logs it at `Debug`, and takes the
+    rest.
+- **Why:**
+  - a tree keeps a node's state by its key, so a closed copy of the repeated node would toggle the node above it, and
+    in a virtualizing tree it would be a second row of the same key;
+  - only the host can correct a source whose children run in a circle, so it hears of it where a host's logging
+    shows;
+  - one legitimately wide column, or a report made while a column leaves, is the grid's to take, where refusing the
+    whole report would lose its fit.
+- **Turned down:**
+  - drawing the repeated node closed;
+  - refusing a width past the cap, or a whole report naming one column the grid doesn't hold.
+
 ## A browser-called handler hands a host's failure to the renderer
 
 *December 17, 2026, by a session, checking Forma's stability for `1.0.0-preview.32`.*
