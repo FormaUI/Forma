@@ -188,12 +188,12 @@
 
     @* The keyboard moves through the countries holding a value by a native range control, which a renderer must answer to move
        the outline and the readout. *@
-    @if (RendererInfo.IsInteractive && Rows.Length > 0)
+    @if (RendererInfo.IsInteractive && ReadRows.Length > 0)
     {
         <input class="forma-world-map-range"
                type="range"
                min="0"
-               max="@(Rows.Length - 1)"
+               max="@(ReadRows.Length - 1)"
                step="1"
                aria-labelledby="@TitleId"
                aria-valuetext="@GetReading(ReadIndex)"

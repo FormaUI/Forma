@@ -85,6 +85,7 @@ public sealed partial class FormaWorldMap : FormaElementBase
     // after either.
     private WorldMapScale? _scale;
     private (string Code, string Name, double Value)[]? _rows;
+    private (string Code, string Name, double Value)[]? _readRows;
     private CultureInfo? _scaleCulture;
     private bool _isScaleStale = true;
 
@@ -129,6 +130,7 @@ public sealed partial class FormaWorldMap : FormaElementBase
             {
                 _scale = WorldMapScale.Create([.. Values.Values], Breakpoints, Format, culture);
                 _rows = null;
+                _readRows = null;
                 _scaleCulture = culture;
                 _isScaleStale = false;
             }
@@ -176,16 +178,21 @@ public sealed partial class FormaWorldMap : FormaElementBase
         }
     }
 
+    // The rows the range control reads, the countries the map draws, so a value for one it doesn't, as Antarctica's, stands in
+    // the table alone.
+    private (string Code, string Name, double Value)[] ReadRows
+        => _readRows ??= [.. Rows.Where(row => Drawing.DrawnCodes.Contains(row.Code))];
+
     private StringComparer NameComparer
         => StringComparer.Create(Context.CultureState.Culture, ignoreCase: false);
 
     // The row the range control reads, the nearest the map has where the control names one outside its rows.
     private int ReadIndex
-        => Math.Max(0, Math.Min(_readIndex, Rows.Length - 1));
+        => Math.Max(0, Math.Min(_readIndex, ReadRows.Length - 1));
 
     // The country the range control reads, which a static render, and a map without values, draws none of.
     private string? ReadCode
-        => RendererInfo.IsInteractive && Rows.Length > 0 ? Rows[ReadIndex].Code : null;
+        => RendererInfo.IsInteractive && ReadRows.Length > 0 ? ReadRows[ReadIndex].Code : null;
 
     // Whether the reader can choose a country, which needs the host's callback and a renderer to raise it.
     private bool CanChoose
@@ -334,7 +341,7 @@ public sealed partial class FormaWorldMap : FormaElementBase
 
     // The row's country and value, as the range control says them.
     private string GetReading(int index)
-        => $"{Rows[index].Name}, {FormatValue(Rows[index].Value)}";
+        => $"{ReadRows[index].Name}, {FormatValue(ReadRows[index].Value)}";
 
     private string GetValueText(string code)
         => Values.TryGetValue(code, out var value) ? FormatValue(value) : L["No data"];

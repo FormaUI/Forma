@@ -18,6 +18,7 @@ internal sealed class WorldMapDrawing
         Width = width;
         Height = height;
         Countries = countries;
+        DrawnCodes = countries.Select(country => country.Code).ToFrozenSet(StringComparer.Ordinal);
         Codes = codes;
         Tiers = tiers;
     }
@@ -34,6 +35,9 @@ internal sealed class WorldMapDrawing
 
     /// <summary>The countries the map draws, as a shape or as a dot, by code.</summary>
     public IReadOnlyList<WorldMapCountry> Countries { get; }
+
+    /// <summary>The code of every country the map draws.</summary>
+    public FrozenSet<string> DrawnCodes { get; }
 
     /// <summary>The code of every country the map knows: those it draws and those its table alone holds.</summary>
     public FrozenSet<string> Codes { get; }

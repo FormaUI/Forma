@@ -498,6 +498,22 @@
                 () => Assert.Equal(["AR"], ReadReadCountries(cut)));
         }
 
+        [Fact]
+        public async Task Should_read_only_the_countries_it_draws_leaving_a_value_for_antarctica_to_its_table()
+        {
+            // Arrange — Antarctica holds the highest value, which the table lists and the map draws nothing of
+            using var ctx = await CreateContextAsync();
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values='new Dictionary<string, double> { ["AQ"] = 9, ["BR"] = 1 }' ValueFormat="#,0" />);
+
+            // Act
+            var range = cut.Find("input.forma-world-map-range");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("0", range.GetAttribute("max")),
+                () => Assert.Equal("Brazil, 1", range.GetAttribute("aria-valuetext")));
+        }
+
         [Theory]
         [InlineData("-1", "Chile, 3")]
         [InlineData("3", "Brazil, 1")]
