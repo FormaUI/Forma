@@ -379,6 +379,45 @@ public sealed class JSInteropTests
                 Assert.Contains(Owner.ToString(), entry.Message, StringComparison.Ordinal);
             });
         }
+
+        [Fact]
+        public async Task Should_release_the_instance_whose_script_failed_to_dispose()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var handle = new FakeJSObjectReference((identifier, _) => identifier == "dispose" ? throw new JSException("The script's dispose failed.") : null);
+            await using var moduleReference = new FakeJSObjectReference((identifier, _) => identifier == "attach" ? handle : null);
+            await using var probe = new Probe(CreateEnvironment(FakeJSRuntime.Importing(moduleReference), loggerFactory));
+            await probe.AttachAsync(default);
+
+            // Act
+            await probe.DetachAsync();
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.True(handle.IsDisposed),
+                () => Assert.Equal(LogLevel.Debug, Assert.Single(loggerFactory.Entries).Level));
+        }
+
+        [Fact]
+        public async Task Should_attach_nothing_once_disposed()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var handle = new FakeJSObjectReference((_, _) => null);
+            await using var moduleReference = new FakeJSObjectReference((identifier, _) => identifier == "attach" ? handle : null);
+            var probe = new Probe(CreateEnvironment(FakeJSRuntime.Importing(moduleReference), loggerFactory));
+            await probe.DisposeAsync();
+
+            // Act
+            var isAttached = await probe.AttachAsync(default);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.False(isAttached),
+                () => Assert.False(probe.IsAttached),
+                () => Assert.Empty(loggerFactory.Entries));
+        }
     }
 
     private static JSEnvironment CreateEnvironment(IJSRuntime js, FakeLoggerFactory loggerFactory)

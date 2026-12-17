@@ -78,7 +78,7 @@ public sealed class InputScopeTests
     }
 
     [Fact]
-    public async Task Should_log_a_dispose_the_script_threw_under_at_debug()
+    public async Task Should_log_a_dispose_the_script_threw_under_at_debug_and_release_its_reference()
     {
         // Arrange
         using var loggerFactory = new FakeLoggerFactory();
@@ -94,6 +94,7 @@ public sealed class InputScopeTests
         var entry = Assert.Single(loggerFactory.Entries);
         Assert.Multiple(() =>
         {
+            Assert.True(handle.IsDisposed);
             Assert.Equal(LogLevel.Debug, entry.Level);
             Assert.Contains("threw", entry.Message, StringComparison.Ordinal);
             Assert.Contains("dispose", entry.Message, StringComparison.Ordinal);
