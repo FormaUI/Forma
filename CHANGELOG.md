@@ -138,6 +138,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   longer than a `TimeSpan` holds. Two files the browser described with the largest size there is, or a file under an
   unlimited `MaxFileSize` moving slower than its size allows an estimate for, threw as `FormaFileUploader` drew its
   totals.
+- `FormaLineChart` and `FormaBarChart` keep a step between their scale's ends for values a rounding error apart, such
+  as `0.3` and `0.1 + 0.2`. Their scale's ends met, which left the chart's marks without a position.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

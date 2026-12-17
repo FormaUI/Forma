@@ -33,7 +33,7 @@ internal sealed class ChartScale
     /// A step is one, two, two and a half or five times a power of ten, the smallest of those at least a quarter of the span that is a whole
     /// multiple of the format's resolution: the smallest power of ten, from 10^-10 to 10^15, the format writes apart from zero, or 10^-10 where it
     /// writes none apart. A format of whole numbers therefore steps by whole numbers. A scale of one value alone reaches a tenth of it either side,
-    /// and one of zero alone reaches 1.
+    /// and one of zero alone reaches 1. Values too close for a step to tell apart stand on one gridline, and the scale reaches a step above it.
     /// </remarks>
     public static ChartScale Create(double lowest, double highest, bool includesZero, string valueFormat, CultureInfo culture)
     {
@@ -48,7 +48,10 @@ internal sealed class ChartScale
 
         var step = GetStep((maximum - minimum) / 4, GetResolution(valueFormat, culture));
 
-        return new ChartScale(Math.Floor(Math.Round(minimum / step, 10)) * step, Math.Ceiling(Math.Round(maximum / step, 10)) * step, step);
+        var lower = Math.Floor(Math.Round(minimum / step, 10)) * step;
+        var upper = Math.Ceiling(Math.Round(maximum / step, 10)) * step;
+
+        return new ChartScale(lower, upper > lower ? upper : lower + step, step);
     }
 
     /// <summary>Where <paramref name="value"/> stands between the scale's lowest and highest values, from 0 to 1.</summary>

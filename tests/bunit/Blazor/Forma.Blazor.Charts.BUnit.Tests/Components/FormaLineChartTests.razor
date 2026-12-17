@@ -467,6 +467,22 @@
         }
 
         [Fact]
+        public async Task Should_keep_a_step_between_its_scale_s_ends_for_values_a_rounding_error_apart()
+        {
+            // Arrange — one value twice, but for the error of adding its parts
+            using var ctx = await CreateContextAsync();
+            var value = CreateSeries("Value", ("2024-01-01T00:00:00Z", 0.3), ("2024-06-01T00:00:00Z", 0.1 + 0.2));
+
+            // Act
+            var cut = ctx.Render(@<FormaLineChart Title="Value" Series="[value]" Range="ChartRange.Span" IncludeZero="false" ValueFormat="0.00" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["0.30", "0.31"], cut.FindAll(".forma-chart-value-label").Select(label => label.TextContent.Trim())),
+                () => Assert.DoesNotContain("NaN", cut.Markup, StringComparison.Ordinal));
+        }
+
+        [Fact]
         public async Task Should_show_its_table_behind_a_toggle_where_asked_and_keep_it_outside_any_toggle_for_assistive_technology_otherwise()
         {
             // Arrange
