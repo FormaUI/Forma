@@ -100,7 +100,8 @@ on a different country than the others.
   outlined on the map.
 - **The table.** The figure's table holds a row for each country holding a value, in the keyboard's order, and is what
   assistive technology reads; the drawing is hidden from it. `ShowTable` puts the table behind a toggle beneath the map,
-  for every reader to open.
+  for every reader to open, and a statically rendered map puts it there whatever `ShowTable` says, since without the
+  range control the table is where a keyboard reaches the values.
 
 ## Selecting and choosing
 
@@ -138,8 +139,8 @@ on a different country than the others.
   It is laid out in fractions of its width, so it fits a phone's column, a dialog or a dashboard's tile without
   measuring it, and renders the same statically.
 - **Static rendering.** A statically rendered map draws the same figure, its hover readouts, its clusters' popovers,
-  the selection the host gives and its table. The range control, selecting and choosing need a renderer, so they are
-  left out.
+  the selection the host gives and its table, behind its toggle. The range control, selecting and choosing need a
+  renderer, so they are left out.
 - **Direction.** The map is geography, so it isn't mirrored in a right-to-left culture. The legend, the readout, the
   card and the table are laid out by logical properties.
 - **Forced colors and print.** Forced colors and print give each step of the scale a pattern of its own, drawn in the

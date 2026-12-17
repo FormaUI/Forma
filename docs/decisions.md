@@ -7,6 +7,18 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A statically rendered world map shows its table's toggle
+
+*December 17, 2026, by the maintainer, from the world map's review.*
+
+- **Decided:** a statically rendered world map puts its table behind its toggle whatever `ShowTable` says, as
+  [the world map design](world-map-design.md#reading-the-values) states. A prerendered interactive map shows the toggle
+  until it turns interactive.
+- **Why:** static rendering leaves the range control out, and the table is otherwise hidden but for assistive
+  technology, so a sighted reader on a keyboard alone had no way to the exact values. The toggle needs no script.
+- **Turned down:** leaving the table to `ShowTable` on a static page, which leaves that reader the readouts a pointer
+  shows alone.
+
 ## A figure may draw its interactive marks with native elements
 
 *December 17, 2026, by the maintainer, from the world map's review.*

@@ -516,7 +516,7 @@
         }
 
         [Fact]
-        public async Task Should_leave_its_range_control_out_and_keep_its_readouts_when_rendered_statically()
+        public async Task Should_leave_its_range_control_out_keep_its_readouts_and_put_its_table_behind_a_toggle_when_rendered_statically()
         {
             // Arrange
             using var ctx = await CreateContextAsync();
@@ -525,11 +525,14 @@
             // Act
             var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1, 2)" />);
 
-            // Assert
+            // Assert — the table behind a closed toggle a keyboard reaches, where the range control would read the values
             Assert.Multiple(
                 () => Assert.Empty(cut.FindAll("input.forma-world-map-range")),
                 () => Assert.Empty(ReadReadCountries(cut)),
-                () => Assert.Equal(["Brazil", "1"], ReadReadout(cut, "BR")));
+                () => Assert.Equal(["Brazil", "1"], ReadReadout(cut, "BR")),
+                () => Assert.False(cut.Find("details.forma-world-map-table-view.is-shown").HasAttribute("open")),
+                () => Assert.Equal("Show as Table", cut.Find("summary.forma-world-map-table-toggle").TextContent.Trim()),
+                () => Assert.Equal([["Argentina", "2"], ["Brazil", "1"]], ReadTable(cut)));
         }
 
         [Fact]
@@ -798,14 +801,14 @@
             // Act
             var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values='new Dictionary<string, double> { ["MC"] = 7, ["BR"] = 1 }' SelectedCountry="BR" OnChoose="@((string _) => { })" />);
 
-            // Assert — Brazil outlined with its card, no button choosing it or any country in the table, which stays without a
+            // Assert — Brazil outlined with its card, no button choosing it or any country in the table, which stands behind its
             // toggle, and the clusters' popovers open from their buttons and list their countries as text
             Assert.Multiple(
                 () => Assert.Equal(["BR"], ReadSelectedCountries(cut)),
                 () => Assert.Equal(["Brazil", "1"], ReadCard(cut)),
                 () => Assert.Empty(cut.FindAll(".forma-world-map-choose")),
                 () => Assert.Empty(cut.FindAll(".forma-world-map-table-choose")),
-                () => Assert.Empty(cut.FindAll(".forma-world-map-table-toggle")),
+                () => Assert.Single(cut.FindAll(".forma-world-map-table-toggle")),
                 () => Assert.All(cut.FindAll("button.forma-world-map-cluster"), opener => Assert.NotNull(opener.GetAttribute("popovertarget"))),
                 () => Assert.Empty(cut.FindAll("button.forma-world-map-cluster-country")),
                 () => Assert.Empty(cut.FindAll(".forma-world-map-announcement")));

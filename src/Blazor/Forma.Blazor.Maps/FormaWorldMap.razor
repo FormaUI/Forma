@@ -223,12 +223,12 @@
     }
 
     @* The table stands visually hidden for assistive technology, or behind a toggle every reader opens, as it does whenever the
-       reader can choose from it, each country's button described by what choosing does. *@
+       reader can choose from it or the map is rendered statically, each country's button described by what choosing does. *@
     @if (CanChoose)
     {
         <span id="@ChooseDescriptionId" hidden>@ChooseLabel</span>
     }
-    @if (ShowTable || CanChoose)
+    @if (HasTableToggle)
     {
         <details class="forma-world-map-table-view is-shown">
             <summary class="forma-world-map-table-toggle">@L["Show as Table"]</summary>

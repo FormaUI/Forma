@@ -82,7 +82,8 @@ class takes the last, which stands furthest from the backdrop.
 ## Reading the values
 
 Hovering a country shows its name and its value in a line beneath the map, and hovering a cluster names its countries.
-The readouts need no renderer, so a statically rendered map shows them too.
+The readouts need no renderer, so a statically rendered map shows them too. A statically rendered map leaves the range
+control out and puts its table behind its toggle whatever `ShowTable` says, so a keyboard reaches the values there.
 
 On an interactive map, a range control steps through the countries holding a value, from the highest value to the
 lowest. A screen reader hears each country's name and value as the control's value, and the country the control reads

@@ -69,7 +69,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   classes of one hue, from equal shares of the values or the host's `Breakpoints`, with a legend, and assistive technology
   reads the values as a table. A country too small to see is a dot, and dots that would overlap are a cluster.
   Hovering a country shows its name and value in a line beneath the map, and a cluster names its countries, statically
-  too; an interactive map's range control steps through the countries from the highest value, outlining each. A click,
+  too; an interactive map's range control steps through the countries from the highest value, outlining each, and a
+  statically rendered map puts its table behind its toggle, where a keyboard reaches the values. A click,
   a tap or Enter on the range control selects a country, which the map announces and `SelectedCountry` binds, and a card
   beneath the map gives its name and value. Where a host sets `OnChoose`, the card and the table choose the country. A
   cluster opens the browser's own popover listing its countries, from which a reader selects one. Print and forced

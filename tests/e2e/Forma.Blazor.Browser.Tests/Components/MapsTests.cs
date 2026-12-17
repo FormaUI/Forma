@@ -158,7 +158,7 @@ public sealed partial class MapsTests
         }
 
         [Fact]
-        public async Task Should_show_the_readout_of_the_country_under_the_pointer_and_take_no_tab_stop_when_rendered_statically()
+        public async Task Should_show_the_readout_of_the_country_under_the_pointer_and_open_its_table_from_the_keyboard_when_rendered_statically()
         {
             // Arrange
             var (context, page) = await host.OpenPageAsync(await host.GetComponentsAddressAsync());
@@ -166,16 +166,21 @@ public sealed partial class MapsTests
             await PageNavigations.GotoAsync(page, "static/world-map");
             await Assertions.Expect(page.Locator("#runtime")).ToHaveTextAsync("Static False");
             var map = page.Locator("#check");
+            var table = page.GetByRole(AriaRole.Table, new() { Name = "Visitors", Exact = true });
             await ComponentChecks.FocusWhenEnabledAsync(page.Locator("#before-map"));
 
             // Act
             await map.Locator("[data-country='BR'] path").HoverAsync();
-            await page.Keyboard.PressAsync("Tab");
-
-            // Assert — the readout shows without a renderer, and Tab passes over the map, which leaves its range control out
             await ExpectReadoutAsync(map, "Brazil", "5");
-            await Assertions.Expect(page.Locator("#after-map")).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(map.Locator("summary.forma-world-map-table-toggle")).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Enter");
+
+            // Assert — the readout showed without a renderer, and Tab reaches the table's toggle in place of the range control the map
+            // leaves out, which Enter opens on the values from the highest
             await Assertions.Expect(map.Locator("input.forma-world-map-range")).ToHaveCountAsync(0);
+            await Assertions.Expect(table).ToBeVisibleAsync();
+            await Assertions.Expect(table.Locator("tbody tr").First).ToHaveTextAsync(new Regex(@"^\s*Australia\s*45\s*$"));
         }
 
         [Fact]

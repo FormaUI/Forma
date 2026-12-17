@@ -19,7 +19,8 @@ using Microsoft.AspNetCore.Components;
 /// <para>
 /// Each country holds its readout beside its shape and its dots, and each cluster holds the names of its countries, so the one under
 /// the pointer shows its readout by CSS alone. A range control steps through the countries holding a value in the table's order;
-/// while it holds the focus, the country it reads is outlined and shows its readout.
+/// while it holds the focus, the country it reads is outlined and shows its readout. A statically rendered map, which leaves the
+/// range control out, puts its table behind its toggle.
 /// </para>
 /// <para>
 /// A click on a country, and Enter on the range control, are one route on the input router, which selects the country the click
@@ -191,6 +192,11 @@ public sealed partial class FormaWorldMap : FormaElementBase
 
     private string ChooseLabel
         => ChooseText ?? L["Choose"];
+
+    // Whether the table stands behind a toggle every reader opens: where the host shows it, where the reader chooses from it, and
+    // where the map is rendered statically.
+    private bool HasTableToggle
+        => ShowTable || CanChoose || !RendererInfo.IsInteractive;
 
     /// <inheritdoc />
     protected override void OnInitialized()
