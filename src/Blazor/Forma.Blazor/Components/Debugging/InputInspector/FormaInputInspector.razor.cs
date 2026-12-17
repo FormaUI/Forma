@@ -99,9 +99,11 @@ public sealed partial class FormaInputInspector : FormaElementBase
         await base.DisposeAsyncCore();
     }
 
-    // What the inspector draws of a decision: an input of a known family, with the modifiers it carries, and the stack of layers.
+    // What the inspector draws of a decision: an input of a known family, with the modifiers it carries, the rule that decided,
+    // and the stack of layers.
     private static bool IsDrawable([NotNullWhen(true)] InputDecision? decision)
         => decision is { Input: { Type: not null } input, Stack: { } stack }
+        && !string.IsNullOrWhiteSpace(decision.Precedence)
         && stack.All(layer => layer is not null)
         && input switch
         {

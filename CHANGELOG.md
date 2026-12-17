@@ -177,6 +177,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   and disposes what it built where a later plugin can't be built. A `PluginScope` disposes every plugin it built where
   one fails to dispose, then throws an `AggregateException` holding every failure. Such a plugin had no owner, and a
   failure left the plugins after it undisposed.
+- `FormaInputInspector` refuses and logs a decision the browser sent with no rule that decided it. It threw as it
+  drew.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

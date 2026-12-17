@@ -137,6 +137,8 @@
                 "key without modifiers" => CreateRoutedDecision() with { Input = new InputKeyInfo { Type = "keydown", Key = "ArrowDown", Modifiers = null! } },
                 "wheel without modifiers" => CreateUnownedDecision() with { Input = new InputWheelInfo { Type = "wheel", Modifiers = null! } },
                 "no stack" => CreateRoutedDecision() with { Stack = null! },
+                "no precedence" => CreateRoutedDecision() with { Precedence = null! },
+                "a blank precedence" => CreateRoutedDecision() with { Precedence = " " },
                 "a missing layer" => CreateRoutedDecision() with { Stack = [new InputLayer { Element = "div#grid", Layer = 1, Reason = "first eligible" }, null!] },
                 _ => throw new ArgumentOutOfRangeException(nameof(malformation), malformation, null),
             };
@@ -149,6 +151,8 @@
         [InlineData("wheel without modifiers")]
         [InlineData("no stack")]
         [InlineData("a missing layer")]
+        [InlineData("no precedence")]
+        [InlineData("a blank precedence")]
         public async Task Should_refuse_and_log_a_decision_it_can_t_draw_and_show_the_next(string malformation)
         {
             // Arrange
