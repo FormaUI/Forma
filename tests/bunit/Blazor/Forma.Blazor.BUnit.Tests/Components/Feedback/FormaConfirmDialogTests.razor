@@ -160,6 +160,25 @@
         }
 
         [Fact]
+        public async Task Should_answer_the_request_it_shows_as_a_closed_dialog_does_when_it_is_taken_away()
+        {
+            // Arrange
+            using var ctx = new FormaConfirmDialogTests();
+            var cut = ctx.Render(@<FormaConfirmDialog />);
+            var service = ctx.Services.GetRequiredService<IConfirmDialogService>();
+            var resultTask = service.ConfirmAsync("Proceed?", "Confirm", "Cancel", TestContext.Current.CancellationToken);
+            var request = service.CurrentRequest!;
+            Assert.NotEmpty(cut.FindAll(".forma-confirm-dialog-message"));
+
+            // Act
+            await ctx.DisposeComponentsAsync();
+
+            // Assert
+            Assert.True(request.Result.Task.IsCompletedSuccessfully);
+            Assert.False(await resultTask);
+        }
+
+        [Fact]
         public async Task Should_return_false_when_closed_via_dialog()
         {
             // Arrange

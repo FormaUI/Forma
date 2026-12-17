@@ -159,6 +159,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaThemePicker` shows the theme the page holds when a switch fails with its store's own exception, such as a
   script error where the browser blocks storage, and logs the failure at `Debug`. Such a failure threw from the
   picker's choice.
+- `IConfirmDialogService.ConfirmAsync` ends with its caller's cancellation and takes its request down, telling its
+  subscribers, and holds no request where telling them failed. `FormaConfirmDialog` taken away answers the request it
+  shows as a closed dialog does. A canceled caller waited until the reader answered, and a request whose dialog was
+  taken away was never answered.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

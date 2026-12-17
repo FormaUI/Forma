@@ -34,11 +34,21 @@ public sealed class ConfirmDialogService : IConfirmDialogService
         };
         CurrentRequest = request;
 
-        await _notifier.NotifyAsync(cancellationToken).ConfigureAwait(false);
-
         try
         {
+            await _notifier.NotifyAsync(cancellationToken).ConfigureAwait(false);
+
+            using var registration = cancellationToken.Register(static (state, token) => ((TaskCompletionSource<bool>)state!).TrySetCanceled(token), tcs);
+
             return await tcs.Task.ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (ReferenceEquals(CurrentRequest, request))
+        {
+            // A request its caller gave up is no longer the current one, which its subscribers are told.
+            CurrentRequest = null;
+            await _notifier.NotifyAsync(CancellationToken.None).ConfigureAwait(false);
+
+            throw;
         }
         finally
         {

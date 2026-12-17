@@ -61,6 +61,10 @@ public sealed partial class FormaConfirmDialog : FormaElementBase
     protected override ValueTask DisposeAsyncCore()
     {
         ConfirmService.Unsubscribe(HandleShowRequestedAsync);
+
+        // A dialog taken away answers the request it showed as a dialog closed does.
+        _request?.Result.TrySetResult(false);
+
         return base.DisposeAsyncCore();
     }
 }
