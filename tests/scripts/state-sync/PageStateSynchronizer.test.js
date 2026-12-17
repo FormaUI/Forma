@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { PageStateSynchronizer, PageStateRegistration } from '#state-sync/PageStateSynchronizer.js';
 
 // A synchronizer writing each value the document takes into `written`, its registrations' receivers recording each delivery.
@@ -46,6 +46,27 @@ describe('PageStateSynchronizer', () => {
             // Assert
             expect(found).toBe(registration);
             expect(missing).toBeUndefined();
+        });
+    });
+
+    describe('starting', () => {
+        afterEach(() => {
+            vi.unstubAllGlobals();
+        });
+
+        it('should give each document a key of its own on a page served over plain HTTP, which has no randomUUID', () => {
+            // Arrange
+            const secureCrypto = globalThis.crypto;
+            vi.stubGlobal('crypto', { getRandomValues: values => secureCrypto.getRandomValues(values) });
+            const { synchronizer: other } = createSynchronizer();
+
+            // Act
+            synchronizer.start({ name: 'first' });
+            other.start({ name: 'first' });
+
+            // Assert
+            expect(synchronizer.documentKey).toMatch(/^[0-9a-f]{32}$/);
+            expect(other.documentKey).not.toBe(synchronizer.documentKey);
         });
     });
 

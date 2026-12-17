@@ -77,6 +77,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   with the square of its length, and now takes one pass. A style rule holding a backslash
   or an `image-set(` is dropped, in the sanitizer and in the script that cleans pasted content, since either can spell
   a fetch the `url(` test misses.
+- A page served over plain HTTP from an address other than `localhost`, as a site is on a local network, starts its
+  runtimes with Forma's themes or cultures on it. The page's shared state took its key from `crypto.randomUUID`, which
+  a browser offers a secure context alone, so the start of Blazor failed there and the page stayed without
+  interactivity.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

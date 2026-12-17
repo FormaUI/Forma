@@ -4,6 +4,11 @@
 // through an enhanced navigation and setting the accepted value again after any other page update, with the runtimes
 // whose states have registered where the document names them.
 
+/** Creates a key no other document shares, from the random values a page served over plain HTTP has too. */
+function createDocumentKey() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
 /** One shared state value's synchronizer in the document. */
 export class PageStateSynchronizer {
     #write;
@@ -54,7 +59,7 @@ export class PageStateSynchronizer {
 
     /** Starts the document's sequence from the value the page started in. */
     start(value) {
-        this.documentKey = crypto.randomUUID();
+        this.documentKey = createDocumentKey();
         this.accepted = { ...value, number: 0 };
     }
 
