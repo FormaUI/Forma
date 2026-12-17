@@ -86,6 +86,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   zero-width spaces and its empty inline elements as the editor read it. Turning a list item back into a paragraph
   flattened the lists nested inside the item's own list. And a link made after a command replaced the document took the
   text selected in the document that was replaced.
+- A form submits again once its connection has come back. An edit a text field sent while the connection was down
+  never settled, so the form the field is in held every later submission until the page reloaded. And a field given
+  text whose line breaks are written `\r\n` reports no change as it attaches, where a text area's form read as modified
+  before the reader typed.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

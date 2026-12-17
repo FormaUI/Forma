@@ -159,6 +159,16 @@ describe('TextEdits', () => {
             expect(sent(report)).toEqual([{ revision: 1, start: 3, removed: 0, inserted: ' L', isCommit: false }]);
         });
 
+        it('sends nothing for a field holding its owner\'s text with each line break as one line feed', () => {
+            const report = vi.fn().mockResolvedValue(undefined);
+            const field = document.querySelector('#field');
+            field.value = 'Ada\nLovelace\n';
+
+            follow({ text: 'Ada\r\nLovelace\r' }, { report });
+
+            expect(report).not.toHaveBeenCalled();
+        });
+
         it('leaves what the reader typed before it attached to the commit, where it doesn\'t send each edit as it is typed', () => {
             const report = vi.fn().mockResolvedValue(undefined);
             document.querySelector('#field').value = 'Ada L';
@@ -265,6 +275,38 @@ describe('TextEdits', () => {
 
             expect(textEdits.resend(1)).toBe(false);
             expect(report).toHaveBeenCalledOnce();
+        });
+
+        it('waits no longer for an edit lost on its way once its owner says it holds the field\'s revision', async () => {
+            // An edit sent while the connection is down never answers.
+            const report = vi.fn().mockReturnValue(new Promise(() => { }));
+            const textEdits = follow({}, { report });
+            type('Ada');
+            const completion = textEdits.deliveryCompletion;
+
+            const isSent = textEdits.resend(1);
+
+            await completion;
+            expect(isSent).toBe(false);
+            expect(textEdits.isDelivering).toBe(false);
+        });
+
+        it('waits for its whole text alone once that takes the place of an edit lost on its way', async () => {
+            let deliverWholeText;
+            const report = vi.fn()
+                .mockReturnValueOnce(new Promise(() => { }))
+                .mockReturnValueOnce(new Promise(resolve => { deliverWholeText = resolve; }));
+            const textEdits = follow({}, { report });
+            type('Ada');
+            const lostCompletion = textEdits.deliveryCompletion;
+
+            textEdits.resend(0);
+
+            await lostCompletion;
+            expect(textEdits.isDelivering).toBe(true);
+            deliverWholeText();
+            await textEdits.deliveryCompletion;
+            expect(textEdits.isDelivering).toBe(false);
         });
 
         it('commits what the field holds as its owner flushes it, answering the revision it then stands at', () => {

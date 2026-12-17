@@ -28,8 +28,8 @@ export class TextEdits {
     #editCount = 0;
     /** @type {CharacterCount | null} */
     #count = null;
-    /** The sends the owner has yet to take. */
-    #pendingSends = new Set();
+    /** The sends the owner has yet to take, each with what settles it where it never arrives. */
+    #pendingSends = new Map();
     #hold;
     #controller = new AbortController();
     /** The text the field held as the edits were released. */
@@ -75,7 +75,10 @@ export class TextEdits {
 
         // What the reader typed before the edits listened is sent at once, as a commit where the reader has left the field, since its
         // change went unheard; a field still holding the focus updating on change commits as it is left.
-        if (this.#source.read() !== this.#text) {
+        const heldText = this.#source.read();
+
+        // A field holds each line break as one line feed, however the text it was given wrote it.
+        if (heldText !== this.#text && heldText !== this.#text.replace(/\r\n?/g, '\n')) {
             const isLeft = !this.#source.holdsFocus();
 
             if (isLeft || this.#sendsOnInput) {
@@ -132,7 +135,7 @@ export class TextEdits {
 
     /** Settles once every edit on its way when this is read has reached the owner, or failed on its way. */
     get deliveryCompletion() {
-        return Promise.allSettled([...this.#pendingSends]);
+        return Promise.allSettled([...this.#pendingSends.keys()]);
     }
 
     /**
@@ -153,6 +156,14 @@ export class TextEdits {
      * @param {number} revision The revision the owner's text stands at.
      */
     resend(revision) {
+        // A send the owner never took, as one made while the connection was down, answers nothing, and the owner asking where the
+        // field stands holds every earlier send or takes the whole text in their place, so none of them is waited for any longer.
+        for (const settle of this.#pendingSends.values()) {
+            settle();
+        }
+
+        this.#pendingSends.clear();
+
         if (revision === this.#revision) {
             return false;
         }
@@ -199,8 +210,9 @@ export class TextEdits {
 
     // A send is on its way until the owner has taken it or it failed, which is reported.
     #deliver(send) {
-        const delivery = send.catch(error => this.#fail(error));
-        this.#pendingSends.add(delivery);
+        let settle;
+        const delivery = Promise.race([send.catch(error => this.#fail(error)), new Promise(resolve => settle = resolve)]);
+        this.#pendingSends.set(delivery, settle);
         delivery.finally(() => this.#pendingSends.delete(delivery));
     }
 
