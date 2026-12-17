@@ -384,7 +384,9 @@ of them.
 The mechanism is Dev-Workflows', and Locali's check follows it:
 
 - **Dev-Workflows** computes the fingerprints, writes the manifest, builds a candidate twice, packs its complete feed,
-  and pins a consumer to a manifest through its manifest command, which Forma's request asks of it.
+  and pins a consumer to a manifest through its manifest command, which Forma's request 16 to Dev-Workflows asks of
+  it. Dev-Workflows' contract is frozen for its release candidates, and the design changes how its packages are
+  versioned, so a release after `1.0.0` answers it.
 - **Locali** is to check each localization package it bundles, not the core alone, as its request 4 records. That
   waits for Dev-Workflows' manifest command and for Forma's first release under the new versions, and Locali's check
   of the core's version holds until then.
