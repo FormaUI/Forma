@@ -25,9 +25,16 @@ public sealed partial class FormaWorldMapPage
     private string? _selectedCountry;
     private string? _chosenCountry;
 
+    // The country selected on the map whose host selects a country without data, and the last one chosen from it.
+    private string? _selectedCountryWithoutData = "GL";
+    private string? _chosenCountryWithoutData;
+
     /// <summary>The visitors from each ranked country, fewer for each rank down, which the page and its static variant draw.</summary>
     internal static IReadOnlyDictionary<string, double> Visitors { get; } = RankedCountries.Select((code, rank) => (code, rank)).ToDictionary(entry => entry.code, entry => Math.Round(48_000 / Math.Pow(entry.rank + 1, 1.15)), StringComparer.Ordinal);
 
     private void Choose(string code)
         => _chosenCountry = code;
+
+    private void ChooseWithoutData(string code)
+        => _chosenCountryWithoutData = code;
 }

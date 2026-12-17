@@ -27,7 +27,8 @@
     <h2>@L["A Selection Without Data"]</h2>
     <p class="description">@L["The host selects Greenland, which holds no value, so the card says it has no data and offers nothing to choose."]</p>
     <div class="demo-box">
-        <FormaWorldMap Title="@L["Visitors"]" Values="Visitors" ValueFormat="#,0" SelectedCountry="GL" OnChoose="Choose" />
+        <FormaWorldMap Title="@L["Visitors"]" Values="Visitors" ValueFormat="#,0" @bind-SelectedCountry="_selectedCountryWithoutData" OnChoose="ChooseWithoutData" />
+        <span class="demo-note">@L["Selected: {Country}; last chosen: {Chosen}", _selectedCountryWithoutData ?? L["none yet"].Value, _chosenCountryWithoutData ?? L["none yet"].Value]</span>
     </div>
 </div>
 
