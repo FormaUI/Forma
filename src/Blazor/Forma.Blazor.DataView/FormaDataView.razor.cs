@@ -958,7 +958,14 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
 
         if (ActiveViewport is { } viewport)
         {
-            await viewport.ScrollToItemAsync(index, cancellationToken);
+            try
+            {
+                await viewport.ScrollToItemAsync(index, cancellationToken);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                // A newer scroll replaced this one.
+            }
         }
     }
 
@@ -999,7 +1006,15 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
 
         if (index >= 0 && ActivePositions is { } positions)
         {
-            await positions.ScrollToPositionAsync(index, cancellationToken);
+            try
+            {
+                await positions.ScrollToPositionAsync(index, cancellationToken);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                // A newer scroll replaced this one, so the item it was bringing on screen takes no focus.
+                return false;
+            }
         }
 
         return request == _focusRequest && await _selectionInteraction.RevealItemAsync(_itemTokens.GetToken(key));
@@ -2005,6 +2020,10 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
                 isLanded = true;
                 await _selectionInteraction.FocusItemAsync(request, position);
             }
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer scroll replaced this move's.
         }
         finally
         {

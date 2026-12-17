@@ -779,6 +779,43 @@
             Assert.Equal((1, 3), LastFocus(ctx));
         }
 
+        [Fact]
+        public async Task Should_let_go_of_a_move_a_newer_one_replaced_without_an_error()
+        {
+            // Arrange — a thousand products, whose slices the source holds once told to
+            using var ctx = new FormaDataViewTests();
+            var products = Enumerable.Range(1, 1000).Select(id => new Product(id, $"Product {id}", "Tools")).ToArray();
+            var gate = new TaskCompletionSource();
+            var holding = false;
+            DataViewItemsProvider<Product> provider = async request =>
+            {
+                if (holding && request.Count > 0)
+                {
+                    await gate.Task;
+                }
+
+                return new DataViewPage<Product>([.. products.Skip(request.StartIndex).Take(request.Count ?? products.Length)], products.Length);
+            };
+            var cut = ctx.Render(
+                @<FormaDataView ItemsProvider="provider" EnablePagination="false" Virtualize="true" EnableItemSelection="true" ItemName="@(product => product.Name)">
+                    <FormaDataList TItem="Product" />
+                </FormaDataView>);
+            Assert.NotEmpty(cut.FindAll("[role=listitem]"));
+            var engine = cut.FindComponent<FormaDataView<Product>>();
+
+            // Act — a move to the last item, and another before the first has scrolled to it
+            holding = true;
+            Task first = null!;
+            Task second = null!;
+            await engine.InvokeAsync(() => { first = engine.Instance.HandleSeekAsync(1, isLast: true, "focus", null); });
+            await engine.InvokeAsync(() => { second = engine.Instance.HandleSeekAsync(2, isLast: true, "focus", null); });
+            await cut.ReleaseAsync(gate.SetResult);
+            var exception = await Record.ExceptionAsync(() => Task.WhenAll(first, second));
+
+            // Assert
+            Assert.Null(exception);
+        }
+
         [Theory]
         [InlineData("select-all")]
         [InlineData("")]
