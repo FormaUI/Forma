@@ -3,6 +3,7 @@
 @using Forma.Framework.Browser
 @using Forma.Tests.Browser
 @using Microsoft.Extensions.DependencyInjection
+@using Microsoft.Extensions.Time.Testing
 @code {
     private static List<string> GetEntries<TComponent>(IRenderedComponent<TComponent> cut)
         where TComponent : IComponent
@@ -1020,6 +1021,31 @@
                 () => Assert.Equal(("Searching…", "true", "Searching…"), searching),
                 () => Assert.Equal(["Atlético Madrid"], GetEntries(cut)),
                 () => Assert.Null(cut.Find("input").GetAttribute("aria-busy")));
+        }
+
+        [Fact]
+        public async Task Should_hand_the_renderer_a_search_that_timed_out()
+        {
+            // Arrange — a search that times out, as a request over HTTP does, its delay measured on a clock
+            using var ctx = new FormaComboBoxTests();
+            var clock = new FakeTimeProvider();
+            ctx.Services.AddSingleton<IDebounceable>(new Debouncer(clock));
+            var probe = new DomProbe<FocusState>(ctx);
+            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var model = new FakeModel();
+            Func<string, CancellationToken, Task<SelectOptionMatches<int?>>> search = (_, _) => Task.FromException<SelectOptionMatches<int?>>(new TaskCanceledException("The search timed out."));
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaComboBox TValue="int?" Id="team" @bind-Value="model.Status" Options="Recent" Label="Team" OptionSearch="search" />
+            </FakeFormHost>);
+            await fields.TypeAsync(cut.Find("input"), "mad");
+
+            // Act
+            clock.Advance(TimeSpan.FromMilliseconds(300));
+            await cut.InvokeAsync(() => { });
+
+            // Assert
+            var failure = ctx.Renderer.UnhandledException.IsCompleted ? await ctx.Renderer.UnhandledException : null;
+            Assert.IsType<TaskCanceledException>(failure);
         }
 
         [Fact]

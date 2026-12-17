@@ -323,6 +323,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaTimePicker` and `FormaDateTimePicker` suggest a time each second at most. A `Step` shorter than a second,
   with no `ListInterval`, suggests the fewest whole steps that reach one, where it suggested each step: 86.4 million
   times in a day of milliseconds, and a count past what an `int` holds for a step of one tick.
+- `Debouncer` completes a request for the cancellation of its own token alone. It completed one for any
+  `OperationCanceledException` its action threw, so a host's search that timed out, as a request over HTTP does, left
+  `FormaComboBox` and `FormaMultiSelect` showing "Searching…" with nothing reported; the timeout now reaches the
+  renderer as any other failure of the search does.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

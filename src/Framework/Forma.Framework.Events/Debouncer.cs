@@ -1,7 +1,10 @@
 namespace Forma.Framework.Events;
 
 /// <summary>A debouncer that measures its delays on a clock.</summary>
-/// <remarks>The action runs on the thread the delay elapses on, and an <see cref="OperationCanceledException"/> it throws completes the request.</remarks>
+/// <remarks>
+/// The action runs on the thread the delay elapses on. The cancellation of the token it was handed completes the request, and any other
+/// exception it throws reaches the caller, an <see cref="OperationCanceledException"/> of another token among them, as a timeout's is.
+/// </remarks>
 /// <param name="clock">The clock the delays are measured on.</param>
 public sealed class Debouncer(TimeProvider clock) : IDebounceable
 {
@@ -33,7 +36,7 @@ public sealed class Debouncer(TimeProvider clock) : IDebounceable
 
             await action(token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             return;
         }

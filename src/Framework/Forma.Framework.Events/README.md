@@ -98,7 +98,8 @@ kept in a field, removes what it subscribed.
 
 The token handed to the action is canceled by a later `DebounceAsync`, by `Cancel` or by the
 caller's token, including while the action runs. A superseded or canceled request completes
-without throwing, and a zero delay runs the action at once.
+without throwing, and a zero delay runs the action at once. Any other exception the action
+throws reaches the caller, a cancellation of another token among them, as a timeout's is.
 
 The action runs on the thread the delay elapsed on, so a component dispatches its work back to
 the renderer with `InvokeAsync`:

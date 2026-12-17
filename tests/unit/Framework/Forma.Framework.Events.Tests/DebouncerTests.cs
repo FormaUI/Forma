@@ -216,4 +216,18 @@ public sealed class DebouncerTests
     [Fact]
     public void Should_reject_a_null_clock()
         => Assert.Throws<ArgumentNullException>(() => new Debouncer(null!));
+
+    [Fact]
+    public async Task Should_throw_a_cancellation_the_action_throws_that_its_token_did_not_cause()
+    {
+        // Arrange — an action that times out, as a request over HTTP does
+        var (debouncer, clock) = Create();
+
+        // Act
+        var request = debouncer.DebounceAsync(_ => throw new TaskCanceledException("The request timed out."), Delay, TestContext.Current.CancellationToken);
+        clock.Advance(Delay);
+
+        // Assert
+        await Assert.ThrowsAsync<TaskCanceledException>(async () => await request);
+    }
 }
