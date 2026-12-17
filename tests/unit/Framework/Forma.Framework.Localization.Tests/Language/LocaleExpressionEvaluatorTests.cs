@@ -89,6 +89,22 @@ public sealed class LocaleExpressionEvaluatorTests
         Assert.Equal("3 notes on #1", evaluated);
     }
 
+    [Theory]
+    [InlineData("[$ [count] plural; one: # file ({Size:#,##0} KB); other: # files ({Size:#,##0} KB); $]", "3 files ({Size:#,##0} KB)")]
+    [InlineData("[$ [count] plural; one: {{#}} file; other: {{#}} files of {Total:#}; $]", "{{3}} files of {Total:#}")]
+    [InlineData("[$ [count] plural; one: { # file; other: { # files; $]", "{ 3 files")]
+    public void Should_leave_a_hash_in_a_hole_to_the_hole(string format, string expected)
+    {
+        // Arrange
+        var evaluator = new LocaleExpressionEvaluator(new StubPluralRuleSet(PluralCategory.Other));
+
+        // Act
+        var evaluated = evaluator.Evaluate(format, CultureInfo.InvariantCulture, [Count(3)]);
+
+        // Assert
+        Assert.Equal(expected, evaluated);
+    }
+
     [Fact]
     public void Should_keep_a_doubled_hash_outside_an_expression_as_written()
     {

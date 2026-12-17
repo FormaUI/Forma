@@ -108,7 +108,8 @@ A plural expression selects one of its fields by a count:
 ```
 
 `[Files]` names the argument holding the count, and is left out when the count is the only value.
-`#` in a field is the count, formatted for the culture on screen. The categories are CLDR's,
+`#` in a field is the count, formatted for the culture on screen, and a `#` in a hole's specifier,
+as in `{Size:#,##0}`, stays the specifier's. The categories are CLDR's,
 `zero`, `one`, `two`, `few`, `many` and `other`, and each language uses the ones it distinguishes:
 English `one` and `other`, Hebrew adds `two`. A field a localized string omits falls back to `other`.
 A key no locale file localizes selects its field by the rules of `SourceLanguage`.

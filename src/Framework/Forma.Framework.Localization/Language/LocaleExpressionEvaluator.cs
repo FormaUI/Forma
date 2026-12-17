@@ -122,31 +122,56 @@ public sealed class LocaleExpressionEvaluator(IPluralRuleSet rules, ILogger? log
         Span<char> number = stackalloc char[96];
         var display = Format(count, operands.FractionDigits, displayCulture, number);
 
-        // A '#' stands for the count formatted in the culture it is shown in, and a doubled '#' for a literal one.
+        // A '#' stands for the count formatted in the culture it is shown in, and a doubled '#' for a literal one. A hole
+        // is written as it stands, a '#' in its specifier being the specifier's own.
         var remainingText = field.Slice(text);
         while (true)
         {
-            var hash = remainingText.IndexOf('#');
-            if (hash < 0)
+            var mark = remainingText.IndexOfAny('#', '{');
+            if (mark < 0)
             {
                 builder.AppendFormatted(remainingText);
 
                 return;
             }
 
-            builder.AppendFormatted(remainingText[..hash]);
+            builder.AppendFormatted(remainingText[..mark]);
+            remainingText = remainingText[mark..];
 
-            if (hash + 1 < remainingText.Length && remainingText[hash + 1] == '#')
+            if (remainingText[0] == '{')
+            {
+                var holeLength = GetHoleLength(remainingText);
+                builder.AppendFormatted(remainingText[..holeLength]);
+                remainingText = remainingText[holeLength..];
+
+                continue;
+            }
+
+            if (remainingText.Length > 1 && remainingText[1] == '#')
             {
                 builder.AppendLiteral("#");
-                remainingText = remainingText[(hash + 2)..];
+                remainingText = remainingText[2..];
 
                 continue;
             }
 
             builder.AppendFormatted(display);
-            remainingText = remainingText[(hash + 1)..];
+            remainingText = remainingText[1..];
         }
+    }
+
+    // The length of what an opening brace starts: a doubled brace, a hole through its closing brace, or the brace alone
+    // where nothing closes it.
+    private static int GetHoleLength(ReadOnlySpan<char> text)
+    {
+        if (text.Length > 1 && text[1] == '{')
+        {
+            return 2;
+        }
+
+        var closing = text.IndexOf('}');
+
+        return closing < 0 ? 1 : closing + 1;
     }
 
     private void AppendGenderField(ref DefaultInterpolatedStringHandler builder, string text, LocaleExpression expression, IReadOnlyList<LocalizedArgument> arguments)
