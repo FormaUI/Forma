@@ -93,6 +93,42 @@ public sealed class PluginRegistryTests
             => IsDisposed = true;
     }
 
+    public sealed class FailingClosablePlugin : IPlugin, IDisposable
+    {
+        public string Id => "failing-closable";
+
+        public void Dispose()
+            => Fail();
+
+        private static void Fail()
+            => throw new InvalidOperationException("The plugin's cleanup failed.");
+    }
+
+    public sealed class Disposals
+    {
+        public int Count { get; set; }
+    }
+
+    public sealed class CountedClosablePlugin(Disposals disposals) : IPlugin, IDisposable
+    {
+        public string Id => "counted-closable";
+
+        public void Dispose()
+            => disposals.Count++;
+    }
+
+    public sealed class ChildPlugin : IPlugin
+    {
+        public string Id => "child";
+    }
+
+    public sealed class ChildBoundPlugin(ChildPlugin child) : IPlugin
+    {
+        public ChildPlugin Child { get; } = child;
+
+        public string Id => "child-bound";
+    }
+
     private static ServiceProvider CreateServices()
         => new ServiceCollection().BuildServiceProvider();
 
@@ -388,6 +424,64 @@ public sealed class PluginRegistryTests
             Assert.Multiple(
                 () => Assert.Null(host.Owner),
                 () => Assert.Same(host, instances.Single(instance => instance.Plugin is HostBoundPlugin).Owner));
+        }
+    }
+
+    public sealed class Failures
+    {
+        [Fact]
+        public void Should_name_the_owner_of_a_plugin_another_took_before_its_owner_was_built()
+        {
+            // Arrange — a plugin registered first takes one that sits under a host registered after it
+            using var services = CreateServices();
+            var registry = new PluginRegistry<IPlugin>()
+                .Add<ChildBoundPlugin>()
+                .Add<Host>(host => host.Add<ChildPlugin>());
+
+            // Act
+            var instances = registry.Activate(services).Instances;
+
+            // Assert
+            Assert.Same(instances.Single(instance => instance.Plugin is Host), instances.Single(instance => instance.Plugin is ChildPlugin).Owner);
+        }
+
+        [Fact]
+        public async Task Should_dispose_every_plugin_it_built_where_one_fails_to_dispose()
+        {
+            // Arrange
+            using var services = CreateServices();
+            var registry = new PluginRegistry<IPlugin>()
+                .Add<FailingClosablePlugin>()
+                .Add<ClosablePlugin>();
+            var scope = registry.Activate(services);
+            var plugin = scope.Plugins.OfType<ClosablePlugin>().Single();
+
+            // Act
+            var failure = await Assert.ThrowsAsync<AggregateException>(() => scope.DisposeAsync().AsTask());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.True(plugin.IsDisposed),
+                () => Assert.Equal("The plugin's cleanup failed.", Assert.Single(failure.InnerExceptions).Message));
+        }
+
+        [Fact]
+        public void Should_dispose_what_it_built_where_a_later_plugin_cannot_be_built()
+        {
+            // Arrange
+            var disposals = new Disposals();
+            using var services = new ServiceCollection().AddSingleton(disposals).BuildServiceProvider();
+            var registry = new PluginRegistry<IPlugin>()
+                .Add<CountedClosablePlugin>()
+                .Add<NeedyPlugin>();
+
+            // Act
+            var failure = Record.Exception(() => registry.Activate(services));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.IsType<InvalidOperationException>(failure),
+                () => Assert.Equal(1, disposals.Count));
         }
     }
 

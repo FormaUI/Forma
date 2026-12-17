@@ -173,6 +173,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   It stayed open, and a later request to open it did nothing.
 - `Debouncer` runs a request made while an earlier one hears its cancellation. The cancel disposed the newer request,
   which then never ran, and a cancel racing a request that finished could throw an `ObjectDisposedException`.
+- `PluginRegistry.Activate` names a plugin's owner where another plugin took the plugin before its owner was built,
+  and disposes what it built where a later plugin can't be built. A `PluginScope` disposes every plugin it built where
+  one fails to dispose, then throws an `AggregateException` holding every failure. Such a plugin had no owner, and a
+  failure left the plugins after it undisposed.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

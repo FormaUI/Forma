@@ -4,7 +4,8 @@ namespace Forma.Framework.Plugins;
 /// <typeparam name="TPlugin">The plugin family this holds.</typeparam>
 /// <remarks>
 /// Disposing the scope disposes each plugin whose <see cref="PluginInstance{TPlugin}.IsAutonomous"/> is false,
-/// at every depth of the registration tree.
+/// at every depth of the registration tree. A plugin whose disposal fails leaves the rest disposed: the disposal then
+/// throws an <see cref="AggregateException"/> holding every failure, once the last plugin is disposed.
 /// </remarks>
 public sealed class PluginScope<TPlugin> : IAsyncDisposable
     where TPlugin : class, IPlugin
@@ -35,22 +36,35 @@ public sealed class PluginScope<TPlugin> : IAsyncDisposable
         }
 
         _isDisposed = true;
+        List<Exception>? failures = null;
 
         foreach (var instance in Instances.Where(instance => !instance.IsAutonomous))
         {
-            switch (instance.Plugin)
+            try
             {
-                case IAsyncDisposable asyncDisposable:
-                    await asyncDisposable.DisposeAsync().ConfigureAwait(false);
-                    break;
+                switch (instance.Plugin)
+                {
+                    case IAsyncDisposable asyncDisposable:
+                        await asyncDisposable.DisposeAsync().ConfigureAwait(false);
+                        break;
 
-                case IDisposable disposable:
-                    disposable.Dispose();
-                    break;
+                    case IDisposable disposable:
+                        disposable.Dispose();
+                        break;
 
-                default:
-                    break;
+                    default:
+                        break;
+                }
             }
+            catch (Exception exception) when (exception is not OutOfMemoryException)
+            {
+                (failures ??= []).Add(exception);
+            }
+        }
+
+        if (failures is not null)
+        {
+            throw new AggregateException(failures);
         }
     }
 }

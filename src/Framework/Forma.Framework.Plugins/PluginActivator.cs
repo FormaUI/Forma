@@ -12,26 +12,69 @@ internal static class PluginActivator
         where TPlugin : class, IPlugin
     {
         // The same plugin registered in two places is two plugins, each with its own options.
-        var builtInstances = new Dictionary<PluginRegistration<TPlugin>, PluginInstance<TPlugin>>();
+        var builtPlugins = new Dictionary<PluginRegistration<TPlugin>, TPlugin>();
         var registrationsInProgress = new HashSet<PluginRegistration<TPlugin>>();
 
-        foreach (var registration in registrations)
+        try
         {
-            Build(registration, registrations, services, builtInstances, registrationsInProgress);
+            foreach (var registration in registrations)
+            {
+                Build(registration, registrations, services, builtPlugins, registrationsInProgress);
+            }
+        }
+        catch
+        {
+            DisposeBuilt(registrations, builtPlugins);
+            throw;
         }
 
-        return new PluginScope<TPlugin>([.. registrations.Select(registration => builtInstances[registration])]);
+        // A plugin built as another's constructor argument can be built before its owner, so owners are named once every
+        // plugin is built.
+        var instances = new Dictionary<PluginRegistration<TPlugin>, PluginInstance<TPlugin>>();
+
+        PluginInstance<TPlugin> GetInstance(PluginRegistration<TPlugin> registration)
+        {
+            if (!instances.TryGetValue(registration, out var instance))
+            {
+                instance = new PluginInstance<TPlugin>
+                {
+                    Plugin = builtPlugins[registration],
+                    Owner = registration.Owner is { } owner && builtPlugins.ContainsKey(owner) ? GetInstance(owner) : null,
+                    IsAutonomous = registration.Factory is not null,
+                };
+                instances[registration] = instance;
+            }
+
+            return instance;
+        }
+
+        return new PluginScope<TPlugin>([.. registrations.Select(GetInstance)]);
     }
 
-    private static PluginInstance<TPlugin> Build<TPlugin>(
+    // What activation built before a plugin failed is disposed where it disposes without being awaited.
+    private static void DisposeBuilt<TPlugin>(
+        IReadOnlyList<PluginRegistration<TPlugin>> registrations,
+        Dictionary<PluginRegistration<TPlugin>, TPlugin> builtPlugins)
+        where TPlugin : class, IPlugin
+    {
+        foreach (var registration in registrations)
+        {
+            if (registration.Factory is null && builtPlugins.TryGetValue(registration, out var plugin) && plugin is IDisposable disposable)
+            {
+                disposable.Dispose();
+            }
+        }
+    }
+
+    private static TPlugin Build<TPlugin>(
         PluginRegistration<TPlugin> registration,
         IReadOnlyList<PluginRegistration<TPlugin>> registrations,
         IServiceProvider services,
-        Dictionary<PluginRegistration<TPlugin>, PluginInstance<TPlugin>> builtInstances,
+        Dictionary<PluginRegistration<TPlugin>, TPlugin> builtPlugins,
         HashSet<PluginRegistration<TPlugin>> registrationsInProgress)
         where TPlugin : class, IPlugin
     {
-        if (builtInstances.TryGetValue(registration, out var already))
+        if (builtPlugins.TryGetValue(registration, out var already))
         {
             return already;
         }
@@ -54,24 +97,16 @@ internal static class PluginActivator
             var constructor = GetConstructor(registration.PluginType);
             var arguments = constructor
                 .GetParameters()
-                .Select(parameter => Resolve(parameter, registration, registrations, services, builtInstances, registrationsInProgress))
+                .Select(parameter => Resolve(parameter, registration, registrations, services, builtPlugins, registrationsInProgress))
                 .ToArray();
 
             registrationsInProgress.Remove(registration);
             plugin = (TPlugin)constructor.Invoke(arguments);
         }
 
-        // The owner is built before whatever sits under it, so its instance is already there to point at.
-        var instance = new PluginInstance<TPlugin>
-        {
-            Plugin = plugin,
-            Owner = registration.Owner is { } owner && builtInstances.TryGetValue(owner, out var ownerInstance) ? ownerInstance : null,
-            IsAutonomous = registration.Factory is not null,
-        };
+        builtPlugins[registration] = plugin;
 
-        builtInstances[registration] = instance;
-
-        return instance;
+        return plugin;
     }
 
     private static object? Resolve<TPlugin>(
@@ -79,14 +114,14 @@ internal static class PluginActivator
         PluginRegistration<TPlugin> registration,
         IReadOnlyList<PluginRegistration<TPlugin>> registrations,
         IServiceProvider services,
-        Dictionary<PluginRegistration<TPlugin>, PluginInstance<TPlugin>> builtInstances,
+        Dictionary<PluginRegistration<TPlugin>, TPlugin> builtPlugins,
         HashSet<PluginRegistration<TPlugin>> registrationsInProgress)
         where TPlugin : class, IPlugin
     {
         // A plugin registered beside this one is one instance, shared by everything that takes it.
         if (GetSupplier(parameter.ParameterType, registration, registrations) is { } supplier)
         {
-            return Build(supplier, registrations, services, builtInstances, registrationsInProgress).Plugin;
+            return Build(supplier, registrations, services, builtPlugins, registrationsInProgress);
         }
 
         if (registration.OptionsType == parameter.ParameterType)
