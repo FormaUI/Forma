@@ -23,8 +23,10 @@ using Microsoft.AspNetCore.Components;
 /// </para>
 /// <para>
 /// A click on a country, and Enter on the range control, are one route on the input router, which selects the country the click
-/// landed on, by its <c>data-country</c>, or the one the control reads. A cluster opens the browser's own popover from a button,
-/// so it opens statically too, and only the popover's countries, which select, need a renderer.
+/// landed on, by its <c>data-country</c>, or the one the control reads, and a live region announces it. A cluster opens the
+/// browser's own popover from a button, so it opens statically too, and only the popover's countries, which select, need a renderer.
+/// The popovers stand after the drawing, outside the subtree hidden from assistive technology, and the top layer draws them at the
+/// viewport's center.
 /// </para>
 /// <para>
 /// Each map draws one SVG pattern for each step, which the plane's style references by custom properties, since a pattern's id is
@@ -90,6 +92,9 @@ public sealed partial class FormaWorldMap : FormaElementBase
     private string? _selectedCountry;
     private string? _hostSelectedCountry;
 
+    // What the map last announced of the reader's selection.
+    private string? _announcement;
+
     private InputRegistration _inputRegistration = default!;
 
     private static WorldMapDrawing Drawing
@@ -97,6 +102,12 @@ public sealed partial class FormaWorldMap : FormaElementBase
 
     private string TitleId
         => $"{ElementId}-title";
+
+    private string CardNameId
+        => $"{ElementId}-card-name";
+
+    private string ChooseDescriptionId
+        => $"{ElementId}-choose-description";
 
     private string Format
         => ValueFormat ?? DefaultValueFormat;
@@ -190,11 +201,6 @@ public sealed partial class FormaWorldMap : FormaElementBase
         ArgumentException.ThrowIfNullOrWhiteSpace(Title);
         ArgumentNullException.ThrowIfNull(Values);
 
-        if (SelectedCountry is { } selectedCountry && !WorldMapCountries.Codes.Contains(selectedCountry))
-        {
-            throw new ArgumentException($"The selected country is the ISO 3166-1 alpha-2 code of a country the map knows, as WorldMapCountries.Codes lists them; '{selectedCountry}' is none of them.", nameof(SelectedCountry));
-        }
-
         foreach (var (code, value) in Values)
         {
             if (!WorldMapCountries.Codes.Contains(code))
@@ -213,6 +219,11 @@ public sealed partial class FormaWorldMap : FormaElementBase
         if (Breakpoints is not null)
         {
             ValidateBreakpoints();
+        }
+
+        if (SelectedCountry is { } selectedCountry && !WorldMapCountries.Codes.Contains(selectedCountry))
+        {
+            throw new ArgumentException($"The selected country is the ISO 3166-1 alpha-2 code of a country the map knows, as WorldMapCountries.Codes lists them; '{selectedCountry}' is none of them.", nameof(SelectedCountry));
         }
 
         _isScaleStale = true;
@@ -296,6 +307,7 @@ public sealed partial class FormaWorldMap : FormaElementBase
         }
 
         _selectedCountry = code;
+        _announcement = L["{Country} selected", GetCountryName(code)];
         await SelectedCountryChanged.InvokeAsync(code);
     }
 

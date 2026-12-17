@@ -76,7 +76,7 @@ internal sealed record WorldMapDrawingData(int Width, int Height, IReadOnlyList<
 internal static class WorldMapSources
 {
     private const string LookupStart = "L[\"";
-    private const string LookupEnd = "\"]";
+    private const string LookupEnd = "\"";
 
     // Natural Earth's units without an ISO code, drawn as part of the country whose code their values arrive under.
     private static readonly Dictionary<string, string> s_foldedUnits = new(StringComparer.Ordinal)

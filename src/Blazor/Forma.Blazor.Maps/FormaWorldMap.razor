@@ -17,7 +17,7 @@
                     <th scope="row">
                         @if (CanChoose)
                         {
-                            <FormaButton Class="forma-world-map-table-choose" Variant="ButtonVariant.Ghost" Size="ButtonSize.Mini" OnClick="() => ChooseAsync(code)">@name</FormaButton>
+                            <FormaButton Class="forma-world-map-table-choose" Variant="ButtonVariant.Ghost" Size="ButtonSize.Mini" aria-describedby="@ChooseDescriptionId" OnClick="() => ChooseAsync(code)">@name</FormaButton>
                         }
                         else
                         {
@@ -130,47 +130,56 @@
                 @for (var clusterIndex = 0; clusterIndex < tier.Clusters.Count; clusterIndex++)
                 {
                     var cluster = tier.Clusters[clusterIndex];
-                    var popoverId = GetClusterPopoverId(tier.Width, clusterIndex);
                     var countries = GetClusterCountries(cluster).ToArray();
 
-                    @* A cluster opens the browser's own popover, which lists its countries with their values, each a reader can select a
-                       button that selects it. *@
+                    @* A cluster is a mark that opens the browser's own popover listing its countries. *@
                     <span class="@GetClusterClass(tier.Width, cluster)">
-                        <button type="button" class="forma-world-map-cluster" style="@GetPlaceStyle(cluster.X, cluster.Y)" tabindex="-1" popovertarget="@popoverId">@cluster.Codes.Count</button>
+                        <button type="button" class="forma-world-map-cluster" style="@GetPlaceStyle(cluster.X, cluster.Y)" tabindex="-1" popovertarget="@GetClusterPopoverId(tier.Width, clusterIndex)">@cluster.Codes.Count</button>
                         <span class="forma-world-map-readout" dir="@TextDirection">
                             @for (var index = 0; index < countries.Length; index++)
                             {
                                 @(index > 0 ? ", " : null)<span class="forma-world-map-readout-name">@countries[index].Name</span>
                             }
                         </span>
-                        <div id="@popoverId" class="forma-world-map-cluster-list" dir="@TextDirection" popover>
-                            <ul>
-                                @foreach (var (code, name) in countries)
-                                {
-                                    <li>
-                                        @if (IsSelectable(code))
-                                        {
-                                            <button type="button" class="forma-world-map-cluster-country" popovertarget="@popoverId" popovertargetaction="hide" @onclick="() => SelectAsync(code)">
-                                                <span>@name</span>
-                                                <bdi>@GetValueText(code)</bdi>
-                                            </button>
-                                        }
-                                        else
-                                        {
-                                            <span class="forma-world-map-cluster-country">
-                                                <span>@name</span>
-                                                <bdi>@GetValueText(code)</bdi>
-                                            </span>
-                                        }
-                                    </li>
-                                }
-                            </ul>
-                        </div>
                     </span>
                 }
             }
         </div>
     </div>
+
+    @* Each cluster's popover lists its countries with their values, outside the drawing, so assistive technology reads it; a country
+       holding a value is a button that selects it where a renderer can. *@
+    @foreach (var tier in Drawing.Tiers)
+    {
+        @for (var clusterIndex = 0; clusterIndex < tier.Clusters.Count; clusterIndex++)
+        {
+            var popoverId = GetClusterPopoverId(tier.Width, clusterIndex);
+
+            <div id="@popoverId" class="forma-world-map-cluster-list" popover>
+                <ul>
+                    @foreach (var (code, name) in GetClusterCountries(tier.Clusters[clusterIndex]))
+                    {
+                        <li>
+                            @if (IsSelectable(code))
+                            {
+                                <FormaButton Class="forma-world-map-cluster-country" Variant="ButtonVariant.Ghost" popovertarget="@popoverId" popovertargetaction="hide" OnClick="() => SelectAsync(code)">
+                                    <span>@name</span>
+                                    <bdi>@GetValueText(code)</bdi>
+                                </FormaButton>
+                            }
+                            else
+                            {
+                                <span class="forma-world-map-cluster-country">
+                                    <span>@name</span>
+                                    <bdi>@GetValueText(code)</bdi>
+                                </span>
+                            }
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+    }
 
     @* The keyboard moves through the countries holding a value by a native range control, which a renderer must answer to move
        the outline and the readout. *@
@@ -188,11 +197,12 @@
                @bind:event="oninput" />
     }
 
-    @* The selected country's card, beneath the readout, with the button that chooses it where the host chooses. *@
+    @* The selected country's card, beneath the readout, named by its country, with the button that chooses it where the host
+       chooses. *@
     @if (_selectedCountry is { } selectedCountry)
     {
-        <div class="forma-world-map-card">
-            <span class="forma-world-map-card-name">@GetCountryName(selectedCountry)</span>
+        <div class="forma-world-map-card" role="group" aria-labelledby="@CardNameId">
+            <span id="@CardNameId" class="forma-world-map-card-name">@GetCountryName(selectedCountry)</span>
             <span class="forma-world-map-card-value"><bdi>@GetValueText(selectedCountry)</bdi></span>
             @if (CanChoose && IsSelectable(selectedCountry))
             {
@@ -201,8 +211,18 @@
         </div>
     }
 
+    @* The reader's selection announced, since selecting changes nothing the focused control says. *@
+    @if (RendererInfo.IsInteractive)
+    {
+        <div class="forma-world-map-announcement" aria-live="polite">@_announcement</div>
+    }
+
     @* The table stands visually hidden for assistive technology, or behind a toggle every reader opens, as it does whenever the
-       reader can choose from it. *@
+       reader can choose from it, each country's button described by what choosing does. *@
+    @if (CanChoose)
+    {
+        <span id="@ChooseDescriptionId" hidden>@ChooseLabel</span>
+    }
     @if (ShowTable || CanChoose)
     {
         <details class="forma-world-map-table-view is-shown">

@@ -90,9 +90,9 @@ is outlined and shows its readout while the control holds the focus.
 
 ## Selecting and choosing
 
-A click or a tap on a country holding a value selects it, as Enter on the range control does, and a card beneath the
-map gives the selected country's name and value. `SelectedCountry` holds the selected country's code, bindable, so a
-host can keep the map and another component on one country:
+A click or a tap on a country holding a value selects it, as Enter on the range control does, and assistive technology
+hears it announced. A card beneath the map, named by the country, gives its name and value. `SelectedCountry` holds the
+selected country's code, bindable, so a host can keep the map and another component on one country:
 
 ```razor
 <FormaWorldMap Title="Visitors"
@@ -117,7 +117,7 @@ A host can select a country holding no value, whose card says it has no data and
 refuses a `SelectedCountry` it doesn't know with an `ArgumentException`.
 
 Selecting and choosing need a renderer, so a statically rendered map draws the selection its host gives, with its card,
-and leaves the range control and the buttons out.
+and leaves out the range control and the buttons that select and choose.
 
 ## The parameters
 

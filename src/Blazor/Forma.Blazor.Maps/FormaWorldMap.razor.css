@@ -336,52 +336,34 @@
     list-style: none;
 }
 
-/* Each country with its value at the end, a button that selects it where a renderer can. */
-.forma-world-map-cluster-country {
+/* Each country with its value at the end, a ghost button that selects it where a renderer can, which brings its own target, hover
+   and focus, and plain text beside it at the same height. */
+.forma-world-map-cluster-list ::deep .forma-world-map-cluster-country {
     box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
     inline-size: 100%;
-    min-block-size: var(--target-size-sm);
-    padding-block: var(--space-1);
+    min-block-size: var(--target-size-md);
     padding-inline: var(--space-3);
-    border: none;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-primary-color);
-    font: inherit;
     font-variant-numeric: tabular-nums;
     text-align: start;
-}
-
-button.forma-world-map-cluster-country {
-    cursor: pointer;
-    touch-action: manipulation;
-}
-
-@media (hover: hover) {
-    button.forma-world-map-cluster-country:hover {
-        background: var(--hover-bg-color);
-    }
-}
-
-button.forma-world-map-cluster-country:focus-visible {
-    outline: var(--focus-ring-width) solid var(--focus-color);
-    outline-offset: calc(-1 * var(--focus-ring-width));
+    white-space: normal;
 }
 
 @media (pointer: coarse) {
-    .forma-world-map-cluster-country {
+    .forma-world-map-cluster-list ::deep .forma-world-map-cluster-country {
         min-block-size: var(--target-size-touch);
     }
 }
 
 /* ---- Reading without the drawing ---- */
 
-/* The range control, and the table unless a toggle shows it, stay in the accessibility tree, hidden from view. */
+/* The range control, the announcement of the reader's selection, and the table unless a toggle shows it, stay in the accessibility
+   tree, hidden from view. */
 .forma-world-map-range,
+.forma-world-map-announcement,
 .forma-world-map-table-view:not(.is-shown) {
     position: absolute;
     inline-size: 1px;

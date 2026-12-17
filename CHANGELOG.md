@@ -70,11 +70,11 @@ set out. What Forma gained before its first release, month by month, is in [the 
   reads the values as a table. A country too small to see is a dot, and dots that would overlap are a cluster.
   Hovering a country shows its name and value in a line beneath the map, and a cluster names its countries, statically
   too; an interactive map's range control steps through the countries from the highest value, outlining each. A click,
-  a tap or Enter on the range control selects a country, which `SelectedCountry` binds, and a card beneath the map gives
-  its name and value. Where a host sets `OnChoose`, the card and the table choose the country. A cluster opens the
-  browser's own popover listing its countries, from which a reader selects one. Print and forced colors fill each
-  class with a pattern of its own in the text color, from sparse dots to solid, which the legend repeats, and leave a
-  country without a value plain.
+  a tap or Enter on the range control selects a country, which the map announces and `SelectedCountry` binds, and a card
+  beneath the map gives its name and value. Where a host sets `OnChoose`, the card and the table choose the country. A
+  cluster opens the browser's own popover listing its countries, from which a reader selects one. Print and forced
+  colors fill each class with a pattern of its own in the text color, from sparse dots to solid, which the legend
+  repeats, and leave a country without a value plain.
   `WorldMapCountries.Codes` lists the codes the map knows, and Forma's language packs carry the countries' names.
 - `ThemeContrast`, in `formaui-net.Framework.Themes.Testing`, holds a theme's map scale to its target: each of
   `--map-land-color` and `--map-scale-1-color` to `--map-scale-5-color` stands further from the flat backdrop in OKLab

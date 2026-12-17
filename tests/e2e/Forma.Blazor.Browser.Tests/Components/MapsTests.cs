@@ -124,11 +124,13 @@ public sealed partial class MapsTests
             await page.Keyboard.PressAsync("Tab");
             await Assertions.Expect(map.Locator("input.forma-world-map-range")).ToHaveAttributeAsync("aria-valuetext", "Australia, 45");
 
-            // Act — Enter selects Australia, and Tab reaches the card's button, which Enter presses
+            // Act — Enter selects Australia, which the map announces, and Tab reaches the card's button, in a group Australia names,
+            // which Enter presses
             await page.Keyboard.PressAsync("Enter");
             await ExpectCardAsync(map, "Australia", "45");
+            await Assertions.Expect(map.Locator(".forma-world-map-announcement")).ToHaveTextAsync("Australia selected");
             await page.Keyboard.PressAsync("Tab");
-            await Assertions.Expect(map.Locator(".forma-world-map-choose")).ToBeFocusedAsync();
+            await Assertions.Expect(map.GetByRole(AriaRole.Group, new() { Name = "Australia", Exact = true }).GetByRole(AriaRole.Button, new() { Name = "Show Regions", Exact = true })).ToBeFocusedAsync();
             await page.Keyboard.PressAsync("Enter");
 
             // Assert
@@ -195,17 +197,22 @@ public sealed partial class MapsTests
 
         [Theory]
         [MemberData(nameof(ComponentChecks.EngineRuntimes), MemberType = typeof(ComponentChecks))]
-        public async Task Should_fill_each_class_with_a_pattern_of_its_own_in_forced_colors(string runtime)
+        public async Task Should_fill_each_class_with_a_pattern_of_its_own_and_keep_the_selection_s_mark_in_forced_colors(string runtime)
         {
-            // Arrange
+            // Arrange — Hong Kong, in a cluster, selected from its popover
             var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "world-map");
             await using var _ = context;
+            var map = page.Locator("#check");
+            var popover = await OpenClusterAsync(page, map, "Hong Kong");
+            await popover.Locator("button.forma-world-map-cluster-country").Filter(new() { HasText = "Hong Kong" }).ClickAsync();
+            await ExpectCardAsync(map, "Hong Kong SAR China", "12");
 
             // Act
             await page.EmulateMediaAsync(new() { ForcedColors = ForcedColors.Active });
 
-            // Assert
-            await ExpectPatternsAsync(page, page.Locator("#check"));
+            // Assert — the patterns, and the ring marking the selected cluster, which forced colors would otherwise drop
+            await ExpectPatternsAsync(page, map);
+            await Assertions.Expect(map.Locator(".forma-world-map-cluster-group.is-selected > .forma-world-map-cluster:visible")).ToHaveCSSAsync("box-shadow", new Regex("^(?!none$)."));
         }
 
         [Theory]

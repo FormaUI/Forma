@@ -565,22 +565,49 @@
         }
 
         [Fact]
-        public async Task Should_select_the_country_a_click_lands_on_and_give_its_card()
+        public async Task Should_select_the_country_a_click_lands_on_give_its_card_named_by_it_and_announce_it()
         {
             // Arrange
             using var ctx = await CreateContextAsync();
             var router = new InputRouterProbe(ctx);
             string? selected = null;
             var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1234, 2)" SelectedCountryChanged="@((string? code) => selected = code)" />);
+            var announcementBefore = cut.Find(".forma-world-map-announcement").TextContent;
+
+            // Act
+            await router.RouteAsync("map.select", ClickOn("BR"));
+
+            // Assert — the card a group its country's name names, and the selection said in a polite live region
+            var card = cut.Find(".forma-world-map-card");
+            var announcement = cut.Find(".forma-world-map-announcement");
+            Assert.Multiple(
+                () => Assert.Equal("BR", selected),
+                () => Assert.Equal(["BR"], ReadSelectedCountries(cut)),
+                () => Assert.Equal(["Brazil", "1,234"], ReadCard(cut)),
+                () => Assert.Equal("group", card.GetAttribute("role")),
+                () => Assert.Equal("Brazil", cut.Find($"#{card.GetAttribute("aria-labelledby")}").TextContent),
+                () => Assert.Empty(announcementBefore),
+                () => Assert.Equal(["polite", "Brazil selected"], [announcement.GetAttribute("aria-live"), announcement.TextContent]));
+        }
+
+        [Fact]
+        public async Task Should_hand_the_reader_s_selection_to_the_value_its_host_binds()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+            var router = new InputRouterProbe(ctx);
+            string? selected = "AR";
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1, 2)" @bind-SelectedCountry="selected" />);
+            var selectedBefore = ReadSelectedCountries(cut);
 
             // Act
             await router.RouteAsync("map.select", ClickOn("BR"));
 
             // Assert
             Assert.Multiple(
+                () => Assert.Equal(["AR"], selectedBefore),
                 () => Assert.Equal("BR", selected),
-                () => Assert.Equal(["BR"], ReadSelectedCountries(cut)),
-                () => Assert.Equal(["Brazil", "1,234"], ReadCard(cut)));
+                () => Assert.Equal(["BR"], ReadSelectedCountries(cut)));
         }
 
         [Fact]
@@ -661,7 +688,6 @@
         {
             // Arrange — Monaco, clustered with its neighbors at a phone's width, alone holding a value
             using var ctx = await CreateContextAsync();
-            var router = new InputRouterProbe(ctx);
             var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values='new Dictionary<string, double> { ["MC"] = 7 }' />);
             var opener = cut.FindAll(".forma-world-map-cluster-group").First(group => group.TextContent.Contains("Monaco", StringComparison.Ordinal)).QuerySelector("button.forma-world-map-cluster")!;
             var popover = cut.Find($"#{opener.GetAttribute("popovertarget")}");
@@ -671,11 +697,14 @@
             // Act
             monaco.Click();
 
-            // Assert — the opener is a popover's, out of the tab order, Monaco's entry a button closing the popover as it selects,
-            // and its neighbors, holding no value, plain text saying so
+            // Assert — the opener is a popover's, out of the tab order, each opener's popover one of its own outside the drawing that
+            // assistive technology doesn't read, Monaco's entry a button closing the popover as it selects, and its neighbors, holding
+            // no value, plain text saying so
             Assert.Multiple(
                 () => Assert.Equal("-1", opener.GetAttribute("tabindex")),
                 () => Assert.True(popover.HasAttribute("popover")),
+                () => Assert.Null(popover.Closest("[aria-hidden='true']")),
+                () => Assert.All(cut.FindAll("button.forma-world-map-cluster"), cluster => Assert.Single(cut.FindAll($"#{cluster.GetAttribute("popovertarget")}"))),
                 () => Assert.Equal(["BUTTON", "hide"], [monaco.TagName, monaco.GetAttribute("popovertargetaction")]),
                 () => Assert.NotEmpty(others),
                 () => Assert.All(others, country => Assert.Equal("SPAN", country.TagName)),
@@ -702,7 +731,8 @@
                 () => Assert.Empty(cut.FindAll(".forma-world-map-table-choose")),
                 () => Assert.Empty(cut.FindAll(".forma-world-map-table-toggle")),
                 () => Assert.All(cut.FindAll("button.forma-world-map-cluster"), opener => Assert.NotNull(opener.GetAttribute("popovertarget"))),
-                () => Assert.Empty(cut.FindAll("button.forma-world-map-cluster-country")));
+                () => Assert.Empty(cut.FindAll("button.forma-world-map-cluster-country")),
+                () => Assert.Empty(cut.FindAll(".forma-world-map-announcement")));
         }
     }
 
@@ -726,17 +756,19 @@
                 () => Assert.Equal("AR", chosen));
         }
 
-        [Fact]
-        public async Task Should_choose_by_Choose_where_its_host_gives_no_text()
+        [Theory]
+        [InlineData("en-US", "Choose")]
+        [InlineData("he-IL", "בחירה")]
+        public async Task Should_choose_by_Choose_in_its_culture_where_its_host_gives_no_text(string culture, string expected)
         {
             // Arrange
-            using var ctx = await CreateContextAsync();
+            using var ctx = await CreateContextAsync(culture);
 
             // Act
             var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1)" SelectedCountry="BR" OnChoose="@((string _) => { })" />);
 
             // Assert
-            Assert.Equal("Choose", cut.Find(".forma-world-map-choose").TextContent.Trim());
+            Assert.Equal(expected, cut.Find(".forma-world-map-choose").TextContent.Trim());
         }
 
         [Fact]
@@ -745,16 +777,18 @@
             // Arrange — Brazil 1 and Argentina 2, the table from the highest
             using var ctx = await CreateContextAsync();
             string? chosen = null;
-            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1, 2)" OnChoose="@((string code) => chosen = code)" />);
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1, 2)" OnChoose="@((string code) => chosen = code)" ChooseText="Show Regions" />);
             var buttons = cut.FindAll(".forma-world-map-table-choose");
             var names = buttons.Select(button => button.TextContent.Trim()).ToArray();
+            var descriptions = buttons.Select(button => cut.Find($"#{button.GetAttribute("aria-describedby")}").TextContent).ToArray();
 
             // Act
             buttons[1].Click();
 
-            // Assert
+            // Assert — each button named by its country and described by what choosing does
             Assert.Multiple(
                 () => Assert.Equal(["Argentina", "Brazil"], names),
+                () => Assert.Equal(["Show Regions", "Show Regions"], descriptions),
                 () => Assert.Equal("BR", chosen),
                 () => Assert.Single(cut.FindAll(".forma-world-map-table-toggle")));
         }
