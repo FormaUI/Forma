@@ -61,6 +61,9 @@ function readRules(sheet) {
     }
 }
 
+/** The frame the last print wrote, which the next print takes away where the browser never said that print ended. */
+let printFrame = null;
+
 /**
  * Prints markup by itself, dressed in the page's own stylesheets.
  * @param {string} html The document's markup.
@@ -68,7 +71,9 @@ function readRules(sheet) {
  * @param {string} className The class the document's container carries.
  */
 export function print(html, title, className) {
+    printFrame?.remove();
     const frame = document.createElement('iframe');
+    printFrame = frame;
     frame.setAttribute('aria-hidden', 'true');
     frame.style.position = 'fixed';
     frame.style.inset = '0';
@@ -103,7 +108,13 @@ export function print(html, title, className) {
             printedDocument.head.appendChild(link);
         }));
 
-    frame.contentWindow.addEventListener('afterprint', () => frame.remove(), { once: true });
+    frame.contentWindow.addEventListener('afterprint', () => {
+        frame.remove();
+
+        if (printFrame === frame) {
+            printFrame = null;
+        }
+    }, { once: true });
 
     return Promise.all(sheets).then(() => {
         frame.contentWindow.focus();

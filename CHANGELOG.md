@@ -220,6 +220,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   box's containing block. It was read as that many pixels, so `max-width: 60%` held the box to 60 pixels.
 - `FormaWindow` already in front, once the window shown after it is minimized, stays as it is when it's raised. It left
   the top layer and entered it again.
+- Printing markup, as `FormaComposer`'s preview prints its document, keeps one hidden frame in the page where the
+  browser never says a print ended. Each such print left one more frame in the page.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { compose, composePage } from '#browser/operations/Print.js';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { compose, composePage, print } from '#browser/operations/Print.js';
 
 describe('Print', () => {
     beforeEach(() => {
@@ -13,6 +13,30 @@ describe('Print', () => {
     function read(written) {
         return new DOMParser().parseFromString(written, 'text/html');
     }
+
+    describe('printing markup', () => {
+        afterEach(() => vi.restoreAllMocks());
+
+        it('keeps one frame in the page where a print never says it ended', async () => {
+            // Arrange — the document and the window a frame holds, which the headless page doesn't make, the window never saying a print ended
+            const windows = new WeakMap();
+            vi.spyOn(HTMLIFrameElement.prototype, 'contentDocument', 'get').mockImplementation(() => document.implementation.createHTMLDocument(''));
+            vi.spyOn(HTMLIFrameElement.prototype, 'contentWindow', 'get').mockImplementation(function () {
+                if (!windows.has(this)) {
+                    windows.set(this, Object.assign(new EventTarget(), { focus: vi.fn(), print: vi.fn() }));
+                }
+
+                return windows.get(this);
+            });
+
+            // Act
+            await print('<p>First</p>', 'First', 'prose');
+            await print('<p>Second</p>', 'Second', 'prose');
+
+            // Assert
+            expect(document.querySelectorAll('iframe')).toHaveLength(1);
+        });
+    });
 
     describe('composing a document', () => {
         it('writes the markup alone into a document of its own, titled, in the page\'s language and direction', () => {
