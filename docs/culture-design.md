@@ -141,8 +141,8 @@ public interface ICultureProvider
   logged at `Error`, since the coordinator hands that failure to the switch that requested the pair alone.
 - The application's cultures are among those the platform defines, since each keeps its platform name. A
   pair the coordinator delivers is what the browser sent, so a name the platform defines no culture by,
-  one the platform would make up, such as `qq-ZZ`, is refused and logged at `Debug` before the provider is
-  asked for it, and with no provider it is refused the same way. No message above `Debug` names a culture,
+  one the platform would make up, such as `qq-ZZ` or `en-u-xx-abcdefgh`, a defined culture's name under an
+  extension of the sender's own, is refused and logged at `Debug` before the provider is asked for it, and with no provider it is refused the same way. No message above `Debug` names a culture,
   a route's token or an address the browser sent.
 - The provider takes a lifetime the state reading it can resolve: on a server, scoped where its cultures
   differ by user scope; under WebAssembly, whose runtime is one user scope, and for a Blazor Hybrid

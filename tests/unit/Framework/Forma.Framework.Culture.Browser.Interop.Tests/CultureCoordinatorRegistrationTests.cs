@@ -507,6 +507,8 @@ public sealed class CultureCoordinatorRegistrationTests
         [InlineData("qq-ZZ", "he")]
         [InlineData("de-DE", "xyz")]
         [InlineData("x-hostile", "he")]
+        [InlineData("en-u-xx-abcdefgh", "he")]
+        [InlineData("he", "en-US-u-xx-abcdefgh")]
         public async Task Should_refuse_and_log_a_culture_outside_the_application_s_cultures_before_the_provider_is_asked(string culture, string uiCulture)
         {
             // Arrange

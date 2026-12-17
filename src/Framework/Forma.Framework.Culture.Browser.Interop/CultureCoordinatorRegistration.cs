@@ -1,5 +1,6 @@
 namespace Forma.Framework.Culture.Browser.Interop;
 
+using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
@@ -23,6 +24,10 @@ public sealed class CultureCoordinatorRegistration : PageStateRegistration
 
     // The longest locale name the platforms hold, LOCALE_NAME_MAX_LENGTH.
     private const int MaximumCultureNameLength = 85;
+
+    // The names of the cultures the platform defines, read once.
+    private static readonly Lazy<FrozenSet<string>> PlatformCultureNames = new(
+        () => CultureInfo.GetCultures(CultureTypes.AllCultures).Select(culture => culture.Name).ToFrozenSet(StringComparer.OrdinalIgnoreCase));
 
     private readonly ICultureStateIntegration _integration;
     private readonly ICultureProvider? _cultureProvider;
@@ -220,18 +225,9 @@ public sealed class CultureCoordinatorRegistration : PageStateRegistration
         => name is { Length: <= MaximumCultureNameLength } && name.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
 
     // Every culture an application uses keeps the name of a culture the platform defines, so a name the platform defines no culture by, one
-    // it would make up, is outside the application's cultures.
+    // it would make up, a defined culture's name with a made-up extension among them, is outside the application's cultures.
     private static bool IsApplicationCulture(string name)
-    {
-        try
-        {
-            return string.Equals(CultureInfo.GetCultureInfo(name, predefinedOnly: true).Name, name, StringComparison.OrdinalIgnoreCase);
-        }
-        catch (CultureNotFoundException)
-        {
-            return false;
-        }
-    }
+        => PlatformCultureNames.Value.Contains(name);
 
     private async Task ObserveAsync(Task notification)
     {
