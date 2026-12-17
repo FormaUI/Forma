@@ -1206,13 +1206,19 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(sort);
 
+        // The sort the address asked for opens on the page the address names; any other starts at the first page.
+        var isRequested = string.Equals(name, _requestedSortName, StringComparison.Ordinal) && direction == _requestedSortDirection;
         _sortName = name;
         _sort = sort;
         _sortDirection = direction;
         _requestedSortName = null;
         WriteAddress();
 
-        await MoveToPageAsync(1);
+        if (!isRequested)
+        {
+            await MoveToPageAsync(1);
+        }
+
         await LoadAsync();
     }
 

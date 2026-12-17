@@ -2451,6 +2451,30 @@
         }
 
         [Fact]
+        public void Should_open_a_link_to_a_page_of_a_sorted_set_on_that_page()
+        {
+            // Arrange — a link to the second page of five items sorted by title descending, two to a page
+            using var ctx = new FormaDataGridTests();
+            var navigation = ctx.Services.GetRequiredService<NavigationManager>();
+            navigation.NavigateTo(navigation.GetUriWithQueryParameters(new Dictionary<string, object?> { ["products-sort"] = "Title", ["products-order"] = "desc", ["products-page"] = 2 }));
+
+            // Act
+            var cut = ctx.Render(
+                @<FormaDataView Items="CreateItems(5)" PageSize="2" AddressOptions='@(new DataViewAddressOptions("products"))'>
+                    <FormaDataGrid>
+                        <Columns>
+                            <FormaPropertyColumn Property="@(item => item.Title)" Sortable="true" />
+                        </Columns>
+                    </FormaDataGrid>
+                </FormaDataView>);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["Item 3", "Item 2"], cut.FindAll("tbody tr.forma-data-grid-row td").Select(cell => cell.TextContent).ToList()),
+                () => Assert.Contains("products-page=2", navigation.Uri, StringComparison.Ordinal));
+        }
+
+        [Fact]
         public void Should_refuse_a_sortable_template_column_with_no_sort_name()
         {
             // Arrange
