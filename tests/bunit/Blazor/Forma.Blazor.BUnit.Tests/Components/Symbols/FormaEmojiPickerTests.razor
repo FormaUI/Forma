@@ -586,6 +586,26 @@
             Assert.NotNull(cut.Find("[role='status']"));
         }
 
+        [Theory]
+        [InlineData("he", 1, "נמצא אמוג'י אחד.")]
+        [InlineData("he", 2, "נמצאו 2 אמוג'י.")]
+        [InlineData("he", 5, "נמצאו 5 אמוג'י.")]
+        [InlineData("es", 1, "Se encontró 1 emoji.")]
+        [InlineData("es", 5, "Se encontraron 5 emojis.")]
+        public void Should_write_the_result_count_it_announces_in_the_reader_s_language(string culture, int count, string expected)
+        {
+            // Arrange
+            using var scope = new CultureScope(culture);
+            using var ctx = new FormaEmojiPickerTests();
+            var locale = ctx.Services.GetRequiredService<IStringLocaleFactory>().Create(typeof(FormaEmojiPicker));
+
+            // Act
+            string announced = locale["{Count} emoji found.", count];
+
+            // Assert
+            Assert.Equal(expected, announced);
+        }
+
         [Fact]
         public void Should_render_its_tabs_and_the_whole_category_s_emojis_disabled_before_the_renderer_is_interactive()
         {
