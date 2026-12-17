@@ -221,7 +221,10 @@ public sealed partial class FormaDataGrid<TItem> : FormaElementBase, IDataViewVi
 
     /// <summary>Takes the width the table has and the widths its columns want, and decides again which fit.</summary>
     /// <param name="report">The width the table has and the widths its columns want.</param>
-    /// <remarks>A report naming no column, or carrying a width past any number or below none, is refused and logged.</remarks>
+    /// <remarks>
+    /// A report naming no column, or carrying a width past any number or below none, is refused and logged. The width of a column the grid
+    /// doesn't hold is left out and logged.
+    /// </remarks>
     [JSInvokable]
     public Task HandleColumnFitAsync(ColumnFitReport report)
     {
@@ -233,15 +236,28 @@ public sealed partial class FormaDataGrid<TItem> : FormaElementBase, IDataViewVi
         }
 
         var widthsChanged = false;
+        var holdsEveryColumn = true;
 
         // A narrow grid draws no columns to measure, so it keeps the widths they wanted when it turned narrow.
         if (!IsNarrow)
         {
             foreach (var column in report.Columns)
             {
+                // A width is kept only for a column the grid holds, so the widths kept never outnumber its columns.
+                if (!HoldsColumn(column.Key))
+                {
+                    holdsEveryColumn = false;
+                    continue;
+                }
+
                 widthsChanged |= !_wantedWidths.TryGetValue(column.Key, out var wantedWidth) || wantedWidth != column.Width;
                 _wantedWidths[column.Key] = column.Width;
             }
+        }
+
+        if (!holdsEveryColumn)
+        {
+            DataViewLog.ColumnWidthRefused(Context.Logger, Context.RuntimeId);
         }
 
         _rootFontSize = report.RootFontSize;
@@ -298,6 +314,9 @@ public sealed partial class FormaDataGrid<TItem> : FormaElementBase, IDataViewVi
 
     private static bool IsWidth(double width)
         => double.IsFinite(width) && width >= 0;
+
+    private bool HoldsColumn(string key)
+        => key is SelectionColumnKey or MenuColumnKey || _columns.Exists(column => string.Equals(column.ColumnKey, key, StringComparison.Ordinal));
 
     // The frozen edge the reader drags sets how far the frozen region reaches; the last frozen column takes up the difference.
     private void HandleFrozenExtentChanged(double extent)

@@ -3106,6 +3106,36 @@
         }
 
         [Fact]
+        public async Task Should_refuse_and_log_the_width_of_a_column_the_grid_doesn_t_hold()
+        {
+            // Arrange
+            using var ctx = new FormaDataGridTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            var cut = ctx.Render(
+                @<FormaDataView Items="CreateItems(3)" PageSize="10">
+                    <FormaDataGrid>
+                        <Columns>
+                            <FormaPropertyColumn Property="@(item => item.Id)" Priority="2" />
+                            <FormaPropertyColumn Property="@(item => item.Title)" Priority="1" />
+                            <FormaTemplateColumn Title="Note" Priority="0">-</FormaTemplateColumn>
+                        </Columns>
+                    </FormaDataGrid>
+                </FormaDataView>);
+            Assert.Equal(3, cut.FindAll("tbody tr").Count);
+            var grid = cut.FindComponent<FormaDataGrid<GridItem>>().Instance;
+            var report = CreateFitReport(cut, availableWidth: 320);
+
+            // Act — the fit names a column the grid never declared, beside the grid's own
+            await cut.InvokeAsync(() => grid.HandleColumnFitAsync(report with { Columns = [.. report.Columns, new ColumnWidth { Key = "column-of-another-grid", Width = 100 }] }));
+
+            // Assert — the grid's own columns are fitted, and the other's width is refused
+            Assert.Multiple(
+                () => Assert.Equal(["Id", "Title"], GetHeaderTitles(cut)),
+                () => Assert.Contains(loggerFactory.Entries, entry => entry.Level == LogLevel.Debug && entry.Message.Contains("doesn't hold", StringComparison.Ordinal)));
+        }
+
+        [Fact]
         public async Task Should_drop_the_lowest_priority_columns_that_do_not_fit()
         {
             // Arrange — three columns and the menu column want a hundred each; the width holds three of the four

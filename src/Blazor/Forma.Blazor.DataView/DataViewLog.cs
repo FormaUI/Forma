@@ -22,4 +22,7 @@ internal static partial class DataViewLog
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "A column fit the browser reported to {RuntimeId} names no column or carries a width no table or column can take, and was refused.")]
     public static partial void ColumnFitRefused(ILogger logger, Guid runtimeId);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "A column fit the browser reported to {RuntimeId} names a column the grid doesn't hold, whose width was left out.")]
+    public static partial void ColumnWidthRefused(ILogger logger, Guid runtimeId);
 }

@@ -244,6 +244,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A virtualizing data view draws the rows its set still holds once the set shrinks under a scroll, and ends them at
   the count its source then answers. A slice that came back with fewer items than the rows were laid out for threw as
   the view rendered.
+- `FormaDataGrid` keeps a width only for a column it holds, so a column fit naming other columns grows nothing the
+  grid keeps. The width of a column it doesn't hold is left out and logged.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now
