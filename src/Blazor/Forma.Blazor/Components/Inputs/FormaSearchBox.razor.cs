@@ -92,6 +92,14 @@ public sealed partial class FormaSearchBox : FormaElementBase
             return;
         }
 
+        // The browser alone keeps a reader out of a disabled field, so an edit that reaches one is refused.
+        if (Options.Disabled)
+        {
+            DisableableLog.EventRefused(Context.Logger, Context.RuntimeId);
+
+            return;
+        }
+
         Value = change.Text;
         StateHasChanged();
         await ValueChanged.InvokeAsync(Value);
@@ -117,7 +125,7 @@ public sealed partial class FormaSearchBox : FormaElementBase
     private async Task HandleActionAsync(string action, InputInfo input)
     {
         // The search reads the text the reader typed, every edit sent ahead of the key applied.
-        if (action != SearchAction || !await _edits.SettleAsync())
+        if (action != SearchAction || Options.Disabled || !await _edits.SettleAsync())
         {
             return;
         }

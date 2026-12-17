@@ -200,6 +200,15 @@ public sealed partial class FormaTextBox : FormaInputBase<string?>, IDisableable
     private Task HandleTextChangedAsync(TextChange change)
     {
         ReportTextFault(change.IsFaulted, change.IsRefused ? L["Your text is longer than this field accepts. Shorten it to try again."] : L["Your text couldn't be confirmed. Try again to send it as it is."]);
+
+        // The browser alone keeps a reader out of a disabled or read-only box, so an edit that reaches one is refused.
+        if (Disabled || ReadOnly)
+        {
+            DisableableLog.EventRefused(Context.Logger, Context.RuntimeId);
+
+            return Task.CompletedTask;
+        }
+
         CurrentValueAsString = change.Text;
         StateHasChanged();
 

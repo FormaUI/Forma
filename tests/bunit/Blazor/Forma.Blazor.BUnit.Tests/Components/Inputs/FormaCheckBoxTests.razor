@@ -356,4 +356,42 @@
             Assert.False(cut.Find(".forma-checkbox").HasAttribute("disabled"));
         }
     }
+
+    public sealed class Refusal
+    {
+        [Fact]
+        public void Should_refuse_a_change_sent_while_it_is_disabled()
+        {
+            // Arrange — a change sent to a checkbox whose browser holds the reader from it
+            using var ctx = new FormaCheckBoxTests();
+            var model = new FakeModel();
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaCheckBox @bind-Value="model.Toggle" Disabled="true" />
+            </FakeFormHost>);
+
+            // Act
+            cut.Find(".forma-checkbox").Change(true);
+
+            // Assert
+            Assert.False(model.Toggle);
+        }
+
+        [Fact]
+        public async Task Should_refuse_a_click_sent_while_it_is_disabled()
+        {
+            // Arrange — a click sent to a checkbox whose browser holds the reader from it
+            using var ctx = new FormaCheckBoxTests();
+            var model = new FakeModel();
+            var clicks = 0;
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaCheckBox @bind-Value="model.Toggle" Disabled="true" OnClick="() => clicks++" />
+            </FakeFormHost>);
+
+            // Act
+            await cut.Find(".forma-checkbox").ClickAsync(new());
+
+            // Assert
+            Assert.Equal(0, clicks);
+        }
+    }
 }

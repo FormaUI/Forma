@@ -192,6 +192,14 @@ public sealed partial class FormaMultiSelect<TValue> : FormaInputBase<List<TValu
     // An option that can't be chosen is never added, though one already chosen can still be taken off.
     private void ToggleOption(SelectOption<TValue> option)
     {
+        // A list left open as the field was disabled chooses nothing.
+        if (Disabled)
+        {
+            DisableableLog.EventRefused(Context.Logger, Context.RuntimeId);
+
+            return;
+        }
+
         if (option.IsDisabled && !IsSelected(option))
         {
             return;
@@ -211,6 +219,13 @@ public sealed partial class FormaMultiSelect<TValue> : FormaInputBase<List<TValu
 
     private void RemoveValue(int index, TValue value)
     {
+        if (Disabled)
+        {
+            DisableableLog.EventRefused(Context.Logger, Context.RuntimeId);
+
+            return;
+        }
+
         _removedTagIndex = index;
         CurrentValue = [.. SelectedValues.Where(v => !EqualityComparer<TValue>.Default.Equals(v, value))];
     }
@@ -259,6 +274,13 @@ public sealed partial class FormaMultiSelect<TValue> : FormaInputBase<List<TValu
 
     private async Task HandleAddNewAsync()
     {
+        if (Disabled)
+        {
+            DisableableLog.EventRefused(Context.Logger, Context.RuntimeId);
+
+            return;
+        }
+
         await OnAddNew.InvokeAsync(_searchText.Trim());
         HandleSearchTextChanged("");
     }

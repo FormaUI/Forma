@@ -256,6 +256,14 @@ public sealed partial class FormaNumberInput<TValue> : FormaInputBase<TValue>, I
     {
         ReportTextFault(change.IsFaulted, change.IsRefused ? L["Your text is longer than this field accepts. Shorten it to try again."] : L["Your text couldn't be confirmed. Try again to send it as it is."]);
 
+        // The browser alone keeps a reader out of a disabled or read-only input, so an edit that reaches one is refused.
+        if (Disabled || ReadOnly)
+        {
+            DisableableLog.EventRefused(Context.Logger, Context.RuntimeId);
+
+            return Task.CompletedTask;
+        }
+
         if (change.IsCommit)
         {
             Commit(change.Text);

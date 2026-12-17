@@ -76,9 +76,15 @@ public sealed partial class FormaSlider<TValue> : FormaInputBase<TValue>, IDisab
     /// <inheritdoc />
     protected override bool TryParseValueFromString(string? value, out TValue result, [NotNullWhen(false)] out string? validationErrorMessage)
     {
-        // A slider disabled with a reason stays reachable, and keeps its value whatever reaches it.
-        if (ShowsDisabledReason)
+        // A slider showing its reason stays reachable, so a value from it is the reader's own, and the browser alone keeps a reader from any
+        // other disabled slider; either keeps its value whatever reaches it.
+        if (Disabled)
         {
+            if (!ShowsDisabledReason)
+            {
+                DisableableLog.EventRefused(Context.Logger, Context.RuntimeId);
+            }
+
             result = CurrentValue;
             validationErrorMessage = null;
             return true;

@@ -776,4 +776,27 @@
                 () => Assert.Equal(["42", "1"], cut.FindAll("option").Select(each => each.GetAttribute("value"))));
         }
     }
+
+    public sealed class Refusal
+    {
+        [Fact]
+        public async Task Should_choose_no_option_from_a_list_left_open_as_it_was_disabled()
+        {
+            // Arrange — the list open, then the field disabled under it
+            using var ctx = new FormaSelectTests();
+            var model = new FakeModel { Status = 1 };
+            List<SelectOption<int?>> options = [new(1, "Cycling"), new(2, "Running")];
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaSelect TValue="int?" @bind-Value="model.Status" Options="options" Label="Status" />
+            </FakeFormHost>);
+            cut.Find(".forma-select-trigger").Click();
+            cut.FindComponent<FormaSelect<int?>>().Render(parameters => parameters.Add(p => p.Disabled, true));
+
+            // Act
+            await cut.FindAll(".forma-select-option")[1].ClickAsync(new());
+
+            // Assert
+            Assert.Equal(1, model.Status);
+        }
+    }
 }

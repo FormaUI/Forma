@@ -30,12 +30,17 @@ public sealed partial class FormaToggleSwitch : FormaInputBase<bool>, IDisableab
     string? IDisableable.DisabledReason
         => DisabledReason;
 
+    // The browser alone keeps a reader from a disabled switch, so a change that reaches one is refused.
     private void HandleChange(ChangeEventArgs args)
     {
-        if (!ShowsDisabledReason)
+        if (Disabled)
         {
-            CurrentValue = args.Value is true;
+            DisableableLog.EventRefused(Context.Logger, Context.RuntimeId);
+
+            return;
         }
+
+        CurrentValue = args.Value is true;
     }
 
     /// <inheritdoc />

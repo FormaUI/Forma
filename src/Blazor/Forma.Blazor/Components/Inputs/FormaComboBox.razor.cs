@@ -714,6 +714,14 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
 
     private async Task TakeEntryAsync(ListEntry entry)
     {
+        // A list left open as the field was disabled or made read-only takes nothing.
+        if (IsFieldDisabled || ReadOnly)
+        {
+            DisableableLog.EventRefused(Context.Logger, Context.RuntimeId);
+
+            return;
+        }
+
         if (entry.Option is { IsDisabled: false } option)
         {
             Hold(option);

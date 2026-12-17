@@ -89,7 +89,7 @@
                                             DisabledReason="@(Disabled || IsUnavailable(action) ? GetDisabledReason(action) : null)"
                                             aria-keyshortcuts="@GetShortcutAriaKeys(action)"
                                             title="@GetActionTitle(action, showsLabel)"
-                                            OnClick="() => OnCommand.InvokeAsync(action.Command)" />
+                                            OnClick="() => HandleCommandAsync(action.Command)" />
                         break;
                 }
             }

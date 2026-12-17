@@ -308,4 +308,24 @@
             Assert.True(model.Toggle);
         }
     }
+
+    public sealed class Refusal
+    {
+        [Fact]
+        public void Should_refuse_a_change_sent_while_it_is_disabled()
+        {
+            // Arrange — a change sent to a switch whose browser holds the reader from it
+            using var ctx = new FormaToggleSwitchTests();
+            var model = new FakeModel();
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaToggleSwitch @bind-Value="model.Toggle" Disabled="true" />
+            </FakeFormHost>);
+
+            // Act
+            cut.Find("input").Change(true);
+
+            // Assert
+            Assert.False(model.Toggle);
+        }
+    }
 }

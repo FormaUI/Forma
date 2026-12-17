@@ -57,20 +57,31 @@ public sealed partial class FormaCheckBox : FormaInputBase<bool>, IDisableable
     protected override void OnInitialized()
         => _checkBox = new CheckBox(Context.JS);
 
+    // The browser alone keeps a reader from a disabled checkbox, so a change that reaches one is refused.
     private void HandleChange(ChangeEventArgs args)
     {
-        if (!ShowsDisabledReason)
+        if (Disabled)
         {
-            CurrentValue = args.Value is true;
+            DisableableLog.EventRefused(Context.Logger, Context.RuntimeId);
+
+            return;
         }
+
+        CurrentValue = args.Value is true;
     }
 
     // The browser undoes a prevented click's toggle once the click ends, so the caller is told after it: a state drawn inside the click,
     // as WebAssembly draws it, would be undone with the toggle while the component still holds it.
     private async Task HandleClickAsync(MouseEventArgs args)
     {
-        if (ShowsDisabledReason)
+        // A checkbox showing its reason stays reachable, so a click on it is the reader's own, and one on any other disabled checkbox is refused.
+        if (Disabled)
         {
+            if (!ShowsDisabledReason)
+            {
+                DisableableLog.EventRefused(Context.Logger, Context.RuntimeId);
+            }
+
             return;
         }
 

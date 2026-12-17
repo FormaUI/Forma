@@ -1252,4 +1252,30 @@
             Assert.Throws<ArgumentOutOfRangeException>(act);
         }
     }
+
+    public sealed class Refusal
+    {
+        private static readonly List<SelectOption<int?>> Teams = [new(1, "Real Madrid"), new(2, "Rayo Vallecano")];
+
+        [Fact]
+        public async Task Should_take_no_option_from_a_list_left_open_as_it_was_disabled()
+        {
+            // Arrange — the list open on what the reader typed, then the field disabled under it
+            using var ctx = new FormaComboBoxTests();
+            var probe = new DomProbe<FocusState>(ctx);
+            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var model = new FakeModel { Status = 1 };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaComboBox TValue="int?" @bind-Value="model.Status" Options="Teams" Label="Team" />
+            </FakeFormHost>);
+            await fields.TypeAsync(cut.Find("input"), "rayo");
+            cut.FindComponent<FormaComboBox<int?>>().Render(parameters => parameters.Add(p => p.Disabled, true));
+
+            // Act
+            await cut.Find("[role=option]").ClickAsync(new());
+
+            // Assert
+            Assert.Equal(1, model.Status);
+        }
+    }
 }

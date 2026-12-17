@@ -302,6 +302,13 @@ set out. What Forma gained before its first release, month by month, is in [the 
   past a browser's own field reached each of them at any length up to `JSTransferOptions.MaximumLength`, and a
   password's rating, or a list's ranking, took time growing faster than the text. A list ranks by the first sixteen
   words typed, in `FormaComboBox`, `FormaMultiSelect` and `FormaCommandPalette`.
+- A component that is disabled or read-only refuses an event sent to it, as
+  [the security design](docs/security-design.md#two-kinds-of-input) sets out, and logs the refusal at `Debug`. The
+  browser alone kept a reader out of one, so an event sent over a circuit changed the value of a disabled or read-only
+  `FormaTextBox`, `FormaTextArea`, `FormaNumberInput`, `FormaTimePicker`, `FormaSearchBox`, `FormaCheckBox`,
+  `FormaToggleSwitch` or `FormaSlider`, ran the click of a disabled `FormaButton`, a command of a disabled
+  `FormaToolbar` among them, and chose from a list that a `FormaSelect`, a `FormaComboBox`, a `FormaMultiSelect` or a
+  time field held open as it was disabled.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

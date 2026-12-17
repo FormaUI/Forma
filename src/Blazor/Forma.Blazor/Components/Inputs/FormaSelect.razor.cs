@@ -230,6 +230,14 @@ public sealed partial class FormaSelect<TValue> : FormaInputBase<TValue>, IDisab
 
     private async Task SelectAsync(SelectOption<TValue> option)
     {
+        // A list left open as the field was disabled chooses nothing.
+        if (Disabled)
+        {
+            DisableableLog.EventRefused(Context.Logger, Context.RuntimeId);
+
+            return;
+        }
+
         if (option.IsDisabled)
         {
             return;

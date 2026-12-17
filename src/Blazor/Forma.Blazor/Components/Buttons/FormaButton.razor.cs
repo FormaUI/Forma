@@ -132,6 +132,15 @@ public sealed partial class FormaButton : FormaElementBase, IDisableable
     // nothing where one can't or the reader edits one meanwhile; any other click acts at once, whatever a field of the form holds.
     private async Task HandleClickAsync(MouseEventArgs args)
     {
+        // The browser alone keeps a reader from a disabled button, so a click that reaches one is refused; one showing its reason stays
+        // reachable, as a busy one does, so a click on either is the reader's own.
+        if (Disabled && !ShowsDisabledReason)
+        {
+            DisableableLog.EventRefused(Context.Logger, Context.RuntimeId);
+
+            return;
+        }
+
         if (Busy || ShowsDisabledReason || ((ReadsForm || Type == ButtonType.Submit) && CascadedEditContext is { } form && !await form.SettleEditsAsync()))
         {
             return;

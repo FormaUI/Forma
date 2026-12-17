@@ -771,4 +771,45 @@
             Assert.Equal(("42", "Rider 42"), (option.GetAttribute("value"), option.TextContent));
         }
     }
+
+    public sealed class Refusal
+    {
+        private static readonly List<SelectOption<int>> Sports = [new(1, "Cycling"), new(2, "Running")];
+
+        [Fact]
+        public async Task Should_remove_no_value_for_a_click_sent_while_it_is_disabled()
+        {
+            // Arrange — a click sent to a tag's button, which the browser holds the reader from
+            using var ctx = new FormaMultiSelectTests();
+            var model = new FakeModel { Categories = [1, 2] };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaMultiSelect TValue="int" @bind-Value="model.Categories" Options="Sports" Label="Categories" Disabled="true" />
+            </FakeFormHost>);
+
+            // Act
+            await cut.Find(".forma-multi-select-tag-remove").ClickAsync(new());
+
+            // Assert
+            Assert.Equal([1, 2], model.Categories);
+        }
+
+        [Fact]
+        public void Should_choose_no_option_from_a_list_left_open_as_it_was_disabled()
+        {
+            // Arrange — the list open, then the field disabled under it
+            using var ctx = new FormaMultiSelectTests();
+            var model = new FakeModel();
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaMultiSelect TValue="int" @bind-Value="model.Categories" Options="Sports" Label="Categories" />
+            </FakeFormHost>);
+            cut.Find(".forma-multi-select-trigger").Click();
+            cut.FindComponent<FormaMultiSelect<int>>().Render(parameters => parameters.Add(p => p.Disabled, true));
+
+            // Act
+            cut.Find(".forma-multi-select-options .forma-checkbox").Change(true);
+
+            // Assert
+            Assert.Empty(model.Categories);
+        }
+    }
 }

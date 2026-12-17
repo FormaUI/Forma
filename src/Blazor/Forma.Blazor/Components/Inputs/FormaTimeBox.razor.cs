@@ -235,6 +235,14 @@ public sealed partial class FormaTimeBox : FormaComponentBase, IDisableable
 
     private async Task HandleTextChangedAsync(TextChange change)
     {
+        // The browser alone keeps a reader out of a disabled or read-only field, so an edit that reaches one is refused.
+        if (Disabled || ReadOnly)
+        {
+            DisableableLog.EventRefused(Context.Logger, Context.RuntimeId);
+
+            return;
+        }
+
         var isEdited = change.Text != (_text ?? string.Empty);
         _text = change.Text;
 
@@ -323,6 +331,14 @@ public sealed partial class FormaTimeBox : FormaComponentBase, IDisableable
 
     private async Task ChooseAsync(TimeOnly time)
     {
+        // A list left open as the field was disabled or made read-only chooses nothing.
+        if (Disabled || ReadOnly)
+        {
+            DisableableLog.EventRefused(Context.Logger, Context.RuntimeId);
+
+            return;
+        }
+
         await OnChoose.InvokeAsync(time);
         await Popover.CloseAsync();
     }

@@ -1130,4 +1130,23 @@
             Assert.Null(invoked);
         }
     }
+
+    public sealed class Refusal
+    {
+        [Fact]
+        public async Task Should_run_no_command_for_a_click_sent_while_it_is_disabled()
+        {
+            // Arrange — a click sent to a command's button, which the browser holds the reader from
+            using var ctx = new FormaToolbarTests();
+            IReadOnlyList<ToolbarItem> groups = [new ToolbarGroup { Id = "group", Title = "Group", Items = [new ToolbarCommand { Id = "bold", Title = "Bold", Command = "format.bold" }] }];
+            string? invoked = null;
+            var cut = ctx.Render(@<FormaToolbar Label="Formatting" Items="groups" Disabled="true" OnCommand="c => invoked = c" />);
+
+            // Act
+            await cut.Find("button").ClickAsync(new());
+
+            // Assert
+            Assert.Null(invoked);
+        }
+    }
 }

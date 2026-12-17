@@ -668,4 +668,41 @@
             Assert.Equal("report-disabled-reason", link.GetAttribute("aria-describedby"));
         }
     }
+
+    public sealed class Refusal
+    {
+        [Fact]
+        public async Task Should_refuse_a_click_sent_while_it_is_disabled()
+        {
+            // Arrange — a click sent to a button whose browser holds the reader from it
+            using var ctx = new FormaButtonTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            var clicks = 0;
+            var cut = ctx.Render(@<FormaButton Disabled="true" OnClick="() => clicks++">Save</FormaButton>);
+
+            // Act
+            await cut.Find(".forma-button").ClickAsync(new());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(0, clicks),
+                () => Assert.Contains(loggerFactory.Entries, entry => entry.Level == LogLevel.Debug && entry.Message.Contains("while it is disabled or read-only was refused", StringComparison.Ordinal)));
+        }
+
+        [Fact]
+        public async Task Should_refuse_a_click_sent_to_a_disabled_toggle_button()
+        {
+            // Arrange
+            using var ctx = new FormaButtonTests();
+            var clicks = 0;
+            var cut = ctx.Render(@<FormaToggleButton Label="Bold" Disabled="true" OnClick="() => clicks++" />);
+
+            // Act
+            await cut.Find(".forma-button").ClickAsync(new());
+
+            // Assert
+            Assert.Equal(0, clicks);
+        }
+    }
 }

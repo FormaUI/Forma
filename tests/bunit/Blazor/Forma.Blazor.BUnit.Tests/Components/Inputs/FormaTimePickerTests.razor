@@ -947,4 +947,49 @@
                 () => Assert.Equal(["Your text is longer than this field accepts. Shorten it to try again."], cut.FindAll(".forma-field-message").Select(message => message.TextContent)));
         }
     }
+
+    public sealed class Refusal
+    {
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        public async Task Should_refuse_an_edit_sent_while_it_is_disabled_or_read_only(bool isDisabled, bool isReadOnly)
+        {
+            // Arrange — an edit sent to a field whose browser holds the reader out of it
+            using var ctx = new FormaTimePickerTests();
+            using var culture = new CultureFixture("en-US");
+            var fields = new TextFieldProbe(ctx);
+            var model = new Shift { End = new TimeOnly(17, 0) };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTimePicker @bind-Value="model.End" Label="Ends" Disabled="isDisabled" ReadOnly="isReadOnly" />
+            </FakeFormHost>);
+
+            // Act
+            await fields.ChangeAsync(cut.Find("input"), "5:15 PM");
+
+            // Assert
+            Assert.Equal(new TimeOnly(17, 0), model.End);
+        }
+
+        [Fact]
+        public async Task Should_choose_no_time_from_a_list_left_open_as_it_was_disabled()
+        {
+            // Arrange — the list open, then the field disabled under it
+            using var ctx = new FormaTimePickerTests();
+            using var culture = new CultureFixture("en-US");
+            var router = new InputRouterProbe(ctx);
+            var model = new Shift { End = new TimeOnly(17, 0) };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTimePicker @bind-Value="model.End" Label="Ends" />
+            </FakeFormHost>);
+            await router.RouteAsync("time-box.next", "ArrowDown");
+            cut.FindComponent<FormaTimePicker<TimeOnly?>>().Render(parameters => parameters.Add(p => p.Disabled, true));
+
+            // Act — a time other than the one held, which the list opens on
+            await cut.FindAll("[role=option]").First(option => option.GetAttribute("aria-selected") == "false").ClickAsync(new());
+
+            // Assert
+            Assert.Equal(new TimeOnly(17, 0), model.End);
+        }
+    }
 }

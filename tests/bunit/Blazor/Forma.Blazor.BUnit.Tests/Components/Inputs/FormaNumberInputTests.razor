@@ -1293,4 +1293,28 @@
                 () => Assert.Equal(["Your text is longer than this field accepts. Shorten it to try again."], cut.FindAll(".forma-field-message").Select(message => message.TextContent)));
         }
     }
+
+    public sealed class Refusal
+    {
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        public async Task Should_refuse_an_edit_sent_while_it_is_disabled_or_read_only(bool isDisabled, bool isReadOnly)
+        {
+            // Arrange — an edit sent to an input whose browser holds the reader out of it
+            using var ctx = new FormaNumberInputTests();
+            using var culture = new CultureFixture("en-US");
+            var fields = new TextFieldProbe(ctx);
+            var model = new Stock { Count = 2 };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaNumberInput @bind-Value="model.Count" Label="In stock" Disabled="isDisabled" ReadOnly="isReadOnly" />
+            </FakeFormHost>);
+
+            // Act
+            await fields.ChangeAsync(cut.Find("input"), "41");
+
+            // Assert
+            Assert.Equal(2, model.Count);
+        }
+    }
 }

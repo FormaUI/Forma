@@ -357,4 +357,28 @@
             Assert.Throws<ArgumentOutOfRangeException>(act);
         }
     }
+
+    public sealed class Refusal
+    {
+        [Fact]
+        public void Should_refuse_a_value_sent_while_it_is_disabled()
+        {
+            // Arrange — a value sent to a slider whose browser holds the reader from it
+            using var ctx = new FormaSliderTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            var model = new FakeModel { Number = 7 };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaSlider @bind-Value="model.Number" Label="Border radius" Min="0" Max="20" Disabled="true" />
+            </FakeFormHost>);
+
+            // Act
+            cut.Find(".forma-slider").Input("12");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(7, model.Number),
+                () => Assert.Contains(loggerFactory.Entries, entry => entry.Level == LogLevel.Debug && entry.Message.Contains("while it is disabled or read-only was refused", StringComparison.Ordinal)));
+        }
+    }
 }
