@@ -536,6 +536,48 @@
         }
 
         [Fact]
+        public async Task Should_show_what_changed_under_a_source_when_a_newer_load_replaces_the_refresh()
+        {
+            // Arrange — a sidebar beside a list of the roots, one to a page, over a source that holds the content once told to
+            using var ctx = new FormaDataTreeTests();
+            var entries = CreateEntries().ToList();
+            var gate = new TaskCompletionSource();
+            var holding = false;
+            DataViewItemsProvider<Entry> provider = async request =>
+            {
+                if (holding && request.Kind == DataViewRequestKind.Content)
+                {
+                    await gate.Task;
+                }
+
+                var parentId = request.Parent?.Id;
+                var items = entries.Where(entry => entry.ParentId == parentId).ToArray();
+
+                return new DataViewPage<Entry>([.. items.Skip(request.StartIndex).Take(request.Count ?? items.Length)], items.Length);
+            };
+            var cut = ctx.Render(
+                @<FormaDataView ItemsProvider="provider" PageSize="1" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" HasChildren="@(entry => entry.IsFolder)">
+                    <FormaDataTree TItem="Entry" SelectsCurrent="true" />
+                    <FormaDataList TItem="Entry" />
+                </FormaDataView>);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
+            var engine = cut.FindComponent<FormaDataView<Entry>>();
+
+            // Act — a folder added at the root, a refresh whose content the source holds, and a move to the second page before it answers
+            entries.Add(new Entry(8, null, "Music", true));
+            holding = true;
+            Task refresh = null!;
+            Task move = null!;
+            await engine.InvokeAsync(() => { refresh = engine.Instance.RefreshDataAsync(); });
+            await engine.InvokeAsync(() => { move = engine.Instance.ScrollToItemAsync(1); });
+            await cut.ReleaseAsync(gate.SetResult);
+            await Task.WhenAll(refresh, move);
+
+            // Assert
+            Assert.Equal(["Documents", "Pictures", "Music"], Names(cut));
+        }
+
+        [Fact]
         public async Task Should_let_go_of_what_it_kept_of_the_nodes_it_no_longer_shows()
         {
             // Arrange — Documents open over its two children, and the token Reports is drawn with

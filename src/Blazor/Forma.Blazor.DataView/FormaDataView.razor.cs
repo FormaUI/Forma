@@ -2578,10 +2578,8 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         AnnounceSettled();
         await NotifyStateAsync();
 
-        if (areNodesStale)
-        {
-            await RefreshStaleNodesAsync();
-        }
+        // The nodes a load found stale are asked again by the load that completes, its own or one that replaced it.
+        await RefreshStaleNodesAsync();
     }
 
     // A load still answering after a moment is announced as loading; a quicker one says nothing until it settles.
