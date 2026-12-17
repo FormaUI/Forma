@@ -277,6 +277,10 @@ referenced without its build assets brings no format: the project neither embeds
 though it references the format's assembly. A project referenced without its assembly, as
 `ReferenceOutputAssembly="false"` references one, brings none either.
 
+Each question the build asks a referenced project, for its formats here and, as later sections set out, for a client's
+files and for a pack's name, is declared as the SDK declares its own, with the questions its answer asks in turn. A
+build of the project graph in isolation, as `-graph -isolate` runs one, then builds each answer ahead of the question.
+
 An extension starts with a dot and names no folder or wildcard, a marker is a regular expression .NET reads, and an
 implementation type is a full name C# writes, its namespaces and its name joined with dots. The build embeds a file as
 the format's where its name ends with the extension as written, so a file whose extension differs in case is no

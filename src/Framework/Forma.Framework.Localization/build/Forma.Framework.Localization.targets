@@ -282,4 +282,15 @@
         </ItemGroup>
     </Target>
 
+    <!--
+        The targets this file asks a referenced project, and those that answering asks the project's own references in
+        turn, declared as the SDK declares its own, so a build of the project graph in isolation builds each one ahead of
+        the question.
+    -->
+    <ItemGroup Condition="'$(IsGraphBuild)' == 'true' and '$(IsCrossTargetingBuild)' != 'true'">
+        <ProjectReferenceTargets Include="Build;Rebuild;Publish" Targets="GetLocaleFileFormats;GetHostLocaleAssemblyName;GetLocalePackName" SkipNonexistentTargets="true" />
+        <ProjectReferenceTargets Include="GetLocaleFileFormats;GetHostLocaleAssemblyName" Targets="GetTargetFrameworks" OuterBuild="true" SkipNonexistentTargets="true" />
+        <ProjectReferenceTargets Include="GetLocaleFileFormats;GetHostLocaleAssemblyName" Targets="GetTargetFrameworksWithPlatformForSingleTargetFramework;GetLocaleFileFormats" SkipNonexistentTargets="true" />
+    </ItemGroup>
+
 </Project>

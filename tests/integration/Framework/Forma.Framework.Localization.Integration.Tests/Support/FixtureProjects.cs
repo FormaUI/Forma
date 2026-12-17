@@ -154,6 +154,24 @@ public sealed class FixtureProjects : IDisposable
         return exitCode == 0 ? null : output;
     }
 
+    /// <summary>What a build of the graph of the project <paramref name="name"/> in isolation prints where restoring it or running <paramref name="target"/> fails, and null where both succeed.</summary>
+    /// <param name="name">The project's name.</param>
+    /// <param name="target">The target to run.</param>
+    public async Task<string?> GetIsolatedGraphFailureAsync(string name, string target)
+    {
+        // A restore doesn't run in isolation, so it runs on its own first.
+        var (restoreExitCode, restoreOutput) = await RunAsync(name, "Restore", [], restore: false).ConfigureAwait(false);
+
+        if (restoreExitCode != 0)
+        {
+            return restoreOutput;
+        }
+
+        var (exitCode, output) = await RunAsync(name, target, ["-graph", "-isolate"], restore: false).ConfigureAwait(false);
+
+        return exitCode == 0 ? null : output;
+    }
+
     /// <inheritdoc />
     public void Dispose()
         => _folder.Dispose();
@@ -175,8 +193,8 @@ public sealed class FixtureProjects : IDisposable
             : [];
     }
 
-    // Runs the target, restoring first, and answers its exit code and everything it printed.
-    private async Task<(int ExitCode, string Output)> RunAsync(string name, string target, IEnumerable<string> arguments)
+    // Runs the target, restoring first unless told not to, and answers its exit code and everything it printed.
+    private async Task<(int ExitCode, string Output)> RunAsync(string name, string target, IEnumerable<string> arguments, bool restore = true)
     {
         var start = new ProcessStartInfo("dotnet")
         {
@@ -186,7 +204,9 @@ public sealed class FixtureProjects : IDisposable
             UseShellExecute = false,
         };
 
-        foreach (var argument in (string[])["msbuild", Path.Combine(name, $"{name}.csproj"), "-restore", $"-t:{target}", .. arguments, "-nologo", "-nodeReuse:false"])
+        string[] restoring = restore ? ["-restore"] : [];
+
+        foreach (var argument in (string[])["msbuild", Path.Combine(name, $"{name}.csproj"), .. restoring, $"-t:{target}", .. arguments, "-nologo", "-nodeReuse:false"])
         {
             start.ArgumentList.Add(argument);
         }

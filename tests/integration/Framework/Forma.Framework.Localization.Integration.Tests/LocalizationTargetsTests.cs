@@ -1042,6 +1042,60 @@ public sealed class LocalizationTargetsTests
         }
     }
 
+    public sealed class GraphBuilds
+    {
+        // The format's type and the attributes an executable referencing it and a pack records, which it compiles against.
+        private const string RecordedTypes = """
+            namespace Forma.Framework.Localization
+            {
+                public sealed class LocaleFileFormatReferenceAttribute : System.Attribute
+                {
+                    public LocaleFileFormatReferenceAttribute(System.Type implementationType, string extension) { }
+                }
+
+                [System.AttributeUsage(System.AttributeTargets.Assembly, AllowMultiple = true)]
+                public sealed class LocalePackAttribute : System.Attribute
+                {
+                    public LocalePackAttribute(string name) { }
+                }
+            }
+
+            namespace Forma.Framework.Localization.Files
+            {
+                public sealed class LocaleFileFormatAttribute : System.Attribute
+                {
+                    public LocaleFileFormatAttribute(System.Type implementationType, string extension) { }
+                }
+            }
+
+            namespace Contoso.Yaml
+            {
+                public sealed class YamlLocaleFileFormat { }
+            }
+            """;
+
+        [Theory]
+        [InlineData("Build")]
+        [InlineData("Publish")]
+        public async Task Should_run_in_isolation_asking_each_reference_and_its_own_references(string target)
+        {
+            // Arrange — a tool referencing a pack's project and a library, which references a format's project
+            using var projects = new FixtureProjects();
+            projects.WriteProject("Contoso.Yaml", items: YamlDeclaration);
+            projects.WriteFile("Contoso.Yaml/YamlLocaleFileFormat.cs", RecordedTypes);
+            projects.WriteProject("Contoso.Library", items: """<ProjectReference Include="..\Contoso.Yaml\Contoso.Yaml.csproj" />""");
+            projects.WriteProject("Contoso.Locales.Hebrew", "<IsLocalePack>true</IsLocalePack><LocalePackCulture>he</LocalePackCulture>");
+            projects.WriteProject("Contoso.Tool", "<OutputType>Exe</OutputType>", """<ProjectReference Include="..\Contoso.Library\Contoso.Library.csproj" /><ProjectReference Include="..\Contoso.Locales.Hebrew\Contoso.Locales.Hebrew.csproj" />""");
+            projects.WriteFile("Contoso.Tool/Program.cs", "System.Console.WriteLine();");
+
+            // Act
+            var failure = await projects.GetIsolatedGraphFailureAsync("Contoso.Tool", target);
+
+            // Assert
+            Assert.Null(failure);
+        }
+    }
+
     // A locale file of the YAML format for the culture.
     private static string YamlLocaleFile(string culture)
         => $$"""
