@@ -7,6 +7,95 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A data view shows an error where its source fails to load
+
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+
+- **Decided:** a load whose source throws is logged at `Error` under the data view, which shows a localized message
+  saying the items couldn't be loaded in their place, its refresh offering the load again. The data view design states
+  the error state.
+- **Why:** a host's source failing, a database or a service down, reached the renderer and ended the reader's circuit,
+  where the maintainer's rule for an external service is that its failure ends nothing.
+- **Turned down:** leaving the failure to reach the renderer, the host's to handle.
+
+## A virtualizing data view checks its master box by the members it selects
+
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+
+- **Decided:** for an `Items` source, a data view counts the members of the set the host's selection holds when it
+  adopts that selection, and checks its master box only when that count reaches the set's.
+- **Why:** a virtualizing view holds no items on screen to check, so a selection holding as many items as the set,
+  none of them the set's, checked the box.
+- **Turned down:** counting the selection alone, which leaves that gap to a host that hands over such a selection.
+
+## A statically rendered data view opens sorted as its address says
+
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+
+- **Decided:** a grid and a sort menu apply the sort an address names as they collect their columns and options, in
+  their parameters' pass, so a statically rendered page opens sorted. The data view design records how the address is
+  applied.
+- **Why:** the columns are known only after the first render, so a static page drew its rows unsorted and never applied
+  the address's sort.
+- **Turned down:** keeping the two-step open, which only an interactive page finishes.
+
+## A localized text a translator broke shows its key's text
+
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+
+- **Decided:** a localized entry that can't be evaluated, as an unnamed expression for a named argument or a format
+  specifier its value refuses, shows the key's own text, in the source language, in its place, and logs the mistake once
+  at `Warning`, naming the key and the culture. A key whose own text breaks its syntax still throws, since that is the
+  code's mistake. This supersedes the localization design's rule that such a text throws `FormatException`.
+- **Why:** a translator's mistake ended the reader's circuit as the page rendered.
+- **Turned down:** throwing, leaving the locale lint to catch the mistake at build time.
+
+## Foreign content stays the policy's, proven contained
+
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+
+- **Decided:** the sanitizer leaves `svg` and `math` to the markup policy, as before, and the containment browser check
+  places hostile `svg` and `math` samples between host elements, so the containment claim is proven in every rendering.
+- **Why:** the parser's breakout rules in foreign content only close elements, so a closing tag can't reach past the
+  host's container; the check proves it rather than assuming it.
+- **Turned down:** adding `svg` and `math` to the floor, which takes them from a host policy that allows them.
+
+## The sanitizer reopens no formatting element
+
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+
+- **Decided:** the sanitizer doesn't reopen a formatting element after a misnested close, as the browser's parser does,
+  so `<b><i>x</b>y</i>` gives `y` without its italics. The output is contained and builds alike in static and
+  interactive rendering.
+- **Why:** reopening makes the output, and the sanitizer's work, grow quadratically with hostile input, which breaks
+  the floor's guarantee that the work grows with the content's length alone.
+- **Turned down:** matching the parser's formatting reconstruction.
+
+## An embedded player's frame may open popups
+
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+
+- **Decided:** `FormaVideoPlayer`'s embedded frame is sandboxed with `allow-scripts allow-same-origin allow-popups
+  allow-popups-to-escape-sandbox`.
+- **Why:** under the narrower sandbox the players played, but their own links out, as "Watch on YouTube", opened
+  nothing; a popup gives the frame no control over the host page.
+- **Turned down:** the narrower sandbox, leaving those links dead.
+
+## A host vouches for a PDF the file viewer embeds
+
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+
+- **Decided:** `DocumentResourceInfo` gains `IsTrusted`, false by default. `FormaFileViewer` embeds a PDF in an
+  `<object>` only where its provider set it, which a host's provider does only where its server answers that address
+  as `application/pdf` with `X-Content-Type-Options: nosniff`, or from an origin of its own. Forma's own providers never
+  set it, so every other PDF downloads.
+- **Why:** a browser shows no PDF in a sandboxed frame, and an `<object>` renders whatever the server answers, so only
+  the host can know that an address serves a PDF.
+- **Turned down:**
+  - embedding a PDF from another origin, which needs no host code but downloads every same-origin PDF, and lets a
+    hostile document there show a convincing page;
+  - never embedding a PDF.
+
 ## A browser-called handler hands a host's failure to the renderer
 
 *December 17, 2026, by a session, checking Forma's stability for `1.0.0-preview.32`.*
