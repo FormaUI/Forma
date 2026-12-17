@@ -469,7 +469,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     /// <inheritdoc />
     public bool IsAllSelected
         => MasterReachesSet
-            ? _totalItemCount is > 0 && _selectedSet.Count >= _totalItemCount
+            ? _totalItemCount is > 0 && _selectedSet.Count >= _totalItemCount && SelectableItems.All(IsSelected)
             : SelectableItems.Any() && SelectableItems.All(IsSelected);
 
     /// <inheritdoc />

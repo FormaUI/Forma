@@ -1105,6 +1105,28 @@
         }
 
         [Fact]
+        public void Should_leave_the_master_box_unchecked_over_a_set_the_selection_holds_no_item_of_in_direct_mode()
+        {
+            // Arrange — the host's selection holds as many items as the set does, none of them the set's
+            using var ctx = new FormaDataGridTests();
+            var others = new[] { new GridItem(7, "Item 7"), new GridItem(8, "Item 8"), new GridItem(9, "Item 9") };
+
+            // Act
+            var cut = ctx.Render(
+                @<FormaDataView Items="CreateItems(3)" PageSize="10" EnableCheckedSelection="true" CheckedSelectionOptions="@(new CheckedSelectionOptions { SelectAllMode = SelectAllMode.Direct })" SelectedItems="others">
+                    <FormaDataGrid>
+                        <Columns>
+                            <FormaPropertyColumn Property="@(item => item.Title)" />
+                        </Columns>
+                    </FormaDataGrid>
+                </FormaDataView>);
+            Assert.Single(cut.FindAll("thead input[type=checkbox]"));
+
+            // Assert
+            Assert.False(cut.Find("thead .forma-data-grid-master input[type=checkbox]").HasAttribute("checked"));
+        }
+
+        [Fact]
         public async Task Should_offer_the_set_in_the_footer_once_the_page_is_selected_in_pager_mode()
         {
             // Arrange

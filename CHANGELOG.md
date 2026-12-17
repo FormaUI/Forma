@@ -269,6 +269,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   went on showing what the source held before the refresh.
 - `FormaDataGrid` takes a column or a table wider than any screen at the widest a screen shows, 30,720 pixels, where
   frozen columns whose widths added up past any number threw as the grid rendered.
+- The master box of a data view whose select-all reaches the whole set is checked only where the items on screen are
+  selected too, where a selection holding as many items as the set, none of them the set's, checked it.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now
