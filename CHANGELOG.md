@@ -273,6 +273,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   selected too, where a selection holding as many items as the set, none of them the set's, checked it.
 - A paged data view stays on a page whose source counts items past it and answers none of them, where it asked the
   source for the same page again without end.
+- A data view asked for its next page, or to load, after it was disposed does nothing, where it threw
+  `ObjectDisposedException`.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

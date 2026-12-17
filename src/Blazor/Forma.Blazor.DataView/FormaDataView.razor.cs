@@ -1055,7 +1055,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     /// <inheritdoc />
     public Task LoadMoreAsync()
     {
-        if (!IsAppending || !_hasLoaded || (!_hasMore && !_isAppendFailed))
+        if (IsDisposed || !IsAppending || !_hasLoaded || (!_hasMore && !_isAppendFailed))
         {
             return Task.CompletedTask;
         }
@@ -2131,10 +2131,12 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     /// <inheritdoc />
     protected override async ValueTask DisposeAsyncCore()
     {
+        // A page or a load asked for once the data view has gone finds no run to join.
         if (_loadCancellation is not null)
         {
             await _loadCancellation.CancelAsync();
             _loadCancellation.Dispose();
+            _loadCancellation = null;
         }
 
         if (_rangeCancellation is not null)
@@ -2479,6 +2481,11 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
 
     private async Task LoadAsync(bool asksNodesAgain = false)
     {
+        if (IsDisposed)
+        {
+            return;
+        }
+
         // Every load may order the items anew, so a position read against the last order names nothing now.
         _orderVersion++;
         if (_loadCancellation is { } supersededCancellation)

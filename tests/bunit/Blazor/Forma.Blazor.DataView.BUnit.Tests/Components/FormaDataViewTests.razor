@@ -2405,6 +2405,26 @@
                 () => Assert.Equal([(0, 2), (2, 2)], source.Requests));
         }
 
+        [Fact]
+        public async Task Should_ask_for_no_page_once_it_has_gone()
+        {
+            // Arrange
+            using var ctx = new FormaDataViewTests();
+            var source = new Source(Shown("a", "b", "c", "d", "e"));
+            var cut = Render(ctx, source);
+            Assert.Equal(2, GetNames(cut).Count);
+            var engine = cut.FindComponent<FormaDataView<Entry>>().Instance;
+            await ctx.DisposeComponentsAsync();
+
+            // Act — the end of its items, reported as it went, asks for the next page
+            var exception = await Record.ExceptionAsync(() => ctx.Renderer.Dispatcher.InvokeAsync(engine.LoadMoreAsync));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Null(exception),
+                () => Assert.Equal([(0, 2)], source.Requests));
+        }
+
         private static IRenderedComponent<IComponent> RenderAutomatic(FormaDataViewTests ctx, Source source)
             => ctx.Render(
                 @<FormaDataView TItem="Entry" ItemsProvider="source.ProvideAsync" PageSize="2" AppendMode="DataViewAppendMode.Automatic" ItemKey="@(entry => entry.Name)" ItemName="@(entry => entry.Name)">
