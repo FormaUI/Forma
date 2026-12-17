@@ -231,6 +231,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   at a plain space alone, so a search parted by any other found nothing.
 - `Emoji` refuses a character longer than 64 UTF-16 code units, past the longest sequence Unicode names. A single letter
   carrying thousands of accents was taken as an emoji.
+- A culture route's `HrefLang`, an `InputRoute`'s action and `CssColorValue.FromProperty` refuse a value ending in a
+  line break. Each took a value with one line break at its end, which the page's markup or its routes then carried.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

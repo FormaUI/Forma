@@ -36,7 +36,7 @@ public abstract partial record CssColorValue
     {
     }
 
-    [GeneratedRegex("^--[A-Za-z0-9_-]+$")]
+    [GeneratedRegex("^--[A-Za-z0-9_-]+\\z")]
     private static partial Regex PropertyNamePattern();
 
     private sealed record LiteralColorValue(CssColor Color) : CssColorValue

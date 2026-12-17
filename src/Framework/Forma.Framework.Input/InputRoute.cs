@@ -93,6 +93,6 @@ public sealed partial record InputRoute
         return action;
     }
 
-    [GeneratedRegex("^[a-z0-9-]+(\\.[a-z0-9-]+)+$")]
+    [GeneratedRegex("^[a-z0-9-]+(\\.[a-z0-9-]+)+\\z")]
     private static partial Regex ActionIdentifier();
 }

@@ -31,6 +31,10 @@ public sealed class InputRouteTests
     }
 
     [Fact]
+    public void Should_refuse_an_action_ending_in_a_line_break()
+        => Assert.Throws<ArgumentException>(() => new InputRoute("toolbar.bold\n"));
+
+    [Fact]
     public void Should_accept_a_qualified_action()
     {
         // Act

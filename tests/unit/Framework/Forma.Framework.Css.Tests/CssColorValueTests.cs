@@ -53,6 +53,7 @@ public sealed class CssColorValueTests
     [InlineData("--success color")]
     [InlineData("--success;color")]
     [InlineData("var(--success-color)")]
+    [InlineData("--success-color\n")]
     public void Should_refuse_a_name_that_isn_t_a_custom_property_s(string propertyName)
     {
         // Act

@@ -81,7 +81,7 @@ public sealed partial class CultureRouter : ICultureAddressing
     public IReadOnlyList<CulturePage> Pages { get; }
 
     // Google reads an ISO 639-1 language with an optional ISO 15924 script and ISO 3166-1 alpha-2 region.
-    [GeneratedRegex("^[a-z]{2}(-[a-z]{4})?(-[a-z]{2})?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex("^[a-z]{2}(-[a-z]{4})?(-[a-z]{2})?\\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex HrefLangPattern { get; }
 
     /// <summary>The name of the cookie naming the route last chosen by the application at <paramref name="pathBase"/>.</summary>

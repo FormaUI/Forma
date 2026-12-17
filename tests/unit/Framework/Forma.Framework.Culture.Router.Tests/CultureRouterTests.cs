@@ -100,6 +100,7 @@ public sealed class CultureRouterTests
     [InlineData("es-419")]
     [InlineData("spa")]
     [InlineData("es-latam")]
+    [InlineData("es\n")]
     public void Should_reject_a_token_that_is_not_a_usable_hreflang(string token)
     {
         // Arrange
