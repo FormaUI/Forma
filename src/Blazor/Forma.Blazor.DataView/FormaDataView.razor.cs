@@ -1833,7 +1833,10 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     /// <param name="itemToken">The token of the item the gesture landed on.</param>
     /// <param name="isAdditive">Whether the gesture toggles the item rather than replacing the selection with it.</param>
     [JSInvokable]
-    public async Task HandleSelectAsync(int itemToken, bool isAdditive)
+    public Task HandleSelectAsync(int itemToken, bool isAdditive)
+        => RunOnRendererAsync(() => SelectTokenAsync(itemToken, isAdditive));
+
+    private async Task SelectTokenAsync(int itemToken, bool isAdditive)
     {
         if (!_itemTokens.TryGetItem(itemToken, out var item))
         {
@@ -1870,13 +1873,16 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     /// <param name="itemToken">The token of the item.</param>
     [JSInvokable]
     public Task HandleActivateAsync(int itemToken)
-        => _itemTokens.TryGetItem(itemToken, out var item) ? ActivateAsync(item) : Task.CompletedTask;
+        => RunOnRendererAsync(() => _itemTokens.TryGetItem(itemToken, out var item) ? ActivateAsync(item) : Task.CompletedTask);
 
     /// <summary>Checks or unchecks the box of the item a checking press landed on, or activates the item where it cannot be selected.</summary>
     /// <param name="itemToken">The token of the item.</param>
     /// <remarks>A selected item that cannot be selected is unchecked, as its box unchecks it; a disabled one is left as it is.</remarks>
     [JSInvokable]
     public Task HandleCheckAsync(int itemToken)
+        => RunOnRendererAsync(() => CheckTokenAsync(itemToken));
+
+    private Task CheckTokenAsync(int itemToken)
     {
         if (!_itemTokens.TryGetItem(itemToken, out var item))
         {
@@ -1893,16 +1899,19 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     /// <remarks>A token naming no item the view holds, or an item that can't be selected or is checked already, changes nothing.</remarks>
     [JSInvokable]
     public Task HandleHoldAsync(int itemToken)
-        => EnableCheckedSelection && _itemTokens.TryGetItem(itemToken, out var item) && IsSelectable(item) && !IsSelected(item)
+        => RunOnRendererAsync(() => EnableCheckedSelection && _itemTokens.TryGetItem(itemToken, out var item) && IsSelectable(item) && !IsSelected(item)
             ? ToggleSelectionAsync(item, true)
-            : Task.CompletedTask;
+            : Task.CompletedTask);
 
     /// <summary>Replaces or extends the selection with a contiguous range of items.</summary>
     /// <param name="itemTokens">The tokens of the items in the range, as the transfer carries them.</param>
     /// <param name="isAdditive">Whether the range extends the selection rather than replacing it.</param>
     /// <remarks>A gesture carrying no list of tokens is refused and logged; a token naming no item the view holds names nothing to select.</remarks>
     [JSInvokable]
-    public async Task HandleRangeSelectAsync(JSTransfer itemTokens, bool isAdditive)
+    public Task HandleRangeSelectAsync(JSTransfer itemTokens, bool isAdditive)
+        => RunOnRendererAsync(() => SelectTokenRangeAsync(itemTokens, isAdditive));
+
+    private async Task SelectTokenRangeAsync(JSTransfer itemTokens, bool isAdditive)
     {
         if (itemTokens is null)
         {
@@ -1947,7 +1956,10 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     /// <param name="isAdditive">Whether the range extends the selection rather than replacing it.</param>
     /// <remarks>A range from or to a position below the first is refused and logged; one reaching past the set selects the items in it.</remarks>
     [JSInvokable]
-    public async Task HandleRangeSelectByPositionAsync(int fromPosition, int toPosition, bool isAdditive)
+    public Task HandleRangeSelectByPositionAsync(int fromPosition, int toPosition, bool isAdditive)
+        => RunOnRendererAsync(() => SelectPositionRangeAsync(fromPosition, toPosition, isAdditive));
+
+    private async Task SelectPositionRangeAsync(int fromPosition, int toPosition, bool isAdditive)
     {
         if (ActivePositions is not { } positions)
         {
@@ -2017,7 +2029,25 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     /// <param name="anchorPosition">The position of the range's anchor, for a move that extends.</param>
     /// <remarks>A mode the behavior doesn't name, or an anchor below the first position, is logged and left unused, so the move lands the focus alone.</remarks>
     [JSInvokable]
-    public async Task HandleSeekAsync(int request, bool isLast, string mode, int? anchorPosition)
+    public Task HandleSeekAsync(int request, bool isLast, string mode, int? anchorPosition)
+        => RunOnRendererAsync(() => SeekEdgeAsync(request, isLast, mode, anchorPosition));
+
+    // The browser's script discards what a handler answers, so a host's failure in a callback a handler runs goes to the
+    // renderer as an event's does.
+    [SuppressMessage("Design", "CA1031", Justification = "A host's callback failing is the component's own failure, handed to the renderer as it would be from an event.")]
+    private async Task RunOnRendererAsync(Func<Task> handle)
+    {
+        try
+        {
+            await InvokeAsync(handle);
+        }
+        catch (Exception exception)
+        {
+            await DispatchExceptionAsync(exception);
+        }
+    }
+
+    private async Task SeekEdgeAsync(int request, bool isLast, string mode, int? anchorPosition)
     {
         var order = _orderVersion;
         var view = ActiveViewKey;

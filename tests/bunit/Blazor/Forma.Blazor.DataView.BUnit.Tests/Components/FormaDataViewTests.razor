@@ -737,7 +737,7 @@
         }
 
         [Fact]
-        public async Task Should_let_go_of_a_move_whose_read_failed()
+        public async Task Should_let_go_of_a_move_whose_read_failed_and_hand_the_renderer_its_failure()
         {
             // Arrange — the read the move needs throws
             using var ctx = new FormaDataViewTests();
@@ -755,10 +755,12 @@
 
             // Act
             failing = true;
-            await Assert.ThrowsAsync<InvalidOperationException>(() => engine.InvokeAsync(() => engine.Instance.HandleSeekAsync(1, isLast: true, "select", null)));
+            await engine.InvokeAsync(() => engine.Instance.HandleSeekAsync(1, isLast: true, "select", null));
 
             // Assert
             Assert.Equal(cancels + 1, CancelCount(ctx));
+            Assert.True(ctx.Renderer.UnhandledException.IsCompletedSuccessfully);
+            Assert.Equal("The store is gone.", (await ctx.Renderer.UnhandledException).Message);
         }
 
         [Fact]
@@ -1115,6 +1117,52 @@
             Assert.Multiple(
                 () => Assert.Equal("true", busyWhileAttaching),
                 () => Assert.Null(cut.Find(".forma-data-view-region").GetAttribute("aria-busy")));
+        }
+
+        [Fact]
+        public async Task Should_hand_the_renderer_a_failure_in_the_host_s_answer_to_a_press_selecting_an_item()
+        {
+            // Arrange
+            using var ctx = new FormaDataViewTests();
+            var products = new[] { new Product(1, "Hammer"), new Product(2, "Atlas") };
+            void FailSelecting(IReadOnlyList<Product> selected)
+                => throw new InvalidOperationException("The host's answer failed.");
+            var cut = ctx.Render(
+                @<FormaDataView Items="products.AsQueryable()" EnablePagination="false" EnableItemSelection="true" ItemName="@(product => product.Name)" SelectedItemsChanged="@((IReadOnlyList<Product> selected) => FailSelecting(selected))">
+                    <FormaDataList TItem="Product" />
+                </FormaDataView>);
+            var engine = cut.FindComponent<FormaDataView<Product>>();
+            var token = int.Parse(cut.FindAll("[data-item]")[1].GetAttribute("data-item")!, System.Globalization.CultureInfo.InvariantCulture);
+
+            // Act
+            await engine.InvokeAsync(() => engine.Instance.HandleSelectAsync(token, isAdditive: false));
+
+            // Assert
+            Assert.True(ctx.Renderer.UnhandledException.IsCompletedSuccessfully);
+            Assert.Equal("The host's answer failed.", (await ctx.Renderer.UnhandledException).Message);
+        }
+
+        [Fact]
+        public async Task Should_hand_the_renderer_a_failure_in_the_host_s_answer_to_a_press_activating_an_item()
+        {
+            // Arrange
+            using var ctx = new FormaDataViewTests();
+            var products = new[] { new Product(1, "Hammer"), new Product(2, "Atlas") };
+            void FailActivating(Product product)
+                => throw new InvalidOperationException("The host's answer failed.");
+            var cut = ctx.Render(
+                @<FormaDataView Items="products.AsQueryable()" EnablePagination="false" ItemName="@(product => product.Name)" OnItemClick="@((Product product) => FailActivating(product))">
+                    <FormaDataList TItem="Product" />
+                </FormaDataView>);
+            var engine = cut.FindComponent<FormaDataView<Product>>();
+            var token = int.Parse(cut.FindAll("[data-item]")[0].GetAttribute("data-item")!, System.Globalization.CultureInfo.InvariantCulture);
+
+            // Act
+            await engine.InvokeAsync(() => engine.Instance.HandleActivateAsync(token));
+
+            // Assert
+            Assert.True(ctx.Renderer.UnhandledException.IsCompletedSuccessfully);
+            Assert.Equal("The host's answer failed.", (await ctx.Renderer.UnhandledException).Message);
         }
 
         [Fact]

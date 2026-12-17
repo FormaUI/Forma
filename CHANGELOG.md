@@ -277,6 +277,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `ObjectDisposedException`.
 - The address leaves the view out while the first view a reader can choose shows, where a data view with a sidebar
   tree declared before that view wrote it.
+- A data view hands the renderer a host's failure in a callback a reader's press, a range or a move to the first or the
+  last item runs, as `SelectedItemsChanged` or `OnItemClick`, as an event's failure is handed to it. The browser dropped
+  such a failure, so the press stopped with nothing reported.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now
