@@ -233,6 +233,7 @@ public sealed partial class FormaNumberInput<TValue> : FormaInputBase<TValue>, I
         if (MaxDecimalPlaces is { } maxDecimalPlaces)
         {
             ArgumentOutOfRangeException.ThrowIfNegative(maxDecimalPlaces, nameof(MaxDecimalPlaces));
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(maxDecimalPlaces, 28, nameof(MaxDecimalPlaces));
             ArgumentOutOfRangeException.ThrowIfGreaterThan(MinDecimalPlaces, maxDecimalPlaces);
         }
 

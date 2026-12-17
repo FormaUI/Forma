@@ -335,6 +335,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   either side of today whatever the other bound and the highlighted dates were, so a `MaxDate` more than ten years
   past offered no year and showed a month after it, and a highlighted date outside those years couldn't be shown.
   The pickers that open a calendar, `FormaDatePicker`, `FormaDateRangePicker` and `FormaDateTimePicker`, do the same.
+- `FormaNumberInput` refuses a `MaxDecimalPlaces` above 28, the places a `decimal` holds, as it does a
+  `MinDecimalPlaces`. It wrote the step of a statically rendered field with a zero for every place asked for.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

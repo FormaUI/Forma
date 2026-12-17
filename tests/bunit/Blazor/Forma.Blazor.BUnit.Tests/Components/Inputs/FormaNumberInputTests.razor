@@ -1443,4 +1443,23 @@
                 () => Assert.Empty(cut.FindAll(".forma-field-message")));
         }
     }
+
+    public sealed class DecimalPlacesLimit
+    {
+        [Fact]
+        public void Should_refuse_more_decimal_places_than_a_decimal_holds()
+        {
+            // Arrange
+            using var ctx = new FormaNumberInputTests();
+            var model = new Stock();
+
+            // Act
+            var render = () => ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaNumberInput @bind-Value="model.Price" Label="Price" MaxDecimalPlaces="29" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Equal("MaxDecimalPlaces", Assert.Throws<ArgumentOutOfRangeException>(render).ParamName);
+        }
+    }
 }
