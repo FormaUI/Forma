@@ -15,6 +15,7 @@ using Microsoft.JSInterop;
 public sealed class JSModule(IJSEnvironment js, string path) : IAsyncDisposable
 {
     private Task<IJSObjectReference>? _import;
+    private bool _isDisposed;
 
     /// <summary>Invokes a void-returning export of the module.</summary>
     public async ValueTask InvokeVoidAsync(string identifier, params object?[] args)
@@ -166,6 +167,7 @@ public sealed class JSModule(IJSEnvironment js, string path) : IAsyncDisposable
     /// <remarks>An import still under way is released once it completes, which disposing doesn't wait for, so a runtime that never answers it, as a web view being torn down answers none, can't hold disposal open.</remarks>
     public ValueTask DisposeAsync()
     {
+        _isDisposed = true;
         var import = _import;
         _import = null;
 
@@ -182,10 +184,17 @@ public sealed class JSModule(IJSEnvironment js, string path) : IAsyncDisposable
     /// <summary>Imports the module and returns its reference.</summary>
     /// <remarks>
     /// The first call starts the import and every later call shares it while it runs and once it succeeded. An import
-    /// that failed fails every caller sharing it and is then dropped, so the next call imports again.
+    /// that failed fails every caller sharing it and is then dropped, so the next call imports again. A module disposed
+    /// imports nothing again, so no reference outlives it.
     /// </remarks>
+    /// <exception cref="ObjectDisposedException">The module has been disposed, as the task's failure.</exception>
     public Task<IJSObjectReference> ImportAsync()
     {
+        if (_isDisposed)
+        {
+            return Task.FromException<IJSObjectReference>(new ObjectDisposedException(nameof(JSModule), $"The module {path} has been disposed."));
+        }
+
         if (_import is { IsFaulted: true } or { IsCanceled: true })
         {
             _import = null;
@@ -214,6 +223,10 @@ public sealed class JSModule(IJSEnvironment js, string path) : IAsyncDisposable
         catch (JSException ex)
         {
             InteropLog.ImportFailed(js.Logger, ex, path, js.RuntimeId);
+            return null;
+        }
+        catch (ObjectDisposedException)
+        {
             return null;
         }
     }

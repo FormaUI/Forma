@@ -415,6 +415,27 @@ public sealed class JSModuleTests
         }
 
         [Fact]
+        public async Task Should_import_nothing_once_disposed()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            await using var moduleReference = new FakeJSObjectReference((_, _) => null);
+            var js = new RecordingJSRuntime((_, _) => moduleReference);
+            var module = new JSModule(CreateEnvironment(js, loggerFactory), Path);
+            await module.TryInvokeVoidAsync("measure");
+            await module.DisposeAsync();
+
+            // Act
+            var hasRun = await module.TryInvokeVoidAsync("measure");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.False(hasRun),
+                () => Assert.Single(js.Recorder.GetCalls("import")),
+                () => Assert.Empty(loggerFactory.Entries));
+        }
+
+        [Fact]
         public async Task Should_not_report_a_failed_import_a_second_time()
         {
             // Arrange

@@ -202,6 +202,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   reported.
 - `FormaWindow` takes no input once closed while its host still draws it: a press, the focus, its title bar's
   commands, the router's dismissal and new parameters each leave it as it is. Each threw an `ArgumentException`.
+- `JSModule` imports nothing once it's disposed, so a wrapper called after its component is taken away leaves no module
+  in the browser. It imported the module again, and nothing released that import.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now
