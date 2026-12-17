@@ -35,6 +35,30 @@
         }
 
         [Fact]
+        public void Should_stay_on_a_page_its_source_counts_items_past_and_answers_none_of()
+        {
+            // Arrange — a source counting ten items and answering none of them, asked for the second page of two
+            using var ctx = new FormaDataViewTests();
+            var moves = new List<int>();
+            var asked = 0;
+            DataViewItemsProvider<Product> provider = _ => ++asked > 20
+                ? throw new InvalidOperationException("The source was asked again and again.")
+                : ValueTask.FromResult(new DataViewPage<Product>([], 10));
+
+            // Act
+            var cut = ctx.Render(
+                @<FormaDataView TItem="Product" ItemsProvider="provider" PageSize="2" Page="2" PageChanged="@((int page) => moves.Add(page))" ItemName="@(product => product.Name)">
+                    <FormaDataList TItem="Product" />
+                </FormaDataView>);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(1, asked),
+                () => Assert.Empty(moves),
+                () => Assert.Empty(cut.FindAll("[role=listitem]")));
+        }
+
+        [Fact]
         public void Should_give_way_from_a_page_the_address_names_past_any_index_a_set_holds()
         {
             // Arrange — five products two to a page, and an address naming a page whose first item stands past the last index there is

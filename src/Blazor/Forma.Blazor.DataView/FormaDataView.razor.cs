@@ -2555,10 +2555,11 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
             }
 
             // A page past the last, because the rows on it went away, gives way to the last page that exists; one whose positions the
-            // source read and left out whole is a page, and stays.
-            if (EnablePagination && !IsAppending && _page > 1 && _items.Count == 0 && (page.ReadCount ?? 0) == 0 && PagedCount is { } total)
+            // source read and left out whole is a page, and stays, as does one its source counts items on and answers none of.
+            if (EnablePagination && !IsAppending && _page > 1 && _items.Count == 0 && (page.ReadCount ?? 0) == 0 && PagedCount is { } total
+                && (int)Math.Max(1, ((long)total + PageSize - 1) / PageSize) is var lastPage && lastPage < _page)
             {
-                await MoveToPageAsync(Math.Max(1, (total + PageSize - 1) / PageSize));
+                await MoveToPageAsync(lastPage);
                 await LoadAsync(asksNodesAgain: areNodesStale);
                 return;
             }
