@@ -88,6 +88,9 @@ public sealed partial class FormaNumberInput<TValue> : FormaInputBase<TValue>, I
 
     private static readonly bool IsBinaryFraction = NumberType == typeof(double) || NumberType == typeof(float);
 
+    // Every place a double holds, written in full.
+    private static readonly string ExponentFreeFormat = $"0.{new string('#', 339)}";
+
     // The numbers a whole type holds, which a step stops at; a fractional type holds more than any decimal can.
     private static readonly (decimal LowestValue, decimal HighestValue) TypeRange =
         NumberType == typeof(int) ? (int.MinValue, int.MaxValue)
@@ -547,7 +550,18 @@ public sealed partial class FormaNumberInput<TValue> : FormaInputBase<TValue>, I
 
     /// <inheritdoc />
     protected override string? FormatValueAsString(TValue? value)
-        => value is IFormattable number ? number.ToString(DisplayFormat, Context.CultureState.Culture) : null;
+    {
+        if (value is not IFormattable number)
+        {
+            return null;
+        }
+
+        var culture = Context.CultureState.Culture;
+        var text = number.ToString(DisplayFormat, culture);
+
+        // A double or a float far from one is written with an exponent, which the field reads no number from, so it is written in full.
+        return IsBinaryFraction && text.Contains('E', StringComparison.Ordinal) ? number.ToString(ExponentFreeFormat, culture) : text;
+    }
 
     /// <inheritdoc />
     protected override bool TryParseValueFromString(string? value, out TValue result, [NotNullWhen(false)] out string? validationErrorMessage)

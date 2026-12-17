@@ -1397,4 +1397,50 @@
             public float? Level { get; set; }
         }
     }
+
+    public sealed class Exponents
+    {
+        [Theory]
+        [InlineData(0.00005, "0.00005")]
+        [InlineData(-0.00000012, "-0.00000012")]
+        [InlineData(1e15, "1000000000000000")]
+        [InlineData(0.0001, "0.0001")]
+        public void Should_write_a_number_far_from_one_in_full(double value, string expected)
+        {
+            // Arrange
+            using var ctx = new FormaNumberInputTests();
+            using var culture = new CultureFixture("en-US");
+            var model = new FakeModel { Ratio = value };
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaNumberInput @bind-Value="model.Ratio" Label="Ratio" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Equal(expected, cut.Find("input").GetAttribute("value"));
+        }
+
+        [Fact]
+        public async Task Should_read_back_the_number_it_wrote_in_full()
+        {
+            // Arrange — a number the field once wrote as 5E-05, which it reads no number from
+            using var ctx = new FormaNumberInputTests();
+            var fields = new TextFieldProbe(ctx);
+            using var culture = new CultureFixture("en-US");
+            var model = new FakeModel { Ratio = 0.00005 };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaNumberInput @bind-Value="model.Ratio" Label="Ratio" />
+            </FakeFormHost>);
+            var written = cut.Find("input").GetAttribute("value")!;
+
+            // Act
+            await fields.ChangeAsync(cut.Find("input"), written + "1");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(0.000051, model.Ratio),
+                () => Assert.Empty(cut.FindAll(".forma-field-message")));
+        }
+    }
 }

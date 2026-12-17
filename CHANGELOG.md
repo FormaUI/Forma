@@ -329,6 +329,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   renderer as any other failure of the search does.
 - `FormaNumberInput` takes a `float` at its `Min` or `Max`. It compared a `float` with its limits as a `double`, which
   holds 99.9 as a `float` a little above 99.9, so 99.9 was refused at a `Max` of 99.9.
+- `FormaNumberInput` writes a `double` or a `float` far from one in full, 0.00005 for one it wrote as `5E-05`, text its
+  own reading refuses, so a reader who edited such a number was told it must be a number.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now
