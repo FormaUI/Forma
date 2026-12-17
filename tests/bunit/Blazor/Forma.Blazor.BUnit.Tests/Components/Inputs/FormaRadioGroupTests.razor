@@ -346,4 +346,35 @@
                 .Where(invocation => invocation.Identifier == "Blazor._internal.domWrapper.focus")
                 .Select(invocation => Assert.IsType<ElementReference>(invocation.Arguments[0]).Id)];
     }
+
+    public sealed class OptionsChanged
+    {
+        [Fact]
+        public async Task Should_focus_the_option_chosen_after_an_option_is_added()
+        {
+            // Arrange
+            using var ctx = new FormaRadioGroupTests();
+            List<SelectOption<int?>> options = [new(1, "Open"), new(2, "Closed")];
+            List<SelectOption<int?>> moreOptions = [.. options, new(3, "Archived")];
+            var model = new FakeModel { Status = 2 };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaRadioGroup TValue="int?" @bind-Value="model.Status" Options="options" Label="Status" />
+            </FakeFormHost>);
+            var group = cut.FindComponent<FormaRadioGroup<int?>>();
+            var chosen = cut.FindAll("input[type=radio]")[1].GetAttribute("blazor:elementReference");
+            group.Render(parameters => parameters.Add(p => p.Options, moreOptions));
+
+            // Act
+            var asked = await group.InvokeAsync(() => group.Instance.FocusAsync().AsTask());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.True(asked),
+                () => Assert.Equal(
+                    [chosen],
+                    ctx.JSInterop.Invocations
+                        .Where(invocation => invocation.Identifier == "Blazor._internal.domWrapper.focus")
+                        .Select(invocation => Assert.IsType<ElementReference>(invocation.Arguments[0]).Id)));
+        }
+    }
 }

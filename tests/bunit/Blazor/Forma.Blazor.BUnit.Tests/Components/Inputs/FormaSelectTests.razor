@@ -799,4 +799,35 @@
             Assert.Equal(1, model.Status);
         }
     }
+
+    public sealed class OptionsChanged
+    {
+        [Fact]
+        public async Task Should_move_the_focus_in_an_open_list_after_an_option_is_added()
+        {
+            // Arrange — the list open as its options grow by one
+            using var ctx = new FormaSelectTests();
+            var router = new InputRouterProbe(ctx);
+            List<SelectOption<int?>> options = [new(1, "Cycling"), new(2, "Running")];
+            List<SelectOption<int?>> moreOptions = [.. options, new(3, "Swimming")];
+            var model = new FakeModel();
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaSelect TValue="int?" @bind-Value="model.Status" Options="options" Label="Status" />
+            </FakeFormHost>);
+            var select = cut.FindComponent<FormaSelect<int?>>();
+            await router.RouteAsync("select.open", "ArrowDown");
+            select.Render(parameters => parameters.Add(p => p.Options, moreOptions));
+            var popover = cut.FindComponent<FormaPopover>().Instance;
+
+            // Act
+            await router.RouteAsync(popover.RootElement, "select.find", "r");
+
+            // Assert — the focus moves to an element the option was drawn with
+            Assert.False(string.IsNullOrEmpty(
+                ctx.JSInterop.Invocations
+                    .Where(invocation => invocation.Identifier == "Blazor._internal.domWrapper.focus")
+                    .Select(invocation => Assert.IsType<ElementReference>(invocation.Arguments[0]).Id)
+                    .LastOrDefault()));
+        }
+    }
 }

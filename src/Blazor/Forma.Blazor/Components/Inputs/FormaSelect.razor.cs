@@ -133,7 +133,8 @@ public sealed partial class FormaSelect<TValue> : FormaInputBase<TValue>, IDisab
 
         if (_optionElements.Length != Options.Count)
         {
-            _optionElements = new ElementReference[Options.Count];
+            // An option still drawn keeps the element it was given, which the renderer hands over once.
+            Array.Resize(ref _optionElements, Options.Count);
             _optionIndexes = [.. Enumerable.Range(0, Options.Count)];
         }
     }
