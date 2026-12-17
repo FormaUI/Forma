@@ -603,11 +603,86 @@
             // Act
             await router.RouteAsync("map.select", ClickOn("BR"));
 
-            // Assert
+            // Assert — the announcement kept as the host's value comes back the reader's
             Assert.Multiple(
                 () => Assert.Equal(["AR"], selectedBefore),
                 () => Assert.Equal("BR", selected),
-                () => Assert.Equal(["BR"], ReadSelectedCountries(cut)));
+                () => Assert.Equal(["BR"], ReadSelectedCountries(cut)),
+                () => Assert.Equal("Brazil selected", cut.Find(".forma-world-map-announcement").TextContent));
+        }
+
+        [Theory]
+        [InlineData("he-IL", "סומנה: ברזיל")]
+        [InlineData("es-ES", "Seleccionado: Brasil")]
+        public async Task Should_announce_the_selection_in_its_culture(string culture, string expected)
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync(culture);
+            var router = new InputRouterProbe(ctx);
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1)" />);
+
+            // Act
+            await router.RouteAsync("map.select", ClickOn("BR"));
+
+            // Assert
+            Assert.Equal(expected, cut.Find(".forma-world-map-announcement").TextContent);
+        }
+
+        [Fact]
+        public async Task Should_empty_its_announcement_once_its_host_selects_another_country_so_the_reader_hears_the_same_selection_again()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+            var router = new InputRouterProbe(ctx);
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1, 2)" />);
+            var map = cut.FindComponent<FormaWorldMap>();
+            await router.RouteAsync("map.select", ClickOn("BR"));
+
+            // Act — the host gives Argentina, and the reader selects Brazil again
+            map.Render(parameters => parameters.Add(p => p.SelectedCountry, "AR"));
+            var announcementAfterHost = cut.Find(".forma-world-map-announcement").TextContent;
+            await router.RouteAsync("map.select", ClickOn("BR"));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(announcementAfterHost),
+                () => Assert.Equal("Brazil selected", cut.Find(".forma-world-map-announcement").TextContent));
+        }
+
+        [Fact]
+        public async Task Should_outline_the_selected_country_in_a_drawing_of_its_own_tracing_its_shape()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+            var router = new InputRouterProbe(ctx);
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1, 2)" />);
+            var outlinesBefore = cut.FindAll(".forma-world-map-selection").Count;
+
+            // Act
+            await router.RouteAsync("map.select", ClickOn("BR"));
+
+            // Assert — one outline, hidden from assistive technology with the drawing, tracing Brazil's shape
+            var outline = cut.Find(".forma-world-map-selection");
+            Assert.Multiple(
+                () => Assert.Equal(0, outlinesBefore),
+                () => Assert.Single(cut.FindAll(".forma-world-map-selection")),
+                () => Assert.NotNull(outline.Closest("[aria-hidden='true']")),
+                () => Assert.Equal(FindCountry(cut, "BR").QuerySelector("path")!.GetAttribute("d"), outline.QuerySelector("path")!.GetAttribute("d")));
+        }
+
+        [Fact]
+        public async Task Should_draw_no_outline_for_a_selected_country_without_a_shape()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act — Andorra, which the map draws as a dot alone
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(1)" SelectedCountry="AD" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["AD"], ReadSelectedCountries(cut)),
+                () => Assert.Empty(cut.FindAll(".forma-world-map-selection")));
         }
 
         [Fact]
@@ -709,7 +784,8 @@
                 () => Assert.NotEmpty(others),
                 () => Assert.All(others, country => Assert.Equal("SPAN", country.TagName)),
                 () => Assert.All(others, country => Assert.Contains("No data", country.TextContent, StringComparison.Ordinal)),
-                () => Assert.Equal(["MC"], ReadSelectedCountries(cut)));
+                () => Assert.Equal(["MC"], ReadSelectedCountries(cut)),
+                () => Assert.Equal("Monaco selected", cut.Find(".forma-world-map-announcement").TextContent));
         }
 
         [Fact]
@@ -772,7 +848,7 @@
         }
 
         [Fact]
-        public async Task Should_choose_each_country_from_its_table_shown_behind_a_toggle_whatever_ShowTable_says()
+        public async Task Should_choose_each_country_from_its_table_by_a_button_described_by_what_choosing_does_behind_a_toggle_whatever_ShowTable_says()
         {
             // Arrange — Brazil 1 and Argentina 2, the table from the highest
             using var ctx = await CreateContextAsync();

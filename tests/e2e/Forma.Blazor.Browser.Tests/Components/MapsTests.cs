@@ -1,5 +1,6 @@
 namespace Forma.Blazor.Browser.Tests.Components;
 
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 /// <summary>The world map's shading, its readouts, selecting and choosing by pointer, touch and keyboard, its clusters' popovers and its table, in every runtime and statically, and its patterns in forced colors and print.</summary>
@@ -21,7 +22,7 @@ public sealed partial class MapsTests
 
             // Assert — each country takes its class's step, one without a value none, and Brazil's readout alone shows
             await Assertions.Expect(Country(map, "BR")).ToHaveClassAsync(Step(1));
-            await Assertions.Expect(Country(map, "FR")).ToHaveClassAsync(Step(2));
+            await Assertions.Expect(Country(map, "DZ")).ToHaveClassAsync(Step(2));
             await Assertions.Expect(Country(map, "IN")).ToHaveClassAsync(Step(3));
             await Assertions.Expect(Country(map, "US")).ToHaveClassAsync(Step(4));
             await Assertions.Expect(Country(map, "AU")).ToHaveClassAsync(Step(5));
@@ -39,7 +40,7 @@ public sealed partial class MapsTests
             var map = page.Locator("#check");
             var table = page.GetByRole(AriaRole.Table, new() { Name = "Visitors", Exact = true });
             await map.Locator(".forma-world-map-table-toggle").ClickAsync();
-            await Assertions.Expect(table.Locator("tbody tr")).ToHaveCountAsync(6);
+            await Assertions.Expect(table.Locator("tbody tr")).ToHaveCountAsync(7);
 
             // Act
             await table.GetByRole(AriaRole.Button, new() { Name = "Brazil", Exact = true }).ClickAsync();
@@ -87,9 +88,9 @@ public sealed partial class MapsTests
             await ExpectCardAsync(map, "Brazil", "5");
             await map.Locator(".forma-world-map-choose").ClickAsync();
 
-            // Assert — Brazil outlined 2px apart from the keyboard's outline, and chosen
+            // Assert — Brazil outlined apart from the keyboard's outline, and chosen
             await Assertions.Expect(Country(map, "BR")).ToHaveClassAsync(new Regex(@"\bis-selected\b"));
-            await Assertions.Expect(Country(map, "BR").Locator("path")).ToHaveCSSAsync("stroke-width", "2px");
+            await ExpectSelectionOutlineAsync(map, "BR");
             await Assertions.Expect(map.Locator(".forma-world-map-choose")).ToHaveTextAsync("Show Regions");
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("BR");
         }
@@ -210,9 +211,13 @@ public sealed partial class MapsTests
             // Act
             await page.EmulateMediaAsync(new() { ForcedColors = ForcedColors.Active });
 
-            // Assert — the patterns, and the ring marking the selected cluster, which forced colors would otherwise drop
+            // Assert — the patterns, the ring marking the selected cluster, which forced colors would otherwise drop, and Australia,
+            // in the solid last step, outlined apart from its shape once selected
             await ExpectPatternsAsync(page, map);
             await Assertions.Expect(map.Locator(".forma-world-map-cluster-group.is-selected > .forma-world-map-cluster:visible")).ToHaveCSSAsync("box-shadow", new Regex("^(?!none$)."));
+            await Country(map, "AU").Locator("path").ClickAsync();
+            await ExpectCardAsync(map, "Australia", "45");
+            await ExpectSelectionOutlineAsync(map, "AU");
         }
 
         [Theory]
@@ -270,14 +275,36 @@ public sealed partial class MapsTests
             await Assertions.Expect(shown.Locator(".forma-world-map-readout-value")).ToHaveTextAsync(value);
         }
 
-        // Expects each class's countries filled with its step's pattern and a country without a value plain on the surface, bordered in
-        // the text color, the legend's keys repeating them, and Australia, in the last step, painted solid in the text color.
-        private static async Task ExpectPatternsAsync(IPage page, ILocator map)
+        // Expects the selected country outlined in the text color, apart from its shape by a ring in the surface, which its shape's
+        // border draws.
+        private static async Task ExpectSelectionOutlineAsync(ILocator map, string code)
+        {
+            var (ink, surface) = await ReadInkAndSurfaceAsync(map);
+            var outline = map.Locator(".forma-world-map-selection path");
+            var shape = Country(map, code).Locator("path");
+            await Assertions.Expect(outline).ToHaveCSSAsync("stroke", ink);
+            await Assertions.Expect(outline).ToHaveCSSAsync("stroke-width", "6px");
+            await Assertions.Expect(shape).ToHaveCSSAsync("stroke", surface);
+            await Assertions.Expect(shape).ToHaveCSSAsync("stroke-width", "2px");
+            Assert.Equal(await shape.GetAttributeAsync("d"), await outline.GetAttributeAsync("d"));
+        }
+
+        // The map's text color and its surface, as its patterns paint them.
+        private static async Task<(string Ink, string Surface)> ReadInkAndSurfaceAsync(ILocator map)
         {
             var colors = await map.EvaluateAsync<string[]>("map => ['.forma-world-map-pattern-ink', '.forma-world-map-pattern-surface'].map(part => getComputedStyle(map.querySelector(part)).fill)");
-            var (ink, surface) = (colors[0], colors[1]);
+
+            return (colors[0], colors[1]);
+        }
+
+        // Expects each class's countries filled with its step's pattern and a country without a value plain on the surface, bordered in
+        // the text color, the dots and the legend's keys repeating them, and each class's countries painted darker than the class
+        // before, from sparse to solid.
+        private static async Task ExpectPatternsAsync(IPage page, ILocator map)
+        {
+            var (ink, surface) = await ReadInkAndSurfaceAsync(map);
             var fills = await map.EvaluateAsync<string[]>("""
-                (map, surface) => ['BR', 'FR', 'IN', 'US', 'AU', 'DE'].map(code => {
+                (map, surface) => ['BR', 'DZ', 'IN', 'US', 'AU', 'DE'].map(code => {
                     const fill = getComputedStyle(map.querySelector(`[data-country='${code}'] path`)).fill;
                     const id = /#([^")]+)/.exec(fill)?.[1];
                     return id === undefined ? (fill === surface ? 'plain' : fill)
@@ -287,38 +314,76 @@ public sealed partial class MapsTests
             var keys = await map.EvaluateAsync<string[]>("""
                 (map, [ink, surface]) => [...map.querySelectorAll('.forma-world-map-legend .forma-world-map-key')].map(key => {
                     const style = getComputedStyle(key);
-                    return style.backgroundImage !== 'none' ? 'texture'
+                    return style.backgroundImage !== 'none' ? 'pattern'
                         : style.backgroundColor === ink ? 'ink'
                         : style.backgroundColor === surface ? 'plain' : style.backgroundColor;
                 })
                 """, new[] { ink, surface });
+            // Cabo Verde, in the first class, and the Maldives, without a value, each drawn as a dot at the check's width
+            var dots = await map.EvaluateAsync<string[]>("""
+                (map, surface) => ['CV', 'MV'].map(code => {
+                    const dot = [...map.querySelectorAll(`[data-country='${code}'] .forma-world-map-dot`)].find(each => getComputedStyle(each).display !== 'none');
+                    const style = getComputedStyle(dot);
+                    return style.backgroundImage.startsWith('radial-gradient') ? 'pattern 1'
+                        : style.backgroundImage === 'none' && style.backgroundColor === surface ? 'plain' : style.backgroundImage;
+                })
+                """, surface);
+            var shares = new List<double>();
+            foreach (var code in (string[])["BR", "DZ", "IN", "US", "AU"])
+            {
+                shares.Add(await ReadInkShareAsync(page, map, code, ink, surface));
+            }
+
+            var reading = $"The classes' patterns paint {string.Join(", ", shares.Select(share => share.ToString("P0", CultureInfo.InvariantCulture)))} of their countries in the text color.";
             Assert.Multiple(
                 () => Assert.NotEqual(ink, surface),
                 () => Assert.Equal(["pattern 1", "pattern 2", "pattern 3", "pattern 4", "pattern 5", "plain"], fills),
-                () => Assert.Equal(["texture", "texture", "texture", "texture", "ink", "plain"], keys));
+                () => Assert.Equal(["pattern", "pattern", "pattern", "pattern", "ink", "plain"], keys),
+                () => Assert.Equal(["pattern 1", "plain"], dots),
+                () => Assert.True(shares[0] > 0.05, reading),
+                () => Assert.True(shares[4] > 0.95, reading),
+                () => Assert.All(shares.Zip(shares.Skip(1)), pair => Assert.True(pair.Second - pair.First > 0.08, reading)));
             await Assertions.Expect(Country(map, "DE").Locator("path")).ToHaveCSSAsync("stroke", ink);
-            Assert.Equal(ink, await ReadPaintAsync(page, Country(map, "AU").Locator("path")));
         }
 
-        // The color painted at the middle of the element's box, read from a screenshot of that point.
-        private static async Task<string> ReadPaintAsync(IPage page, ILocator element)
+        // The share of the country's paint in the ink rather than the surface, read from a screenshot of a square inside its shape.
+        private static async Task<double> ReadInkShareAsync(IPage page, ILocator map, string code, string ink, string surface)
         {
-            var box = (await element.BoundingBoxAsync())!;
-            var png = await page.ScreenshotAsync(new() { Clip = new() { X = box.X + (box.Width / 2), Y = box.Y + (box.Height / 2), Width = 1, Height = 1 } });
+            const int Size = 32;
+            var corner = await Country(map, code).Locator("path").EvaluateAsync<double[]?>("""
+                (path, size) => {
+                    const matrix = path.getScreenCTM();
+                    const box = path.getBBox();
+                    const [halfWidth, halfHeight] = [size / 2 / matrix.a, size / 2 / matrix.d];
+                    const covers = ([x, y]) => [-1, 0, 1].every(across => [-1, 0, 1].every(down => path.isPointInFill(new DOMPoint(x + (across * halfWidth), y + (down * halfHeight)))));
+                    const middle = [box.x + (box.width / 2), box.y + (box.height / 2)];
+                    const centers = Array.from({ length: 39 * 39 }, (_, index) => [box.x + (box.width * ((index % 39) + 1) / 40), box.y + (box.height * (Math.floor(index / 39) + 1) / 40)]);
+                    const center = centers.sort((first, second) => Math.hypot(first[0] - middle[0], first[1] - middle[1]) - Math.hypot(second[0] - middle[0], second[1] - middle[1])).find(covers);
+                    return center === undefined ? null : [(matrix.a * (center[0] - halfWidth)) + matrix.e, (matrix.d * (center[1] - halfHeight)) + matrix.f];
+                }
+                """, Size);
+            Assert.True(corner is not null, $"A square {Size} pixels across fits nowhere inside {code}'s shape.");
+            var png = await page.ScreenshotAsync(new() { Clip = new() { X = (float)corner[0], Y = (float)corner[1], Width = Size, Height = Size } });
 
-            return await page.EvaluateAsync<string>("""
-                async png => {
+            return await page.EvaluateAsync<double>("""
+                async ([png, ink, surface]) => {
                     const image = new Image();
                     image.src = `data:image/png;base64,${png}`;
                     await image.decode();
                     const canvas = document.createElement('canvas');
-                    canvas.width = canvas.height = 1;
+                    [canvas.width, canvas.height] = [image.width, image.height];
                     const context = canvas.getContext('2d');
                     context.drawImage(image, 0, 0);
-                    const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
-                    return `rgb(${red}, ${green}, ${blue})`;
+                    const pixels = context.getImageData(0, 0, image.width, image.height).data;
+                    let total = 0;
+                    for (let index = 0; index < pixels.length; index += 4) {
+                        total += (pixels[index] + pixels[index + 1] + pixels[index + 2]) / 3;
+                    }
+
+                    const level = color => color.match(/\d+/g).slice(0, 3).reduce((sum, part) => sum + Number(part), 0) / 3;
+                    return ((total / (pixels.length / 4)) - level(surface)) / (level(ink) - level(surface));
                 }
-                """, Convert.ToBase64String(png));
+                """, new[] { Convert.ToBase64String(png), ink, surface });
         }
 
         private static Regex Step(int step)

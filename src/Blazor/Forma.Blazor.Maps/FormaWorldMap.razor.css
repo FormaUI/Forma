@@ -101,8 +101,10 @@
     display: contents;
 }
 
-/* A country's shape is a drawing of its own over the whole plane, which the pointer reaches only where the shape is painted. */
-.forma-world-map-shape {
+/* A country's shape is a drawing of its own over the whole plane, which the pointer reaches only where the shape is painted, and
+   so is the selected country's outline. */
+.forma-world-map-shape,
+.forma-world-map-selection {
     position: absolute;
     inset: 0;
     inline-size: 100%;
@@ -264,14 +266,24 @@
 
 /* ---- Selection ---- */
 
-/* The selected country is outlined 2px in the text color, its shape raised over its neighbors', and so is the cluster holding
-   it; the keyboard's outline is drawn over it where both stand on one country. */
+/* The selected country is outlined 2px in the text color, apart from its shape by a ring in the surface, so the outline shows on
+   every step; its outline and its shape are raised over its neighbors', and so is the cluster holding it. Where the keyboard's
+   outline stands on the selected country, it takes the ring's place. */
+.forma-world-map-selection,
 .forma-world-map-country.is-selected > .forma-world-map-shape {
     z-index: 1;
 }
 
-.forma-world-map-country.is-selected > .forma-world-map-shape path {
+.forma-world-map-selection path {
+    fill: none;
     stroke: var(--text-primary-color);
+    stroke-width: 6px;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.forma-world-map-country.is-selected > .forma-world-map-shape path {
+    stroke: var(--chart-surface-color);
     stroke-width: 2px;
 }
 
@@ -439,6 +451,7 @@
     }
 
     .forma-world-map-shape,
+    .forma-world-map-selection,
     .forma-world-map-patterns,
     .forma-world-map-dot,
     .forma-world-map-cluster,
@@ -459,31 +472,31 @@
 @media print, (forced-colors: active) {
     .is-step-1 {
         --forma-world-map-step-fill: var(--forma-world-map-pattern-1);
-        --forma-world-map-step-texture: radial-gradient(circle, var(--text-primary-color) 0 0.9px, transparent 1.3px) 0 0 / 5px 5px, var(--chart-surface-color);
+        --forma-world-map-step-background: radial-gradient(circle, var(--text-primary-color) 0 0.9px, transparent 1.3px) 0 0 / 5px 5px, var(--chart-surface-color);
     }
 
     .is-step-2 {
         --forma-world-map-step-fill: var(--forma-world-map-pattern-2);
-        --forma-world-map-step-texture: repeating-linear-gradient(45deg, var(--text-primary-color) 0 1.5px, var(--chart-surface-color) 1.5px 5px);
+        --forma-world-map-step-background: repeating-linear-gradient(45deg, var(--text-primary-color) 0 1.5px, var(--chart-surface-color) 1.5px 5px);
     }
 
     .is-step-3 {
         --forma-world-map-step-fill: var(--forma-world-map-pattern-3);
-        --forma-world-map-step-texture:
+        --forma-world-map-step-background:
             repeating-linear-gradient(45deg, var(--text-primary-color) 0 1.5px, transparent 1.5px 5px),
             repeating-linear-gradient(135deg, var(--text-primary-color) 0 1.5px, var(--chart-surface-color) 1.5px 5px);
     }
 
     .is-step-4 {
         --forma-world-map-step-fill: var(--forma-world-map-pattern-4);
-        --forma-world-map-step-texture:
+        --forma-world-map-step-background:
             repeating-linear-gradient(45deg, var(--text-primary-color) 0 2.5px, transparent 2.5px 5px),
             repeating-linear-gradient(135deg, var(--text-primary-color) 0 2.5px, var(--chart-surface-color) 2.5px 5px);
     }
 
     .is-step-5 {
         --forma-world-map-step-fill: var(--forma-world-map-pattern-5);
-        --forma-world-map-step-texture: var(--text-primary-color);
+        --forma-world-map-step-background: var(--text-primary-color);
     }
 
     .forma-world-map-shape path {
@@ -492,12 +505,12 @@
     }
 
     .forma-world-map-dot {
-        background: var(--forma-world-map-step-texture, var(--chart-surface-color));
+        background: var(--forma-world-map-step-background, var(--chart-surface-color));
         box-shadow: inset 0 0 0 1px var(--text-primary-color), 0 0 0 1px var(--chart-surface-color);
     }
 
     .forma-world-map-legend .forma-world-map-key {
-        background: var(--forma-world-map-step-texture, var(--chart-surface-color));
+        background: var(--forma-world-map-step-background, var(--chart-surface-color));
         box-shadow: inset 0 0 0 1px var(--text-primary-color);
     }
 }

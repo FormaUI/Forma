@@ -62,7 +62,17 @@ it, and adds each term it introduces to [the vocabulary](repository-vocabulary.m
      which its plane's style references by ids minted from the runtime id, so a host's id never reaches the CSS. The
      patterns are measured in the drawing's units, so they stretch with the shapes, while the dots and the legend's keys
      repeat them as CSS gradients a few pixels apart. Forced colors draw the keyboard's outline in the highlight color. A
-     browser check reads the color painted inside a country, so a pattern that fails to paint fails it.
-6. **The Showcase and the record.** A Showcase page in every state the map can enter, its check page covering the
+     browser check reads how much of each class's country its pattern paints in the text color, more for each class than
+     the one before, so a pattern that fails to paint, or paints as another does, fails it.
+6. ✅ **The Showcase and the record.** A Showcase page in every state the map can enter, its check page covering the
    states the browser checks reach, the README, the catalog entry and the changelog.
    - Gate: the affected browser checks, the fast gate, and an independent review.
+   - Landed with a Showcase page drawing the map in every state a reader or a host puts it in, and a tab of its own
+     rendering it statically. The selected country's outline stands apart from its shape by a ring in the surface, so it
+     shows on every step, and the live region empties once the host selects another country, so a reader hears a
+     selection repeated. The catalog entry moves from the roadmap once the maintainer approves the map, as the working
+     rules set out.
+   - Open for the maintainer: print and forced colors draw the borders in the text color, as the design says, so two
+     neighbors in the solid last step, or in the dense crosshatch before it, draw as one shape. The proposal is that
+     those two steps border their countries in the surface, as a map printed in black and white draws white lines
+     between its darkest areas.

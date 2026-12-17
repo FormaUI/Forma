@@ -108,6 +108,11 @@
                     <rect class="forma-world-map-pattern-ink" width="8" height="8" />
                 </pattern>
             </svg>
+            @if (SelectedShape is { } selectedShape)
+            {
+                @* The selected country's outline, raised over its neighbors and beneath its own shape, which is raised after it. *@
+                <svg class="forma-world-map-selection" viewBox="@ViewBox" focusable="false"><path d="@selectedShape" /></svg>
+            }
             @foreach (var country in Drawing.Countries)
             {
                 <span class="@GetCountryClass(country.Code)" data-country="@country.Code">
