@@ -27,6 +27,9 @@ public sealed class FakeAssembly : Assembly
     /// <summary>The attributes the assembly carries, in order.</summary>
     public List<Attribute> Attributes { get; } = [];
 
+    /// <summary>What reading the attributes throws, as the runtime throws reading one whose type argument's assembly is missing; null where they read.</summary>
+    public Exception? AttributeFailure { get; set; }
+
     /// <inheritdoc />
     public override string FullName
         => GetName().FullName;
@@ -56,6 +59,11 @@ public sealed class FakeAssembly : Assembly
     public override object[] GetCustomAttributes(Type attributeType, bool inherit)
     {
         ArgumentNullException.ThrowIfNull(attributeType);
+
+        if (AttributeFailure is { } failure)
+        {
+            throw failure;
+        }
 
         var matchingAttributes = Attributes.Where(attributeType.IsInstanceOfType).ToArray();
         var typedAttributes = Array.CreateInstance(attributeType, matchingAttributes.Length);

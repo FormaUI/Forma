@@ -33,7 +33,7 @@ public sealed record LocalizationOptions
     /// <summary>The options with what an application's build recorded in its assembly: the packs it references, placed before the ones named, each once; the applications whose files it reads, each one it names and then itself, placed before the ones named, each once; and the formats its locale files are written in, placed before the ones named, a named format standing in place of the one the build recorded of its type.</summary>
     /// <param name="application">The application, whose build recorded the packs, the applications and the formats it names.</param>
     /// <param name="logger">Where a pack or a named application that cannot be loaded is reported.</param>
-    /// <exception cref="InvalidOperationException">A recorded format's type isn't a locale file format or can't be created, or its extension isn't the one recorded.</exception>
+    /// <exception cref="InvalidOperationException">A recorded format's type can't be loaded, isn't a locale file format or can't be created, or its extension isn't the one recorded.</exception>
     public LocalizationOptions WithRecordedLocales(Assembly application, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(application);

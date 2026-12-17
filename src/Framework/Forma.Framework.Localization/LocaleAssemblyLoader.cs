@@ -92,13 +92,13 @@ public static class LocaleAssemblyLoader
 
     /// <summary>The formats the application's locale files are written in, one created for each type its attributes name, in their order, each type once.</summary>
     /// <param name="application">The assembly whose build recorded them.</param>
-    /// <exception cref="InvalidOperationException">A recorded type isn't a locale file format, can't be created, or reads files of another extension than its declaration gave.</exception>
+    /// <exception cref="InvalidOperationException">A recorded type can't be loaded, isn't a locale file format, can't be created, or reads files of another extension than its declaration gave.</exception>
     public static IReadOnlyList<ILocaleFileFormat> CreateFormats(Assembly application)
     {
         ArgumentNullException.ThrowIfNull(application);
 
         var formats = new Dictionary<Type, ILocaleFileFormat>();
-        foreach (var reference in application.GetCustomAttributes<LocaleFileFormatReferenceAttribute>())
+        foreach (var reference in ReadFormatReferences(application))
         {
             var implementationType = reference.ImplementationType;
             if (!formats.TryGetValue(implementationType, out var format))
@@ -115,6 +115,20 @@ public static class LocaleAssemblyLoader
         }
 
         return [.. formats.Values];
+    }
+
+    // The formats the application records, whose types the runtime loads as it reads them, so a format whose assembly the
+    // application wasn't deployed with is refused here.
+    private static LocaleFileFormatReferenceAttribute[] ReadFormatReferences(Assembly application)
+    {
+        try
+        {
+            return [.. application.GetCustomAttributes<LocaleFileFormatReferenceAttribute>()];
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or FileLoadException or BadImageFormatException or TypeLoadException)
+        {
+            throw new InvalidOperationException($"'{application.GetName().Name}' records a locale file format whose type can't be loaded: {exception.Message} The application carries the format's assembly once it references the format's package.", exception);
+        }
     }
 
     // Creates a recorded format through its public parameterless constructor.

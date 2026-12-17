@@ -376,6 +376,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - The build reads a locale file format's `Marker`, and names a locale file, as written where either holds a percent
   sign and two hexadecimal digits. It read `%41` in either as an escaped `A`, so the marker missed its files and the
   file was embedded under another name.
+- `AddFormaLocalization()` throws `InvalidOperationException` naming the application where a locale file format its
+  build recorded can't be loaded, as where the format's assembly wasn't deployed with it, as its documentation says.
+  It threw the runtime's `FileNotFoundException` or `TypeLoadException`.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

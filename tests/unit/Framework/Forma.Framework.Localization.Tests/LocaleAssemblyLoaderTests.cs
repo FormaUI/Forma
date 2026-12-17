@@ -225,6 +225,25 @@ public sealed class LocaleAssemblyLoaderTests
                 () => Assert.Contains("no public parameterless constructor", exception.Message, StringComparison.Ordinal));
         }
 
+        [Theory]
+        [InlineData(typeof(FileNotFoundException))]
+        [InlineData(typeof(FileLoadException))]
+        [InlineData(typeof(TypeLoadException))]
+        public void Should_refuse_a_recorded_format_whose_type_can_t_be_loaded_naming_the_application(Type failureType)
+        {
+            // Arrange — a record whose format's assembly the application wasn't deployed with
+            var failure = (Exception)Activator.CreateInstance(failureType, "Could not load 'Contoso.Yaml'.")!;
+            var application = new FakeAssembly("Contoso.App") { AttributeFailure = failure };
+
+            // Act
+            var exception = Assert.Throws<InvalidOperationException>(() => LocaleAssemblyLoader.CreateFormats(application));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Contains("'Contoso.App'", exception.Message, StringComparison.Ordinal),
+                () => Assert.Same(failure, exception.InnerException));
+        }
+
         [Fact]
         public void Should_refuse_a_recorded_format_whose_constructor_throws_with_what_it_threw()
         {
