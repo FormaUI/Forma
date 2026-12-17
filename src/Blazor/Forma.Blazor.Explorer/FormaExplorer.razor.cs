@@ -302,6 +302,7 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
         {
             ["draggable"] = allowedCapabilities.HasFlag(CatalogItemCapabilities.Drag) ? "true" : "false",
             ["ondragstart"] = EventCallback.Factory.Create(this, () => _itemManager.BeginDrag(item)),
+            ["ondragend"] = EventCallback.Factory.Create(this, _itemManager.EndDrag),
         };
 
         if (item is ICatalogFolderItem folder)
@@ -768,13 +769,24 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
 
     // How many levels the folder's own subtree spans, the folder itself counting as one.
     private int GetHeight(ICatalogFolderItem folder)
+        => GetHeight(folder, [with(StringComparer.Ordinal)]);
+
+    // A folder met again beneath itself, as two folders naming each other their parent meet, adds no level.
+    private int GetHeight(ICatalogFolderItem folder, HashSet<string> pathKeys)
     {
+        if (!pathKeys.Add(folder.Key))
+        {
+            return 0;
+        }
+
         var tallestChildHeight = 0;
 
         foreach (var child in FolderTree.GetChildren(folder.Key))
         {
-            tallestChildHeight = Math.Max(tallestChildHeight, GetHeight(child));
+            tallestChildHeight = Math.Max(tallestChildHeight, GetHeight(child, pathKeys));
         }
+
+        pathKeys.Remove(folder.Key);
 
         return tallestChildHeight + 1;
     }
@@ -1444,9 +1456,10 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
         }
     }
 
-    private async Task HandleUploadCompletedAsync(IReadOnlyList<ResourceInfo> uploadedResources)
+    private async Task HandleUploadCompletedAsync(IReadOnlyList<IBrowserFile> files, IReadOnlyList<ResourceInfo> uploadedResources)
     {
-        if (!_uploadPanel.HasFileLeftOut)
+        // A set the reader replaced with a newer pick while it uploaded leaves the panel to the newer one.
+        if (ReferenceEquals(files, _uploadPanel.PickedFiles) && !_uploadPanel.HasFileLeftOut)
         {
             _uploadPanel.Close();
         }

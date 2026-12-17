@@ -27,9 +27,9 @@ internal sealed class ExplorerUploadPanel
         HasFileLeftOut = false;
     }
 
-    /// <summary>Records that a file picked failed or was refused.</summary>
-    public void MarkFileLeftOut()
-        => HasFileLeftOut = true;
+    /// <summary>Records that a file of <paramref name="files"/> failed or was refused, where they are the files picked.</summary>
+    public void MarkFileLeftOut(IReadOnlyList<IBrowserFile> files)
+        => HasFileLeftOut |= ReferenceEquals(files, PickedFiles);
 
     /// <summary>Hides the panel and forgets any picked files.</summary>
     public void Close()

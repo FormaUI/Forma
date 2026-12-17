@@ -50,12 +50,14 @@
                              OnFilesSelected="HandleUploadFilesPickedAsync" />
             @if (_uploadPanel.PickedFiles is { Count: > 0 })
             {
-                <FormaFileUploader Files="_uploadPanel.PickedFiles"
+                var pickedFiles = _uploadPanel.PickedFiles;
+
+                <FormaFileUploader Files="pickedFiles"
                                    Options="UploaderOptions"
                                    Store="Store"
-                                   OnFailed="_uploadPanel.MarkFileLeftOut"
-                                   OnRefused="_uploadPanel.MarkFileLeftOut"
-                                   OnCompleted="HandleUploadCompletedAsync" />
+                                   OnFailed="@(_ => _uploadPanel.MarkFileLeftOut(pickedFiles))"
+                                   OnRefused="@(_ => _uploadPanel.MarkFileLeftOut(pickedFiles))"
+                                   OnCompleted="@(resources => HandleUploadCompletedAsync(pickedFiles, resources))" />
             }
         </div>
     }

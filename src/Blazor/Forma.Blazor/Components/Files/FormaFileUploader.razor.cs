@@ -133,11 +133,19 @@ public sealed partial class FormaFileUploader(IFileStore? registeredStore = null
             return;
         }
 
-        _currentFiles = Files;
+        var files = Files;
+
+        _currentFiles = files;
 
         // A set arriving mid-flight replaces the one running, so wait for that loop to unwind before reusing the list.
         Cancel();
         await _uploadTask;
+
+        // The uploader may have been disposed, or given a newer set that starts in its place, while the loop unwound.
+        if (IsDisposed || !ReferenceEquals(files, _currentFiles))
+        {
+            return;
+        }
 
         _batch.Clear();
 
@@ -276,6 +284,8 @@ public sealed partial class FormaFileUploader(IFileStore? registeredStore = null
         _cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         _batch.BeginUpload();
 
+        // A set tells the host through the callbacks it started with, so a newer set's callbacks hear of that set alone.
+        var (onRefused, onFailed, onCompleted) = (OnRefused, OnFailed, OnCompleted);
         var token = _cancellation.Token;
         var failures = new List<UploadFailure>();
         var refusals = new List<UploadRefusal>();
@@ -336,17 +346,17 @@ public sealed partial class FormaFileUploader(IFileStore? registeredStore = null
 
         foreach (var refusal in refusals)
         {
-            await OnRefused.InvokeAsync(refusal);
+            await onRefused.InvokeAsync(refusal);
         }
 
         foreach (var failure in failures)
         {
-            await OnFailed.InvokeAsync(failure);
+            await onFailed.InvokeAsync(failure);
         }
 
         if (storedResources.Count > 0)
         {
-            await OnCompleted.InvokeAsync(storedResources.Select(entry => entry.Resource).ToList());
+            await onCompleted.InvokeAsync(storedResources.Select(entry => entry.Resource).ToList());
         }
     }
 

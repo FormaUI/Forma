@@ -451,6 +451,31 @@
         }
 
         [Fact]
+        public async Task Should_keep_the_upload_panel_for_files_picked_while_earlier_ones_upload()
+        {
+            // Arrange — a first set of two, its first file stored and its second still reaching the store as the reader picks again
+            using var ctx = new FormaExplorerTests();
+            var store = new HeldFileStore();
+            var cut = ctx.Render(@<FormaExplorer Items="[]" Store="store" ItemOptions="ExplorerItemOptions.Default" />);
+            await cut.Find(".forma-explorer-upload-button").ClickAsync(new());
+            cut.FindComponent<InputFile>().UploadFiles(
+                InputFileContent.CreateFromText("first", "cover.jpg", contentType: "image/jpeg"),
+                InputFileContent.CreateFromText("second", "side.jpg", contentType: "image/jpeg"));
+            await cut.ReleaseAsync(() => store.Release("cover.jpg"));
+
+            // Act — the second pick takes the first set's place, which ends having stored one file
+            cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText("third", "back.jpg", contentType: "image/jpeg"));
+            var panelFilesWhileTheSecondUploads = cut.FindAll(".forma-explorer-upload-panel .forma-file-uploader-name").Select(name => name.TextContent.Trim()).ToList();
+            await cut.ReleaseAsync(() => store.Release("back.jpg"));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["back.jpg"], panelFilesWhileTheSecondUploads),
+                () => Assert.Equal(["cover.jpg", "back.jpg"], store.Saved),
+                () => Assert.Empty(cut.FindAll(".forma-explorer-upload-panel")));
+        }
+
+        [Fact]
         public async Task Should_close_the_upload_panel_once_every_file_is_stored()
         {
             // Arrange
@@ -1025,6 +1050,28 @@
         }
 
         [Fact]
+        public async Task Should_move_nothing_on_a_drop_that_follows_a_drag_the_reader_gave_up()
+        {
+            // Arrange — an item dragged and let go where nothing takes it, as Escape or a drop outside the explorer ends a drag
+            using var ctx = new FormaExplorerTests();
+            var item = new ImageResourceInfo("https://example.com/photo.jpg");
+            var folder = new FolderResourceInfo("vacation") { Name = "Vacation" };
+            CatalogDropRequest? dropRequest = null;
+
+            var cut = ctx.Render(@<FormaExplorer Items="@(CatalogItem.ForAll([item]))"
+                                                Folders="@(CatalogItem.ForAll([folder]))"
+                                                OnDrop="@(req => { dropRequest = req; return Task.CompletedTask; })" />);
+            ItemNamed(cut, "photo.jpg").DragStart();
+            ItemNamed(cut, "photo.jpg").DragEnd();
+
+            // Act — something from outside the explorer dropped on a folder
+            await DropOnAsync(cut, GetFolderRow(cut, "Vacation"));
+
+            // Assert
+            Assert.Null(dropRequest);
+        }
+
+        [Fact]
         public async Task Should_re_read_the_items_after_a_resource_is_dropped_on_a_folder()
         {
             // Arrange
@@ -1045,6 +1092,31 @@
 
             // Assert
             Assert.True(provider.Queries.Count > asked);
+        }
+
+        [Fact]
+        public async Task Should_take_a_drop_of_a_folder_whose_folders_name_each_other_their_parent()
+        {
+            // Arrange — two folders each inside the other, which no tree holds, the explorer open in one of them
+            using var ctx = new FormaExplorerTests();
+            var looped = new FolderResourceInfo("looped") { Name = "Looped", Parent = "looping" };
+            var looping = new FolderResourceInfo("looping") { Name = "Looping", Parent = "looped" };
+            var target = new FolderResourceInfo("vacation") { Name = "Vacation" };
+            var folders = CatalogItem.ForAll([looped, looping, target]);
+            var location = (ICatalogFolderItem)folders.Single(folder => folder.Key == "looping");
+            CatalogDropRequest? dropRequest = null;
+
+            var cut = ctx.Render(@<FormaExplorer Items="@(CatalogItem.ForAll([looped]))"
+                                                Folders="folders"
+                                                CurrentFolder="location"
+                                                OnDrop="@(req => { dropRequest = req; return Task.CompletedTask; })" />);
+
+            // Act
+            ItemNamed(cut, "Looped").DragStart();
+            await DropOnAsync(cut, GetFolderRow(cut, "Vacation"));
+
+            // Assert
+            Assert.Equal("Looped", Assert.Single(dropRequest!.Items).Name);
         }
 
         [Fact]
