@@ -53,7 +53,7 @@
     "Audio": "שמע",
     "A one-second tone generated for these demos, played through the browser's own transport controls.": "צליל בן שנייה שנוצר עבור ההדגמות האלה, מתנגן דרך פקדי הנגינה של הדפדפן עצמו.",
     "A Document the Browser Embeds": "מסמך שהדפדפן מטמיע",
-    "A PDF goes to the browser's own object handling, with a link to open it in a new tab as fallback content.": "קובץ PDF עובר לטיפול ה-object של הדפדפן עצמו, עם קישור לפתיחה בכרטיסייה חדשה כתוכן חלופי.",
+    "Its provider vouches that the address serves a PDF alone, so the browser shows it in an object, with a download link as fallback content; any other PDF downloads.": "הספק שלו מתחייב שהכתובת מגישה PDF בלבד, ולכן הדפדפן מציג אותו ב-object, עם קישור הורדה כתוכן חלופי; כל קובץ PDF אחר מוצע להורדה.",
     "A Page, Sandboxed": "דף, בארגז חול",
     "An uploaded page is untrusted, so it previews in an opaque origin with scripts, forms and navigation withheld.": "דף שהועלה אינו מהימן, ולכן הוא מוצג במקור אטום כאשר סקריפטים, טפסים וניווט מנועים ממנו.",
     "A Markdown Document Converted by Forma.Framework.Resources.Markdown": "מסמך Markdown שהומר על ידי Forma.Framework.Resources.Markdown",

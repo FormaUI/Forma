@@ -88,6 +88,47 @@
         }
 
         [Theory]
+        [InlineData("application/pdf")]
+        [InlineData("Application/PDF; version=1.7")]
+        public void Should_embed_a_pdf_its_provider_vouches_for_in_an_object(string contentType)
+        {
+            // Arrange
+            using var ctx = new FormaFileViewerTests();
+            ctx.Services.AddScoped<IResourceProvider>(_ => new FakeResourceProvider(".pdf", source => new DocumentResourceInfo(source) { ContentType = contentType, IsTrusted = true }));
+
+            // Act
+            var cut = ctx.Render(@<FormaFileViewer Source="@Pdf" />);
+            var embedded = cut.Find("object.forma-file-viewer-document");
+
+            // Assert — a browser that shows no PDF inline offers it as a download
+            Assert.Multiple(
+                () => Assert.Equal(Pdf, embedded.GetAttribute("data")),
+                () => Assert.Equal("application/pdf", embedded.GetAttribute("type")),
+                () => Assert.Equal("brief.pdf", embedded.GetAttribute("aria-label")),
+                () => Assert.Equal(Pdf, embedded.QuerySelector("a[download]")?.GetAttribute("href")),
+                () => Assert.Empty(cut.FindAll("iframe, embed")));
+        }
+
+        [Theory]
+        [InlineData("image/svg+xml", "iframe.forma-file-viewer-document")]
+        [InlineData("text/html", "iframe.forma-file-viewer-document")]
+        [InlineData("application/octet-stream", "a.forma-file-viewer-unsupported-download")]
+        public void Should_embed_no_document_but_a_pdf_its_provider_vouches_for(string contentType, string selector)
+        {
+            // Arrange
+            using var ctx = new FormaFileViewerTests();
+            ctx.Services.AddScoped<IResourceProvider>(_ => new FakeResourceProvider(".upload", source => new DocumentResourceInfo(source) { ContentType = contentType, IsTrusted = true }));
+
+            // Act
+            var cut = ctx.Render(@<FormaFileViewer Source="/media/vouched.upload" />);
+
+            // Assert — the surface it previews on whoever vouches for it
+            Assert.Multiple(
+                () => Assert.Single(cut.FindAll(selector)),
+                () => Assert.Empty(cut.FindAll("object, embed")));
+        }
+
+        [Theory]
         [InlineData("image/svg+xml")]
         [InlineData("application/xhtml+xml")]
         [InlineData("text/xml")]
@@ -924,6 +965,31 @@
 
             // Assert
             Assert.Equal(address, cut.Find(selector).GetAttribute(attribute));
+        }
+
+        public static TheoryData<string> HostilePdfs
+            => [.. HostileAddresses.Scripts.Select(address => $"{address}//brief.pdf")];
+
+        [Theory]
+        [MemberData(nameof(HostilePdfs))]
+        public void Should_write_a_trusted_pdf_s_source_an_object_refuses_inert(string address)
+        {
+            // Arrange — an object, as a frame, never takes a data: address
+            using var ctx = new FormaFileViewerTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            ctx.Services.AddScoped<IResourceProvider>(_ => new FakeResourceProvider(".pdf", source => new DocumentResourceInfo(source) { ContentType = "application/pdf", IsTrusted = true }));
+
+            // Act
+            var cut = ctx.Render(@<FormaFileViewer Source="@address" />);
+
+            // Assert
+            var entries = loggerFactory.GetAddressRefusals();
+            Assert.Multiple(
+                () => Assert.False(cut.Find("object.forma-file-viewer-document").HasAttribute("data")),
+                () => Assert.NotEmpty(entries),
+                () => Assert.All(entries, entry => Assert.Equal(AddressPolicy.GetScheme(address), entry.Fields["Scheme"])),
+                () => Assert.All(entries, entry => Assert.DoesNotContain(address.Trim(), entry.Message, StringComparison.Ordinal)));
         }
 
         [Fact]

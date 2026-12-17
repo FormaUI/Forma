@@ -101,10 +101,14 @@ without any of them knowing where bytes live.
   1,048,576 characters, and shows it escaped; where no reader is registered, it opens
   nothing, or the text runs longer, the document is framed. A sandboxed frame takes
   `sandbox=""`, an opaque origin withholding scripts, forms and navigation, and never
-  `allow-scripts` or `allow-same-origin`. A PDF is untrusted until the maintainer settles
-  what makes one trusted, and since Chrome and Edge show no PDF in a frame sandboxed so, it
-  downloads, as every other type does, and a document with no content type. The viewer's
-  README says what a host answers for: validating uploaded files, and serving untrusted
+  `allow-scripts` or `allow-same-origin`. A PDF is trusted where its provider sets
+  `IsTrusted`, which a host's provider does only where its server answers that address as
+  `application/pdf` with `X-Content-Type-Options: nosniff`, or from an origin of its own;
+  Forma's own providers never set it. A trusted PDF embeds in an `<object>`, with a
+  download link as its fallback content, and `IsTrusted` embeds only a PDF. Since Chrome
+  and Edge don't show a PDF in a frame sandboxed so, every other PDF downloads, as every
+  other type does, and a document without a content type. The viewer's README says what a
+  host answers for: validating uploaded files, and serving untrusted
   content from an origin of its own.
 - **Converting packages ship apart.** `Forma.AddOns.Resources.Markdown` claims `.md` and
   `.markdown`, `Forma.AddOns.Resources.Office` claims `.docx`, `.xlsx` and `.pptx`, and

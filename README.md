@@ -204,7 +204,8 @@ encoded.
 - A source takes a relative address or an `http`, `https` or `blob:` one, or a `data:` address of its element's own
   kind: an image for `FormaFileViewer`'s picture, `FormaEmoji`'s image or sheet and `FormaVideoPlayer`'s placeholder,
   a video for `FormaVideoPlayer`'s file, an audio for `FormaFileViewer`'s, and a WebVTT file for a caption track. A
-  frame's source, `FormaFileViewer`'s document and `FormaVideoPlayer`'s embedded player, takes no `data:` address.
+  frame's or an object's source, `FormaFileViewer`'s document and `FormaVideoPlayer`'s embedded player, takes no
+  `data:` address.
 
 **An address its kind doesn't allow is written inert.** The element keeps its text and takes no address, so a
 `javascript:` link reads as text that goes nowhere, and the component's log records the refusal at `Debug`, naming the

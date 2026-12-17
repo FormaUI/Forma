@@ -289,8 +289,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaFileViewer` previews a document only on a surface that is safe whatever the document holds, as
   [the resources design](docs/resources-design.md#decision-summary) sets out: plain text and source code as escaped text,
   read through the host's `IResourceContentReader`; SVG, HTML, XHTML and XML in a frame with neither scripts nor an
-  origin of its own; and a PDF or any other type as a download. It embedded every type it didn't frame in an
-  `<object>`, so an SVG or XHTML document ran its scripts in the origin serving it.
+  origin of its own; a PDF in an `<object>` only where its provider vouches for it through `DocumentResourceInfo`'s new
+  `IsTrusted`; and any other PDF or type as a download. It embedded every type it didn't frame in an `<object>`, so an
+  SVG or XHTML document ran its scripts in the origin serving it.
 - `FormaVideoPlayer` sandboxes the frame of a YouTube, Vimeo or Twitch player, or a host's own provider's, to the
   player's scripts in its own origin, as [the media design](docs/media-design.md#decision-summary) sets out, so the
   player can't navigate the page, submit a form or open a window. The frame had no sandbox.

@@ -32,6 +32,7 @@ public sealed partial class SinkInventoryTests
         [$"{Components}/Files/FormaFileViewer.razor | src=@ImageAddress"] = $"{BlazorTests}/Files/FormaFileViewerTests.razor | Should_write_a_source_its_kind_refuses_inert",
         [$"{Components}/Files/FormaFileViewer.razor | src=@AudioAddress"] = $"{BlazorTests}/Files/FormaFileViewerTests.razor | Should_write_a_source_its_kind_refuses_inert",
         [$"{Components}/Files/FormaFileViewer.razor | src=@DocumentAddress"] = $"{BlazorTests}/Files/FormaFileViewerTests.razor | Should_write_a_source_its_kind_refuses_inert",
+        [$"{Components}/Files/FormaFileViewer.razor | data=@DocumentAddress"] = $"{BlazorTests}/Files/FormaFileViewerTests.razor | Should_write_a_trusted_pdf_s_source_an_object_refuses_inert",
         [$"{Components}/Files/FormaFileViewer.razor | href=@DownloadAddress"] = $"{BlazorTests}/Files/FormaFileViewerTests.razor | Should_write_a_download_address_its_kind_refuses_inert",
         [$"{Components}/Media/FormaVideoPlayer.razor | src=@placeholder"] = $"{BlazorTests}/Media/FormaVideoPlayerTests.razor | Should_show_no_placeholder_at_an_address_an_image_refuses",
         [$"{Components}/Media/FormaVideoPlayer.razor | poster=@PlaceholderAddress"] = $"{BlazorTests}/Media/FormaVideoPlayerTests.razor | Should_show_no_placeholder_at_an_address_an_image_refuses",

@@ -8,7 +8,8 @@ using Forma.Framework.Resources;
 /// <remarks>
 /// A document's content type is what a provider declared, which an extension or a user may have supplied and which the server answering
 /// for the document needn't honor. So it chooses only among surfaces that are safe whatever the document holds: its text, escaped; a
-/// frame sandboxed with neither scripts nor an origin of its own; or a download.
+/// frame sandboxed with neither scripts nor an origin of its own; or a download. The one document it embeds is a PDF its provider
+/// vouches for, since a browser doesn't show a PDF in a frame sandboxed so.
 /// </remarks>
 internal static class DocumentPreview
 {
@@ -32,10 +33,15 @@ internal static class DocumentPreview
         "text/html", "text/xml", "application/xml", "application/xhtml+xml", "image/svg+xml"
     ];
 
-    /// <summary>Gets the surface a document of <paramref name="contentType"/> previews on, given whether its text was read.</summary>
-    public static DocumentSurface GetSurface(string contentType, bool hasText)
+    /// <summary>Gets the surface a document of <paramref name="contentType"/> previews on, given whether its provider vouches for it and whether its text was read.</summary>
+    public static DocumentSurface GetSurface(string contentType, bool isTrusted, bool hasText)
     {
         var mediaType = MediaTypeOf(contentType);
+
+        if (isTrusted && mediaType.Equals("application/pdf", StringComparison.OrdinalIgnoreCase))
+        {
+            return DocumentSurface.EmbeddedPdf;
+        }
 
         if (IsText(mediaType))
         {

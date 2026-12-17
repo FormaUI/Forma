@@ -45,6 +45,7 @@ builder.Services.AddFormaShareNetworks();
 builder.Services.AddScoped<IResourceContentReader, WebRootContentReader>();
 builder.Services.AddScoped<IResourceProvider, OfficeResourceProvider>();
 builder.Services.AddScoped<IResourceProvider, MarkdownResourceProvider>();
+builder.Services.AddScoped<IResourceProvider, ShowcasePdfProvider>();
 builder.Services.AddScoped<IPlayerProvider, CustomPlayerProvider>();
 
 // The visitor's share accounts and a sample cloud drive share target.
@@ -96,6 +97,17 @@ app.UseMiddleware<HostAddressMiddleware>();
 app.UseFormaCultureRouting();
 
 app.UseFormaThemes();
+
+// The PDF the Showcase vouches for is read as a PDF alone, whatever its bytes look like.
+app.Use((context, next) =>
+{
+    if (context.Request.Path == ShowcasePdfProvider.Address)
+    {
+        context.Response.Headers.XContentTypeOptions = "nosniff";
+    }
+
+    return next(context);
+});
 
 app.UseRouting();
 app.UseAntiforgery();

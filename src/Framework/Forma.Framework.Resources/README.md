@@ -98,10 +98,34 @@ viewer previews a document only on a surface that is safe whatever the document 
 | --- | --- |
 | Plain text and source code: `text/*` but HTML and XML, JSON, JavaScript, YAML and the like | Its text, escaped, read through the host's `IResourceContentReader`; a sandboxed frame where no reader is registered or the text is longer than 1,048,576 characters |
 | SVG, HTML, XHTML and XML | A frame sandboxed with neither scripts nor an origin of its own |
-| PDF, and any other type | A download, or `UnsupportedTemplate` where the host gives one |
+| A PDF its provider sets `IsTrusted` on | An `<object>`, with a download link as its fallback content |
+| Any other PDF, and any other type | A download, or `UnsupportedTemplate` where the host gives one |
 
-Chrome and Edge show no PDF in a frame sandboxed so, so a PDF downloads. A document whose provider
-declares no `ContentType` downloads as well.
+Chrome and Edge don't show a PDF in a frame sandboxed so, so a PDF downloads unless its provider
+vouches for it. A document whose provider declares no `ContentType` downloads as well, and
+`IsTrusted` embeds only a PDF.
+
+A provider that sets `IsTrusted` answers for what the address serves: the viewer embeds it in an
+`<object>`, which renders whatever the server answers, script included, in the server's origin.
+So a host's provider sets it only where its server answers that address as `application/pdf` with
+`X-Content-Type-Options: nosniff`, so the browser reads it as a PDF whatever its bytes hold, or
+serves it from an origin of its own. Forma's own providers never set it:
+
+```csharp
+public sealed class StoredPdfProvider : IResourceProvider
+{
+    // The server answers /stored/*.pdf as application/pdf with X-Content-Type-Options: nosniff.
+    public ValueTask<ResourceInfo?> GetResourceAsync(string source, CancellationToken cancellationToken)
+    {
+        var isStoredPdf = source.StartsWith("/stored/", StringComparison.Ordinal)
+            && source.EndsWith(".pdf", StringComparison.Ordinal);
+
+        return ValueTask.FromResult<ResourceInfo?>(isStoredPdf
+            ? new DocumentResourceInfo(source) { ContentType = "application/pdf", IsTrusted = true }
+            : null);
+    }
+}
+```
 
 The host answers for what it serves:
 

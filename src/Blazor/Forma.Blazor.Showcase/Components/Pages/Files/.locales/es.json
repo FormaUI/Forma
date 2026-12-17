@@ -53,7 +53,7 @@
     "Audio": "Audio",
     "A one-second tone generated for these demos, played through the browser's own transport controls.": "Un tono de un segundo generado para estas demostraciones, reproducido con los propios controles de reproducción del navegador.",
     "A Document the Browser Embeds": "Un Documento que el Navegador Incrusta",
-    "A PDF goes to the browser's own object handling, with a link to open it in a new tab as fallback content.": "Un PDF pasa al propio manejo de object del navegador, con un enlace para abrirlo en una pestaña nueva como contenido de respaldo.",
+    "Its provider vouches that the address serves a PDF alone, so the browser shows it in an object, with a download link as fallback content; any other PDF downloads.": "Su proveedor garantiza que la dirección sirve solo un PDF, así que el navegador lo muestra en un object, con un enlace de descarga como contenido de respaldo; cualquier otro PDF se descarga.",
     "A Page, Sandboxed": "Una Página, en un Espacio Aislado",
     "An uploaded page is untrusted, so it previews in an opaque origin with scripts, forms and navigation withheld.": "Una página subida no es de confianza, así que se previsualiza en un origen opaco con los scripts, los formularios y la navegación retenidos.",
     "A Markdown Document Converted by Forma.Framework.Resources.Markdown": "Un Documento Markdown Convertido por Forma.Framework.Resources.Markdown",

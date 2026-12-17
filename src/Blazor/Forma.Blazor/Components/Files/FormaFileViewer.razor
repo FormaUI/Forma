@@ -48,11 +48,18 @@
                 <audio controls src="@AudioAddress"></audio>
             </div>
         }
-        else if (Resource is DocumentResourceInfo { ContentType: { } contentType } && DocumentPreview.GetSurface(contentType, DocumentText is not null) is var surface && surface != DocumentSurface.Download)
+        else if (Resource is DocumentResourceInfo { ContentType: { } contentType } document && DocumentPreview.GetSurface(contentType, document.IsTrusted, DocumentText is not null) is var surface && surface != DocumentSurface.Download)
         {
             @if (surface == DocumentSurface.Text)
             {
                 <pre class="forma-file-viewer-text" dir="auto" tabindex="0" role="region" aria-label="@DisplayName">@DocumentText</pre>
+            }
+            else if (surface == DocumentSurface.EmbeddedPdf)
+            {
+                @* Its provider vouches that the address serves a PDF, which a browser doesn't show in a sandboxed frame; a browser that can't show it inline offers the download. *@
+                <object class="forma-file-viewer-document" type="application/pdf" data="@DocumentAddress" aria-label="@DisplayName">
+                    <a href="@DownloadAddress" download="@DisplayName">@L["Download {DisplayName}", DisplayName]</a>
+                </object>
             }
             else
             {
