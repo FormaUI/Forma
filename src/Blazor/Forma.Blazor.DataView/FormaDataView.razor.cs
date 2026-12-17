@@ -2761,7 +2761,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
             [options.GetParameterName(options.PageName)] = EnablePagination && _page > 1 ? _page : null,
             [options.GetParameterName(options.SortName)] = IsDefaultSortApplied ? null : _sortName,
             [options.GetParameterName(options.OrderName)] = _sortName is not null && !IsDefaultSortApplied && _sortDirection == DataViewSortDirection.Descending ? DescendingOrder : null,
-            [options.GetParameterName(options.ViewName)] = ActiveViewKey is { } view && view != _registrations[0].Key ? view : null,
+            [options.GetParameterName(options.ViewName)] = ActiveViewKey is { } view && view != _registrations.First(registration => !registration.IsCompanion).Key ? view : null,
         };
 
         var uri = Navigation.GetUriWithQueryParameters(parameters);

@@ -536,6 +536,29 @@
         }
 
         [Fact]
+        public async Task Should_leave_the_view_out_of_the_address_where_a_sidebar_is_declared_before_the_first_view()
+        {
+            // Arrange — a sidebar declared before the list, the one view a reader can choose, over the roots one to a page
+            using var ctx = new FormaDataTreeTests();
+            var navigation = ctx.Services.GetRequiredService<NavigationManager>();
+            var cut = ctx.Render(
+                @<FormaDataView Items="CreateEntries()" PageSize="1" AddressOptions='@(new DataViewAddressOptions("files"))' ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
+                    <FormaDataTree TItem="Entry" SelectsCurrent="true" />
+                    <FormaDataList TItem="Entry" />
+                </FormaDataView>);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
+            var engine = cut.FindComponent<FormaDataView<Entry>>();
+
+            // Act — a move to the second page writes the address
+            await engine.InvokeAsync(() => engine.Instance.ScrollToItemAsync(1));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Contains("files-page=2", navigation.Uri, StringComparison.Ordinal),
+                () => Assert.DoesNotContain("files-view", navigation.Uri, StringComparison.Ordinal));
+        }
+
+        [Fact]
         public async Task Should_show_what_changed_under_a_source_when_a_newer_load_replaces_the_refresh()
         {
             // Arrange — a sidebar beside a list of the roots, one to a page, over a source that holds the content once told to
