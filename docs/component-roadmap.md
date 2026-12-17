@@ -1,6 +1,6 @@
 # Forma Component Roadmap
 
-**21 components not yet implemented, one in progress.** Each moves to [the component catalog](component-catalog.md) when it is approved; the structure lists the 20 not yet started, and a component in progress stands in the catalog's structure until then.
+**20 components not yet implemented, none in progress.** Each moves to [the component catalog](component-catalog.md) when it is approved; the structure lists the 20 not yet started, and a component in progress stands in the catalog's structure until then.
 
 ## Components Structure
 
@@ -39,19 +39,18 @@ src/Blazor/
 
 ## Build order
 
-The components still to build, in the order dependency and reuse suggest. What is in progress finishes before the next starts, and none starts while the maintainer holds new components, as [the decision record](decisions.md#no-new-component-starts-for-now) states, `FormaWorldMap` aside, which [its design](world-map-design.md) describes.
+The components still to build, in the order dependency and reuse suggest. What is in progress finishes before the next starts, and none starts while the maintainer holds new components, as [the decision record](decisions.md#no-new-component-starts-for-now) states.
 
 | Order | Components | Rationale |
 |---|---|---|
-| 1 | `FormaWorldMap` | Figures by country, in an assembly of its own, since the countries' shapes are an asset a chart has no use for; a host shows a table in its place until it lands |
-| 2 | `FormaNotesEditor`, `FormaExportButton`, `FormaDesignPicker`, `FormaFontPicker` | Feature-specific components, built with their feature pages |
-| 3 | `FormaPermissionMatrix`, `FormaProductOptionsEditor`, `FormaFilterEditor` | Complex editors, built alongside their pages |
-| 4 | `FormaDeleteButton`, `FormaUpdateButton`, `FormaEditButton`, `FormaAddButton`, `FormaDuplicateButton`, `FormaRefreshButton`, `FormaShareButton`, `FormaPublishButton` | The rest of the icon-button vocabulary, so a row's actions stop being markup of each page's own |
-| 5 | `FormaContextMenu` | A shortcut to the overflow menu's actions, once there is a menu worth opening that way |
-| 6 | `FormaMediaPicker` | The second type-restricted skin over `FormaFilePicker`, beside `FormaImagePicker` |
-| 7 | `FormaLaunchBar` | The bar a workspace is launched from, beside the rest area |
-| 8 | `FormaGallery` | A media-only surface built on the data view, so it comes after the data view and before the editor its tiles launch — see [the gallery design](gallery-design.md) |
-| 9 | `FormaImageEditor` | The heaviest media component and the last, since it needs the surfaces above to launch it |
+| 1 | `FormaNotesEditor`, `FormaExportButton`, `FormaDesignPicker`, `FormaFontPicker` | Feature-specific components, built with their feature pages |
+| 2 | `FormaPermissionMatrix`, `FormaProductOptionsEditor`, `FormaFilterEditor` | Complex editors, built alongside their pages |
+| 3 | `FormaDeleteButton`, `FormaUpdateButton`, `FormaEditButton`, `FormaAddButton`, `FormaDuplicateButton`, `FormaRefreshButton`, `FormaShareButton`, `FormaPublishButton` | The rest of the icon-button vocabulary, so a row's actions stop being markup of each page's own |
+| 4 | `FormaContextMenu` | A shortcut to the overflow menu's actions, once there is a menu worth opening that way |
+| 5 | `FormaMediaPicker` | The second type-restricted skin over `FormaFilePicker`, beside `FormaImagePicker` |
+| 6 | `FormaLaunchBar` | The bar a workspace is launched from, beside the rest area |
+| 7 | `FormaGallery` | A media-only surface built on the data view, so it comes after the data view and before the editor its tiles launch — see [the gallery design](gallery-design.md) |
+| 8 | `FormaImageEditor` | The heaviest media component and the last, since it needs the surfaces above to launch it |
 
 ## Components
 
@@ -234,12 +233,3 @@ An icon button committing an inline edit. Its design is [icon-buttons-design.md]
 |---|---|
 | **Old pattern** | The save button ending an edit postback |
 | **Used in** | `FormaDataGrid`'s inline editing beside a cancel control, and editor footers |
-
-### `FormaWorldMap`
-
-The world's countries, each shaded by a value the host gives it, on a scale drawn from the theme with a legend, read as a table, as the charts are.
-
-| | |
-|---|---|
-| **Old pattern** | None |
-| **Used in** | A site's visitors, visits and views by country, beside a table of them |

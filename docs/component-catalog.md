@@ -2,7 +2,7 @@
 
 The components Forma ships and those in progress, each with what it is, the pattern it replaces in the legacy application, and where it is used. The components still to build, and the order they are built in, are in [the component roadmap](component-roadmap.md).
 
-**88 components implemented, one in progress.** In the structure, ✅ marks an implemented component and ◐ one in progress.
+**89 components implemented, none in progress.** In the structure, ✅ marks an implemented component and ◐ one in progress.
 
 ## Components Structure
 
@@ -119,8 +119,8 @@ src/Blazor/
 │   └── ✅ FormaDataViewSwitch
 ├── (1 / 1) Forma.Blazor.Explorer/
 │   └── ✅ FormaExplorer
-├── (0 / 1) Forma.Blazor.Maps/
-│   └── ◐ FormaWorldMap
+├── (1 / 1) Forma.Blazor.Maps/
+│   └── ✅ FormaWorldMap
 └── (1 / 1) Forma.Blazor.Server/Components/Page/
     └── ✅ FormaPageHead
 ```
@@ -909,3 +909,12 @@ A chrome floated into the top layer as a member of the workspace: activated, sta
 |---|---|
 | **Old pattern** | Every floating box — the composer maximized, a dialog — inventing its own chrome |
 | **Used in** | The Showcase's window page; a host's floating panels |
+
+### `FormaWorldMap`
+
+The world's countries, each shaded by a value the host gives it, on a scale drawn from the theme with a legend, read as a table, as the charts are. Its design is [world-map-design.md](world-map-design.md).
+
+| | |
+|---|---|
+| **Old pattern** | None |
+| **Used in** | A site's visitors, visits and views by country, beside a table of them |

@@ -2,11 +2,11 @@
 
 ## Current state
 
-**Forma has 88 implemented components. It runs statically, under Interactive Server, WebAssembly and Auto, and in Blazor Hybrid on WPF, Windows Forms and MAUI on Windows. Every component is checked statically, under each interactive render mode and in a WPF web view, every call it makes to a script and every call back among it; each Blazor Hybrid host's setup is checked from its example; and an inventory holds every component to every render mode.** The product, infrastructure and release work that remains is tracked below, beside the [components still to build](#components-to-build).
+**Forma has 89 implemented components. It runs statically, under Interactive Server, WebAssembly and Auto, and in Blazor Hybrid on WPF, Windows Forms and MAUI on Windows. Every component is checked statically, under each interactive render mode and in a WPF web view, every call it makes to a script and every call back among it; each Blazor Hybrid host's setup is checked from its example; and an inventory holds every component to every render mode.** The product, infrastructure and release work that remains is tracked below, beside the [components still to build](#components-to-build).
 
 | Measure | Now |
 | --- | --- |
-| Components | 88 implemented, as [the catalog](component-catalog.md) lists them, and 21 planned, as [the roadmap](component-roadmap.md) orders them |
+| Components | 89 implemented, as [the catalog](component-catalog.md) lists them, and 20 planned, as [the roadmap](component-roadmap.md) orders them |
 | Packages | Every project under `src/` but the Showcase, released from `main` by `release.yml` to nuget.org and the organization's GitHub feed, the latest published release `1.0.0-preview.31` |
 | Render modes | Interactive Server, WebAssembly and Auto implemented: every call a component makes to a script and every call back checked in each, and on the Server in WebKit, the engine of Safari and of Apple's web views, every runtime on a page following its culture coordinator, a client reading its host's own strings, and a host setting either arrangement up as the README says; static rendering implemented, every check page rendered statically with no enabled control that needs interactivity; Blazor Hybrid implemented on WPF, Windows Forms and MAUI on Windows, every component checked in a web view and each host's application set up as the README says; an inventory holds every component to a check page in every render mode |
 
@@ -20,7 +20,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 
 | Work | State |
 | --- | --- |
-| [Components to build](#components-to-build) | `FormaWorldMap` built, its six steps landed, waiting for the maintainer's approval; every other new component held by the maintainer |
+| [Components to build](#components-to-build) | Every new component held by the maintainer |
 | [Blazor Hybrid on phones and Macs](#blazor-hybrid-on-phones-and-macs) | The component suite on iOS and Mac Catalyst |
 | [The DOM watcher and engine](#the-dom-watcher-and-engine) | Steps 5 to 11 open |
 | [The composer's later phases](#the-composers-later-phases) | Planned |
@@ -28,7 +28,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [Deterministic checks](#deterministic-checks) | All eight steps landed in `1.0.0-preview.28`; two intermittent failures left to name |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
-| [A host's requests](#a-hosts-requests) | Eight components implemented, one in progress, forty-five changes fixed and one already met |
+| [A host's requests](#a-hosts-requests) | Nine components implemented, forty-five changes fixed and one already met |
 | [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, fixed in `1.0.0-preview.31`; another format's locale files embedded by the build, and a lookup answered from them, fixed in `1.0.0-preview.32` |
 | [A security check](#a-security-check) | Every step in place |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
@@ -57,6 +57,7 @@ Each feature, the document that states it, its state, and the month it first lan
 | Files: the file picker, uploader and viewer and the image picker | [Catalog](component-catalog.md#formafileviewer), [resources design](resources-design.md) | Implemented; the media picker [planned](#components-to-build) | [August 2026](../FEATURE-HISTORY.md#2026-08) |
 | Inputs: seventeen fields, text, numbers, currency, choices, dates and times among them, each in the field chrome | [Catalog](component-catalog.md#formafield), [time inputs](time-inputs-design.md), [currency input](currency-input-design.md) | Implemented | [March 2026](../FEATURE-HISTORY.md#2026-03) |
 | Layout: backdrops, stacks, frames and chromes, the command area, the freeze pane, the splitter and tabs | [Catalog](component-catalog.md#formabackdrop) | Implemented | [March 2026](../FEATURE-HISTORY.md#2026-03) |
+| Maps: the world map | [World map design](world-map-design.md) | Implemented | [`1.0.0-preview.32`](../CHANGELOG.md#100-preview32) |
 | Media: the video player | [Catalog](component-catalog.md#formavideoplayer), [media design](media-design.md) | Implemented | [August 2026](../FEATURE-HISTORY.md#2026-08) |
 | Menus: the drop-down, overflow and share menus | [Catalog](component-catalog.md#formadropdownmenu), [share design](share-design.md) | Implemented; the context menu [planned](#components-to-build) | [August 2026](../FEATURE-HISTORY.md#2026-08) |
 | Navigation: the breadcrumb, pagination and link tabs | [Catalog](component-catalog.md#formabreadcrumb) | Implemented | [July 2026](../FEATURE-HISTORY.md#2026-07) |
@@ -128,7 +129,7 @@ Each feature, the document that states it, its state, and the month it first lan
 
 ## Components to build
 
-`FormaWorldMap` is built, as [the world map design](world-map-design.md) states and [its implementation plan](world-map-implementation-plan.md) orders: its six steps have landed, and it waits for the maintainer's approval and the decision its plan leaves open. The maintainer holds every other new component for now, as [the decision record](decisions.md#no-new-component-starts-for-now) states, so fixes come first. [The roadmap](component-roadmap.md) orders what is built once the hold ends: the notes editor, export button, design picker and font picker; the permission matrix, product options editor and filter editor; the remaining icon buttons; the context menu; the media picker; the launch bar; the gallery; and the image editor.
+The maintainer holds every new component for now, as [the decision record](decisions.md#no-new-component-starts-for-now) states, so fixes come first. [The roadmap](component-roadmap.md) orders what is built once the hold ends: the notes editor, export button, design picker and font picker; the permission matrix, product options editor and filter editor; the remaining icon buttons; the context menu; the media picker; the launch bar; the gallery; and the image editor.
 
 <a id="blazor-hybrid-on-phones-and-macs"></a>
 
@@ -299,7 +300,7 @@ A host's list of what it needs from Forma named five components Forma lacked: `F
 - forty-six changes to components that exist;
 - a language picker for editors, a component Forma lacked and now implements;
 - a grouped side navigation, a component Forma lacked and now implements;
-- a world map, a component Forma lacks, which it is building.
+- a world map, a component Forma lacked and now implements.
 
 They are listed here in the order they are taken, each under Forma's number for it, with what the code does and its
 state, and, from those after `1.0.0-preview.27`, the release that answers it.
@@ -353,7 +354,7 @@ state, and, from those after `1.0.0-preview.27`, the release that answers it.
 | 46 | Load More's scroll and focus | A grid's Load More, pressed from the keyboard, pulled the page down by each page of rows it brought, since the freeze pane it stands in kept its focused element in view by scrolling every ancestor; the pane moves its own content alone now. The focus stayed on the action, and fell to the page's body once the last page hid it. A press hands it on now to the first item the page brought, or to the last item where the page ending the run brought none, as [the data view design](data-view-design.md#sorting-paging-and-the-address) sets out | Fixed in `1.0.0-preview.31` |
 | 47 | A narrow item's actions reached by Tab | A narrow `FormaDataGrid` row and a narrow `FormaDataList` item drew their own actions only while a swipe had shown them or the keyboard's focus was on the item, and took them out of the layout otherwise. Tab from the item gave up the item's focus before the actions could take it, so they left the layout first and the focus fell to the page's body. The actions stand out of sight now, where Tab still reaches them, and the focus they take draws them | Fixed in `1.0.0-preview.31` |
 | 48 | A grouped side navigation | Forma had no component listing a section's pages beside the page under group headings. The host asks for one that marks the current page's link with `aria-current="page"`, draws a list without headings as one group, and can carry a short badge on an item, such as a count that needs attention. At a narrow width it folds into a menu above the page, whose button names the current page. It's a navigation landmark the host labels, it mirrors right to left, and its links are plain anchors that work in static and interactive rendering. `FormaSideNavigation`, in [the catalog](component-catalog.md), is that component | Fixed in `1.0.0-preview.32` |
-| 49 | A world map | Forma has no map. The host asks for the world's countries, each shaded by a value it gives for the country's ISO 3166-1 alpha-2 code, on a scale drawn from the theme's tokens with a legend, a country without a value drawn plain. Hovering or focusing a country shows its name and its value in the host's format, the keyboard moves through the countries that hold a value, and assistive technology reads the values as a table, as the charts give theirs. It draws as SVG without a script, fills its container's width in every theme and scheme, and raises an event when a country is chosen. `FormaWorldMap`, which [the world map design](world-map-design.md) states, is it | In progress |
+| 49 | A world map | Forma had no map. The host asks for the world's countries, each shaded by a value it gives for the country's ISO 3166-1 alpha-2 code, on a scale drawn from the theme's tokens with a legend, a country without a value drawn plain. Hovering or focusing a country shows its name and its value in the host's format, the keyboard moves through the countries that hold a value, and assistive technology reads the values as a table, as the charts give theirs. It draws as SVG without a script, fills its container's width in every theme and scheme, and raises an event when a country is chosen. `FormaWorldMap`, which [the world map design](world-map-design.md) states, in [the catalog](component-catalog.md), is that component | Fixed in `1.0.0-preview.32` |
 | 51 | A count chart's whole-number steps | `FormaLineChart` and `FormaBarChart` stepped their value axis by a quarter of its span, so counts drawn with `ValueFormat="#,0"` that stayed at 0 had gridlines at 0, 0.25, 0.5, 0.75 and 1, labelled `0, 0, 1, 1, 1`. A scale's step is a whole multiple of the smallest power of ten the format writes apart from zero now, as [the charts design](charts-design.md#decision-summary) sets out, so a format of whole numbers steps by whole numbers: counts that stay at 0 read 0 and 1, and counts below four read 0, 1, 2 and 3 | Fixed in `1.0.0-preview.32` |
 
 <a id="localis-requests"></a>

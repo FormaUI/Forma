@@ -97,7 +97,7 @@ on a different country than the others.
 - **The keyboard.** One native range control moves through the countries holding a value, from the highest value to
   the lowest and, among equal values, by name in the culture's order. The arrows, Home and End move between them, a
   screen reader hears each country's name and value as the control's value, and the country the control stands on is
-  outlined on the map.
+  outlined on the map and shows its readout while the control holds the focus.
 - **The table.** The figure's table holds a row for each country holding a value, in the keyboard's order, and is what
   assistive technology reads; the drawing is hidden from it. `ShowTable` puts the table behind a toggle beneath the map,
   for every reader to open, and a statically rendered map puts it there whatever `ShowTable` says, since without the
@@ -109,13 +109,16 @@ on a different country than the others.
   holds the selected country's code, bindable with `SelectedCountryChanged`, so a host can keep the map and another
   component on one country. The selected country is outlined apart from the keyboard's outline, and a card beneath the
   readout gives its name and value. A tap inspects a country this way without acting on it.
+- **Announcing a selection.** The map announces the selected country's name and value to assistive technology, and
+  announces a country again where a reader selects it after the host selected another.
 - **The same countries everywhere.** A reader selects only a country holding a value, by pointer, keyboard or table
-  alike. A host can select any country the map draws, and its card then says it has no data.
+  alike. A host can select any country the map draws, and its card then says it has no data and offers nothing to
+  choose.
 - **Choosing.** Where a host sets `OnChoose`, the selected country's card carries a button that chooses it, its text
   `ChooseText`, and each country in the table is a button that chooses it. `OnChoose` is raised with the country's
   code. A map a reader can choose from shows its table's toggle whatever `ShowTable` says, so choosing never depends on
   reaching a shape.
-- **The keyboard's Enter** reaches the map as a route on the input router, as every key a component acts on does.
+- **Enter and a click** reach the map as routes on the input router, as every key and press a component acts on does.
 
 ## Small countries
 
@@ -128,7 +131,8 @@ on a different country than the others.
   WCAG 2.5.8 accepts in place of a target.
 - **Clusters where dots would overlap.** Dots whose targets would overlap at the map's width are drawn as one cluster,
   which shows how many countries it holds. Activating a cluster opens a native popover listing its countries, each with
-  its value, and each a button that selects it.
+  its value, and each a button that selects it. The popover stands at the viewport's center, where the browser places
+  one.
 - **Clusters for each width.** The clusters are formed ahead of time for maps 320, 640 and 1,280 pixels wide, and a
   container query draws the set formed for the widest of those the map reaches, as the charts choose their time labels.
   A wider map parts the clusters a narrower one needs.
@@ -143,10 +147,12 @@ on a different country than the others.
   renderer, so they are left out.
 - **Direction.** The map is geography, so it isn't mirrored in a right-to-left culture. The legend, the readout, the
   card and the table are laid out by logical properties.
-- **Forced colors and print.** Forced colors and print give each step of the scale a pattern of its own, drawn in the
-  text color on the surface, which the legend's swatches repeat, as the charts give their bars textures. A country
-  without a value stays plain, and the borders take the text color, but for the two densest steps', which take the
-  surface, so neighbors in those steps stay apart.
+- **Forced colors and print.** Forced colors and print give each step of the scale a pattern of its own, from sparse
+  dots through lines, a crosshatch and a dense crosshatch to solid, drawn in the text color on the surface, as the
+  charts give their bars textures. The patterns are measured in the drawing's units, so they stretch with the shapes,
+  and the dots and the legend's swatches repeat them. A country without a value stays plain.
+- **Borders in forced colors and print.** The borders take the text color, but for the two densest steps', which take
+  the surface, so neighbors in those steps stay apart.
 
 ## The countries' data
 
@@ -175,5 +181,5 @@ on a different country than the others.
 | Shape | Its class's step, or the land color, its border a hairline in the border color, unscaled as the map stretches |
 | Dot | 8px, its class's step or the land color, ringed in the surface color, its target 24px |
 | Cluster | 16px, ringed in the text color on the surface, its count inside |
-| Keyboard outline | The focus ring's color and width, around the country the range control stands on |
-| Selection outline | 2px in the text color, apart from the keyboard outline |
+| Keyboard outline | The focus ring's color and width, around the country the range control stands on, in the highlight color in forced colors |
+| Selection outline | 2px in the text color, apart from the country's shape by a ring in the surface, so it shows on every step, and apart from the keyboard outline |
