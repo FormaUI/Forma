@@ -112,7 +112,7 @@ public sealed partial class FormaVideoPlayer : FormaElementBase
 
             Frame = frame;
 
-            // Recorded after resolution, so a provider that threw is asked again.
+            // A provider that failed is asked again once the address or autoplay changes.
             _resolvedSource = source;
             _resolvedAutoplay = autoplay;
 
@@ -144,13 +144,21 @@ public sealed partial class FormaVideoPlayer : FormaElementBase
             PageAddress = Uri.TryCreate(Navigation.BaseUri, UriKind.Absolute, out var pageAddress) ? pageAddress : null,
         };
 
-        // A host provider comes first, so it can claim any address.
-        foreach (var provider in RegisteredProviders.Concat(Providers))
+        try
         {
-            if (await provider.GetPlayerFrameAsync(source, options, CancellationToken.None) is { } frame)
+            // A host provider comes first, so it can claim any address.
+            foreach (var provider in RegisteredProviders.Concat(Providers))
             {
-                return GetAllowedFrame(frame);
+                if (await provider.GetPlayerFrameAsync(source, options, CancellationToken.None) is { } frame)
+                {
+                    return GetAllowedFrame(frame);
+                }
             }
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            // A provider whose lookup fails, as one reaching a service that doesn't answer does, leaves the video unavailable.
+            VideoPlayerLog.ResolveFailed(Context.Logger, exception, Context.RuntimeId);
         }
 
         return null;

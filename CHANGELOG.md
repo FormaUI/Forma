@@ -355,6 +355,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `GoogleDriveShare` and `OneDriveShare` read a resource up to what their service takes in one upload, 5 MB and
   250 MB, and fail the share past it, as its length is declared or as it is read. They read the whole resource into
   memory, however long it was.
+- `FormaVideoPlayer` shows the video unavailable where a player provider the host registered throws, as one whose
+  lookup can't reach its service does, and logs the failure at `Warning`. The provider's exception ended the reader's
+  circuit on the Server.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

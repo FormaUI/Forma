@@ -860,6 +860,25 @@
         }
 
         [Fact]
+        public void Should_show_the_video_unavailable_and_log_a_warning_where_a_registered_provider_fails()
+        {
+            // Arrange
+            using var ctx = new FormaVideoPlayerTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            ctx.Services.AddScoped<IPlayerProvider>(_ => new FakePlayerProvider("library:", _ => throw new HttpRequestException("No such host is known.")));
+
+            // Act
+            var cut = ctx.Render(@<FormaVideoPlayer Source="library:stage-4-finish" Title="A video" DeferLoading="false" />);
+
+            // Assert
+            var entry = Assert.Single(loggerFactory.Entries, entry => entry.Category == typeof(FormaVideoPlayer).FullName && entry.Level >= LogLevel.Warning);
+            Assert.Multiple(
+                () => Assert.Equal(LogLevel.Warning, entry.Level),
+                () => Assert.Equal("This video is unavailable.", cut.Find(".forma-video-player-unavailable").TextContent));
+        }
+
+        [Fact]
         public void Should_render_its_play_control_disabled_before_the_renderer_is_interactive()
         {
             // Arrange

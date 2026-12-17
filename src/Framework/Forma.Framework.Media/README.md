@@ -54,7 +54,9 @@ The player then takes that address like any other:
 ## The contract
 
 `IPlayerProvider.GetPlayerFrameAsync(source, options, cancellationToken)` returns the frame for
-an address, or `null` for an address it leaves to the next provider. `PlayerOptions` carries how
+an address, or `null` for an address it leaves to the next provider. A provider that throws, as one
+whose lookup can't reach its service does, shows the video unavailable, and the player's log records
+the failure at `Warning`; the player asks again once its address or autoplay changes. `PlayerOptions` carries how
 the player was asked to behave:
 
 | Member | What it is |
