@@ -1027,6 +1027,28 @@
         }
 
         [Fact]
+        public async Task Should_hand_the_renderer_a_failure_in_the_host_s_answer_to_a_drop_on_a_folder()
+        {
+            // Arrange
+            using var ctx = new FormaExplorerTests();
+            var item = new ImageResourceInfo("https://example.com/photo.jpg");
+            var folder = new FolderResourceInfo("vacation") { Name = "Vacation" };
+            Task FailDropAsync(CatalogDropRequest request)
+                => throw new InvalidOperationException("The host's answer failed.");
+            var cut = ctx.Render(@<FormaExplorer Items="@(CatalogItem.ForAll([item]))"
+                                                Folders="@(CatalogItem.ForAll([folder]))"
+                                                OnDrop="FailDropAsync" />);
+            ItemNamed(cut, "photo.jpg").DragStart();
+
+            // Act
+            await DropOnAsync(cut, GetFolderRow(cut, "Vacation"));
+
+            // Assert
+            Assert.True(ctx.Renderer.UnhandledException.IsCompletedSuccessfully);
+            Assert.Equal("The host's answer failed.", (await ctx.Renderer.UnhandledException).Message);
+        }
+
+        [Fact]
         public async Task Should_raise_on_drop_when_item_is_dropped_on_folder()
         {
             // Arrange

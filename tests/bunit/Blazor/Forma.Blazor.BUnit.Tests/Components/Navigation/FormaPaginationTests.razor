@@ -716,6 +716,24 @@
         }
 
         [Fact]
+        public async Task Should_hand_the_renderer_a_failure_in_the_host_s_answer_to_a_wheel_turn()
+        {
+            // Arrange
+            using var ctx = new FormaPaginationTests();
+            void FailPaging(int page)
+                => throw new InvalidOperationException("The host's answer failed.");
+            var cut = ctx.Render(@<FormaPagination TotalItemCount="200" PageSize="10" CurrentPage="5" Options="WithWheel" OnPageChanged="FailPaging" />);
+            var pager = cut.FindComponent<FormaPagination>();
+
+            // Act
+            await pager.InvokeAsync(() => pager.Instance.HandleWheelAsync(1));
+
+            // Assert
+            Assert.True(ctx.Renderer.UnhandledException.IsCompletedSuccessfully);
+            Assert.Equal("The host's answer failed.", (await ctx.Renderer.UnhandledException).Message);
+        }
+
+        [Fact]
         public async Task Should_turn_one_page_in_the_direction_of_the_wheel()
         {
             // Arrange

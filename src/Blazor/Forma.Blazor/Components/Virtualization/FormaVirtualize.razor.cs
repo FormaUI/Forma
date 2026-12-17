@@ -1,5 +1,6 @@
 namespace Forma.Blazor.Components.Virtualization;
 
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 using Forma.Framework.Browser.Interop.Components;
@@ -197,7 +198,10 @@ public sealed partial class FormaVirtualize<TItem> : FormaComponentBase
     /// so what the list draws stays within what a screen can show whatever the browser reports.
     /// </remarks>
     [JSInvokable]
-    public async Task HandleViewportAsync(double offset, double viewport, double itemSize)
+    public Task HandleViewportAsync(double offset, double viewport, double itemSize)
+        => RunOnRendererAsync(() => TakeViewportAsync(offset, viewport, itemSize));
+
+    private async Task TakeViewportAsync(double offset, double viewport, double itemSize)
     {
         if (!double.IsFinite(offset) || !double.IsFinite(viewport) || !double.IsFinite(itemSize) || viewport < 0 || itemSize < 0)
         {
@@ -245,6 +249,21 @@ public sealed partial class FormaVirtualize<TItem> : FormaComponentBase
 
         await LoadAsync();
         StateHasChanged();
+    }
+
+    // The browser's script discards what a handler answers, so a host's failure in a callback a handler runs goes to the
+    // renderer as an event's does.
+    [SuppressMessage("Design", "CA1031", Justification = "A host's callback failing is the component's own failure, handed to the renderer as it would be from an event.")]
+    private async Task RunOnRendererAsync(Func<Task> handle)
+    {
+        try
+        {
+            await InvokeAsync(handle);
+        }
+        catch (Exception exception)
+        {
+            await DispatchExceptionAsync(exception);
+        }
     }
 
     /// <inheritdoc />

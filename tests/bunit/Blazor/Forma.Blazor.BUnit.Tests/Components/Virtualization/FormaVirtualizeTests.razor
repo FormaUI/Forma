@@ -284,6 +284,32 @@
         }
 
         [Fact]
+        public async Task Should_hand_the_renderer_a_failure_in_the_host_s_provider_as_the_viewport_moves()
+        {
+            // Arrange
+            using var ctx = new FormaVirtualizeTests();
+            var isFailing = false;
+            ItemsProviderDelegate<Row> provider = request => isFailing
+                ? throw new InvalidOperationException("The host's provider failed.")
+                : new ValueTask<ItemsProviderResult<Row>>(new ItemsProviderResult<Row>(CreateRows().Skip(request.StartIndex).Take(request.Count), 100));
+            var cut = ctx.Render(
+                @<div>
+                    <FormaVirtualize TItem="Row" ItemsProvider="provider" ItemKey="@(row => row.Id)" ItemSize="20" OverscanCount="2">
+                        <ItemContent Context="row"><div class="row">@row.Name</div></ItemContent>
+                    </FormaVirtualize>
+                </div>);
+            var virtualizer = Virtualizer(cut);
+            isFailing = true;
+
+            // Act
+            await virtualizer.InvokeAsync(() => virtualizer.Instance.HandleViewportAsync(1000, 200, 20));
+
+            // Assert
+            Assert.True(ctx.Renderer.UnhandledException.IsCompletedSuccessfully);
+            Assert.Equal("The host's provider failed.", (await ctx.Renderer.UnhandledException).Message);
+        }
+
+        [Fact]
         public async Task Should_draw_placeholders_until_a_provider_answers_and_then_its_items()
         {
             // Arrange

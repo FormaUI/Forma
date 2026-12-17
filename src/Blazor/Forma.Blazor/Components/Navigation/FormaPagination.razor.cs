@@ -1,5 +1,6 @@
 namespace Forma.Blazor.Components.Navigation;
 
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 using Forma.Blazor.Components.Inputs;
@@ -95,7 +96,22 @@ public sealed partial class FormaPagination : FormaElementBase
     /// <summary>Turns one page in the direction of a wheel gesture.</summary>
     [JSInvokable]
     public Task HandleWheelAsync(int direction)
-        => InvokeAsync(() => MoveAsync(direction < 0 ? NavigationDirection.Previous : NavigationDirection.Next, 1));
+        => RunOnRendererAsync(() => MoveAsync(direction < 0 ? NavigationDirection.Previous : NavigationDirection.Next, 1));
+
+    // The browser's script discards what a handler answers, so a host's failure in a callback a handler runs goes to the
+    // renderer as an event's does.
+    [SuppressMessage("Design", "CA1031", Justification = "A host's callback failing is the component's own failure, handed to the renderer as it would be from an event.")]
+    private async Task RunOnRendererAsync(Func<Task> handle)
+    {
+        try
+        {
+            await InvokeAsync(handle);
+        }
+        catch (Exception exception)
+        {
+            await DispatchExceptionAsync(exception);
+        }
+    }
 
     /// <inheritdoc />
     protected override void OnInitialized()

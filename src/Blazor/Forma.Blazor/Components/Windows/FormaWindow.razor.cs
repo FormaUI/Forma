@@ -1,5 +1,7 @@
 namespace Forma.Blazor.Components.Windows;
 
+using System.Diagnostics.CodeAnalysis;
+
 using Forma.Blazor.Components.Layout;
 using Forma.Framework.Browser;
 using Forma.Framework.Browser.Interop;
@@ -150,6 +152,10 @@ public sealed partial class FormaWindow : FormaElementBase, IManagedWindow
     private bool IsInert
         => Disabled || _isBlocked;
 
+    // A window the workspace no longer holds, as one closed while its host still draws it, takes no input and has nothing to refresh.
+    private bool IsClosed
+        => _declaration is not null && !Manager.TryGetWindowByRuntimeId(Context.RuntimeId, out _);
+
     // A root modal blocks the whole workspace, which a scrim beneath it makes visible; a child modal blocks its parent alone.
     private bool ShowsScrim
         => Modal && Parent is null;
@@ -282,7 +288,7 @@ public sealed partial class FormaWindow : FormaElementBase, IManagedWindow
             _origin = ResolveOrigin();
             await Manager.RegisterAsync(this);
         }
-        else if (!_isApplying && declaration != _declaration)
+        else if (!_isApplying && declaration != _declaration && !IsClosed)
         {
             _declaration = declaration;
             _origin = ResolveOrigin();
@@ -335,7 +341,7 @@ public sealed partial class FormaWindow : FormaElementBase, IManagedWindow
     // Answers the router's dismissal: a press away sends the window back when its options say so, and anything else closes it when it is closable.
     private async Task HandleDismissAsync(DismissBehavior action, DismissReason reason)
     {
-        if (action is not DismissBehavior.Dismiss)
+        if (action is not DismissBehavior.Dismiss || IsClosed)
         {
             return;
         }
@@ -425,6 +431,11 @@ public sealed partial class FormaWindow : FormaElementBase, IManagedWindow
 
     private async Task HandleCommandAsync(string command)
     {
+        if (IsClosed)
+        {
+            return;
+        }
+
         switch (command)
         {
             case CloseCommand:
@@ -471,20 +482,36 @@ public sealed partial class FormaWindow : FormaElementBase, IManagedWindow
 
     /// <summary>Makes the window current, or brings the current one forward, as the reader presses anywhere inside it.</summary>
     [JSInvokable]
-    public async Task HandlePressAsync()
-    {
-        if (IsInert)
+    public Task HandlePressAsync()
+        => RunOnRendererAsync(async () =>
         {
-            return;
-        }
+            if (IsInert || IsClosed)
+            {
+                return;
+            }
 
-        if (!Active)
+            if (!Active)
+            {
+                await ActivateWhileVisibleAsync();
+            }
+            else
+            {
+                await BringToFrontAsync();
+            }
+        });
+
+    // The browser's script discards what a handler answers, so a host's failure in a callback a handler runs goes to the
+    // renderer as an event's does.
+    [SuppressMessage("Design", "CA1031", Justification = "A host's callback failing is the component's own failure, handed to the renderer as it would be from an event.")]
+    private async Task RunOnRendererAsync(Func<Task> handle)
+    {
+        try
         {
-            await ActivateWhileVisibleAsync();
+            await InvokeAsync(handle);
         }
-        else
+        catch (Exception exception)
         {
-            await BringToFrontAsync();
+            await DispatchExceptionAsync(exception);
         }
     }
 
@@ -492,7 +519,7 @@ public sealed partial class FormaWindow : FormaElementBase, IManagedWindow
     private Task HandleFocusStateAsync(FocusState state)
         => InvokeAsync(async () =>
         {
-            if (!state.IsWithin)
+            if (!state.IsWithin || IsClosed)
             {
                 _holdsInput = false;
             }

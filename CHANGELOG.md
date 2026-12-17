@@ -196,6 +196,12 @@ set out. What Forma gained before its first release, month by month, is in [the 
   set after it was taken away.
 - `FormaExplorer` takes a drop of a folder whose folders name each other their parent. Measuring such a folder's depth
   overflowed the stack, which ended the process.
+- `FormaFrame`, `FormaWindow`, `FormaSplitter`, `FormaSortableList`, `FormaPagination`, `FormaVirtualize` and
+  `FormaExplorer`'s folder list hand the renderer a host's failure in a callback their browser interaction runs, as an
+  event's failure is handed to it. The browser dropped such a failure, so the interaction stopped with nothing
+  reported.
+- `FormaWindow` takes no input once closed while its host still draws it: a press, the focus, its title bar's
+  commands, the router's dismissal and new parameters each leave it as it is. Each threw an `ArgumentException`.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

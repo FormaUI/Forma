@@ -191,6 +191,28 @@
         }
 
         [Fact]
+        public async Task Should_hand_the_renderer_a_failure_in_the_host_s_answer_to_a_reorder()
+        {
+            // Arrange
+            using var ctx = new FormaSortableListTests();
+            var items = CreateItems(4);
+            void FailReordering(IReadOnlyList<SortableItem> reordered)
+                => throw new InvalidOperationException("The host's answer failed.");
+            var cut = ctx.Render(
+                @<FormaSortableList Items="items" ItemKey="@(i => i.Id)" ItemsChanged="@((IReadOnlyList<SortableItem> reordered) => FailReordering(reordered))">
+                    <ItemTemplate Context="item">@item.Title</ItemTemplate>
+                </FormaSortableList>);
+            var list = cut.FindComponent<FormaSortableList<SortableItem>>().Instance;
+
+            // Act
+            await cut.InvokeAsync(() => list.HandleReorderAsync(sourceIndex: 2, targetIndex: 1, insertAfter: false));
+
+            // Assert
+            Assert.True(ctx.Renderer.UnhandledException.IsCompletedSuccessfully);
+            Assert.Equal("The host's answer failed.", (await ctx.Renderer.UnhandledException).Message);
+        }
+
+        [Fact]
         public async Task Should_move_the_source_item_before_an_earlier_target()
         {
             // Arrange

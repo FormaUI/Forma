@@ -1,5 +1,7 @@
 namespace Forma.Blazor.Components.Explorer;
 
+using System.Diagnostics.CodeAnalysis;
+
 using Forma.Blazor.Components.DataView;
 using Forma.Framework.Browser;
 using Forma.Framework.Browser.Interop.Behaviors;
@@ -127,6 +129,9 @@ public sealed partial class FormaExplorerSidebar : FormaComponentBase
     /// <param name="key">The folder's key.</param>
     [JSInvokable]
     public Task HandleDropAsync(string? key)
+        => RunOnRendererAsync(() => DropAsync(key));
+
+    private Task DropAsync(string? key)
     {
         if (key is null)
         {
@@ -141,6 +146,21 @@ public sealed partial class FormaExplorerSidebar : FormaComponentBase
         ItemInteraction.EndDrag();
 
         return Task.CompletedTask;
+    }
+
+    // The browser's script discards what a handler answers, so a host's failure in a callback a handler runs goes to the
+    // renderer as an event's does.
+    [SuppressMessage("Design", "CA1031", Justification = "A host's callback failing is the component's own failure, handed to the renderer as it would be from an event.")]
+    private async Task RunOnRendererAsync(Func<Task> handle)
+    {
+        try
+        {
+            await InvokeAsync(handle);
+        }
+        catch (Exception exception)
+        {
+            await DispatchExceptionAsync(exception);
+        }
     }
 
     private static bool IsFolder(ICatalogItem item)

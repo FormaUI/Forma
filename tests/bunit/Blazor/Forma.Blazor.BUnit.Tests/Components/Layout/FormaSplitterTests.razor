@@ -334,6 +334,25 @@
         }
 
         [Fact]
+        public async Task Should_hand_the_renderer_a_failure_in_the_host_s_answer_to_a_drag_starting()
+        {
+            // Arrange
+            using var ctx = new FormaSplitterTests();
+            void FailResizing(bool isResizing)
+                => throw new InvalidOperationException("The host's answer failed.");
+            var cut = ctx.Render(@<FormaSplitter Label="Resize" Value="18" Min="10" Max="28" OnResizingChanged="FailResizing" />);
+
+            var splitter = cut.FindComponent<FormaSplitter>();
+
+            // Act
+            await splitter.InvokeAsync(splitter.Instance.HandleResizeStartAsync);
+
+            // Assert
+            Assert.True(ctx.Renderer.UnhandledException.IsCompletedSuccessfully);
+            Assert.Equal("The host's answer failed.", (await ctx.Renderer.UnhandledException).Message);
+        }
+
+        [Fact]
         public async Task Should_mark_itself_while_a_drag_runs()
         {
             // Arrange

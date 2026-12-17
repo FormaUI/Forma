@@ -1,5 +1,7 @@
 namespace Forma.Blazor.Components.Collections;
 
+using System.Diagnostics.CodeAnalysis;
+
 using Forma.Blazor.Components.Buttons;
 using Forma.Framework.Browser.Interop.Behaviors;
 using Forma.Framework.Css;
@@ -132,6 +134,9 @@ public sealed partial class FormaSortableList<TItem> : FormaElementBase, IDisabl
     /// <remarks>A move naming a place outside the list is refused and logged.</remarks>
     [JSInvokable]
     public Task HandleReorderAsync(int sourceIndex, int targetIndex, bool insertAfter)
+        => RunOnRendererAsync(() => ReorderAsync(sourceIndex, targetIndex, insertAfter));
+
+    private Task ReorderAsync(int sourceIndex, int targetIndex, bool insertAfter)
     {
         if (sourceIndex < 0 || sourceIndex >= Items.Count || targetIndex < 0 || targetIndex >= Items.Count)
         {
@@ -160,6 +165,21 @@ public sealed partial class FormaSortableList<TItem> : FormaElementBase, IDisabl
         StateHasChanged();
 
         return ItemsChanged.InvokeAsync(reorderedItems);
+    }
+
+    // The browser's script discards what a handler answers, so a host's failure in a callback a handler runs goes to the
+    // renderer as an event's does.
+    [SuppressMessage("Design", "CA1031", Justification = "A host's callback failing is the component's own failure, handed to the renderer as it would be from an event.")]
+    private async Task RunOnRendererAsync(Func<Task> handle)
+    {
+        try
+        {
+            await InvokeAsync(handle);
+        }
+        catch (Exception exception)
+        {
+            await DispatchExceptionAsync(exception);
+        }
     }
 
     /// <inheritdoc />

@@ -7,6 +7,24 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A browser-called handler hands a host's failure to the renderer
+
+*December 17, 2026, by a session, checking Forma's stability for `1.0.0-preview.32`.*
+
+- **Decided:** a component's `[JSInvokable]` handler whose script tells it of an interaction and discards its answer,
+  as `Owner.js`'s `tell` does, runs its work through `InvokeAsync`, and hands any failure to the renderer with
+  `DispatchExceptionAsync`, as an event's failure is handed. What the browser sent is still refused at `Debug`, never
+  thrown. A window closed while its host still draws it takes no input, so the manager's `ArgumentException` for a
+  window it no longer holds reaches no handler.
+- **Why:** such a failure is the host's, from a callback the interaction raised, such as `ItemsChanged` or
+  `PlacementChanged`. Thrown back to the script, it was dropped, and the interaction stopped with nothing reported to
+  the host or the reader.
+- **Turned down:**
+  - logging the failure and going on, which hides a host's own exception from it where the renderer would show it;
+  - having `tell` report a rejection in the browser, which reports a .NET failure where .NET can't see it;
+  - a helper on the component base, which forwards only what every component needs, so each component keeps its own
+    private one.
+
 ## A file viewer shows a file with no preview where its provider fails
 
 *December 17, 2026, by a session, checking Forma's stability for `1.0.0-preview.32`.*

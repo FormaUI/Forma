@@ -579,6 +579,58 @@
         }
 
         [Fact]
+        public async Task Should_take_no_input_once_closed_while_its_host_still_draws_it()
+        {
+            // Arrange — closed by its own command, its host drawing it still
+            using var ctx = new FormaWindowTests();
+            var manager = GetWindowManager(ctx);
+            var probe = new DomProbe<FocusState>(ctx);
+            var closed = 0;
+            var cut = ctx.Render(@<FormaWindow Title="Folders" OnClose="() => closed++"><Body>Kept</Body></FormaWindow>);
+            cut.Find("button[aria-label=Close]").Click();
+            var window = cut.FindComponent<FormaWindow>();
+
+            // Act — a press, the focus, the close command, the router's dismissal and a new title reach the closed window
+            await window.InvokeAsync(window.Instance.HandlePressAsync);
+            await probe.ReportAsync(new FocusState(IsWithin: true));
+            cut.Find("button[aria-label=Close]").Click();
+            await ctx.Router.DismissAsync(window.Instance.RootElement, DismissBehavior.Dismiss, DismissReason.Escape);
+            window.Render(parameters => parameters.Add(p => p.Title, "Files"));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(1, closed),
+                () => Assert.Empty(manager.StackedWindows),
+                () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted));
+        }
+
+        [Fact]
+        public async Task Should_hand_the_renderer_a_failure_in_the_host_s_answer_to_a_press_making_it_current()
+        {
+            // Arrange
+            using var ctx = new FormaWindowTests();
+            var isFailing = false;
+            void AnswerActive(bool isActive)
+            {
+                if (isFailing && isActive)
+                {
+                    throw new InvalidOperationException("The host's answer failed.");
+                }
+            }
+            var cut = ctx.Render(@<FormaWindow Title="Folders" ActiveChanged="AnswerActive" />);
+            ctx.Render(@<FormaWindow Title="Later" />);
+            isFailing = true;
+            var window = cut.FindComponent<FormaWindow>();
+
+            // Act
+            await window.InvokeAsync(window.Instance.HandlePressAsync);
+
+            // Assert
+            Assert.True(ctx.Renderer.UnhandledException.IsCompletedSuccessfully);
+            Assert.Equal("The host's answer failed.", (await ctx.Renderer.UnhandledException).Message);
+        }
+
+        [Fact]
         public async Task Should_finish_its_teardown_while_its_activation_waits_on_a_focus_that_never_answers()
         {
             // Arrange — the first window's activation holds the workspace on a focus that never answers, as a reloaded Blazor Hybrid page leaves one

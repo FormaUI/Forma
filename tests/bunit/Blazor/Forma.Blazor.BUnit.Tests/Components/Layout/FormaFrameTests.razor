@@ -398,6 +398,24 @@
             });
         }
 
+        [Fact]
+        public async Task Should_hand_the_renderer_a_failure_in_the_host_s_answer_to_a_reported_placement()
+        {
+            // Arrange
+            using var ctx = new FormaFrameTests();
+            void FailPlacing(FramePlacement placement)
+                => throw new InvalidOperationException("The host's answer failed.");
+            var cut = ctx.Render(@<FormaFrame Placement="new(40, 30, 500, 300)" PlacementChanged="FailPlacing" />);
+            var frame = cut.FindComponent<FormaFrame>();
+
+            // Act
+            await frame.InvokeAsync(() => frame.Instance.ReportPlacementAsync(10, 20, 300, 200));
+
+            // Assert
+            Assert.True(ctx.Renderer.UnhandledException.IsCompletedSuccessfully);
+            Assert.Equal("The host's answer failed.", (await ctx.Renderer.UnhandledException).Message);
+        }
+
         [Theory]
         [InlineData(double.PositiveInfinity, 20, 300, 200)]
         [InlineData(10, double.NegativeInfinity, 300, 200)]

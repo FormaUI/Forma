@@ -1,5 +1,6 @@
 namespace Forma.Blazor.Components.Layout;
 
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 using Forma.Framework.Browser.Interop.Components;
@@ -131,7 +132,7 @@ public sealed partial class FormaSplitter : FormaElementBase
     /// <summary>Starts resizing the pane, as the bar is pressed.</summary>
     [JSInvokable]
     public Task HandleResizeStartAsync()
-        => InvokeAsync(async () =>
+        => RunOnRendererAsync(async () =>
         {
             _isResizing = true;
             _dragStartValue = Value;
@@ -143,7 +144,7 @@ public sealed partial class FormaSplitter : FormaElementBase
     /// <summary>Resizes the pane by the pointer's <paramref name="travel"/> from where the bar was pressed, in pixels along the axis the bar moves on.</summary>
     [JSInvokable]
     public Task HandleResizeAsync(double travel)
-        => InvokeAsync(async () =>
+        => RunOnRendererAsync(async () =>
         {
             if (!_isResizing)
             {
@@ -169,7 +170,7 @@ public sealed partial class FormaSplitter : FormaElementBase
     /// <summary>Ends resizing the pane, as the bar is let go, or returns the size the drag started from where it was canceled.</summary>
     [JSInvokable]
     public Task HandleResizeEndAsync(bool isCanceled)
-        => InvokeAsync(async () =>
+        => RunOnRendererAsync(async () =>
         {
             if (!_isResizing)
             {
@@ -186,6 +187,21 @@ public sealed partial class FormaSplitter : FormaElementBase
             await OnResizingChanged.InvokeAsync(false);
             StateHasChanged();
         });
+
+    // The browser's script discards what a handler answers, so a host's failure in a callback a handler runs goes to the
+    // renderer as an event's does.
+    [SuppressMessage("Design", "CA1031", Justification = "A host's callback failing is the component's own failure, handed to the renderer as it would be from an event.")]
+    private async Task RunOnRendererAsync(Func<Task> handle)
+    {
+        try
+        {
+            await InvokeAsync(handle);
+        }
+        catch (Exception exception)
+        {
+            await DispatchExceptionAsync(exception);
+        }
+    }
 
     private async Task HandleBarActionAsync(string action, InputInfo input)
     {
