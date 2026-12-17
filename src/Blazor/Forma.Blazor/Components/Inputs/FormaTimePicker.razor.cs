@@ -244,7 +244,7 @@ public sealed partial class FormaTimePicker<TValue> : FormaInputBase<TValue>, ID
         var text = value.Trim();
 
         if (!TimeOnly.TryParseExact(text, RoundTripFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)
-            && !TimeOnly.TryParse(text, _draft.Culture ?? Context.CultureState.Culture, DateTimeStyles.None, out time))
+            && !TimeReader.TryRead(text, _draft.Culture ?? Context.CultureState.Culture, out time))
         {
             return L["The {Field} field must be a time.", FieldName];
         }

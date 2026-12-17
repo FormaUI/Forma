@@ -318,7 +318,7 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
 
     private static bool TryReadTime(string text, CultureInfo culture, out TimeOnly time)
         => TimeOnly.TryParseExact(text, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out time)
-            || TimeOnly.TryParse(text, culture, DateTimeStyles.None, out time);
+            || TimeReader.TryRead(text, culture, out time);
 
     // A bound's clock in the time zone or at the entry's offset, where the bound is set.
     private DateTime? GetClock(TValue? bound)

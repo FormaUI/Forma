@@ -309,6 +309,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `FormaToggleSwitch` or `FormaSlider`, ran the click of a disabled `FormaButton`, a command of a disabled
   `FormaToolbar` among them, and chose from a list that a `FormaSelect`, a `FormaComboBox`, a `FormaMultiSelect` or a
   time field held open as it was disabled.
+- `FormaTimePicker` and `FormaDateTimePicker` read a time as its culture writes it, trying the culture's own short
+  and long patterns before the general reading. They took Canadian French's `21 h 30` for 21:00, and committed it.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

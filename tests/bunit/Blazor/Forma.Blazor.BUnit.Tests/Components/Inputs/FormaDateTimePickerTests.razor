@@ -1041,4 +1041,28 @@
                 .Where(invocation => invocation.Identifier == "Blazor._internal.domWrapper.focus")
                 .Select(invocation => Assert.IsType<ElementReference>(invocation.Arguments[0]).Id)];
     }
+
+    public sealed class Reading
+    {
+        [Fact]
+        public async Task Should_read_a_time_as_its_culture_writes_it()
+        {
+            // Arrange — Canadian French writes half past nine in the evening as 21 h 30
+            using var ctx = new FormaDateTimePickerTests();
+            var fields = new TextFieldProbe(ctx);
+            var writingCulture = CultureInfo.GetCultureInfo("fr-CA");
+            using var culture = new CultureFixture(writingCulture);
+            var model = new Booking();
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaDateTimePicker @bind-Value="model.Starts" Label="Starts" />
+            </FakeFormHost>);
+
+            // Act
+            await fields.ChangeAsync(GetTime(cut), new TimeOnly(21, 30).ToString("t", writingCulture));
+            PickDay(cut, "15");
+
+            // Assert
+            Assert.Equal(new TimeSpan(21, 30, 0), model.Starts!.Value.TimeOfDay);
+        }
+    }
 }

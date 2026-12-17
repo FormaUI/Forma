@@ -992,4 +992,52 @@
             Assert.Equal(new TimeOnly(17, 0), model.End);
         }
     }
+
+    public sealed class Reading
+    {
+        [Theory]
+        [InlineData("fr-CA", false)]
+        [InlineData("fr-CA", true)]
+        [InlineData("fi-FI", false)]
+        [InlineData("en-US", true)]
+        public async Task Should_read_a_time_as_its_culture_writes_it(string cultureName, bool hasSeconds)
+        {
+            // Arrange — Canadian French writes half past nine in the evening as 21 h 30
+            using var ctx = new FormaTimePickerTests();
+            var fields = new TextFieldProbe(ctx);
+            var writingCulture = CultureInfo.GetCultureInfo(cultureName);
+            using var culture = new CultureFixture(writingCulture);
+            var model = new Shift();
+            var time = new TimeOnly(21, 30, hasSeconds ? 45 : 0);
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTimePicker @bind-Value="model.End" Label="Ends" />
+            </FakeFormHost>);
+
+            // Act
+            await fields.ChangeAsync(cut.Find("input"), time.ToString(hasSeconds ? "T" : "t", writingCulture));
+
+            // Assert
+            Assert.Equal(time, model.End);
+        }
+
+        [Fact]
+        public async Task Should_read_an_hour_typed_without_the_zero_its_culture_pads_it_with()
+        {
+            // Arrange — Canadian French writes half past nine in the morning as 09 h 30
+            using var ctx = new FormaTimePickerTests();
+            var fields = new TextFieldProbe(ctx);
+            var writingCulture = CultureInfo.GetCultureInfo("fr-CA");
+            using var culture = new CultureFixture(writingCulture);
+            var model = new Shift();
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTimePicker @bind-Value="model.End" Label="Ends" />
+            </FakeFormHost>);
+
+            // Act
+            await fields.ChangeAsync(cut.Find("input"), new TimeOnly(9, 30).ToString("t", writingCulture).TrimStart('0'));
+
+            // Assert
+            Assert.Equal(new TimeOnly(9, 30), model.End);
+        }
+    }
 }
