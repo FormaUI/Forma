@@ -120,4 +120,39 @@ public sealed class CatalogListProviderTests
             () => Assert.Null(unasked.GroupSizes),
             () => Assert.Equal([new CatalogGroupSize("Video", 1), new CatalogGroupSize("Image", 1)], asked.GroupSizes));
     }
+
+    [Fact]
+    public async Task Should_answer_each_of_two_queries_asked_at_once_for_itself()
+    {
+        // Arrange — the first query held where it reads the culture, while a second, searching another name, runs to its end
+        using var firstReadsCulture = new ManualResetEventSlim();
+        using var firstMayGoOn = new ManualResetEventSlim();
+        var cultureReads = 0;
+        var provider = new CatalogListProvider(
+            [CatalogItem.For(new ImageResourceInfo("/media/a.png")), CatalogItem.For(new ImageResourceInfo("/media/d.png"))],
+            item => item.GetKind().ToString(),
+            () =>
+            {
+                if (Interlocked.Increment(ref cultureReads) == 1)
+                {
+                    firstReadsCulture.Set();
+                    firstMayGoOn.Wait(TestContext.Current.CancellationToken);
+                }
+
+                return CultureInfo.InvariantCulture;
+            });
+        var query = new CatalogQuery(null, 0, 10, null, CatalogSortField.Name, CatalogSortDirection.Ascending);
+        var first = Task.Run(() => provider.GetItemsAsync(query with { Search = "a" }, TestContext.Current.CancellationToken).AsTask(), TestContext.Current.CancellationToken);
+        firstReadsCulture.Wait(TestContext.Current.CancellationToken);
+
+        // Act
+        var second = await provider.GetItemsAsync(query with { Search = "d" }, TestContext.Current.CancellationToken);
+        firstMayGoOn.Set();
+        var firstPage = await first;
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(["a.png"], firstPage.Items.Select(item => item.Name)),
+            () => Assert.Equal(["d.png"], second.Items.Select(item => item.Name)));
+    }
 }
