@@ -7,6 +7,23 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The check pages' policy allows Playwright's screenshot rule by its hash
+
+*December 17, 2026, by a session, fixing the world map's checks in WebKit.*
+
+- **Decided:** the policy the check pages are served under allows one inline style element by its hash, the empty
+  `body {}` rule Playwright adds to a page and removes at once before each screenshot in WebKit, as
+  [the security design](security-design.md#a-content-security-policy) states. Every other inline style element stays
+  blocked, and the policy the README sets out for a host stays as it is.
+- **Why:** Playwright's screenshot adds the rule in every WebKit run, whatever the screenshot's options. The page's
+  policy blocked it, so every check that reads a screenshot's pixels in WebKit failed for what the check's own tool
+  wrote, and never for what Forma emits.
+- **Turned down:**
+  - serving those checks with Playwright's `BypassCSP`, which would hide a violation of Forma's own;
+  - dropping the violations whose report names no source file, which recognizes the rule by what its report lacks
+    rather than by what was blocked;
+  - reading those checks' pixels in Chromium alone, which leaves WebKit's patterns and borders unchecked.
+
 ## Forma's packages take the version of the release that last changed them
 
 *December 17, 2026, by the maintainer, refining a session's proposal.*
