@@ -141,6 +141,17 @@ describe('Frame', () => {
         expect(box.style.height).toBe('350px');
     });
 
+    it('reads a maximum the styles set as a share of the viewport against the viewport', () => {
+        box.style.maxWidth = '60%';
+        box.style.maxHeight = '50%';
+        attachFrame(box, options());
+
+        drag('.handle[data-edge=se]', { clientX: 500, clientY: 380 }, { clientX: 900, clientY: 900 });
+
+        expect(box.style.width).toBe('600px');
+        expect(box.style.height).toBe('400px');
+    });
+
     it('shrinks a remembered box that exceeds its maximum on attach', () => {
         box.style.maxWidth = '300px';
 

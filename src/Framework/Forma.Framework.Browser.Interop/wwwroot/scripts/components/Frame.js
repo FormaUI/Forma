@@ -346,14 +346,19 @@ class Frame {
     /** The smallest and largest size the frame's and the box's styles allow. */
     #limits() {
         const styles = this.#box === this.#frame ? [getComputedStyle(this.#frame)] : [getComputedStyle(this.#frame), getComputedStyle(this.#box)];
-        const getSmallestSize = name => Math.max(...styles.map(style => parseFloat(style[name]) || 0));
-        const getLargestSize = name => Math.min(...styles.map(style => parseFloat(style[name]) || Infinity));
+
+        // A percentage is a share of the box's containing block: its offset parent, or the viewport where it has none, as a fixed box has.
+        const container = this.#box.offsetParent;
+        const extent = { width: container?.clientWidth ?? innerWidth, height: container?.clientHeight ?? innerHeight };
+        const getSize = (value, axis) => value.endsWith('%') ? parseFloat(value) / 100 * extent[axis] : parseFloat(value);
+        const getSmallestSize = (name, axis) => Math.max(...styles.map(style => getSize(style[name], axis) || 0));
+        const getLargestSize = (name, axis) => Math.min(...styles.map(style => getSize(style[name], axis) || Infinity));
 
         return {
-            minWidth: getSmallestSize('minWidth'),
-            minHeight: getSmallestSize('minHeight'),
-            maxWidth: getLargestSize('maxWidth'),
-            maxHeight: getLargestSize('maxHeight'),
+            minWidth: getSmallestSize('minWidth', 'width'),
+            minHeight: getSmallestSize('minHeight', 'height'),
+            maxWidth: getLargestSize('maxWidth', 'width'),
+            maxHeight: getLargestSize('maxHeight', 'height'),
         };
     }
 

@@ -216,6 +216,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   without it. Such a failure was dropped with nothing reported.
 - A tooltip a render takes away while the pointer rests on its control stays hidden. Showing it threw in the browser
   once the hover delay passed.
+- `FormaFrame` and `FormaWindow` read a smallest or largest size their styles set as a percentage as that share of the
+  box's containing block. It was read as that many pixels, so `max-width: 60%` held the box to 60 pixels.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now
