@@ -16,6 +16,9 @@ decision goes to the maintainer first. The entries whose date no record shows fo
   product moved to a later stage. A package nothing changed keeps its version, and the release's manifest names every
   package's version, the carried-forward ones among them. The rest of the design, and the tooling that carries it out,
   stays internal to Dev-Workflows, and Forma adopts it from a Dev-Workflows release:
+  - A project turns the model on, and one that doesn't keeps publishing every package at every release, so the model
+    breaks nothing for a project that doesn't take it up. Dev-Workflows' next release candidate, `1.0.0-rc.3`, carries
+    it, and Forma turns it on from `1.0.0-preview.32`, the release that publishes every package as the baseline.
   - A package changes when its fingerprint does: a digest of its content, kept apart from the digest of the artifact,
     under a versioned algorithm. A change of algorithm republishes every package once, as an explained migration.
     The first release under the model publishes every package as the baseline.
@@ -45,7 +48,9 @@ decision goes to the maintainer first. The entries whose date no record shows fo
   - a build of the tip standing in for a candidate's pre-test;
   - the changelog listing the packages a release published;
   - fingerprints recomputed under a new algorithm without republishing, which leaves the record unable to tell an old
-    package from a changed one.
+    package from a changed one;
+  - waiting for a Dev-Workflows release after `1.0.0`, such as `1.1.0`, since a project that doesn't turn the model on
+    finds `1.0.0-rc.3` unchanged.
 
 ## A statically rendered world map shows its table's toggle
 

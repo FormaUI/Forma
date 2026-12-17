@@ -30,7 +30,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
 | [A host's requests](#a-hosts-requests) | Nine components implemented, forty-five changes fixed and one already met |
 | [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, fixed in `1.0.0-preview.31`; another format's locale files embedded by the build, and a lookup answered from them, fixed in `1.0.0-preview.32` |
-| [Package versions](#package-versions) | Approved, waiting on a Dev-Workflows release that carries it |
+| [Package versions](#package-versions) | Approved for `1.0.0-preview.32`, waiting on Dev-Workflows `1.0.0-rc.3`, which carries it |
 | [A security check](#a-security-check) | Every step in place |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
 | [The Showcase's review modes](#the-showcases-review-modes) | Planned, nine steps open, the pointer emulation's prototype and the preview first |
@@ -385,13 +385,13 @@ The mechanism is Dev-Workflows', and Locali's check follows it:
 
 - **Dev-Workflows** computes the fingerprints, writes the manifest, builds a candidate twice, packs its complete feed,
   and pins a consumer to a manifest through its manifest command, which Forma's request 16 to Dev-Workflows asks of
-  it. Dev-Workflows' contract is frozen for its release candidates, and the design changes how its packages are
-  versioned, so a release after `1.0.0` answers it.
+  it. A project turns the model on, so it changes nothing for a project that doesn't, and Dev-Workflows' next release
+  candidate, `1.0.0-rc.3`, carries it.
 - **Locali** is to check each localization package it bundles, not the core alone, as its request 4 records. That
-  waits for Dev-Workflows' manifest command and for Forma's first release under the new versions, and Locali's check
-  of the core's version holds until then.
+  waits for Dev-Workflows' manifest command and for Forma `1.0.0-preview.32`, its first release under the new
+  versions, and Locali's check of the core's version holds until then.
 
-Forma adopts it once a Dev-Workflows release carries it:
+Forma takes Dev-Workflows `1.0.0-rc.3` and turns the model on in `1.0.0-preview.32`, its first release under it:
 
 1. ✅ A packaged document names no release's version: the localization README's locale pack example installs its
    packages with `dotnet add package … --prerelease`.
