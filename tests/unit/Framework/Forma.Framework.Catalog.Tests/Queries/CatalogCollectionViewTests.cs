@@ -258,4 +258,34 @@ public sealed class CatalogCollectionViewTests
         // Assert
         Assert.Equal(2, view.MatchingCount);
     }
+
+    [Fact]
+    public void Should_order_names_as_the_ui_culture_orders_them()
+    {
+        // Arrange — Spanish sorts Ñ between N and O, where an ordinal comparison sorts it after Z
+        var view = new CatalogCollectionView(GetTypeNameKindLabel, () => CultureInfo.GetCultureInfo("es-ES"))
+        {
+            Source = CatalogItem.ForAll([CreateFile("zorro.png"), CreateFile("ñandú.png"), CreateFile("Oso.png"), CreateFile("nube.png")]),
+            PageSize = 24,
+        };
+
+        // Act
+        var names = view.MatchingItems.Select(item => item.Name);
+
+        // Assert
+        Assert.Equal(["nube.png", "ñandú.png", "Oso.png", "zorro.png"], names);
+    }
+
+    [Fact]
+    public void Should_search_for_the_query_without_the_spaces_around_it()
+    {
+        // Arrange
+        var view = CreateView(CreateFile("stage.jpg"), CreateFile("finish.jpg"));
+
+        // Act
+        view.SearchQuery = " stage ";
+
+        // Assert
+        Assert.Equal(["stage.jpg"], view.MatchingItems.Select(item => item.Name));
+    }
 }

@@ -27,9 +27,9 @@ public sealed class CatalogCollectionView
     private int _visibleItemsSkip;
     private int _visibleItemsTake;
 
-    /// <summary>Creates an empty view with the kind label that orders items by kind and the culture the labels are compared in.</summary>
+    /// <summary>Creates an empty view with the kind label that orders items by kind and the culture the names and labels are compared in.</summary>
     /// <param name="kindLabel">The label of an item's kind.</param>
-    /// <param name="uiCulture">The culture the kind labels are written and compared in, read each time the items are ordered.</param>
+    /// <param name="uiCulture">The culture the items' names and kind labels are compared in, the labels written in, read each time the items are ordered.</param>
     public CatalogCollectionView(Func<ICatalogItem, string> kindLabel, Func<CultureInfo> uiCulture)
     {
         ArgumentNullException.ThrowIfNull(kindLabel);
@@ -83,7 +83,7 @@ public sealed class CatalogCollectionView
         }
     }
 
-    /// <summary>The search query an item's name must contain, ignoring case.</summary>
+    /// <summary>The search query an item's name must contain, ignoring case and the spaces around the query.</summary>
     public string SearchQuery
     {
         get => _searchQuery;
@@ -212,7 +212,7 @@ public sealed class CatalogCollectionView
     {
         get
         {
-            // The kind labels are written in the UI culture, so a change of it orders the items again.
+            // The names and kind labels are compared in the UI culture, so a change of it orders the items again.
             var uiCulture = _uiCulture();
 
             if (_matchingItems is not null && uiCulture.Equals(_matchedUICulture))
@@ -232,9 +232,11 @@ public sealed class CatalogCollectionView
                 query = query.Where(item => item.Resource is not { } resource || resourceFilter.Accepts(resource));
             }
 
-            if (!string.IsNullOrWhiteSpace(_searchQuery))
+            var searchQuery = _searchQuery.Trim();
+
+            if (searchQuery.Length > 0)
             {
-                query = query.Where(item => item.Name.Contains(_searchQuery, StringComparison.OrdinalIgnoreCase));
+                query = query.Where(item => item.Name.Contains(searchQuery, StringComparison.OrdinalIgnoreCase));
             }
 
             // The sort is stable, so the items it ties keep the order of their keys.
@@ -242,8 +244,8 @@ public sealed class CatalogCollectionView
 
             query = (_sortField, _sortDirection) switch
             {
-                (CatalogSortField.Name, CatalogSortDirection.Ascending) => query.OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase),
-                (CatalogSortField.Name, CatalogSortDirection.Descending) => query.OrderByDescending(item => item.Name, StringComparer.OrdinalIgnoreCase),
+                (CatalogSortField.Name, CatalogSortDirection.Ascending) => query.OrderBy(item => item.Name, StringComparer.Create(uiCulture, ignoreCase: true)),
+                (CatalogSortField.Name, CatalogSortDirection.Descending) => query.OrderByDescending(item => item.Name, StringComparer.Create(uiCulture, ignoreCase: true)),
                 (CatalogSortField.Size, CatalogSortDirection.Ascending) => query.OrderBy(item => item.Resource?.Size ?? 0),
                 (CatalogSortField.Size, CatalogSortDirection.Descending) => query.OrderByDescending(item => item.Resource?.Size ?? 0),
                 (CatalogSortField.Kind, CatalogSortDirection.Ascending) => query.OrderBy(_kindLabel, StringComparer.Create(uiCulture, ignoreCase: false)),

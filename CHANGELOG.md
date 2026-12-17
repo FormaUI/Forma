@@ -391,6 +391,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   padded past the million characters composite formatting allows, and through `IStringLocalizer`, a text using the
   syntax its key doesn't. Each threw as the page rendered, which ended the reader's circuit on the Server. A key whose
   own text breaks its syntax still throws.
+- `CatalogCollectionView`, and the explorer that shapes its items with it, orders names as the reader's language orders
+  them, `ñandú` between `nube` and `oso` in Spanish, and searches for the query without the spaces around it. Names
+  were ordered by their characters' codes, placing `Ñ` after `z`, and a space typed after the query found nothing.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now
