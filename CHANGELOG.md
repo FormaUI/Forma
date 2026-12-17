@@ -359,6 +359,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaVideoPlayer` shows the video unavailable where a player provider the host registered throws, as one whose
   lookup can't reach its service does, and logs the failure at `Warning`. The provider's exception ended the reader's
   circuit on the Server.
+- A locale file of a format whose extension the SDK compiles, as `.resx` is, is embedded as written wherever it sits.
+  One outside a folder whose name starts with a dot was compiled by the SDK's own item and never read.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

@@ -440,6 +440,22 @@ public sealed class LocalizationTargetsTests
             // Assert
             Assert.Contains(reason, failure, StringComparison.Ordinal);
         }
+
+        [Fact]
+        public async Task Should_embed_a_file_of_a_format_whose_extension_the_sdk_compiles_outside_a_dot_folder_as_written()
+        {
+            // Arrange — a RESX locale file where the SDK's own items take every .resx file to compile it
+            using var projects = new FixtureProjects();
+            projects.WriteFile("Contoso.Resx.Package/buildTransitive/Contoso.Resx.props", """<Project><ItemGroup><LocaleFileFormat Include=".resx" Marker="\$localization" ImplementationType="Contoso.Resx.ResxLocaleFileFormat" AssemblyFileName="Contoso.Resx.dll" /></ItemGroup></Project>""");
+            projects.WriteProject("Contoso.Library", imports: "Contoso.Resx.Package/buildTransitive/Contoso.Resx.props");
+            projects.WriteFile("Contoso.Library/Strings/Greeter.he.resx", """<root><data name="$localization"><value>SchemaVersion: 1.0.0; Culture: he;</value></data></root>""");
+
+            // Act
+            var resources = await projects.GetEmbeddedResourcesAsync("Contoso.Library");
+
+            // Assert
+            Assert.Equal([("Strings/Greeter.he.resx", "Contoso.Library/Strings/Greeter.he.resx", "false")], resources);
+        }
     }
 
     public sealed class FormatRecords

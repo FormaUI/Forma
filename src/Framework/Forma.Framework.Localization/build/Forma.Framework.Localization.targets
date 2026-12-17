@@ -132,8 +132,10 @@
         <ItemGroup>
             <_CopiedFile Include="@(Content)" Condition="'%(Content.DefiningProjectFullPath)' == '$(MSBuildProjectFullPath)' and '%(Content.CopyToOutputDirectory)' != '' and '%(Content.CopyToOutputDirectory)' != 'Never'" />
             <_CopiedFile Include="@(None)" Condition="'%(None.DefiningProjectFullPath)' == '$(MSBuildProjectFullPath)' and '%(None.CopyToOutputDirectory)' != '' and '%(None.CopyToOutputDirectory)' != 'Never'" />
-            <_LocaleFileCandidate Include="**/$(_LocalesDir)/**/*%(_LocaleFileFormat.Identity)" Exclude="$(DefaultItemExcludes);**/node_modules/**;@(EmbeddedResource);@(_CopiedFile)" Condition="'%(_LocaleFileFormat.Identity)' != ''" />
-            <_LocaleFileCandidate Include="**/*%(_LocaleFileFormat.Identity)" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder);**/node_modules/**;@(EmbeddedResource);@(_CopiedFile);@(_LocaleFileCandidate)" Condition="'%(_LocaleFileFormat.Identity)' != ''" />
+            <!-- The SDK's own item for every .resx file, which would compile a locale file, gives way to it; any other item embedding a file keeps it. -->
+            <_EmbeddedFile Include="@(EmbeddedResource)" Condition="'%(EmbeddedResource.DefiningProjectName)%(EmbeddedResource.DefiningProjectExtension)' != 'Microsoft.NET.Sdk.DefaultItems.props'" />
+            <_LocaleFileCandidate Include="**/$(_LocalesDir)/**/*%(_LocaleFileFormat.Identity)" Exclude="$(DefaultItemExcludes);**/node_modules/**;@(_EmbeddedFile);@(_CopiedFile)" Condition="'%(_LocaleFileFormat.Identity)' != ''" />
+            <_LocaleFileCandidate Include="**/*%(_LocaleFileFormat.Identity)" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder);**/node_modules/**;@(_EmbeddedFile);@(_CopiedFile);@(_LocaleFileCandidate)" Condition="'%(_LocaleFileFormat.Identity)' != ''" />
         </ItemGroup>
         <PrepareLocaleResources Formats="@(_LocaleFileFormat)" Files="@(_LocaleFileCandidate)" Prefix="$(_LocaleResourcePrefix)" LocalesDir="$(_LocalesDir)" Cultures="$(_LocaleFileCultures)">
             <Output TaskParameter="LocaleFiles" ItemName="_LocaleFile" />
@@ -148,6 +150,7 @@
     -->
     <Target Name="EmbedLocaleFiles" BeforeTargets="AssignTargetPaths" DependsOnTargets="CollectLocaleFiles">
         <ItemGroup>
+            <EmbeddedResource Remove="@(_LocaleFile)" />
             <EmbeddedResource Include="@(_LocaleFile)" WithCulture="false" Type="Non-Resx" />
             <Content Remove="@(_LocaleFile)" />
             <None Remove="@(_LocaleFile)" />
