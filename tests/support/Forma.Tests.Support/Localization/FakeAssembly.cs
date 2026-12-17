@@ -30,6 +30,9 @@ public sealed class FakeAssembly : Assembly
     /// <summary>What reading the attributes throws, as the runtime throws reading one whose type argument's assembly is missing; null where they read.</summary>
     public Exception? AttributeFailure { get; set; }
 
+    /// <summary>What loading a culture's satellite assembly throws, keyed by the culture, as the runtime throws loading one that isn't a valid assembly.</summary>
+    public Dictionary<string, Exception> SatelliteFailures { get; } = new(StringComparer.Ordinal);
+
     /// <inheritdoc />
     public override string FullName
         => GetName().FullName;
@@ -80,6 +83,11 @@ public sealed class FakeAssembly : Assembly
     public override Assembly GetSatelliteAssembly(CultureInfo culture)
     {
         ArgumentNullException.ThrowIfNull(culture);
+
+        if (SatelliteFailures.TryGetValue(culture.Name, out var failure))
+        {
+            throw failure;
+        }
 
         return Satellites.TryGetValue(culture.Name, out var satellite)
             ? satellite

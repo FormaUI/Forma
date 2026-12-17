@@ -329,6 +329,23 @@ public sealed class EmbeddedLocaleSourceTests
             // Assert
             Assert.Equal([new LocaleSourceEntry("Contoso.Widgets.Bars.Toolbar.he.fake", string.Empty, "Bold", "one file")], entries);
         }
+
+        [Theory]
+        [InlineData(typeof(FileLoadException))]
+        [InlineData(typeof(BadImageFormatException))]
+        public void Should_read_the_assembly_s_own_files_where_a_satellite_can_t_be_loaded(Type failureType)
+        {
+            // Arrange — a satellite the runtime finds but can't load, beside a file of the assembly's own
+            var assembly = new FakeAssembly(Assembly) { SatelliteFailures = { ["he"] = (Exception)Activator.CreateInstance(failureType, "The satellite can't be loaded.")! } };
+            var format = new FakeLocaleFileFormat();
+            AddFile(assembly, format, "Contoso.Widgets.Bars.Toolbar.he.fake", CreateEntries(("Bold", "own file")));
+
+            // Act
+            var entries = Read(assembly, format);
+
+            // Assert
+            Assert.Equal([new LocaleSourceEntry("Contoso.Widgets.Bars.Toolbar.he.fake", string.Empty, "Bold", "own file")], entries);
+        }
     }
 
     public sealed class OutsideTheRootNamespace

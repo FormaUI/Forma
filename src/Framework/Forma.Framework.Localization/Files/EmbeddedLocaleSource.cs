@@ -85,17 +85,15 @@ public sealed class EmbeddedLocaleSource(Assembly assembly, IReadOnlyList<ILocal
     private static string? GetCulture(string name)
         => LocaleFileNames.Split(name).FirstOrDefault(part => LocaleFileNames.IsCulture(part));
 
+    // A satellite the runtime finds but can't load, as one that isn't a valid assembly, holds no file a lookup can read, as a
+    // missing one holds none.
     private Assembly? GetSatellite(string cultureName)
     {
         try
         {
             return _assembly.GetSatelliteAssembly(CultureInfo.GetCultureInfo(cultureName));
         }
-        catch (FileNotFoundException)
-        {
-            return null;
-        }
-        catch (CultureNotFoundException)
+        catch (Exception exception) when (exception is FileNotFoundException or FileLoadException or BadImageFormatException or CultureNotFoundException)
         {
             return null;
         }
