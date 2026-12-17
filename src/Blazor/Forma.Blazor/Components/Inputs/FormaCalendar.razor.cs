@@ -53,7 +53,7 @@ public sealed partial class FormaCalendar : FormaComponentBase
         ArgumentOutOfRangeException.ThrowIfLessThan(MonthCount, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(MonthCount, 2);
 
-        _calendarMonthRange = CalendarMonthRange.Create(Culture, UseNonGregorianMonths, MinDate, MaxDate, Today);
+        _calendarMonthRange = CalendarMonthRange.Create(Culture, UseNonGregorianMonths, MinDate, MaxDate, Today, Highlight);
 
         if (MinDate is { } minDate && MaxDate is { } maxDate)
         {

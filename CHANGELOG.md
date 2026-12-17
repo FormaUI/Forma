@@ -331,6 +331,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   holds 99.9 as a `float` a little above 99.9, so 99.9 was refused at a `Max` of 99.9.
 - `FormaNumberInput` writes a `double` or a `float` far from one in full, 0.00005 for one it wrote as `5E-05`, text its
   own reading refuses, so a reader who edited such a number was told it must be a number.
+- `FormaCalendar` offers the years its dates lie in where it has one bound or none. The years it offered ran ten
+  either side of today whatever the other bound and the highlighted dates were, so a `MaxDate` more than ten years
+  past offered no year and showed a month after it, and a highlighted date outside those years couldn't be shown.
+  The pickers that open a calendar, `FormaDatePicker`, `FormaDateRangePicker` and `FormaDateTimePicker`, do the same.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

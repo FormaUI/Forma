@@ -343,4 +343,40 @@
         private static string[] GetDrawnDays(IRenderedComponent<FormaCalendar> cut)
             => [.. cut.FindAll(".forma-calendar-day").Where(day => !day.ClassList.Contains("empty")).Select(day => day.TextContent.Trim())];
     }
+
+    public sealed class YearsOffered
+    {
+        [Fact]
+        public void Should_offer_the_ten_years_before_a_latest_date_long_past()
+        {
+            // Arrange
+            using var ctx = new FormaCalendarTests();
+
+            // Act — a latest date further back than the ten years the calendar reaches from today
+            var cut = ctx.Render(@<FormaCalendar MaxDate="@(new DateOnly(2000, 12, 31))" />);
+
+            // Assert
+            var select = cut.FindAll(".forma-calendar-select")[0];
+            Assert.Multiple(
+                () => Assert.Equal(Enumerable.Range(1990, 11).Select(year => year.ToString(CultureInfo.InvariantCulture)), select.QuerySelectorAll("option").Select(option => option.GetAttribute("value"))),
+                () => Assert.Equal("2000", select.GetAttribute("value")));
+        }
+
+        [Fact]
+        public void Should_offer_the_years_of_the_dates_it_highlights()
+        {
+            // Arrange
+            using var ctx = new FormaCalendarTests();
+            var highlight = new DateRange(new DateOnly(1950, 6, 15), new DateOnly(1950, 6, 20));
+
+            // Act — dates further back than the ten years the calendar reaches from today
+            var cut = ctx.Render(@<FormaCalendar Highlight="highlight" />);
+
+            // Assert
+            var select = cut.FindAll(".forma-calendar-select")[0];
+            Assert.Multiple(
+                () => Assert.Equal("1940", select.QuerySelectorAll("option")[0].GetAttribute("value")),
+                () => Assert.Equal("1950", select.GetAttribute("value")));
+        }
+    }
 }

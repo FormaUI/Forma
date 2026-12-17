@@ -2,6 +2,8 @@ namespace Forma.Blazor.Components.Inputs;
 
 using System.Globalization;
 
+using Forma.Blazor.Models;
+
 /// <summary>One culture's calendar over a bounded range of months.</summary>
 internal sealed class CalendarMonthRange
 {
@@ -10,13 +12,17 @@ internal sealed class CalendarMonthRange
     private readonly Calendar _calendar;
     private readonly DateTimeFormatInfo _dateFormat;
 
-    private CalendarMonthRange(Calendar calendar, DateTimeFormatInfo format, DateOnly? minDate, DateOnly? maxDate, DateOnly today)
+    private CalendarMonthRange(Calendar calendar, DateTimeFormatInfo format, DateOnly? minDate, DateOnly? maxDate, DateOnly today, DateRange? shownDates)
     {
         _calendar = calendar;
         _dateFormat = format;
 
-        MinYear = minDate?.Year ?? today.Year - DefaultYearRadius;
-        MaxYear = maxDate?.Year ?? today.Year + DefaultYearRadius;
+        // A side with no bound reaches ten years past whichever lies furthest that way: today, the other bound or the dates shown.
+        var earliestDate = Earliest(Earliest(today, maxDate ?? today), shownDates?.Start ?? today);
+        var latestDate = Latest(Latest(today, minDate ?? today), shownDates?.End ?? today);
+
+        MinYear = minDate?.Year ?? Math.Max(earliestDate.Year - DefaultYearRadius, DateOnly.MinValue.Year);
+        MaxYear = maxDate?.Year ?? Math.Min(latestDate.Year + DefaultYearRadius, DateOnly.MaxValue.Year);
 
         var minReference = minDate ?? new DateOnly(MinYear, 1, 1);
         var maxReference = maxDate ?? new DateOnly(MaxYear, 12, 1);
@@ -25,8 +31,8 @@ internal sealed class CalendarMonthRange
         MaxMonth = GetMonthStart(GetYear(maxReference), GetMonth(maxReference));
     }
 
-    /// <summary>Creates the month range on a culture's calendar, or on its non-Gregorian calendar where one is asked for, reaching ten years either side of <paramref name="today"/> where no bound is given.</summary>
-    public static CalendarMonthRange Create(CultureInfo culture, bool useNonGregorianMonths, DateOnly? minDate, DateOnly? maxDate, DateOnly today)
+    /// <summary>Creates the month range on a culture's calendar, or on its non-Gregorian calendar where one is asked for. A side with no bound reaches ten years past <paramref name="today"/>, or past the other bound or the dates shown where they lie further that way.</summary>
+    public static CalendarMonthRange Create(CultureInfo culture, bool useNonGregorianMonths, DateOnly? minDate, DateOnly? maxDate, DateOnly today, DateRange? shownDates = null)
     {
         var calendar = useNonGregorianMonths
             ? (culture.OptionalCalendars.FirstOrDefault(candidate => candidate is not GregorianCalendar)
@@ -41,8 +47,14 @@ internal sealed class CalendarMonthRange
             format.Calendar = calendar;
         }
 
-        return new CalendarMonthRange(calendar, format, minDate, maxDate, today);
+        return new CalendarMonthRange(calendar, format, minDate, maxDate, today, shownDates);
     }
+
+    private static DateOnly Earliest(DateOnly first, DateOnly second)
+        => first < second ? first : second;
+
+    private static DateOnly Latest(DateOnly first, DateOnly second)
+        => first > second ? first : second;
 
     /// <summary>The first Gregorian year the range reaches.</summary>
     public int MinYear { get; }
