@@ -3,6 +3,11 @@ namespace Forma.Blazor.Components.Maps;
 using System.Globalization;
 
 using Forma.Framework.Css;
+using Forma.Framework.Input;
+using Forma.Framework.Input.Click;
+using Forma.Framework.Input.Interop;
+using Forma.Framework.Input.Keyboard;
+using Forma.Framework.Input.Pointer;
 
 using Microsoft.AspNetCore.Components;
 
@@ -16,10 +21,26 @@ using Microsoft.AspNetCore.Components;
 /// the pointer shows its readout by CSS alone. A range control steps through the countries holding a value in the table's order;
 /// while it holds the focus, the country it reads is outlined and shows its readout.
 /// </para>
+/// <para>
+/// A click on a country, and Enter on the range control, are one route on the input router, which selects the country the click
+/// landed on, by its <c>data-country</c>, or the one the control reads. A cluster opens the browser's own popover from a button,
+/// so it opens statically too, and only the popover's countries, which select, need a renderer.
+/// </para>
 /// </remarks>
 public sealed partial class FormaWorldMap : FormaElementBase
 {
     private const string DefaultValueFormat = "#,0.##";
+    private const string SelectAction = "map.select";
+
+    // A click on a country, or Enter on the range control, selects it, through a route on the map itself, which a host can remap.
+    private static readonly InputProfile SelectProfile = new()
+    {
+        ItemAttribute = "data-country",
+        InputRoutes = [new InputRoute(SelectAction, new KeyBinding("Enter"), new ClickBinding { Button = 0 })],
+    };
+
+    // The keys the map's route takes in, which the router holds from the page's start until the map's registration answers.
+    private static readonly string? RouteKeys = InputRegistration.GetRouteKeys(SelectProfile);
 
     /// <summary>The map's title, which names the figure and its table.</summary>
     [Parameter, EditorRequired] public string Title { get; set; } = default!;
@@ -36,6 +57,20 @@ public sealed partial class FormaWorldMap : FormaElementBase
     /// <summary>Whether a toggle beneath the map shows its table to every reader.</summary>
     [Parameter] public bool ShowTable { get; set; }
 
+    /// <summary>The ISO 3166-1 alpha-2 code of the selected country.</summary>
+    [Parameter] public string? SelectedCountry { get; set; }
+
+    /// <summary>The callback invoked with the selected country's code when the reader selects a country.</summary>
+    [Parameter] public EventCallback<string?> SelectedCountryChanged { get; set; }
+
+    /// <summary>The callback invoked with a country's code when the reader chooses it.</summary>
+    [Parameter] public EventCallback<string> OnChoose { get; set; }
+
+    /// <summary>The text of the button that chooses the selected country.</summary>
+    [Parameter] public string? ChooseText { get; set; }
+
+    [Inject] private InputRouter InputRouter { get; set; } = default!;
+
     // The classes and the rows, valid until the parameters are set again or the culture changes, and made again on the next read
     // after either.
     private WorldMapScale? _scale;
@@ -45,6 +80,12 @@ public sealed partial class FormaWorldMap : FormaElementBase
 
     // The row the range control reads, the first, the highest value, until the reader moves.
     private int _readIndex;
+
+    // The selected country, the host's until the reader selects another, and the host's again once the host gives a different one.
+    private string? _selectedCountry;
+    private string? _hostSelectedCountry;
+
+    private InputRegistration _inputRegistration = default!;
 
     private static WorldMapDrawing Drawing
         => WorldMapDrawing.Current;
@@ -119,6 +160,20 @@ public sealed partial class FormaWorldMap : FormaElementBase
     private string? ReadCode
         => RendererInfo.IsInteractive && Rows.Length > 0 ? Rows[ReadIndex].Code : null;
 
+    // Whether the reader can choose a country, which needs the host's callback and a renderer to raise it.
+    private bool CanChoose
+        => OnChoose.HasDelegate && RendererInfo.IsInteractive;
+
+    private string ChooseLabel
+        => ChooseText ?? L["Choose"];
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        _inputRegistration = new InputRegistration(InputRouter, Context.JS, HandleActionAsync);
+        base.OnInitialized();
+    }
+
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
@@ -126,6 +181,11 @@ public sealed partial class FormaWorldMap : FormaElementBase
 
         ArgumentException.ThrowIfNullOrWhiteSpace(Title);
         ArgumentNullException.ThrowIfNull(Values);
+
+        if (SelectedCountry is { } selectedCountry && !WorldMapCountries.Codes.Contains(selectedCountry))
+        {
+            throw new ArgumentException($"The selected country is the ISO 3166-1 alpha-2 code of a country the map knows, as WorldMapCountries.Codes lists them; '{selectedCountry}' is none of them.", nameof(SelectedCountry));
+        }
 
         foreach (var (code, value) in Values)
         {
@@ -148,7 +208,17 @@ public sealed partial class FormaWorldMap : FormaElementBase
         }
 
         _isScaleStale = true;
+
+        if (!string.Equals(SelectedCountry, _hostSelectedCountry, StringComparison.Ordinal))
+        {
+            _selectedCountry = SelectedCountry;
+            _hostSelectedCountry = SelectedCountry;
+        }
     }
+
+    /// <inheritdoc />
+    protected override Task OnAfterRenderAsync(bool firstRender)
+        => _inputRegistration.SyncAsync(RootElement, SelectProfile);
 
     private void ValidateValueFormat()
     {
@@ -194,6 +264,36 @@ public sealed partial class FormaWorldMap : FormaElementBase
     private void SetReadIndex(int index)
         => _readIndex = index;
 
+    // A click selects the country it landed on, and Enter the one the range control reads; a route isn't an event the renderer handles,
+    // so the map renders the selection itself.
+    private async Task HandleActionAsync(string action, InputInfo input)
+    {
+        if (action == SelectAction && (input is InputPointerInfo ? input.Item : ReadCode) is { } code)
+        {
+            await SelectAsync(code);
+            StateHasChanged();
+        }
+    }
+
+    // Whether the reader can select the country: one holding a value, as the table and the range control reach only those, where a
+    // renderer can.
+    private bool IsSelectable(string code)
+        => RendererInfo.IsInteractive && Values.ContainsKey(code);
+
+    private async Task SelectAsync(string code)
+    {
+        if (!IsSelectable(code))
+        {
+            return;
+        }
+
+        _selectedCountry = code;
+        await SelectedCountryChanged.InvokeAsync(code);
+    }
+
+    private Task ChooseAsync(string code)
+        => OnChoose.InvokeAsync(code);
+
     // The row's country and value, as the range control says them.
     private string GetReading(int index)
         => $"{Rows[index].Name}, {FormatValue(Rows[index].Value)}";
@@ -201,26 +301,32 @@ public sealed partial class FormaWorldMap : FormaElementBase
     private string GetValueText(string code)
         => Values.TryGetValue(code, out var value) ? FormatValue(value) : L["No data"];
 
-    // A country's classes: the step its value takes, none for a country without a value, which draws in the land color, and
-    // whether the range control reads it.
+    // A country's classes: the step its value takes, none for a country without a value, which draws in the land color, whether
+    // the range control reads it, and whether it is selected.
     private string GetCountryClass(string code)
         => new CssClassBuilder()
             .Add("forma-world-map-country")
             .Add(Values.TryGetValue(code, out var value) ? string.Create(CultureInfo.InvariantCulture, $"is-step-{Scale.GetStep(value)}") : null)
             .Add("is-read", code == ReadCode)
+            .Add("is-selected", code == _selectedCountry)
             .ToString();
 
-    // A cluster's classes: the width it is drawn at, and whether it holds the country the range control reads.
+    // A cluster's classes: the width it is drawn at, and whether it holds the country the range control reads or the selected one.
     private string GetClusterClass(int width, WorldMapCluster cluster)
         => new CssClassBuilder()
             .Add("forma-world-map-cluster-group")
             .Add(string.Create(CultureInfo.InvariantCulture, $"is-tier-{width}"))
             .Add("is-read", ReadCode is { } readCode && cluster.Codes.Contains(readCode))
+            .Add("is-selected", _selectedCountry is { } selectedCountry && cluster.Codes.Contains(selectedCountry))
             .ToString();
 
-    // The names of a cluster's countries, in the culture's order.
-    private IEnumerable<string> GetClusterNames(WorldMapCluster cluster)
-        => cluster.Codes.Select(GetCountryName).Order(NameComparer);
+    // The popover listing a cluster's countries, one for each cluster of each width.
+    private string GetClusterPopoverId(int width, int clusterIndex)
+        => string.Create(CultureInfo.InvariantCulture, $"{ElementId}-cluster-{width}-{clusterIndex}");
+
+    // A cluster's countries, by name in the culture's order.
+    private IEnumerable<(string Code, string Name)> GetClusterCountries(WorldMapCluster cluster)
+        => cluster.Codes.Select(code => (Code: code, Name: GetCountryName(code))).OrderBy(country => country.Name, NameComparer);
 
     private static string GetPlaceStyle(double x, double y)
         => string.Create(CultureInfo.InvariantCulture, $"--forma-world-map-x: {x * 100 / Drawing.Width:0.###}%; --forma-world-map-y: {y * 100 / Drawing.Height:0.###}%;");
@@ -231,5 +337,12 @@ public sealed partial class FormaWorldMap : FormaElementBase
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.Add("forma-world-map");
+    }
+
+    /// <inheritdoc />
+    protected override async ValueTask DisposeAsyncCore()
+    {
+        await _inputRegistration.DisposeAsync();
+        await base.DisposeAsyncCore();
     }
 }

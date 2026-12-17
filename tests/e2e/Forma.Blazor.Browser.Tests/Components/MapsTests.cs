@@ -2,7 +2,7 @@ namespace Forma.Blazor.Browser.Tests.Components;
 
 using System.Text.RegularExpressions;
 
-/// <summary>The world map's shading, its readouts from the pointer and from the keyboard, and its table, in every runtime and statically.</summary>
+/// <summary>The world map's shading, its readouts, selecting and choosing by pointer, touch and keyboard, its clusters' popovers and its table, in every runtime and statically.</summary>
 public sealed partial class MapsTests
 {
     public sealed class WorldMap(BrowserHost host)
@@ -19,7 +19,7 @@ public sealed partial class MapsTests
             // Act
             await map.Locator("[data-country='BR'] path").HoverAsync();
 
-            // Assert — each country takes its class's step, one without a value none, Brazil's readout alone shows, and the table reads every value
+            // Assert — each country takes its class's step, one without a value none, and Brazil's readout alone shows
             await Assertions.Expect(Country(map, "BR")).ToHaveClassAsync(Step(1));
             await Assertions.Expect(Country(map, "FR")).ToHaveClassAsync(Step(2));
             await Assertions.Expect(Country(map, "IN")).ToHaveClassAsync(Step(3));
@@ -27,7 +27,25 @@ public sealed partial class MapsTests
             await Assertions.Expect(Country(map, "AU")).ToHaveClassAsync(Step(5));
             await Assertions.Expect(Country(map, "DE")).Not.ToHaveClassAsync(AnyStep());
             await ExpectReadoutAsync(map, "Brazil", "5");
-            await Assertions.Expect(page.GetByRole(AriaRole.Table, new() { Name = "Visitors", Exact = true }).Locator("tbody tr")).ToHaveCountAsync(5);
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_choose_a_country_from_its_table_behind_the_toggle_a_map_to_choose_from_shows(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "world-map");
+            await using var _ = context;
+            var map = page.Locator("#check");
+            var table = page.GetByRole(AriaRole.Table, new() { Name = "Visitors", Exact = true });
+            await map.Locator(".forma-world-map-table-toggle").ClickAsync();
+            await Assertions.Expect(table.Locator("tbody tr")).ToHaveCountAsync(6);
+
+            // Act
+            await table.GetByRole(AriaRole.Button, new() { Name = "Brazil", Exact = true }).ClickAsync();
+
+            // Assert
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("BR");
         }
 
         [Theory]
@@ -54,6 +72,88 @@ public sealed partial class MapsTests
             await Assertions.Expect(Country(map, "US").Locator("path")).ToHaveCSSAsync("stroke-width", "2px");
         }
 
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_select_the_country_a_click_lands_on_and_choose_it_from_its_card(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "world-map");
+            await using var _ = context;
+            var map = page.Locator("#check");
+            await ComponentChecks.WaitForInputRouteAsync(page, "#check", "map.select");
+
+            // Act
+            await map.Locator("[data-country='BR'] path").ClickAsync();
+            await ExpectCardAsync(map, "Brazil", "5");
+            await map.Locator(".forma-world-map-choose").ClickAsync();
+
+            // Assert — Brazil outlined 2px apart from the keyboard's outline, and chosen
+            await Assertions.Expect(Country(map, "BR")).ToHaveClassAsync(new Regex(@"\bis-selected\b"));
+            await Assertions.Expect(Country(map, "BR").Locator("path")).ToHaveCSSAsync("stroke-width", "2px");
+            await Assertions.Expect(map.Locator(".forma-world-map-choose")).ToHaveTextAsync("Show Regions");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("BR");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_select_the_country_a_tap_lands_on(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "world-map");
+            await using var _ = context;
+            var map = page.Locator("#check");
+            await ComponentChecks.WaitForInputRouteAsync(page, "#check", "map.select");
+
+            // Act
+            await TapAsync(map.Locator("[data-country='IN'] path"));
+
+            // Assert
+            await ExpectCardAsync(map, "India", "25");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_select_the_country_its_range_control_reads_on_Enter_and_choose_it_from_the_keyboard(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "world-map");
+            await using var _ = context;
+            var map = page.Locator("#check");
+            await ComponentChecks.WaitForInputRouteAsync(page, "#check", "map.select");
+            await ComponentChecks.FocusWhenEnabledAsync(page.Locator("#before-map"));
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(map.Locator("input.forma-world-map-range")).ToHaveAttributeAsync("aria-valuetext", "Australia, 45");
+
+            // Act — Enter selects Australia, and Tab reaches the card's button, which Enter presses
+            await page.Keyboard.PressAsync("Enter");
+            await ExpectCardAsync(map, "Australia", "45");
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(map.Locator(".forma-world-map-choose")).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Enter");
+
+            // Assert
+            await Assertions.Expect(Country(map, "AU")).ToHaveClassAsync(new Regex(@"\bis-selected\b"));
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("AU");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_list_a_cluster_s_countries_in_its_popover_and_select_one_from_it(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "world-map");
+            await using var _ = context;
+            var map = page.Locator("#check");
+            var popover = await OpenClusterAsync(page, map, "Hong Kong");
+
+            // Act
+            await popover.Locator("button.forma-world-map-cluster-country").Filter(new() { HasText = "Hong Kong" }).ClickAsync();
+
+            // Assert — the popover closed, and Hong Kong selected
+            await Assertions.Expect(popover).ToBeHiddenAsync();
+            await ExpectCardAsync(map, "Hong Kong SAR China", "12");
+        }
+
         [Fact]
         public async Task Should_show_the_readout_of_the_country_under_the_pointer_and_take_no_tab_stop_when_rendered_statically()
         {
@@ -75,8 +175,54 @@ public sealed partial class MapsTests
             await Assertions.Expect(map.Locator("input.forma-world-map-range")).ToHaveCountAsync(0);
         }
 
+        [Fact]
+        public async Task Should_list_a_cluster_s_countries_in_its_popover_when_rendered_statically()
+        {
+            // Arrange
+            var (context, page) = await host.OpenPageAsync(await host.GetComponentsAddressAsync());
+            await using var _ = context;
+            await PageNavigations.GotoAsync(page, "static/world-map");
+            await Assertions.Expect(page.Locator("#runtime")).ToHaveTextAsync("Static False");
+            var map = page.Locator("#check");
+
+            // Act
+            var popover = await OpenClusterAsync(page, map, "Hong Kong");
+
+            // Assert — the browser opens the popover without a renderer, its countries text, which selects nothing
+            await Assertions.Expect(popover.Locator(".forma-world-map-cluster-country")).ToHaveTextAsync([new Regex(@"^\s*Hong Kong SAR China\s+12\s*$"), new Regex(@"^\s*Macao SAR China\s+No data\s*$")]);
+            await Assertions.Expect(popover.Locator("button")).ToHaveCountAsync(0);
+        }
+
         private static ILocator Country(ILocator map, string code)
             => map.Locator($".forma-world-map-country[data-country='{code}']");
+
+        // Opens the popover of the cluster the map draws holding the country named, and answers it once it shows.
+        private static async Task<ILocator> OpenClusterAsync(IPage page, ILocator map, string name)
+        {
+            var opener = map.Locator(".forma-world-map-cluster-group").Filter(new() { HasText = name }).Locator("button.forma-world-map-cluster:visible");
+            await opener.ClickAsync();
+            var popover = page.Locator($"#{await opener.GetAttributeAsync("popovertarget")}");
+            await Assertions.Expect(popover).ToBeVisibleAsync();
+
+            return popover;
+        }
+
+        // A finger's press and release at the middle of the element, and the click the browser raises after them.
+        private static async Task TapAsync(ILocator element)
+        {
+            var box = (await element.BoundingBoxAsync())!;
+            var point = new { X = (double)box.X + (box.Width / 2), Y = (double)box.Y + (box.Height / 2) };
+            await element.DispatchEventAsync("pointerdown", new { pointerType = "touch", isPrimary = true, pointerId = 7, button = 0, buttons = 1, bubbles = true, composed = true, cancelable = true, clientX = point.X, clientY = point.Y });
+            await element.DispatchEventAsync("pointerup", new { pointerType = "touch", isPrimary = true, pointerId = 7, button = 0, buttons = 0, bubbles = true, composed = true, cancelable = true, clientX = point.X, clientY = point.Y });
+            await element.DispatchEventAsync("click", new { pointerType = "touch", pointerId = 7, button = 0, detail = 1, bubbles = true, composed = true, cancelable = true, clientX = point.X, clientY = point.Y });
+        }
+
+        // Expects the selected country's card, naming the country and its value.
+        private static async Task ExpectCardAsync(ILocator map, string name, string value)
+        {
+            await Assertions.Expect(map.Locator(".forma-world-map-card-name")).ToHaveTextAsync(name);
+            await Assertions.Expect(map.Locator(".forma-world-map-card-value")).ToHaveTextAsync(value);
+        }
 
         // Expects the map to show one readout, naming the country and its value.
         private static async Task ExpectReadoutAsync(ILocator map, string name, string value)

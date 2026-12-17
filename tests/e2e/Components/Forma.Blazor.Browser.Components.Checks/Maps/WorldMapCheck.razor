@@ -1,15 +1,20 @@
 @page "/{Runtime}/world-map"
 
-@* Five countries, one in each of the classes the breakpoints 10, 20, 30 and 40 make, between two buttons, so Tab from the
-   first reaches the map's range control, or the second where the map is rendered statically and takes no tab stop. *@
+@* Five countries, one in each of the classes the breakpoints 10, 20, 30 and 40 make, and Hong Kong, which the map draws in one
+   cluster with Macao at the check's width, between two buttons, so Tab from the first reaches the map's range control, or the
+   second where the map is rendered statically and takes no tab stop. The result names the country the reader chooses. *@
 <button id="before-map" type="button" data-check-scaffold>Before the Map</button>
-<FormaWorldMap Id="check" Title="Visitors" Values="Values" ValueFormat="#,0" Breakpoints="Breakpoints" />
+<FormaWorldMap Id="check" Title="Visitors" Values="Values" ValueFormat="#,0" Breakpoints="Breakpoints" OnChoose="Choose" ChooseText="Show Regions" />
 <button id="after-map" type="button" data-check-scaffold>After the Map</button>
+<output id="result">@_chosen</output>
 
 @code {
+    private string? _chosen;
+
     private static IReadOnlyDictionary<string, double> Values { get; } = new Dictionary<string, double>(StringComparer.Ordinal)
     {
         ["BR"] = 5,
+        ["HK"] = 12,
         ["FR"] = 15,
         ["IN"] = 25,
         ["US"] = 35,
@@ -17,4 +22,7 @@
     };
 
     private static IReadOnlyList<double> Breakpoints { get; } = [10, 20, 30, 40];
+
+    private void Choose(string code)
+        => _chosen = code;
 }

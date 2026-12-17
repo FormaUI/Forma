@@ -79,15 +79,58 @@ writes alike.
 Fewer than five classes take steps spread across the scale, its first and its last always among them, and a single
 class takes the last, which stands furthest from the backdrop.
 
+## Reading the values
+
+Hovering a country shows its name and its value in a line beneath the map, and hovering a cluster names its countries.
+The readouts need no renderer, so a statically rendered map shows them too.
+
+On an interactive map, a range control steps through the countries holding a value, from the highest value to the
+lowest. A screen reader hears each country's name and value as the control's value, and the country the control reads
+is outlined and shows its readout while the control holds the focus.
+
+## Selecting and choosing
+
+A click or a tap on a country holding a value selects it, as Enter on the range control does, and a card beneath the
+map gives the selected country's name and value. `SelectedCountry` holds the selected country's code, bindable, so a
+host can keep the map and another component on one country:
+
+```razor
+<FormaWorldMap Title="Visitors"
+               Values="_visitors"
+               @bind-SelectedCountry="_country"
+               OnChoose="ShowRegionsAsync"
+               ChooseText="Show Regions" />
+
+@code {
+    private string? _country;
+
+    private Task ShowRegionsAsync(string code)
+        => Regions.ShowAsync(code);
+}
+```
+
+Where a host sets `OnChoose`, the card carries a button that chooses the selected country, its text `ChooseText`, and
+each country in the table is a button that chooses it. The table then stands behind a toggle whatever `ShowTable` says,
+so choosing never depends on reaching a shape. `OnChoose` is raised with the country's code.
+
+A host can select a country holding no value, whose card says it has no data and offers nothing to choose. The map
+refuses a `SelectedCountry` it doesn't know with an `ArgumentException`.
+
+Selecting and choosing need a renderer, so a statically rendered map draws the selection its host gives, with its card,
+and leaves the range control and the buttons out.
+
 ## The parameters
 
 | Parameter | What it sets |
 | --- | --- |
 | `Title` | The map's title, which names the figure and its table |
 | `Values` | Each country's value, under its ISO 3166-1 alpha-2 code |
-| `ValueFormat` | The .NET numeric format of the legend and the table, up to two decimals where it is null |
+| `ValueFormat` | The .NET numeric format of the readouts, the card, the legend and the table, up to two decimals where it is null |
 | `Breakpoints` | One to four values between the classes, ascending, in place of the equal shares |
 | `ShowTable` | Whether a toggle beneath the map shows its table to every reader |
+| `SelectedCountry` | The selected country's code, bindable with `SelectedCountryChanged` |
+| `OnChoose` | The callback raised with the code of the country the reader chooses |
+| `ChooseText` | The text of the card's button that chooses the selected country, "Choose" where it is null |
 
 The map refuses a `ValueFormat` that isn't a .NET numeric format for a double, such as `D`, with an
 `ArgumentException`.
@@ -99,11 +142,15 @@ label point, shaded by its class. Dots that would overlap are one cluster, which
 map forms its dots and clusters for widths of 320, 640 and 1,280 pixels, and draws the set for the widest it reaches,
 so a wider map parts the clusters a narrower one needs.
 
+A click on a cluster opens the browser's own popover, which lists its countries with their values. Each country holding
+a value is a button that selects it. A statically rendered map opens the popover too, its countries listed as text.
+
 ## Culture and direction
 
-The countries' names, the legend and the table are written in the culture Forma's culture state holds. English names
-are built in, and Forma's language packs carry each country's name in their languages. The map is geography, so its
-drawing isn't mirrored in a right-to-left culture, while its legend and its table are.
+The countries' names, the readouts, the card, the legend and the table are written in the culture Forma's culture state
+holds. English names are built in, and Forma's language packs carry each country's name in their languages. The map is
+geography, so its drawing isn't mirrored in a right-to-left culture, while its readouts, its card, its legend and its
+table are.
 
 ## Colors and themes
 

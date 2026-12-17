@@ -48,9 +48,14 @@ it, and adds each term it introduces to [the vocabulary](repository-vocabulary.m
    - Landed with each country's shape drawn in an SVG of its own over the map, beside its dots and its readout, so
      hovering any of them shows the readout by CSS alone. The range control's outline and readout show while it holds
      the focus, as the charts' scrubber's do.
-4. **Selecting and choosing.** `SelectedCountry`, the card, `OnChoose` and `ChooseText`, Enter through the input
+4. ✅ **Selecting and choosing.** `SelectedCountry`, the card, `OnChoose` and `ChooseText`, Enter through the input
    router, the clusters' popovers and the table's buttons.
    - Gate: bUnit tests and browser checks, by pointer, touch and keyboard, in every render mode.
+   - Landed with a click on a country routed through the input router beside Enter, as one route a host can remap. The
+     card offers its choose button only for a country holding a value, the countries a reader reaches everywhere else,
+     so a host's selection of a country without one says it has no data and offers nothing to choose. A cluster's
+     popover stands at the viewport's center, where the browser places a popover, as the share menu's static sheet
+     does.
 5. **Forced colors and print.** The scale's patterns and the legend's.
    - Gate: browser checks under forced colors and print media.
 6. **The Showcase and the record.** A Showcase page in every state the map can enter, its check page covering the
