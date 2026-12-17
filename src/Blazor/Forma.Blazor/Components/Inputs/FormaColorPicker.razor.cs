@@ -38,15 +38,16 @@ public sealed partial class FormaColorPicker : FormaInputBase<string>
     private TextEditOptions EditOptions
         => new() { MaxLength = MaxLength };
 
-    // The swatch's color input holds a color as the platform's simple color, in lowercase, which WebKit keeps as written.
-    private string RgbHex => CurrentValueAsString?.Length >= 7 && int.TryParse(CurrentValueAsString.AsSpan(1, 6), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var rgb)
+    // The swatch's color input holds a color as the platform's simple color, in lowercase, which WebKit keeps as written. It and the
+    // opacity read the color the picker holds, never text it couldn't read as one.
+    private string RgbHex => CurrentValue?.Length >= 7 && int.TryParse(CurrentValue.AsSpan(1, 6), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var rgb)
         ? string.Create(CultureInfo.InvariantCulture, $"#{rgb:x6}")
         : "#000000";
 
     private string FieldName
         => DisplayName ?? Label;
 
-    private int AlphaPercent => CurrentValueAsString?.Length == 9 && int.TryParse(CurrentValueAsString.AsSpan(7, 2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var alpha)
+    private int AlphaPercent => CurrentValue?.Length == 9 && int.TryParse(CurrentValue.AsSpan(7, 2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var alpha)
         ? (int)Math.Round(alpha / 255.0 * 100)
         : 100;
 
@@ -109,7 +110,7 @@ public sealed partial class FormaColorPicker : FormaInputBase<string>
 
         if (ShowAlpha)
         {
-            var alphaSuffix = CurrentValueAsString?.Length == 9 ? CurrentValueAsString[7..9] : "FF";
+            var alphaSuffix = CurrentValue?.Length == 9 ? CurrentValue[7..9] : "FF";
             CurrentValueAsString = rgb + alphaSuffix;
         }
         else

@@ -307,4 +307,47 @@
                 () => Assert.Equal("#FF5533", model.Color));
         }
     }
+
+    public sealed class RejectedText
+    {
+        [Fact]
+        public async Task Should_keep_the_opacity_of_the_color_it_holds_for_a_color_picked_over_text_it_rejected()
+        {
+            // Arrange — rejected text as long as a color with its opacity
+            using var ctx = new FormaColorPickerTests();
+            var fields = new TextFieldProbe(ctx);
+            var model = new FakeModel { Color = "#FF553380" };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaColorPicker @bind-Value="model.Color" Label="Brand color" ShowAlpha="true" />
+            </FakeFormHost>);
+            await fields.ChangeAsync(cut.Find(".forma-color-picker-hex-input"), "#12345GZZ");
+
+            // Act
+            await cut.Find("input[type='color']").InputAsync(new ChangeEventArgs { Value = "#00ff00" });
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("#00ff0080", model.Color),
+                () => Assert.Empty(cut.FindAll(".forma-field-message")));
+        }
+
+        [Fact]
+        public async Task Should_keep_the_color_it_holds_for_an_opacity_set_over_text_it_rejected()
+        {
+            // Arrange
+            using var ctx = new FormaColorPickerTests();
+            var fields = new TextFieldProbe(ctx);
+            var model = new FakeModel { Color = "#FF553380" };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaColorPicker @bind-Value="model.Color" Label="Brand color" ShowAlpha="true" />
+            </FakeFormHost>);
+            await fields.ChangeAsync(cut.Find(".forma-color-picker-hex-input"), "teal");
+
+            // Act
+            await cut.Find(".forma-color-picker-alpha-row input").InputAsync(new ChangeEventArgs { Value = "100" });
+
+            // Assert
+            Assert.Equal("#ff5533FF", model.Color);
+        }
+    }
 }

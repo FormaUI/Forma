@@ -337,6 +337,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   The pickers that open a calendar, `FormaDatePicker`, `FormaDateRangePicker` and `FormaDateTimePicker`, do the same.
 - `FormaNumberInput` refuses a `MaxDecimalPlaces` above 28, the places a `decimal` holds, as it does a
   `MinDecimalPlaces`. It wrote the step of a statically rendered field with a zero for every place asked for.
+- `FormaColorPicker` reads its swatch and its opacity from the color it holds while its field shows text it
+  rejected. It read them from that text, so a color picked from the swatch kept two characters of the text as its
+  opacity and was rejected in turn, and an opacity set then turned the color black.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now
