@@ -201,13 +201,13 @@ public sealed partial class FormaNumberInput<TValue> : FormaInputBase<TValue>, I
     /// <inheritdoc />
     protected override void OnInitialized()
     {
-        _edits = new DomTextEdits(Context.DomEngine, DisplayText, HandleTextChangedAsync);
-        JoinForm(_edits.SettleAsync);
         if (!IsWhole && !IsBinaryFraction && NumberType != typeof(decimal))
         {
             throw new InvalidOperationException($"{nameof(FormaNumberInput<TValue>)} binds an int, a long, a short, a float, a double or a decimal, or a nullable one, not a {typeof(TValue).Name}.");
         }
 
+        _edits = new DomTextEdits(Context.DomEngine, DisplayText, HandleTextChangedAsync);
+        JoinForm(_edits.SettleAsync);
         _inputRegistration = new InputRegistration(InputRouter, Context.JS, HandleActionAsync);
         base.OnInitialized();
     }
@@ -631,9 +631,17 @@ public sealed partial class FormaNumberInput<TValue> : FormaInputBase<TValue>, I
     /// <inheritdoc />
     protected override async ValueTask DisposeAsyncCore()
     {
-        await _edits.DisposeAsync();
+        // A field that refused its value's type made neither its edits nor its keys.
+        if (_edits is not null)
+        {
+            await _edits.DisposeAsync();
+        }
 
-        await _inputRegistration.DisposeAsync();
+        if (_inputRegistration is not null)
+        {
+            await _inputRegistration.DisposeAsync();
+        }
+
         await base.DisposeAsyncCore();
     }
 }

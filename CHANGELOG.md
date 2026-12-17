@@ -343,6 +343,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaRadioGroup` and `FormaSelect` keep each option's element where the number of their `Options` changes. They
   dropped every element, so a radio group whose options grew moved the focus to none of them when asked, and an open
   list that grew failed as a key moved its focus.
+- `FormaNumberInput` bound to a type it refuses disposes cleanly. Its disposal threw a `NullReferenceException` after
+  the refusal, as the renderer removed it.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

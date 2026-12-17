@@ -1462,4 +1462,27 @@
             Assert.Equal("MaxDecimalPlaces", Assert.Throws<ArgumentOutOfRangeException>(render).ParamName);
         }
     }
+
+    public sealed class Disposal
+    {
+        [Fact]
+        public async Task Should_dispose_after_refusing_a_value_that_is_not_a_number()
+        {
+            // Arrange — a field that refused its value's type as it was first drawn
+            using var ctx = new FormaNumberInputTests();
+            var model = new Stock();
+            Assert.Throws<InvalidOperationException>(() => ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaNumberInput @bind-Value="model.Note" Label="Note" />
+            </FakeFormHost>));
+
+            // Act
+            var failure = await Record.ExceptionAsync(() => ctx.DisposeComponentsAsync());
+
+            // Assert — the renderer heard the refusal alone
+            var unhandled = ctx.Renderer.UnhandledException.IsCompleted ? await ctx.Renderer.UnhandledException : null;
+            Assert.Multiple(
+                () => Assert.Null(failure),
+                () => Assert.IsNotType<NullReferenceException>(unhandled));
+        }
+    }
 }
