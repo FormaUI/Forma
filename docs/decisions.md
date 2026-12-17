@@ -7,6 +7,21 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A figure may draw its interactive marks with native elements
+
+*December 17, 2026, by the maintainer, from the world map's review.*
+
+- **Decided:** a figure may use native HTML elements for interactive marks that form part of its drawing when the
+  corresponding Forma component cannot represent them. Conventional controls surrounding the figure or appearing in its
+  popovers must continue to use Forma components, as
+  [the authoring standard](../.claude/skills/forma-authoring-components/SKILL.md) states. The world map's cluster marks
+  are native buttons placed on its drawing, while the countries its popovers list, its table's choices and its choose
+  command are `FormaButton`s.
+- **Why:** a mark takes its look and its place from the drawing, which a button component has no reason to know. The
+  rule holds for maps, charts and later figures alike, and keeps every conventional control on the library's own
+  components.
+- **Turned down:** a `FormaButton` capability for drawing a figure's mark, which complicates the button for one case.
+
 ## The world map's densest classes border their countries in the surface in print, and its patterns keep their size
 
 *December 17, 2026, by the maintainer, taking a session's recommendation from the map's review.*
