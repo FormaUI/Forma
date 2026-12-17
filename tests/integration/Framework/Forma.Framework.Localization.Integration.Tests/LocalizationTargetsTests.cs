@@ -477,6 +477,37 @@ public sealed class LocalizationTargetsTests
                 () => Assert.Contains("Contoso.Yml.props", failure, StringComparison.Ordinal),
                 () => Assert.Contains("reads one extension", failure, StringComparison.Ordinal));
         }
+
+        [Fact]
+        public async Task Should_read_a_marker_holding_a_percent_sign_as_written()
+        {
+            // Arrange — a marker matching a literal "%41", which MSBuild would read as an escaped "A"
+            using var projects = new FixtureProjects();
+            projects.WriteFile("Contoso.Lines/buildTransitive/Contoso.Lines.props", """<Project><ItemGroup><LocaleFileFormat Include=".lines" Marker="%2541localization" ImplementationType="Contoso.Lines.LinesLocaleFileFormat" AssemblyFileName="Contoso.Lines.dll" /></ItemGroup></Project>""");
+            projects.WriteProject("Contoso.Library", imports: "Contoso.Lines/buildTransitive/Contoso.Lines.props");
+            projects.WriteFile("Contoso.Library/.locales/he.lines", "%41localization: he\n");
+
+            // Act
+            var resources = await projects.GetEmbeddedResourcesAsync("Contoso.Library");
+
+            // Assert
+            Assert.Equal([(".locales/he.lines", "Contoso.Library/.locales/he.lines", "false")], resources);
+        }
+
+        [Fact]
+        public async Task Should_embed_a_file_whose_name_holds_a_percent_sign_under_its_name_as_written()
+        {
+            // Arrange — a name MSBuild would read "%41" in as an escaped "A"
+            using var projects = new FixtureProjects();
+            projects.WriteProject("Contoso.Library", imports: JsonFormat);
+            projects.WriteLocaleFile("Contoso.Library/.locales/Save%41.he.json");
+
+            // Act
+            var resources = await projects.GetEmbeddedResourcesAsync("Contoso.Library");
+
+            // Assert
+            Assert.Equal([(".locales/Save%41.he.json", "Contoso.Library/.locales/Save%41.he.json", "false")], resources);
+        }
     }
 
     public sealed class FormatRecords

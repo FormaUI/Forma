@@ -178,13 +178,16 @@ public sealed class ResolveLocaleFileFormats : Task
             return null;
         }
 
+        // Each value is set as written, since one set as MSBuild escapes it would read a percent sign and two hexadecimal digits back
+        // as the character they escape.
         var isOwn = string.Equals(declaredIn, ProjectFile, StringComparison.Ordinal);
         var resolved = new TaskItem(extension);
-        resolved.SetMetadata("Marker", marker);
-        resolved.SetMetadata("ImplementationType", implementationType);
-        resolved.SetMetadata("DeclaredIn", declaredIn);
-        resolved.SetMetadata("IsOwn", isOwn ? "true" : "false");
-        resolved.SetMetadata("AssemblyFileName", isOwn ? AssemblyFileName : format.GetMetadata("AssemblyFileName"));
+        ITaskItem2 literal = resolved;
+        literal.SetMetadataValueLiteral("Marker", marker);
+        literal.SetMetadataValueLiteral("ImplementationType", implementationType);
+        literal.SetMetadataValueLiteral("DeclaredIn", declaredIn);
+        literal.SetMetadataValueLiteral("IsOwn", isOwn ? "true" : "false");
+        literal.SetMetadataValueLiteral("AssemblyFileName", isOwn ? AssemblyFileName : format.GetMetadata("AssemblyFileName"));
         return resolved;
     }
 
@@ -357,8 +360,9 @@ public sealed class PrepareLocaleResources : Task
                 continue;
             }
 
+            // The name is set as written, since one set as MSBuild escapes it would read "%41" in a file's name back as "A".
             var localeFile = new TaskItem(file);
-            localeFile.SetMetadata("LogicalName", Prefix + file.ItemSpec.Replace('\\', '/'));
+            ((ITaskItem2)localeFile).SetMetadataValueLiteral("LogicalName", Prefix + file.ItemSpec.Replace('\\', '/'));
             localeFiles.Add((localeFile, extension));
         }
 

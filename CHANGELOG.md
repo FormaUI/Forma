@@ -373,6 +373,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - Two declarations of one locale file format's type for two extensions fail the build, naming both files. The build
   took them, and the application threw as it started, since a format's type reads the one extension its `Extension`
   gives. A format declared that way keeps the declaration whose extension its type reads.
+- The build reads a locale file format's `Marker`, and names a locale file, as written where either holds a percent
+  sign and two hexadecimal digits. It read `%41` in either as an escaped `A`, so the marker missed its files and the
+  file was embedded under another name.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now
