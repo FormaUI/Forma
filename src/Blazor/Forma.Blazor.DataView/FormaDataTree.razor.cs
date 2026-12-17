@@ -92,6 +92,7 @@ public sealed partial class FormaDataTree<TItem>(IIconProvider? iconProvider = n
     private readonly List<object> _unreportedMoves = [];
     private bool _isCompanion;
     private bool _areRootsRequested;
+    private bool _isCircleLogged;
     private object? _tabStopKey;
     private object? _pendingFocusKey;
     private object? _lastFocusedKey;
@@ -789,11 +790,11 @@ public sealed partial class FormaDataTree<TItem>(IIconProvider? iconProvider = n
     private List<VisibleNode> GetVisibleRows()
     {
         List<VisibleNode> visibleNodes = [];
-        Collect(GetRoots(), 1);
+        Collect(GetRoots(), 1, null);
 
         return visibleNodes;
 
-        void Collect(IReadOnlyList<TItem> nodes, int depth)
+        void Collect(IReadOnlyList<TItem> nodes, int depth, NodePath? path)
         {
             for (var index = 0; index < nodes.Count; index++)
             {
@@ -802,9 +803,47 @@ public sealed partial class FormaDataTree<TItem>(IIconProvider? iconProvider = n
 
                 if (CanOpen(node) && View.IsOpen(node))
                 {
-                    Collect(GetChildren(node), depth + 1);
+                    var nodePath = new NodePath(View.ItemKey(node), path);
+                    Collect(GetShownChildren(node, nodePath), depth + 1, nodePath);
                 }
             }
+        }
+    }
+
+    // The children an open node shows beneath it: those its source answered, but for the node itself and the nodes above it, which a
+    // source whose children run in a circle answers again, and which shown again would never end.
+    private IReadOnlyList<TItem> GetShownChildren(TItem node, NodePath path)
+    {
+        var children = GetChildren(node);
+
+        if (!children.Any(child => path.Holds(View.ItemKey(child))))
+        {
+            return children;
+        }
+
+        if (!_isCircleLogged)
+        {
+            _isCircleLogged = true;
+            DataViewLog.ChildrenCircle(Context.Logger, Context.RuntimeId);
+        }
+
+        return [.. children.Where(child => !path.Holds(View.ItemKey(child)))];
+    }
+
+    /// <summary>The key of an open node and the keys of the open nodes above it.</summary>
+    private sealed record NodePath(object Key, NodePath? Parent)
+    {
+        public bool Holds(object key)
+        {
+            for (var step = this; step is not null; step = step.Parent)
+            {
+                if (Equals(step.Key, key))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 

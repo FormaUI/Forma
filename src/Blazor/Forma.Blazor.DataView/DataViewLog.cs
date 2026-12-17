@@ -25,4 +25,7 @@ internal static partial class DataViewLog
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "A column fit the browser reported to {RuntimeId} names a column the grid doesn't hold, whose width was left out.")]
     public static partial void ColumnWidthRefused(ILogger logger, Guid runtimeId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The source of {RuntimeId} answers a node among its own children or theirs, so the tree leaves the node out beneath itself.")]
+    public static partial void ChildrenCircle(ILogger logger, Guid runtimeId);
 }

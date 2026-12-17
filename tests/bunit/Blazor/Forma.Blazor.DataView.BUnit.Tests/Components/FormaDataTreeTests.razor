@@ -8,6 +8,7 @@
 @using Forma.Framework.Input.Keyboard
 @using Forma.Framework.Input.Pointer
 @using Microsoft.AspNetCore.Components.Web
+@using Microsoft.Extensions.Logging
 
 @code {
     // Two folders at the root, one holding a folder and a file, the other a file; folders open, files are leaves.
@@ -561,6 +562,34 @@
             Assert.Multiple(
                 () => Assert.False(engine.Instance.TryGetItem(token, out _)),
                 () => Assert.Equal(2, elements.Count));
+        }
+
+        [Fact]
+        public async Task Should_leave_a_node_out_beneath_itself_and_log_a_source_whose_children_run_in_a_circle()
+        {
+            // Arrange — a source answering Documents among Documents' own children
+            using var ctx = new FormaDataTreeTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            DataViewItemsProvider<Entry> provider = request =>
+            {
+                Entry[] items = request.Parent is null ? [new(1, null, "Documents", true)] : [new(3, 1, "Reports", false), new(1, null, "Documents", true)];
+
+                return ValueTask.FromResult(new DataViewPage<Entry>(items, items.Length));
+            };
+            var cut = ctx.Render(
+                @<FormaDataView ItemsProvider="provider" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" HasChildren="@(entry => entry.IsFolder)">
+                    <FormaDataTree TItem="Entry" />
+                </FormaDataView>);
+            Assert.Single(cut.FindAll("[role=treeitem]"));
+
+            // Act
+            await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["Documents", "Reports"], Names(cut)),
+                () => Assert.Single(loggerFactory.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains("leaves the node out", StringComparison.Ordinal)));
         }
 
         [Fact]

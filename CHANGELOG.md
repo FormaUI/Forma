@@ -261,6 +261,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaDataList`, `FormaDataCards` and `FormaDataTree` let go of what they kept of an item once they no longer draw
   it, as `FormaDataGrid` does, where a data view kept every item a reader had paged or scrolled past for as long as it
   lasted.
+- `FormaDataTree` leaves a node out beneath itself where a source answers the node among its own children or theirs,
+  and logs a warning. Such a source never let the tree finish drawing, which ended the process.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now
