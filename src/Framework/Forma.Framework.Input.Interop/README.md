@@ -53,7 +53,7 @@ A surface that opens and closes passes its state on each sync, so the element is
 held foremost only while it is open:
 
 ```csharp
-await _inputRegistration.SyncAsync(RootElement, _inputProfile, wanted: IsOpen, active: IsOpen, within: [_trigger]);
+await _inputRegistration.SyncAsync(RootElement, _inputProfile, shouldRegister: IsOpen, isActive: IsOpen, within: [_trigger]);
 ```
 
 Markup that needs routes around content it renders composes `FormaInputScope`, a component that
@@ -86,7 +86,7 @@ web view running it before the render goes on.
 | Member | What it is |
 | --- | --- |
 | `InputRegistration(router, js, onAction, onDismiss)` | A registration a component holds on one of its elements, performing actions and dismissals through the functions it is given, and logging what it refuses of what the browser sends under the component's environment, `js`. |
-| `InputRegistration.SyncAsync(element, profile, wanted, active, parent, within)` | Brings the registration in step: the element registered with the profile while `wanted`, held foremost while `active`, inside `parent`, with the `within` elements, such as the trigger that opened it, counted as inside it. |
+| `InputRegistration.SyncAsync(element, profile, shouldRegister, isActive, parent, within)` | Brings the registration in step: the element registered with the profile while `shouldRegister`, held foremost while `isActive`, inside `parent`, with the `within` elements, such as the trigger that opened it, counted as inside it. |
 | `InputRegistration.IsRegistered`, `IsActive` | Whether the element is registered, and whether it is held active. |
 | `InputRegistration.GetRouteKeys(profile)` | The keys a profile's routes take in, as a text field or an input scope names them in its `data-forma-route-keys` attribute. |
 | `InputRouter.ConfigureAsync()` | Sends the host's policy and routes to the page's entry once for the user scope, before it returns, and answers whether the router has them; a Forma component's first interactive parameters call it. |

@@ -212,6 +212,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   says. It threw from the component the reader saved, printed or shared from. Its constructor takes an
   `ILogger<MauiOperations>`: a host that builds it itself passes one, and `AddFormaBrowserMauiIntegration` passes the
   host's.
+- `Forma.Framework.Input.Interop` reports in the browser's console an input router it couldn't install, and Blazor starts
+  without it. Such a failure was dropped with nothing reported.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

@@ -13,5 +13,6 @@ export function beforeStart() {
 
 // Loaded apart, so a host that can't serve the router still starts Blazor, the failure reported; and as the initializer loads,
 // Blazor starting once the import settles, so the router is installed before any component is drawn interactive.
-const router = import('./scripts/InputRouter.js');
-const routerSettled = Promise.allSettled([router.then(module => module.install())]);
+const routerSettled = import('./scripts/InputRouter.js')
+    .then(module => module.install())
+    .catch(error => console.error('Forma couldn\'t install its input router, so Blazor starts without it.', error));
