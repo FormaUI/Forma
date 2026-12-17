@@ -320,6 +320,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A different value bound to a field replaces a commit the field rejected, with its message. `FormaNumberInput`,
   `FormaTimePicker` and `FormaColorPicker` went on showing the rejected text, and they, `FormaDatePicker` and
   `FormaDateTimePicker` its message, until the reader committed text the field accepted.
+- `FormaTimePicker` and `FormaDateTimePicker` suggest a time each second at most. A `Step` shorter than a second,
+  with no `ListInterval`, suggests the fewest whole steps that reach one, where it suggested each step: 86.4 million
+  times in a day of milliseconds, and a count past what an `int` holds for a step of one tick.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

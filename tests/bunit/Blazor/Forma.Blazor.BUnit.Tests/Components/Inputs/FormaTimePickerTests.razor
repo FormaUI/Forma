@@ -1066,4 +1066,28 @@
                 () => Assert.Equal(new TimeOnly(17, 0), model.End));
         }
     }
+
+    public sealed class StepShorterThanASecond
+    {
+        [Theory]
+        [InlineData(10_000, "11")]
+        [InlineData(7_000_000, "8")]
+        public async Task Should_suggest_the_fewest_whole_steps_that_reach_a_second(long stepTicks, string count)
+        {
+            // Arrange — ten seconds of times a millisecond or seven tenths of a second apart
+            using var ctx = new FormaTimePickerTests();
+            using var culture = new CultureFixture("en-US");
+            var router = new InputRouterProbe(ctx);
+            var model = new Shift { End = new TimeOnly(9, 0) };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTimePicker @bind-Value="model.End" Label="Ends" Min="new TimeOnly(9, 0)" Max="new TimeOnly(9, 0, 10)" Step="TimeSpan.FromTicks(stepTicks)" />
+            </FakeFormHost>);
+
+            // Act
+            await router.RouteAsync("time-box.next", "ArrowDown");
+
+            // Assert
+            Assert.All(cut.FindAll("[role=option]"), option => Assert.Equal(count, option.GetAttribute("aria-setsize")));
+        }
+    }
 }

@@ -16,6 +16,7 @@ public sealed partial class FormaTimePicker<TValue> : FormaInputBase<TValue>, ID
     private const string RoundTripFormat = "HH:mm:ss.FFFFFFF";
 
     private static readonly TimeSpan DefaultListInterval = TimeSpan.FromMinutes(30);
+    private static readonly TimeSpan MinListInterval = TimeSpan.FromSeconds(1);
 
     /// <summary>The field's label and accessible name.</summary>
     [Parameter, EditorRequired] public string Label { get; set; } = default!;
@@ -77,8 +78,10 @@ public sealed partial class FormaTimePicker<TValue> : FormaInputBase<TValue>, ID
     private TimeOnly? Time
         => (TimeOnly?)(object?)Value;
 
+    // The list's own interval, or each step, or half an hour. A step shorter than the list's shortest interval counts as the fewest whole
+    // steps that reach it, so the list holds a time for each second of a day at most.
     private TimeSpan EffectiveListInterval
-        => ListInterval ?? Step ?? DefaultListInterval;
+        => ListInterval ?? (Step is { } step ? GetListInterval(step) : DefaultListInterval);
 
     // Seconds show wherever the time, a limit or a distance has them, so 09:30:45 never reads as 09:30.
     private bool HasSeconds
@@ -119,7 +122,7 @@ public sealed partial class FormaTimePicker<TValue> : FormaInputBase<TValue>, ID
 
         if (ListInterval is { } interval)
         {
-            ArgumentOutOfRangeException.ThrowIfLessThan(interval, TimeSpan.FromSeconds(1), nameof(ListInterval));
+            ArgumentOutOfRangeException.ThrowIfLessThan(interval, MinListInterval, nameof(ListInterval));
             ArgumentOutOfRangeException.ThrowIfGreaterThan(interval, TimeSpan.FromDays(1), nameof(ListInterval));
 
             if (Step is { } stepWithin && interval.Ticks % stepWithin.Ticks != 0)
@@ -157,6 +160,9 @@ public sealed partial class FormaTimePicker<TValue> : FormaInputBase<TValue>, ID
             _isTakingBoundValue = false;
         }
     }
+
+    private static TimeSpan GetListInterval(TimeSpan step)
+        => step >= MinListInterval ? step : TimeSpan.FromTicks((MinListInterval.Ticks + step.Ticks - 1) / step.Ticks * step.Ticks);
 
     // The suggested times from the range's start, or midnight, to its end, round midnight where the range runs across it.
     private static TimeOnly[] CreateSuggestions(TimeOnly? min, TimeOnly? max, TimeSpan interval)

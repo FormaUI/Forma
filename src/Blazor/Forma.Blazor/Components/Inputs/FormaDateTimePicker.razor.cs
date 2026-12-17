@@ -21,6 +21,7 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
     private const char EntrySeparator = 'T';
 
     private static readonly TimeSpan DefaultListInterval = TimeSpan.FromMinutes(30);
+    private static readonly TimeSpan MinListInterval = TimeSpan.FromSeconds(1);
 
     /// <summary>The field's label and the name of its group.</summary>
     [Parameter, EditorRequired] public string Label { get; set; } = default!;
@@ -187,8 +188,10 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
     private TimeOnly StepOrigin
         => MinClock is { } min ? TimeOnly.FromDateTime(min) : TimeOnly.MinValue;
 
+    // The list's own interval, or each step, or half an hour. A step shorter than the list's shortest interval counts as the fewest whole
+    // steps that reach it, so the list holds a time for each second of a day at most.
     private TimeSpan EffectiveListInterval
-        => ListInterval ?? Step ?? DefaultListInterval;
+        => ListInterval ?? (Step is { } step ? GetListInterval(step) : DefaultListInterval);
 
     // Seconds show wherever the time, a bound or a distance has them, so 09:30:45 never reads as 09:30.
     private bool HasSeconds
@@ -234,7 +237,7 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
 
         if (ListInterval is { } interval)
         {
-            ArgumentOutOfRangeException.ThrowIfLessThan(interval, TimeSpan.FromSeconds(1), nameof(ListInterval));
+            ArgumentOutOfRangeException.ThrowIfLessThan(interval, MinListInterval, nameof(ListInterval));
             ArgumentOutOfRangeException.ThrowIfGreaterThan(interval, TimeSpan.FromDays(1), nameof(ListInterval));
 
             if (Step is { } stepWithin && interval.Ticks % stepWithin.Ticks != 0)
@@ -360,6 +363,9 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
         _time = clock is { } timeClock ? TimeOnly.FromDateTime(timeClock) : null;
         _timeDraft.Clear();
     }
+
+    private static TimeSpan GetListInterval(TimeSpan step)
+        => step >= MinListInterval ? step : TimeSpan.FromTicks((MinListInterval.Ticks + step.Ticks - 1) / step.Ticks * step.Ticks);
 
     // The times the date allows, at the list's interval from the step's origin.
     private void UpdateSuggestions()

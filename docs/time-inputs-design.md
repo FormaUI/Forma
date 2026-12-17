@@ -45,7 +45,8 @@ half hours never makes a quarter hour invalid.
   and an optional `Step` restricts them to whole steps counted from `Min`, or from midnight
   where there is no `Min`; a time off the step is reported, never rounded onto it. The list
   offers times at its own interval from the range's start, half an hour by default or each
-  step where there is a step, and offering a time never makes another one invalid: against
+  step where there is a step, and a step shorter than a second as the fewest whole steps
+  that reach one. Offering a time never makes another one invalid: against
   a list of half hours, a typed quarter hour is valid unless `Step` says otherwise. Every
   time the list offers is one the field takes, so an interval that is not a whole number of
   steps is refused.
