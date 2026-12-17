@@ -276,6 +276,23 @@
         }
 
         [Fact]
+        public async Task Should_draw_no_frozen_edge_for_a_viewport_measured_below_nothing()
+        {
+            // Arrange
+            using var ctx = new FormaFreezePaneTests();
+            var probe = new DomProbe<ScrollState>(ctx);
+            var cut = ctx.Render(@<FormaFreezePane Options="FreezePaneOptions.Arrows" FrozenExtentChanged="@((double _) => { })"><button>One</button></FormaFreezePane>);
+
+            // Act
+            await Report(probe, canScrollBack: false, canScrollForward: true, frozenExtent: 120, cornerExtent: 32, viewportExtent: -1);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted),
+                () => Assert.Empty(cut.FindAll(".forma-freeze-pane-edge")));
+        }
+
+        [Fact]
         public async Task Should_draw_the_frozen_edge_only_for_content_that_answers_it()
         {
             // Arrange

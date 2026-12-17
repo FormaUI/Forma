@@ -22,7 +22,7 @@
         @ChildContent
     </div>
 
-    @if (ShowsFrozenEdge && _state?.ViewportExtent is { } viewportExtent)
+    @if (ShowsFrozenEdge && _state?.ViewportExtent is >= 0 and var viewportExtent)
     {
         <FormaSplitter Class="forma-freeze-pane-edge"
                        Label="@FrozenEdgeLabel"

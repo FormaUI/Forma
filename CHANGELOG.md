@@ -179,6 +179,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   failure left the plugins after it undisposed.
 - `FormaInputInspector` refuses and logs a decision the browser sent with no rule that decided it. It threw as it
   drew.
+- `FormaFreezePane` draws no frozen edge for a viewport the browser measured as less than nothing. Its edge threw as
+  it drew.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now
