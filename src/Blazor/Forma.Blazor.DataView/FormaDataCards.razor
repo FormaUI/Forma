@@ -6,12 +6,14 @@
 
 @if (IsActive)
 {
+    Interaction.BeginItemPass(this);
     var revision = CardRevision;
 
     // A card is handed plain values alone, its token, its place and what every card is drawn by, so a render of the cards passes nothing to
-    // a card whose values stayed the same; the card reads its item by its token, which the cards ask for on every pass, so it is never retired.
+    // a card whose values stayed the same; the card reads its item by its token, which the cards ask for on every pass, so it is kept
+    // while the cards draw the item and let go once they no longer do.
     RenderFragment<(TItem Item, int? Position)> card = entry =>
-        @<FormaDataCard TItem="TItem" Token="View.GetItemToken(entry.Item)" Position="entry.Position" ViewRevision="revision" @key="View.ItemKey(entry.Item)" />;
+        @<FormaDataCard TItem="TItem" Token="View.GetItemToken(entry.Item, this)" Position="entry.Position" ViewRevision="revision" @key="View.ItemKey(entry.Item)" />;
 
     <CascadingValue TValue="FormaDataCards<TItem>" Value="this" IsFixed="true">
         <div id="@Id"

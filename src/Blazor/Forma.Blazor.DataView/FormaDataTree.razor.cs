@@ -546,8 +546,30 @@ public sealed partial class FormaDataTree<TItem>(IIconProvider? iconProvider = n
             _heirKey = null;
         }
 
+        ReleaseHiddenNodes(rows);
         _visibleRows = rows;
         SettleTabStop();
+    }
+
+    // The element and the box a node drew are kept while the node shows, so the tree holds no more of them than it shows nodes.
+    private void ReleaseHiddenNodes(List<VisibleNode> rows)
+    {
+        if (_nodeElements.Count <= rows.Count && _nodeMarkers.Count <= rows.Count)
+        {
+            return;
+        }
+
+        HashSet<object> rowKeys = [.. rows.Select(GetRowKey)];
+
+        foreach (var key in _nodeElements.Keys.Where(key => !rowKeys.Contains(key)).ToList())
+        {
+            _nodeElements.Remove(key);
+        }
+
+        foreach (var key in _nodeMarkers.Keys.Where(key => !rowKeys.Contains(key)).ToList())
+        {
+            _nodeMarkers.Remove(key);
+        }
     }
 
     // When the node holding the focus goes away, the focus moves to the nearest node that remains: an ancestor closed over it, else the
@@ -738,13 +760,10 @@ public sealed partial class FormaDataTree<TItem>(IIconProvider? iconProvider = n
 
     private bool TryGetVisibleNode(int token, [MaybeNullWhen(false)] out TItem node)
     {
-        foreach (var row in _visibleRows)
+        if (View.TryGetItem(token, out var item) && _visibleRows.FindIndex(row => IsSame(row.Node, item)) is var index and >= 0)
         {
-            if (View.GetItemToken(row.Node) == token)
-            {
-                node = row.Node;
-                return true;
-            }
+            node = _visibleRows[index].Node;
+            return true;
         }
 
         node = default;
@@ -870,10 +889,10 @@ public sealed partial class FormaDataTree<TItem>(IIconProvider? iconProvider = n
 
     // A node is named by its name alone, its disclosure's label left out of it.
     internal string GetNodeNameId(TItem node)
-        => $"{ElementId}-node-{View.GetItemToken(node)}";
+        => $"{ElementId}-node-{View.GetItemToken(node, this)}";
 
     private string GetNodeChildrenId(TItem node)
-        => $"{ElementId}-children-{View.GetItemToken(node)}";
+        => $"{ElementId}-children-{View.GetItemToken(node, this)}";
 
     internal static string GetNodeStyle(int depth)
         => string.Create(CultureInfo.InvariantCulture, $"--forma-data-tree-depth: {depth - 1}");

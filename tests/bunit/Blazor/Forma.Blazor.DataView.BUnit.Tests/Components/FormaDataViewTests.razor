@@ -1141,6 +1141,37 @@
         private sealed record Product(int Id, string Name);
     }
 
+    public sealed class ItemTokens
+    {
+        [Theory]
+        [InlineData("list")]
+        [InlineData("cards")]
+        public async Task Should_let_go_of_the_token_of_an_item_its_view_no_longer_draws(string view)
+        {
+            // Arrange — eight products two to a page, and the token the first is drawn with
+            using var ctx = new FormaDataViewTests();
+            var products = Enumerable.Range(1, 8).Select(id => new Product(id, $"Product {id}")).ToArray();
+            var cut = ctx.Render(
+                @<FormaDataView Items="products.AsQueryable()" PageSize="2" View="@view" EnableItemSelection="true" ItemKey="@(product => product.Id)" ItemName="@(product => product.Name)">
+                    <FormaDataList TItem="Product" />
+                    <FormaDataCards TItem="Product" />
+                </FormaDataView>);
+            var token = int.Parse(cut.Find("[data-item]").GetAttribute("data-item")!, CultureInfo.InvariantCulture);
+            var engine = cut.FindComponent<FormaDataView<Product>>();
+
+            // Act — the reader moves on three pages
+            foreach (var index in (int[])[2, 4, 6])
+            {
+                await engine.InvokeAsync(() => engine.Instance.ScrollToItemAsync(index));
+            }
+
+            // Assert
+            Assert.False(engine.Instance.TryGetItem(token, out _));
+        }
+
+        private sealed record Product(int Id, string Name);
+    }
+
     public sealed class Eligibility
     {
         private static readonly Entry[] Entries =

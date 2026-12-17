@@ -535,6 +535,35 @@
         }
 
         [Fact]
+        public async Task Should_let_go_of_what_it_kept_of_the_nodes_it_no_longer_shows()
+        {
+            // Arrange — Documents open over its two children, and the token Reports is drawn with
+            using var ctx = new FormaDataTreeTests();
+            var cut = ctx.Render(
+                @<FormaDataView Items="CreateEntries()" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.IsFolder)">
+                    <FormaDataTree TItem="Entry" />
+                </FormaDataView>);
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
+            await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
+            Assert.Equal(4, cut.FindAll("[role=treeitem]").Count);
+            var token = int.Parse(cut.FindAll("[data-tree-node]").Single(node => node.TextContent.Contains("Reports", StringComparison.Ordinal)).GetAttribute("data-tree-node")!, CultureInfo.InvariantCulture);
+            var engine = cut.FindComponent<FormaDataView<Entry>>();
+            var tree = cut.FindComponent<FormaDataTree<Entry>>();
+
+            // Act — Documents closes, and Pictures opens and closes
+            await cut.Find("button.forma-data-tree-disclosure-button").ClickAsync(new MouseEventArgs());
+            await cut.FindAll("button.forma-data-tree-disclosure-button")[1].ClickAsync(new MouseEventArgs());
+            await cut.FindAll("button.forma-data-tree-disclosure-button")[1].ClickAsync(new MouseEventArgs());
+            Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
+
+            // Assert — the token is let go, and an element is kept for each of the two nodes showing alone
+            var elements = (System.Collections.IDictionary)typeof(FormaDataTree<Entry>).GetProperty("NodeElements", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(tree.Instance)!;
+            Assert.Multiple(
+                () => Assert.False(engine.Instance.TryGetItem(token, out _)),
+                () => Assert.Equal(2, elements.Count));
+        }
+
+        [Fact]
         public void Should_stand_beside_the_active_view_and_out_of_the_switch_when_it_selects_the_current_node()
         {
             // Arrange

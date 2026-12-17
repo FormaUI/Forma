@@ -6,6 +6,8 @@
 
 @if (IsActive)
 {
+    Interaction.BeginItemPass(this);
+
     // The rows settle before the root is drawn, since settling decides whether the root holds the focus itself.
     if (View.AreRootsLoaded)
     {
@@ -79,9 +81,9 @@
 
     // A node's row, handed plain values alone, its token, its place, what the tree keeps of it and what every node is drawn by, so a render
     // of the tree passes nothing to a node whose values stayed the same; the node reads itself by its token, which the tree asks for on every
-    // pass, so it is never retired.
+    // pass, so it is kept while the tree draws the node and let go once it no longer does.
     private RenderFragment RenderNode(VisibleNode row, string? ownsId) => __builder =>
     {
-        <FormaDataTreeNode TItem="TItem" Token="View.GetItemToken(row.Node)" Depth="row.Depth" SiblingPosition="row.Position" SetSize="row.SetSize" Position="row.Row" OwnsId="@ownsId" TreeState="GetTreeState(row.Node)" ViewRevision="NodeRevision" />
+        <FormaDataTreeNode TItem="TItem" Token="View.GetItemToken(row.Node, this)" Depth="row.Depth" SiblingPosition="row.Position" SetSize="row.SetSize" Position="row.Row" OwnsId="@ownsId" TreeState="GetTreeState(row.Node)" ViewRevision="NodeRevision" />
     };
 }

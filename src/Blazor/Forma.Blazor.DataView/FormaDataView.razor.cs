@@ -1441,7 +1441,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
 
     /// <inheritdoc />
     public string? GetDisabledReasonId(TItem item)
-        => GetDisabledReason(item) is null ? null : DisabledReasons.GetTooltipId($"{ElementId}-item-{GetItemToken(item)}");
+        => GetDisabledReason(item) is null ? null : DisabledReasons.GetTooltipId($"{ElementId}-item-{(_itemTokens.TryGetToken(ItemKey(item), out var token) ? token : GetItemToken(item))}");
 
     /// <inheritdoc />
     public string? GetItemDescribedBy(TItem item)

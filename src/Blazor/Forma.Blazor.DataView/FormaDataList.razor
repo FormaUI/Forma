@@ -6,12 +6,14 @@
 
 @if (IsActive)
 {
+    Interaction.BeginItemPass(this);
     var revision = ItemRevision;
 
     // An item is handed plain values alone, its token, its place and what every item is drawn by, so a render of the list passes nothing to
-    // an item whose values stayed the same; the item reads itself by its token, which the list asks for on every pass, so it is never retired.
+    // an item whose values stayed the same; the item reads itself by its token, which the list asks for on every pass, so it is kept
+    // while the list draws the item and let go once it no longer does.
     RenderFragment<(TItem Item, int? Position)> entry = row =>
-        @<FormaDataListItem TItem="TItem" Token="View.GetItemToken(row.Item)" Position="row.Position" ViewRevision="revision" @key="View.ItemKey(row.Item)" />;
+        @<FormaDataListItem TItem="TItem" Token="View.GetItemToken(row.Item, this)" Position="row.Position" ViewRevision="revision" @key="View.ItemKey(row.Item)" />;
 
     <CascadingValue TValue="FormaDataList<TItem>" Value="this" IsFixed="true">
         <div id="@Id"
