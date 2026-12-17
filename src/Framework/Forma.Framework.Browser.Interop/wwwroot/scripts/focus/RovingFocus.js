@@ -34,23 +34,29 @@ export class RovingFocus {
 
         const target = surface.element;
         const along = axis === 'horizontal';
-        const isMirrored = along && Direction.isRightToLeft(target);
-        const forwardKey = along ? (isMirrored ? 'ArrowLeft' : 'ArrowRight') : 'ArrowDown';
-        const backwardKey = along ? (isMirrored ? 'ArrowRight' : 'ArrowLeft') : 'ArrowUp';
 
         // Each handler checks its binding's predicate again, since a host's remap of the action replaces the binding.
-        const route = (action, key, place) => ({
+        const route = (action, bindings, place) => ({
             action,
-            bindings: [{ type: 'keydown', key, when: () => this.#stop() !== null }],
+            bindings: bindings.map(({ key, isMirrored }) => ({
+                type: 'keydown',
+                key,
+                when: () => this.#stop() !== null && (isMirrored === undefined || isMirrored === Direction.isRightToLeft(target)),
+            })),
             handle: () => this.#rove(place),
         });
 
+        // A sideways key moves the way the surface reads as it is pressed, since a page changes direction with its language.
+        const sideways = (startToEndKey, endToStartKey) => [{ key: startToEndKey, isMirrored: false }, { key: endToStartKey, isMirrored: true }];
+        const forwardKeys = along ? sideways('ArrowRight', 'ArrowLeft') : [{ key: 'ArrowDown' }];
+        const backwardKeys = along ? sideways('ArrowLeft', 'ArrowRight') : [{ key: 'ArrowUp' }];
+
         this.#registration = register(target, {
             routes: [
-                route(Actions.next, forwardKey, (index, count) => (index + 1) % count),
-                route(Actions.previous, backwardKey, (index, count) => (index + count - 1) % count),
-                route(Actions.first, 'Home', () => 0),
-                route(Actions.last, 'End', (index, count) => count - 1),
+                route(Actions.next, forwardKeys, (index, count) => (index + 1) % count),
+                route(Actions.previous, backwardKeys, (index, count) => (index + count - 1) % count),
+                route(Actions.first, [{ key: 'Home' }], () => 0),
+                route(Actions.last, [{ key: 'End' }], (index, count) => count - 1),
             ],
         });
 

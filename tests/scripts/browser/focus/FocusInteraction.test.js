@@ -303,6 +303,16 @@ describe('FocusInteraction roving inside a surface', () => {
         expect(document.activeElement.id).toBe('italic');
     });
 
+    it('roves the way the surface reads as a key is pressed, where its direction changed since it attached', () => {
+        start();
+        focus('bold');
+        document.querySelector('#toolbar').style.direction = 'rtl';
+
+        press('ArrowLeft');
+
+        expect(document.activeElement.id).toBe('italic');
+    });
+
     it('roves up and down on a vertical surface and leaves the sideways keys alone', () => {
         start('vertical');
         focus('bold');
