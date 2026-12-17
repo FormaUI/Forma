@@ -128,6 +128,16 @@ describe('Tooltip', () => {
         expect(isShown()).toBe(false);
     });
 
+    it('shows nothing once a render takes the tooltip away during the delay', () => {
+        point('pointerover', control);
+
+        tooltip.remove();
+        mutations.flush();
+        vi.advanceTimersByTime(500);
+
+        expect(tooltip.showPopover).not.toHaveBeenCalled();
+    });
+
     it('shows the tooltip at once on a tap on its control', () => {
         point('pointerdown', control, { pointerType: 'touch' });
 

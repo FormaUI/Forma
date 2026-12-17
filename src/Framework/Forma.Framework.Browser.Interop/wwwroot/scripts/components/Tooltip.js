@@ -293,7 +293,7 @@ function cancelPending() {
 function show({ control, tooltip }) {
     pending = null;
 
-    if (shown?.tooltip === tooltip || !control.isConnected) {
+    if (shown?.tooltip === tooltip || !control.isConnected || !tooltip.isConnected) {
         return;
     }
 

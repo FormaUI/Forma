@@ -214,6 +214,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   host's.
 - `Forma.Framework.Input.Interop` reports in the browser's console an input router it couldn't install, and Blazor starts
   without it. Such a failure was dropped with nothing reported.
+- A tooltip a render takes away while the pointer rests on its control stays hidden. Showing it threw in the browser
+  once the hover delay passed.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now
