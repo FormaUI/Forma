@@ -25,7 +25,12 @@ describe('Dialog', () => {
         () => frames.restore(),
     ));
 
-    const clickScrim = () => dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const pressOn = target => target.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+
+    const clickScrim = () => {
+        pressOn(dialog);
+        dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    };
 
     it('opens the dialog as a modal', () => {
         const handle = attach(dialog);
@@ -72,6 +77,16 @@ describe('Dialog', () => {
         clickScrim();
 
         expect(dialog.open).toBe(false);
+    });
+
+    it('leaves a click that began as a press on the content and ended beside it alone', () => {
+        const handle = attach(dialog);
+        handle.open({ closeOnScrimClick: true });
+
+        pressOn(dialog.querySelector('p'));
+        dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+        expect(dialog.open).toBe(true);
     });
 
     it('leaves a click on the content alone', () => {

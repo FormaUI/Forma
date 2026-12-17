@@ -98,6 +98,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   pointer pressing again each end the gesture, where the component answered no later press until the page reloaded.
   A touch on a handle of a `FormaSortableList` whose items drag too drags at once, as in a list dragged by its handles
   alone.
+- A `FormaDialog` that closes on a click beside its content stays open on a press that began on the content and ended
+  beside it, as selecting text past the dialog's edge does.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

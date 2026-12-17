@@ -55,12 +55,23 @@ class Dialog {
         }
 
         this.#controller = new AbortController();
+        const { signal } = this.#controller;
+
+        // A press dragged from the content onto the scrim clicks the dialog too, so the press says where the click began.
+        let isPressBesideContent = false;
+
+        this.#dialog.addEventListener('pointerdown', event => {
+            isPressBesideContent = event.target === this.#dialog;
+        }, { signal });
 
         this.#dialog.addEventListener('click', event => {
-            if (event.target === this.#dialog) {
+            const isBesideContent = event.target === this.#dialog && isPressBesideContent;
+            isPressBesideContent = false;
+
+            if (isBesideContent) {
                 this.#dialog.close();
             }
-        }, { signal: this.#controller.signal });
+        }, { signal });
     }
 
     close() {
