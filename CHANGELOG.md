@@ -398,6 +398,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   size of zero showed no item, and a page number of zero or less was taken for the first.
 - `CatalogListProvider` answers queries asked at once each for itself, as a provider a host shares between readers is
   asked. Two queries shaped one view, so one could answer with the other's items.
+- `CurrencyCatalog.FormatAmount` places the symbol of a negative amount its places round to zero as it places zero's,
+  since the culture writes it as zero. It placed it as a negative amount's, so in Chilean Spanish `CHF 0,00` lost its
+  space.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

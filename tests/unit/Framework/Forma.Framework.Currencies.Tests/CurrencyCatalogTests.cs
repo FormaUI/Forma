@@ -175,6 +175,19 @@ public sealed class CurrencyCatalogTests
         }
 
         [Fact]
+        public void Should_write_a_negative_amount_its_places_round_to_zero_as_zero_is_written()
+        {
+            // Arrange — Chilean Spanish sets the symbol against the digits of a positive amount and apart from those of a negative one
+            var culture = CultureInfo.GetCultureInfo("es-CL");
+
+            // Act
+            var text = CurrencyCatalog.FormatAmount(-0.001m, "CHF", culture);
+
+            // Assert
+            Assert.Equal(CurrencyCatalog.FormatAmount(0m, "CHF", culture), text);
+        }
+
+        [Fact]
         public void Should_write_a_currency_a_culture_has_no_symbol_of_its_own_for_in_that_culture()
         {
             // Act — a neutral culture names no currency of its own, which the culture's own currency format writes as ¤

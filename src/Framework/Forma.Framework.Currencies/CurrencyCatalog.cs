@@ -83,7 +83,9 @@ public static class CurrencyCatalog
         var symbol = GetSymbol(code, culture);
         var numberFormat = (NumberFormatInfo)culture.NumberFormat.Clone();
         numberFormat.CurrencyDecimalDigits = decimalPlaces ?? GetMinorUnits(code);
-        numberFormat.CurrencySymbol = GetSymbolSide(numberFormat, amount < 0) switch
+        // The culture writes an amount its places round to zero as zero, by the positive pattern.
+        var isNegative = decimal.Round(amount, numberFormat.CurrencyDecimalDigits, MidpointRounding.AwayFromZero) < 0;
+        numberFormat.CurrencySymbol = GetSymbolSide(numberFormat, isNegative) switch
         {
             SymbolSide.BeforeDigits when IsSpacedFromDigits(symbol[^1]) => symbol + NoBreakSpace,
             SymbolSide.AfterDigits when IsSpacedFromDigits(symbol[0]) => NoBreakSpace + symbol,
