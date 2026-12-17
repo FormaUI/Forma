@@ -248,6 +248,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   grid keeps. The width of a column it doesn't hold is left out and logged.
 - `FormaDataCards` refuses a column count past 1,280, the most a screen holds, where it laid its cards out in as many
   as 65,536 columns and read a row of that many items.
+- A data view opened on a page past any index a set holds, as an address can name one, gives way to its last page.
+  The page's start overflowed, so the source was asked for a slice from below its first index.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

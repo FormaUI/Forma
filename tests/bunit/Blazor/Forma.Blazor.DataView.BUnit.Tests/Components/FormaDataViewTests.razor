@@ -34,6 +34,34 @@
                 () => Assert.Empty(moves));
         }
 
+        [Fact]
+        public void Should_give_way_from_a_page_the_address_names_past_any_index_a_set_holds()
+        {
+            // Arrange — five products two to a page, and an address naming a page whose first item stands past the last index there is
+            using var ctx = new FormaDataViewTests();
+            var navigation = ctx.Services.GetRequiredService<NavigationManager>();
+            navigation.NavigateTo(navigation.GetUriWithQueryParameters(new Dictionary<string, object?> { ["products-page"] = int.MaxValue }));
+            var startIndexes = new List<int>();
+            DataViewItemsProvider<Product> provider = request =>
+            {
+                startIndexes.Add(request.StartIndex);
+
+                return ValueTask.FromResult(new DataViewPage<Product>([.. Enumerable.Range(1, 5).Skip(request.StartIndex).Take(request.Count ?? 5).Select(id => new Product(id, $"Product {id}"))], 5));
+            };
+
+            // Act
+            var cut = ctx.Render(
+                @<FormaDataView TItem="Product" ItemsProvider="provider" PageSize="2" AddressOptions='@(new DataViewAddressOptions("products"))' ItemName="@(product => product.Name)">
+                    <FormaDataList TItem="Product" />
+                </FormaDataView>);
+
+            // Assert — the source is asked for no index below the first, and the last page that exists shows
+            Assert.Multiple(
+                () => Assert.All(startIndexes, startIndex => Assert.True(startIndex >= 0)),
+                () => Assert.Equal(["Product 5"], cut.FindAll(".forma-data-list-item-name").Select(name => name.TextContent)),
+                () => Assert.Contains("products-page=3", navigation.Uri, StringComparison.Ordinal));
+        }
+
         private sealed record Product(int Id, string Name);
     }
 

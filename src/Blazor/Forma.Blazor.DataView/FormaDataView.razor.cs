@@ -671,8 +671,9 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     private long RangeTokensLength
         => 2 + (12L * _itemTokens.Count);
 
+    // A page can be named past any index a set holds, as an address names one; its start holds at the last index there is.
     private int StartIndex
-        => EnablePagination && !IsAppending ? (_page - 1) * PageSize : 0;
+        => EnablePagination && !IsAppending ? (int)Math.Min(int.MaxValue, (long)(_page - 1) * PageSize) : 0;
 
     private int? SliceSize
         => EnablePagination ? PageSize : null;
@@ -1130,7 +1131,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     private void TakeProgress(DataViewPage<TItem> page, bool append)
     {
         var pageReadCount = page.ReadCount ?? page.Items.Count;
-        _readCount = append ? _readCount + pageReadCount : StartIndex + pageReadCount;
+        _readCount = (int)Math.Min(int.MaxValue, (long)(append ? _readCount : StartIndex) + pageReadCount);
         _positionCount = page.PositionCount;
         var total = page.PositionCount ?? page.TotalCount;
         _hasMore = pageReadCount > 0 && (page.HasMore ?? (total is { } count ? _readCount < count : pageReadCount >= PageSize));
