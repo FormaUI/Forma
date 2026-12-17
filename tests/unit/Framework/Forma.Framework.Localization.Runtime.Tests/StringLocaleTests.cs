@@ -3,6 +3,8 @@ namespace Forma.Framework.Localization.Runtime.Tests;
 using Forma.Framework.Localization.Runtime.Tests.Fixtures;
 using Forma.Framework.Localization.Runtime.Tests.Fixtures.Beside;
 
+using Microsoft.Extensions.Logging;
+
 public sealed class StringLocaleTests
 {
     private enum RiderGender
@@ -714,6 +716,82 @@ public sealed class StringLocaleTests
 
         // Assert
         Assert.Equal("1.234,5 files", many.Value);
+    }
+
+    public sealed class MistranslatedTexts
+    {
+        private const int TextNotEvaluated = 11;
+
+        public static TheoryData<string, object, string> BrokenTexts { get; } = new()
+        {
+            { "[$ [count] plural; one: # file; other: # files; $]", 5, "5 files" },
+            { "{Ratio:P0} done", 0.5, $"{0.5.ToString("P0", CultureInfo.GetCultureInfo("he"))} done" },
+            { "{Name} saved", "Dana", "Dana saved" },
+        };
+
+        [Theory]
+        [MemberData(nameof(BrokenTexts))]
+        public void Should_show_the_key_s_text_where_a_localized_text_can_t_be_evaluated(string key, object value, string expected)
+        {
+            // Arrange
+            using var culture = new CultureScope("he");
+            var strings = new StringLocaleFactory(new LocalizationOptions { LocaleFileFormats = [new JsonLocaleFileFormat()] }).Create(typeof(Mistranslated));
+
+            // Act
+            var localized = strings[key, value];
+
+            // Assert
+            Assert.Equal(expected, localized.Value);
+        }
+
+        [Theory]
+        [MemberData(nameof(BrokenTexts))]
+        public void Should_resolve_the_key_s_text_where_a_localized_text_can_t_be_evaluated(string key, object value, string expected)
+        {
+            // Arrange
+            using var culture = new CultureScope("he");
+            var strings = new StringLocaleFactory(new LocalizationOptions { LocaleFileFormats = [new JsonLocaleFileFormat()] }).Create(typeof(Mistranslated));
+
+            // Act
+            var pattern = strings.Resolve(key, value);
+
+            // Assert
+            Assert.Equal(expected, LocalizedFormat.Render(pattern.Format, pattern.Arguments, CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture));
+        }
+
+        [Fact]
+        public void Should_log_a_localized_text_that_can_t_be_evaluated_once_naming_its_key_and_culture()
+        {
+            // Arrange
+            using var culture = new CultureScope("he");
+            using var loggerFactory = new FakeLoggerFactory();
+            var strings = new StringLocaleFactory(new LocalizationOptions { LocaleFileFormats = [new JsonLocaleFileFormat()] }, loggerFactory).Create(typeof(Mistranslated));
+
+            // Act
+            _ = strings["{Ratio:P0} done", 0.5];
+            _ = strings["{Ratio:P0} done", 0.25];
+
+            // Assert
+            var entry = Assert.Single(loggerFactory.Entries, entry => entry.EventId.Id == TextNotEvaluated);
+            Assert.Multiple(
+                () => Assert.Equal(LogLevel.Warning, entry.Level),
+                () => Assert.Equal("{Ratio:P0} done", entry.Fields["Key"]),
+                () => Assert.Equal("he", entry.Fields["Culture"]));
+        }
+
+        [Fact]
+        public void Should_throw_where_the_key_s_own_text_can_t_be_evaluated()
+        {
+            // Arrange — a key whose own format specifier its value refuses, in the source language
+            using var culture = new CultureScope("en");
+            var strings = new StringLocaleFactory(new LocalizationOptions { LocaleFileFormats = [new JsonLocaleFileFormat()] }).Create(typeof(Mistranslated));
+
+            // Act
+            var exception = Record.Exception(() => strings["{Ratio:Q} done", 0.5]);
+
+            // Assert
+            Assert.IsType<FormatException>(exception);
+        }
     }
 
     private sealed record Measure(double Size);

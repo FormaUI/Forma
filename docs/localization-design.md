@@ -700,8 +700,11 @@ filled one way in every culture:
   without arguments, its text is returned as written.
 - **One formatter runs over a string,** so a doubled brace is an escape resolved once, and text one formatter
   writes is never read as syntax by the other.
-- **A key mixing the two, or a text using the syntax its key doesn't,** throws `FormatException` naming the
-  key, rather than leaving a placeholder unfilled in one culture.
+- **A key mixing the two** throws `FormatException` naming the key, rather than leaving a placeholder unfilled
+  in one culture.
+- **A text using the syntax its key doesn't** is a translator's mistake, so the key's own text is shown in its
+  place, in the source language, and the mistake is logged once at `Warning`, naming the key and the culture, as
+  any localized text that can't be evaluated is.
 
 The registrar adds the factory and `IStringLocalizer<T>` with `TryAdd`, as every Forma registrar adds its
 services, so a factory registered first, a host's own or Microsoft's `AddLocalization()`, is the one used, and a
@@ -740,7 +743,7 @@ host wanting Forma's strings registers the adapter in its place or before it.
 | L27 | Why does a resource name keep its folders? | So every source holds names of one kind, paths, and a folder a stated path writes is a folder in every one of them. A name with every folder made a dot would lose which was which, and two files a folder and a dot tell apart would take one name. The SDK's naming, which an item of a project's own keeps, still reads by the default reading, since a folder and a dot separate a name alike. |
 | L28 | How does a stated path read an anchor's segments? | Separated by a folder or a dot, as the default reading separates a name's parts, so `$AnchorName` reads `Accounts.Admin.json` and `Accounts/Admin.json` alike; only a folder the path writes itself must be a folder. One rule for a name's parts holds in every reading. |
 | L29 | How does code written against Microsoft's `IStringLocalizer` read Forma's strings? | Through `Forma.Framework.Localization.StringLocalizerAdapter`, registered with `AddFormaStringLocalizerAdapter()`: a factory over the registered `IStringLocaleFactory` and `IStringLocalizer<T>`, reading the thread's cultures at each lookup, as an unbound locale does. |
-| L30 | How does the adapter fill `{0}` and `{Name}`? | By the key alone: a key naming a Forma hole or holding an expression is Forma's, any other is composite and `string.Format` fills it in the formatting culture. One formatter runs over a string, and a key mixing the two, or a text using the syntax its key doesn't, throws `FormatException`. |
+| L30 | How does the adapter fill `{0}` and `{Name}`? | By the key alone: a key naming a Forma hole or holding an expression is Forma's, any other is composite and `string.Format` fills it in the formatting culture. One formatter runs over a string, and a key mixing the two throws `FormatException`. A text using the syntax its key doesn't shows the key's own text, logged once as a warning. |
 | L31 | What if a host also calls Microsoft's `AddLocalization()`? | The factory registered first is used, since the adapter registers with `TryAdd` as every Forma registrar does; a host wanting Forma's strings registers the adapter in its place or before it. |
 | L32 | How does the runtime report a lookup that doesn't find an entry? | Through diagnostics an application turns on in `LocalizationOptions`, which check every lookup in its own culture and in the cultures the application names, and log each miss once per factory as a warning with its own event. An option rather than a build symbol, since the packages are built in Release. |
 | L33 | Does a check resolve a key its own way? | No. It asks the lookup's own resolution of another culture, without changing the reader's culture or rendering text, so a check and a lookup never disagree about what is found. |

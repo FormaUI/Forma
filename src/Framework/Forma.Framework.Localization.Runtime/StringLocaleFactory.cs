@@ -54,7 +54,8 @@ public sealed class StringLocaleFactory : IStringLocaleFactory
             sourceCulture,
             new LocaleExpressionEvaluator(CommonPluralRuleSet.Default, loggerFactory.CreateLogger<LocaleExpressionEvaluator>(), options.Diagnostics),
             options,
-            diagnosedCultures is null ? null : new LocaleDiagnostics(cache, diagnosedCultures, logger));
+            diagnosedCultures is null ? null : new LocaleDiagnostics(cache, diagnosedCultures, logger),
+            logger);
     }
 
     /// <inheritdoc />

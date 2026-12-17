@@ -17,6 +17,9 @@ public static class LocalizedFormat
     // How many characters a value written through its hole's format takes on the stack before it is written to a string instead.
     private const int FormattedLength = 128;
 
+    // The widest alignment a hole pads its value to, which composite formatting allows below.
+    private const int AlignmentLimit = 1_000_000;
+
     // The names a format uses, read once for as long as the format lives.
     private static readonly ConditionalWeakTable<string, string[]> FormatNames = [];
 
@@ -63,6 +66,7 @@ public static class LocalizedFormat
     /// <param name="culture">The culture the values are rendered in.</param>
     /// <param name="uiCulture">The UI culture in force while a value that takes no culture of its own writes itself.</param>
     /// <remarks>A hole naming an argument that was not supplied is written as its own text.</remarks>
+    /// <exception cref="FormatException">A value refuses its hole's format specifier, or a hole pads its value past the million characters composite formatting allows.</exception>
     public static string Render(string format, IReadOnlyList<LocalizedArgument> arguments, CultureInfo culture, CultureInfo uiCulture)
     {
         ArgumentNullException.ThrowIfNull(format);
@@ -152,6 +156,11 @@ public static class LocalizedFormat
             Restate(ref builder, segment);
 
             return;
+        }
+
+        if (segment.Alignment is >= AlignmentLimit or <= -AlignmentLimit)
+        {
+            throw new FormatException($"The hole {{{segment.Name}}} pads its value to {segment.Alignment} characters, and composite formatting allows fewer than {AlignmentLimit}.");
         }
 
         switch (value)

@@ -1,6 +1,7 @@
 namespace Forma.Framework.Localization.StringLocalizerAdapter.Tests;
 
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 public sealed class StringLocalizerAdapterTests
 {
@@ -236,7 +237,7 @@ public sealed class StringLocalizerAdapterTests
         }
 
         [Fact]
-        public void Should_refuse_a_text_using_the_syntax_its_key_does_not()
+        public void Should_show_the_key_s_text_where_a_text_uses_the_syntax_its_key_does_not()
         {
             // Arrange
             using var serviceProvider = CreateServiceProvider();
@@ -244,19 +245,44 @@ public sealed class StringLocalizerAdapterTests
             var localizer = CreateLocalizer(serviceProvider);
 
             // Act
-            var formaInComposite = Record.Exception(() => localizer["Mismatched {0}", "x"]);
-            var compositeInForma = Record.Exception(() => localizer["Owner {Name}", "x"]);
-            var expressionInComposite = Record.Exception(() => localizer["Files {0}", 2]);
-            var namedExpressionInComposite = Record.Exception(() => localizer["Count {0}", 2]);
-            var writtenWithFormaSyntax = Record.Exception(() => localizer["Mismatched {0}"]);
+            var formaInComposite = localizer["Mismatched {0}", "x"];
+            var compositeInForma = localizer["Owner {Name}", "x"];
+            var expressionInComposite = localizer["Files {0}", 2];
+            var namedExpressionInComposite = localizer["Count {0}", 2];
+            var writtenWithFormaSyntax = localizer["Mismatched {0}"];
 
             // Assert
             Assert.Multiple(
-                () => Assert.IsType<FormatException>(formaInComposite),
-                () => Assert.IsType<FormatException>(compositeInForma),
-                () => Assert.IsType<FormatException>(expressionInComposite),
-                () => Assert.IsType<FormatException>(namedExpressionInComposite),
-                () => Assert.IsType<FormatException>(writtenWithFormaSyntax));
+                () => Assert.Equal("Mismatched x", formaInComposite.Value),
+                () => Assert.Equal("Owner x", compositeInForma.Value),
+                () => Assert.Equal("Files 2", expressionInComposite.Value),
+                () => Assert.Equal("Count 2", namedExpressionInComposite.Value),
+                () => Assert.Equal("Mismatched {0}", writtenWithFormaSyntax.Value),
+                () => Assert.True(formaInComposite.ResourceNotFound));
+        }
+
+        [Fact]
+        public void Should_log_a_text_using_the_syntax_its_key_does_not_once_naming_its_key_and_culture()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            using var serviceProvider = new ServiceCollection()
+                .AddSingleton<ILoggerFactory>(loggerFactory)
+                .AddFormaLocalization(new LocalizationOptions { LocaleFileFormats = [new JsonLocaleFileFormat()] })
+                .AddFormaStringLocalizerAdapter()
+                .BuildServiceProvider();
+            using var cultures = new CultureFixture("he");
+            var localizer = CreateLocalizer(serviceProvider);
+
+            // Act
+            _ = localizer["Owner {Name}", "x"];
+            _ = localizer["Owner {Name}", "y"];
+
+            // Assert
+            var entry = Assert.Single(loggerFactory.Entries, entry => entry.Fields.TryGetValue("Key", out var key) && Equals(key, "Owner {Name}"));
+            Assert.Multiple(
+                () => Assert.Equal(LogLevel.Warning, entry.Level),
+                () => Assert.Equal("he", entry.Fields["Culture"]));
         }
     }
 

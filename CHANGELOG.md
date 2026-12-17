@@ -385,6 +385,12 @@ set out. What Forma gained before its first release, month by month, is in [the 
   recorded in the application or named in its options. It read no locale file and said nothing, as where a test
   runner's entry assembly records no format. A host that meets the warning references the format's package from the
   application or the executable the runtime starts, or names the format in `LocalizationOptions.LocaleFileFormats`.
+- A localized text a translator broke shows its key's own text, in the source language, and the mistake is logged once
+  at `Warning`, naming the key and the culture, as [the decision record](docs/decisions.md#a-localized-text-a-translator-broke-shows-its-keys-text)
+  sets out: an expression naming no argument where the key names one, a format specifier its value refuses, a hole
+  padded past the million characters composite formatting allows, and through `IStringLocalizer`, a text using the
+  syntax its key doesn't. Each threw as the page rendered, which ended the reader's circuit on the Server. A key whose
+  own text breaks its syntax still throws.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

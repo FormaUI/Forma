@@ -45,8 +45,9 @@ The key decides how a string is filled, never the text a culture gives it:
 
 One formatter runs over a string, so a doubled brace, `{{`, is an escape resolved once. A key read without
 arguments returns a composite string's text as written, unformatted. A key mixing `{0}` with a Forma hole or
-expression throws `FormatException`, and so does a text that uses the syntax its key doesn't, such as `{Name}`
-in the text for `Hello {0}`.
+expression throws `FormatException`. A text that uses the syntax its key doesn't, such as `{Name}` in the text
+for `Hello {0}`, shows the key's own text in its place, and the mistake is logged once as a warning naming the
+key and the culture.
 
 ## License
 

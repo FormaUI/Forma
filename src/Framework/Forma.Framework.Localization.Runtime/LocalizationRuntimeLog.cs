@@ -22,4 +22,7 @@ internal static partial class LocalizationRuntimeLog
 
     [LoggerMessage(EventId = 10, Level = LogLevel.Warning, Message = "No locale file format is recorded in the application or named in the options, so no locale file is read and every lookup shows its key. The build of the application, or of the executable the runtime starts, records each format whose package it references.")]
     public static partial void NoLocaleFileFormat(ILogger logger);
+
+    [LoggerMessage(EventId = 11, Level = LogLevel.Warning, Message = "The {Culture} text of '{Key}' of {Type} can't be evaluated, so the key's own text is shown: {Reason}")]
+    public static partial void TextNotEvaluated(ILogger logger, string culture, string key, string type, string reason);
 }

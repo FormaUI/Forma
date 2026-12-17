@@ -16,6 +16,9 @@ public sealed class PathScoped;
 /// <summary>A type whose localized string carries a plural expression.</summary>
 public sealed class Pluralized;
 
+/// <summary>A type whose Hebrew texts break what their keys need: an expression naming no argument where the key names one, a format specifier the value refuses, and an alignment past what a string holds.</summary>
+public sealed class Mistranslated;
+
 /// <summary>A type whose localized strings carry a gender expression.</summary>
 public sealed class Gendered;
 

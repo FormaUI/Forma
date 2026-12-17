@@ -96,23 +96,53 @@ internal sealed class StringLocale(LocaleContext context, ResourceLocation locat
         return new StringLocale(context, location, culture, uiCulture);
     }
 
-    // The key is looked up and falls back as the text it stands for, with its escape removed.
+    // The key is looked up and falls back as the text it stands for, with its escape removed. A localized text that can't be
+    // evaluated is a translator's mistake, which gives way to the key's own text; the key's own is the code's, and throws.
     private LocalizedText Render(string name, LocalizedArgument[] arguments)
     {
         var key = LocalizationSchema.Unescape(name);
         var isFound = Find(name, key, out var entry);
 
-        var format = Evaluate(isFound ? entry.Format : key, IsLocalized(isFound, entry), arguments);
+        if (IsLocalized(isFound, entry))
+        {
+            try
+            {
+                return new LocalizedText(name, LocalizedFormat.Render(Evaluate(entry.Format, isLocalized: true, arguments), arguments, Culture, UICulture), ResourceNotFound: false, location.BaseName);
+            }
+            catch (Exception exception) when (exception is FormatException or InvalidOperationException)
+            {
+                context.ReportNotEvaluated(location, name, UICulture, exception);
+                isFound = false;
+            }
+        }
 
-        return new LocalizedText(name, LocalizedFormat.Render(format, arguments, Culture, UICulture), !isFound, location.BaseName);
+        return new LocalizedText(name, LocalizedFormat.Render(Evaluate(isFound ? entry.Format : key, isLocalized: false, arguments), arguments, Culture, UICulture), !isFound, location.BaseName);
     }
 
+    // A pattern's holes are filled where it is shown, so a localized text is filled once here, to give way to the key's own
+    // text before a mistake in it reaches that place.
     private LocalizedPattern Resolve(string name, LocalizedArgument[] arguments)
     {
         var key = LocalizationSchema.Unescape(name);
         var isFound = Find(name, key, out var entry);
 
-        return new LocalizedPattern(name, Evaluate(isFound ? entry.Format : key, IsLocalized(isFound, entry), arguments), arguments, !isFound, location.BaseName);
+        if (IsLocalized(isFound, entry))
+        {
+            try
+            {
+                var format = Evaluate(entry.Format, isLocalized: true, arguments);
+                _ = LocalizedFormat.Render(format, arguments, Culture, UICulture);
+
+                return new LocalizedPattern(name, format, arguments, ResourceNotFound: false, location.BaseName);
+            }
+            catch (Exception exception) when (exception is FormatException or InvalidOperationException)
+            {
+                context.ReportNotEvaluated(location, name, UICulture, exception);
+                isFound = false;
+            }
+        }
+
+        return new LocalizedPattern(name, Evaluate(isFound ? entry.Format : key, isLocalized: false, arguments), arguments, !isFound, location.BaseName);
     }
 
     // The entry the key resolves to in the UI culture, checked by the diagnostics the options run and required where they require it.
