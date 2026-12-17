@@ -148,6 +148,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - The theme switch endpoint sends a reader whose return address holds a character outside ASCII to the application's
   root, as [the theme design](docs/theme-design.md#a-statically-rendered-pickers-posts) sets out. It answered such a
   post with a server error.
+- `FormaLinkTabs` draws a tab whose address can't be read, such as `http://`, as the tab of a page other than the
+  current one. Such an address threw as the tabs drew.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

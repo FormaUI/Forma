@@ -41,15 +41,18 @@ internal static class CurrentLink
         ArgumentNullException.ThrowIfNull(navigation);
 
         var pageAddress = GetPageAddress(new Uri(location));
+        var baseAddress = new Uri(navigation.BaseUri);
         var currentIndex = -1;
         var currentAddressLength = -1;
         var index = 0;
 
         foreach (var (url, match) in links)
         {
-            var linkAddress = GetPageAddress(navigation.ToAbsoluteUri(url));
-
-            if (linkAddress.Length > currentAddressLength && IsMatch(pageAddress, linkAddress, match))
+            // A link whose address can't be read as one, such as a scheme with nothing after it, is no page's.
+            if (Uri.TryCreate(baseAddress, url, out var linkUri)
+                && GetPageAddress(linkUri) is var linkAddress
+                && linkAddress.Length > currentAddressLength
+                && IsMatch(pageAddress, linkAddress, match))
             {
                 currentIndex = index;
                 currentAddressLength = linkAddress.Length;

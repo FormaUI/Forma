@@ -39,6 +39,23 @@
                 () => Assert.Equal(["store/orders", "store/products", "store/customers"], links.Select(link => link.GetAttribute("href"))));
         }
 
+        [Theory]
+        [InlineData("http://")]
+        [InlineData("http://[::1")]
+        public void Should_mark_the_current_tab_among_tabs_one_of_which_has_an_address_that_can_t_be_read(string unreadableAddress)
+        {
+            // Arrange
+            using var ctx = new FormaLinkTabsTests();
+            ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("store/products");
+            LinkTab[] tabs = [new("Orders", unreadableAddress), new("Products", "store/products")];
+
+            // Act
+            var cut = ctx.Render(@<FormaLinkTabs Items="tabs" Label="Store" />);
+
+            // Assert
+            Assert.Equal([null, "page"], GetCurrentMarks(cut));
+        }
+
         [Fact]
         public void Should_scroll_its_strip_behind_arrows_named_for_its_tabs()
         {
