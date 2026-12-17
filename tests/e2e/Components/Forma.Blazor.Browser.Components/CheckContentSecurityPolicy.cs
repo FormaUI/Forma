@@ -10,12 +10,16 @@ using Microsoft.AspNetCore.Http;
 /// No inline script runs but the import map Blazor renders and the page's start of Blazor, each carrying the request's nonce, nothing
 /// is evaluated from text, and WebAssembly is compiled only on a page whose runtime is WebAssembly. A style element or sheet loads from
 /// the page's own origin alone, and a style attribute is allowed through <c>style-src-attr</c>, since every root and part a component
-/// sizes or places writes one, each from a typed value.
+/// sizes or places writes one, each from a typed value. The one inline style element allowed, by its hash, is the empty rule
+/// Playwright adds to a page and removes at once before each screenshot in WebKit, to settle the page's animations.
 /// </remarks>
 internal static class CheckContentSecurityPolicy
 {
     // The key the request's nonce is kept under for the page's head.
     private const string NonceKey = "Forma.CheckContentSecurityPolicy.Nonce";
+
+    // The hash of the empty rule Playwright's screenshots add in WebKit.
+    private static readonly string ScreenshotRuleHash = Convert.ToBase64String(SHA256.HashData("body {}"u8));
 
     /// <summary>Serves each response under the policy, with a nonce of its own.</summary>
     public static IApplicationBuilder UseCheckContentSecurityPolicy(this IApplicationBuilder app)
@@ -45,7 +49,7 @@ internal static class CheckContentSecurityPolicy
             "frame-ancestors 'self'",
             "form-action 'self'",
             $"script-src 'self' 'nonce-{nonce}'{(runsWebAssembly ? " 'wasm-unsafe-eval'" : string.Empty)}",
-            "style-src 'self'",
+            $"style-src 'self' 'sha256-{ScreenshotRuleHash}'",
             "style-src-attr 'unsafe-inline'",
             "img-src 'self' data: blob:",
             "media-src 'self' data: blob:",

@@ -119,4 +119,6 @@ WebAssembly runs, and the import map Blazor renders inline allowed by the reques
 carries. Stylesheets come from the page's own origin alone. A style attribute is allowed through `style-src-attr`,
 since a component writes the sizes and places it measures as one, each from a typed value, so data can't add a
 declaration of its own. The check pages are served under the policy, so a script or style Forma emits that it would
-block fails a check. The README states the policy a host can set and what Forma needs it to allow.
+block fails a check. Their policy also allows, by its hash, the empty rule Playwright adds to a page before each
+screenshot in WebKit, so a check that reads a screenshot's pixels there fails only for what Forma emits. The README
+states the policy a host can set and what Forma needs it to allow.
