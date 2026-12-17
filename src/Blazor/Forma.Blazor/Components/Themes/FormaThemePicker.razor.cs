@@ -125,7 +125,7 @@ public sealed partial class FormaThemePicker : FormaElementBase
     private Task ChangeSchemeAsync(string scheme)
         => ThemeAttributes.TryParseScheme(scheme, out var preference) ? SwitchAsync(new ThemeChoice(Choice.Theme, preference)) : Task.CompletedTask;
 
-    // A switch the page refuses leaves the choice in force, which the picker shows again.
+    // A switch the page refuses leaves the choice in force, and one its store fails leaves the page's, which the picker shows again.
     private async Task SwitchAsync(ThemeChoice choice)
     {
         if (Services.GetService<IThemeSwitch>() is not { } themeSwitch)
@@ -140,6 +140,11 @@ public sealed partial class FormaThemePicker : FormaElementBase
         catch (Exception exception) when (exception is InvalidOperationException or TaskCanceledException)
         {
             ThemesLog.SwitchRefused(Context.Logger, choice.Theme, exception);
+            StateHasChanged();
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            ThemesLog.SwitchFailed(Context.Logger, choice.Theme, exception);
             StateHasChanged();
         }
     }

@@ -4,16 +4,23 @@
 @using Microsoft.Extensions.DependencyInjection
 
 @code {
-    // A switch recording each choice it is asked for, refusing them all where it is set to.
+    // A switch recording each choice it is asked for, refusing them all, or failing them with an exception, where it is set to.
     private sealed class RecordingThemeSwitch : IThemeSwitch
     {
         public List<ThemeChoice> Choices { get; } = [];
 
         public bool Refuses { get; init; }
 
+        public Exception? Failure { get; init; }
+
         public Task SwitchAsync(ThemeChoice choice)
         {
             Choices.Add(choice);
+
+            if (Failure is not null)
+            {
+                return Task.FromException(Failure);
+            }
 
             return Refuses ? Task.FromException(new InvalidOperationException("The theme isn't selectable.")) : Task.CompletedTask;
         }
@@ -229,6 +236,24 @@
 
             // Assert
             Assert.Equal("system", scheme.Instance.Value);
+        }
+
+        [Fact]
+        public async Task Should_show_the_choice_the_page_holds_where_a_switch_fails_with_its_store_s_exception()
+        {
+            // Arrange
+            using var ctx = new FormaThemePickerTests();
+            ctx.Services.AddSingleton<IThemeSwitch>(new RecordingThemeSwitch { Failure = new IOException("The store is unavailable.") });
+            var cut = ctx.Render(@<FormaThemePicker />);
+            var scheme = cut.FindComponents<FormaSelect<string>>()[1];
+
+            // Act
+            await cut.InvokeAsync(() => scheme.Instance.ValueChanged.InvokeAsync("dark"));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("system", scheme.Instance.Value),
+                () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted));
         }
 
         [Fact]

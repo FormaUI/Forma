@@ -156,6 +156,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   file was stored empty.
 - `FormaVideoPlayer` shows the video set last when its provider answers for an earlier one after it. It showed the
   video its provider answered for last.
+- `FormaThemePicker` shows the theme the page holds when a switch fails with its store's own exception, such as a
+  script error where the browser blocks storage, and logs the failure at `Debug`. Such a failure threw from the
+  picker's choice.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now
