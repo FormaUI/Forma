@@ -30,6 +30,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
 | [A host's requests](#a-hosts-requests) | Nine components implemented, forty-five changes fixed and one already met |
 | [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, fixed in `1.0.0-preview.31`; another format's locale files embedded by the build, and a lookup answered from them, fixed in `1.0.0-preview.32` |
+| [Package versions](#package-versions) | Approved, waiting on a Dev-Workflows release that carries it |
 | [A security check](#a-security-check) | Every step in place |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
 | [The Showcase's review modes](#the-showcases-review-modes) | Planned, nine steps open, the pointer emulation's prototype and the preview first |
@@ -370,6 +371,37 @@ it, the host's requests and Locali's numbered in one sequence.
 | 44 | A locale file inspected through the runtime's parser | The linter reads JSON with a parser of its own, which has passed files the runtime refuses, and can read no other format. `JsonLocaleFileFormat` now implements `ILocaleFileInspector` through the one parser its read uses, as [the localization design](localization-design.md#inspecting-a-file) sets out: the file as written, every finding with an identifier a third party's format can extend, and whether the runtime accepts the file. Its assembly names it to a tool through `LocaleFileFormatAttribute`. Tests hold the inspection to the read for every kind of file the linter's reader passed and every locale file Forma ships, and the read takes the time and the memory it took before. | Fixed in `1.0.0-preview.31` |
 | 50 | Another format's locale files embedded by the build | A format other than JSON reads its files through `ILocaleFileFormat` and names itself to a tool through `LocaleFileFormatAttribute`, but the build gathered only `*.json` files, so another format's files reached no application through the build, and no locale pack carried them. A format now declares itself once, with a `LocaleFileFormat` item in its own project file giving the extension, the marker its locale files match and its implementation type, and the library's build finds, names and embeds every format's files alike, in an assembly and in a locale pack, as [the localization design](localization-design.md#a-format-declares-itself-once) sets out. The build writes the format's `LocaleFileFormatAttribute` and the item its package carries from that one declaration. Two declarations claiming the same files fail the build, and so does a declaration without an extension, a marker or a type the build reads | Fixed in `1.0.0-preview.32` |
 | 52 | A lookup answered from another format's locale files | `JsonStringLocaleFactory`, the one localizer that reads locale files, read through `JsonLocaleFileFormat` alone, so an application whose locale files are written in another format, which the build embeds, had every lookup answered in the source language. The runtime is a package of its own now, `formaui-net.Framework.Localization.Runtime`, registered with `AddFormaLocalization()`, which names no format, as [the localization design](localization-design.md#a-format-is-a-package-of-its-own) sets out. The build of an application, and of any other executable, records each format that reaches it with `LocaleFileFormatReferenceAttribute`, naming the implementation type and the extension, and every source reads its files through every recorded format, each file through the format its extension names, with no precedence between formats. A format reaches an application through a package's build files or a project reference; a package referenced without its build assets brings none, and neither does a project referenced without its assembly. A format whose assembly the project doesn't compile against fails its build, naming the project or the package to reference, and the runtime refuses a format whose `Extension` isn't its item's. [The locale file format checks](repository-structure.md#the-locale-file-format-checks), in every full run, hold a format written by a third party and packed against Forma's packages alone to be read with no line of the application naming its type: in an application referencing it directly or through another package, in a trimmed publish, a WebAssembly client and a Blazor Hybrid application, and with no JSON in an application whose files are all written in it | Fixed in `1.0.0-preview.32` |
+
+<a id="package-versions"></a>
+
+## Package versions
+
+Each package is to take the version of the release that last changed it, as
+[the decision](decisions.md#formas-packages-take-the-version-of-the-release-that-last-changed-them) sets out. Until
+Forma adopts it, every package takes the one version `Directory.Build.props` declares, and every release publishes all
+of them.
+
+The mechanism is Dev-Workflows', and Locali's check follows it:
+
+- **Dev-Workflows** computes the fingerprints, writes the manifest, builds a candidate twice, packs its complete feed,
+  and pins a consumer to a manifest through its manifest command, which Forma's request asks of it.
+- **Locali** is to check each localization package it bundles, not the core alone, as its request 4 records. That
+  waits for Dev-Workflows' manifest command and for Forma's first release under the new versions, and Locali's check
+  of the core's version holds until then.
+
+Forma adopts it once a Dev-Workflows release carries it:
+
+1. ✅ A packaged document names no release's version: the localization README's locale pack example installs its
+   packages with `dotnet add package … --prerelease`.
+2. The build reads each package's version from Dev-Workflows' targets, and the exact pins of pre-release dependencies
+   follow it.
+3. The full gate builds the candidate twice, holds the two to the same fingerprints, and installs the complete set at
+   the manifest's versions.
+4. The release workflow attaches the manifest, checks each carried-forward package against the release that published
+   it, and pushes only what the release published. Its first release publishes every package as the baseline.
+5. Package validation compares each package with its own previous version.
+6. A candidate for a consumer's pre-test is packed into Dev-Workflows' candidate feed.
+7. The README's install section points a host at the manifest command for upgrading.
 
 <a id="a-security-check"></a>
 

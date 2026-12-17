@@ -7,6 +7,46 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## Forma's packages take the version of the release that last changed them
+
+*December 17, 2026, by the maintainer, refining a session's proposal.*
+
+- **Decided:** a package's version is the version of the product release that last changed it. A release publishes a
+  package for one of three reasons: its content changed, an exact pin of a pre-release dependency moved, or the
+  product moved to a later stage. A package nothing changed keeps its version, and the release's manifest names every
+  package's version, the carried-forward ones among them. The rest of the design, and the tooling that carries it out,
+  stays internal to Dev-Workflows, and Forma adopts it from a Dev-Workflows release:
+  - A package changes when its fingerprint does: a digest of its content, kept apart from the digest of the artifact,
+    under a versioned algorithm. A change of algorithm republishes every package once, as an explained migration.
+    The first release under the model publishes every package as the baseline.
+  - A stable package that's unchanged keeps its dependency floors, and one that's republished raises its floors on the
+    product's own packages to the manifest's versions. A dependency's new stable version alone republishes nothing.
+    Pre-release packages keep their exact pins, which carry a change on to the packages that pin it.
+  - Every candidate is built twice, cleanly and apart, and both builds must give the same fingerprints. The candidate's
+    feed holds the complete set, and a carried-forward package is checked against the record of the release that
+    published it.
+  - A consumer pre-tests a candidate with its manifest and its packages; a build of the tip publishes every package,
+    and no longer stands in for that test. Dev-Workflows' manifest command pins a consumer's direct and transitive
+    references on the product to the manifest's versions, and checks the graph the restore resolved.
+  - An ordinary release with nothing to publish is refused. The changelog says what changed for a consumer, the release
+    notes list the packages published, and the manifest holds the whole inventory.
+  - A packaged document names no release's version, and installs a package with `dotnet add package … --prerelease`.
+- **Why:** under one version for every package, each release republished all 64, so a package nothing changed still
+  showed a new version. Locali, which bundles the localization packages and compares the core's version a project takes
+  with the one it was built against, found a difference at every Forma release, even one that left those packages
+  alone. It then said so, held inconclusive a finding resting on what its own core doesn't define, and failed the run
+  under `--strict-runtime`, until a release of Locali targeted the new version. A version that moves only with a change answers that for every package, rather than as
+  Locali's special case, and leaves a product of any number of packages as easy to take as one, through its manifest.
+- **Turned down:**
+  - one version for every package, which marks every package changed at every release;
+  - an aggregate package standing for the product, which hides which package changed;
+  - an independent semantic version for each package, which asks every change to judge its own compatibility;
+  - raising a stable package's floors from an analysis of the members it uses;
+  - a build of the tip standing in for a candidate's pre-test;
+  - the changelog listing the packages a release published;
+  - fingerprints recomputed under a new algorithm without republishing, which leaves the record unable to tell an old
+    package from a changed one.
+
 ## A statically rendered world map shows its table's toggle
 
 *December 17, 2026, by the maintainer, from the world map's review.*
