@@ -137,7 +137,10 @@ internal sealed class ChartLayout
     private static ChartTimeline CreateSpanTimeline(IReadOnlyList<ChartSeries> series, DateTimeOffset? start, DateTimeOffset? end, DateTimeOffset now, TimeZoneInfo timeZone)
     {
         var times = series.SelectMany(entry => entry.Points).Select(point => point.Time).ToList();
-        var spanStart = start ?? (times.Count > 0 ? times.Min() : end ?? now);
+
+        // A span given an end alone starts at its earliest point up to that end, or at the end where none falls before it.
+        var startingTimes = end is { } spanLimit ? [.. times.Where(time => time <= spanLimit)] : times;
+        var spanStart = start ?? (startingTimes.Count > 0 ? startingTimes.Min() : end ?? now);
         var spanEnd = end ?? (times.Count > 0 ? times.Max() : spanStart);
 
         return ChartTimeline.CreateSpan(times, spanStart, spanEnd < spanStart ? spanStart : spanEnd, timeZone);

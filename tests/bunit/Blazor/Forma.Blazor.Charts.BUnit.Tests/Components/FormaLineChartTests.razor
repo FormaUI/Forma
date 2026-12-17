@@ -402,6 +402,21 @@
         }
 
         [Fact]
+        public async Task Should_end_a_span_given_an_end_alone_at_that_end_however_late_its_points()
+        {
+            // Arrange — a span ending July 10, 2024, with no start, and every point after its end
+            using var ctx = await CreateContextAsync();
+            var end = DateTimeOffset.Parse("2024-07-10T00:00:00Z", CultureInfo.InvariantCulture);
+            var value = CreateSeries("Value", ("2024-08-01T00:00:00Z", 130), ("2024-09-01T00:00:00Z", 140));
+
+            // Act
+            var cut = ctx.Render(@<FormaLineChart Title="Value" Series="[value]" Range="ChartRange.Span" End="end" />);
+
+            // Assert
+            Assert.Empty(ReadTable(cut));
+        }
+
+        [Fact]
         public async Task Should_label_a_span_of_years_by_every_other_year_and_each_year_as_the_chart_widens()
         {
             // Arrange
