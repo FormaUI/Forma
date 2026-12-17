@@ -2,8 +2,8 @@
 
 A resource provider that converts a Markdown document into sanitized HTML, so `FormaFileViewer`
 renders a `.md` or `.markdown` file as a page. The conversion is built on
-[Markdig](https://github.com/xoofx/markdig) with its advanced extensions, so pipe tables, task lists,
-footnotes and the rest of that set render.
+[Markdig](https://github.com/xoofx/markdig) with its advanced extensions but the attributes a document
+writes for an element in braces, so pipe tables, task lists, footnotes and the rest of that set render.
 
 ## Install and register
 
@@ -35,7 +35,8 @@ The provider claims an address by its extension, in any case, and returns a `Mar
 whose `Html` is the page and whose `Size` is the document's byte count. The document is read as
 UTF-8, honoring a byte order mark.
 
-The HTML is safe to render as trusted: raw HTML in the document renders as text, and links keep
+The HTML is safe to render as trusted: raw HTML in the document renders as text, an attribute list
+in braces renders as text too, the one style kept is a table column's alignment, and links keep
 `http:`, `https:`, `mailto:`, `tel:`, relative and anchor addresses.
 
 ## Using it directly

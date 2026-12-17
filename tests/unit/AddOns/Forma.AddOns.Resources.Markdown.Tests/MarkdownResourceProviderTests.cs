@@ -94,6 +94,48 @@ public sealed class MarkdownResourceProviderTests
     }
 
     [Theory]
+    [InlineData("[Free prize](https://example.com/){style=\"position:fixed;top:0;left:0;width:100vw;height:100vh;opacity:0\"}", "<a href=\"https://example.com/\">Free prize</a>")]
+    [InlineData("# Sign in {style=\"position:fixed;inset:0;background:white\"}", ">Sign in")]
+    [InlineData("Text {onclick=\"alert(1)\" .overlay #forma-sprite-definitions}", "<p>Text")]
+    public async Task Should_give_an_element_no_attribute_a_document_writes_for_it(string markdown, string expected)
+    {
+        // Arrange
+        var reader = new FakeResourceContentReader().Add("/media/notes.md", markdown);
+        var provider = new MarkdownResourceProvider(reader);
+
+        // Act
+        var resource = await provider.GetResourceAsync("/media/notes.md", TestContext.Current.CancellationToken);
+
+        // Assert
+        var markup = Assert.IsType<MarkupResourceInfo>(resource);
+
+        Assert.Multiple(() =>
+        {
+            Assert.Contains(expected, markup.Html, StringComparison.Ordinal);
+            Assert.DoesNotContain(" style=\"", markup.Html, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(" onclick=\"", markup.Html, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(" class=\"overlay", markup.Html, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(" id=\"forma-sprite-definitions", markup.Html, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
+    [Fact]
+    public async Task Should_keep_the_alignment_of_a_table_s_column()
+    {
+        // Arrange
+        var reader = new FakeResourceContentReader().Add("/media/notes.md", "| Region | Change |\n|:---|---:|\n| South | +11.7% |");
+        var provider = new MarkdownResourceProvider(reader);
+
+        // Act
+        var resource = await provider.GetResourceAsync("/media/notes.md", TestContext.Current.CancellationToken);
+
+        // Assert
+        var markup = Assert.IsType<MarkupResourceInfo>(resource);
+
+        Assert.Contains("<td style=\"text-align: right\">+11.7%</td>", markup.Html, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("[Click](javascript:alert(1))", "javascript:")]
     [InlineData("[Click](vbscript:msgbox(1))", "vbscript:")]
     [InlineData("![Shot](data:text/html;base64,PHNjcmlwdD4=)", "data:text/html")]

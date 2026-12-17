@@ -45,7 +45,9 @@ source, so a test fails on a new one that has no test with hostile input and tak
 - **Markup.** Markup written from data, through a `MarkupString` or a script's `innerHTML`, has passed a sanitizer
   first, or is Forma's own markup with every value in it encoded. The sanitizer is the registered one, or for a page a
   resource provider converted, such as a Markdown or an Office document, the provider's own, which keeps what its
-  format renders.
+  format renders. `FormaFileViewer` draws a converted page inside the page's own box, so an element the page positions,
+  fixed to the window as it may be, covers nothing of the host's. A Markdown document gives its elements no attribute
+  of its own, and the one style its page keeps is a table column's alignment.
 - **The sanitizer's floor.** Under any markup policy, a host's own among them, the sanitizer drops an event handler
   attribute and an address that can run script: `javascript:`, `vbscript:`, and a `data:` address of anything but a
   raster image, a video, audio or captions. It writes a `<` that opens no complete tag as text, so a tag left open at

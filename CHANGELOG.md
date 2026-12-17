@@ -63,6 +63,12 @@ set out. What Forma gained before its first release, month by month, is in [the 
   none, and the composer picks the editor again when a document of another format is bound or restored by undo.
   `ComposerPluginCatalog.ResolveEditor` passes over an editor that can't show the document, which `CanShow` answers,
   and answers `FallbackEditor` where none can.
+- A Markdown document `MarkdownResourceProvider` converts gives its elements no attribute of its own, and
+  `FormaFileViewer` draws a converted page inside the page's own box, as
+  [the security design](docs/security-design.md#what-forma-writes-into-a-page) sets out. A document could give an
+  element a style in braces, `{style="position:fixed"}`, and with it lay an unseen link over the whole of the host's
+  page. An attribute list in braces now renders as text, and the one style a converted page keeps is a table column's
+  alignment.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

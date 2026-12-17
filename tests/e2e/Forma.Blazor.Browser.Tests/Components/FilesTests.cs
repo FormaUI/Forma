@@ -122,6 +122,30 @@ public sealed partial class FilesTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_draw_an_element_a_document_pins_to_the_page_inside_the_document_s_own_box(string runtime)
+        {
+            // Arrange
+            var (context, page) = await OpenAsync(host, runtime, "file-viewer");
+            await using var _ = context;
+            var document = page.Locator("#check .forma-file-viewer-html");
+
+            // Act
+            await page.GetByRole(AriaRole.Button, new() { Name = "Next", Exact = true }).ClickAsync();
+
+            // Assert
+            var pinned = document.Locator("#pinned");
+            await Assertions.Expect(pinned).ToBeVisibleAsync();
+            var documentBox = (await document.BoundingBoxAsync())!;
+            var pinnedBox = (await pinned.BoundingBoxAsync())!;
+            Assert.True(
+                pinnedBox.X >= documentBox.X && pinnedBox.Y >= documentBox.Y
+                    && pinnedBox.X + pinnedBox.Width <= documentBox.X + documentBox.Width
+                    && pinnedBox.Y + pinnedBox.Height <= documentBox.Y + documentBox.Height,
+                $"The pinned element at {pinnedBox.X},{pinnedBox.Y} lies outside the document at {documentBox.X},{documentBox.Y}.");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_zoom_its_image_by_the_wheel_held_with_control_and_centre_the_view_on_it(string runtime)
         {
             // Arrange — the pointer over the image once its wheel script routes the turn

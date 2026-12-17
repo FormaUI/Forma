@@ -8,7 +8,7 @@ public sealed class CheckResourceProvider : IResourceProvider
     private static readonly Dictionary<string, MarkupResourceInfo> Documents = new(StringComparer.Ordinal)
     {
         ["check:notes.md"] = new("check:notes.md", "<h1>Notes</h1><p>The first document.</p>") { Name = "notes.md" },
-        ["check:todo.md"] = new("check:todo.md", "<h1>To Do</h1><p>The second document.</p>") { Name = "todo.md" },
+        ["check:todo.md"] = new("check:todo.md", "<h1>To Do</h1><p>The second document.</p><p id=\"pinned\" style=\"position: fixed; top: 0; left: 0\">Pinned</p>") { Name = "todo.md" },
     };
 
     /// <inheritdoc />

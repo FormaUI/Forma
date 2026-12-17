@@ -7,6 +7,7 @@ using Forma.Framework.Resources;
 using Ganss.Xss;
 
 using Markdig;
+using Markdig.Extensions.GenericAttributes;
 
 /// <summary>Converts a Markdown document into sanitized markup a viewer can render.</summary>
 [SuppressMessage("Design", "CA1054:URI parameters should not be strings")]
@@ -14,11 +15,7 @@ public sealed class MarkdownResourceProvider : IResourceProvider
 {
     private static readonly string[] Extensions = [".md", ".markdown"];
 
-    // Raw HTML is dropped at the parser as well as at the sanitizer.
-    private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
-        .UseAdvancedExtensions()
-        .DisableHtml()
-        .Build();
+    private static readonly MarkdownPipeline Pipeline = CreatePipeline();
 
     private readonly IResourceContentReader _reader;
     private readonly HtmlSanitizer _sanitizer = CreateSanitizer();
@@ -75,9 +72,25 @@ public sealed class MarkdownResourceProvider : IResourceProvider
     private static bool Claims(string extension)
         => Array.Exists(Extensions, claimed => string.Equals(extension, claimed, StringComparison.OrdinalIgnoreCase));
 
+    // Raw HTML is dropped at the parser as well as at the sanitizer, and a document gives its elements no attribute of its own.
+    private static MarkdownPipeline CreatePipeline()
+    {
+        var pipeline = new MarkdownPipelineBuilder()
+            .UseAdvancedExtensions()
+            .DisableHtml();
+
+        pipeline.Extensions.RemoveAll(extension => extension is GenericAttributesExtension);
+
+        return pipeline.Build();
+    }
+
     private static HtmlSanitizer CreateSanitizer()
     {
         var sanitizer = new HtmlSanitizer();
+
+        // The one style the conversion writes is a table column's alignment.
+        sanitizer.AllowedCssProperties.Clear();
+        sanitizer.AllowedCssProperties.Add("text-align");
 
         // mailto and tel carry no script.
         sanitizer.AllowedSchemes.Add("mailto");

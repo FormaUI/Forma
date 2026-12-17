@@ -85,11 +85,12 @@
     border: 0;
 }
 
-/* Converted markup scrolls and reads as a document. */
+/* Converted markup scrolls and reads as a document, and draws inside its own box whatever it positions. */
 .forma-file-viewer-html {
     flex: 1;
     min-block-size: 0;
     overflow: auto;
+    contain: layout paint;
     padding: var(--space-4);
     background-color: var(--input-bg-color);
     border: 1px solid var(--border-color);
