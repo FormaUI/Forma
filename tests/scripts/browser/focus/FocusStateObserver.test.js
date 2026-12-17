@@ -115,6 +115,41 @@ describe('FocusStateObserver', () => {
         expect(publish).not.toHaveBeenCalled();
     });
 
+    it('publishes the reader outside once the focus lands outside after it went with an element a render took away', () => {
+        focus('first');
+        watch();
+        const first = document.querySelector('#first');
+        first.blur();
+        first.remove();
+        vi.runAllTimers();
+
+        focus('after');
+
+        expect(published()).toEqual([false]);
+    });
+
+    it('publishes the reader outside once the reader presses outside after the focus went with an element a render took away', () => {
+        focus('first');
+        watch();
+        const first = document.querySelector('#first');
+        first.blur();
+        first.remove();
+        vi.runAllTimers();
+
+        press('page');
+
+        expect(published()).toEqual([false]);
+    });
+
+    it('keeps the reader within on a press outside that leaves the focus inside the surface', () => {
+        focus('first');
+        watch();
+
+        press('page');
+
+        expect(publish).not.toHaveBeenCalled();
+    });
+
     it('keeps the reader within when the focus leaves the window with the reader', () => {
         focus('first');
         watch();

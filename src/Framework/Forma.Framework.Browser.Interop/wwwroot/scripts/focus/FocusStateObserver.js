@@ -41,7 +41,9 @@ export class FocusStateObserver {
         page.addEventListener('pointerdown', event => {
             this.#pressedInside = target.contains(event.target);
 
-            if (this.#fellInside && !this.#pressedInside) {
+            // A press outside takes the reader out where no element of the surface holds the focus: after a press inside dropped it,
+            // and after the element holding it was taken away.
+            if (!this.#pressedInside && (this.#fellInside || (this.#isWithin && !target.contains(page.activeElement)))) {
                 this.#move(false);
             }
         }, { signal, capture: true });
@@ -49,7 +51,7 @@ export class FocusStateObserver {
         page.addEventListener('focusin', event => {
             if (target.contains(event.target)) {
                 this.#move(true, this.#findItem(event.target));
-            } else if (this.#fellInside) {
+            } else {
                 this.#move(false);
             }
         }, { signal, capture: true });
