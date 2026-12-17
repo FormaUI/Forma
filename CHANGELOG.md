@@ -140,6 +140,14 @@ set out. What Forma gained before its first release, month by month, is in [the 
   totals.
 - `FormaLineChart` and `FormaBarChart` keep a step between their scale's ends for values a rounding error apart, such
   as `0.3` and `0.1 + 0.2`. Their scale's ends met, which left the chart's marks without a position.
+- A theme's revision runs up to `ThemePreference.MaximumRevision`, the highest whole number a browser's script holds
+  exactly, as [the theme design](docs/theme-design.md#the-hosts-store) sets out. A theme record naming a revision past it
+  is read as no record, a switch at it keeps that revision, and the coordinator's request to keep one past it is
+  refused. A record at the highest revision a `long` holds made the theme switch endpoint answer with a server error,
+  and one just below left the store a revision no browser holds exactly.
+- The theme switch endpoint sends a reader whose return address holds a character outside ASCII to the application's
+  root, as [the theme design](docs/theme-design.md#a-statically-rendered-pickers-posts) sets out. It answered such a
+  post with a server error.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

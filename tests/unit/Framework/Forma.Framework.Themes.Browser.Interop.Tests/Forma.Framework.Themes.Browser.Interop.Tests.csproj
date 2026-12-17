@@ -2,6 +2,7 @@
 
     <ItemGroup>
         <PackageReference Include="xunit.v3" />
+        <PackageReference Include="Microsoft.Extensions.Logging" />
         <PackageReference Include="xunit.runner.visualstudio" />
         <PackageReference Include="Microsoft.NET.Test.Sdk" />
     </ItemGroup>
@@ -10,6 +11,7 @@
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Localization\Forma.Framework.Localization.csproj" />
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Themes\Forma.Framework.Themes.csproj" />
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Themes.Browser.Interop\Forma.Framework.Themes.Browser.Interop.csproj" />
+        <ProjectReference Include="..\..\..\support\Forma.Tests.Support\Forma.Tests.Support.csproj" />
     </ItemGroup>
 
 </Project>

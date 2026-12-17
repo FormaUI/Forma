@@ -23,7 +23,8 @@ internal static class ThemeSwitchEndpoint
         var record = ThemeRecord.Read(context.Request);
         var stored = await RequestThemeResolution.ReadStoreAsync(context).ConfigureAwait(false);
         var latest = Math.Max(record?.Revision ?? 0, stored?.Revision ?? 0);
-        var revision = await WriteStoreAsync(context, new ThemePreference(choice, latest + 1)).ConfigureAwait(false) ? latest + 1 : latest;
+        var next = Math.Min(latest + 1, ThemePreference.MaximumRevision);
+        var revision = await WriteStoreAsync(context, new ThemePreference(choice, next)).ConfigureAwait(false) ? next : latest;
 
         new ThemeRecord(choice, revision).Write(context);
 
@@ -53,9 +54,10 @@ internal static class ThemeSwitchEndpoint
     }
 
     // An address of the application's own, so the endpoint never sends a reader elsewhere: a path from its root holding no
-    // control character, which a browser strips, so /<tab>/host would lead to another host; the root where the form gives none.
+    // control character, which a browser strips, so /<tab>/host would lead to another host, and none outside ASCII, which a
+    // browser escapes in an address it sends and a response's header can't carry; the root where the form gives none.
     private static string GetReturnAddress(string? address)
-        => address is { Length: > 0 } && address[0] == '/' && (address.Length == 1 || (address[1] != '/' && address[1] != '\\')) && !address.Any(char.IsControl)
+        => address is { Length: > 0 } && address[0] == '/' && (address.Length == 1 || (address[1] != '/' && address[1] != '\\')) && !address.Any(character => char.IsControl(character) || !char.IsAscii(character))
             ? address
             : "/";
 }

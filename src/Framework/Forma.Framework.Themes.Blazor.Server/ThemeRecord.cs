@@ -42,7 +42,8 @@ internal sealed record ThemeRecord(ThemeChoice Choice, long Revision)
 
         if (!fields.TryGetValue("theme", out var theme) || string.IsNullOrWhiteSpace(theme)
             || !fields.TryGetValue("scheme", out var scheme) || !ThemeAttributes.TryParseScheme(scheme, out var preference)
-            || !fields.TryGetValue("revision", out var revisionText) || !long.TryParse(revisionText, NumberStyles.None, CultureInfo.InvariantCulture, out var revision))
+            || !fields.TryGetValue("revision", out var revisionText) || !long.TryParse(revisionText, NumberStyles.None, CultureInfo.InvariantCulture, out var revision)
+            || revision > ThemePreference.MaximumRevision)
         {
             return null;
         }

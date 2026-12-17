@@ -153,7 +153,7 @@ internal sealed class ApplicationThemeCoordinator
 
         _isWriting = true;
         _waitingWrite = null;
-        var preference = new ThemePreference(write.Choice, _revision + 1);
+        var preference = new ThemePreference(write.Choice, Math.Min(_revision + 1, ThemePreference.MaximumRevision));
         _ = Task.Factory.StartNew(() => WriteAsync(write, preference), CancellationToken.None, TaskCreationOptions.DenyChildAttach, _writeScheduler).Unwrap();
     }
 

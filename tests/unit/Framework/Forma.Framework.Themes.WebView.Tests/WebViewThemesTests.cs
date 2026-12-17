@@ -235,6 +235,20 @@ public sealed class WebViewThemesTests
         }
 
         [Fact]
+        public async Task Should_keep_a_switch_at_the_highest_revision_where_the_store_holds_that_revision()
+        {
+            // Arrange
+            var store = new FakeThemeStore { Preference = new ThemePreference(new ThemeChoice("forma", ColorSchemePreference.System), 9_007_199_254_740_991) };
+            using var application = new ThemeApplication(store);
+
+            // Act
+            await application.Switch.SwitchAsync(HarborDark);
+
+            // Assert
+            Assert.Equal(["harbor/dark @9007199254740991"], store.Writes.Select(write => $"{Describe(write.Choice)} @{write.Revision}"));
+        }
+
+        [Fact]
         public async Task Should_write_only_the_latest_of_the_switches_waiting_for_a_write_and_complete_each_once_it_has()
         {
             // Arrange — the application's writes start on a scheduler the test runs, and the store holds the first of them

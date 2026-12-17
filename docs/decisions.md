@@ -7,6 +7,21 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A theme's revision stops at the highest whole number a script holds
+
+*December 17, 2026, by a session, checking Forma's security for `1.0.0-preview.32`.*
+
+- **Decided:** a `ThemePreference` takes a revision from zero to `ThemePreference.MaximumRevision`, 2^53 − 1, as
+  [the theme design](theme-design.md#the-hosts-store) states. A theme record or a coordinator's request naming a
+  revision past it is refused, and a write past the latest at that revision keeps it.
+- **Why:** the browser compares revisions in script, whose numbers hold whole numbers exactly up to 2^53 − 1. A cookie
+  naming the highest revision a `long` holds made the switch endpoint's increment overflow and answer with a server
+  error, and a revision past the ceiling, once a store kept it, compared equal to its neighbors in the browser. The
+  ceiling is public, so a host's store can hold what it reads to the same bound.
+- **Turned down:**
+  - checked arithmetic at each increment, which turns the overflow into another server error;
+  - refusing a switch at the ceiling, which leaves a reader whose store holds it unable to switch again.
+
 ## Sanitized markup stays inside its container
 
 *December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*

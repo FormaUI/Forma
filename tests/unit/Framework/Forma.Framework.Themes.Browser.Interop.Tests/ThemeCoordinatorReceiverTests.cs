@@ -1,0 +1,86 @@
+namespace Forma.Framework.Themes.Browser.Interop.Tests;
+
+using Forma.Framework.Localization;
+using Forma.Tests.Interop;
+using Forma.Tests.Shared;
+
+using Microsoft.Extensions.Logging;
+
+using Xunit;
+
+public sealed class ThemeCoordinatorReceiverTests
+{
+    private static ThemeRegistry CreateRegistry()
+    {
+        var options = new ThemeOptions { Default = new ThemeChoice("harbor", ColorSchemePreference.System) };
+        options.Add(new ThemeDefinition("harbor", LocalizableText.For<ThemeCoordinatorReceiverTests>("Harbor"), ColorSchemes.Light | ColorSchemes.Dark, "harbor.css"));
+
+        return new ThemeRegistry(options);
+    }
+
+    private static ThemeCoordinatorRegistration CreateRegistration(ILoggerFactory loggerFactory, IThemePreferenceStore store)
+        => new(
+            new IgnoredThemeStateIntegration(),
+            CreateRegistry(),
+            new RecordingJSRuntime((identifier, _) => throw new InvalidOperationException($"The test runs no script, so '{identifier}' isn't called.")),
+            new Logger<ThemeCoordinatorRegistration>(loggerFactory),
+            store);
+
+    [Theory]
+    [InlineData(9_007_199_254_740_992)]
+    [InlineData(long.MaxValue)]
+    public async Task Should_refuse_and_log_a_write_at_a_revision_past_the_highest_a_preference_takes(long revision)
+    {
+        // Arrange
+        using var loggerFactory = new FakeLoggerFactory();
+        var store = new RecordingThemePreferenceStore();
+        await using var registration = CreateRegistration(loggerFactory, store);
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => new ThemeCoordinatorReceiver(registration).WriteStoreAsync("harbor", "dark", revision));
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Null(exception),
+            () => Assert.Empty(store.Writes),
+            () => Assert.Contains(loggerFactory.Entries, entry => entry.Level == LogLevel.Debug && entry.Message.Contains("which was refused", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task Should_write_the_store_at_the_highest_revision_a_preference_takes()
+    {
+        // Arrange
+        using var loggerFactory = new FakeLoggerFactory();
+        var store = new RecordingThemePreferenceStore();
+        await using var registration = CreateRegistration(loggerFactory, store);
+
+        // Act
+        await new ThemeCoordinatorReceiver(registration).WriteStoreAsync("harbor", "dark", 9_007_199_254_740_991);
+
+        // Assert
+        Assert.Equal(9_007_199_254_740_991, Assert.Single(store.Writes).Revision);
+    }
+
+    /// <summary>A theme state integration that applies nothing.</summary>
+    private sealed class IgnoredThemeStateIntegration : IThemeStateIntegration
+    {
+        public Task ApplyAsync(AcceptedTheme acceptedTheme)
+            => Task.CompletedTask;
+    }
+
+    /// <summary>A store that records each preference it is asked to keep.</summary>
+    private sealed class RecordingThemePreferenceStore : IThemePreferenceStore
+    {
+        public List<ThemePreference> Writes { get; } = [];
+
+        public ValueTask<ThemePreference?> ReadAsync(CancellationToken cancellationToken)
+            => ValueTask.FromResult<ThemePreference?>(null);
+
+        public ValueTask WriteAsync(ThemePreference preference, CancellationToken cancellationToken)
+        {
+            Writes.Add(preference);
+
+            return ValueTask.CompletedTask;
+        }
+    }
+}

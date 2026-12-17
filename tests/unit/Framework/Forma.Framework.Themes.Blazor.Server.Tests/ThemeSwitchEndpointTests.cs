@@ -54,6 +54,24 @@ public sealed class ThemeSwitchEndpointTests
     }
 
     [Theory]
+    [InlineData("9007199254740991", 9_007_199_254_740_991)]
+    [InlineData("9223372036854775807", 1)]
+    public async Task Should_keep_the_choice_from_a_record_at_the_highest_revision_or_past_it(string recordRevision, long writtenRevision)
+    {
+        // Arrange — a record at the highest revision, which none follows, and one past it, which is no record
+        var store = new FakeThemePreferenceStore();
+        using var fixture = new ThemeServerFixture(store);
+
+        // Act
+        var context = await SwitchAsync(fixture, CreateForm("harbor", "dark"), $"theme=forma&scheme=light&revision={recordRevision}");
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(new ThemePreference(new ThemeChoice("harbor", ColorSchemePreference.Dark), writtenRevision), Assert.Single(store.Writes)),
+            () => Assert.Equal(StatusCodes.Status302Found, context.Response.StatusCode));
+    }
+
+    [Theory]
     [InlineData("removed", "dark")]
     [InlineData("harbor", "dusk")]
     [InlineData("", "dark")]
@@ -98,7 +116,9 @@ public sealed class ThemeSwitchEndpointTests
     [InlineData("/\u007f/elsewhere.test/")]
     [InlineData("/\u0085/elsewhere.test/")]
     [InlineData("/settings\t")]
-    public async Task Should_send_the_reader_to_the_application_s_root_from_a_return_address_holding_a_control_character(string returnAddress)
+    [InlineData("/caf\u00e9")]
+    [InlineData("/\u05d3\u05e3?tab=1")]
+    public async Task Should_send_the_reader_to_the_application_s_root_from_a_return_address_holding_a_control_character_or_one_outside_ascii(string returnAddress)
     {
         // Arrange
         using var fixture = new ThemeServerFixture();

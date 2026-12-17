@@ -157,7 +157,7 @@ public sealed class ThemeCoordinatorRegistration : PageStateRegistration
     /// <remarks>A store that fails is kept as the failure of the switch this registration requested, and the coordinator hands the failure to every switch waiting on the write.</remarks>
     internal async Task WriteStoreAsync(string? theme, string? scheme, long revision)
     {
-        if (_store is null || theme is null || !_registry.TryGetTheme(theme, out _) || !ThemeAttributes.TryParseScheme(scheme, out var preference) || revision < 0)
+        if (_store is null || theme is null || !_registry.TryGetTheme(theme, out _) || !ThemeAttributes.TryParseScheme(scheme, out var preference) || revision is < 0 or > ThemePreference.MaximumRevision)
         {
             ThemesBrowserInteropLog.WriteRefused(JS.Logger, JS.RuntimeId);
 

@@ -213,6 +213,10 @@ itself. A write's revision is one more than the latest its document knows of: th
 loaded, or the document's own last write. The revision is how a browser knows whether the store changed
 since it last agreed with it, so no clock is compared.
 
+A revision runs from zero to `ThemePreference.MaximumRevision`, 2^53 − 1, the highest whole number a browser's
+script holds exactly, so the browser compares the revision the store keeps. A write past the latest at that revision
+keeps it, and a record or a browser's request naming a revision past it is refused.
+
 Two devices switching close together can write the same revision. The store keeps the last write, and the
 other device keeps the choice it made until a later switch on either.
 
@@ -501,8 +505,9 @@ check reads. An application checks a form in one of two ways:
 
 The endpoint sends the reader back to the page the form names only where that is a path of the application's own: one
 from its root that a browser can't read as another host's, so neither two slashes nor a slash and a backslash open it,
-and that holds no control character, which a browser strips before it reads the address. Any other sends the reader to
-the application's root.
+and that holds no control character, which a browser strips before it reads the address, and no character outside ASCII,
+which a browser escapes in an address it sends and a response's header can't carry. Any other sends the reader to the
+application's root.
 
 The page a form names is the one the browser shows, in the reader's culture. On a page the server renders for the
 address the reader asked for at another, the page status code pages re-execute a request at or the exception handler's,
