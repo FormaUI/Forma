@@ -94,6 +94,9 @@ public sealed partial class FormaDatePicker<TValue> : FormaInputBase<TValue>, ID
         if (_isShownCleared && !EqualityComparer<TValue>.Default.Equals(Value, _valueWhenCleared))
         {
             _isShownCleared = false;
+
+            // The base keeps the message of the clearing it rejected until it reads a date, as it does the one bound since.
+            CurrentValueAsString = FormatValueAsString(Value);
         }
     }
 

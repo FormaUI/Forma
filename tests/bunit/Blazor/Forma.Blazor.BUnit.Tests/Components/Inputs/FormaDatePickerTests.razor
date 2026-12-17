@@ -525,6 +525,27 @@
                 () => Assert.Empty(cut.FindAll(".forma-date-box-clear")));
         }
 
+        [Fact]
+        public void Should_report_nothing_for_a_different_date_bound_after_a_commit_it_rejected()
+        {
+            // Arrange — a date that cannot be empty, cleared, which the field reports
+            using var ctx = new FormaDatePickerTests();
+            var model = new Deadline { Due = new DateOnly(2025, 6, 1) };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaDatePicker @bind-Value="model.Due" Label="Due date" />
+            </FakeFormHost>);
+            cut.Find(".forma-date-box-clear").Click();
+
+            // Act
+            cut.FindComponent<FormaDatePicker<DateOnly>>().Render(parameters => parameters.Add(p => p.Value, new DateOnly(2025, 6, 20)));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.DoesNotContain("invalid", cut.Find(".forma-date-picker-trigger").ClassList),
+                () => Assert.Empty(cut.FindAll(".forma-field-message")),
+                () => Assert.Equal(new DateOnly(2025, 6, 1), model.Due));
+        }
+
         private sealed class Deadline
         {
             public DateOnly Due { get; set; }

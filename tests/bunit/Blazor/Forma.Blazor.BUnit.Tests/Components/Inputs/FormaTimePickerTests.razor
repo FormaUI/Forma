@@ -1040,4 +1040,30 @@
             Assert.Equal(new TimeOnly(9, 30), model.End);
         }
     }
+
+    public sealed class RejectedCommit
+    {
+        [Fact]
+        public async Task Should_show_a_different_time_bound_after_a_commit_it_rejected()
+        {
+            // Arrange — text the field rejected, which it keeps with its message
+            using var ctx = new FormaTimePickerTests();
+            var fields = new TextFieldProbe(ctx);
+            using var culture = new CultureFixture("en-US");
+            var model = new Shift { End = new TimeOnly(17, 0) };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTimePicker @bind-Value="model.End" Label="Ends" />
+            </FakeFormHost>);
+            await fields.ChangeAsync(cut.Find("input"), "teatime");
+
+            // Act — a time with seconds, which the field's own text leaves out
+            cut.FindComponent<FormaTimePicker<TimeOnly?>>().Render(parameters => parameters.Add(p => p.Value, new TimeOnly(18, 0, 30)));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(FormatInEnglish("6:00:30 PM"), cut.Find("input").GetAttribute("value")),
+                () => Assert.Empty(cut.FindAll(".forma-field-message")),
+                () => Assert.Equal(new TimeOnly(17, 0), model.End));
+        }
+    }
 }

@@ -317,6 +317,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   [the security design](docs/security-design.md#what-forma-writes-into-a-page) sets out. It went to any address a
   command carried, a `javascript:` one among them; such a command now goes nowhere, and the refusal is logged at
   `Debug`.
+- A different value bound to a field replaces a commit the field rejected, with its message. `FormaNumberInput`,
+  `FormaTimePicker` and `FormaColorPicker` went on showing the rejected text, and they, `FormaDatePicker` and
+  `FormaDateTimePicker` its message, until the reader committed text the field accepted.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

@@ -53,6 +53,9 @@ public sealed partial class FormaTimePicker<TValue> : FormaInputBase<TValue>, ID
     private readonly TextDraft _draft = new();
     private TValue? _valueWhenDrafted;
 
+    // Whether the field is reading the time bound to it, which it takes as it is.
+    private bool _isTakingBoundValue;
+
     private FormaTimeBox? Box { get; set; }
 
     bool IDisableable.IsDisabled
@@ -136,6 +139,22 @@ public sealed partial class FormaTimePicker<TValue> : FormaInputBase<TValue>, ID
         if (_draft.IsInProgress && !EqualityComparer<TValue>.Default.Equals(Value, _valueWhenDrafted))
         {
             _draft.Clear();
+            TakeBoundValue();
+        }
+    }
+
+    // Ends a commit the field rejected, whose text and message the base keeps until it reads text it accepts, with the time bound since.
+    private void TakeBoundValue()
+    {
+        _isTakingBoundValue = true;
+
+        try
+        {
+            CurrentValueAsString = FormatValueAsString(Value);
+        }
+        finally
+        {
+            _isTakingBoundValue = false;
         }
     }
 
@@ -217,6 +236,14 @@ public sealed partial class FormaTimePicker<TValue> : FormaInputBase<TValue>, ID
     /// <inheritdoc />
     protected override bool TryParseValueFromString(string? value, out TValue result, [NotNullWhen(false)] out string? validationErrorMessage)
     {
+        if (_isTakingBoundValue)
+        {
+            result = Value!;
+            validationErrorMessage = null;
+
+            return true;
+        }
+
         validationErrorMessage = Read(value, out result);
 
         if (validationErrorMessage is null)

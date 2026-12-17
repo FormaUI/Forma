@@ -1317,4 +1317,30 @@
             Assert.Equal(2, model.Count);
         }
     }
+
+    public sealed class RejectedCommit
+    {
+        [Fact]
+        public async Task Should_show_a_different_number_bound_after_a_commit_it_rejected()
+        {
+            // Arrange — text the field rejected, which it keeps with its message
+            using var ctx = new FormaNumberInputTests();
+            var fields = new TextFieldProbe(ctx);
+            using var culture = new CultureFixture("en-US");
+            var model = new Stock { Price = 5m };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaNumberInput @bind-Value="model.Price" Label="Price" />
+            </FakeFormHost>);
+            await fields.ChangeAsync(cut.Find("input"), "abc");
+
+            // Act
+            cut.FindComponent<FormaNumberInput<decimal?>>().Render(parameters => parameters.Add(p => p.Value, 6.5m));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("6.5", cut.Find("input").GetAttribute("value")),
+                () => Assert.Empty(cut.FindAll(".forma-field-message")),
+                () => Assert.Equal(5m, model.Price));
+        }
+    }
 }

@@ -1065,4 +1065,30 @@
             Assert.Equal(new TimeSpan(21, 30, 0), model.Starts!.Value.TimeOfDay);
         }
     }
+
+    public sealed class RejectedCommit
+    {
+        [Fact]
+        public async Task Should_report_nothing_for_a_different_value_bound_after_a_commit_it_rejected()
+        {
+            // Arrange — a time the field rejected, whose message it keeps
+            using var ctx = new FormaDateTimePickerTests();
+            var fields = new TextFieldProbe(ctx);
+            using var culture = new CultureFixture("en-US");
+            var model = new Booking { Starts = new DateTime(2026, 3, 15, 9, 30, 0) };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaDateTimePicker @bind-Value="model.Starts" Label="Starts" />
+            </FakeFormHost>);
+            await fields.ChangeAsync(GetTime(cut), "teatime");
+
+            // Act
+            cut.FindComponent<FormaDateTimePicker<DateTime?>>().Render(parameters => parameters.Add(p => p.Value, new DateTime(2026, 3, 16, 14, 0, 0)));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(FormatInEnglish("2:00 PM"), GetTime(cut).GetAttribute("value")),
+                () => Assert.Empty(cut.FindAll(".forma-field-message")),
+                () => Assert.Equal(new DateTime(2026, 3, 15, 9, 30, 0), model.Starts));
+        }
+    }
 }

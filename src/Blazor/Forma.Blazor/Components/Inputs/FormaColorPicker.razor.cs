@@ -20,6 +20,13 @@ public sealed partial class FormaColorPicker : FormaInputBase<string>
 
     private DomTextEdits _edits = default!;
 
+    // Whether the field rejected the text last committed, and the color it held then, which a different color bound to the field replaces.
+    private bool _isCommitRejected;
+    private string? _valueWhenRejected;
+
+    // Whether the field is reading the color bound to it, which it takes as it is.
+    private bool _isTakingBoundValue;
+
     // The hex value the field renders, which a render never writes back over the reader's typing.
     private string? ShownText
         => _edits.GetShownText(CurrentValueAsString);
@@ -56,7 +63,29 @@ public sealed partial class FormaColorPicker : FormaInputBase<string>
 
     /// <inheritdoc />
     protected override void OnParametersSet()
-        => ArgumentException.ThrowIfNullOrWhiteSpace(Label);
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(Label);
+
+        if (_isCommitRejected && !string.Equals(Value, _valueWhenRejected, StringComparison.Ordinal))
+        {
+            TakeBoundValue();
+        }
+    }
+
+    // Ends a commit the field rejected, whose text and message the base keeps until it reads text it accepts, with the color bound since.
+    private void TakeBoundValue()
+    {
+        _isTakingBoundValue = true;
+
+        try
+        {
+            CurrentValueAsString = Value;
+        }
+        finally
+        {
+            _isTakingBoundValue = false;
+        }
+    }
 
     /// <inheritdoc />
     protected override Task OnAfterRenderAsync(bool firstRender)
@@ -107,13 +136,16 @@ public sealed partial class FormaColorPicker : FormaInputBase<string>
         out string result,
         [NotNullWhen(false)] out string? validationErrorMessage)
     {
-        if (value is not null && IsValidHex(value))
+        if (_isTakingBoundValue || (value is not null && IsValidHex(value)))
         {
-            result = value;
+            _isCommitRejected = false;
+            result = value!;
             validationErrorMessage = null;
             return true;
         }
 
+        _isCommitRejected = true;
+        _valueWhenRejected = Value;
         result = CurrentValue ?? "#000000";
         validationErrorMessage = L["The {Field} field must be a hex color.", FieldName];
         return false;

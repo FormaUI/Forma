@@ -282,4 +282,29 @@
             Assert.Equal("#ff0000", model.Color);
         }
     }
+
+    public sealed class RejectedCommit
+    {
+        [Fact]
+        public async Task Should_show_a_different_color_bound_after_a_commit_it_rejected()
+        {
+            // Arrange — text the field rejected, which it keeps with its message
+            using var ctx = new FormaColorPickerTests();
+            var fields = new TextFieldProbe(ctx);
+            var model = new FakeModel { Color = "#FF5533" };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaColorPicker @bind-Value="model.Color" Label="Brand color" />
+            </FakeFormHost>);
+            await fields.ChangeAsync(cut.Find(".forma-color-picker-hex-input"), "teal");
+
+            // Act
+            cut.FindComponent<FormaColorPicker>().Render(parameters => parameters.Add(p => p.Value, "#00FF00"));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("#00FF00", cut.Find(".forma-color-picker-hex-input").GetAttribute("value")),
+                () => Assert.Empty(cut.FindAll(".forma-field-message")),
+                () => Assert.Equal("#FF5533", model.Color));
+        }
+    }
 }

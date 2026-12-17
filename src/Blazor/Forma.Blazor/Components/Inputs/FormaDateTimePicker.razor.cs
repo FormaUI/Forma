@@ -86,6 +86,9 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
     private TimeZoneInfo? _enteredTimeZone;
     private bool _hasEnteredValue;
 
+    // Whether the field is reading the value bound to it, which it takes as it is.
+    private bool _isTakingBoundValue;
+
     private IReadOnlyList<TimeOnly> _suggestions = [];
     private (TimeOnly Origin, TimeSpan Interval, TimeOnly EarliestTime, TimeOnly LatestTime)? _suggestionsSource;
 
@@ -250,10 +253,16 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
 
         if (!_hasEnteredValue || !EqualityComparer<TValue>.Default.Equals(Value, _enteredValue) || !Equals(TimeZone, _enteredTimeZone))
         {
+            var isFirstValue = !_hasEnteredValue;
             _hasEnteredValue = true;
             _enteredValue = Value;
             _enteredTimeZone = TimeZone;
             TakeEntry(Value);
+
+            if (!isFirstValue)
+            {
+                TakeBoundValue();
+            }
         }
 
         UpdateSuggestions();
@@ -328,6 +337,21 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
             DateTimeOffset dateTimeOffset when dateTimeOffset != default => TimeZone is { } timeZone ? GetZoneClock(timeZone, dateTimeOffset) : dateTimeOffset.ToOffset(EntryOffset).DateTime,
             _ => null,
         };
+
+    // Ends a commit the field rejected, whose text and message the base keeps until it reads text it accepts, with the value bound since.
+    private void TakeBoundValue()
+    {
+        _isTakingBoundValue = true;
+
+        try
+        {
+            CurrentValueAsString = FormatValueAsString(Value);
+        }
+        finally
+        {
+            _isTakingBoundValue = false;
+        }
+    }
 
     private void TakeEntry(TValue? value)
     {
@@ -495,6 +519,14 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
     /// <inheritdoc />
     protected override bool TryParseValueFromString(string? value, out TValue result, [NotNullWhen(false)] out string? validationErrorMessage)
     {
+        if (_isTakingBoundValue)
+        {
+            result = Value!;
+            validationErrorMessage = null;
+
+            return true;
+        }
+
         validationErrorMessage = Read(value, out result);
 
         if (validationErrorMessage is not null)

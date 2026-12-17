@@ -105,6 +105,9 @@ public sealed partial class FormaNumberInput<TValue> : FormaInputBase<TValue>, I
     private readonly TextDraft _draft = new();
     private TValue? _valueWhenDrafted;
 
+    // Whether the field is reading the number bound to it, which it takes as it is.
+    private bool _isTakingBoundValue;
+
     private bool HasLabel
         => !string.IsNullOrWhiteSpace(Label);
 
@@ -243,6 +246,22 @@ public sealed partial class FormaNumberInput<TValue> : FormaInputBase<TValue>, I
         if (_draft.IsInProgress && !EqualityComparer<TValue>.Default.Equals(Value, _valueWhenDrafted))
         {
             _draft.Clear();
+            TakeBoundValue();
+        }
+    }
+
+    // Ends a commit the field rejected, whose text and message the base keeps until it reads text it accepts, with the number bound since.
+    private void TakeBoundValue()
+    {
+        _isTakingBoundValue = true;
+
+        try
+        {
+            CurrentValueAsString = FormatValueAsString(Value);
+        }
+        finally
+        {
+            _isTakingBoundValue = false;
         }
     }
 
@@ -529,6 +548,14 @@ public sealed partial class FormaNumberInput<TValue> : FormaInputBase<TValue>, I
     /// <inheritdoc />
     protected override bool TryParseValueFromString(string? value, out TValue result, [NotNullWhen(false)] out string? validationErrorMessage)
     {
+        if (_isTakingBoundValue)
+        {
+            result = Value!;
+            validationErrorMessage = null;
+
+            return true;
+        }
+
         validationErrorMessage = Read(value, out result);
 
         if (validationErrorMessage is null)
