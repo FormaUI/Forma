@@ -9,6 +9,9 @@ using Forma.Framework.Icons;
 /// <param name="http">The connection to post over, or null for one of the target's own.</param>
 public sealed class OneDriveShare(IShareTokenSource tokens, HttpClient? http = null) : AccountShare("onedrive", "OneDrive", Glyph.CloudUpload, tokens, http)
 {
+    // The longest file Microsoft Graph's simple upload takes, 250 MB.
+    private const long MaximumLength = 250L * 1024 * 1024;
+
     /// <inheritdoc />
     public override bool Supports(ShareItem item)
         => GetReachableSource(item) is not null;
@@ -18,7 +21,7 @@ public sealed class OneDriveShare(IShareTokenSource tokens, HttpClient? http = n
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        var bytes = await Http.GetByteArrayAsync(new Uri(GetReachableSource(item)!), cancellationToken).ConfigureAwait(false);
+        var bytes = await ShareSource.ReadAsync(Http, new Uri(GetReachableSource(item)!), MaximumLength, cancellationToken).ConfigureAwait(false);
 
         var address = new Uri($"https://graph.microsoft.com/v1.0/me/drive/root:/{Uri.EscapeDataString(item.Resource!.Name)}:/content");
         using var request = new HttpRequestMessage(HttpMethod.Put, address);

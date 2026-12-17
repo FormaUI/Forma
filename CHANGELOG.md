@@ -352,6 +352,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `MastodonShare` counts a server that isn't an absolute `http` or `https` address as none named. A server named
   without its scheme, which a host's `IShareServerSource` answered as a relative address, threw as the menu rendered
   and ended the reader's circuit on the Server.
+- `GoogleDriveShare` and `OneDriveShare` read a resource up to what their service takes in one upload, 5 MB and
+  250 MB, and fail the share past it, as its length is declared or as it is read. They read the whole resource into
+  memory, however long it was.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

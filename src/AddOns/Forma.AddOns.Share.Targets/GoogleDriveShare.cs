@@ -13,6 +13,9 @@ public sealed class GoogleDriveShare(IShareTokenSource tokens, HttpClient? http 
 {
     private static readonly Uri UploadEndpoint = new("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart");
 
+    // The longest file a multipart upload takes, 5 MB.
+    private const long MaximumLength = 5L * 1024 * 1024;
+
     /// <inheritdoc />
     public override bool Supports(ShareItem item)
         => GetReachableSource(item) is not null;
@@ -22,7 +25,7 @@ public sealed class GoogleDriveShare(IShareTokenSource tokens, HttpClient? http 
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        var bytes = await Http.GetByteArrayAsync(new Uri(GetReachableSource(item)!), cancellationToken).ConfigureAwait(false);
+        var bytes = await ShareSource.ReadAsync(Http, new Uri(GetReachableSource(item)!), MaximumLength, cancellationToken).ConfigureAwait(false);
 
         using var metadata = new StringContent(JsonSerializer.Serialize(new GoogleDriveMetadata(item.Resource!.Name), ShareTargetsJsonContext.Default.GoogleDriveMetadata), Encoding.UTF8, "application/json");
         using var media = new ByteArrayContent(bytes);
