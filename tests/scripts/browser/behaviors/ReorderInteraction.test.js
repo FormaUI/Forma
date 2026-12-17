@@ -357,6 +357,16 @@ describe('ReorderInteraction', () => {
             expect(marked(DRAGGING)).toBe(-1);
         });
 
+        it('refuses to drag from a handle disabled with a reason, which stays focusable', () => {
+            handleOf(0).setAttribute('aria-disabled', 'true');
+            attachList({ owner });
+
+            press(handleOf(0), rowOf(0).middle);
+            move(rowOf(2).middle);
+
+            expect(marked(DRAGGING)).toBe(-1);
+        });
+
         it('stops dragging and keying once disposed', () => {
             const handle = attachList({ owner });
 

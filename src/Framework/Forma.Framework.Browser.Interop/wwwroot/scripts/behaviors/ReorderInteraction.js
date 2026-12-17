@@ -124,7 +124,7 @@ class ReorderInteraction {
         const handle = event.target.closest(this.#handleSelector);
 
         if (handle) {
-            return handle.disabled ? null : this.#ownItemOf(handle);
+            return ReorderInteraction.#isDisabled(handle) ? null : this.#ownItemOf(handle);
         }
 
         if (!this.#dragFromItem || event.target.closest(Controls.Interactive)) {
@@ -134,7 +134,9 @@ class ReorderInteraction {
         // The item's own handle reports whether the list is currently disabled.
         const item = this.#ownItemOf(event.target);
 
-        return item && !item.querySelector(this.#handleSelector)?.disabled ? item : null;
+        const itemHandle = item?.querySelector(this.#handleSelector);
+
+        return item && !(itemHandle && ReorderInteraction.#isDisabled(itemHandle)) ? item : null;
     }
 
     /** Marks the target's item on the side the item would land, unmarking whatever was marked before. */
@@ -194,7 +196,12 @@ class ReorderInteraction {
     #handleItemOf(event) {
         const handle = event.target.closest(this.#handleSelector);
 
-        return handle && !handle.disabled ? this.#ownItemOf(handle) : null;
+        return handle && !ReorderInteraction.#isDisabled(handle) ? this.#ownItemOf(handle) : null;
+    }
+
+    /** Whether a handle is disabled, natively or, where it stays focusable to give its reason, to assistive technology. */
+    static #isDisabled(handle) {
+        return handle.disabled === true || handle.getAttribute('aria-disabled') === 'true';
     }
 
     /** Where the move would take the item the event's handle belongs to. */
