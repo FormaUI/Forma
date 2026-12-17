@@ -7,6 +7,84 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## Sanitized markup stays inside its container
+
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+
+- **Decided:** the sanitizer's output is structurally contained, under every markup policy and with no setting to turn
+  it off. It drops a closing tag it didn't open, closes the elements still open at the end in reverse nesting order,
+  resolves misnested elements as the HTML parser does, implicit closes among them, and leaves void elements such as
+  `<br>`, `<hr>` and `<img>` unclosed. It keeps valid permitted markup as written, and sanitizing its own output
+  changes nothing. The composer's design states the rule: sanitized markup stays inside the container it's rendered
+  in and never alters the structure of the host's content around it. Tests render sanitized content between two known
+  host elements and check the resulting DOM in static and in interactive rendering.
+- **Why:** a statically rendered page writes sanitized markup into the response as it is, so a stray `</div>` closed
+  the host's element and an unclosed `<a>` or `<details>` took in the host's content after it. Balanced tags alone
+  aren't enough, since the parser's implicit closes can move what follows. The same content must behave the same in
+  static and interactive rendering.
+- **Turned down:** leaving the output unbalanced and warning a host that renders statically in the README.
+
+## A plural count is formatted in the formatting culture
+
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+
+- **Decided:** `UICulture` chooses the localized string, the language of the string resolved chooses the plural rule,
+  and `Culture` formats the count, `#`, as it formats every other hole. The plural rule reads the count's value before
+  it's formatted, so a change of formatting culture never changes the form chosen. The `Forma.Framework.Localization`
+  README names both cultures and what each decides, and tests cover a `Culture` and a `UICulture` that differ.
+- **Why:** the count was formatted in `UICulture` and the holes beside it in `Culture`, so English strings under
+  German formatting read "1,234 of 5.678 files". The language decides the grammar, and the formatting culture how a
+  value is written.
+- **Turned down:** keeping the count in `UICulture` and rewording the README to say so.
+
+## A file viewer embeds only a trusted PDF in an object
+
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+
+- **Decided:** `FormaFileViewer` chooses a document's surface by what it can trust about the document:
+
+  | Document | Surface |
+  | --- | --- |
+  | Plain text and source code | Escaped text |
+  | A trusted PDF | `<object>` |
+  | SVG, HTML, XHTML and XML | A sandboxed `<iframe>` |
+  | An unknown or untrusted document | A sandboxed `<iframe>`, or a download |
+  | An unsupported document | A download |
+
+  A sandboxed preview takes neither `allow-scripts` nor `allow-same-origin`. Neither a file's extension nor a content
+  type a user supplied decides a surface's security. The viewer's README says what a host answers for: validating
+  uploaded files, and serving untrusted content from an origin of its own. Tests cover hostile documents and documents
+  whose served type differs from the one declared.
+- **Why:** the viewer gave every document type it couldn't show as text an unsandboxed `<object>`, so an SVG or XHTML
+  file ran its scripts in the origin serving it. An `<object>`'s declared type doesn't bind what the server answers,
+  as the HTML standard warns, so the declared type alone can't make a document safe to embed. A viewer has to be safe
+  by default, without a host first finding out that a preview runs script in its origin.
+- **Turned down:** keeping the `<object>` for every type and leaving a host to isolate its documents' origin.
+
+## A failed share is reported in the menu, and an external service's failure ends nothing
+
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+
+- **Decided:** a failed share is a recoverable operation. `FormaShareMenu` and the share targets answer each outcome
+  so:
+
+  | Outcome | Answer |
+  | --- | --- |
+  | A network failure, a timeout or the provider's refusal | Logged at `Warning`, and a localized notice |
+  | The reader's cancellation | Nothing |
+  | An unexpected exception from a host's target | Logged at `Error`, and a localized notice |
+  | A share that succeeds | As before |
+
+  The catch surrounds the share operation alone. Each failure is logged once, the notice never shows an exception's
+  message, and nothing is retried, since a timeout may come after the provider acted. The same rule holds for every
+  Forma component that calls an external service: the service's failure never ends a circuit or an application. The
+  share design states it.
+- **Why:** a share target's failure escaped the menu's click handler, which ended the reader's circuit on the Server,
+  for an operation the reader can simply try again.
+- **Turned down:**
+  - throwing, as the share design had a failure do;
+  - handing the failure to the renderer, which ends the circuit as before.
+
 ## The window manager goes on in its caller's context
 
 *December 17, 2026, by a session, checking Forma's stability for `1.0.0-preview.32`.*
