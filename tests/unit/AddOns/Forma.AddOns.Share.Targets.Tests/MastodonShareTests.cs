@@ -41,6 +41,24 @@ public sealed class MastodonShareTests
             () => Assert.Null(target.GetAddress(Article)));
     }
 
+    public static TheoryData<string> UnusableServers
+        => ["mastodon.social", "/mastodon", "mailto:reader@mastodon.social"];
+
+    [Theory]
+    [MemberData(nameof(UnusableServers))]
+    public void Should_answer_no_address_for_a_server_that_is_no_web_address(string server)
+    {
+        // Arrange
+        var servers = new FakeShareServerSource { Servers = { ["mastodon"] = new Uri(server, UriKind.RelativeOrAbsolute) } };
+        var target = new MastodonShare(servers);
+
+        // Act
+        var address = target.GetAddress(Article);
+
+        // Assert
+        Assert.Null(address);
+    }
+
     [Fact]
     public void Should_refuse_a_file()
     {

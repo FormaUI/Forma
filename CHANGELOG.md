@@ -349,6 +349,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   failure once: a network failure, a timeout or the service's refusal at `Warning`, and any other exception a target
   throws at `Error`. A share the reader leaves by closing the page ends silently. A target's exception escaped the
   menu, which ended the reader's circuit on the Server.
+- `MastodonShare` counts a server that isn't an absolute `http` or `https` address as none named. A server named
+  without its scheme, which a host's `IShareServerSource` answered as a relative address, threw as the menu rendered
+  and ended the reader's circuit on the Server.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

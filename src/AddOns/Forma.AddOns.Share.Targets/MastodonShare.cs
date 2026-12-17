@@ -16,8 +16,13 @@ public sealed class MastodonShare(IShareServerSource servers) : LinkShare("masto
         => EscapeText(item) is not null;
 
     /// <summary>The composer on the user's server, where null means the user has named none.</summary>
+    /// <remarks>A server that isn't an absolute <c>http</c> or <c>https</c> address, as one the user named without its scheme, counts as none named.</remarks>
     public override string? GetAddress(ShareItem item)
-        => EscapeText(item) is { } text && _servers.GetServer(Id) is { } server
+        => EscapeText(item) is { } text && _servers.GetServer(Id) is { } server && IsWebAddress(server)
             ? $"{server.GetLeftPart(UriPartial.Authority)}/share?text={text}"
             : null;
+
+    // A relative address has no scheme to read.
+    private static bool IsWebAddress(Uri server)
+        => server.IsAbsoluteUri && server.Scheme is "http" or "https";
 }

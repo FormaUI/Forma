@@ -76,8 +76,9 @@ builder.Services.AddFormaMastodonSharing();
 ```
 
 Mastodon opens the composer of the server the host's `IShareServerSource` answers, on a link or a
-picture that has an address. With `IShareConnections` registered, the menu offers to connect a server
-until the user names one.
+picture that has an address. The server is an absolute `http` or `https` address; any other, such as a
+name typed without its scheme, counts as none named. With `IShareConnections` registered, the menu
+offers to connect a server until the user names one.
 
 ## Target ids
 

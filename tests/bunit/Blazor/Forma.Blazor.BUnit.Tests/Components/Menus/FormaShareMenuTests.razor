@@ -704,6 +704,23 @@
         }
 
         [Fact]
+        public void Should_treat_a_federated_target_whose_server_is_no_web_address_as_one_with_no_server_named()
+        {
+            // Arrange
+            using var ctx = new FormaShareMenuTests();
+            var servers = new FakeShareServerSource { Servers = { ["mastodon"] = new Uri("mastodon.social", UriKind.Relative) } };
+            ctx.Services.AddSingleton<IShareTarget>(new MastodonShare(servers));
+            var cut = ctx.Render(@<FormaShareMenu Item="Article" />);
+
+            // Act
+            cut.Find(".forma-dropdown-menu-anchor button").Click();
+            FindPrimaryButton(cut, "Mastodon").Click();
+
+            // Assert
+            Assert.Equal("Mastodon needs a connected account.", cut.Find(".forma-share-menu-notice").TextContent);
+        }
+
+        [Fact]
         public async Task Should_offer_the_target_itself_once_the_host_reports_it_connected()
         {
             // Arrange
