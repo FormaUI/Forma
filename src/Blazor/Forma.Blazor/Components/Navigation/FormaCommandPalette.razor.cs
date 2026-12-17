@@ -209,8 +209,14 @@ public sealed partial class FormaCommandPalette : FormaElementBase
         }
     }
 
+    // A palette closes as it runs a command, so a second press on a result of one already closing runs nothing.
     private async Task RunAsync(PaletteCommand command)
     {
+        if (!_isOpen)
+        {
+            return;
+        }
+
         await CloseAsync();
 
         if (command.Url is { } url)
