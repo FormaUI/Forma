@@ -62,8 +62,10 @@ source, so a test fails on a new one that has no test with hostile input and tak
   from reaching it; closes explicitly what the parser closes implicitly; closes the elements still open at the end, the
   last opened first; leaves void elements unclosed; and never writes `html`, `head`, `body`, `frameset`, `frame`,
   `form` or `plaintext`, which the parser applies outside their place. It keeps well-formed markup as written, and a
-  second pass over its output changes nothing. Each tag is judged against the topmost open element of each name and
-  kind the parser's rules ask about, so its work still grows with the content's length alone.
+  second pass over its output changes nothing. Unlike the parser, it doesn't reopen a formatting element a misnested
+  closing tag closed, so `<b><i>x</b>y</i>` gives `y` without its italics; reopening would make the output, and the
+  sanitizer's work, grow quadratically with hostile input. Each tag is judged against the topmost open element of each
+  name and kind the parser's rules ask about, so its work still grows with the content's length alone.
 - **Addresses.** Forma writes an address as one of two kinds, each allowing the schemes that can't run script where
   it's written. An address its kind doesn't allow, `javascript:` and `vbscript:` among them, is written inert: the
   element keeps its text and takes no address, and the refusal is logged at `Debug`. A component writes every address

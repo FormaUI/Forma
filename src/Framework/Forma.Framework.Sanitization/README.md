@@ -80,6 +80,9 @@ it as written:
 - A closing tag is kept only where it closes an element the output opened, and as far as the
   parser's rules let it reach, so a stray `</div>` is dropped. A closing tag that closes an element
   also closes the elements opened after it.
+- A formatting element a misnested closing tag closed stays closed, where the parser reopens it, so
+  `<b><i>x</b>y</i>` gives `<b><i>x</i></b>y`, its `y` without italics. Reopening would make the
+  output, and the sanitizer's work, grow quadratically with hostile input.
 - What the parser closes implicitly is closed explicitly, such as a paragraph before a block, a list
   item before the next, and a table cell before the next cell or row. A table's part is kept only
   within a table.
