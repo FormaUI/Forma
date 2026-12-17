@@ -302,6 +302,23 @@
         }
 
         [Fact]
+        public void Should_send_no_drag_passing_over_an_item_to_be_handled()
+        {
+            // Arrange
+            using var ctx = new FormaBreadcrumbTests();
+            BreadcrumbItem<string>[] items = [new("Races") { Value = "races" }, new("Archive", "/archive")];
+            var cut = ctx.Render(@<FormaBreadcrumb Items="items" OnItemClick="(string? v) => { }" OnItemDrop="(string? v) => { }" />);
+
+            // Act
+            var targets = cut.FindAll(".forma-breadcrumb-drop-target, a.forma-breadcrumb-item");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(2, targets.Count),
+                () => Assert.All(targets, target => Assert.Throws<MissingEventHandlerException>(() => target.TriggerEvent("ondragover", new Microsoft.AspNetCore.Components.Web.DragEventArgs()))));
+        }
+
+        [Fact]
         public void Should_use_a_default_localized_aria_label()
         {
             // Arrange

@@ -25,7 +25,6 @@
                     <a class="forma-breadcrumb-item @(item.IsCurrent ? "is-current" : "")"
                        href="@_itemAddresses[index]"
                        aria-current="@(item.IsCurrent ? "page" : null)"
-                       @ondragover="HandleDragOver"
                        @ondragover:preventDefault="OnItemDrop.HasDelegate"
                        @ondrop="() => HandleItemDropAsync(item)">
                         @item.Label
@@ -35,7 +34,6 @@
                 {
                     @* Drag events land on the anchor around the button. *@
                     <span class="forma-breadcrumb-drop-target"
-                          @ondragover="HandleDragOver"
                           @ondragover:preventDefault="OnItemDrop.HasDelegate"
                           @ondrop="() => HandleItemDropAsync(item)">
                         <FormaButton Variant="ButtonVariant.Ghost"

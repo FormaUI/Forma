@@ -5,7 +5,6 @@ using Forma.Framework.Icons;
 using Forma.Framework.Sanitization;
 
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 
 /// <summary>A breadcrumb trail whose segments can be clicked, accept drops, and can open a menu of alternatives.</summary>
 public sealed partial class FormaBreadcrumb<TItem> : FormaElementBase
@@ -34,9 +33,6 @@ public sealed partial class FormaBreadcrumb<TItem> : FormaElementBase
     /// <inheritdoc />
     protected override void OnParametersSet()
         => _itemAddresses = [.. Items.Select(item => Context.GetAllowedAddress(item.Url, AddressKind.Link))];
-
-    private static void HandleDragOver(DragEventArgs args)
-        => args.DataTransfer.DropEffect = "move";
 
     private async Task HandleItemClickAsync(BreadcrumbItem<TItem> item)
         => await OnItemClick.InvokeAsync(item.Value);
