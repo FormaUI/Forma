@@ -346,6 +346,37 @@ describe('RichTextEditor', () => {
         expect(editor.querySelector('span')).toBeNull();
     });
 
+    it('keeps what holds no text elsewhere in the document as it formats a selection', () => {
+        editor.innerHTML = '<p>Hello world</p><p><video class="forma-composer-resource" src="/media/clip.mp4" controls></video></p><ul><li></li></ul><p>After</p>';
+        const handle = attach(editor, { owner });
+        const range = document.createRange();
+        range.selectNodeContents(editor.querySelector('p'));
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+
+        handle.exec('bold');
+
+        expect(editor.querySelector('b').textContent).toBe('Hello world');
+        expect(editor.querySelector('p > video')).not.toBeNull();
+        expect(editor.querySelector('ul > li')).not.toBeNull();
+    });
+
+    it('keeps a paragraph holding a video alone as it formats a selection reaching across it', () => {
+        editor.innerHTML = '<p>Hello</p><p><video class="forma-composer-resource" src="/media/clip.mp4" controls></video></p><p>After</p>';
+        const handle = attach(editor, { owner });
+        const range = document.createRange();
+        range.setStart(editor.querySelector('p').firstChild, 2);
+        range.setEnd(editor.querySelectorAll('p')[2].firstChild, 3);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+
+        handle.exec('bold');
+
+        expect(editor.querySelector('p > video, p > b > video')).not.toBeNull();
+    });
+
     it('reports colors as hex so they match the toolbar options', () => {
         editor.innerHTML = '<p><span style="color: rgb(211, 47, 47);">Hello world</span></p>';
         const handle = attach(editor, { owner });
@@ -760,6 +791,23 @@ describe('RichTextEditor', () => {
 
         expect(owner.invokeMethodAsync).not.toHaveBeenCalled();
         expect(handle.exec('bold')).toBeNull();
+    });
+
+    it('links none of the text of a document a command replaced', () => {
+        const handle = attach(editor, { owner });
+        const text = editor.querySelector('p').firstChild;
+        const range = document.createRange();
+        range.setStart(text, 0);
+        range.setEnd(text, 5);
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(range);
+        editor.dispatchEvent(new Event('click', { bubbles: true }));
+        window.getSelection().removeAllRanges();
+
+        handle.exec('replaceContent', '<p>New text</p>');
+        handle.exec('createLink', { href: 'https://example.com' });
+
+        expect(editor.querySelector('a').textContent).toBe('https://example.com');
     });
 
     describe('unlink', () => {
@@ -1187,6 +1235,26 @@ describe('RichTextEditor', () => {
             expect(TextSources.of(editor).read()).toBe('<p>Hello world</p>');
         });
 
+        it('keeps an armed mark inside another out of the document its edits read', () => {
+            const handle = attach(editor, { owner });
+            const text = editor.querySelector('p').firstChild;
+
+            select(text, 5, text, 5);
+            handle.exec('bold');
+            handle.exec('italic');
+
+            expect(editor.querySelector('b i, i b')).not.toBeNull();
+            expect(TextSources.of(editor).read()).toBe('<p>Hello world</p>');
+        });
+
+        it('reads a zero-width space and an empty element of the document\'s own as they stand', () => {
+            const html = '<p>\u0e01\u200b\u0e02<span class="mark"></span><b></b></p>';
+            editor.innerHTML = html;
+            attach(editor, { owner });
+
+            expect(TextSources.of(editor).read()).toBe(html);
+        });
+
         it('dissolves an armed mark nothing was typed into when focus leaves', () => {
             const handle = attach(editor, { owner });
             const text = editor.querySelector('p').firstChild;
@@ -1255,6 +1323,16 @@ describe('RichTextEditor', () => {
             handle.exec('insertOrderedList');
 
             expect(editor.innerHTML).toBe('<ol><li>one</li><li>two</li></ol>');
+        });
+
+        it('keeps a list nested in a dissolved item\'s list inside it', () => {
+            editor.innerHTML = '<ul><li>one<ul><li>two<ul><li>three</li></ul></li></ul></li></ul>';
+            const handle = attach(editor, { owner });
+
+            selectContents(editor.querySelector('li').firstChild);
+            handle.exec('insertUnorderedList');
+
+            expect(editor.innerHTML).toBe('<p>one</p><ul><li>two<ul><li>three</li></ul></li></ul>');
         });
 
         it('nests an item under its predecessor on indent', () => {

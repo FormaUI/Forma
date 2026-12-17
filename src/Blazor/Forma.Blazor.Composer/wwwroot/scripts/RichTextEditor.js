@@ -392,6 +392,8 @@ class RichTextEditor {
 
             case 'replaceContent':
                 this.#canvas.html = value ?? '';
+                // The rewrite detached every node the remembered selection pointed into.
+                this.#memory.forget();
                 break;
 
             case 'pasteText':

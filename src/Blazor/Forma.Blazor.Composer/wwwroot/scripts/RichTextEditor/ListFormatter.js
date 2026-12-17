@@ -189,7 +189,9 @@ export class ListFormatter {
                 // A nested list cannot live inside a paragraph, so it steps out right after it.
                 anchor.after(paragraph);
                 anchor = paragraph;
-                for (const sublist of [...paragraph.querySelectorAll('ul, ol')]) {
+                const sublists = [...paragraph.querySelectorAll('ul, ol')]
+                    .filter(sublist => !paragraph.contains(sublist.parentElement.closest('ul, ol')));
+                for (const sublist of sublists) {
                     anchor.after(sublist);
                     anchor = sublist;
                 }

@@ -9,23 +9,24 @@ import { Canvas } from './Canvas.js';
 import { Fragments } from './Fragments.js';
 
 export class InlineFormatter {
-    /** The zero-width space carrying a pending format at a collapsed caret until something is typed into it. */
-    static PendingMarker = '\u200B';
+    /** The zero-width character carrying a pending format at a collapsed caret until something is typed into it, one no text holds. */
+    static PendingMarker = '\uFEFF';
 
-    /** An inline wrapper with nothing inside it, as markup. */
-    static #EmptyWrapper = /<(b|strong|i|em|u|s|strike|del|sub|sup|code|span)((?:\s[^>]*)?)><\/\1>/g;
+    /** An inline wrapper holding pending-format markers alone, as markup. */
+    static #ArmedWrapper = /<(b|strong|i|em|u|s|strike|del|sub|sup|code|span)(?:\s[^>]*)?>(\uFEFF+)<\/\1>/g;
 
     /** Strips pending-format markers and the wrappers armed around them from outgoing HTML. */
     static stripMarkers(html) {
-        let out = (html ?? '').replaceAll(InlineFormatter.PendingMarker, '');
+        let out = html ?? '';
 
+        // A wrapper armed inside another leaves its marker to the outer one, which then holds markers alone too.
         let before;
         do {
             before = out;
-            out = out.replace(InlineFormatter.#EmptyWrapper, '');
+            out = out.replace(InlineFormatter.#ArmedWrapper, '$2');
         } while (out !== before);
 
-        return out;
+        return out.replaceAll(InlineFormatter.PendingMarker, '');
     }
 
     /** The tag each mark writes. */
@@ -340,16 +341,23 @@ export class InlineFormatter {
         flush();
     }
 
+    /** What an element with no text holds that makes it content, never a shell. */
+    static #ContentSelector = 'br, img, video, audio, iframe, object, embed, hr';
+
     /** Puts a rewritten fragment back where it came from, selects it, and sweeps the shells extraction left empty. */
     #reinsert(range, fragment) {
         const firstChild = fragment.firstChild;
         const lastChild = fragment.lastChild;
 
+        // Extraction leaves its shells in the element the range collapsed into, so the sweep reaches nothing outside it.
+        const container = range.commonAncestorContainer;
+        const splitElement = container.nodeType === Node.ELEMENT_NODE ? container : container.parentElement ?? this.#canvas.element;
+
         range.insertNode(fragment);
 
         const sweep = `${InlineFormatter.#AllMarksSelector}, span, ${Canvas.BlockSelector}`;
-        for (const shell of this.#canvas.element.querySelectorAll(sweep)) {
-            if (shell.textContent === '' && !shell.querySelector('br, img, hr')) {
+        for (const shell of splitElement.querySelectorAll(sweep)) {
+            if (shell.textContent === '' && !shell.querySelector(InlineFormatter.#ContentSelector)) {
                 shell.remove();
             }
         }

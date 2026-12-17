@@ -81,6 +81,11 @@ set out. What Forma gained before its first release, month by month, is in [the 
   runtimes with Forma's themes or cultures on it. The page's shared state took its key from `crypto.randomUUID`, which
   a browser offers a secure context alone, so the start of Blazor failed there and the page stayed without
   interactivity.
+- The rich text editor of `FormaComposer` changes only what an edit touches. Formatting a selection removed every
+  empty element of the document, a paragraph holding only a video and a named anchor among them. A document lost its
+  zero-width spaces and its empty inline elements as the editor read it. Turning a list item back into a paragraph
+  flattened the lists nested inside the item's own list. And a link made after a command replaced the document took the
+  text selected in the document that was replaced.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now
