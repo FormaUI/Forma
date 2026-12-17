@@ -58,9 +58,10 @@ public sealed class RichContentMarkupPolicy : IMarkupPolicy
         "width", "height", "max-width", "max-height", "min-width", "min-height"
     ];
 
+    // What fetches an address or runs an expression, and the backslash, with which CSS spells any of them another way.
     private static readonly string[] StyleDenyList =
     [
-        "url(", "javascript:", "expression(", "@import", "behavior:"
+        "url(", "image-set(", "javascript:", "expression(", "@import", "behavior:", "\\"
     ];
 
     // Each lookup hands back the allowlist's own spelling as the canonical name.

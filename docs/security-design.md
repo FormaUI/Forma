@@ -49,10 +49,12 @@ source, so a test fails on a new one that has no test with hostile input and tak
   fixed to the window as it may be, covers nothing of the host's. A Markdown document gives its elements no attribute
   of its own, and the one style its page keeps is a table column's alignment.
 - **The sanitizer's floor.** Under any markup policy, a host's own among them, the sanitizer drops an event handler
-  attribute and an address that can run script: `javascript:`, `vbscript:`, and a `data:` address of anything but a
-  raster image, a video, audio or captions. It writes a `<` that opens no complete tag as text, so a tag left open at
-  the end of the content can't take the page's markup after it as its end, and every tag in its output is one the
-  sanitizer wrote. A policy narrows what's kept and never lets those through.
+  attribute, a frame's `srcdoc`, which carries a document of its own, and an address that can run script, in every
+  attribute that holds an address, a link's `href`, a form's `action` and an object's `data` among them: `javascript:`,
+  `vbscript:`, and a `data:` address of anything but a raster image, a video, audio or captions. It writes a `<` that
+  opens no complete tag as text, so a tag left open at the end of the content can't take the page's markup after it as
+  its end, and every tag in its output is one the sanitizer wrote. A policy narrows what's kept and never lets those
+  through. The sanitizer's work grows with the content's length alone, whatever the content holds.
 - **Addresses.** Forma writes an address as one of two kinds, each allowing the schemes that can't run script where
   it's written. An address its kind doesn't allow, `javascript:` and `vbscript:` among them, is written inert: the
   element keeps its text and takes no address, and the refusal is logged at `Debug`. A component writes every address
@@ -66,7 +68,8 @@ source, so a test fails on a new one that has no test with hostile input and tak
 - **Styles.** A style Forma writes from data takes it as a typed CSS value, a length, a color or a number Forma
   formats itself, so data can't add a declaration of its own. A script sets a style one property at a time through
   the element's declarations, which the browser parses for that property alone, and a style the sanitizer keeps has
-  lost every rule that fetches an address or runs an expression. A host's own style is the host's, as its class is,
+  lost every rule that fetches an address or runs an expression, and every rule holding an escape, which can spell
+  either. A host's own style is the host's, as its class is,
   and so is the preview style a host writes for a toolbar's option.
 - **The page's own addresses.** What the host configures for the page itself, its base address and its icon, is the
   host's, and a browser runs no script from either.

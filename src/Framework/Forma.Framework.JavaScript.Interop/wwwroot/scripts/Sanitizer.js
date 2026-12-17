@@ -34,6 +34,9 @@ const TagAttributes = new Map([
 
 const UrlAttributes = new Set(['href', 'src', 'poster']);
 
+// A word processor's own rule, one that fetches an address or runs an expression, and the backslash, with which CSS spells any of them another way.
+const UnsafeStyleRule = /mso-|expression\s*\(|url\s*\(|image-set\s*\(|\\/i;
+
 // Raster images alone, since an SVG document can carry script.
 const ImageMediaTypes = new Set([
     'image/png', 'image/apng', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp', 'image/avif', 'image/bmp',
@@ -103,7 +106,7 @@ function cleanAttributes(element) {
         if (name === 'style') {
             const keptDeclarations = attribute.value
                 .split(';')
-                .filter(rule => rule.trim() !== '' && !/mso-|expression\s*\(|url\s*\(/i.test(rule));
+                .filter(rule => rule.trim() !== '' && !UnsafeStyleRule.test(rule));
 
             if (keptDeclarations.length === 0) {
                 element.removeAttribute('style');

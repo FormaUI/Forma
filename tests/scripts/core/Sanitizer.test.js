@@ -56,6 +56,12 @@ describe('Sanitizer', () => {
         expect(result).toBe('<p style="color:red;">Body</p>');
     });
 
+    it('drops a style rule that spells a fetch with an escape or an image set', () => {
+        const result = sanitize('<p style="color:red;background-image:\\75 rl(https://example.com/track);background:image-set(\'https://example.com/track\' 1x)">Body</p>');
+
+        expect(result).toBe('<p style="color:red;">Body</p>');
+    });
+
     it('removes a style attribute left empty after its unsafe rules are dropped', () => {
         const result = sanitize('<p style="mso-layout:none">Body</p>');
 

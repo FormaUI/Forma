@@ -64,8 +64,9 @@ sanitizer.Sanitize("<p>2 < 3</p><meta http-equiv=\"refresh\"");
 ```
 
 Under any policy, the sanitizer drops event handler attributes, those whose name starts with
-`on`, and every address that can run script, which `AddressPolicy.CanRunScript` tells, along with
-comments, doctypes and processing instructions; removes an element whose content
+`on`, a frame's `srcdoc`, and every address that can run script, which `AddressPolicy.CanRunScript`
+tells, in every attribute that holds an address, `href`, `src`, `action`, `formaction` and `data`
+among them, along with comments, doctypes and processing instructions; removes an element whose content
 the policy refuses together with that content; writes void elements such as `br` and `img`
 self-closed; re-escapes every attribute value it keeps; and writes a `<` that opens no complete
 tag as `&lt;`, so the `<` of `2 < 3`, or a tag left open at the end of the content, stays text.
@@ -85,8 +86,8 @@ while at least one of its declarations is permitted.
   target and relation of a link; the source and dimensions of media; the span and scope of a table
   cell; a list's numbering; and any `data-` attribute.
 - **Inline styles**: color, font, text alignment and decoration, line height, margin, padding,
-  border and size, and any custom property starting with `--forma-`. A declaration containing
-  `url(`, `javascript:`, `expression(`, `@import` or `behavior:` is dropped.
+  border and size, and any custom property starting with `--forma-`. A declaration containing a backslash,
+  `url(`, `image-set(`, `javascript:`, `expression(`, `@import` or `behavior:` is dropped.
 - **URLs**: what the address rule below allows for the element the address belongs to, judged as
   a link on an `a`, as an image's source on an `img`, as a video's source or its poster on a
   `video`, as an audio's source on an `audio`, and as a video's or an audio's on a `source`. The

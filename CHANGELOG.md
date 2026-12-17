@@ -69,6 +69,14 @@ set out. What Forma gained before its first release, month by month, is in [the 
   element a style in braces, `{style="position:fixed"}`, and with it lay an unseen link over the whole of the host's
   page. An attribute list in braces now renders as text, and the one style a converted page keeps is a table column's
   alignment.
+- `AllowlistHtmlSanitizer` holds its floor in every attribute and at any length of content, as
+  [the security design](docs/security-design.md#what-forma-writes-into-a-page) sets out. Under a host's own policy
+  that permits one, it now drops an address that can run script from every attribute holding an address, `action`,
+  `formaction`, `data` and `xlink:href` among them, where it judged `href`, `src` and `poster` alone, and it drops a
+  frame's `srcdoc` under any policy. Content opening many tags it never closes, `<a<a<a` repeated, took time growing
+  with the square of its length, and now takes one pass. A style rule holding a backslash
+  or an `image-set(` is dropped, in the sanitizer and in the script that cleans pasted content, since either can spell
+  a fetch the `url(` test misses.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

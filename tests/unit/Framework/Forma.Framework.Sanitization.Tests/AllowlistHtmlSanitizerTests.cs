@@ -153,6 +153,48 @@ public sealed class AllowlistHtmlSanitizerTests
                 () => Assert.Contains("font-size: 1rem", result, StringComparison.Ordinal));
         }
 
+        [Theory]
+        [InlineData("<p style=\"color: red; background-color: \\75 rl(https://example.com/track)\">Body</p>")]
+        [InlineData("<p style=\"color: red; background-color: image-set('https://example.com/track' 1x)\">Body</p>")]
+        public void Should_drop_a_style_declaration_that_spells_a_fetch_another_way(string html)
+        {
+            // Act
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.Equal("<p style=\"color: red\">Body</p>", result);
+        }
+
+        [Theory]
+        [InlineData("", "")]
+        [InlineData("\">", "\">")]
+        [InlineData("'>", "'>")]
+        public void Should_write_each_of_a_million_tags_that_never_close_as_text(string end, string expectedEnd)
+        {
+            // Arrange
+            const int Count = 1_000_000;
+            var html = string.Concat(Enumerable.Repeat("<a", Count)) + end;
+
+            // Act
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.Equal(string.Concat(Enumerable.Repeat("&lt;a", Count)) + expectedEnd, result);
+        }
+
+        [Theory]
+        [InlineData("<a \"<b>x</b><i 'y>z", "&lt;a \"<b>x</b>&lt;i 'y>z")]
+        [InlineData("<a '<b title=\"'\">x</b>", "&lt;a '<b title=\"'\">x</b>")]
+        [InlineData("<a \"<b title='\"'>x</b><i \"", "&lt;a \"<b title=\"&quot;\">x</b>&lt;i \"")]
+        public void Should_keep_a_tag_that_closes_after_one_that_never_does(string html, string expected)
+        {
+            // Act
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.Equal(expected, result);
+        }
+
         [Fact]
         public void Should_keep_a_data_attribute_so_a_host_can_resolve_media()
         {
@@ -382,6 +424,30 @@ public sealed class AllowlistHtmlSanitizerTests
 
             // Assert
             Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("<form action=\"javascript:alert(1)\"><button formaction=\"vbscript:msgbox(1)\">Go</button></form>", "<form><button>Go</button></form>")]
+        [InlineData("<object data=\"data:text/html,&lt;script&gt;alert(1)&lt;/script&gt;\"></object>", "<object></object>")]
+        [InlineData("<svg><a xlink:href=\"javascript:alert(1)\">Stage</a></svg>", "<svg><a>Stage</a></svg>")]
+        [InlineData("<table background=\"javascript:alert(1)\"><tr><td>Stage</td></tr></table>", "<table><tr><td>Stage</td></tr></table>")]
+        public void Should_drop_an_address_that_can_run_script_from_any_attribute_holding_one(string html, string expected)
+        {
+            // Act
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.Equal(expected, result);
+        }
+
+        [Fact]
+        public void Should_drop_a_document_a_frame_carries_in_an_attribute_though_the_policy_permits_it()
+        {
+            // Act
+            var result = _sut.Sanitize("<iframe srcdoc=\"&lt;script&gt;alert(1)&lt;/script&gt;\" title=\"Stage\"></iframe>");
+
+            // Assert
+            Assert.Equal("<iframe title=\"Stage\"></iframe>", result);
         }
 
         [Theory]

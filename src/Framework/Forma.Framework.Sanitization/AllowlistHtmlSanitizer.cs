@@ -1,6 +1,7 @@
 namespace Forma.Framework.Sanitization;
 
 using System.Buffers;
+using System.Collections;
 using System.Net;
 using System.Text;
 
@@ -8,8 +9,8 @@ using System.Text;
 /// <remarks>
 /// Scans the document as spans in a single pass: an element, attribute or CSS declaration the policy
 /// refuses is dropped, an element whose content the policy refuses, such as <c>script</c> or <c>style</c>,
-/// is removed together with its content, an event handler attribute and an address that can run script are always
-/// dropped, an address keeps only a URL the policy permits, a <c>&lt;</c> that opens no tag read whole is escaped as text, so every tag
+/// is removed together with its content, an event handler attribute, an attribute carrying a document of its own and an
+/// address that can run script are always dropped, an address keeps only a URL the policy permits, a <c>&lt;</c> that opens no tag read whole is escaped as text, so every tag
 /// in the output is one the sanitizer wrote, and every attribute value is read with its character references resolved,
 /// as the browser reads it, judged as read and escaped once as it is kept.
 /// </remarks>
@@ -26,8 +27,12 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
     private static readonly HashSet<string> UrlAttributes =
     [
         with(StringComparer.OrdinalIgnoreCase),
-        "href", "src", "poster"
+        "href", "src", "poster", "action", "formaction", "data", "xlink:href", "cite", "background", "ping", "longdesc",
+        "manifest", "codebase", "classid", "archive", "usemap", "icon", "profile"
     ];
+
+    /// <summary>The attribute whose value is a document the browser renders, which no policy judges.</summary>
+    private const string DocumentAttribute = "srcdoc";
 
     /// <summary>The characters escaped in an attribute value.</summary>
     private static readonly SearchValues<char> EscapeTargets = SearchValues.Create("&\"<>");
@@ -62,6 +67,7 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
 
         var source = html.AsSpan();
         var output = new StringBuilder(html.Length);
+        BitArray? unclosedTags = null;
         var index = 0;
 
         while (index < source.Length)
@@ -76,14 +82,14 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
 
             openIndex += index;
             output.Append(source[index..openIndex]);
-            index = SanitizeMarkup(output, source, openIndex);
+            index = SanitizeMarkup(output, source, openIndex, ref unclosedTags);
         }
 
         return output.ToString();
     }
 
     // Handles one '<' and returns where scanning resumes.
-    private int SanitizeMarkup(StringBuilder output, ReadOnlySpan<char> source, int openIndex)
+    private int SanitizeMarkup(StringBuilder output, ReadOnlySpan<char> source, int openIndex, ref BitArray? unclosedTags)
     {
         var remainingSource = source[openIndex..];
 
@@ -100,7 +106,7 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
         }
 
         // A '<' that opens no tag read whole, one whose tag never closes among them, is written as text.
-        if (!TryReadTag(source, openIndex, out var tag, out var afterTag))
+        if (!TryReadTag(source, openIndex, ref unclosedTags, out var tag, out var afterTag))
         {
             output.Append("&lt;");
             return openIndex + 1;
@@ -117,7 +123,8 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
         return afterTag;
     }
 
-    private static bool TryReadTag(ReadOnlySpan<char> source, int start, out HtmlTag tag, out int afterTag)
+    // Reads the tag opening at the start, where it closes.
+    private static bool TryReadTag(ReadOnlySpan<char> source, int start, ref BitArray? unclosedTags, out HtmlTag tag, out int afterTag)
     {
         tag = default;
         afterTag = start;
@@ -150,6 +157,13 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
 
         var nameRange = nameStart..position;
         var attributesStart = position;
+
+        // A tag known to run to the end of the source is refused without reading it again.
+        if (unclosedTags is not null && unclosedTags[attributesStart])
+        {
+            return false;
+        }
+
         var quote = '\0';
 
         // A '>' inside a quoted value belongs to the value.
@@ -178,6 +192,7 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
 
         if (position >= source.Length)
         {
+            unclosedTags ??= FindUnclosedTags(source);
             return false;
         }
 
@@ -189,6 +204,33 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
         tag = new HtmlTag(isClosing, nameRange, attributesStart..attributesEnd, isSelfClosing);
         afterTag = position + 1;
         return true;
+    }
+
+    // The positions a tag's attributes can start at, the end of the source among them, whose tag runs to that end without closing, found
+    // in one pass from the end, so content that opens tags it never closes is read once over, however many it opens.
+    private static BitArray FindUnclosedTags(ReadOnlySpan<char> source)
+    {
+        var unclosedTags = new BitArray(source.Length + 1);
+
+        unclosedTags[source.Length] = true;
+
+        // Whether reading on from the position after this one reaches the end outside a quote, inside a double one and inside a single one.
+        var (reachesEnd, reachesEndInDouble, reachesEndInSingle) = (true, true, true);
+
+        for (var position = source.Length - 1; position >= 0; position--)
+        {
+            (reachesEnd, reachesEndInDouble, reachesEndInSingle) = source[position] switch
+            {
+                '>' => (false, reachesEndInDouble, reachesEndInSingle),
+                '"' => (reachesEndInDouble, reachesEnd, reachesEndInSingle),
+                '\'' => (reachesEndInSingle, reachesEndInDouble, reachesEnd),
+                _ => (reachesEnd, reachesEndInDouble, reachesEndInSingle),
+            };
+
+            unclosedTags[position] = reachesEnd;
+        }
+
+        return unclosedTags;
     }
 
     private static int SkipElementContent(ReadOnlySpan<char> source, int from, ReadOnlySpan<char> name)
@@ -338,8 +380,8 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
         ReadOnlySpan<char> name,
         ReadOnlySpan<char> value)
     {
-        // An event handler attribute is dropped whatever the policy permits.
-        if (name.StartsWith("on", StringComparison.OrdinalIgnoreCase))
+        // An event handler attribute is dropped whatever the policy permits, and so is one whose value is a document of its own.
+        if (name.StartsWith("on", StringComparison.OrdinalIgnoreCase) || name.Equals(DocumentAttribute, StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
