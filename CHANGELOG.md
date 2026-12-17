@@ -55,6 +55,14 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - An application reads a locale pack it references as a project, the same as one it references as a package, as
   [the localization design](docs/localization-design.md#finding-a-pack) sets out. A host can keep a language in its
   own solution this way. This answers [Locali's request 53](docs/features-status.md#localis-requests).
+- `FormaComposer` shows a document only in an editor of the document's format or in a plain text editor, as
+  [the composer design](docs/composer-design.md#37-what-the-host-binds) sets out. A rich text editor that was the only one registered, as in
+  `FormaStandardRichTextEditor` and `FormaCompactRichTextEditor`, or the one `ActiveEditorId` or
+  `ComposerOptions.DefaultEditorId` named, drew a plain text or a Markdown document as markup, unsanitized, a script
+  element in it among the rest. The document now opens in a plain text editor, the fallback one where the host registered
+  none, and the composer picks the editor again when a document of another format is bound or restored by undo.
+  `ComposerPluginCatalog.ResolveEditor` passes over an editor that can't show the document, which `CanShow` answers,
+  and answers `FallbackEditor` where none can.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

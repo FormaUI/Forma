@@ -5,6 +5,7 @@ using System.Globalization;
 
 using Forma.Framework.Browser;
 using Forma.Framework.Browser.Interop.Operations;
+using Forma.Framework.Composer.Documents;
 using Forma.Framework.Composer.Editing;
 using Forma.Framework.Composer.Plugins;
 
@@ -31,8 +32,9 @@ public sealed partial class FormaRichTextPreview(INativeOperations? nativeOperat
     private Print _print = default!;
     private Download _download = default!;
 
+    // The page draws its content as markup, so it takes the content of an HTML document alone.
     private string Content
-        => Composer?.Document.Content ?? string.Empty;
+        => Composer?.Document is { } document && document.Format == ComposerDocumentFormat.Html ? document.Content : string.Empty;
 
     private string PageClass
         => _previewPlugin.Page.IsSheet ? $"forma-composer-preview-page forma-composer-preview-sheet {ProseClass}" : $"forma-composer-preview-page {ProseClass}";

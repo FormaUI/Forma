@@ -7,6 +7,24 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## An editor of the composer shows a document of its own format alone
+
+*December 17, 2026, by a session, checking Forma's security for `1.0.0-preview.32`.*
+
+- **Decided:** the composer opens a document only in an editor that can show it, one of the document's format or a
+  plain text editor, and picks again when the document's format changes under the active editor, as
+  [the composer design](composer-design.md#37-what-the-host-binds) states. A document no registered editor
+  can show opens in the fallback plain text editor.
+- **Why:** the composer sanitizes a document by its format and an editor draws it by its own. A rich text editor that
+  was the only one registered, or the one a host named, drew a plain text or a Markdown document as markup, unsanitized,
+  a script element in it among the rest.
+- **Turned down:**
+  - sanitizing every document as HTML whatever its format, which rewrites a plain text author's `2 < 3`;
+  - encoding another format's content in the rich text editor, whose first commit would store HTML in a document that
+    still names another format;
+  - the named editor winning over the document's format with a conversion as the document loads, which changes the
+    host's stored document before its author has done anything.
+
 ## The security scan has the Showcase close each connection
 
 *December 17, 2026, by a session, checking Forma's security for `1.0.0-preview.32`.*

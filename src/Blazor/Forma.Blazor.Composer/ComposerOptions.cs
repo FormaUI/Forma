@@ -14,7 +14,7 @@ public sealed record ComposerOptions
     /// <summary>Whether the editor switcher is shown.</summary>
     public bool ShowEditorSwitcher { get; init; } = true;
 
-    /// <summary>The identifier of the default editor plugin, where null picks the one matching the document format.</summary>
+    /// <summary>The identifier of the editor plugin that opens a document it can show, where null picks the first of the document's format.</summary>
     public string? DefaultEditorId { get; init; }
 
     /// <summary>Whether the composer can be dragged taller by its block-end grip.</summary>

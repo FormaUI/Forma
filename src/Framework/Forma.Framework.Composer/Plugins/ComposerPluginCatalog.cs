@@ -10,14 +10,19 @@ public sealed class ComposerPluginCatalog
 
     private ComposerPluginCatalog(
         IReadOnlyList<PluginInstance<IComposerPlugin>> availablePlugins,
-        IReadOnlyList<IComposerEditorPlugin> editors)
+        IReadOnlyList<IComposerEditorPlugin> editors,
+        IComposerEditorPlugin fallbackEditor)
     {
         _availablePlugins = availablePlugins;
         Editors = editors;
+        FallbackEditor = fallbackEditor;
     }
 
     /// <summary>The available editors.</summary>
     public IReadOnlyList<IComposerEditorPlugin> Editors { get; }
+
+    /// <summary>The editor that shows a document no available editor can show.</summary>
+    public IComposerEditorPlugin FallbackEditor { get; }
 
     /// <summary>Every available plugin, in the order it was registered.</summary>
     public IEnumerable<IComposerPlugin> Plugins
@@ -25,7 +30,7 @@ public sealed class ComposerPluginCatalog
 
     /// <summary>Creates the catalog of the available plugins among the given instances.</summary>
     /// <param name="instances">The plugins one composer built, each naming what it was registered under.</param>
-    /// <param name="fallbackEditor">The editor to offer when no registered editor is available.</param>
+    /// <param name="fallbackEditor">The plain text editor to offer when no registered editor is available, or none can show a document.</param>
     /// <param name="cancellationToken">Cancels waiting on the plugins' availability.</param>
     /// <remarks>
     /// The catalog keeps, under each owner, the first plugin of each identifier that reports itself available, and offers
@@ -61,16 +66,34 @@ public sealed class ComposerPluginCatalog
             editors.Add(fallbackEditor);
         }
 
-        return new ComposerPluginCatalog(availablePlugins, editors);
+        return new ComposerPluginCatalog(availablePlugins, editors, fallbackEditor);
     }
 
-    /// <summary>Picks the editor to activate.</summary>
-    /// <remarks>The requested editor comes first, then the default one, then the first editor for the document's format, then the first editor.</remarks>
+    /// <summary>Whether the editor can show a document of the format.</summary>
+    /// <remarks>An editor shows a document of its own format, and a plain text editor shows any document as its source.</remarks>
+    public static bool CanShow(IComposerEditorPlugin editor, ComposerDocumentFormat format)
+    {
+        ArgumentNullException.ThrowIfNull(editor);
+        ArgumentNullException.ThrowIfNull(format);
+
+        return editor.Format == format || editor.Format == ComposerDocumentFormat.PlainText;
+    }
+
+    /// <summary>Picks the editor to activate for a document of the format, among those that can show it.</summary>
+    /// <remarks>
+    /// The requested editor comes first, then the default one, then the first editor of the document's format, then the first
+    /// plain text editor, then the fallback editor.
+    /// </remarks>
     public IComposerEditorPlugin ResolveEditor(string? requestedId, string? defaultId, ComposerDocumentFormat format)
-        => Find(requestedId)
-            ?? Find(defaultId)
+    {
+        ArgumentNullException.ThrowIfNull(format);
+
+        return FindShowing(requestedId, format)
+            ?? FindShowing(defaultId, format)
             ?? Editors.FirstOrDefault(editor => editor.Format == format)
-            ?? Editors[0];
+            ?? Editors.FirstOrDefault(editor => editor.Format == ComposerDocumentFormat.PlainText)
+            ?? FallbackEditor;
+    }
 
     /// <summary>The views registered under one editor, in the order they were registered.</summary>
     public IReadOnlyList<IComposerViewPlugin> GetViews(IComposerEditorPlugin editor)
@@ -128,6 +151,6 @@ public sealed class ComposerPluginCatalog
     private static bool IsInScope(PluginInstance<IComposerPlugin> instance, IComposerPlugin surface)
         => instance.Owner is not { } owner || ReferenceEquals(owner.Plugin, surface);
 
-    private IComposerEditorPlugin? Find(string? id)
-        => id is null ? null : Editors.FirstOrDefault(editor => editor.Id == id);
+    private IComposerEditorPlugin? FindShowing(string? id, ComposerDocumentFormat format)
+        => id is null ? null : Editors.FirstOrDefault(editor => editor.Id == id && CanShow(editor, format));
 }

@@ -323,7 +323,7 @@ public sealed class ComposerPluginCatalogTests
         }
 
         [Fact]
-        public async Task Should_resolve_the_first_editor_when_no_rule_matches()
+        public async Task Should_resolve_the_fallback_editor_for_a_document_no_editor_can_show()
         {
             // Arrange
             var catalog = await CreateAsync(CreateInstance(new EditorPlugin("html", ComposerDocumentFormat.Html)));
@@ -332,7 +332,39 @@ public sealed class ComposerPluginCatalogTests
             var resolved = catalog.ResolveEditor("absent", defaultId: "also-absent", ComposerDocumentFormat.PlainText);
 
             // Assert
-            Assert.Equal("html", resolved.Id);
+            Assert.Same(Fallback, resolved);
+        }
+
+        [Theory]
+        [InlineData("html", null)]
+        [InlineData(null, "html")]
+        public async Task Should_pass_over_a_named_editor_of_another_format_than_the_document_s(string? requestedId, string? defaultId)
+        {
+            // Arrange
+            var catalog = await CreateAsync(
+                CreateInstance(new EditorPlugin("html", ComposerDocumentFormat.Html)),
+                CreateInstance(new EditorPlugin("markdown", ComposerDocumentFormat.Markdown)));
+
+            // Act
+            var resolved = catalog.ResolveEditor(requestedId, defaultId, ComposerDocumentFormat.Markdown);
+
+            // Assert
+            Assert.Equal("markdown", resolved.Id);
+        }
+
+        [Fact]
+        public async Task Should_resolve_a_plain_text_editor_for_a_document_no_editor_of_its_format_shows()
+        {
+            // Arrange
+            var catalog = await CreateAsync(
+                CreateInstance(new EditorPlugin("html", ComposerDocumentFormat.Html)),
+                CreateInstance(new EditorPlugin("code", ComposerDocumentFormat.PlainText)));
+
+            // Act
+            var resolved = catalog.ResolveEditor("html", defaultId: null, ComposerDocumentFormat.Markdown);
+
+            // Assert
+            Assert.Equal("code", resolved.Id);
         }
     }
 }

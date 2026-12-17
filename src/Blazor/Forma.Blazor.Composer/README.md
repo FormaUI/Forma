@@ -73,10 +73,15 @@ application's, `ActiveEditorId` with `ActiveEditorIdChanged` to bind the active 
 `History` for an undo stack the host holds; `SwitchEditorAsync` switches the editor from code.
 
 `ComposerOptions` sets `ShowToolbar`, `ShowEditorSwitcher`, `DefaultEditorId` for the editor that
-opens when the document's format alone does not decide it, `IsResizable` for the grip that drags
+opens where more than one can show the document, `IsResizable` for the grip that drags
 the composer taller, `HistoryCapacity` for the undo stack, and `PlainTextUpdateOn` for when text
 typed into the plain text editor reaches the composer: as each character is typed, or, set to
 `TextUpdate.Change`, as the editor commits its edit, as it loses the focus or before a shortcut runs.
+
+An editor shows a document of its own format, and a plain text editor shows any document as its
+source text. A document no registered editor can show opens in a plain text editor, so a
+`FormaStandardRichTextEditor` bound to a plain text or a Markdown document shows its text in a
+text area, never as markup.
 
 ## Choosing the plugins
 

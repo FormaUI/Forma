@@ -17,7 +17,7 @@
         @if (_isInitialized && ShowTabs)
         {
             <FormaTabs ActiveTabId="@ActiveTabId" ActiveTabIdChanged="SelectTabAsync" Label="@L["Editors"]">
-                @foreach (var editor in _pluginCatalog.Editors)
+                @foreach (var editor in SwitcherEditors)
                 {
                     <FormaTab TabId="@editor.Id" Title="@Localizer.Localize(editor, editor.Title)" Icon="editor.Icon">
                         @if (editor.Id == _activeEditor.Id && _activeView is null)

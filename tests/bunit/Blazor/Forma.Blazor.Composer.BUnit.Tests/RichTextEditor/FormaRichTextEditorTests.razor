@@ -984,5 +984,73 @@
                 () => Assert.False(canvas.QuerySelector("a")!.HasAttribute("href")),
                 () => Assert.Equal("Results", canvas.QuerySelector("a")!.TextContent));
         }
+
+        [Theory]
+        [InlineData("text")]
+        [InlineData("markdown")]
+        public void Should_show_a_hostile_document_of_another_format_as_text_under_a_static_render(string formatId)
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+            var model = new TestModel { Body = new(new ComposerDocumentFormat(formatId), HostileMarkup) };
+
+            // Act
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichText" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(cut.FindAll(".forma-composer-rich-text-canvas")),
+                () => Assert.Empty(cut.FindAll("script, img")),
+                () => Assert.Equal(HostileMarkup, cut.Find("textarea").GetAttribute("value")),
+                () => Assert.Equal(HostileMarkup, model.Body.Content));
+        }
+
+        [Fact]
+        public void Should_show_a_hostile_document_of_another_format_the_host_binds_later_as_text()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            var model = new TestModel();
+            string? activeEditorId = null;
+            var cut = ctx.Render<FormaComposer>(parameters => parameters
+                .Add(p => p.Value, model.Body)
+                .Add(p => p.ValueExpression, () => model.Body)
+                .Add(p => p.Plugins, RichText)
+                .Add(p => p.ActiveEditorIdChanged, id => activeEditorId = id));
+            Assert.NotNull(GetCanvas(cut));
+
+            // Act
+            cut.Render(parameters => parameters.Add(p => p.Value, new ComposerDocument(ComposerDocumentFormat.PlainText, HostileMarkup)));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(cut.FindAll(".forma-composer-rich-text-canvas")),
+                () => Assert.Empty(cut.FindAll("script, img")),
+                () => Assert.Equal(HostileMarkup, cut.Find("textarea").GetAttribute("value")),
+                () => Assert.Equal(new PlainTextEditorPlugin().Id, activeEditorId));
+        }
+
+        [Fact]
+        public async Task Should_show_a_hostile_document_of_another_format_its_history_restores_as_text()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            var history = new ComposerHistory();
+            history.Record(new ComposerDocument(ComposerDocumentFormat.PlainText, HostileMarkup));
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichText" History="history" />);
+            var composer = cut.FindComponent<FormaComposer>().Instance;
+
+            // Act
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Undo));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(cut.FindAll(".forma-composer-rich-text-canvas")),
+                () => Assert.Empty(cut.FindAll("script, img")),
+                () => Assert.Equal(HostileMarkup, cut.Find("textarea").GetAttribute("value")),
+                () => Assert.Equal(new ComposerDocument(ComposerDocumentFormat.PlainText, HostileMarkup), model.Body));
+        }
     }
 }

@@ -56,7 +56,7 @@ var result = await commands.ExecuteAsync(command, context, interaction);
 
 | Type | What the composer uses it for |
 | --- | --- |
-| `ComposerPluginCatalog` | The plugins that report themselves available, the first of each `Id` under each owner, with the fallback editor when no editor is available. `ResolveEditor` picks the editor to activate: the requested one, then the default, then the first for the document's format. `GetViews`, `GetFeaturePlugins` and `GetSurfacePlugins` answer what is in play on one surface. |
+| `ComposerPluginCatalog` | The plugins that report themselves available, the first of each `Id` under each owner, with the fallback editor when no editor is available. `ResolveEditor` picks the editor to activate among those that can show the document, which `CanShow` answers: the requested one, then the default, then the first of the document's format, then the first plain text editor, then `FallbackEditor`. `GetViews`, `GetFeaturePlugins` and `GetSurfacePlugins` answer what is in play on one surface. |
 | `ComposerCommandRegistry` | Every command the composer can run. `ExecuteAsync` runs the engine's own commands first, then the plugin that named the command or its prefix, and answers `ComposerCommandResult.Engine`, `Plugin` or `Unhandled`. |
 | `ComposerKeyBindingSource` | `Default` carries the engine's shortcuts: Ctrl+Z for undo, Ctrl+Y and Ctrl+Shift+Z for redo. |
 | `ComposerToolbarLayout` | `Create` for an editor's toolbar and `CreateForView` for a view's bar lay contributions out as `Rows` of `ComposerToolbarRowLayout`, localized through the function they are given. `Coalesce` folds groups sharing an identifier into the first of them. |

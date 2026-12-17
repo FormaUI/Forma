@@ -109,6 +109,10 @@ public sealed partial class FormaComposer(
     private bool ShowTabs
         => Options.ShowEditorSwitcher && (_pluginCatalog.Editors.Count > 1 || ActiveViews.Count > 0);
 
+    // The editors the switcher lists: those available, and the fallback editor while it shows a document none of them can.
+    private IReadOnlyList<IComposerEditorPlugin> SwitcherEditors
+        => _pluginCatalog.Editors.Contains(_activeEditor) ? _pluginCatalog.Editors : [.. _pluginCatalog.Editors, _activeEditor];
+
     private IReadOnlyList<IComposerViewPlugin> ActiveViews
         => _activeViews ??= _pluginCatalog.GetViews(_activeEditor);
 
@@ -341,6 +345,8 @@ public sealed partial class FormaComposer(
 
         if (_isInitialized)
         {
+            await RealignEditorAsync();
+
             if (ActiveEditorId is not null && ActiveEditorId != _activeEditor.Id)
             {
                 await SwitchEditorAsync(ActiveEditorId);
@@ -482,6 +488,27 @@ public sealed partial class FormaComposer(
         }
 
         StateHasChanged();
+    }
+
+    // The active editor is one that can show the document, which a document of another format, bound by the host or restored from the
+    // history, changes; the editor is replaced before anything renders, so no editor draws a document of another format as its own.
+    private async Task RealignEditorAsync()
+    {
+        if (ComposerPluginCatalog.CanShow(_activeEditor, CurrentDocument.Format))
+        {
+            return;
+        }
+
+        _activeEditor = _pluginCatalog.ResolveEditor(ActiveEditorId, Options.DefaultEditorId, CurrentDocument.Format);
+        _activeView = null;
+        _activeViews = null;
+
+        await RescopeAsync();
+
+        if (ActiveEditorIdChanged.HasDelegate)
+        {
+            await ActiveEditorIdChanged.InvokeAsync(_activeEditor.Id);
+        }
     }
 
     // The editor in the surface brings the document in step with what the reader did in it, before anything reads it.
@@ -744,29 +771,24 @@ public sealed partial class FormaComposer(
             : document;
 
     private Task HandleUndoAsync()
-    {
-        var undoneDocument = _history.Undo();
-
-        if (undoneDocument is not null)
-        {
-            CurrentValue = Sanitize(undoneDocument);
-            StateHasChanged();
-        }
-
-        return Task.CompletedTask;
-    }
+        => RestoreAsync(_history.Undo());
 
     private Task HandleRedoAsync()
-    {
-        var redoneDocument = _history.Redo();
+        => RestoreAsync(_history.Redo());
 
-        if (redoneDocument is not null)
+    // A document the history holds becomes the composer's, shown by an editor that can show it.
+    private async Task RestoreAsync(ComposerDocument? restoredDocument)
+    {
+        if (restoredDocument is null)
         {
-            CurrentValue = Sanitize(redoneDocument);
-            StateHasChanged();
+            return;
         }
 
-        return Task.CompletedTask;
+        CurrentValue = Sanitize(restoredDocument);
+
+        await RealignEditorAsync();
+
+        StateHasChanged();
     }
 
     /// <inheritdoc />

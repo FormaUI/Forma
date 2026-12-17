@@ -10,6 +10,7 @@ using Forma.Blazor.Components.Composer.Interop;
 using Forma.Blazor.Components.Composer.RichTextEditor.Plugins;
 using Forma.Framework.Browser;
 using Forma.Framework.Browser.Interop.Text;
+using Forma.Framework.Composer.Documents;
 using Forma.Framework.Composer.Editing;
 using Forma.Framework.Composer.Plugins;
 using Forma.Framework.Input;
@@ -88,6 +89,10 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
     private bool IsSelectionBarShown
         => Composer?.IsSelectionBarShown ?? true;
 
+    // The canvas draws its content as markup, so it takes the content of an HTML document alone.
+    private string? DocumentContent
+        => Composer?.Document is { } document && document.Format == ComposerDocumentFormat.Html ? document.Content : null;
+
     /// <summary>Whether the composer holds any gutter markers.</summary>
     private bool HasMarkers
         => Composer?.Regions.GutterMarkers.Count > 0;
@@ -104,7 +109,7 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
 
         // The canvas attaches empty, and the document is written into it as a text of .NET's own.
         _edits = new DomTextEdits(Context.DomEngine, string.Empty, HandleContentChangedAsync);
-        _committedContent = _receivedContent = Composer?.Document.Content;
+        _committedContent = _receivedContent = DocumentContent;
         _canvasText = _committedContent ?? string.Empty;
 
         _editorPlugin = Editor as RichTextEditorPlugin
@@ -127,7 +132,7 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
-        var documentContent = Composer?.Document.Content;
+        var documentContent = DocumentContent;
 
         if (documentContent == _receivedContent)
         {
@@ -188,7 +193,7 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
 
         try
         {
-            if (Composer is null || Interaction is null || change.IsFaulted)
+            if (Composer is null || Interaction is null || change.IsFaulted || Composer.Document.Format != ComposerDocumentFormat.Html)
             {
                 return;
             }
