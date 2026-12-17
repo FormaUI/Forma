@@ -26,7 +26,13 @@ public sealed partial class FormaToastContainer : FormaElementBase
     [Inject] private TimeProvider Clock { get; set; } = default!;
 
     /// <inheritdoc />
-    protected override void OnInitialized() => ToastService.Subscribe(HandleChangeAsync);
+    protected override void OnInitialized()
+    {
+        ToastService.Subscribe(HandleChangeAsync);
+
+        // A toast shown before the container was there leaves on time as one shown after does.
+        ScheduleAutoRemoval();
+    }
 
     private static Glyph GetMarker(ToastType type)
         => type switch

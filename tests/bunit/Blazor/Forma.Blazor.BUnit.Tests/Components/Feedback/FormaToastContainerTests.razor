@@ -213,6 +213,26 @@
         }
 
         [Fact]
+        public async Task Should_remove_on_time_a_toast_shown_before_the_container_was_there()
+        {
+            // Arrange
+            using var ctx = new FormaToastContainerTests();
+            var service = ctx.Services.GetRequiredService<IToastService>();
+            await service.ShowAsync("Saved!", duration: TimeSpan.FromSeconds(3), cancellationToken: TestContext.Current.CancellationToken);
+            var cut = ctx.Render(@<FormaToastContainer />);
+            var shownAtFirst = cut.FindAll(".forma-toast").Count;
+
+            // Act
+            await cut.ReleaseAsync(() => ctx.Clock.Advance(TimeSpan.FromSeconds(3)));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(1, shownAtFirst),
+                () => Assert.Empty(service.Toasts),
+                () => Assert.Empty(cut.FindAll(".forma-toast")));
+        }
+
+        [Fact]
         public async Task Should_hand_the_renderer_a_failure_in_removing_a_toast_whose_duration_passed()
         {
             // Arrange — a subscriber of the service's own that fails once the toast is shown
