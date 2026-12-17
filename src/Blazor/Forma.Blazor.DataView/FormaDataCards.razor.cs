@@ -19,8 +19,9 @@ public sealed partial class FormaDataCards<TItem>(IIconProvider? iconProvider = 
 {
     private const string ViewKey = "cards";
 
-    // More columns than any screen has pixels across, at the browser's smallest zoom.
-    private const int MaximumColumnCount = 1 << 16;
+    // The most columns a screen holds: an 8K screen, 7,680 pixels across, at the browser's smallest zoom, a quarter, packed with cards
+    // no wider than the smallest target, 24 pixels.
+    private const int MaximumColumnCount = 1_280;
 
     // What the cards are given that is not their own: the host's attributes, which never change how a card is drawn.
     private static readonly string[] _parametersLeftOut = [nameof(Id), nameof(Class), nameof(Style)];
