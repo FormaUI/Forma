@@ -178,4 +178,33 @@ public sealed class UploadBatchTests
             () => Assert.Equal(TimeSpan.FromSeconds(2), moving.EstimatedTimeRemaining),
             () => Assert.Null(done.EstimatedTimeRemaining));
     }
+
+    [Fact]
+    public void Should_total_sizes_past_what_a_long_holds_as_the_largest_it_holds()
+    {
+        // Act
+        var set = CreateSet(("one.bin", long.MaxValue), ("two.bin", long.MaxValue));
+
+        // Assert
+        Assert.Equal(long.MaxValue, set.TotalBytes);
+    }
+
+    [Fact]
+    public void Should_estimate_no_time_for_a_remainder_longer_than_a_time_span_holds()
+    {
+        // Arrange
+        var clock = new FakeTimeProvider();
+        var set = CreateSet(clock, ("one.bin", long.MaxValue));
+        set.BeginUpload();
+        set.SetFileState(0, UploadState.Uploading, percent: 0);
+        clock.Advance(TimeSpan.FromSeconds(10));
+
+        // Act
+        set.UpdateFileProgress(0, percent: 0, bytesTransferred: 1);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Null(set.EstimatedTimeRemaining),
+            () => Assert.Null(set[0].EstimatedTimeRemaining));
+    }
 }

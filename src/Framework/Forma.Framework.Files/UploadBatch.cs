@@ -37,11 +37,11 @@ public sealed class UploadBatch(TimeProvider clock)
 
     /// <summary>How many bytes the whole batch holds.</summary>
     public long TotalBytes
-        => _files.Sum(file => file.TotalBytes);
+        => Sum(static file => file.TotalBytes);
 
     /// <summary>How many of the batch's bytes have reached the store.</summary>
     public long BytesTransferred
-        => _files.Sum(file => file.BytesTransferred);
+        => Sum(static file => file.BytesTransferred);
 
     /// <summary>How long the run has been going, or ran in total.</summary>
     public TimeSpan Elapsed
@@ -54,6 +54,19 @@ public sealed class UploadBatch(TimeProvider clock)
     /// <summary>How long the rest of the batch needs at the current rate.</summary>
     public TimeSpan? EstimatedTimeRemaining
         => TransferTimeEstimator.EstimateRemainingTime(BytesTransferred, TotalBytes, Elapsed);
+
+    // A sum past what a long holds is the largest a long holds.
+    private long Sum(Func<UploadFile, long> selector)
+    {
+        var total = 0L;
+        foreach (var file in _files)
+        {
+            var bytes = selector(file);
+            total = bytes > long.MaxValue - total ? long.MaxValue : total + bytes;
+        }
+
+        return total;
+    }
 
     /// <summary>Empties the batch and resets its clock.</summary>
     public void Clear()
