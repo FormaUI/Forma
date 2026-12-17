@@ -57,6 +57,7 @@
                        aria-busy="@(_isAdding || IsSearching ? "true" : null)"
                        aria-describedby="@DescribedBy"
                        autocomplete="off"
+                       maxlength="@MaxLength"
                        placeholder="@Placeholder"
                        value="@ShownText"
                        disabled="@(IsFieldDisabled && !ShowsDisabledReason)"

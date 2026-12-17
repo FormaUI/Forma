@@ -95,7 +95,10 @@ Every size Forma accepts from the browser has a cap, and a check holds it.
 - **A value in pieces.** A value reaching .NET in pieces is read only up to the length its caller names, and holds
   memory as its pieces arrive, never by the length it declared.
 - **A text field.** The text a field holds in .NET grows no longer than its `MaxLength`, and a field with none no
-  longer than the largest value a transfer carries, whatever edits the browser sends.
+  longer than the largest value a transfer carries, whatever edits the browser sends. A field that reads its text as
+  it's typed, a password, a number, a time, a search or a combo box's, always has a `MaxLength`, so what it reads is
+  short.
+- **A query.** A list ranks its items by the first sixteen words typed.
 - **A typed prefix.** The characters type-ahead gathers start again past 256.
 - **The framework's own limits**, such as the largest message a circuit accepts, belong to the host. The README of
   each package names those a host sets, and what Forma needs of them.

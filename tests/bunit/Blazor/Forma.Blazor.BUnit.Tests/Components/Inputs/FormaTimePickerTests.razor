@@ -203,7 +203,7 @@
             // Assert
             Assert.Multiple(
                 () => Assert.Equal(new TimeOnly(17, 0), model.End),
-                () => Assert.Equal("The Ends field must be a time.", cut.Find(".forma-field-message").TextContent),
+                () => Assert.Equal("Your text is longer than this field accepts. Shorten it to try again.", cut.Find(".forma-field-message").TextContent),
                 () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted));
         }
 
@@ -923,4 +923,28 @@
 
     private static string FormatInEnglish(string text)
         => CultureText.FormatTimes(text, CultureInfo.GetCultureInfo("en-US"));
+
+    public sealed class MaximumLength
+    {
+        [Fact]
+        public async Task Should_refuse_text_longer_than_any_time_it_reads()
+        {
+            // Arrange — a field sent a text longer than a browser lets a reader type into it
+            using var ctx = new FormaTimePickerTests();
+            using var culture = new CultureFixture("en-US");
+            var fields = new TextFieldProbe(ctx);
+            var model = new Shift();
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTimePicker @bind-Value="model.End" Label="Ends" />
+            </FakeFormHost>);
+
+            // Act
+            await fields.TypeAsync(cut.Find("input"), new string('1', 65));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("64", cut.Find("input").GetAttribute("maxlength")),
+                () => Assert.Equal(["Your text is longer than this field accepts. Shorten it to try again."], cut.FindAll(".forma-field-message").Select(message => message.TextContent)));
+        }
+    }
 }

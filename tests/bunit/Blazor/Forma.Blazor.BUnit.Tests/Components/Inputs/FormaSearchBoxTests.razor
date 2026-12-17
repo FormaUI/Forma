@@ -455,4 +455,58 @@
             Assert.False(cut.Find("input").HasAttribute("data-forma-route-keys"));
         }
     }
+
+    public sealed class MaximumLength
+    {
+        [Fact]
+        public async Task Should_refuse_text_longer_than_its_maximum_length()
+        {
+            // Arrange — a field sent a text longer than a browser lets a reader type into it
+            using var ctx = new FormaSearchBoxTests();
+            var fields = new TextFieldProbe(ctx);
+            var bound = new List<string>();
+            var cut = ctx.Render(@<FormaSearchBox ValueChanged="bound.Add" />);
+
+            // Act
+            await fields.TypeAsync(cut.Find("input"), new string('a', 257));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("256", cut.Find("input").GetAttribute("maxlength")),
+                () => Assert.Empty(bound));
+        }
+
+        [Fact]
+        public async Task Should_take_text_as_long_as_the_maximum_length_its_options_set()
+        {
+            // Arrange
+            using var ctx = new FormaSearchBoxTests();
+            var fields = new TextFieldProbe(ctx);
+            var bound = new List<string>();
+            var cut = ctx.Render(@<FormaSearchBox ValueChanged="bound.Add" Options="@(new SearchBoxOptions { MaxLength = 4 })" />);
+            var field = cut.Find("input");
+
+            // Act
+            await fields.TypeAsync(field, "cove");
+            await fields.TypeAsync(field, "cover");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("4", cut.Find("input").GetAttribute("maxlength")),
+                () => Assert.Equal(["cove"], bound));
+        }
+
+        [Fact]
+        public void Should_reject_a_maximum_length_below_one()
+        {
+            // Arrange
+            using var ctx = new FormaSearchBoxTests();
+
+            // Act
+            var act = () => ctx.Render(@<FormaSearchBox Options="@(new SearchBoxOptions { MaxLength = 0 })" />);
+
+            // Assert
+            Assert.Throws<ArgumentOutOfRangeException>(act);
+        }
+    }
 }

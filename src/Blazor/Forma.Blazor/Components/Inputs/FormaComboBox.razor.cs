@@ -67,9 +67,6 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
         ],
     };
 
-    // Each edit reaches the component as it's typed, so the list narrows with every key.
-    private static readonly TextEditOptions EditOptions = new() { SendsOnInput = true };
-
     // How long typing pauses before the host is asked for the options matching it.
     private static readonly TimeSpan SearchDelay = TimeSpan.FromMilliseconds(300);
 
@@ -101,6 +98,9 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
 
     /// <summary>The text shown in the field while it holds none.</summary>
     [Parameter] public string? Placeholder { get; set; }
+
+    /// <summary>The greatest number of characters the field accepts.</summary>
+    [Parameter] public int MaxLength { get; set; } = 256;
 
     /// <summary>The label a value no option holds goes by, where null uses the value's own text in the culture.</summary>
     [Parameter] public Func<TValue, string>? ValueLabel { get; set; }
@@ -164,6 +164,10 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
 
     private bool IsOpen
         => Popover is { IsOpen: true };
+
+    // Each edit reaches the component as it's typed, so the list narrows with every key.
+    private TextEditOptions EditOptions
+        => new() { SendsOnInput = true, MaxLength = MaxLength };
 
     private bool IsNative
         => !RendererInfo.IsInteractive && IsPostable;
@@ -257,6 +261,7 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
     {
         ArgumentNullException.ThrowIfNull(Options);
         ArgumentException.ThrowIfNullOrWhiteSpace(Label);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxLength, 1);
 
         // The options now hold the one held, which they carry from here on.
         if (_heldOption is { } heldOption && Options.Any(option => EqualityComparer<TValue>.Default.Equals(option.Value, heldOption.Value)))

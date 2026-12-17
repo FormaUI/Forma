@@ -333,4 +333,39 @@
             Assert.Equal("ArrowDown ArrowUp Enter", cut.Find("input").GetAttribute("data-forma-route-keys"));
         }
     }
+
+    public sealed class MaximumLength
+    {
+        [Fact]
+        public async Task Should_refuse_a_query_longer_than_its_search_accepts()
+        {
+            // Arrange — a search sent a text longer than a browser lets a reader type into it
+            using var ctx = new FormaCommandPaletteTests();
+            var fields = new TextFieldProbe(ctx);
+            var cut = ctx.Render(@<FormaCommandPalette Commands="CreateCommands()" Open="true" />);
+
+            // Act
+            await fields.TypeAsync(cut.Find("input[role=combobox]"), new string('z', 257));
+
+            // Assert — the commands stand as they did before anything was typed
+            Assert.Multiple(
+                () => Assert.Equal("256", cut.Find("input[role=combobox]").GetAttribute("maxlength")),
+                () => Assert.Equal(5, GetResults(cut).Count));
+        }
+
+        [Fact]
+        public async Task Should_rank_by_no_more_than_the_first_sixteen_words_typed()
+        {
+            // Arrange
+            using var ctx = new FormaCommandPaletteTests();
+            var fields = new TextFieldProbe(ctx);
+            var cut = ctx.Render(@<FormaCommandPalette Commands="CreateCommands()" Open="true" />);
+
+            // Act — sixteen words every result of "or" holds, then one no command holds
+            await fields.TypeAsync(cut.Find("input[role=combobox]"), string.Join(' ', Enumerable.Repeat("or", 16)) + " invoices");
+
+            // Assert
+            Assert.Equal(["Orders (Store)", "New Order (Store › Orders)", "Reset password (Account › Settings)", "Settings (Store)"], GetResults(cut));
+        }
+    }
 }

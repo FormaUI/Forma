@@ -20,6 +20,9 @@ public sealed partial class FormaNumberInput<TValue> : FormaInputBase<TValue>, I
     private const string IncreaseAction = "number-input.increase";
     private const string DecreaseAction = "number-input.decrease";
 
+    // The most characters the field takes, more than any number it reads is written in.
+    private const int MaxTextLength = 64;
+
     // The vertical arrows step the number through routes on the field itself, which a host can remap.
     private static readonly InputProfile StepProfile = new()
     {
@@ -93,7 +96,7 @@ public sealed partial class FormaNumberInput<TValue> : FormaInputBase<TValue>, I
         : (decimal.MinValue, decimal.MaxValue);
 
     // Each edit drafts the number as it is typed, and the field's commit reads it.
-    private static readonly TextEditOptions EditOptions = new() { SendsOnInput = true };
+    private static readonly TextEditOptions EditOptions = new() { SendsOnInput = true, MaxLength = MaxTextLength };
 
     private InputRegistration _inputRegistration = default!;
     private DomTextEdits _edits = default!;

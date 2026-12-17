@@ -12,6 +12,9 @@ public sealed record SearchBoxOptions
     /// <summary>Placeholder text shown when the field is empty, or null for the default placeholder.</summary>
     public string? Placeholder { get; init; }
 
+    /// <summary>The greatest number of characters the field accepts.</summary>
+    public int MaxLength { get; init; } = 256;
+
     /// <summary>Whether the field is disabled.</summary>
     public bool Disabled { get; init; }
 }

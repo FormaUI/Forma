@@ -15,6 +15,7 @@
                    data-forma-route-keys="@(RendererInfo.IsInteractive ? RouteKeys : null)"
                    type="search"
                    dir="auto"
+                   maxlength="@Options.MaxLength"
                    placeholder="@EffectivePlaceholder"
                    value="@ShownText"
                    disabled="@Options.Disabled" />

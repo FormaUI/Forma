@@ -294,6 +294,14 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaVideoPlayer` sandboxes the frame of a YouTube, Vimeo or Twitch player, or a host's own provider's, to the
   player's scripts in its own origin, as [the media design](docs/media-design.md#decision-summary) sets out, so the
   player can't navigate the page, submit a form or open a window. The frame had no sandbox.
+- A field that reads its text as it's typed takes no more of it than it can use, as
+  [the security design](docs/security-design.md#limits) sets out. `FormaPasswordBox` and `FormaComboBox` take a
+  `MaxLength`, and `FormaSearchBox` one in `SearchBoxOptions.MaxLength`, each 256 unless a host sets another.
+  `FormaNumberInput` and the time of `FormaTimePicker` and `FormaDateTimePicker` take 64 characters, and the searches
+  of `FormaMultiSelect` and `FormaCommandPalette` 256. Each writes its limit as the field's `maxlength`. A text sent
+  past a browser's own field reached each of them at any length up to `JSTransferOptions.MaximumLength`, and a
+  password's rating, or a list's ranking, took time growing faster than the text. A list ranks by the first sixteen
+  words typed, in `FormaComboBox`, `FormaMultiSelect` and `FormaCommandPalette`.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

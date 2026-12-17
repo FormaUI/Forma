@@ -27,6 +27,9 @@ public sealed partial class FormaCommandPalette : FormaElementBase
     private const string PreviousAction = "command-palette.previous";
     private const string RunAction = "command-palette.run";
 
+    // The most characters the search takes.
+    private const int MaxQueryLength = 256;
+
     // The arrows move through the results and Enter runs the one they rest on; Escape is the dialog's, which closes the palette.
     private static readonly InputProfile SearchProfile = new()
     {
@@ -41,7 +44,7 @@ public sealed partial class FormaCommandPalette : FormaElementBase
     // The keys the field's routes take in, which the router holds from the page's start until the field's registration answers.
     private static readonly string? RouteKeys = InputRegistration.GetRouteKeys(SearchProfile);
 
-    private static readonly TextEditOptions EditOptions = new() { SendsOnInput = true };
+    private static readonly TextEditOptions EditOptions = new() { SendsOnInput = true, MaxLength = MaxQueryLength };
 
     private static readonly DialogOptions PaletteDialogOptions = new() { ShowCancelAction = false, ShowConfirmAction = false };
 

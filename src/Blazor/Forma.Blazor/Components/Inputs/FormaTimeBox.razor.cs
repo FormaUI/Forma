@@ -19,6 +19,9 @@ public sealed partial class FormaTimeBox : FormaComponentBase, IDisableable
     private const string PreviousAction = "time-box.previous";
     private const string ChooseAction = "time-box.choose";
 
+    // The most characters the field takes, more than any culture writes a time in.
+    private const int MaxTextLength = 64;
+
     // The vertical arrows open the list and move through it; Enter takes the highlighted time only while the list is open, leaving it to
     // the form otherwise. Escape is the popover's, which closes the list without taking a time.
     private static readonly InputProfile ClosedProfile = new()
@@ -106,7 +109,7 @@ public sealed partial class FormaTimeBox : FormaComponentBase, IDisableable
     [Inject] private InputRouter InputRouter { get; set; } = default!;
 
     // Each edit reaches the owner as it is typed, and the field's commit as its change.
-    private static readonly TextEditOptions EditOptions = new() { SendsOnInput = true };
+    private static readonly TextEditOptions EditOptions = new() { SendsOnInput = true, MaxLength = MaxTextLength };
 
     private static readonly FocusWatchOptions FocusOptions = new();
 

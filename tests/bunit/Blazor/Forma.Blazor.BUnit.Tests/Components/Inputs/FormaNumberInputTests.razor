@@ -202,7 +202,7 @@
             // Assert
             Assert.Multiple(
                 () => Assert.Equal(5, model.Count),
-                () => Assert.Equal("The In stock field must be a number.", cut.Find(".forma-field-message").TextContent),
+                () => Assert.Equal("Your text is longer than this field accepts. Shorten it to try again.", cut.Find(".forma-field-message").TextContent),
                 () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted));
         }
 
@@ -1267,6 +1267,30 @@
 
             // Assert
             Assert.False(cut.Find("input").HasAttribute("data-forma-route-keys"));
+        }
+    }
+
+    public sealed class MaximumLength
+    {
+        [Fact]
+        public async Task Should_refuse_text_longer_than_any_number_it_reads()
+        {
+            // Arrange — a field sent a text longer than a browser lets a reader type into it
+            using var ctx = new FormaNumberInputTests();
+            using var culture = new CultureFixture("en-US");
+            var fields = new TextFieldProbe(ctx);
+            var model = new Stock();
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaNumberInput @bind-Value="model.Price" Label="Price" />
+            </FakeFormHost>);
+
+            // Act
+            await fields.TypeAsync(cut.Find("input"), new string('1', 65));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("64", cut.Find("input").GetAttribute("maxlength")),
+                () => Assert.Equal(["Your text is longer than this field accepts. Shorten it to try again."], cut.FindAll(".forma-field-message").Select(message => message.TextContent)));
         }
     }
 }

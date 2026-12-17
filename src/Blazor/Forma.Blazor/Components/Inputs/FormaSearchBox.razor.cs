@@ -27,9 +27,6 @@ public sealed partial class FormaSearchBox : FormaElementBase
     // The keys the field's routes take in, which the router holds from the page's start until the field's registration answers.
     private static readonly string? RouteKeys = InputRegistration.GetRouteKeys(SearchProfile);
 
-    // A search reaches the component as each character is typed.
-    private static readonly TextEditOptions EditOptions = new() { SendsOnInput = true };
-
     private InputRegistration _inputRegistration = default!;
     private DomTextEdits _edits = default!;
 
@@ -57,6 +54,10 @@ public sealed partial class FormaSearchBox : FormaElementBase
     private string? ShownText
         => _edits.GetShownText(Value);
 
+    // A search reaches the component as each character is typed.
+    private TextEditOptions EditOptions
+        => new() { SendsOnInput = true, MaxLength = Options.MaxLength };
+
     private string EffectivePlaceholder
         => Options.Placeholder ?? L["Search..."].Value;
 
@@ -75,6 +76,7 @@ public sealed partial class FormaSearchBox : FormaElementBase
     {
         ArgumentNullException.ThrowIfNull(Options);
         ArgumentOutOfRangeException.ThrowIfLessThan(Options.DebounceDelay, TimeSpan.Zero, nameof(Options));
+        ArgumentOutOfRangeException.ThrowIfLessThan(Options.MaxLength, 1, nameof(Options));
     }
 
     // The keys answer as soon as the field is drawn, alongside its edits, which may still be attaching; a search pressed before the edits

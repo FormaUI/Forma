@@ -37,6 +37,9 @@ public sealed partial class FormaPasswordBox : FormaInputBase<string?>
     /// <summary>The autocomplete token passed to the input, such as "current-password" or "new-password".</summary>
     [Parameter] public string AutoComplete { get; set; } = "current-password";
 
+    /// <summary>The greatest number of characters the field accepts.</summary>
+    [Parameter] public int MaxLength { get; set; } = 256;
+
     /// <summary>How the typed value's strength is judged and shown.</summary>
     [Parameter] public PasswordStrengthOptions StrengthOptions { get; set; } = PasswordStrengthOptions.Default;
 
@@ -46,9 +49,11 @@ public sealed partial class FormaPasswordBox : FormaInputBase<string?>
     // One meter segment per rating.
     private static readonly int SegmentCount = Enum.GetValues<PasswordStrength>().Length;
 
-    // A password reaches the component as each character is typed, which the strength and the advice follow.
-    private static readonly TextEditOptions EditOptions = new() { SendsOnInput = true };
     private static readonly AutofillWatchOptions AutofillOptions = new();
+
+    // A password reaches the component as each character is typed, which the strength and the advice follow.
+    private TextEditOptions EditOptions
+        => new() { SendsOnInput = true, MaxLength = MaxLength };
 
     private PasswordStrength? Strength
         => !StrengthOptions.ShowMeter || string.IsNullOrEmpty(CurrentValue) ? null
@@ -216,6 +221,7 @@ public sealed partial class FormaPasswordBox : FormaInputBase<string?>
     protected override void OnParametersSet()
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(Label);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxLength, 1);
         ArgumentNullException.ThrowIfNull(StrengthOptions);
         Reassess();
     }

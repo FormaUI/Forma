@@ -6,7 +6,8 @@ using System.Globalization;
 /// <remarks>
 /// Every word typed must start or appear in an item's name or its place, compared in the culture ignoring case and accents. An
 /// item whose name starts with the whole query comes first; the rest follow by how well each word matched, a word starting a word
-/// of the name before one appearing inside it, and the name before the place; ties keep the items' own order.
+/// of the name before one appearing inside it, and the name before the place; ties keep the items' own order. Words typed past the
+/// first sixteen are left out, so a query's ranking takes no longer than sixteen words' does.
 /// </remarks>
 internal static class QueryRanking
 {
@@ -20,6 +21,9 @@ internal static class QueryRanking
     private const int InPlace = 4;
     private const int Unmatched = -1;
 
+    // The most words of a query that are ranked.
+    private const int MaxWordCount = 16;
+
     /// <summary>The items that match <paramref name="query"/>, in the order a reader looks for them; every item, in order, where nothing is typed.</summary>
     /// <param name="items">The items, in their own order.</param>
     /// <param name="getName">Reads an item's name.</param>
@@ -32,7 +36,7 @@ internal static class QueryRanking
         ArgumentNullException.ThrowIfNull(getName);
         ArgumentNullException.ThrowIfNull(culture);
 
-        var words = SplitWords(query);
+        var words = SplitWords(query, MaxWordCount);
 
         if (words.Length == 0)
         {
@@ -120,10 +124,10 @@ internal static class QueryRanking
     }
 
     private static bool StartsAWord(CompareInfo compareInfo, string text, string word)
-        => SplitWords(text).Any(part => compareInfo.IsPrefix(part, word, Loose));
+        => SplitWords(text, int.MaxValue).Any(part => compareInfo.IsPrefix(part, word, Loose));
 
-    // Words are what the spaces, the punctuation and the symbols between them leave.
-    private static string[] SplitWords(string? text)
+    // Words are what the spaces, the punctuation and the symbols between them leave, the first of them up to the count given.
+    private static string[] SplitWords(string? text, int maxCount)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -133,7 +137,7 @@ internal static class QueryRanking
         var words = new List<string>();
         var start = -1;
 
-        for (var index = 0; index <= text.Length; index++)
+        for (var index = 0; index <= text.Length && words.Count < maxCount; index++)
         {
             var isSeparator = index == text.Length || char.IsWhiteSpace(text[index]) || char.IsPunctuation(text[index]) || char.IsSymbol(text[index]);
 

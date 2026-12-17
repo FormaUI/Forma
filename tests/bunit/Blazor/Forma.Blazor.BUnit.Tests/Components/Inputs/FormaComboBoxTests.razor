@@ -1184,4 +1184,72 @@
             Assert.Equal("ArrowDown ArrowUp", cut.Find("input").GetAttribute("data-forma-route-keys"));
         }
     }
+
+    public sealed class MaximumLength
+    {
+        private static readonly List<SelectOption<int?>> Teams = [new(1, "Real Madrid"), new(2, "Rayo Vallecano")];
+
+        [Fact]
+        public async Task Should_refuse_text_longer_than_its_maximum_length()
+        {
+            // Arrange — a field sent a text longer than a browser lets a reader type into it
+            using var ctx = new FormaComboBoxTests();
+            var probe = new DomProbe<FocusState>(ctx);
+            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var model = new FakeModel();
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaComboBox TValue="int?" @bind-Value="model.Status" Options="Teams" Label="Team" />
+            </FakeFormHost>);
+
+            // Act
+            await fields.TypeAsync(cut.Find("input"), new string('a', 257));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("256", cut.Find("input").GetAttribute("maxlength")),
+                () => Assert.Equal("false", cut.Find("input").GetAttribute("aria-expanded")),
+                () => Assert.Equal(["Your text is longer than this field accepts. Shorten it to try again."], cut.FindAll(".forma-field-message").Select(message => message.TextContent)));
+        }
+
+        [Fact]
+        public async Task Should_narrow_by_text_as_long_as_the_maximum_length_its_host_sets()
+        {
+            // Arrange
+            using var ctx = new FormaComboBoxTests();
+            var probe = new DomProbe<FocusState>(ctx);
+            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var model = new FakeModel();
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaComboBox TValue="int?" @bind-Value="model.Status" Options="Teams" Label="Team" MaxLength="4" />
+            </FakeFormHost>);
+            var field = cut.Find("input");
+
+            // Act
+            await fields.TypeAsync(field, "rayo");
+            var narrowed = GetEntries(cut);
+            await fields.TypeAsync(field, "rayo v");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("4", cut.Find("input").GetAttribute("maxlength")),
+                () => Assert.Equal(["Rayo Vallecano"], narrowed),
+                () => Assert.Equal(["Your text is longer than this field accepts. Shorten it to try again."], cut.FindAll(".forma-field-message").Select(message => message.TextContent)));
+        }
+
+        [Fact]
+        public void Should_reject_a_maximum_length_below_one()
+        {
+            // Arrange
+            using var ctx = new FormaComboBoxTests();
+            var model = new FakeModel();
+
+            // Act
+            var act = () => ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaComboBox TValue="int?" @bind-Value="model.Status" Options="Teams" Label="Team" MaxLength="0" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Throws<ArgumentOutOfRangeException>(act);
+        }
+    }
 }

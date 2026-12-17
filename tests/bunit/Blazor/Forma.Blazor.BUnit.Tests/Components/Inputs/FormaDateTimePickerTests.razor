@@ -588,7 +588,6 @@
         [InlineData("9:\030")]
         [InlineData("9" + LoneSurrogate.Placeholder + ":30")]
         [InlineData("99:99")]
-        [InlineData("far past any time")]
         public async Task Should_keep_text_that_can_t_be_a_time_and_report_it(string typed)
         {
             // Arrange
@@ -601,12 +600,34 @@
             </FakeFormHost>);
 
             // Act
-            await fields.ChangeAsync(GetTime(cut), typed == "far past any time" ? new string('9', 1024 * 1024) : LoneSurrogate.Restore(typed));
+            await fields.ChangeAsync(GetTime(cut), LoneSurrogate.Restore(typed));
 
             // Assert
             Assert.Multiple(
                 () => Assert.Equal(bound, model.Starts),
                 () => Assert.Equal("The Starts field must be a time.", cut.Find(".forma-field-message").TextContent),
+                () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted));
+        }
+
+        [Fact]
+        public async Task Should_keep_the_last_time_and_report_a_text_far_past_any_time()
+        {
+            // Arrange
+            using var ctx = new FormaDateTimePickerTests();
+            var fields = new TextFieldProbe(ctx);
+            var bound = new DateTime(2026, 3, 15, 9, 30, 0);
+            var model = new Booking { Starts = bound };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaDateTimePicker @bind-Value="model.Starts" Label="Starts" />
+            </FakeFormHost>);
+
+            // Act
+            await fields.ChangeAsync(GetTime(cut), new string('9', 1024 * 1024));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(bound, model.Starts),
+                () => Assert.Equal("Your text is longer than this field accepts. Shorten it to try again.", cut.Find(".forma-field-message").TextContent),
                 () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted));
         }
 
