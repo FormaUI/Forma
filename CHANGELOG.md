@@ -256,6 +256,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A range selected by position in a virtualizing view is refused unread where the selection's maximum cannot hold it,
   and the read of a range or a move ends when a newer one replaces it or the data view goes. Each range read every item
   it spanned, with nothing to end the read.
+- A virtualizing data view draws a group whose key equals the key of one of its items, where the two rows shared a
+  key and the view threw as it rendered.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

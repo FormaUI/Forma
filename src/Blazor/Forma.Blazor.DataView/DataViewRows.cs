@@ -65,10 +65,10 @@ internal sealed class DataViewRows<TItem>(
     public IEqualityComparer<DataViewRow<TItem>> Comparer
         => _comparer;
 
-    /// <summary>The stable key a row is drawn under: its group's key for a heading, its first item's key otherwise.</summary>
+    /// <summary>The stable key a row is drawn under: its group's key for a heading, kept apart from an item's key that equals it, and its first item's key otherwise.</summary>
     /// <param name="row">The row.</param>
     public object GetRowKey(DataViewRow<TItem> row)
-        => row.Group is { } group ? group.Key! : _view.ItemKey(row.Items[0]);
+        => row.Group is { } group ? new HeadingKey(group.Key) : _view.ItemKey(row.Items[0]);
 
     /// <summary>The keys of the rows kept drawn wherever the view scrolls: the row whose marker last held the focus, so Tab finds
     /// it and the focus never falls to the page, and the rows of items either side of it, so an arrow from it reaches the one beside it.</summary>
@@ -496,6 +496,9 @@ internal sealed class DataViewRows<TItem>(
 
         return _segments[lowIndex];
     }
+
+    /// <summary>The key a group's heading is drawn under.</summary>
+    private sealed record HeadingKey(object? Key);
 
     /// <summary>A run of rows: an ungrouped set's items, or one group's heading followed by its items unless it is folded.</summary>
     private readonly record struct Segment(int FirstRow, DataViewGroup<TItem>? Group, int FirstItem, int ItemCount, bool IsFolded)

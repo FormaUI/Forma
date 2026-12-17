@@ -679,6 +679,26 @@
         }
 
         [Fact]
+        public void Should_draw_a_group_keyed_as_one_of_its_items_is_while_virtualizing()
+        {
+            // Arrange — two groups keyed 1 and 2, as the first two products are
+            using var ctx = new FormaDataGridTests();
+
+            // Act
+            var cut = ctx.Render(
+                @<FormaDataView TItem="Product" Items="CreateProducts()" ItemKey="@(product => product.Id)" EnablePagination="false" Virtualize="true" OverscanCount="10" GroupBy="@(DataViewGrouping<Product>.By(product => product.Id > 3 ? 2 : 1))">
+                    <FormaDataGrid>
+                        <Columns>
+                            <FormaPropertyColumn Property="@(item => item.Title)" />
+                        </Columns>
+                    </FormaDataGrid>
+                </FormaDataView>);
+
+            // Assert
+            Assert.Equal(["1", "Hammer", "Atlas", "Wrench", "2", "Primer", "Saw", "Reader"], cut.FindAll("tbody tr").Select(row => row.QuerySelector(".forma-data-grid-group-name")?.TextContent ?? row.QuerySelector("td:not(.forma-data-grid-select-column)")!.TextContent.Trim()));
+        }
+
+        [Fact]
         public async Task Should_leave_a_folded_group_s_items_unread_while_virtualizing()
         {
             // Arrange
