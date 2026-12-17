@@ -97,6 +97,9 @@
     "Disconnect Vault": "Desconectar Vault",
     "Drop the Token": "Retirar el Token",
     "Restore the Token": "Restaurar el Token",
+    "Take the Vault offline, and a share fails as a service's would: the menu says it couldn't share, and the host's log records the failure.": "Desconecta el Vault de la red, y compartir falla como fallaría un servicio: el menú dice que no se pudo compartir, y el registro del anfitrión anota el fallo.",
+    "Take the Vault Offline": "Desconectar el Vault de la Red",
+    "Bring the Vault Online": "Volver a Conectar el Vault a la Red",
     "Mastodon has no central server, so connecting it means naming the reader's own. Until then the menu offers Connect; once named, the entry links straight to that server's composer.": "Mastodon no tiene un servidor central, así que conectarlo significa nombrar el del propio lector. Hasta entonces el menú ofrece Conectar; una vez nombrado, la entrada enlaza directamente al compositor de ese servidor.",
     "Connect Mastodon": "Conectar Mastodon",
     "Disconnect Mastodon": "Desconectar Mastodon"

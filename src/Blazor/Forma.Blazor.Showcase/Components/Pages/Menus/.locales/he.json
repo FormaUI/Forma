@@ -101,6 +101,9 @@
     "Disconnect Vault": "ניתוק Vault",
     "Drop the Token": "הסרת הטוקן",
     "Restore the Token": "שחזור הטוקן",
+    "Take the Vault offline, and a share fails as a service's would: the menu says it couldn't share, and the host's log records the failure.": "נתקו את ה-Vault מהרשת, והשיתוף נכשל כפי ששירות היה נכשל: התפריט אומר שלא ניתן היה לשתף, והיומן של המארח רושם את הכשל.",
+    "Take the Vault Offline": "ניתוק ה-Vault מהרשת",
+    "Bring the Vault Online": "חיבור ה-Vault לרשת",
     "Mastodon has no central server, so connecting it means naming the reader's own. Until then the menu offers Connect; once named, the entry links straight to that server's composer.": "למסטודון אין שרת מרכזי, ולכן חיבור שלו פירושו לנקוב בשרת של הקורא עצמו. עד אז התפריט מציע חיבור; משנקבע השרת, הפריט מקשר ישירות אל העורך של אותו שרת.",
     "Connect Mastodon": "חיבור Mastodon",
     "Disconnect Mastodon": "ניתוק Mastodon"

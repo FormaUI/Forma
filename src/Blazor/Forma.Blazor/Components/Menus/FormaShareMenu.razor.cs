@@ -40,6 +40,7 @@ public sealed partial class FormaShareMenu(IShareConnections? connections = null
     private Share _share = default!;
     private Clipboard _clipboard = default!;
     private Print _print = default!;
+    private readonly CancellationTokenSource _shareCancellation = new();
     private Func<Task>? _refresh;
     private bool _canShareNatively;
     private bool _isExpanded;
@@ -116,10 +117,40 @@ public sealed partial class FormaShareMenu(IShareConnections? connections = null
         => connections!.ConnectAsync(target.Id);
 
     /// <summary>Shares through a target that needs a call, and reports how it went.</summary>
-    /// <remarks>A failed call to a target that requires an account reports the account as missing, whatever the host's connection status said.</remarks>
+    /// <remarks>
+    /// A target that requires an account and answers that it didn't share reports the account as missing, whatever the host's connection status said.
+    /// A share that fails is reported in the menu and logged once: the service's failure, an <see cref="HttpRequestException"/> or a timeout, at
+    /// warning level, and any other exception at error level. A share the menu's disposal cancels ends silently,
+    /// and a failed share is never retried, since a timeout can come after the service acted.
+    /// </remarks>
     private async Task ShareAsync(IShareTarget target)
     {
-        _notice = await target.ShareAsync(Item!)
+        bool isShared;
+
+        try
+        {
+            isShared = await target.ShareAsync(Item!, _shareCancellation.Token);
+        }
+        catch (OperationCanceledException) when (_shareCancellation.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TimeoutException or OperationCanceledException)
+        {
+            ShareMenuLog.ShareFailed(Context.Logger, exception, target.Id, Context.RuntimeId);
+            _notice = L["Couldn't share to {Target}.", target.Title].Value;
+
+            return;
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            ShareMenuLog.ShareThrew(Context.Logger, exception, target.Id, Context.RuntimeId);
+            _notice = L["Couldn't share to {Target}.", target.Title].Value;
+
+            return;
+        }
+
+        _notice = isShared
             ? L["Shared to {Target}.", target.Title].Value
             : target.RequiresAccount ? L["{Target} needs a connected account.", target.Title].Value : null;
     }
@@ -143,6 +174,9 @@ public sealed partial class FormaShareMenu(IShareConnections? connections = null
         {
             connections?.Unsubscribe(_refresh);
         }
+
+        await _shareCancellation.CancelAsync();
+        _shareCancellation.Dispose();
 
         await _share.DisposeAsync();
         await _clipboard.DisposeAsync();

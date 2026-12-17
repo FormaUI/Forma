@@ -423,6 +423,115 @@
         }
     }
 
+    public sealed class Failures
+    {
+        private static ShareItem Article => new()
+        {
+            Name = "Stage 12",
+            Address = "https://example.com/news/stage-12",
+        };
+
+        // A target a host registered whose share ends as the share the test hands it.
+        private sealed class FailingTarget(Func<CancellationToken, Task<bool>> share) : IShareTarget
+        {
+            public string Id => "vault";
+            public string Title => "Vault";
+            public Icon Icon => Glyph.Folder;
+            public bool Supports(ShareItem item) => true;
+            public Task<bool> ShareAsync(ShareItem item, CancellationToken cancellationToken = default) => share(cancellationToken);
+        }
+
+        private static IRenderedComponent<ContainerFragment> RenderMenu(FormaShareMenuTests ctx, FakeLoggerFactory loggerFactory, Func<CancellationToken, Task<bool>> share)
+        {
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            ctx.Services.AddSingleton<IShareTarget>(new FailingTarget(share));
+            var cut = ctx.Render(@<FormaShareMenu Item="Article" />);
+            cut.Find(".forma-dropdown-menu-anchor button").Click();
+
+            return cut;
+        }
+
+        private static IElement FindVault(IRenderedComponent<ContainerFragment> cut)
+            => cut.FindAll(".forma-share-menu-primary button").First(button => button.TextContent.Contains("Vault", StringComparison.Ordinal));
+
+        private static FakeLogEntry[] GetReportedEntries(FakeLoggerFactory loggerFactory)
+            => [.. loggerFactory.Entries.Where(entry => entry.Category == typeof(FormaShareMenu).FullName && entry.Level >= LogLevel.Warning)];
+
+        public static TheoryData<string> ServiceFailures
+            => ["refused", "unreachable", "timed out"];
+
+        private static Exception CreateServiceFailure(string failure)
+            => failure switch
+            {
+                "refused" => new HttpRequestException("Response status code does not indicate success: 503 (Secret Detail).", null, System.Net.HttpStatusCode.ServiceUnavailable),
+                "unreachable" => new HttpRequestException("No such host is known. (secret.example.com:443)"),
+                _ => new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout of 100 seconds elapsing.", new TimeoutException("Secret detail.")),
+            };
+
+        [Theory]
+        [MemberData(nameof(ServiceFailures))]
+        public void Should_report_a_service_failure_in_the_menu_and_log_it_once_as_a_warning(string failure)
+        {
+            // Arrange
+            using var ctx = new FormaShareMenuTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            var exception = CreateServiceFailure(failure);
+            var cut = RenderMenu(ctx, loggerFactory, _ => Task.FromException<bool>(exception));
+
+            // Act
+            FindVault(cut).Click();
+
+            // Assert
+            var entry = Assert.Single(GetReportedEntries(loggerFactory));
+            var notice = cut.Find(".forma-share-menu-notice").TextContent;
+            Assert.Multiple(
+                () => Assert.Equal(LogLevel.Warning, entry.Level),
+                () => Assert.Equal("vault", entry.Fields["TargetId"]),
+                () => Assert.Equal("Couldn't share to Vault.", notice),
+                () => Assert.DoesNotContain("ecret", notice, StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void Should_report_an_unexpected_exception_from_a_target_in_the_menu_and_log_it_once_as_an_error()
+        {
+            // Arrange
+            using var ctx = new FormaShareMenuTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            var cut = RenderMenu(ctx, loggerFactory, _ => throw new InvalidOperationException("Secret detail."));
+
+            // Act
+            FindVault(cut).Click();
+
+            // Assert
+            var entry = Assert.Single(GetReportedEntries(loggerFactory));
+            var notice = cut.Find(".forma-share-menu-notice").TextContent;
+            Assert.Multiple(
+                () => Assert.Equal(LogLevel.Error, entry.Level),
+                () => Assert.Equal("vault", entry.Fields["TargetId"]),
+                () => Assert.Equal("Couldn't share to Vault.", notice),
+                () => Assert.DoesNotContain("ecret", notice, StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public async Task Should_end_a_share_silently_once_the_reader_leaves_the_menu()
+        {
+            // Arrange
+            using var ctx = new FormaShareMenuTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            var gate = new TaskCompletionSource<bool>();
+            var cut = RenderMenu(ctx, loggerFactory, cancellationToken => gate.Task.WaitAsync(cancellationToken));
+            var clicking = FindVault(cut).ClickAsync(new());
+
+            // Act
+            await ctx.DisposeComponentsAsync();
+            gate.TrySetCanceled(TestContext.Current.CancellationToken);
+            await clicking;
+
+            // Assert
+            Assert.Empty(GetReportedEntries(loggerFactory));
+        }
+    }
+
     public sealed class Accounts
     {
         private static ShareItem Article => new()

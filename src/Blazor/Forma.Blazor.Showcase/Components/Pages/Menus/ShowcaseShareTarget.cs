@@ -13,6 +13,9 @@ public sealed class ShowcaseShareTarget(IShareTokenSource tokens) : IShareTarget
     /// <summary>The item last shared to the vault.</summary>
     public ShareItem? LastSharedItem { get; private set; }
 
+    /// <summary>Whether the vault's service is unreachable, so a share to it fails.</summary>
+    public bool IsOffline { get; set; }
+
     /// <summary>Raised when an item is shared to the vault.</summary>
     public event Action? Shared;
 
@@ -44,6 +47,11 @@ public sealed class ShowcaseShareTarget(IShareTokenSource tokens) : IShareTarget
         if (await tokens.GetTokenAsync(Id, cancellationToken).ConfigureAwait(false) is null)
         {
             return false;
+        }
+
+        if (IsOffline)
+        {
+            throw new HttpRequestException("The Vault is offline.");
         }
 
         LastSharedItem = item;

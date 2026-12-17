@@ -135,7 +135,7 @@ a localized `Title`, the `Command` the menu raises through `OnCommand`, an optio
 | `RequiresAccount` | Whether sharing goes through an account the user has connected. Defaults to `false`. |
 | `Supports(item)` | Whether the target shares this item. |
 | `GetAddress(item)` | The address that shares the item by navigation, opened in a new tab; `null` for a target that shares by a call. |
-| `ShareAsync(item, cancellationToken)` | Shares the item by a call, reporting whether it did. |
+| `ShareAsync(item, cancellationToken)` | Shares the item by a call, reporting whether it did. A share that fails throws: `FormaShareMenu` reports it to the reader and logs an `HttpRequestException` or a timeout at `Warning`, and any other exception at `Error`. |
 
 Each shell takes the target's `id`, `title` and `icon` through its constructor:
 

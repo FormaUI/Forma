@@ -71,6 +71,16 @@ to its question.
   drawing itself from status alone. A connected status can still fail at share time, so a
   share is reported inside the menu either way: shared, or needing a connected account,
   which is also what a host that reports no status gets.
+- **A failed share is reported in the menu, and ends nothing else.** A target reports a
+  share that fails by throwing, and the menu catches around the share alone. A network
+  failure, a timeout or the service's refusal, an `HttpRequestException`, a
+  `TimeoutException` or a cancellation the menu didn't ask for, is logged at `Warning`;
+  any other exception a target throws is logged at `Error`. Either is logged once and
+  shown as a localized notice that the share couldn't be made, never the exception's
+  message. A share the menu cancels as it is disposed ends silently, and a failed share
+  is never retried, since a timeout can come after the service acted. The same rule holds
+  for every Forma component that calls an external service: the service's failure never
+  ends a circuit or an application.
 - **The native hand-off reaches the rest.** An app with a share endpoint only on its own
   platform is reached through the native hand-off, where the platform lists it itself; a
   network whose instance the reader names, as Mastodon's, is a destination through the server

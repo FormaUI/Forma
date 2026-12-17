@@ -29,11 +29,13 @@
 <div class="demo-section">
     <h2>@L["A Connected Account"]</h2>
     <p class="description">@L["The Vault shares through an account. Until the host reports it connected, the menu offers to connect it, and choosing that starts the host's sign-in; here it completes at once. A connected status is advisory: drop the token while the Vault stays connected, and the menu reports that the share needs a connected account, which is also what a host that reports no status shows."]</p>
+    <p class="description">@L["Take the Vault offline, and a share fails as a service's would: the menu says it couldn't share, and the host's log records the failure."]</p>
     <div class="demo-box">
         <FormaShareMenu Item="_notes" />
         <p class="demo-note">
             <FormaButton OnClick="() => Accounts.SetVaultConnectedAsync(!Accounts.IsVaultConnected)">@(Accounts.IsVaultConnected ? L["Disconnect Vault"] : L["Connect Vault"])</FormaButton>
             <FormaButton OnClick="() => Accounts.HasVaultToken = !Accounts.HasVaultToken">@(Accounts.HasVaultToken ? L["Drop the Token"] : L["Restore the Token"])</FormaButton>
+            <FormaButton OnClick="() => Vault.IsOffline = !Vault.IsOffline">@(Vault.IsOffline ? L["Bring the Vault Online"] : L["Take the Vault Offline"])</FormaButton>
         </p>
         <p class="demo-note">@L["Sent to Vault"]: <code>@(Vault.LastSharedItem?.Name ?? L["nothing yet"])</code></p>
     </div>

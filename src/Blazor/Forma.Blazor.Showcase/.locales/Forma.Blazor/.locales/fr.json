@@ -9,7 +9,8 @@
     "Less": "Moins",
     "Connect {Target}": "Connecter {Target}",
     "Shared to {Target}.": "Partagé sur {Target}.",
-    "{Target} needs a connected account.": "{Target} nécessite un compte connecté."
+    "{Target} needs a connected account.": "{Target} nécessite un compte connecté.",
+    "Couldn't share to {Target}.": "Impossible de partager sur {Target}."
   },
   "Components.Navigation.FormaPagination": {
     "Pagination": "Pagination",
