@@ -183,6 +183,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   it drew.
 - `FormaBreadcrumb` leaves a drag passing over its items to the browser. Each pass went to .NET, where one sent
   without its data threw.
+- A plural field writes its count in the formatting culture, as the holes beside it are written, and chooses its
+  form by the language of its string, as the
+  [`Forma.Framework.Localization` README](src/Framework/Forma.Framework.Localization/README.md#cultures) sets out. The
+  count was written in the UI culture, so English strings under German formatting read "1,234 of 5.678 files".
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

@@ -460,6 +460,23 @@ public sealed class StringLocaleTests
     }
 
     [Fact]
+    public void Should_write_a_plural_count_in_the_formatting_culture_and_choose_its_form_by_the_language()
+    {
+        // Arrange
+        const string Key = "[$ plural; one: # file; other: # files; $]";
+        using var culture = new CultureScope("en");
+        var strings = CreateLocale<Pluralized>();
+        var english = CultureInfo.GetCultureInfo("en");
+
+        // Act
+        var inGerman = strings.WithCulture(CultureInfo.GetCultureInfo("de-DE"), english)[Key, 1234];
+        var oneInHebrew = strings.WithCulture(CultureInfo.GetCultureInfo("he"), english)[Key, 1];
+
+        // Assert
+        Assert.Equal(["1.234 files", "1 file"], [inGerman.Value, oneInHebrew.Value]);
+    }
+
+    [Fact]
     public void Should_format_a_value_that_takes_no_culture_in_the_bound_cultures()
     {
         // Arrange
@@ -684,12 +701,13 @@ public sealed class StringLocaleTests
     }
 
     [Fact]
-    public void Should_format_an_unlocalized_count_for_the_reader()
+    public void Should_format_an_unlocalized_count_in_the_formatting_culture()
     {
-        // Arrange — the key is English, but its count belongs to the culture on screen.
+        // Arrange — the key is English, but its count is written as the reader's values are.
         const string Key = "[$ plural; one: # file; other: # files; $]";
         using var culture = new CultureScope("es-CO");
-        var strings = new StringLocaleFactory(new LocalizationOptions { LocaleFileFormats = [new JsonLocaleFileFormat()], SourceLanguage = "en" }).Create(typeof(Unlocalized));
+        var colombian = CultureInfo.GetCultureInfo("es-CO");
+        var strings = new StringLocaleFactory(new LocalizationOptions { LocaleFileFormats = [new JsonLocaleFileFormat()], SourceLanguage = "en" }).Create(typeof(Unlocalized)).WithCulture(colombian, colombian);
 
         // Act
         var many = strings[Key, 1234.5m];

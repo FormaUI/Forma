@@ -73,10 +73,11 @@ text.SearchedLocation   // the full name of the type that was searched
 
 ### Cultures
 
-A locale chooses its strings, their fallback and their plural forms by `CultureInfo.CurrentUICulture`,
-and formats the values in their holes by `CultureInfo.CurrentCulture`. `WithCulture(culture, uiCulture)`
-returns a locale that uses the two cultures given instead, reading the same files; the original keeps
-reading the current ones:
+A locale chooses its strings and their fallback by `CultureInfo.CurrentUICulture`, and a plural form by the
+rules of the language the chosen string is written in. It formats the values in its holes, and the count a
+plural field writes, by `CultureInfo.CurrentCulture`, so a change of formatting culture never changes the
+form chosen. `WithCulture(culture, uiCulture)` returns a locale that uses the two cultures given instead,
+reading the same files; the original keeps reading the current ones:
 
 ```csharp
 var hebrew = locale.WithCulture(CultureInfo.GetCultureInfo("he"), CultureInfo.GetCultureInfo("he"));
@@ -108,8 +109,8 @@ A plural expression selects one of its fields by a count:
 ```
 
 `[Files]` names the argument holding the count, and is left out when the count is the only value.
-`#` in a field is the count, formatted for the culture on screen, and a `#` in a hole's specifier,
-as in `{Size:#,##0}`, stays the specifier's. The categories are CLDR's,
+`#` in a field is the count, formatted in the formatting culture as a hole's value is, and a `#` in a
+hole's specifier, as in `{Size:#,##0}`, stays the specifier's. The categories are CLDR's,
 `zero`, `one`, `two`, `few`, `many` and `other`, and each language uses the ones it distinguishes:
 English `one` and `other`, Hebrew adds `two`. A field a localized string omits falls back to `other`.
 A key no locale file localizes selects its field by the rules of `SourceLanguage`.

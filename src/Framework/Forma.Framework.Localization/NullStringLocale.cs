@@ -79,5 +79,5 @@ internal sealed class NullStringLocale(CultureInfo sourceCulture, CultureInfo? b
         => new(name, Evaluate(name, arguments), arguments, ResourceNotFound: true);
 
     private string Evaluate(string format, IReadOnlyList<LocalizedArgument> arguments)
-        => _expressionEvaluator.Evaluate(format, sourceCulture, UICulture, arguments);
+        => _expressionEvaluator.Evaluate(format, sourceCulture, Culture, arguments);
 }

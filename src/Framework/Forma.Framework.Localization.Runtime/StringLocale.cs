@@ -169,12 +169,12 @@ internal sealed class StringLocale(LocaleContext context, ResourceLocation locat
     private static bool IsLocalized(bool isFound, ResourceEntry entry)
         => isFound && !entry.IsSourceText;
 
-    // Plural rules follow the language the text is written in.
+    // Plural rules follow the language the text is written in, and the count is formatted as the holes are.
     private string Evaluate(string format, bool isLocalized, IReadOnlyList<LocalizedArgument> arguments)
         => context.ExpressionEvaluator.Evaluate(
             format,
             isLocalized ? UICulture : context.SourceCulture,
-            UICulture,
+            Culture,
             arguments);
 
     // The entry a key resolves to in a culture: the culture's own, or the nearest culture it falls back to that holds one.

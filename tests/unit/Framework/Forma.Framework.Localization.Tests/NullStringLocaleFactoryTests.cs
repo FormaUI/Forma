@@ -103,6 +103,19 @@ public sealed class NullStringLocaleFactoryTests
         }
 
         [Fact]
+        public void Should_write_a_plural_count_in_a_bound_locales_formatting_culture()
+        {
+            // Arrange
+            var locale = NullStringLocaleFactory.Instance.Create(typeof(Locale));
+
+            // Act
+            var bound = locale.WithCulture(CultureInfo.GetCultureInfo("de-DE"), CultureInfo.GetCultureInfo("en"))["[$ plural; one: # file; other: # files; $]", 1234];
+
+            // Assert
+            Assert.Equal("1.234 files", bound.Value);
+        }
+
+        [Fact]
         public void Should_leave_the_holes_open_in_a_pattern()
         {
             // Arrange
