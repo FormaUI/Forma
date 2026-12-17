@@ -178,6 +178,11 @@ public sealed partial class FormaFileViewer : FormaElementBase
         catch (OperationCanceledException)
         {
         }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            // A provider that fails on a resource, as one converting a damaged document does, leaves the viewer what the address alone tells.
+            FileViewerLog.ResolveFailed(Context.Logger, exception, Context.RuntimeId);
+        }
     }
 
     private CancellationToken StartResolving()

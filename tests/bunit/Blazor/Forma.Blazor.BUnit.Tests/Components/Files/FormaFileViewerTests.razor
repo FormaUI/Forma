@@ -287,6 +287,24 @@
         }
 
         [Fact]
+        public void Should_show_a_file_with_no_preview_and_log_where_a_provider_fails_resolving_it()
+        {
+            // Arrange — a provider failing on a resource, as one converting a damaged document does
+            using var ctx = new FormaFileViewerTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            ctx.Services.AddScoped<IResourceProvider>(_ => new FakeResourceProvider(".docx", _ => throw new InvalidDataException("The document is damaged.")));
+
+            // Act
+            var cut = ctx.Render(@<FormaFileViewer Source="/media/report.docx" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("/media/report.docx", cut.Find("a.forma-file-viewer-unsupported-download").GetAttribute("href")),
+                () => Assert.Contains(loggerFactory.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains("failed resolving", StringComparison.Ordinal)));
+        }
+
+        [Fact]
         public void Should_show_a_size_a_provider_knew()
         {
             // Arrange

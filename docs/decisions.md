@@ -7,6 +7,20 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A file viewer shows a file with no preview where its provider fails
+
+*December 17, 2026, by a session, checking Forma's stability for `1.0.0-preview.32`.*
+
+- **Decided:** `FormaFileViewer` catches a resource provider's failure resolving its file, logs it at `Warning` under
+  the viewer with the viewer's runtime identity, and shows the file as one with no preview, from what its address
+  alone tells.
+- **Why:** a provider converting a document, as the Office and Markdown providers do, can fail on a damaged file.
+  Thrown from the viewer's parameters, the failure ended the circuit and every component on the page with it. A
+  provider is the host's choice, so the host hears of its failure at `Warning`, as it hears of its theme store's.
+- **Turned down:**
+  - handing the failure to the renderer, which ends the circuit as before;
+  - logging it at `Debug`, which hides a provider's failure from a host that turned no category on.
+
 ## A theme's revision stops at the highest whole number a script holds
 
 *December 17, 2026, by a session, checking Forma's security for `1.0.0-preview.32`.*
