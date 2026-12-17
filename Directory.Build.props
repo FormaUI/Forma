@@ -38,6 +38,11 @@
         <EnableSourceLink>false</EnableSourceLink>
     </PropertyGroup>
 
+    <!-- A build in CI writes source paths that don't name the machine, which the compiler's targets decide before any targets file of the repository's is read. -->
+    <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+        <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    </PropertyGroup>
+
     <!-- Reports the .editorconfig IDE* code-style severities from the compiler, not just the IDE, and fails the build on any warning, the compiler's or MSBuild's. -->
     <PropertyGroup>
         <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>

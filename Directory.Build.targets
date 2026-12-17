@@ -45,17 +45,13 @@
         <_FormaReleaseTag Condition="'$(VersionSuffix)' != ''">v$(VersionPrefix)-$(VersionSuffix)</_FormaReleaseTag>
     </PropertyGroup>
 
-    <!-- A package records the commit it was built from, ships its symbols beside it, links its release's changelog entry, and has its assemblies checked across its targets; a build in CI writes source paths that don't name the machine. -->
+    <!-- A package records the commit it was built from, ships its symbols beside it, links its release's changelog entry, and has its assemblies checked across its targets. -->
     <PropertyGroup>
         <PublishRepositoryUrl>true</PublishRepositoryUrl>
         <IncludeSymbols>true</IncludeSymbols>
         <SymbolPackageFormat>snupkg</SymbolPackageFormat>
         <EnablePackageValidation>true</EnablePackageValidation>
         <PackageReleaseNotes>What this release changed is in Forma's changelog: https://github.com/FormaUI/Forma/blob/$(_FormaReleaseTag)/CHANGELOG.md</PackageReleaseNotes>
-    </PropertyGroup>
-
-    <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
-        <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
     </PropertyGroup>
 
     <!-- A pre-release may break the one before it, so a package depends on Forma's other packages at its release's exact version while the release is one. -->
