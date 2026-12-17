@@ -153,10 +153,30 @@ public sealed class CatalogCollectionView
     }
 
     /// <summary>The requested one-based page number.</summary>
-    public int PageNumber { get; set; } = 1;
+    /// <exception cref="ArgumentOutOfRangeException">The value is zero or less.</exception>
+    public int PageNumber
+    {
+        get;
+        set
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
+
+            field = value;
+        }
+    } = 1;
 
     /// <summary>How many items one page holds.</summary>
-    public int PageSize { get; set; } = 1;
+    /// <exception cref="ArgumentOutOfRangeException">The value is zero or less.</exception>
+    public int PageSize
+    {
+        get;
+        set
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
+
+            field = value;
+        }
+    } = 1;
 
     /// <summary>Whether the visible slice grows from the first page.</summary>
     public bool IsAppending { get; set; }

@@ -394,6 +394,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `CatalogCollectionView`, and the explorer that shapes its items with it, orders names as the reader's language orders
   them, `ñandú` between `nube` and `oso` in Spanish, and searches for the query without the spaces around it. Names
   were ordered by their characters' codes, placing `Ñ` after `z`, and a space typed after the query found nothing.
+- `CatalogCollectionView.PageSize` and `PageNumber` throw `ArgumentOutOfRangeException` for zero or less. A page
+  size of zero showed no item, and a page number of zero or less was taken for the first.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

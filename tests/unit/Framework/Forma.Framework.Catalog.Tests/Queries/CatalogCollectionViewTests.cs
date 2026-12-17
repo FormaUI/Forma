@@ -288,4 +288,22 @@ public sealed class CatalogCollectionViewTests
         // Assert
         Assert.Equal(["stage.jpg"], view.MatchingItems.Select(item => item.Name));
     }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Should_refuse_a_page_size_or_number_below_one(int value)
+    {
+        // Arrange
+        var view = CreateView(CreateFile("stage.jpg"));
+
+        // Act
+        var pageSize = Record.Exception(() => view.PageSize = value);
+        var pageNumber = Record.Exception(() => view.PageNumber = value);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.IsType<ArgumentOutOfRangeException>(pageSize),
+            () => Assert.IsType<ArgumentOutOfRangeException>(pageNumber));
+    }
 }
