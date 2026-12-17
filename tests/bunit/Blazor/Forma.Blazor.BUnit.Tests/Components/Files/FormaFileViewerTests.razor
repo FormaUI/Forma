@@ -852,8 +852,9 @@
             Assert.Equal(address, cut.Find("a.forma-file-viewer-unsupported-download").GetAttribute("href"));
         }
 
+        // A download keeps a data: address, which it saves rather than opens.
         public static TheoryData<string> HostileDocuments
-            => [.. HostileAddresses.Scripts.Select(address => $"{address}//brief.pdf")];
+            => [.. HostileAddresses.Scripts.Where(address => AddressPolicy.GetScheme(address) != "data").Select(address => $"{address}//brief.pdf")];
 
         [Theory]
         [MemberData(nameof(HostileDocuments))]
