@@ -31,7 +31,9 @@ consult, a singleton, only where nothing is registered for it yet, in any order 
 | `FormaComposer`'s preview | Print hands the document to the share sheet in the same way; Download hands it over as the HTML file it is. |
 | `FormaComposer`'s source view | Download hands the document over as the HTML file it is. |
 
-A file is written to a folder of its own in the application's cache before the share sheet takes it.
+A file is written to a folder of its own in the application's cache before the share sheet takes it. Where the
+platform can't write the file, or can't open its share sheet, the save or the share answers that it took nothing,
+and `MauiOperations` logs the failure at `Warning`.
 
 ## License
 

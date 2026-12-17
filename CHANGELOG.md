@@ -206,6 +206,12 @@ set out. What Forma gained before its first release, month by month, is in [the 
   in the browser. It imported the module again, and nothing released that import.
 - `JSInterop` and `InputScope` release a script's object whose `dispose` throws. Such a throw left the object held in the
   browser.
+- `MauiOperations` answers that it took nothing where the platform can't write a file to its cache or open its share
+  sheet, and logs the failure at `Warning`, as the
+  [`Forma.Framework.Browser.Maui` README](src/Framework/Forma.Framework.Browser.Maui/README.md#what-the-reader-gets)
+  says. It threw from the component the reader saved, printed or shared from. Its constructor takes an
+  `ILogger<MauiOperations>`: a host that builds it itself passes one, and `AddFormaBrowserMauiIntegration` passes the
+  host's.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

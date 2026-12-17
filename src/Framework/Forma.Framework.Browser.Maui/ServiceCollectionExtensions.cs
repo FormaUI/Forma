@@ -2,6 +2,7 @@ namespace Forma.Framework.Browser.Maui;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Maui.ApplicationModel.DataTransfer;
 using Microsoft.Maui.Devices;
 using Microsoft.Maui.Storage;
@@ -16,7 +17,8 @@ public static class ServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.TryAddSingleton<INativeOperations>(_ => new MauiOperations(Share.Default, FileSystem.Current, DeviceInfo.Current));
+        services.AddLogging();
+        services.TryAddSingleton<INativeOperations>(provider => new MauiOperations(Share.Default, FileSystem.Current, DeviceInfo.Current, provider.GetRequiredService<ILogger<MauiOperations>>()));
 
         return services;
     }

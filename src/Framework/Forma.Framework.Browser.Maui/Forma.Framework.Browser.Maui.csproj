@@ -9,6 +9,10 @@
         <ProjectReference Include="..\Forma.Framework.Browser\Forma.Framework.Browser.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.Logging" />
+    </ItemGroup>
+
     <!-- Built against Essentials' platform-neutral build, which each platform's build of the application replaces. -->
     <ItemGroup>
         <PackageReference Include="Microsoft.Maui.Essentials" />
