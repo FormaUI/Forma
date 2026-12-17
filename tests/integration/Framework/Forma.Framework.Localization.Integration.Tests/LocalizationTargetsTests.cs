@@ -873,6 +873,22 @@ public sealed class LocalizationTargetsTests
         }
 
         [Fact]
+        public async Task Should_record_no_client_a_server_references_without_its_assembly()
+        {
+            // Arrange — a client embedding files for another assembly, whose assembly the server leaves out of its own output
+            using var projects = new FixtureProjects();
+            projects.WriteProject("Contoso.Client", Client, imports: JsonFormat);
+            projects.WriteLocaleFile("Contoso.Client/.locales/Forma.Blazor/he.json");
+            projects.WriteProject("Contoso.Server", Server, """<ProjectReference Include="..\Contoso.Client\Contoso.Client.csproj" ReferenceOutputAssembly="false" />""", imports: JsonFormat);
+
+            // Act
+            var named = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Server", LocaleReferenceAttribute);
+
+            // Assert
+            Assert.Empty(named);
+        }
+
+        [Fact]
         public async Task Should_mark_an_application_with_the_root_namespace_its_files_are_named_under()
         {
             // Arrange — a server whose root namespace isn't its name

@@ -165,9 +165,12 @@
         </ItemGroup>
     </Target>
 
-    <!-- Records each referenced project that is an application embedding locale files, as a Web App's server references its client, so the server reads them as well as its own. -->
+    <!-- Records each referenced project that is an application embedding locale files, as a Web App's server references its client, so the server reads them as well as its own; a project referenced without its assembly, which the server doesn't carry, is none. -->
     <Target Name="RecordHostLocaleAssemblies" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="PrepareProjectReferences" Condition="'@(ProjectReference)' != ''">
-        <MSBuild Projects="@(_MSBuildProjectReferenceExistent)" Targets="GetHostLocaleAssemblyName" BuildInParallel="$(BuildInParallel)" SkipNonexistentTargets="true" Properties="%(_MSBuildProjectReferenceExistent.SetConfiguration); %(_MSBuildProjectReferenceExistent.SetPlatform); %(_MSBuildProjectReferenceExistent.SetTargetFramework)" RemoveProperties="%(_MSBuildProjectReferenceExistent.GlobalPropertiesToRemove)$(_GlobalPropertiesToRemoveFromProjectReferences)">
+        <ItemGroup>
+            <_HostLocaleProjectReference Include="@(_MSBuildProjectReferenceExistent)" Condition="'%(_MSBuildProjectReferenceExistent.ReferenceOutputAssembly)' != 'false'" />
+        </ItemGroup>
+        <MSBuild Projects="@(_HostLocaleProjectReference)" Targets="GetHostLocaleAssemblyName" BuildInParallel="$(BuildInParallel)" SkipNonexistentTargets="true" Properties="%(_HostLocaleProjectReference.SetConfiguration); %(_HostLocaleProjectReference.SetPlatform); %(_HostLocaleProjectReference.SetTargetFramework)" RemoveProperties="%(_HostLocaleProjectReference.GlobalPropertiesToRemove)$(_GlobalPropertiesToRemoveFromProjectReferences)" Condition="'@(_HostLocaleProjectReference)' != ''">
             <Output TaskParameter="TargetOutputs" ItemName="_ReferencedHostLocaleAssembly" />
         </MSBuild>
         <ItemGroup>
