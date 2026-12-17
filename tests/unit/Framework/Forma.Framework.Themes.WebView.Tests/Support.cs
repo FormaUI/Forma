@@ -56,9 +56,9 @@ internal sealed class ThemeApplication : IDisposable
 
     /// <summary>Opens a web view, attaching its documents as its platform does before its first navigation.</summary>
     /// <remarks>The web view attaches on no synchronization context, as a web view with no UI thread of its own, so it follows each choice on the thread that accepts it, as the switch is accepted.</remarks>
-    public FakeWebViewDocuments OpenWebView(bool hasDocumentStartScripts = true)
+    public FakeWebViewDocuments OpenWebView(bool hasDocumentStartScripts = true, bool failsFirstAdd = false)
     {
-        var documents = new FakeWebViewDocuments(hasDocumentStartScripts);
+        var documents = new FakeWebViewDocuments(hasDocumentStartScripts, failsFirstAdd);
         var context = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(null);
 
@@ -79,9 +79,10 @@ internal sealed class ThemeApplication : IDisposable
 }
 
 /// <summary>A web view's documents: the document-start scripts it holds, and the scripts run in the document it shows, each read as the choice it draws.</summary>
-internal sealed partial class FakeWebViewDocuments(bool hasDocumentStartScripts) : IWebViewDocuments
+internal sealed partial class FakeWebViewDocuments(bool hasDocumentStartScripts, bool failsFirstAdd = false) : IWebViewDocuments
 {
     private readonly List<string> _scripts = [];
+    private bool _failsNextAdd = failsFirstAdd;
 
     public bool HasDocumentStartScripts
         => hasDocumentStartScripts;
@@ -112,6 +113,13 @@ internal sealed partial class FakeWebViewDocuments(bool hasDocumentStartScripts)
         if (IsGone)
         {
             throw new InvalidOperationException("The web view is gone.");
+        }
+
+        if (_failsNextAdd)
+        {
+            _failsNextAdd = false;
+
+            return Task.FromException<IDisposable>(new InvalidOperationException("The web view refused the script."));
         }
 
         _scripts.Add(script);

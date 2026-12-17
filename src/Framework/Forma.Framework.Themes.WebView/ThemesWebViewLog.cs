@@ -13,4 +13,7 @@ internal static partial class ThemesWebViewLog
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "A web view runs no script as each document is created, so it draws the host page's default theme until the application's next switch.")]
     public static partial void DocumentStartScriptsMissing(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A web view failed to add the script naming the theme choice in force, so a document it opened since drew the host page's default; the next choice adds its own.")]
+    public static partial void DocumentStartScriptNotAdded(ILogger logger, Exception exception);
 }

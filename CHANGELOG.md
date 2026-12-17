@@ -233,6 +233,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   carrying thousands of accents was taken as an emoji.
 - A culture route's `HrefLang`, an `InputRoute`'s action and `CssColorValue.FromProperty` refuse a value ending in a
   line break. Each took a value with one line break at its end, which the page's markup or its routes then carried.
+- A web view whose platform refused the script naming the theme choice adds the script of the next choice the
+  application accepts, and logs the refusal at `Warning`. Every later choice failed with it, so the web view's documents
+  kept the host page's default.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

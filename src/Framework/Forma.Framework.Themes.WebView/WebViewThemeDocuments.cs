@@ -18,6 +18,7 @@ using Microsoft.Extensions.Logging;
 internal sealed class WebViewThemeDocuments(ApplicationThemeCoordinator coordinator, IWebViewDocuments documents, TimeProvider timeProvider, ILogger logger)
     : WebViewStateFollower<ThemeChoice>(coordinator.Synchronizer, timeProvider, logger)
 {
+    private readonly ILogger _logger = logger;
     private Task<IDisposable?> _script = Task.FromResult<IDisposable?>(null);
 
     /// <summary>Joins the application's state synchronizer from the web view's UI thread and adds the script for the choice it holds.</summary>
@@ -60,9 +61,19 @@ internal sealed class WebViewThemeDocuments(ApplicationThemeCoordinator coordina
     private async Task<IDisposable?> AddAsync(string script)
         => await documents.AddDocumentStartScriptAsync(script).ConfigureAwait(true);
 
+    // A script that failed to add leaves nothing to remove, and the choice after it adds its own.
     private async Task<IDisposable?> ReplaceAsync(Task<IDisposable?> previous, string script)
     {
-        (await previous.ConfigureAwait(true))?.Dispose();
+        await ((Task)previous).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+
+        if (previous.IsCompletedSuccessfully)
+        {
+            (await previous.ConfigureAwait(true))?.Dispose();
+        }
+        else if (previous.Exception?.InnerException is { } failure)
+        {
+            ThemesWebViewLog.DocumentStartScriptNotAdded(_logger, failure);
+        }
 
         return await documents.AddDocumentStartScriptAsync(script).ConfigureAwait(true);
     }

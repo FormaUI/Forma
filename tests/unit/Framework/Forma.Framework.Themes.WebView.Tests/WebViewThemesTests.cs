@@ -111,6 +111,22 @@ public sealed class WebViewThemesTests
         }
 
         [Fact]
+        public async Task Should_add_a_later_switch_s_script_where_a_web_view_failed_to_add_its_first()
+        {
+            // Arrange — the web view refuses the script it's opened with
+            using var application = new ThemeApplication();
+            var webView = application.OpenWebView(failsFirstAdd: true);
+
+            // Act
+            await application.Switch.SwitchAsync(HarborDark);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["harbor/dark"], webView.DocumentStartChoices),
+                () => Assert.Equal(["harbor/dark"], webView.OpenDocumentChoices));
+        }
+
+        [Fact]
         public async Task Should_have_a_web_view_follow_switches_in_the_order_the_application_accepted_them()
         {
             // Arrange
