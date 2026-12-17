@@ -285,8 +285,9 @@ An extension starts with a dot and names no folder or wildcard, a marker is a re
 implementation type is a full name C# writes, its namespaces and its name joined with dots. The build embeds a file as
 the format's where its name ends with the extension as written, so a file whose extension differs in case is no
 format's, on Windows as on Linux. Two distinct declarations whose files could share a name, one's extension the
-other's or ending with it, compared without case, as `.json` and `.strings.json` are, fail the build. A declaration
-breaking any of these rules fails it too, and each failure names the file that declared the format.
+other's or ending with it, compared without case, as `.json` and `.strings.json` are, fail the build, and so do two
+naming one implementation type for two extensions, since a type reads the one extension its `Extension` gives. A
+declaration breaking any of these rules fails it too, and each failure names the file that declared the format.
 
 The build runs no format's code, so the runtime checks that an item's extension is its type's `Extension` as it
 creates the format, and a tool checks it as it loads one.

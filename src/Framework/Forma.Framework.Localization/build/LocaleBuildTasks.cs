@@ -123,6 +123,10 @@ public sealed class ResolveLocaleFileFormats : Task
                 {
                     Log.LogError($"{formats[first].GetMetadata("DeclaredIn")} declares the locale file format '{firstExtension}' read by {formats[first].GetMetadata("ImplementationType")}, and {formats[second].GetMetadata("DeclaredIn")} the format '{secondExtension}' read by {formats[second].GetMetadata("ImplementationType")}, which claim the same files. A format's extension is its own, which no other format's ends with.");
                 }
+                else if (string.Equals(formats[first].GetMetadata("ImplementationType"), formats[second].GetMetadata("ImplementationType"), StringComparison.Ordinal))
+                {
+                    Log.LogError($"{formats[first].GetMetadata("DeclaredIn")} declares the locale file format '{firstExtension}' read by {formats[first].GetMetadata("ImplementationType")}, and {formats[second].GetMetadata("DeclaredIn")} the format '{secondExtension}' read by the same type. A format's type reads one extension, the one its Extension gives.");
+                }
             }
         }
 

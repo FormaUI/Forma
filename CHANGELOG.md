@@ -370,6 +370,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   references stays that library's, as [the localization design](docs/localization-design.md#an-application-names-its-packs-not-a-library)
   sets out and a pack's package already did. The application recorded such a pack too. An application that read a
   pack that way references the pack itself.
+- Two declarations of one locale file format's type for two extensions fail the build, naming both files. The build
+  took them, and the application threw as it started, since a format's type reads the one extension its `Extension`
+  gives. A format declared that way keeps the declaration whose extension its type reads.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

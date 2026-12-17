@@ -456,6 +456,27 @@ public sealed class LocalizationTargetsTests
             // Assert
             Assert.Equal([("Strings/Greeter.he.resx", "Contoso.Library/Strings/Greeter.he.resx", "false")], resources);
         }
+
+        [Fact]
+        public async Task Should_fail_where_two_declarations_of_one_type_name_different_extensions()
+        {
+            // Arrange — a second package declaring the YAML format's type for another extension, which its Extension can't be
+            using var projects = new FixtureProjects();
+            projects.WriteFile(YamlFormatFile, YamlFormat);
+            projects.WriteFile("Contoso.Yml/buildTransitive/Contoso.Yml.props", YamlFormat.Replace("\".yaml\"", "\".yml\"", StringComparison.Ordinal));
+            projects.WriteProject("Contoso.Library", imports: [YamlFormatFile, "Contoso.Yml/buildTransitive/Contoso.Yml.props"]);
+
+            // Act
+            var failure = await projects.GetFailureAsync("Contoso.Library", "CollectLocaleFiles");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Contains("'.yaml'", failure, StringComparison.Ordinal),
+                () => Assert.Contains("'.yml'", failure, StringComparison.Ordinal),
+                () => Assert.Contains("Contoso.Yaml.props", failure, StringComparison.Ordinal),
+                () => Assert.Contains("Contoso.Yml.props", failure, StringComparison.Ordinal),
+                () => Assert.Contains("reads one extension", failure, StringComparison.Ordinal));
+        }
     }
 
     public sealed class FormatRecords
