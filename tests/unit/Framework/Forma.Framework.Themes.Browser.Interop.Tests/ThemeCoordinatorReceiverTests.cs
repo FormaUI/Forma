@@ -5,6 +5,7 @@ using Forma.Tests.Interop;
 using Forma.Tests.Shared;
 
 using Microsoft.Extensions.Logging;
+using Microsoft.JSInterop;
 
 using Xunit;
 
@@ -25,6 +26,28 @@ public sealed class ThemeCoordinatorReceiverTests
             new RecordingJSRuntime((identifier, _) => throw new InvalidOperationException($"The test runs no script, so '{identifier}' isn't called.")),
             new Logger<ThemeCoordinatorRegistration>(loggerFactory),
             store);
+
+    [Fact]
+    public async Task Should_refuse_a_switch_as_unavailable_where_its_registration_failed_as_it_started()
+    {
+        // Arrange — a runtime whose connection is down fails the registration before it waits on anything
+        using var loggerFactory = new FakeLoggerFactory();
+        await using var registration = new ThemeCoordinatorRegistration(
+            new IgnoredThemeStateIntegration(),
+            CreateRegistry(),
+            FakeJSRuntime.Throwing(new JSDisconnectedException("The circuit is gone.")),
+            new Logger<ThemeCoordinatorRegistration>(loggerFactory),
+            new RecordingThemePreferenceStore());
+        var registering = registration.RegisterAsync();
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => registration.RequestAsync(new ThemeChoice("harbor", ColorSchemePreference.Dark)));
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.True(registering.IsFaulted),
+            () => Assert.IsType<InvalidOperationException>(exception));
+    }
 
     [Theory]
     [InlineData(9_007_199_254_740_992)]

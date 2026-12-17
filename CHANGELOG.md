@@ -222,6 +222,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   the top layer and entered it again.
 - Printing markup, as `FormaComposer`'s preview prints its document, keeps one hidden frame in the page where the
   browser never says a print ended. Each such print left one more frame in the page.
+- A theme or culture switch asked of a page whose coordinator its registration couldn't reach is refused as unavailable,
+  with an `InvalidOperationException` naming why. Where the registration failed before it waited on the page, the switch
+  threw the connection's own exception.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

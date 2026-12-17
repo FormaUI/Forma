@@ -91,9 +91,10 @@ public abstract class PageStateRegistration : IAsyncDisposable, IDisposable
             return Task.CompletedTask;
         }
 
+        // An attempt that fails before it yields marks the registration unavailable as it starts, which stands.
+        _isUnavailable = false;
         var attempt = RegisterCoreAsync(register);
         _attempt = attempt;
-        _isUnavailable = false;
 
         return attempt;
     }
