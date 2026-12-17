@@ -31,7 +31,8 @@ public sealed class TwemojiEmojiCatalog : IEmojiCatalog
     /// <inheritdoc />
     public IReadOnlyList<EmojiInfo> Find(string text)
     {
-        var terms = (text ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        // Any space parts the words, a tab or a no-break space among them.
+        var terms = (text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
         if (terms.Length == 0)
         {

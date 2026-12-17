@@ -130,6 +130,21 @@ public sealed class TwemojiEmojiCatalogTests
         Assert.DoesNotContain(results, info => info.Emoji.Sequence == "🥴");
     }
 
+    [Theory]
+    [InlineData("grinning\tface")]
+    [InlineData("grinning\u00A0face")]
+    public void Should_take_any_space_between_the_words_of_a_search(string text)
+    {
+        // Arrange
+        var catalog = new TwemojiEmojiCatalog();
+
+        // Act
+        var results = catalog.Find(text);
+
+        // Assert
+        Assert.Contains(results, info => info.Emoji.Sequence == "😀");
+    }
+
     [Fact]
     public void Should_match_a_word_that_is_not_the_first()
     {
