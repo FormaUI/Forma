@@ -39,7 +39,7 @@ class Wheel {
     }
 
     dispose() {
-        this.#registration.dispose();
+        this.#registration?.dispose();
     }
 }
 

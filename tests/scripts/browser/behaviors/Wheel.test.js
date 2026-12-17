@@ -52,6 +52,12 @@ describe('Wheel', () => {
         expect(resolve(event)).toMatchObject({ owner: track, action: 'bar.turn', precedence: 'structural' });
     });
 
+    it('disposes where its target is an element already gone', () => {
+        const handle = attach(null, { action: 'test.turn', owner: owner() });
+
+        expect(() => handle.dispose()).not.toThrow();
+    });
+
     it('stops answering once disposed', () => {
         const target = owner();
         const handle = attachWheel(track, { owner: target });
