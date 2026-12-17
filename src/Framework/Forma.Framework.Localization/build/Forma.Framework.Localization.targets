@@ -261,4 +261,25 @@
     <!-- Answers a project that references this pack directly rather than through its package, which imports no targets file, so that it can record the pack itself. -->
     <Target Name="GetLocalePackName" Condition="'$(IsLocalePack)' == 'true'" Returns="$(AssemblyName)" />
 
+    <!--
+        Records each pack whose assembly a project references as a project, which imports no targets file from it, as a
+        pack's package records itself: each referenced project is asked whether it is a pack, and each that is gets the
+        attribute naming it and a root for the trimmer. It runs before the assembly's attributes are written and before a
+        publish, which can trim in a build that compiles nothing.
+    -->
+    <Target Name="RecordReferencedLocalePacks" BeforeTargets="GetAssemblyAttributes;PrepareForPublish" DependsOnTargets="PrepareProjectReferences" Condition="'@(ProjectReference)' != ''">
+        <ItemGroup>
+            <_LocalePackProjectReference Include="@(_MSBuildProjectReferenceExistent)" Condition="'%(_MSBuildProjectReferenceExistent.ReferenceOutputAssembly)' != 'false'" />
+        </ItemGroup>
+        <MSBuild Projects="@(_LocalePackProjectReference)" Targets="GetLocalePackName" BuildInParallel="$(BuildInParallel)" SkipNonexistentTargets="true" Properties="%(_LocalePackProjectReference.SetConfiguration); %(_LocalePackProjectReference.SetPlatform); %(_LocalePackProjectReference.SetTargetFramework)" RemoveProperties="%(_LocalePackProjectReference.GlobalPropertiesToRemove)$(_GlobalPropertiesToRemoveFromProjectReferences)" Condition="'@(_LocalePackProjectReference)' != ''">
+            <Output TaskParameter="TargetOutputs" ItemName="_ReferencedLocalePack" />
+        </MSBuild>
+        <ItemGroup>
+            <AssemblyAttribute Include="Forma.Framework.Localization.LocalePackAttribute" Condition="'@(_ReferencedLocalePack)' != ''">
+                <_Parameter1>%(_ReferencedLocalePack.Identity)</_Parameter1>
+            </AssemblyAttribute>
+            <TrimmerRootAssembly Include="@(_ReferencedLocalePack)" />
+        </ItemGroup>
+    </Target>
+
 </Project>

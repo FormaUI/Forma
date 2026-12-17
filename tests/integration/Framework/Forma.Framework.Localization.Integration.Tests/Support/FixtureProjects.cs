@@ -102,6 +102,17 @@ public sealed class FixtureProjects : IDisposable
             .Select(item => item.GetProperty(metadata).GetString()!)];
     }
 
+    /// <summary>The identity of each item of <paramref name="itemType"/> a build of the project <paramref name="name"/> holds once <paramref name="target"/> has run.</summary>
+    /// <param name="name">The project's name.</param>
+    /// <param name="target">The target to run.</param>
+    /// <param name="itemType">The item type read, such as <c>TrimmerRootAssembly</c>.</param>
+    public async Task<IReadOnlyList<string>> GetItemIdentitiesAsync(string name, string target, string itemType)
+    {
+        var items = await GetItemsAsync(name, target, itemType).ConfigureAwait(false);
+
+        return [.. items.Select(item => item.GetProperty("Identity").GetString()!)];
+    }
+
     /// <summary>The build files a package of the project <paramref name="name"/> carries, each by its path in the package, with its content, packed with a file added twice failing the pack.</summary>
     /// <param name="name">The project's name.</param>
     public async Task<IReadOnlyDictionary<string, string>> GetPackageBuildFilesAsync(string name)

@@ -472,6 +472,12 @@ The application's own assembly then says which packs it was built against, in it
 reported and left out, so a deployment that lost a language still renders in the language its keys
 are written in.
 
+A host can keep a pack in its own solution and reference its project instead. A project reference
+imports no targets file, so the library's own targets ask each project whose assembly the
+application references whether it is a pack, and stamp and root each one that is, as a pack's
+package does. They do it before the assembly's attributes are written and again before a publish,
+which can trim without compiling, as a server publishing its client does.
+
 ## Configuration
 
 ### `.locale.json`

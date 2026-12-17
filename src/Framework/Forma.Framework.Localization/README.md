@@ -354,8 +354,8 @@ assembly chose.
 
 A locale pack is an assembly of locale files alone, carrying one language for other assemblies'
 types and shipped as its own package. An application installs a language by referencing the pack's
-package; the package records the pack in the application at build time, and `AddFormaLocalization`
-reads the packs recorded.
+package, or the pack's project where the application's solution holds it. The build records the pack
+in the application, and `AddFormaLocalization` reads the packs recorded.
 
 A project becomes a pack by declaring `IsLocalePack` and naming its culture in `LocalePackCulture`:
 

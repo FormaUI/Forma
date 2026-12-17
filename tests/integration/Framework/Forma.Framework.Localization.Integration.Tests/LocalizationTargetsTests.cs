@@ -10,6 +10,7 @@ public sealed class LocalizationTargetsTests
     private const string LocaleApplicationAttribute = "Forma.Framework.Localization.LocaleApplicationAttribute";
     private const string LocaleFileFormatReferenceAttribute = "Forma.Framework.Localization.LocaleFileFormatReferenceAttribute";
     private const string LocaleFileFormatAttribute = "Forma.Framework.Localization.Files.LocaleFileFormatAttribute";
+    private const string LocalePackAttribute = "Forma.Framework.Localization.LocalePackAttribute";
 
     // The build file the JSON format's package carries.
     private const string JsonFormat = FixtureProjects.JsonFormat;
@@ -965,6 +966,79 @@ public sealed class LocalizationTargetsTests
                     ("Forma.Blazor/Components/he.json", "Forma.Blazor/Components/he.json", "false"),
                 ],
                 resources.OrderBy(resource => resource.Path, StringComparer.Ordinal));
+        }
+
+        [Fact]
+        public async Task Should_record_and_root_a_pack_an_application_references_as_a_project()
+        {
+            // Arrange — a server referencing the pack's project, which imports no build file from it
+            using var projects = new FixtureProjects();
+            projects.WriteProject("Contoso.Locales.Hebrew", HebrewPack, imports: JsonFormat);
+            projects.WriteLocaleFile("Contoso.Locales.Hebrew/Contoso.Catalog/he.json");
+            projects.WriteProject("Contoso.Server", Server, """<ProjectReference Include="..\Contoso.Locales.Hebrew\Contoso.Locales.Hebrew.csproj" />""", imports: JsonFormat);
+
+            // Act
+            var named = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Server", LocalePackAttribute);
+            var rooted = await projects.GetItemIdentitiesAsync("Contoso.Server", "GetAssemblyAttributes", "TrimmerRootAssembly");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["Contoso.Locales.Hebrew"], named),
+                () => Assert.Contains("Contoso.Locales.Hebrew", rooted));
+        }
+
+        [Fact]
+        public async Task Should_root_a_pack_an_application_references_as_a_project_in_a_publish_that_compiles_nothing()
+        {
+            // Arrange — a server whose publish trims without compiling, as a server publishing its client does
+            using var projects = new FixtureProjects();
+            projects.WriteProject("Contoso.Locales.Hebrew", HebrewPack, imports: JsonFormat);
+            projects.WriteLocaleFile("Contoso.Locales.Hebrew/Contoso.Catalog/he.json");
+            projects.WriteProject("Contoso.Server", Server, """<ProjectReference Include="..\Contoso.Locales.Hebrew\Contoso.Locales.Hebrew.csproj" />""", imports: JsonFormat);
+
+            // Act
+            var rooted = await projects.GetItemIdentitiesAsync("Contoso.Server", "PrepareForPublish", "TrimmerRootAssembly");
+
+            // Assert
+            Assert.Contains("Contoso.Locales.Hebrew", rooted);
+        }
+
+        [Fact]
+        public async Task Should_record_no_pack_a_project_references_without_its_assembly()
+        {
+            // Arrange
+            using var projects = new FixtureProjects();
+            projects.WriteProject("Contoso.Locales.Hebrew", HebrewPack, imports: JsonFormat);
+            projects.WriteLocaleFile("Contoso.Locales.Hebrew/Contoso.Catalog/he.json");
+            projects.WriteProject("Contoso.Server", Server, """<ProjectReference Include="..\Contoso.Locales.Hebrew\Contoso.Locales.Hebrew.csproj" ReferenceOutputAssembly="false" />""", imports: JsonFormat);
+
+            // Act
+            var named = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Server", LocalePackAttribute);
+            var rooted = await projects.GetItemIdentitiesAsync("Contoso.Server", "GetAssemblyAttributes", "TrimmerRootAssembly");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(named),
+                () => Assert.DoesNotContain("Contoso.Locales.Hebrew", rooted));
+        }
+
+        [Fact]
+        public async Task Should_record_no_pack_for_a_referenced_project_that_isn_t_one()
+        {
+            // Arrange — a server referencing a library with locale files of its own
+            using var projects = new FixtureProjects();
+            projects.WriteProject("Contoso.Library", imports: JsonFormat);
+            projects.WriteLocaleFile("Contoso.Library/.locales/he.json");
+            projects.WriteProject("Contoso.Server", Server, """<ProjectReference Include="..\Contoso.Library\Contoso.Library.csproj" />""", imports: JsonFormat);
+
+            // Act
+            var named = await projects.GetAssemblyAttributeArgumentsAsync("Contoso.Server", LocalePackAttribute);
+            var rooted = await projects.GetItemIdentitiesAsync("Contoso.Server", "GetAssemblyAttributes", "TrimmerRootAssembly");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(named),
+                () => Assert.DoesNotContain("Contoso.Library", rooted));
         }
     }
 

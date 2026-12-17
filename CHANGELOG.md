@@ -52,6 +52,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
     `LocaleFileFormat` item in place of a hand-written `[assembly: LocaleFileFormat(...)]`, which the build writes.
   - Read a `LocaleSource`'s formats from `Formats`, which replaces `Format`: pick a name's format with `GetFormat`, or
     read `Formats[0]` in a source created with one format.
+- An application reads a locale pack it references as a project, the same as one it references as a package, as
+  [the localization design](docs/localization-design.md#finding-a-pack) sets out. A host can keep a language in its
+  own solution this way. This answers [Locali's request 53](docs/features-status.md#localis-requests).
 - Controls drawn by their fill stay visible in forced colors, which paints every fill in the page's color and drops
   every shadow. `FormaToggleSwitch` draws its track's edge and a knob in the system's colors, its on track highlighted;
   `FormaCapacityIndicator` draws its track's edge and its fill in the text color; a raised `FormaBackdrop`, and the
