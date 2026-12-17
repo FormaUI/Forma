@@ -816,6 +816,83 @@
             Assert.Null(exception);
         }
 
+        [Fact]
+        public async Task Should_refuse_a_range_its_maximum_cannot_hold_without_reading_it()
+        {
+            // Arrange — a thousand products, every one of which can be selected, and a selection of three at most
+            using var ctx = new FormaDataViewTests();
+            var products = Enumerable.Range(1, 1000).Select(id => new Product(id, $"Product {id}", "Tools")).ToArray();
+            List<int?> asked = [];
+            DataViewItemsProvider<Product> provider = request =>
+            {
+                asked.Add(request.Count);
+
+                return ValueTask.FromResult(new DataViewPage<Product>([.. products.Skip(request.StartIndex).Take(request.Count ?? products.Length)], products.Length));
+            };
+            List<SelectionRejected> rejections = [];
+            var changes = 0;
+            var cut = ctx.Render(
+                @<FormaDataView ItemsProvider="provider" EnablePagination="false" Virtualize="true" EnableItemSelection="true" CheckedSelectionOptions="@(new CheckedSelectionOptions { Maximum = 3 })" ItemName="@(product => product.Name)"
+                                SelectedItemsChanged="@((IReadOnlyList<Product> _) => changes++)" OnSelectionRejected="@((SelectionRejected rejected) => rejections.Add(rejected))">
+                    <FormaDataList TItem="Product" />
+                </FormaDataView>);
+            Assert.NotEmpty(cut.FindAll("[role=listitem]"));
+            var engine = cut.FindComponent<FormaDataView<Product>>();
+            asked.Clear();
+
+            // Act
+            await engine.InvokeAsync(() => engine.Instance.HandleRangeSelectByPositionAsync(0, 999, isAdditive: false));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(asked),
+                () => Assert.Equal(0, changes),
+                () => Assert.Single(rejections));
+        }
+
+        [Fact]
+        public async Task Should_end_the_read_of_a_range_a_newer_one_replaces()
+        {
+            // Arrange — the read a range needs is held, and the token it was asked under kept
+            using var ctx = new FormaDataViewTests();
+            var held = new TaskCompletionSource<DataViewPage<Product>>();
+            var holding = false;
+            List<CancellationToken> tokens = [];
+            DataViewItemsProvider<Product> provider = request =>
+            {
+                if (holding && request.Count > 1)
+                {
+                    tokens.Add(request.CancellationToken);
+
+                    return new ValueTask<DataViewPage<Product>>(held.Task);
+                }
+
+                return ValueTask.FromResult(new DataViewPage<Product>([.. CreateProducts().Skip(request.StartIndex).Take(request.Count ?? 4)], 4));
+            };
+            IReadOnlyList<Product> selected = [];
+            var cut = ctx.Render(
+                @<FormaDataView ItemsProvider="provider" EnablePagination="false" Virtualize="true" EnableItemSelection="true" ItemName="@(product => product.Name)" SelectedItemsChanged="@((IReadOnlyList<Product> items) => selected = items)">
+                    <FormaDataList TItem="Product" />
+                </FormaDataView>);
+            Assert.Equal(4, cut.FindAll("[role=listitem]").Count);
+            var engine = cut.FindComponent<FormaDataView<Product>>();
+
+            // Act — a range of three, then one of four before the first has been read
+            holding = true;
+            Task first = null!;
+            Task second = null!;
+            await engine.InvokeAsync(() => { first = engine.Instance.HandleRangeSelectByPositionAsync(0, 2, isAdditive: false); });
+            await engine.InvokeAsync(() => { second = engine.Instance.HandleRangeSelectByPositionAsync(0, 3, isAdditive: false); });
+            var isFirstEnded = tokens[0].IsCancellationRequested;
+            await cut.ReleaseAsync(() => held.SetResult(new DataViewPage<Product>([.. CreateProducts()], 4)));
+            await Task.WhenAll(first, second);
+
+            // Assert — the newer range alone selects
+            Assert.Multiple(
+                () => Assert.True(isFirstEnded),
+                () => Assert.Equal(4, selected.Count));
+        }
+
         [Theory]
         [InlineData("select-all")]
         [InlineData("")]

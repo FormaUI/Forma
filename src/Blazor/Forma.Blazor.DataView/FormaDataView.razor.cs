@@ -86,6 +86,9 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     private bool _loadedPagination;
     private DataViewGrouping<TItem>? _loadedGrouping;
     private CancellationTokenSource? _loadCancellation;
+
+    // Canceled when a newer range or move reads the items it reaches, and when the data view goes.
+    private CancellationTokenSource? _rangeCancellation;
     private string? _sortName;
     private DataViewSort<TItem>? _sort;
     private DataViewSortDirection _sortDirection;
@@ -1951,14 +1954,53 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
             return;
         }
 
-        var order = _orderVersion;
-        var range = await positions.ReadAsync(Math.Min(fromPosition, toPosition), Math.Max(fromPosition, toPosition), CancellationToken.None);
+        if (positions.GetEdgePosition(isLast: true) is not { } lastPosition)
+        {
+            return;
+        }
 
-        // The positions were read against the order as it stood; a new one leaves them naming other items.
-        if (order == _orderVersion && range.Count > 0)
+        var first = Math.Min(fromPosition, toPosition);
+        var last = Math.Min(Math.Max(fromPosition, toPosition), lastPosition);
+
+        // Where every item can be selected and no group is folded, a range selects as many items as it spans, so one the maximum
+        // cannot hold is refused unread.
+        if (first <= last && !_selectionBounds.IsSingle && CanSelectItem is null && IsItemDisabled is null && _foldedGroupKeys.Count == 0 && !_selectionBounds.CanSelectAll(last - first + 1))
+        {
+            await RejectSelectionAsync(SelectionBoundary.Maximum);
+            return;
+        }
+
+        var order = _orderVersion;
+        var cancellation = await BeginRangeReadAsync();
+        var token = cancellation.Token;
+        IReadOnlyList<TItem> range;
+
+        try
+        {
+            range = await positions.ReadAsync(first, last, token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        // The positions were read against the order as it stood; a new one leaves them naming other items, as a newer range does.
+        if (order == _orderVersion && !token.IsCancellationRequested && range.Count > 0)
         {
             await SelectRangeAsync(range, isAdditive, toPosition >= fromPosition ? range[^1] : range[0]);
         }
+    }
+
+    // A range or a move reads the items it reaches for itself alone, so a newer one ends the read before it.
+    private async Task<CancellationTokenSource> BeginRangeReadAsync()
+    {
+        if (_rangeCancellation is { } supersededCancellation)
+        {
+            await supersededCancellation.CancelAsync();
+            supersededCancellation.Dispose();
+        }
+
+        return _rangeCancellation = new CancellationTokenSource();
     }
 
     /// <summary>Moves to the first or the last item the active view reaches.</summary>
@@ -1996,26 +2038,35 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
                 mode = SeekFocus;
             }
 
-            if (mode == SeekSelect && await positions.ReadAsync(position, position, CancellationToken.None) is [var item] && IsCurrent())
+            var cancellation = await BeginRangeReadAsync();
+            var token = cancellation.Token;
+
+            // A move a newer one replaced is let go as one the order changed under is.
+            bool IsWanted()
+            {
+                return IsCurrent() && !token.IsCancellationRequested;
+            }
+
+            if (mode == SeekSelect && await positions.ReadAsync(position, position, token) is [var item] && IsWanted())
             {
                 await SelectAloneAsync(item);
             }
             else if (mode == SeekExtend && anchorPosition is { } anchor)
             {
-                var range = await positions.ReadAsync(Math.Min(anchor, position), Math.Max(anchor, position), CancellationToken.None);
+                var range = await positions.ReadAsync(Math.Min(anchor, position), Math.Max(anchor, position), token);
 
-                if (IsCurrent() && range.Count > 0)
+                if (IsWanted() && range.Count > 0)
                 {
                     await SelectRangeAsync(range, isAdditive: false, position >= anchor ? range[^1] : range[0]);
                 }
             }
 
-            if (IsCurrent())
+            if (IsWanted())
             {
-                await positions.ScrollToPositionAsync(position, CancellationToken.None);
+                await positions.ScrollToPositionAsync(position, token);
             }
 
-            if (IsCurrent())
+            if (IsWanted())
             {
                 isLanded = true;
                 await _selectionInteraction.FocusItemAsync(request, position);
@@ -2023,7 +2074,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         }
         catch (OperationCanceledException)
         {
-            // A newer scroll replaced this move's.
+            // A newer move or scroll replaced this one's read or its scroll.
         }
         finally
         {
@@ -2078,6 +2129,13 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         {
             await _loadCancellation.CancelAsync();
             _loadCancellation.Dispose();
+        }
+
+        if (_rangeCancellation is not null)
+        {
+            await _rangeCancellation.CancelAsync();
+            _rangeCancellation.Dispose();
+            _rangeCancellation = null;
         }
 
         await _selectionInteraction.DisposeAsync();
