@@ -2,6 +2,7 @@ namespace Forma.Framework.Localization.Language;
 
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 
 using Forma.Framework.Localization.Parser;
@@ -244,9 +245,22 @@ public sealed class LocaleExpressionEvaluator(IPluralRuleSet rules, ILogger? log
     {
         try
         {
-            if (value is IConvertible convertible)
+            switch (value)
             {
-                return convertible.ToDecimal(CultureInfo.InvariantCulture);
+                case IConvertible convertible:
+                    return convertible.ToDecimal(CultureInfo.InvariantCulture);
+
+                case BigInteger integer:
+                    return (decimal)integer;
+
+                case Int128 integer:
+                    return (decimal)integer;
+
+                case UInt128 integer:
+                    return (decimal)integer;
+
+                default:
+                    break;
             }
         }
         catch (Exception exception) when (exception is FormatException or InvalidCastException or OverflowException)

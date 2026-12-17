@@ -274,6 +274,28 @@ public sealed class LocaleExpressionEvaluatorTests
         Assert.Equal(Format, evaluated);
     }
 
+    [Theory]
+    [InlineData("BigInteger")]
+    [InlineData("Int128")]
+    [InlineData("UInt128")]
+    public void Should_take_a_count_held_as_a_whole_number_of_any_width(string width)
+    {
+        // Arrange
+        var evaluator = new LocaleExpressionEvaluator(new StubPluralRuleSet(PluralCategory.Other));
+        object count = width switch
+        {
+            "BigInteger" => new System.Numerics.BigInteger(1234),
+            "Int128" => (Int128)1234,
+            _ => (UInt128)1234,
+        };
+
+        // Act
+        var evaluated = evaluator.Evaluate("[$ [count] plural; other: # files; $]", CultureInfo.InvariantCulture, [Count(count)]);
+
+        // Assert
+        Assert.Equal("1,234 files", evaluated);
+    }
+
     [Fact]
     public void Should_treat_a_count_that_is_not_a_number_as_zero()
     {

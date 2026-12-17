@@ -187,6 +187,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   form by the language of its string, as the
   [`Forma.Framework.Localization` README](src/Framework/Forma.Framework.Localization/README.md#cultures) sets out. The
   count was written in the UI culture, so English strings under German formatting read "1,234 of 5.678 files".
+- A plural field takes a count held as a `BigInteger`, an `Int128` or a `UInt128`. Such a count was read as zero.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now
