@@ -2039,6 +2039,32 @@
         }
 
         [Fact]
+        public async Task Should_draw_the_rows_a_set_still_holds_once_it_shrinks_under_a_scroll()
+        {
+            // Arrange — a source that counted a thousand items as the grid opened
+            using var ctx = new FormaDataGridTests();
+            var count = 1000;
+            DataViewItemsProvider<GridItem> provider = request => ValueTask.FromResult(
+                new DataViewPage<GridItem>([.. CreateItems(count).Skip(request.StartIndex).Take(request.Count ?? count)], count));
+            var cut = ctx.Render(
+                @<FormaDataView TItem="GridItem" ItemsProvider="provider" EnablePagination="false" Virtualize="true" ItemHeight="40" OverscanCount="2">
+                    <FormaDataGrid><Columns><FormaPropertyColumn Property="@(item => item.Title)" /></Columns></FormaDataGrid>
+                </FormaDataView>);
+            Assert.NotEmpty(cut.FindAll("tbody tr.forma-data-grid-row"));
+            await ReportViewportAsync(cut, 0, 200, 40);
+
+            // Act — the source loses all but three, and the grid scrolls to rows it no longer holds, then back to its start
+            count = 3;
+            await ReportViewportAsync(cut, 20000, 200, 40);
+            await ReportViewportAsync(cut, 0, 200, 40);
+
+            // Assert — the three rows left are drawn, with no row standing for an item that went
+            Assert.Multiple(
+                () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted),
+                () => Assert.Equal(["Item 1", "Item 2", "Item 3"], cut.FindAll("tbody tr.forma-data-grid-row").Select(row => row.TextContent.Trim())));
+        }
+
+        [Fact]
         public void Should_give_a_row_s_box_a_focus_handler_only_while_virtualizing()
         {
             // Arrange

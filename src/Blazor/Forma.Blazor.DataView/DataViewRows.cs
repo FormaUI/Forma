@@ -36,6 +36,9 @@ internal sealed class DataViewRows<TItem>(
     private int? _shapeTotal;
     private int _shapeColumnCount;
     private bool _isLaidOut;
+
+    // The rows a counted set turned out to hold once it answered fewer items than its rows were laid out for, until they are laid out again.
+    private int? _heldRowCount;
     private int _columnCount = 1;
     private int _knownItemCount;
     private bool _isExhausted;
@@ -141,6 +144,7 @@ internal sealed class DataViewRows<TItem>(
         }
 
         _isLaidOut = true;
+        _heldRowCount = null;
         _shape = shape;
         _shapeTotal = _view.ItemCount;
         _shapeColumnCount = _columnCount;
@@ -202,7 +206,7 @@ internal sealed class DataViewRows<TItem>(
     /// <param name="request">The rows asked for.</param>
     public async ValueTask<ItemsProviderResult<DataViewRow<TItem>>> ProvideAsync(ItemsProviderRequest request)
     {
-        var end = Math.Min(RowCount, request.StartIndex + request.Count);
+        var end = Math.Min(_heldRowCount ?? RowCount, request.StartIndex + request.Count);
         List<(DataViewGroup<TItem>? Group, int FirstItem, int ItemCount)> rows = [];
 
         for (var row = request.StartIndex; row < end; row++)
@@ -221,12 +225,23 @@ internal sealed class DataViewRows<TItem>(
             rows.Add((null, firstItem, Math.Min(_columnCount, segment.FirstItem + segment.ItemCount - firstItem)));
         }
 
-        var items = await FetchAsync(rows, request.CancellationToken);
+        var (items, sourceCount) = await FetchAsync(rows, request.CancellationToken);
         List<DataViewRow<TItem>> answeredRows = [.. rows.Select(row => new DataViewRow<TItem>(row.Group, row.Group is null ? Slice(items, row.FirstItem, row.ItemCount) : [], row.FirstItem))];
 
         if (_view.ItemCount is not null || _view.IsGrouped)
         {
-            return Answer(answeredRows, RowCount);
+            // A set that shrank since it was counted answers fewer items than its rows were laid out for, so the rows end at the first
+            // one left without an item: at the count its source answered with them, or where the answer ends for a grouped set.
+            var heldRows = answeredRows.TakeWhile(row => row.Group is not null || row.Items.Count > 0).ToList();
+
+            if (heldRows.Count < answeredRows.Count && !request.CancellationToken.IsCancellationRequested)
+            {
+                _heldRowCount = !_view.IsGrouped && sourceCount is { } count
+                    ? Math.Min(RowCount, (count + _columnCount - 1) / _columnCount)
+                    : request.StartIndex + heldRows.Count;
+            }
+
+            return Answer(heldRows, _heldRowCount ?? RowCount);
         }
 
         // Uncounted, a slice shorter than asked for ends the set; until one does, the rows run one slice past the last answered,
@@ -401,10 +416,12 @@ internal sealed class DataViewRows<TItem>(
         return items;
     }
 
-    // The items the rows hold, read in one slice per run of consecutive items and kept by their index in the set.
-    private async ValueTask<Dictionary<int, TItem>> FetchAsync(List<(DataViewGroup<TItem>? Group, int FirstItem, int ItemCount)> rows, CancellationToken cancellationToken)
+    // The items the rows hold, read in one slice per run of consecutive items and kept by their index in the set, with the count of the
+    // set the last slice answered.
+    private async ValueTask<(Dictionary<int, TItem> Items, int? SourceCount)> FetchAsync(List<(DataViewGroup<TItem>? Group, int FirstItem, int ItemCount)> rows, CancellationToken cancellationToken)
     {
         Dictionary<int, TItem> items = [];
+        int? sourceCount = null;
         var runStart = -1;
         var runEnd = -1;
 
@@ -423,7 +440,7 @@ internal sealed class DataViewRows<TItem>(
 
         await ReadAsync(runStart, runEnd);
 
-        return items;
+        return (items, sourceCount);
 
         async ValueTask ReadAsync(int start, int stop)
         {
@@ -433,6 +450,7 @@ internal sealed class DataViewRows<TItem>(
             }
 
             var page = await _view.LoadSliceAsync(start, stop - start, cancellationToken);
+            sourceCount = page.TotalCount;
 
             for (var offset = 0; offset < page.Items.Count; offset++)
             {
