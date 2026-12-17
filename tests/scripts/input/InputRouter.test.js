@@ -284,6 +284,30 @@ describe('InputRouter binding matching', () => {
         expect(next).toHaveBeenCalledOnce();
     });
 
+    it('matches a letter held with a modifier by the key in its place, under a layout that writes another script', () => {
+        const bold = vi.fn();
+        scope(list(), { routes: [route('test.bold', bold, keyBinding('b', { control: true }))] });
+
+        key(option(), '\u05e0', { code: 'KeyB' });
+        expect(bold).not.toHaveBeenCalled();
+
+        key(option(), '\u05e0', { code: 'KeyB', ctrlKey: true });
+        key(option(), '\u0438', { code: 'KeyB', ctrlKey: true });
+        key(option(), '\u05e0', { code: 'KeyN', ctrlKey: true });
+
+        expect(bold).toHaveBeenCalledTimes(2);
+    });
+
+    it('leaves a field its own shortcut pressed under a layout that writes another script', () => {
+        const copy = vi.fn();
+        scope(grid(), { routes: [route('test.copy', copy, keyBinding('c', { control: true }))] });
+
+        const event = key(field(), '\u05d1', { code: 'KeyC', ctrlKey: true });
+
+        expect(copy).not.toHaveBeenCalled();
+        expect(resolve(event).precedence).toBe('native');
+    });
+
     it('matches any printable character but a space with a typing binding, and never a named key or a shortcut', () => {
         const find = vi.fn();
         scope(list(), { routes: [route('test.find', find, { type: 'keydown', typing: true })] });

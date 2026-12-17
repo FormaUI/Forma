@@ -7,6 +7,23 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A shortcut matches the key in its place under a layout of another script
+
+*December 17, 2026, by a session, checking Forma's stability for `1.0.0-preview.32`.*
+
+- **Decided:** a key binding naming a Latin letter or a digit matches the key in that letter's or digit's place where
+  the event names a character of another script and Control, Meta or Alt is held, as
+  [the input router design](input-router-design.md#matching) states. A character composed through AltGr matches by
+  the character alone, and so does a key pressed with no modifier.
+- **Why:** under a Hebrew, an Arabic or a Russian layout a key names its own letter, so `Control+B` matched no binding
+  and every shortcut of a letter did nothing, while the browser's own shortcuts, which read the key's place, went on
+  working. A field keeps its own editing shortcuts by the same reading, so a route on `Control+C` is taken from a
+  field under no layout.
+- **Turned down:**
+  - matching every binding by the key's place, which moves the shortcuts of a Latin layout that places its letters
+    elsewhere, as AZERTY and Dvorak do;
+  - matching a key pressed with no modifier by its place, which a reader typing in another script would set off.
+
 ## An editor of the composer shows a document of its own format alone
 
 *December 17, 2026, by a session, checking Forma's security for `1.0.0-preview.32`.*

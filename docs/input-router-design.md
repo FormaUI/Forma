@@ -185,6 +185,11 @@ A binding is matched by the rules of its family:
 | Wheel | The axis the turn mostly moves along, and only the modifiers it states |
 | Drop (`drop`, `dragover`) | Any of the data kinds it names, as the drag's data transfer lists them |
 
+A layout that writes another script names its own letter for a key, so a binding naming a Latin letter or a digit also
+matches the key in that letter's or digit's place, where the key's character is of another script and Control, Meta or
+Alt is held. `Control+B` is the same key under a Hebrew layout as under an English one, as it is to the browser's own
+shortcuts. A character composed through AltGr, and a key pressed with no modifier, match by the character alone.
+
 Modifiers are stated in a binding's `modifiers`; `primary` stands for Command on Apple platforms and Control elsewhere. A binding may add a
 `when(event)` predicate for what the vocabulary cannot say. A key pressed during
 composition, through an input method editor or a dead key, is routed to nothing.

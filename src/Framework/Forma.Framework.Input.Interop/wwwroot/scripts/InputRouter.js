@@ -1268,7 +1268,7 @@ function matchesFamily(binding, event) {
                 return isTyping(event) && (event.key.trim() !== '' || continuesTyping(event));
             }
 
-            return (binding.key == null || binding.key.toLowerCase() === event.key.toLowerCase()) && modifiersMatch(binding, event, true);
+            return (binding.key == null || binding.key.toLowerCase() === shortcutKeyOf(event)) && modifiersMatch(binding, event, true);
         case 'wheel':
             return axisMatches(binding.axis, event) && modifiersMatch(binding, event, false);
         case 'pointer':
@@ -1417,9 +1417,24 @@ function editsText(event, { claimsVerticalKeys = false, claimsPagingKeys = false
         return true;
     }
 
-    const key = event.key.toLowerCase();
+    const key = shortcutKeyOf(event);
 
     return (event.ctrlKey || event.metaKey) && (EditingShortcuts.has(key) || (claimsRichShortcuts && RichEditingShortcuts.has(key)));
+}
+
+// The key a binding is compared with: the key the event names, in lower case, or the Latin letter or digit in the key's place
+// where a layout of another script names a letter of its own under a held modifier, as a browser reads its own shortcuts.
+function shortcutKeyOf(event) {
+    const key = event.key.toLowerCase();
+    const isOtherScript = event.key.length === 1 && event.key.charCodeAt(0) > 0x7F;
+
+    if (!isOtherScript || !(event.ctrlKey || event.metaKey || event.altKey) || event.getModifierState?.('AltGraph')) {
+        return key;
+    }
+
+    const placed = /^(?:Key([A-Z])|Digit([0-9]))$/.exec(event.code ?? '');
+
+    return placed ? (placed[1] ?? placed[2]).toLowerCase() : key;
 }
 
 // A space typed within the pause of the last character a typing route took goes on typing.

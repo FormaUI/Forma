@@ -112,6 +112,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - The arrow keys move through a toolbar or any other surface with one Tab stop the way the surface reads as the key is
   pressed, where a page that switched between a left-to-right and a right-to-left language kept the direction the
   surface had as it attached.
+- A shortcut of a letter or a digit works under a keyboard layout that writes another script, as
+  [the input router design](docs/input-router-design.md#matching) sets out. Under a Hebrew, an Arabic or a Russian
+  layout `Control+B` matched no binding, so the composer's and a host's own shortcuts did nothing, since the key names
+  its own letter there. A binding now also matches the key in its letter's place while Control, Meta or Alt is held.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now
