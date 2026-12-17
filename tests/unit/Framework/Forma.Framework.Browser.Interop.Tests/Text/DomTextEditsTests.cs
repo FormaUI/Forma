@@ -390,6 +390,27 @@ public sealed class DomTextEditsTests
         }
 
         [Fact]
+        public async Task Should_have_a_field_with_no_maximum_length_send_its_whole_text_in_place_of_an_edit_lengthening_it_past_what_a_whole_text_carries()
+        {
+            // Arrange — edits each within what the transfer accepts, which together would grow the text without end
+            using var loggerFactory = new FakeLoggerFactory();
+            var browser = CreateBrowser((command, _) => command == "resend");
+            var environment = new JSEnvironment(browser.Runtime, loggerFactory.CreateLogger("Owner"), Guid.CreateVersion7(), new JSTransferOptions { MaximumLength = 8 });
+            await using var watcher = new DomWatcher(environment);
+            await using var engine = new DomEngine(watcher);
+            await using var edits = await FollowAsync(engine, "Ada", Live, _ => Task.CompletedTask);
+
+            // Act
+            await EditAsync(browser, 1, 3, 0, " Love");
+            await EditAsync(browser, 2, 8, 0, "lace");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Single(GetCommands(browser, "resend")),
+                () => Assert.Equal("Ada Love", edits.Text));
+        }
+
+        [Fact]
         public async Task Should_take_an_edit_that_shortens_a_text_of_net_s_own_longer_than_its_maximum_length()
         {
             // Arrange

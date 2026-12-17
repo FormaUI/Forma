@@ -179,6 +179,60 @@ public sealed class JSTransferTests
         }
 
         [Fact]
+        public async Task Should_hold_what_a_stream_has_sent_however_long_it_declares_itself()
+        {
+            // Arrange
+            const long Declared = 16 * 1024 * 1024;
+            await using var stream = new FakeJSStreamReference(new byte[10], length: Declared);
+            var transfer = CreateStreamed(stream, isText: true);
+
+            // Act: the fake's first read answers at once, so the read's buffer is allocated on this thread before the read first yields
+            var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
+            var read = transfer.ReadTextAsync(Declared, TestContext.Current.CancellationToken);
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
+            var failure = await Assert.ThrowsAsync<JSTransferException>(async () => await read);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.InRange(allocated, 0, Declared / 16),
+                () => Assert.IsType<EndOfStreamException>(failure.InnerException),
+                () => Assert.True(stream.IsDisposed));
+        }
+
+        [Fact]
+        public async Task Should_read_a_stream_longer_than_one_piece_whole()
+        {
+            // Arrange
+            var text = string.Concat(Enumerable.Range(0, 60_000).Select(number => (char)('a' + (number % 26))));
+            var sent = string.Concat(Enumerable.Repeat(text, 5));
+            await using var stream = new FakeJSStreamReference(Encoding.UTF8.GetBytes(sent));
+            var transfer = CreateStreamed(stream, isText: true);
+
+            // Act
+            var read = await transfer.ReadTextAsync(sent.Length, TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal(sent, read);
+        }
+
+        [Fact]
+        public async Task Should_refuse_a_stream_declaring_a_negative_length_before_reading_it()
+        {
+            // Arrange
+            await using var stream = new FakeJSStreamReference(new byte[10], length: -1);
+            var transfer = CreateStreamed(stream, isText: true);
+
+            // Act
+            var failure = await Assert.ThrowsAsync<JSTransferException>(async () => await transfer.ReadTextAsync(Accepted, TestContext.Current.CancellationToken));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.True(failure.IsRefused),
+                () => Assert.Null(stream.OpenedWith),
+                () => Assert.True(stream.IsDisposed));
+        }
+
+        [Fact]
         public async Task Should_reject_a_negative_accepted_size()
         {
             // Arrange

@@ -61,6 +61,25 @@ public sealed class TypeAheadTests
         }
 
         [Fact]
+        public void Should_start_again_with_a_character_pressed_past_the_longest_prefix()
+        {
+            // Arrange: 256 characters pressed within the pause of each other, which a label still starts with
+            var typeAhead = new TypeAhead();
+            string[] labels = [string.Concat(Enumerable.Repeat("ab", 200)), "b"];
+
+            for (var pressed = 0; pressed < 256; pressed++)
+            {
+                typeAhead.Find(CreateKey(pressed % 2 == 0 ? "a" : "b", pressed), labels, current: 0, English);
+            }
+
+            // Act
+            var found = typeAhead.Find(CreateKey("b", 256), labels, current: 0, English);
+
+            // Assert
+            Assert.Equal(1, found);
+        }
+
+        [Fact]
         public void Should_start_again_with_a_character_pressed_after_the_pause()
         {
             // Arrange

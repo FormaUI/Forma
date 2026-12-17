@@ -83,7 +83,11 @@ Every size Forma accepts from the browser has a cap, and a check holds it.
 - **An upload.** `FormaFileUploader` reads a file only up to its options' `MaxFileSize`, 10 MB unless a host sets
   another. A file the browser says is larger is refused as too large before any of it is read, and a read stops at the
   cap whatever size the browser claimed.
-- **A value in pieces.** A value reaching .NET in pieces is read only up to the length its caller names.
+- **A value in pieces.** A value reaching .NET in pieces is read only up to the length its caller names, and holds
+  memory as its pieces arrive, never by the length it declared.
+- **A text field.** The text a field holds in .NET grows no longer than its `MaxLength`, and a field with none no
+  longer than the largest value a transfer carries, whatever edits the browser sends.
+- **A typed prefix.** The characters type-ahead gathers start again past 256.
 - **The framework's own limits**, such as the largest message a circuit accepts, belong to the host. The README of
   each package names those a host sets, and what Forma needs of them.
 

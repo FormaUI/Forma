@@ -360,6 +360,7 @@ public sealed class InputRegistrationTests
         [InlineData("none")]
         [InlineData("no type")]
         [InlineData("key without a key")]
+        [InlineData("key naming no key")]
         [InlineData("key without modifiers")]
         [InlineData("key at no time")]
         [InlineData("pointer of no type")]
@@ -434,6 +435,7 @@ public sealed class InputRegistrationTests
                 "none" => null,
                 "no type" => new InputKeyInfo { Type = null!, Key = "ArrowDown" },
                 "key without a key" => new InputKeyInfo { Type = "keydown", Key = null! },
+                "key naming no key" => new InputKeyInfo { Type = "keydown", Key = string.Empty },
                 "key without modifiers" => new InputKeyInfo { Type = "keydown", Key = "ArrowDown", Modifiers = null! },
                 "key at no time" => new InputKeyInfo { Type = "keydown", Key = "ArrowDown", Timestamp = double.PositiveInfinity },
                 "pointer of no type" => new InputPointerInfo { Type = "click", PointerType = (PointerType)42 },

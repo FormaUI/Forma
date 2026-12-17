@@ -116,6 +116,12 @@ set out. What Forma gained before its first release, month by month, is in [the 
   [the input router design](docs/input-router-design.md#matching) sets out. Under a Hebrew, an Arabic or a Russian
   layout `Control+B` matched no binding, so the composer's and a host's own shortcuts did nothing, since the key names
   its own letter there. A binding now also matches the key in its letter's place while Control, Meta or Alt is held.
+- What the browser sends makes a server hold no more than was sent, as
+  [the security design](docs/security-design.md#limits) sets out. A value arriving in pieces took memory for the length
+  it declared before a piece arrived, so a client declaring large values and sending nothing held that memory. A text
+  field with no `MaxLength` grew with every edit, where it now holds no more than `JSTransferOptions.MaximumLength`.
+  The prefix type-ahead gathers grew with every key, and a key event naming an empty key threw in the input router's
+  receiver, where it is now refused.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

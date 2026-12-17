@@ -151,7 +151,7 @@ public sealed class InputRouter : IAsyncDisposable, IDisposable
         => input switch
         {
             null or { Type: null } => false,
-            InputKeyInfo key => key.Key is not null && key.Modifiers is not null && double.IsFinite(key.Timestamp),
+            InputKeyInfo key => !string.IsNullOrEmpty(key.Key) && key.Modifiers is not null && double.IsFinite(key.Timestamp),
             InputPointerInfo pointer => pointer.Modifiers is not null && Enum.IsDefined(pointer.PointerType) && double.IsFinite(pointer.ClientX) && double.IsFinite(pointer.ClientY),
             InputWheelInfo wheel => wheel.Modifiers is not null && double.IsFinite(wheel.DeltaX) && double.IsFinite(wheel.DeltaY),
             InputDropInfo drop => drop.Data is not null && drop.Data.All(kind => kind is not null) && double.IsFinite(drop.ClientX) && double.IsFinite(drop.ClientY),

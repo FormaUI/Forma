@@ -5,6 +5,9 @@ using System.Globalization;
 /// <summary>The search a list makes as a reader types its labels: characters typed within a pause of each other build a prefix, and a character typed again on its own moves on through the labels it starts.</summary>
 public sealed class TypeAhead
 {
+    // The longest prefix characters build, past which a character starts a prefix of its own.
+    private const int MaximumPrefixLength = 256;
+
     private string _prefix = string.Empty;
     private double _typedAt;
 
@@ -53,7 +56,9 @@ public sealed class TypeAhead
         ArgumentNullException.ThrowIfNull(culture);
 
         var character = key.Key;
-        _prefix = _prefix.Length > 0 && key.Timestamp - _typedAt <= Pause.TotalMilliseconds ? _prefix + character : character;
+        var extendsPrefix = _prefix.Length > 0 && key.Timestamp - _typedAt <= Pause.TotalMilliseconds && _prefix.Length + character.Length <= MaximumPrefixLength;
+
+        _prefix = extendsPrefix ? _prefix + character : character;
         _typedAt = key.Timestamp;
 
         if (labels.Count == 0)

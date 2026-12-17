@@ -1098,7 +1098,7 @@ holds once the list has arrived. A host expecting such selections raises the lim
 |-------|---------|--------------|
 | `JSTransferOptions.MaximumLength` | 16 MiB | A value the browser sends a component with no maximum of its own, such as a composer's document or a page composed for printing. A host registers its own `JSTransferOptions` to change it. |
 | `FileUploaderOptions.MaxFileSize` | 10 MiB | A file `FormaFileUploader` reads; a larger one is refused before any of it is read. `FormaExplorer` takes `CatalogConstraints.MaxFileBytes` in its place, and `FormaComposer` its picker's `MaxFileSize`. |
-| A text field's `MaxLength` | Unset | The text `FormaTextBox` and `FormaTextArea` take, and `FormaColorPicker`'s hex value, held in .NET as in the browser, so a browser ignoring the attribute can't pass it. |
+| A text field's `MaxLength` | Unset | The text `FormaTextBox` and `FormaTextArea` take, and `FormaColorPicker`'s hex value, held in .NET as in the browser, so a browser ignoring the attribute can't pass it. A field with none holds no more than `JSTransferOptions.MaximumLength`. |
 
 ## A Content Security Policy
 

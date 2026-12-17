@@ -175,13 +175,21 @@ public sealed class JSTransfer
             _ => true,
         };
 
-    // A stream past the accepted size is refused before a byte of it is read, and one within it is read whole before it is decoded.
+    // A stream past the accepted size, or declaring a length no stream has, is refused before a byte of it is read, and one within the
+    // size is read whole before it is decoded.
     private async ValueTask<TResult> ReadStreamAsync<TResult>(long maximumLength, Func<byte[], TResult> decode, CancellationToken cancellationToken)
     {
         var reference = Stream!;
 
         try
         {
+            if (reference.Length < 0)
+            {
+                throw JSTransferException.Malformed();
+            }
+
+            maximumLength = Math.Min(maximumLength, Array.MaxLength);
+
             if (reference.Length > maximumLength)
             {
                 throw JSTransferException.Refused(reference.Length, maximumLength);
@@ -203,24 +211,29 @@ public sealed class JSTransfer
 
     // A stream's bytes are read a piece at a time, with a yield between pieces: under WebAssembly .NET runs on the page's main thread and
     // each piece answers at once, so megabytes read in one go would hold the page until all of them had arrived. A stream ending short
-    // of the length it declared is a break.
+    // of the length it declared is a break. The bytes' buffer grows as they arrive, so a stream holds what it sent, whatever it declared.
     private static async ValueTask<byte[]> ReadBytesAsync(Stream stream, long length, CancellationToken cancellationToken)
     {
-        var bytes = new byte[length];
+        var bytes = new byte[Math.Min(length, PieceLength)];
         var received = 0;
 
-        while (received < bytes.Length)
+        while (received < length)
         {
             if (received > 0)
             {
                 await Task.Yield();
             }
 
+            if (received == bytes.Length)
+            {
+                Array.Resize(ref bytes, (int)Math.Min(length, bytes.Length * 2L));
+            }
+
             var read = await stream.ReadAsync(bytes.AsMemory(received, Math.Min(PieceLength, bytes.Length - received)), cancellationToken).ConfigureAwait(false);
 
             if (read == 0)
             {
-                throw new EndOfStreamException($"The stream ended after {received} of the {bytes.Length} bytes it declared.");
+                throw new EndOfStreamException($"The stream ended after {received} of the {length} bytes it declared.");
             }
 
             received += read;

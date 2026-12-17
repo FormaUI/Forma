@@ -500,10 +500,11 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
             return;
         }
 
-        // The field's maximum length holds here as the browser holds it, so an edit may shorten a longer text of .NET's own but lengthen none past it.
-        var editedLength = _text.Length - edit.RemovedLength + insertedText.Length;
+        // The field's maximum length holds here as the browser holds it, so an edit may shorten a longer text of .NET's own but lengthen none past it,
+        // and a field with none holds no more than its whole text can carry.
+        var editedLength = (long)_text.Length - edit.RemovedLength + insertedText.Length;
 
-        if (_options.MaxLength is { } maxLength && editedLength > maxLength && editedLength > _text.Length)
+        if (editedLength > (_options.MaxLength ?? _session.TransferOptions.MaximumLength) && editedLength > _text.Length)
         {
             DomLog.EditTooLong(_session.Logger, _registration.Token, edit.Revision, _session.RuntimeId);
             MarkLost(edit);
