@@ -8,9 +8,26 @@
 
 <div class="demo-section">
     <h2>@L["Visitors by Country"]</h2>
-    <p class="description">@L["Five classes at the quantiles of the values, so each holds about as many countries, their breakpoints rounded to two significant figures. A country without visitors is drawn in the plain land color."]</p>
+    <p class="description">@L["Five classes, each an equal share of the values, so each holds about as many countries, their breakpoints rounded to two significant figures. A country without visitors is drawn in the plain land color."]</p>
     <div class="demo-box">
-        <FormaWorldMap Title="@L["Visitors"]" Values="_visitors" ValueFormat="#,0" />
+        <FormaWorldMap Title="@L["Visitors"]" Values="Visitors" ValueFormat="#,0" />
+    </div>
+</div>
+
+<div class="demo-section">
+    <h2>@L["Selecting and Choosing"]</h2>
+    <p class="description">@L["Click or tap a country holding a value, or tab to the map and press Enter, to select it. The card beneath the map gives its name and value, and its button chooses it, as each country's button in the table does."]</p>
+    <div class="demo-box">
+        <FormaWorldMap Title="@L["Visitors"]" Values="Visitors" ValueFormat="#,0" @bind-SelectedCountry="_selectedCountry" OnChoose="Choose" />
+        <span class="demo-note">@L["Selected: {Country}; last chosen: {Chosen}", _selectedCountry ?? L["none yet"].Value, _chosenCountry ?? L["none yet"].Value]</span>
+    </div>
+</div>
+
+<div class="demo-section">
+    <h2>@L["A Selection Without Data"]</h2>
+    <p class="description">@L["The host selects Greenland, which holds no value, so the card says it has no data and offers nothing to choose."]</p>
+    <div class="demo-box">
+        <FormaWorldMap Title="@L["Visitors"]" Values="Visitors" ValueFormat="#,0" SelectedCountry="GL" OnChoose="Choose" />
     </div>
 </div>
 
@@ -50,6 +67,6 @@
     <h2>@L["A Narrow Width"]</h2>
     <p class="description">@L["At a phone's width the small countries of a region gather into clusters, each counting the countries it holds."]</p>
     <div class="demo-box demo-box-narrow">
-        <FormaWorldMap Title="@L["Visitors"]" Values="_visitors" ValueFormat="#,0" />
+        <FormaWorldMap Title="@L["Visitors"]" Values="Visitors" ValueFormat="#,0" />
     </div>
 </div>

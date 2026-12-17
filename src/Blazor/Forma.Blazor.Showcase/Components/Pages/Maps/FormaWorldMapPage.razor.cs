@@ -11,8 +11,6 @@ public sealed partial class FormaWorldMapPage
         "LV", "LT", "SI", "HR", "RS", "MC", "SH", "FJ", "MU", "BB",
     ];
 
-    private readonly Dictionary<string, double> _visitors = RankedCountries.Select((code, rank) => (code, rank)).ToDictionary(entry => entry.code, entry => Math.Round(48_000 / Math.Pow(entry.rank + 1, 1.15)), StringComparer.Ordinal);
-
     private readonly Dictionary<string, double> _revenue = RankedCountries.Take(40).Select((code, rank) => (code, rank)).ToDictionary(entry => entry.code, entry => Math.Round(250_000 / Math.Pow(entry.rank + 1, 1.6)), StringComparer.Ordinal);
 
     private readonly double[] _revenueBreakpoints = [1_000, 10_000, 50_000];
@@ -22,4 +20,14 @@ public sealed partial class FormaWorldMapPage
     private readonly Dictionary<string, double> _offices = new(StringComparer.Ordinal) { ["US"] = 1, ["DE"] = 1, ["IL"] = 1, ["JP"] = 1, ["BR"] = 1 };
 
     private readonly Dictionary<string, double> _empty = [];
+
+    // The country the reader selected on the map to choose from, and the last one chosen.
+    private string? _selectedCountry;
+    private string? _chosenCountry;
+
+    /// <summary>The visitors from each ranked country, fewer for each rank down, which the page and its static variant draw.</summary>
+    internal static IReadOnlyDictionary<string, double> Visitors { get; } = RankedCountries.Select((code, rank) => (code, rank)).ToDictionary(entry => entry.code, entry => Math.Round(48_000 / Math.Pow(entry.rank + 1, 1.15)), StringComparer.Ordinal);
+
+    private void Choose(string code)
+        => _chosenCountry = code;
 }

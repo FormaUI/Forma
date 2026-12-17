@@ -1,0 +1,19 @@
+@page "/world-map/static"
+@using Forma.Blazor.Components.Maps
+
+<h1>FormaWorldMap</h1>
+<p class="description">@L["The world's countries, each shaded by the class its value falls in, with a legend of the classes and a table of the values that assistive technology reads. A country too small to see is a dot, and dots that would overlap are one cluster that counts them."]</p>
+
+<div class="demo-section">
+    <h2>@L["On a Statically Rendered Page"]</h2>
+    <p class="description">@L["Rendered statically, the map draws its shading, the readout of the country under the pointer, its clusters' popovers and the country its host selects. It leaves out the range control, selecting and choosing, which need a renderer."]</p>
+    <div class="demo-box">
+        <FormaWorldMap Title="@L["Visitors"]" Values="FormaWorldMapPage.Visitors" ValueFormat="#,0" SelectedCountry="DE" />
+    </div>
+</div>
+
+@code {
+    /// <inheritdoc />
+    protected override Type LocaleSourceType
+        => typeof(FormaWorldMapPage);
+}
