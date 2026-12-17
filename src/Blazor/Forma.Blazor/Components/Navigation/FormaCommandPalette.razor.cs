@@ -11,6 +11,7 @@ using Forma.Framework.Css;
 using Forma.Framework.Input;
 using Forma.Framework.Input.Interop;
 using Forma.Framework.Input.Keyboard;
+using Forma.Framework.Sanitization;
 
 using Microsoft.AspNetCore.Components;
 
@@ -19,7 +20,7 @@ using Microsoft.AspNetCore.Components;
 /// The host opens the palette, from a button or from a shortcut it routes through the input router, and hands it the commands the
 /// reader may run. Every word typed narrows them to those whose name or place holds it, a name starting with the query first; the
 /// arrows move through them, Enter or a press runs one, and Escape closes the palette, which returns the focus to where it was opened
-/// from. Running a command closes the palette first, then goes to its address or runs its action.
+/// from. Running a command closes the palette first, then goes to its address, where a link may follow it, or runs its action.
 /// </remarks>
 public sealed partial class FormaCommandPalette : FormaElementBase
 {
@@ -221,7 +222,11 @@ public sealed partial class FormaCommandPalette : FormaElementBase
 
         if (command.Url is { } url)
         {
-            Navigation.NavigateTo(url.OriginalString);
+            // The address is one a link follows, so one a link doesn't allow, a script's among them, is gone to nowhere.
+            if (Context.GetAllowedAddress(url.OriginalString, AddressKind.Link) is { } address)
+            {
+                Navigation.NavigateTo(address);
+            }
         }
         else if (command.Run is { } run)
         {

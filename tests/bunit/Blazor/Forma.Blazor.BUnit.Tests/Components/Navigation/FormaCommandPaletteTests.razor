@@ -1,6 +1,7 @@
 @inherits FormaBunitContext
 @using Forma.Blazor.Components.Navigation
 @using Forma.Framework.Icons
+@using Forma.Tests.Sanitization
 @using Microsoft.AspNetCore.Components.Web
 
 @code {
@@ -371,6 +372,26 @@
 
     public sealed class Running
     {
+        [Fact]
+        public async Task Should_go_nowhere_for_an_address_a_link_does_not_allow()
+        {
+            // Arrange
+            using var ctx = new FormaCommandPaletteTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<Microsoft.Extensions.Logging.ILoggerFactory>(loggerFactory);
+            var navigation = ctx.Services.GetRequiredService<Bunit.TestDoubles.BunitNavigationManager>();
+            IReadOnlyList<PaletteCommand> commands = [new("Orders") { Url = new Uri("javascript:alert(1)") }];
+            var cut = ctx.Render(@<FormaCommandPalette Commands="commands" Open="true" />);
+
+            // Act
+            await cut.Find("[role=option]").ClickAsync(new MouseEventArgs());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(navigation.History),
+                () => Assert.Single(loggerFactory.GetAddressRefusals()));
+        }
+
         [Fact]
         public async Task Should_run_a_command_once_when_its_result_is_pressed_twice()
         {

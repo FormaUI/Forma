@@ -313,6 +313,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   and long patterns before the general reading. They took Canadian French's `21 h 30` for 21:00, and committed it.
 - `FormaCommandPalette` runs a command once where its result is pressed twice, as a double click does, where the
   second press ran it again before the palette closed.
+- `FormaCommandPalette` goes to a command's `Url` only where a link may follow it, as
+  [the security design](docs/security-design.md#what-forma-writes-into-a-page) sets out. It went to any address a
+  command carried, a `javascript:` one among them; such a command now goes nowhere, and the refusal is logged at
+  `Debug`.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now
