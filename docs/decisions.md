@@ -7,6 +7,23 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The security scan is held to the pages the Showcase's home page links to
+
+*December 17, 2026, by a session, checking Forma's security for `1.0.0-preview.32`.*
+
+- **Decided:** `scripts/Invoke-SecurityScan.ps1` fails a scan in which ZAP didn't reach every page the Showcase's home
+  page links to, and its plan takes each SVG `image` element out of the responses ZAP reads, as
+  [the security design](security-design.md#a-scan-of-the-running-showcase) states.
+- **Why:** ZAP's spider, in 2.17.0 and 2.17.1, reads a page that holds an SVG `image` element as an SVG document and
+  passes over its links and forms. The Showcase's wordmark has held one on every page since it was drawn inline, so
+  each scan since reached the home page alone, attacked eight addresses and passed. A scan nothing holds to its pages
+  passes the same way whatever stops its spider next.
+- **Turned down:**
+  - drawing the wordmark another way, which changes the Showcase for its scanner and leaves the next page that holds
+    such an element unread;
+  - a count of addresses the scan must reach, which goes stale as pages are added;
+  - listing the pages to ZAP in a site map, which reaches the pages and still leaves their forms unread.
+
 ## The check pages' policy allows Playwright's screenshot rule by its hash
 
 *December 17, 2026, by a session, fixing the world map's checks in WebKit.*

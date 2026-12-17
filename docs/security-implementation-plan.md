@@ -101,6 +101,10 @@ gate.
      the Content Security Policy, which is step 7's, the headers and the HTTPS a host's server gives, the culture cookie
      the page's script reads, a number in a sample video, and the antiforgery service, which logs a cookie it can't read
      at Error.
+   - A scan made while checking `1.0.0-preview.32` passed having reached five addresses and attacked eight, since the
+     Showcase's wordmark, drawn inline by then, holds the SVG `image` element that stops ZAP's spider reading a page's
+     links. The plan takes that element out of each response ZAP reads, after which the spider reaches every page the
+     home page links to, and the script fails a scan that leaves one of them unreached.
 7. ✅ **A Content Security Policy.** The check pages served under a strict policy, what it blocks fixed, and the README's
    policy for a host.
    - The Server check host sends the policy as a header with a nonce of each request's own, which `FormaPageHead`'s new

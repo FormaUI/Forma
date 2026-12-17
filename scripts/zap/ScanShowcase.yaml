@@ -20,15 +20,30 @@ jobs:
       name: server-error-recorder
       source: /zap/plan/ServerErrorRecorder.js
 
+  # ZAP's spider reads a page that holds an SVG image element as an SVG document, and passes over its links and its
+  # forms. The Showcase's wordmark holds one on every page, so the element is taken out of each response ZAP reads.
+  - type: replacer
+    parameters:
+      deleteAllRules: true
+    rules:
+      - description: An SVG image element, which stops the spider reading the page's links
+        matchType: resp_body_str
+        matchRegex: true
+        matchString: "<image\\b[^>]*>"
+        replacementString: ""
+
   # Every page is rendered on the server before its circuit starts, so its links are in the markup the spider reads.
   - type: spider
     parameters:
       maxDuration: 10
 
-  # The malformed input the security design names that no scan rule sends: a NUL character and the bytes of a lone
-  # surrogate in a path, a query and a cookie, and a post naming no form and carrying no antiforgery token.
+  # The image the spider no longer finds, and the malformed input the security design names that no scan rule sends: a
+  # NUL character and the bytes of a lone surrogate in a path, a query and a cookie, and a post naming no form and
+  # carrying no antiforgery token.
   - type: requestor
     requests:
+      - name: The image the wordmark draws, which the rule above hides from the spider
+        url: ${TARGET}/logo.svg
       - name: A NUL character in the path
         url: ${TARGET}/%00
       - name: A lone surrogate in the path
@@ -119,3 +134,11 @@ jobs:
       template: traditional-json
       reportDir: /zap/wrk
       reportFile: zap-report.json
+
+  # Every address ZAP reached, which the script holds to the pages the Showcase's home page links to.
+  - type: export
+    parameters:
+      context: showcase
+      type: yaml
+      source: sitestree
+      fileName: /zap/wrk/zap-sites.yaml

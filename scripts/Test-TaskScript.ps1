@@ -397,7 +397,8 @@ finally {
 
 # The security scan runs ZAP against a Showcase it starts, so what runs here is the run it describes, what it refuses,
 # and its judgment of runs made for it: one whose every alert and logged error is explained, and one each with an alert
-# the design doesn't explain, a server error, an error the Showcase logged, and no record of server errors at all.
+# the design doesn't explain, a server error, an error the Showcase logged, a page the home page links to that ZAP
+# didn't reach, a home page that links to none, and no record of server errors at all.
 $security = Join-Path $repositoryRoot '.sandbox' 'tmp' "forma-security-$([guid]::NewGuid().ToString('N'))"
 
 try {
@@ -419,6 +420,23 @@ Building...
     $failingLog = $explainedLog + [Environment]::NewLine + @'
 {"EventId":1,"LogLevel":"Error","Category":"Microsoft.AspNetCore.Diagnostics.DeveloperExceptionPageMiddleware","Message":"An unhandled exception has occurred while executing the request.","Exception":"System.InvalidOperationException: Cannot parse the value 'text' for 'step'.\r\n   at Microsoft.AspNetCore.Components.Routing.QueryParameterValueSupplier.GetQueryParameterValue()","State":{},"Scopes":[{"Message":"RequestPath:/stepper RequestId:0HN:00000003","RequestId":"0HN:00000003","RequestPath":"/stepper"}]}
 '@
+    # The sites tree ZAP exports, and the addresses the home page links to, each of which the tree holds.
+    $reachedSites = @'
+- node: Sites
+  children:
+  - node: http://host.docker.internal:5080
+    children:
+    - node: GET:/
+      url: http://host.docker.internal:5080/
+      method: GET
+    - node: GET:button
+      url: http://host.docker.internal:5080/button
+      method: GET
+    - node: GET:stepper
+      url: http://host.docker.internal:5080/stepper
+      method: GET
+'@
+    $linkedPages = @('/', '/button', '/stepper')
 
     function New-ScanRun {
         param(
@@ -426,6 +444,7 @@ Building...
             [string] $Report = $explainedReport,
             [string] $ServerErrors = '',
             [string] $Log = $explainedLog,
+            [AllowEmptyCollection()] [string[]] $HomeLinks = $linkedPages,
             [switch] $WithoutServerErrors
         )
 
@@ -433,6 +452,8 @@ Building...
         $null = New-Item -ItemType Directory -Force -Path $folder
         Set-Content -LiteralPath (Join-Path $folder 'zap-report.json') -Value $Report
         Set-Content -LiteralPath (Join-Path $folder 'showcase.log') -Value $Log
+        Set-Content -LiteralPath (Join-Path $folder 'zap-sites.yaml') -Value $reachedSites
+        Set-Content -LiteralPath (Join-Path $folder 'home-links.txt') -Value $HomeLinks
         if (-not $WithoutServerErrors) {
             Set-Content -LiteralPath (Join-Path $folder 'server-errors.txt') -Value $ServerErrors
         }
@@ -442,7 +463,7 @@ Building...
 
     Test-Case -Name 'the security scan passes a run whose every alert and logged error is explained' -Script 'Invoke-SecurityScan.ps1' `
         -Arguments @('-Results', (New-ScanRun -Name 'explained')) `
-        -Expect @('10038', 'explained: the Content Security Policy', 'DefaultAntiforgery[7], explained', 'The scan passed')
+        -Expect @('10038', 'explained: the Content Security Policy', 'DefaultAntiforgery[7], explained', 'ZAP reached: 3 of 3', 'The scan passed')
 
     Test-Case -Name 'the security scan fails on an alert the design does not explain' -Script 'Invoke-SecurityScan.ps1' `
         -Arguments @('-Results', (New-ScanRun -Name 'unexplained-alert' -Report $unexplainedReport)) -Fails `
@@ -455,6 +476,14 @@ Building...
     Test-Case -Name 'the security scan fails on an error the Showcase logged' -Script 'Invoke-SecurityScan.ps1' `
         -Arguments @('-Results', (New-ScanRun -Name 'logged-error' -Log $failingLog)) -Fails `
         -Expect @('DeveloperExceptionPageMiddleware[1] at /stepper', 'Cannot parse the value', 'The scan failed')
+
+    Test-Case -Name 'the security scan fails on a page the home page links to that ZAP did not reach' -Script 'Invoke-SecurityScan.ps1' `
+        -Arguments @('-Results', (New-ScanRun -Name 'unreached-page' -HomeLinks ($linkedPages + '/composer'))) -Fails `
+        -Expect @('ZAP reached: 3 of 4', 'not reached: /composer', 'The scan failed')
+
+    Test-Case -Name 'the security scan fails where the home page links to no page' -Script 'Invoke-SecurityScan.ps1' `
+        -Arguments @('-Results', (New-ScanRun -Name 'no-links' -HomeLinks @())) -Fails `
+        -Expect @('the home page links to no page', 'The scan failed')
 
     Test-Case -Name 'the security scan refuses a run that kept no record of server errors' -Script 'Invoke-SecurityScan.ps1' `
         -Arguments @('-Results', (New-ScanRun -Name 'no-record' -WithoutServerErrors)) -Fails -Expect @('server-errors.txt')

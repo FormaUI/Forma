@@ -1003,9 +1003,11 @@ needs Docker and runs for hours:
   automation plan `zap/ScanShowcase.yaml` against it in a container of ZAP's official image, pinned by version and
   digest.
 - It keeps under `artifacts/security/` ZAP's report in HTML and JSON, ZAP's own log, the server errors ZAP's recorder
-  `zap/ServerErrorRecorder.js` noted as they came, and the Showcase's log and error output.
+  `zap/ServerErrorRecorder.js` noted as they came, every address ZAP reached, the addresses the Showcase's home page
+  links to, and the Showcase's log and error output.
 - It fails on an alert of Low risk or above, a response of 500 or above, or an error the Showcase logged, unless the
-  design explains its kind. `-Results` judges a run already kept in place of scanning.
+  design explains its kind, and on a page the home page links to that ZAP didn't reach. `-Results` judges a run already
+  kept in place of scanning.
 
 **`Watch-Build.ps1`** serves a page that shows the build's runs as they go, from the feeds every run records, and
 opens it in the browser:

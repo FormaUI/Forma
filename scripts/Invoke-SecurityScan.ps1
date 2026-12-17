@@ -3,23 +3,26 @@
 
 <#
 .SYNOPSIS
-Scans the running Showcase with OWASP ZAP, failing on a finding the security design doesn't explain, on a server error
-and on an error the Showcase logs.
+Scans the running Showcase with OWASP ZAP, failing on a finding the security design doesn't explain, on a server error,
+on an error the Showcase logs and on a page ZAP didn't reach.
 
 .DESCRIPTION
 Starts the Showcase through Start-Showcase.ps1 and runs ZAP's automation plan, zap/ScanShowcase.yaml, against it in a
 container of ZAP's official image. The Showcase holds one of the machine's run slots while it builds and the scan holds
 one while ZAP runs, each taken through the tooling of the Dev-Workflows release the repository follows, so the scan runs
 inside no other run slot. What the run keeps is under artifacts/security/, emptied as a run starts: ZAP's
-report in HTML and JSON, ZAP's own log, its record of the server errors it received, and the Showcase's log and error
-output. The Showcase is stopped and the container removed as the run ends, however it ends.
+report in HTML and JSON, ZAP's own log, its record of the server errors it received, every address it reached, the
+addresses the Showcase's home page links to, and the Showcase's log and error output. The Showcase is stopped and the
+container removed as the run ends, however it ends.
 
 The plan runs a baseline scan and then an active scan:
 
 - ZAP's plain spider reaches the pages. Each page is rendered on the server before its circuit starts, so every link
   the Showcase's navigation and its culture alternates hold is in the markup the spider reads, and it reaches every
   page in every culture. The AJAX spider, which drives a browser, isn't run: what a page does once it's interactive
-  travels over its circuit's WebSocket, which no scan rule attacks.
+  travels over its circuit's WebSocket, which no scan rule attacks. The spider reads a page that holds an SVG image
+  element as an SVG document and passes over its links, so the plan takes that element out of each response ZAP reads,
+  and requests the image the Showcase's wordmark draws itself.
 - Requests carrying the malformed input the security design names that no scan rule sends: a NUL character and the
   bytes of a lone surrogate in a path, a query and a cookie, and a post naming no form and carrying no antiforgery token.
 - The passive scan of every response so far, which is the baseline.
@@ -37,6 +40,8 @@ A run fails on any of these:
 - A response of 500 or above, which ZAP's server error recorder notes as it receives it, from whichever part of ZAP.
 - An entry at Error or above in the Showcase's log, an unhandled exception among them, whose kind the security design
   doesn't explain.
+- A page the Showcase's home page links to that ZAP didn't reach, or a home page that links to none, since a scan that
+  reached few pages attacked few.
 
 The design's section on this scan explains each kind of alert and of logged error the scan raises that is no defect,
 and the script lists the same kinds with what each explanation rests on.
@@ -53,8 +58,8 @@ Where the Showcase listens for the scan, away from the port a Showcase started b
 other. A port anything already holds is refused.
 
 .PARAMETER Results
-A folder an earlier scan kept, judged in place of scanning: ZAP's JSON report, its record of server errors and the
-Showcase's log.
+A folder an earlier scan kept, judged in place of scanning: ZAP's JSON report, its record of server errors, the
+addresses it reached, the addresses the home page links to and the Showcase's log.
 
 .EXAMPLE
 ./scripts/Invoke-SecurityScan.ps1
@@ -113,6 +118,8 @@ $explainedLogEntries = @{
 $zapReportName = 'zap-report.json'
 $serverErrorsName = 'server-errors.txt'
 $showcaseLogName = 'showcase.log'
+$zapSitesName = 'zap-sites.yaml'
+$homeLinksName = 'home-links.txt'
 
 function Get-Property {
     param([Parameter(Mandatory)] [AllowNull()] $Object, [Parameter(Mandatory)] [string] $Name)
@@ -134,6 +141,28 @@ function Test-PortListening {
     }
     finally {
         $client.Dispose()
+    }
+}
+
+# The addresses within the Showcase that a page's anchors name, each from the Showcase's root and without its fragment.
+function Read-PageLink {
+    param([Parameter(Mandatory)] [string] $Markup)
+
+    [regex]::Matches($Markup, '<a\s[^>]*?\bhref="(/(?!/)[^"#]*)') |
+        ForEach-Object { [System.Net.WebUtility]::HtmlDecode($_.Groups[1].Value) } |
+        Sort-Object -Unique
+}
+
+# The address of each node of the sites tree ZAP exported, from the Showcase's root.
+function Read-ZapSite {
+    param([Parameter(Mandatory)] [string] $Path)
+
+    $address = $null
+
+    foreach ($line in [System.IO.File]::ReadLines($Path)) {
+        if ($line -match '^\s*url:\s*["'']?(?<url>[^"''\s]+)' -and [uri]::TryCreate($Matches.url, [System.UriKind]::Absolute, [ref]$address)) {
+            $address.PathAndQuery
+        }
     }
 }
 
@@ -190,8 +219,10 @@ function Test-Run {
     $zapReport = Join-Path $Folder $zapReportName
     $serverErrors = Join-Path $Folder $serverErrorsName
     $showcaseLog = Join-Path $Folder $showcaseLogName
+    $zapSites = Join-Path $Folder $zapSitesName
+    $homeLinks = Join-Path $Folder $homeLinksName
 
-    foreach ($path in $zapReport, $serverErrors, $showcaseLog) {
+    foreach ($path in $zapReport, $serverErrors, $showcaseLog, $zapSites, $homeLinks) {
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
             throw "The run in $Folder kept no $(Split-Path -Leaf $path), so it can't be judged."
         }
@@ -205,6 +236,10 @@ function Test-Run {
     $loggedErrors = @($logEntries | Where-Object { $_.Level -in 'Error', 'Critical' })
     $unexplainedErrors = @($loggedErrors | Where-Object { -not $_.Explanation })
     $loggedWarnings = @($logEntries | Where-Object { $_.Level -eq 'Warning' })
+    $linkedPages = @(Get-Content -LiteralPath $homeLinks | Where-Object { $_.Trim() })
+    $reachedAddresses = [System.Collections.Generic.HashSet[string]]::new([string[]]@(Read-ZapSite -Path $zapSites), [System.StringComparer]::Ordinal)
+    $unreachedPages = @($linkedPages | Where-Object { -not $reachedAddresses.Contains($_) })
+    $reachedEveryPage = $linkedPages.Count -gt 0 -and $unreachedPages.Count -eq 0
 
     Write-Host "ZAP's alerts at $($riskNames[$failingRisk]) risk or above:"
     if ($failingAlerts.Count -eq 0) {
@@ -237,13 +272,22 @@ function Test-Run {
     }
 
     Write-Host ''
+    Write-Host ("Pages the home page links to that ZAP reached: {0} of {1}, among {2} address(es) it reached" -f ($linkedPages.Count - $unreachedPages.Count), $linkedPages.Count, $reachedAddresses.Count)
+    if ($linkedPages.Count -eq 0) {
+        Write-Host '  the home page links to no page, so nothing holds the scan to the pages'
+    }
+    foreach ($page in $unreachedPages) {
+        Write-Host "  not reached: $page"
+    }
 
-    if ($unexplainedAlerts.Count -eq 0 -and $serverErrorLines.Count -eq 0 -and $unexplainedErrors.Count -eq 0) {
-        Write-Host "The scan passed: every alert at $($riskNames[$failingRisk]) risk or above and every error the Showcase logged is explained, and no response was a server error."
+    Write-Host ''
+
+    if ($unexplainedAlerts.Count -eq 0 -and $serverErrorLines.Count -eq 0 -and $unexplainedErrors.Count -eq 0 -and $reachedEveryPage) {
+        Write-Host "The scan passed: every alert at $($riskNames[$failingRisk]) risk or above and every error the Showcase logged is explained, no response was a server error, and ZAP reached every page the home page links to."
         return $true
     }
 
-    Write-Host ("The scan failed: {0} alert kind(s) and {1} logged error(s) not explained, {2} server error(s)." -f $unexplainedAlerts.Count, $unexplainedErrors.Count, $serverErrorLines.Count)
+    Write-Host ("The scan failed: {0} alert kind(s) and {1} logged error(s) not explained, {2} server error(s), {3} page(s) not reached." -f $unexplainedAlerts.Count, $unexplainedErrors.Count, $serverErrorLines.Count, ($linkedPages.Count -eq 0 ? 'every' : $unreachedPages.Count))
     return $false
 }
 
@@ -337,6 +381,10 @@ try {
     }
 
     Write-Host ("The Showcase listens after {0:N0}s. Scanning it with ZAP {1}." -f $startStopwatch.Elapsed.TotalSeconds, $zapVersion)
+
+    # The pages the scan is held to: every address of the Showcase's own its home page links to, read before ZAP runs.
+    $homePage = (Invoke-WebRequest -Uri "http://localhost:$Port/").Content
+    Set-Content -LiteralPath (Join-Path $runFolder $homeLinksName) -Value @(Read-PageLink -Markup $homePage)
 
     $dockerArguments = @(
         'run', '--name', $containerName

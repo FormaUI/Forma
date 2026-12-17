@@ -97,9 +97,15 @@ character and a lone surrogate in a path, a query and a cookie, and a post names
 token. ZAP's active scan then attacks every query, form field, path segment, header and cookie it found, and its DOM
 XSS rule loads every page's address in a browser, but the video player's, whose embedded players load other sites.
 
+ZAP's spider reads a page that holds an SVG `image` element as an SVG document, and passes over the page's links and
+forms. The Showcase's wordmark holds one on every page, so the scan takes that element out of each response ZAP reads
+and requests the wordmark's image itself.
+
 A malformed request is refused, never answered with a 500. The scan fails on an alert of Low risk or above, a response
-of 500 or above, or an entry at Error or above in the Showcase's log. An Informational alert, such as ZAP's user agent
-fuzzer's, reports what a response shows and fails nothing, and so does a kind this section explains:
+of 500 or above, or an entry at Error or above in the Showcase's log. It also fails where ZAP didn't reach a page the
+Showcase's home page links to, or where the home page links to none, since a scan that reached few pages attacked few.
+An Informational alert, such as ZAP's user agent fuzzer's, reports what a response shows and fails nothing, and so does
+a kind this section explains:
 
 | Kind | Why it's no defect of Forma |
 |------|-----------------------------|
