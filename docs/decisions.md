@@ -7,6 +7,24 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## An early run's hold lets the browser load each script that passes
+
+*December 17, 2026, by a session, fixing a `webassembly-early` check whose page stayed static with the input interop's
+initializer on its way for a minute.*
+
+- **Decided:** the hold passes a Forma initializer, and each script one that passed imports, by letting the browser's
+  own request go on, and tells an import by the script the browser names as the request's referrer, as
+  [the early runs](verification-design.md#early-runs) set out.
+- **Why:** the hold fetched each script that passed itself, through the route, read the scripts it imports from its
+  text and answered the browser's request with what it fetched. That fetch is a second request, made outside the
+  browser, and when it fails Playwright drops the route handler's exception, so the browser's request is never
+  answered and Blazor never starts. The referrer names the same scripts as the text did on every check page.
+- **Turned down:**
+  - answering the browser's request once the hold's own fetch fails, which turns the stall into another failure
+    rather than removing the request that fails;
+  - reading each script's text from the browser's response, which keeps the routing of every other script waiting on
+    that reading.
+
 ## The world map classes equal shares, as written, and dots only what can't be seen
 
 *December 17, 2026, by the maintainer, taking a session's recommendation on the departures the map's first two steps

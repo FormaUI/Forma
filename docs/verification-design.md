@@ -303,7 +303,9 @@ sets out, and a text a field took before its edits listened reaches the componen
 
 - **What is held.** Every request for a Forma script made once the runtime starts connecting, the Server's circuit or
   WebAssembly's runtime, but for Forma's JavaScript initializers and the scripts they import, directly or through
-  another. Those pass, since Blazor starts only once they have loaded, WebAssembly's as its runtime loads.
+  another. Those pass, since Blazor starts only once they have loaded, WebAssembly's as its runtime loads. Each loads
+  as the browser asks for it, an import told by the script the browser names as its referrer, so the page starts on
+  the browser's own requests alone.
 - **When it's released.** The check releases them: it acts while they're held, releases them, then expects what its
   plain run expects, so what a reader did before the scripts listened is done before they do on every run. By default
   the scripts are released once the check's first action has landed. A check whose word typed and key after it must

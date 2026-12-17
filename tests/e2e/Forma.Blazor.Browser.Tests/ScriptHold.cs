@@ -6,7 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 
 /// <summary>The hold an early run keeps on a page's Forma scripts: each one the page requests once its runtime starts connecting waits until the check releases them, by default as the page takes the check's first press, key or input.</summary>
-/// <remarks>Blazor starts only once Forma's JavaScript initializers and what they import have loaded, the Server's before its circuit connects and WebAssembly's as its runtime loads, so an initializer passes, and so does each script it imports, directly or through the scripts it imports, read from each one's text as it passes. What's held is what a component imports as it attaches, the input router's, the DOM watcher's and engine's and its own. The page reports its first input from the capture phase of the window's listeners, ahead of any of its own, a press on the check pages' scaffolding, as a round trip, aside, which releases the scripts once it lands: once the whole of an action of several inputs, as a word typed, has, and not at all where the check said it releases them itself, as one does whose several actions must all land first, or one that acts on nothing. Once released, each script held goes on and then the page's scripts go unrouted, so the modules they import load as in a plain run. As the page closes, the hold writes to the check's output when it took the page's first input, when it released the scripts and which were still loading.</remarks>
+/// <remarks>Blazor starts only once Forma's JavaScript initializers and what they import have loaded, the Server's before its circuit connects and WebAssembly's as its runtime loads, so an initializer passes, and so does each script it imports, directly or through the scripts it imports, which the browser names as the request's referrer; each loads as the browser asks for it, with no request of the hold's own beside it. What's held is what a component imports as it attaches, the input router's, the DOM watcher's and engine's and its own. The page reports its first input from the capture phase of the window's listeners, ahead of any of its own, a press on the check pages' scaffolding, as a round trip, aside, which releases the scripts once it lands: once the whole of an action of several inputs, as a word typed, has, and not at all where the check said it releases them itself, as one does whose several actions must all land first, or one that acts on nothing. Once released, each script held goes on and then the page's scripts go unrouted, so the modules they import load as in a plain run. As the page closes, the hold writes to the check's output when it took the page's first input, when it released the scripts and which were still loading.</remarks>
 public sealed partial class ScriptHold
 {
     // Reports the page's first press, key or input to the hold, ahead of every listener of the page's own; a press on the check pages'
@@ -174,23 +174,16 @@ public sealed partial class ScriptHold
         }
     }
 
-    // A script an initializer imports, directly or through another, passes, read for the scripts it imports in turn; any other waits
-    // while the hold holds it.
+    // An initializer passes, and so does a script one that passed imports, directly or through another, going on as the browser asked
+    // for it, so the page starts on the browser's own requests alone; any other waits while the hold holds it.
     private async Task RouteAsync(IRoute route)
     {
         var address = GetScriptAddress(route.Request.Url);
 
-        if (address.EndsWith(".lib.module.js", StringComparison.Ordinal) || _startScripts.ContainsKey(address))
+        if (address.EndsWith(".lib.module.js", StringComparison.Ordinal) || _startScripts.ContainsKey(address) || IsImportedByStartScript(route.Request))
         {
-            var response = await route.FetchAsync().ConfigureAwait(false);
-            var text = await response.TextAsync().ConfigureAwait(false);
-
-            foreach (Match import in ImportedScript().Matches(text))
-            {
-                _startScripts.TryAdd(GetScriptAddress(new Uri(new Uri(address), import.Groups["path"].Value).AbsoluteUri), true);
-            }
-
-            await route.FulfillAsync(new() { Response = response }).ConfigureAwait(false);
+            _startScripts.TryAdd(address, true);
+            await route.FallbackAsync().ConfigureAwait(false);
 
             return;
         }
@@ -202,6 +195,12 @@ public sealed partial class ScriptHold
 
         await route.FallbackAsync().ConfigureAwait(false);
     }
+
+    // Whether a request is for a script imported by one that passed, which the browser names as the request's referrer.
+    private bool IsImportedByStartScript(IRequest request)
+        => request.Headers.TryGetValue("referer", out var referrer)
+            && Uri.TryCreate(referrer, UriKind.Absolute, out _)
+            && _startScripts.ContainsKey(GetScriptAddress(referrer));
 
     // The page's first input releases the scripts as it lands, unless an action of several inputs is still landing, which releases them
     // once it has, or the check releases them itself.
@@ -269,8 +268,4 @@ public sealed partial class ScriptHold
     // The fingerprint a published host's import map adds to a script's name, ahead of its extension.
     [GeneratedRegex(@"\.[0-9a-z]{10}(?=\.m?js$)")]
     private static partial Regex Fingerprint();
-
-    // A relative module a script imports or exports from, statically or as a dynamic import of a literal path.
-    [GeneratedRegex("""(?:\bimport|\bexport)\s*(?:\(\s*|[^'";]*?\bfrom\s*)?['"](?<path>\.{1,2}/[^'"]+)['"]""")]
-    private static partial Regex ImportedScript();
 }
