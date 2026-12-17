@@ -447,5 +447,15 @@ describe('ReorderInteraction', () => {
 
             reordered().toHaveBeenCalledExactlyOnceWith('HandleReorderAsync', 0, 2, true);
         });
+
+        it('drags from a handle without waiting in a list whose items drag too', () => {
+            attachList({ owner, dragFromItem: true });
+
+            press(handleOf(0), rowOf(0).middle, 'touch');
+            move(rowOf(2).middle + 10, 'touch');
+            lift(rowOf(2).middle + 10, 'touch');
+
+            reordered().toHaveBeenCalledExactlyOnceWith('HandleReorderAsync', 0, 2, true);
+        });
     });
 });

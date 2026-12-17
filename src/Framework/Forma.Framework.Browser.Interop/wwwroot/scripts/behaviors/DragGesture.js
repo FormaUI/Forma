@@ -27,12 +27,12 @@ import { capture, release } from '../operations/Pointer.js';
  *   threshold?: number,
  *   axis?: 'vertical' | 'any',
  *   autoScroll?: boolean,
- *   holdDelay?: number,
+ *   holdDelay?: number | ((event: PointerEvent) => number),
  *   pointerType?: 'mouse' | 'pen' | 'touch',
  *   action?: string
  * }} options
  *   How far a press travels before it is a drag; which axis that travel is measured along; whether a drag
- *   held at a scrolling edge scrolls; how long a touch rests before it lifts; the one pointer type the
+ *   held at a scrolling edge scrolls; how long a touch rests before it lifts, for every press or for each; the one pointer type the
  *   gesture answers, every type when unset; and the action the press is routed as on the gesture's
  *   registration.
  */
@@ -110,6 +110,7 @@ class DragGesture {
         container.addEventListener('pointermove', event => this.#handlePointerMove(event), { signal });
         container.addEventListener('pointerup', event => this.#handlePointerUp(event), { signal });
         container.addEventListener('pointercancel', () => this.cancel(), { signal });
+        container.addEventListener('lostpointercapture', event => this.#handleLostCapture(event), { signal });
 
         // Refusing touchmove during a drag keeps the compositor from scrolling the touch and canceling the pointer.
         if (this.#pointerType === null || this.#pointerType === 'touch') {
@@ -186,9 +187,19 @@ class DragGesture {
         }
     }
 
+    // A capture taken away ends the gesture, whose release the container no longer hears.
+    #handleLostCapture(event) {
+        if (event.pointerId === this.#pointerId) {
+            this.cancel();
+        }
+    }
+
     /** What a press would drag. */
     #findPressed(event) {
-        if (this.#subject || (this.#pointerType && event.pointerType !== this.#pointerType)) {
+        // A pointer pressing again has left the gesture it began, which only another pointer's press waits behind.
+        const isBehindGesture = this.#subject !== null && event.pointerId !== this.#pointerId;
+
+        if (isBehindGesture || (this.#pointerType && event.pointerType !== this.#pointerType)) {
             return null;
         }
 
@@ -203,6 +214,7 @@ class DragGesture {
             return;
         }
 
+        this.cancel();
         this.#subject = subject;
         this.#pressedElement = event.target;
         this.#pointerId = event.pointerId;
@@ -214,8 +226,10 @@ class DragGesture {
         this.#scroller = this.#autoScroll ? Scrolling.nearestScroller(this.#element) : null;
 
         // Capture waits for the hold, so a touch abandoned as a swipe still scrolls.
-        if (this.#holdDelay > 0 && event.pointerType === 'touch') {
-            this.#holdTimer = setTimeout(() => this.#beginHeldDrag(), this.#holdDelay);
+        const holdDelay = typeof this.#holdDelay === 'function' ? this.#holdDelay(event) : this.#holdDelay;
+
+        if (holdDelay > 0 && event.pointerType === 'touch') {
+            this.#holdTimer = setTimeout(() => this.#beginHeldDrag(), holdDelay);
             return;
         }
 
@@ -230,7 +244,18 @@ class DragGesture {
             return;
         }
 
-        capture(this.#element, this.#pointerId);
+        // A touch that ended unheard while it rested is a pointer the browser no longer knows, which nothing can capture.
+        try {
+            capture(this.#element, this.#pointerId);
+        } catch (error) {
+            if (error?.name !== 'NotFoundError') {
+                throw error;
+            }
+
+            this.#release();
+            return;
+        }
+
         this.#begin();
     }
 

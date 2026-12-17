@@ -310,6 +310,37 @@ describe('DragGesture', () => {
             expect(stages().at(-1)).toBe('cancel');
         });
 
+        it('cancels when its capture of the pointer is taken away', () => {
+            start();
+            press();
+            move({ clientY: 340 });
+
+            point('lostpointercapture', {});
+
+            expect(stages().at(-1)).toBe('cancel');
+        });
+
+        it('leaves a gesture in flight to a capture another pointer lost', () => {
+            start();
+            press({ pointerId: 1 });
+            move({ clientY: 340, pointerId: 1 });
+
+            point('lostpointercapture', { pointerId: 2 });
+
+            expect(stages().at(-1)).toBe('move');
+        });
+
+        it('begins again with a pointer pressing while the gesture it began still stands', () => {
+            start();
+            press({ clientY: 300 });
+            move({ clientY: 340 });
+
+            press({ clientY: 100 });
+            move({ clientY: 140 });
+
+            expect(stages()).toEqual(['start', 'move', 'cancel', 'start', 'move']);
+        });
+
         it('abandons a drag in flight when disposed', () => {
             const handle = start();
             press();
@@ -361,6 +392,29 @@ describe('DragGesture', () => {
             vi.advanceTimersByTime(400);
 
             expect(captured.has(7)).toBe(true);
+        });
+
+        it('abandons a rested press whose pointer the browser no longer knows', () => {
+            start({ holdDelay: 400 });
+            container.setPointerCapture = () => {
+                throw new DOMException('No active pointer with the given id is found.', 'NotFoundError');
+            };
+
+            touch('pointerdown', { clientY: 300, pointerId: 7 });
+            vi.advanceTimersByTime(400);
+            touch('pointerdown', { clientY: 300, pointerId: 8 });
+            touch('pointermove', { clientY: 340, pointerId: 8 });
+
+            expect(stages()).toEqual([]);
+        });
+
+        it('rests each press as long as its caller says for it', () => {
+            start({ holdDelay: event => (event.target.id === 'one' ? 0 : 400), findSubject: event => event.target });
+
+            touch('pointerdown', { clientY: 300 });
+            touch('pointermove', { clientY: 340 });
+
+            expect(stages()).toEqual(['start', 'move']);
         });
 
         it('drags from where it rested without travelling first', () => {

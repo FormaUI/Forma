@@ -93,6 +93,11 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - The input router keeps `Forma.InputRouter` on a page that names an element `Forma`, where removing the element took
   the entry with it, and leaves a key event that names no key, as a browser raises filling a field, to the browser,
   where the router threw on it.
+- A drag ends where the browser takes its pointer away unheard, in `FormaSortableList`, `FormaSplitter`, `FormaFrame`
+  and every other component that drags: a capture the browser took back, a touch that ended while it rested, and a
+  pointer pressing again each end the gesture, where the component answered no later press until the page reloaded.
+  A touch on a handle of a `FormaSortableList` whose items drag too drags at once, as in a list dragged by its handles
+  alone.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

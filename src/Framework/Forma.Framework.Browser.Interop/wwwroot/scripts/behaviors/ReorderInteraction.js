@@ -81,8 +81,8 @@ class ReorderInteraction {
 
         this.#gesture = attachDragGesture(list, {
             action: 'sortable-list.drag',
-            // A handle carries touch-action: none, so only whole-item dragging needs the hold.
-            holdDelay: dragFromItem ? TouchHold : 0,
+            // A handle carries touch-action: none, so only a press on the rest of an item needs the hold.
+            holdDelay: event => (dragFromItem && !event.target.closest(handleSelector) ? TouchHold : 0),
             findSubject: event => this.#findSubject(event),
             onStart: ({ subject }) => this.#handleStart(subject),
             onMove: ({ subject, clientY }) => this.#handleMove(subject, clientY),
