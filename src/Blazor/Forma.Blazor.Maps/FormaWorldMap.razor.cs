@@ -26,6 +26,11 @@ using Microsoft.AspNetCore.Components;
 /// landed on, by its <c>data-country</c>, or the one the control reads. A cluster opens the browser's own popover from a button,
 /// so it opens statically too, and only the popover's countries, which select, need a renderer.
 /// </para>
+/// <para>
+/// Each map draws one SVG pattern for each step, which the plane's style references by custom properties, since a pattern's id is
+/// the map's own. Print and forced colors fill each country with its step's pattern, measured in the drawing's units so it stretches
+/// with the shapes, while the dots and the legend's keys repeat it as CSS gradients.
+/// </para>
 /// </remarks>
 public sealed partial class FormaWorldMap : FormaElementBase
 {
@@ -117,9 +122,12 @@ public sealed partial class FormaWorldMap : FormaElementBase
     private static string ViewBox
         => string.Create(CultureInfo.InvariantCulture, $"0 0 {Drawing.Width} {Drawing.Height}");
 
-    // The plane the countries stand on, in the drawing's proportions.
-    private static string PlaneStyle
-        => string.Create(CultureInfo.InvariantCulture, $"aspect-ratio: {Drawing.Width} / {Drawing.Height};");
+    // The plane the countries stand on, in the drawing's proportions, with the reference to each step's pattern its countries take in
+    // print and forced colors.
+    private string PlaneStyle
+        => string.Join(' ', [
+            string.Create(CultureInfo.InvariantCulture, $"aspect-ratio: {Drawing.Width} / {Drawing.Height};"),
+            .. Enumerable.Range(1, WorldMapScale.StepCount).Select(step => string.Create(CultureInfo.InvariantCulture, $"--forma-world-map-pattern-{step}: url(#{GetPatternId(step)});"))]);
 
     private string TextDirection
         => Context.CultureState.IsRightToLeft ? "rtl" : "ltr";
@@ -323,6 +331,10 @@ public sealed partial class FormaWorldMap : FormaElementBase
     // The popover listing a cluster's countries, one for each cluster of each width.
     private string GetClusterPopoverId(int width, int clusterIndex)
         => string.Create(CultureInfo.InvariantCulture, $"{ElementId}-cluster-{width}-{clusterIndex}");
+
+    // A step's pattern, its id minted from the runtime id, so the plane's style references it by a value the map makes.
+    private string GetPatternId(int step)
+        => string.Create(CultureInfo.InvariantCulture, $"forma-{Context.RuntimeId:N}-pattern-{step}");
 
     // A cluster's countries, by name in the culture's order.
     private IEnumerable<(string Code, string Name)> GetClusterCountries(WorldMapCluster cluster)

@@ -3,9 +3,10 @@
    width; the dots and clusters are placed in fractions of it, the set formed for the widest width the map reaches
    drawn by a container query. The country or cluster under the pointer, and the country the range control reads while
    it holds the focus, shows its readout in the line beneath the drawing; the selected country is outlined, and its card
-   stands beneath the readout. A cluster's countries are listed in a popover at the viewport's center. The legend, the
-   readouts, the card, the popovers and the table are laid out by logical properties; the drawing is geography, drawn left
-   to right in every culture.
+   stands beneath the readout. A cluster's countries are listed in a popover at the viewport's center. Print and forced
+   colors give each step a pattern in the text color on the surface, which the dots and the legend's keys repeat. The
+   legend, the readouts, the card, the popovers and the table are laid out by logical properties; the drawing is
+   geography, drawn left to right in every culture.
    ============================================================ */
 
 /* A map fills the inline size it's given, and keeps a floor where a host sizes it by its content, since its drawing
@@ -421,9 +422,100 @@ button.forma-world-map-cluster-country:focus-visible {
     text-align: start;
 }
 
-/* A printed map keeps its shading, which a browser leaves out of a print by default. */
+/* ---- Patterns ---- */
+
+/* The patterns stand in the drawing at no size, since a pattern a hidden drawing holds paints nothing; each is drawn in the text color
+   on the surface. */
+.forma-world-map-patterns {
+    position: absolute;
+    inline-size: 0;
+    block-size: 0;
+    overflow: hidden;
+}
+
+.forma-world-map-pattern-surface {
+    fill: var(--chart-surface-color);
+}
+
+.forma-world-map-pattern-ink {
+    fill: var(--text-primary-color);
+}
+
+.forma-world-map-pattern-line {
+    fill: none;
+    stroke: var(--text-primary-color);
+}
+
+/* Forced colors draw the map in the text color on the canvas, the keyboard's outline in the highlight color, and keep the marks'
+   own colors, which the rules below set from the system's. */
+@media (forced-colors: active) {
+    .forma-world-map {
+        --chart-surface-color: Canvas;
+        --text-primary-color: CanvasText;
+        --focus-color: Highlight;
+        --focus-ring: 0 0 0 var(--focus-ring-gap) Canvas, 0 0 0 calc(var(--focus-ring-gap) + var(--focus-ring-width)) Highlight;
+    }
+
+    .forma-world-map-shape,
+    .forma-world-map-patterns,
+    .forma-world-map-dot,
+    .forma-world-map-cluster,
+    .forma-world-map-key {
+        forced-color-adjust: none;
+    }
+}
+
+/* A printed map keeps its patterns, the dots' and keys' drawn as backgrounds a browser leaves out of a print by default. */
 @media print {
     .forma-world-map {
         print-color-adjust: exact;
+    }
+}
+
+/* In print and forced colors, each step takes its pattern, sparse dots to solid, in the text color on the surface; a country without
+   a value stays plain, and every border, edge and key takes the text color. */
+@media print, (forced-colors: active) {
+    .is-step-1 {
+        --forma-world-map-step-fill: var(--forma-world-map-pattern-1);
+        --forma-world-map-step-texture: radial-gradient(circle, var(--text-primary-color) 0 0.9px, transparent 1.3px) 0 0 / 5px 5px, var(--chart-surface-color);
+    }
+
+    .is-step-2 {
+        --forma-world-map-step-fill: var(--forma-world-map-pattern-2);
+        --forma-world-map-step-texture: repeating-linear-gradient(45deg, var(--text-primary-color) 0 1.5px, var(--chart-surface-color) 1.5px 5px);
+    }
+
+    .is-step-3 {
+        --forma-world-map-step-fill: var(--forma-world-map-pattern-3);
+        --forma-world-map-step-texture:
+            repeating-linear-gradient(45deg, var(--text-primary-color) 0 1.5px, transparent 1.5px 5px),
+            repeating-linear-gradient(135deg, var(--text-primary-color) 0 1.5px, var(--chart-surface-color) 1.5px 5px);
+    }
+
+    .is-step-4 {
+        --forma-world-map-step-fill: var(--forma-world-map-pattern-4);
+        --forma-world-map-step-texture:
+            repeating-linear-gradient(45deg, var(--text-primary-color) 0 2.5px, transparent 2.5px 5px),
+            repeating-linear-gradient(135deg, var(--text-primary-color) 0 2.5px, var(--chart-surface-color) 2.5px 5px);
+    }
+
+    .is-step-5 {
+        --forma-world-map-step-fill: var(--forma-world-map-pattern-5);
+        --forma-world-map-step-texture: var(--text-primary-color);
+    }
+
+    .forma-world-map-shape path {
+        fill: var(--forma-world-map-step-fill, var(--chart-surface-color));
+        stroke: var(--text-primary-color);
+    }
+
+    .forma-world-map-dot {
+        background: var(--forma-world-map-step-texture, var(--chart-surface-color));
+        box-shadow: inset 0 0 0 1px var(--text-primary-color), 0 0 0 1px var(--chart-surface-color);
+    }
+
+    .forma-world-map-legend .forma-world-map-key {
+        background: var(--forma-world-map-step-texture, var(--chart-surface-color));
+        box-shadow: inset 0 0 0 1px var(--text-primary-color);
     }
 }

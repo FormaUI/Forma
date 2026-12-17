@@ -56,8 +56,13 @@ it, and adds each term it introduces to [the vocabulary](repository-vocabulary.m
      so a host's selection of a country without one says it has no data and offers nothing to choose. A cluster's
      popover stands at the viewport's center, where the browser places a popover, as the share menu's static sheet
      does.
-5. **Forced colors and print.** The scale's patterns and the legend's.
+5. ✅ **Forced colors and print.** The scale's patterns and the legend's.
    - Gate: browser checks under forced colors and print media.
+   - Landed with five SVG patterns each map draws, sparse dots, lines, a crosshatch, a dense crosshatch and solid,
+     which its plane's style references by ids minted from the runtime id, so a host's id never reaches the CSS. The
+     patterns are measured in the drawing's units, so they stretch with the shapes, while the dots and the legend's keys
+     repeat them as CSS gradients a few pixels apart. Forced colors draw the keyboard's outline in the highlight color. A
+     browser check reads the color painted inside a country, so a pattern that fails to paint fails it.
 6. **The Showcase and the record.** A Showcase page in every state the map can enter, its check page covering the
    states the browser checks reach, the README, the catalog entry and the changelog.
    - Gate: the affected browser checks, the fast gate, and an independent review.

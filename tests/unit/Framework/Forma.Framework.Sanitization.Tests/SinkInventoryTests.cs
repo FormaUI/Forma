@@ -122,7 +122,7 @@ public sealed partial class SinkInventoryTests
         [$"{Charts} | style=@ValueGutterStyle"] = "The value labels' gutter, a CssLength",
         [$"{Maps} | style=@GetPlaceStyle(cluster.X, cluster.Y)"] = "A cluster's place, numbers from the drawing the assembly carries, formatted as percentages",
         [$"{Maps} | style=@GetPlaceStyle(country.LabelX, country.LabelY)"] = "A dot's place, numbers from the drawing the assembly carries, formatted as percentages",
-        [$"{Maps} | style=@PlaneStyle"] = "The drawing's proportions, numbers from the drawing the assembly carries",
+        [$"{Maps} | style=@PlaneStyle"] = "The drawing's proportions, numbers from the drawing the assembly carries, and its patterns' references, ids minted from the runtime id",
         [$"{Composer}/RichTextEditor/Views/FormaRichTextPreview.razor | style=@PageStyle"] = "The page's size and zoom, numbers the preview formats itself",
         [$"{DataView}/FormaDataCards.razor | style=@PlaceholderStyle"] = "A row's height, a number the view formats itself",
         [$"{DataView}/FormaDataGridRow.razor | style=@Grid.GetCellStyle(column)"] = "A frozen column's offset and width, each a CssLength",

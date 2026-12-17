@@ -760,6 +760,46 @@
         }
     }
 
+    public sealed class Patterns
+    {
+        [Fact]
+        public async Task Should_draw_a_pattern_for_each_step_and_reference_each_from_its_plane_by_an_id_it_mints_whatever_id_its_host_gives()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act — a host's id that would close the reference and add a declaration of its own
+            var cut = ctx.Render(@<FormaWorldMap Id="visitors); color: red" Title="Visitors" Values="CreateValues(1, 2, 3, 4, 5)" />);
+
+            // Assert
+            var ids = cut.FindAll("pattern").Select(pattern => pattern.Id!).ToArray();
+            var style = cut.Find(".forma-world-map-plane").GetAttribute("style")!;
+            Assert.Multiple(
+                () => Assert.Equal(5, ids.Distinct(StringComparer.Ordinal).Count()),
+                () => Assert.All(ids, (id, index) => Assert.Contains($"--forma-world-map-pattern-{index + 1}: url(#{id});", style, StringComparison.Ordinal)),
+                () => Assert.DoesNotContain("visitors", style, StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public async Task Should_give_each_map_on_a_page_patterns_of_its_own()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act
+            var cut = ctx.Render(@<div>
+                <FormaWorldMap Title="Visitors" Values="CreateValues(1, 2)" />
+                <FormaWorldMap Title="Orders" Values="CreateValues(3, 4)" />
+            </div>);
+
+            // Assert
+            var ids = cut.FindAll("pattern").Select(pattern => pattern.Id!).ToArray();
+            Assert.Multiple(
+                () => Assert.Equal(10, ids.Length),
+                () => Assert.Equal(10, ids.Distinct(StringComparer.Ordinal).Count()));
+        }
+    }
+
     public sealed class Countries
     {
         [Fact]

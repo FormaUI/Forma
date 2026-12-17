@@ -85,6 +85,29 @@
        shows its readout by CSS alone. *@
     <div class="forma-world-map-drawing" dir="ltr" aria-hidden="true">
         <div class="forma-world-map-plane" style="@PlaneStyle">
+            @* Each step's pattern, sparse dots to solid, which print and forced colors fill its countries with in the text color on
+               the surface; the legend's keys and the dots repeat each one. *@
+            <svg class="forma-world-map-patterns" focusable="false">
+                <pattern id="@GetPatternId(1)" width="8" height="8" patternUnits="userSpaceOnUse">
+                    <rect class="forma-world-map-pattern-surface" width="8" height="8" />
+                    <circle class="forma-world-map-pattern-ink" cx="4" cy="4" r="1.6" />
+                </pattern>
+                <pattern id="@GetPatternId(2)" width="8" height="8" patternUnits="userSpaceOnUse">
+                    <rect class="forma-world-map-pattern-surface" width="8" height="8" />
+                    <path class="forma-world-map-pattern-line" d="M-2,6 L2,10 M0,0 L8,8 M6,-2 L10,2" stroke-width="1.7" />
+                </pattern>
+                <pattern id="@GetPatternId(3)" width="8" height="8" patternUnits="userSpaceOnUse">
+                    <rect class="forma-world-map-pattern-surface" width="8" height="8" />
+                    <path class="forma-world-map-pattern-line" d="M-2,6 L2,10 M0,0 L8,8 M6,-2 L10,2 M-2,2 L2,-2 M0,8 L8,0 M6,10 L10,6" stroke-width="1.65" />
+                </pattern>
+                <pattern id="@GetPatternId(4)" width="8" height="8" patternUnits="userSpaceOnUse">
+                    <rect class="forma-world-map-pattern-surface" width="8" height="8" />
+                    <path class="forma-world-map-pattern-line" d="M-2,6 L2,10 M0,0 L8,8 M6,-2 L10,2 M-2,2 L2,-2 M0,8 L8,0 M6,10 L10,6" stroke-width="2.85" />
+                </pattern>
+                <pattern id="@GetPatternId(5)" width="8" height="8" patternUnits="userSpaceOnUse">
+                    <rect class="forma-world-map-pattern-ink" width="8" height="8" />
+                </pattern>
+            </svg>
             @foreach (var country in Drawing.Countries)
             {
                 <span class="@GetCountryClass(country.Code)" data-country="@country.Code">

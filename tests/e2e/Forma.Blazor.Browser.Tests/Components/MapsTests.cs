@@ -2,7 +2,7 @@ namespace Forma.Blazor.Browser.Tests.Components;
 
 using System.Text.RegularExpressions;
 
-/// <summary>The world map's shading, its readouts, selecting and choosing by pointer, touch and keyboard, its clusters' popovers and its table, in every runtime and statically.</summary>
+/// <summary>The world map's shading, its readouts, selecting and choosing by pointer, touch and keyboard, its clusters' popovers and its table, in every runtime and statically, and its patterns in forced colors and print.</summary>
 public sealed partial class MapsTests
 {
     public sealed class WorldMap(BrowserHost host)
@@ -193,6 +193,36 @@ public sealed partial class MapsTests
             await Assertions.Expect(popover.Locator("button")).ToHaveCountAsync(0);
         }
 
+        [Theory]
+        [MemberData(nameof(ComponentChecks.EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_fill_each_class_with_a_pattern_of_its_own_in_forced_colors(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "world-map");
+            await using var _ = context;
+
+            // Act
+            await page.EmulateMediaAsync(new() { ForcedColors = ForcedColors.Active });
+
+            // Assert
+            await ExpectPatternsAsync(page, page.Locator("#check"));
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_fill_each_class_with_a_pattern_of_its_own_in_print(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "world-map");
+            await using var _ = context;
+
+            // Act
+            await page.EmulateMediaAsync(new() { Media = Media.Print });
+
+            // Assert
+            await ExpectPatternsAsync(page, page.Locator("#check"));
+        }
+
         private static ILocator Country(ILocator map, string code)
             => map.Locator($".forma-world-map-country[data-country='{code}']");
 
@@ -231,6 +261,57 @@ public sealed partial class MapsTests
             await Assertions.Expect(shown).ToHaveCountAsync(1);
             await Assertions.Expect(shown.Locator(".forma-world-map-readout-name")).ToHaveTextAsync(name);
             await Assertions.Expect(shown.Locator(".forma-world-map-readout-value")).ToHaveTextAsync(value);
+        }
+
+        // Expects each class's countries filled with its step's pattern and a country without a value plain on the surface, bordered in
+        // the text color, the legend's keys repeating them, and Australia, in the last step, painted solid in the text color.
+        private static async Task ExpectPatternsAsync(IPage page, ILocator map)
+        {
+            var colors = await map.EvaluateAsync<string[]>("map => ['.forma-world-map-pattern-ink', '.forma-world-map-pattern-surface'].map(part => getComputedStyle(map.querySelector(part)).fill)");
+            var (ink, surface) = (colors[0], colors[1]);
+            var fills = await map.EvaluateAsync<string[]>("""
+                (map, surface) => ['BR', 'FR', 'IN', 'US', 'AU', 'DE'].map(code => {
+                    const fill = getComputedStyle(map.querySelector(`[data-country='${code}'] path`)).fill;
+                    const id = /#([^")]+)/.exec(fill)?.[1];
+                    return id === undefined ? (fill === surface ? 'plain' : fill)
+                        : document.getElementById(id)?.localName === 'pattern' ? `pattern ${id.slice(id.lastIndexOf('-') + 1)}` : `missing ${id}`;
+                })
+                """, surface);
+            var keys = await map.EvaluateAsync<string[]>("""
+                (map, [ink, surface]) => [...map.querySelectorAll('.forma-world-map-legend .forma-world-map-key')].map(key => {
+                    const style = getComputedStyle(key);
+                    return style.backgroundImage !== 'none' ? 'texture'
+                        : style.backgroundColor === ink ? 'ink'
+                        : style.backgroundColor === surface ? 'plain' : style.backgroundColor;
+                })
+                """, new[] { ink, surface });
+            Assert.Multiple(
+                () => Assert.NotEqual(ink, surface),
+                () => Assert.Equal(["pattern 1", "pattern 2", "pattern 3", "pattern 4", "pattern 5", "plain"], fills),
+                () => Assert.Equal(["texture", "texture", "texture", "texture", "ink", "plain"], keys));
+            await Assertions.Expect(Country(map, "DE").Locator("path")).ToHaveCSSAsync("stroke", ink);
+            Assert.Equal(ink, await ReadPaintAsync(page, Country(map, "AU").Locator("path")));
+        }
+
+        // The color painted at the middle of the element's box, read from a screenshot of that point.
+        private static async Task<string> ReadPaintAsync(IPage page, ILocator element)
+        {
+            var box = (await element.BoundingBoxAsync())!;
+            var png = await page.ScreenshotAsync(new() { Clip = new() { X = box.X + (box.Width / 2), Y = box.Y + (box.Height / 2), Width = 1, Height = 1 } });
+
+            return await page.EvaluateAsync<string>("""
+                async png => {
+                    const image = new Image();
+                    image.src = `data:image/png;base64,${png}`;
+                    await image.decode();
+                    const canvas = document.createElement('canvas');
+                    canvas.width = canvas.height = 1;
+                    const context = canvas.getContext('2d');
+                    context.drawImage(image, 0, 0);
+                    const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+                    return `rgb(${red}, ${green}, ${blue})`;
+                }
+                """, Convert.ToBase64String(png));
         }
 
         private static Regex Step(int step)
