@@ -42,7 +42,7 @@ public sealed partial class SinkInventoryTests
         [$"{Components}/Media/FormaVideoPlayer.razor | src=@embeddedFrame.Source"] = $"{BlazorTests}/Media/FormaVideoPlayerTests.razor | Should_show_the_video_unavailable_where_a_host_s_embedded_frame_is_at_an_address_a_frame_refuses",
         [$"{Components}/Media/FormaVideoPlayer.razor | (MarkupString)markup.Html"] = $"{BlazorTests}/Media/FormaVideoPlayerTests.razor | Should_write_a_service_s_markup_with_no_part_of_a_hostile_address_as_markup",
         [$"{Components}/Media/FormaVideoPlayer.razor | href=@FallbackAddress"] = $"{BlazorTests}/Media/FormaVideoPlayerTests.razor | Should_write_a_service_s_fallback_link_inert_where_a_link_refuses_its_address",
-        [$"{Components}/Menus/FormaDropDownMenuItem.razor | href=@_linkAddress"] = $"{BlazorTests}/Menus/FormaDropDownMenuTests.razor | Should_write_an_address_a_link_refuses_inert_and_keep_the_item_in_the_tab_order",
+        [$"{Components}/Menus/FormaDropDownMenuItem.razor | href=@(Disabled ? null : _linkAddress)"] = $"{BlazorTests}/Menus/FormaDropDownMenuTests.razor | Should_write_an_address_a_link_refuses_inert_and_keep_the_item_in_the_tab_order",
         [$"{Components}/Menus/FormaShareMenu.razor | href=@address"] = $"{BlazorTests}/Menus/FormaShareMenuTests.razor | Should_draw_a_target_whose_address_a_link_refuses_as_a_disabled_command_on_a_static_page",
         [$"{Components}/Menus/FormaShareMenu.razor | href=@SheetResourceAddress"] = $"{BlazorTests}/Menus/FormaShareMenuTests.razor | Should_write_a_download_address_its_kind_refuses_inert",
         [$"{Components}/Menus/FormaShareMenu.razor | href=@EmailAddress"] = $"{BlazorTests}/Menus/FormaShareMenuTests.razor | Should_carry_a_hostile_name_and_address_in_the_mail_it_offers_as_text_alone",
