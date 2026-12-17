@@ -98,6 +98,16 @@ describe('Dialog', () => {
         expect(dialog.open).toBe(true);
     });
 
+    it('closes on a scrim click when asked, however often it was opened since', () => {
+        const handle = attach(dialog);
+        handle.open({ closeOnScrimClick: true });
+        handle.open({ closeOnScrimClick: true });
+
+        clickScrim();
+
+        expect(dialog.open).toBe(false);
+    });
+
     it('ignores a scrim click when not asked', () => {
         const handle = attach(dialog);
         handle.open();

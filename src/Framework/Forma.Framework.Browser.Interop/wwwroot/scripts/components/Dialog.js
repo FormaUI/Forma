@@ -37,12 +37,12 @@ class Dialog {
      * part whose first control takes focus as the dialog opens.
      */
     open({ closeOnScrimClick = false, focusWithin = null } = {}) {
-        // Escape or a method="dialog" form closes the dialog past close(), leaving the previous listener attached.
-        this.#release();
-
         if (this.#dialog.open) {
             return;
         }
+
+        // Escape or a method="dialog" form closes the dialog past close(), leaving the previous listener attached.
+        this.#release();
 
         const opener = this.#dialog.ownerDocument.activeElement;
         this.#focusReturn = { opener, focusableAncestor: Dialog.#focusableAncestorOf(opener) };
