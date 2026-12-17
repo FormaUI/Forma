@@ -11,7 +11,7 @@
      aria-disabled="@(_hasBarAnswered ? null : "true")"
      aria-orientation="@AriaOrientation"
      aria-label="@Label"
-     aria-valuenow="@FormatRounded(Value)"
+     aria-valuenow="@FormatRounded(Math.Clamp(Value, Min, Max))"
      aria-valuemin="@FormatRounded(Min)"
      aria-valuemax="@FormatRounded(Max)">
     <span class="forma-splitter-grip" aria-hidden="true"></span>

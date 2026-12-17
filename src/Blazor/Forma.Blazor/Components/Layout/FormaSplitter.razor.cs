@@ -84,6 +84,14 @@ public sealed partial class FormaSplitter : FormaElementBase
     private static string FormatRounded(double value)
         => Math.Round(value).ToString(CultureInfo.InvariantCulture);
 
+    private static void RequireFinite(double value, string name)
+    {
+        if (!double.IsFinite(value))
+        {
+            throw new ArgumentOutOfRangeException(name, value, $"{name} must be a finite number.");
+        }
+    }
+
     /// <inheritdoc />
     protected override void OnInitialized()
     {
@@ -95,6 +103,9 @@ public sealed partial class FormaSplitter : FormaElementBase
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
+        RequireFinite(Min, nameof(Min));
+        RequireFinite(Max, nameof(Max));
+        RequireFinite(Value, nameof(Value));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(Min, Max);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Step);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(PixelsPerUnit);

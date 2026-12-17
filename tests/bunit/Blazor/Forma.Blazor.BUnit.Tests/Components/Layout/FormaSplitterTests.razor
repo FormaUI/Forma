@@ -20,6 +20,35 @@
             // Assert
             Assert.Equal("PixelsPerUnit", Assert.Throws<ArgumentOutOfRangeException>(render).ParamName);
         }
+
+        [Theory]
+        [InlineData(double.NaN, 40, 20, "Min")]
+        [InlineData(10, double.NaN, 20, "Max")]
+        [InlineData(10, 40, double.PositiveInfinity, "Value")]
+        public void Should_refuse_a_bound_or_a_value_that_isn_t_a_finite_number(double min, double max, double value, string parameter)
+        {
+            // Arrange
+            using var ctx = new FormaSplitterTests();
+
+            // Act
+            var render = () => ctx.Render(@<FormaSplitter Label="Sidebar" Min="min" Max="max" Value="value" />);
+
+            // Assert
+            Assert.Equal(parameter, Assert.Throws<ArgumentOutOfRangeException>(render).ParamName);
+        }
+
+        [Fact]
+        public void Should_say_a_value_past_its_bounds_as_the_bound_it_passed()
+        {
+            // Arrange
+            using var ctx = new FormaSplitterTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaSplitter Label="Sidebar" Min="10" Max="40" Value="55" />);
+
+            // Assert
+            Assert.Equal("40", cut.Find(".forma-splitter").GetAttribute("aria-valuenow"));
+        }
     }
 
     public sealed class Attachment
