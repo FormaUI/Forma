@@ -87,6 +87,36 @@ public sealed class TwemojiEmojiCatalogTests
         Assert.Equal("😀", info.Emoji.Sequence);
     }
 
+    [Theory]
+    [InlineData("⚠", "⚠️")]
+    [InlineData("\U0001F3F3‍\U0001F308", "\U0001F3F3️‍\U0001F308")]
+    public void Should_find_an_unqualified_spelling_as_its_qualified_emoji(string unqualified, string qualified)
+    {
+        // Arrange — a sequence written without the presentation selectors, which the provider draws as the qualified one
+        var catalog = new TwemojiEmojiCatalog();
+
+        // Act
+        var found = catalog.TryGetByEmoji(unqualified, out var info);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.True(found),
+            () => Assert.Equal(qualified, info?.Emoji.Sequence));
+    }
+
+    [Fact]
+    public void Should_find_each_emoji_once_by_a_search()
+    {
+        // Arrange
+        var catalog = new TwemojiEmojiCatalog();
+
+        // Act
+        var found = catalog.Find("warning");
+
+        // Assert
+        Assert.Single(found, info => info.Emoji.Sequence == "⚠️");
+    }
+
     [Fact]
     public void Should_refuse_an_emoji_it_does_not_hold()
     {

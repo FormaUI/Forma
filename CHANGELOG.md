@@ -401,6 +401,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `CurrencyCatalog.FormatAmount` places the symbol of a negative amount its places round to zero as it places zero's,
   since the culture writes it as zero. It placed it as a negative amount's, so in Chilean Spanish `CHF 0,00` lost its
   space.
+- `TwemojiEmojiCatalog` finds an emoji written without its presentation selectors, as `❤` for `❤️`, as the emoji
+  it is, which `TwemojiEmojiProvider` already drew. The emoji drew, and had no name.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

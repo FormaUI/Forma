@@ -7,7 +7,17 @@ using Forma.Framework.Emojis;
 /// <summary>The catalog of the emoji this package ships, grouped by category and searchable by name and keyword.</summary>
 public sealed class TwemojiEmojiCatalog : IEmojiCatalog
 {
-    private readonly Lazy<IReadOnlyDictionary<string, EmojiInfo>> _bySequence = new(BuildIndex);
+    // Variation Selector-16, the emoji presentation selector.
+    private const string EmojiPresentation = "\uFE0F";
+
+    private readonly Lazy<IReadOnlyList<EmojiInfo>> _all = new(() => [.. EmojiAssetLoader.LoadAll().Select(ToInfo)]);
+    private readonly Lazy<IReadOnlyDictionary<string, EmojiInfo>> _bySequence;
+
+    /// <summary>Creates the catalog, which reads the emoji it ships the first time it is asked.</summary>
+    public TwemojiEmojiCatalog()
+    {
+        _bySequence = new(BuildIndex);
+    }
 
     /// <inheritdoc />
     public bool TryFindByGroupId(string groupId, out IReadOnlyList<EmojiInfo> emojis)
@@ -39,7 +49,7 @@ public sealed class TwemojiEmojiCatalog : IEmojiCatalog
             return [];
         }
 
-        return [.. _bySequence.Value.Values.Where(info => terms.All(term => Matches(info, term)))];
+        return [.. _all.Value.Where(info => terms.All(term => Matches(info, term)))];
     }
 
     private static bool Matches(EmojiInfo info, string term)
@@ -78,6 +88,17 @@ public sealed class TwemojiEmojiCatalog : IEmojiCatalog
             GroupId = asset.GroupId,
         };
 
-    private static Dictionary<string, EmojiInfo> BuildIndex()
-        => EmojiAssetLoader.LoadAll().Select(ToInfo).ToDictionary(info => info.Emoji.Sequence, StringComparer.Ordinal);
+    // Each emoji is also indexed under its unqualified spelling, its sequence without presentation selectors, as the provider
+    // draws it.
+    private Dictionary<string, EmojiInfo> BuildIndex()
+    {
+        var index = _all.Value.ToDictionary(info => info.Emoji.Sequence, StringComparer.Ordinal);
+
+        foreach (var info in _all.Value)
+        {
+            index.TryAdd(info.Emoji.Sequence.Replace(EmojiPresentation, string.Empty, StringComparison.Ordinal), info);
+        }
+
+        return index;
+    }
 }
