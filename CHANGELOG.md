@@ -327,6 +327,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `OperationCanceledException` its action threw, so a host's search that timed out, as a request over HTTP does, left
   `FormaComboBox` and `FormaMultiSelect` showing "Searching…" with nothing reported; the timeout now reaches the
   renderer as any other failure of the search does.
+- `FormaNumberInput` takes a `float` at its `Min` or `Max`. It compared a `float` with its limits as a `double`, which
+  holds 99.9 as a `float` a little above 99.9, so 99.9 was refused at a `Max` of 99.9.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

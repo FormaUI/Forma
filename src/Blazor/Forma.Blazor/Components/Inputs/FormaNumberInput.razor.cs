@@ -504,11 +504,15 @@ public sealed partial class FormaNumberInput<TValue> : FormaInputBase<TValue>, I
     private static string? FormatLimit(decimal? limit)
         => limit?.ToString(CultureInfo.InvariantCulture);
 
-    // Where the number stands against a limit, compared in the number's own kind, so a decimal is never rounded through a double.
+    // Where the number stands against a limit, compared in the number's own kind, so a decimal is never rounded through a double, and a
+    // float never widened to one, which holds 99.9 as a float above 99.9.
     private static int CompareToLimit(TValue value, decimal limit)
-        => IsBinaryFraction
-            ? Convert.ToDouble(value, CultureInfo.InvariantCulture).CompareTo((double)limit)
-            : Convert.ToDecimal(value, CultureInfo.InvariantCulture).CompareTo(limit);
+        => value switch
+        {
+            float number => number.CompareTo((float)limit),
+            double number => number.CompareTo((double)limit),
+            _ => Convert.ToDecimal(value, CultureInfo.InvariantCulture).CompareTo(limit),
+        };
 
     /// <inheritdoc />
     protected override void BuildRootClass(CssClassBuilder builder)

@@ -1343,4 +1343,58 @@
                 () => Assert.Equal(5m, model.Price));
         }
     }
+
+    public sealed class FloatLimits
+    {
+        [Theory]
+        [InlineData("99.9", 99.9f)]
+        [InlineData("0.1", 0.1f)]
+        public async Task Should_take_a_float_at_its_limit(string typed, float expected)
+        {
+            // Arrange — limits a float holds a little above or below, once widened to a double
+            using var ctx = new FormaNumberInputTests();
+            var fields = new TextFieldProbe(ctx);
+            using var culture = new CultureFixture("en-US");
+            var model = new Gauge();
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaNumberInput @bind-Value="model.Level" Label="Level" Min="0.1m" Max="99.9m" />
+            </FakeFormHost>);
+
+            // Act
+            await fields.ChangeAsync(cut.Find("input"), typed);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(expected, model.Level),
+                () => Assert.Empty(cut.FindAll(".forma-field-message")));
+        }
+
+        [Theory]
+        [InlineData("99.91")]
+        [InlineData("0.09")]
+        public async Task Should_refuse_a_float_past_its_limit(string typed)
+        {
+            // Arrange
+            using var ctx = new FormaNumberInputTests();
+            var fields = new TextFieldProbe(ctx);
+            using var culture = new CultureFixture("en-US");
+            var model = new Gauge();
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaNumberInput @bind-Value="model.Level" Label="Level" Min="0.1m" Max="99.9m" />
+            </FakeFormHost>);
+
+            // Act
+            await fields.ChangeAsync(cut.Find("input"), typed);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Null(model.Level),
+                () => Assert.Single(cut.FindAll(".forma-field-message")));
+        }
+
+        private sealed class Gauge
+        {
+            public float? Level { get; set; }
+        }
+    }
 }
