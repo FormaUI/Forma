@@ -98,13 +98,23 @@ public sealed partial class FormaVideoPlayer : FormaElementBase
         // The providers decide by address and autoplay alone.
         if (Source != _resolvedSource || Autoplay != _resolvedAutoplay)
         {
+            var source = Source;
+            var autoplay = Autoplay;
+            var frame = await ResolveFrameAsync(source, autoplay);
+
+            // An address or an autoplay set while the providers answered has a resolution of its own under way.
+            if (source != Source || autoplay != Autoplay)
+            {
+                return;
+            }
+
             var previousFrame = Frame;
 
-            Frame = await ResolveFrameAsync();
+            Frame = frame;
 
             // Recorded after resolution, so a provider that threw is asked again.
-            _resolvedSource = Source;
-            _resolvedAutoplay = Autoplay;
+            _resolvedSource = source;
+            _resolvedAutoplay = autoplay;
 
             // Each video is activated on its own.
             if (previousFrame?.Source != Frame?.Source)
@@ -126,18 +136,18 @@ public sealed partial class FormaVideoPlayer : FormaElementBase
         }
     }
 
-    private async Task<PlayerFrame?> ResolveFrameAsync()
+    private async Task<PlayerFrame?> ResolveFrameAsync(string source, bool autoplay)
     {
         var options = new PlayerOptions
         {
-            Autoplay = Autoplay,
+            Autoplay = autoplay,
             PageAddress = Uri.TryCreate(Navigation.BaseUri, UriKind.Absolute, out var pageAddress) ? pageAddress : null,
         };
 
         // A host provider comes first, so it can claim any address.
         foreach (var provider in RegisteredProviders.Concat(Providers))
         {
-            if (await provider.GetPlayerFrameAsync(Source, options, CancellationToken.None) is { } frame)
+            if (await provider.GetPlayerFrameAsync(source, options, CancellationToken.None) is { } frame)
             {
                 return GetAllowedFrame(frame);
             }

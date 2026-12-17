@@ -798,6 +798,29 @@
         }
 
         [Fact]
+        public async Task Should_show_the_video_set_last_whichever_a_provider_answers_last()
+        {
+            // Arrange
+            const string firstSource = "https://videos.example.com/first";
+            const string secondSource = "https://videos.example.com/second";
+            using var ctx = new FormaVideoPlayerTests();
+            var provider = new HeldPlayerProvider();
+            ctx.Services.AddScoped<IPlayerProvider>(_ => provider);
+            var cut = ctx.Render<FormaVideoPlayer>(parameters => parameters
+                .Add(p => p.Source, firstSource)
+                .Add(p => p.Title, "A video")
+                .Add(p => p.DeferLoading, false));
+            cut.Render(parameters => parameters.Add(p => p.Source, secondSource));
+
+            // Act
+            await cut.ReleaseAsync(() => provider.Release(secondSource, new EmbeddedPlayerFrame(secondSource)));
+            await cut.ReleaseAsync(() => provider.Release(firstSource, new EmbeddedPlayerFrame(firstSource)));
+
+            // Assert
+            Assert.Equal(secondSource, cut.Find("iframe").GetAttribute("src"));
+        }
+
+        [Fact]
         public void Should_fall_through_to_the_services_when_a_registered_provider_declines()
         {
             // Arrange

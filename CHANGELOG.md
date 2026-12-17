@@ -154,6 +154,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `Warning` under the viewer. The failure threw as the viewer drew.
 - `FormaFileUploader` reads a whole file under a `MaxFileSize` of `long.MaxValue`. It read none of the file, so the
   file was stored empty.
+- `FormaVideoPlayer` shows the video set last when its provider answers for an earlier one after it. It showed the
+  video its provider answered for last.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now
