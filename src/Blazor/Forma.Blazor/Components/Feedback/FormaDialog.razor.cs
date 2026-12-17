@@ -28,6 +28,7 @@ public sealed partial class FormaDialog : FormaElementBase
     private InputRegistration _inputRegistration = default!;
     private bool _isOpen;
     private bool _hasOpened;
+    private bool _isOpening;
 
     [Inject] private InputRouter InputRouter { get; set; } = default!;
 
@@ -104,17 +105,25 @@ public sealed partial class FormaDialog : FormaElementBase
         }
 
         // An Opened request is honored once; a dialog the user closed stays closed until the parent asks again.
-        if (Opened && !_isOpen && !_hasOpened)
+        if (Opened && !_isOpen && !_hasOpened && !_isOpening)
         {
-            // Only a call that ran counts as open; one made before the module answered is retried on the next render.
-            _isOpen = await _dialog.OpenAsync(Options.CloseOnScrimClick, BodySelector);
+            _isOpening = true;
 
-            if (_isOpen)
+            try
             {
-                _hasOpened = true;
+                // Only a call that ran counts as open; one made before the module answered is retried on the next render.
+                _isOpen = await _dialog.OpenAsync(Options.CloseOnScrimClick, BodySelector);
             }
+            finally
+            {
+                _isOpening = false;
+            }
+
+            // A request the parent took back while the dialog opened is one it may make again.
+            _hasOpened = _isOpen && Opened;
         }
-        else if (!Opened && _isOpen)
+
+        if (!Opened && _isOpen)
         {
             await SetClosedAsync();
             await _dialog.CloseAsync();

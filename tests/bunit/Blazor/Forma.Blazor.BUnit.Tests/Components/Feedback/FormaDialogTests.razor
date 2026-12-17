@@ -373,6 +373,27 @@
         }
 
         [Fact]
+        public async Task Should_close_once_open_where_its_parent_stopped_asking_while_it_opened_and_open_when_asked_again()
+        {
+            // Arrange — the script's open held in the browser
+            using var ctx = new FormaDialogTests();
+            var open = new HeldVoidCallHandler("open");
+            ctx.Dialog.AddInvocationHandler(open);
+            var cut = ctx.Render<FormaDialog>(parameters => parameters.Add(p => p.Opened, true));
+            cut.Render(parameters => parameters.Add(p => p.Opened, false));
+
+            // Act
+            await cut.ReleaseAsync(() => open.SetVoidResult());
+            var closesOnceOpen = ctx.Dialog.Invocations.Count(invocation => invocation.Identifier == "close");
+            cut.Render(parameters => parameters.Add(p => p.Opened, true));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(1, closesOnceOpen),
+                () => Assert.Equal(2, ctx.Dialog.Invocations.Count(invocation => invocation.Identifier == "open")));
+        }
+
+        [Fact]
         public async Task Should_open_again_once_the_parent_asks_after_the_user_closed_it()
         {
             // Arrange
