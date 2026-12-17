@@ -32,6 +32,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, fixed in `1.0.0-preview.31`; another format's locale files embedded by the build, a lookup answered from them, a pack referenced as a project read, the emoji picker's count in Hebrew and Spanish, and a `.resx` locale file embedded as written, fixed in `1.0.0-preview.32` |
 | [Package versions](#package-versions) | Approved for `1.0.0-preview.32`, waiting on Dev-Workflows `1.0.0-rc.3`, which carries it |
 | [A security check](#a-security-check) | Every step in place |
+| [A stability check](#a-stability-check) | 167 findings: 31 fixed, 18 written, 34 being fixed, 5 decided and to build, 77 to fix |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
 | [The Showcase's review modes](#the-showcases-review-modes) | Planned, nine steps open, the pointer emulation's prototype and the preview first |
 
@@ -431,6 +432,25 @@ carries it out in seven steps:
 5. ✅ A job of the full gate failing on a known vulnerability in any NuGet or npm package.
 6. ✅ An OWASP ZAP scan of the running Showcase, rerun from a script.
 7. ✅ Forma under a strict Content Security Policy.
+
+<a id="a-stability-check"></a>
+
+## A stability check
+
+The maintainer asked for a check of all of Forma's code and libraries for security, stability and bugs, for
+`1.0.0-preview.32`. It found 167 findings across eleven areas. Each fix lands with a test that fails without it, and
+the fixes land together through an integration branch once CI's full run passes on it.
+
+| Findings | State |
+| --- | --- |
+| 31, among them the sanitizer's floor, the bounds on what the browser sends, the input router, the window manager, the culture receiver and locale files | Fixed |
+| 18, among them a theme's revision, the explorer, the uploader, the dialogs, the video player and the handlers a script calls | Written, each test failing without its fix |
+| 34, in the data view and the inputs | Being fixed |
+| 5: a failed share, the file viewer's surfaces, a plural count's culture and the sanitizer's balance | Decided by the maintainer, as [the decision record](decisions.md) sets out, and to build |
+| 77, most of them of low severity | To fix |
+| 2: a print frame's language, which is the host's page's, and a transfer the connection drops, which .NET releases | Kept as they are |
+
+An independent review of the changes to security and to public contracts comes before the integration run.
 
 <a id="themes"></a>
 
