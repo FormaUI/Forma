@@ -468,7 +468,8 @@
 }
 
 /* In print and forced colors, each step takes its pattern, sparse dots to solid, in the text color on the surface; a country without
-   a value stays plain, and every border, edge and key takes the text color. */
+   a value stays plain, and every border, edge and key takes the text color, but for the borders of the two densest steps, which
+   take the surface, so neighbors in those steps stay apart. */
 @media print, (forced-colors: active) {
     .is-step-1 {
         --forma-world-map-step-fill: var(--forma-world-map-pattern-1);
@@ -489,6 +490,7 @@
 
     .is-step-4 {
         --forma-world-map-step-fill: var(--forma-world-map-pattern-4);
+        --forma-world-map-step-border: var(--chart-surface-color);
         --forma-world-map-step-background:
             repeating-linear-gradient(45deg, var(--text-primary-color) 0 2.5px, transparent 2.5px 5px),
             repeating-linear-gradient(135deg, var(--text-primary-color) 0 2.5px, var(--chart-surface-color) 2.5px 5px);
@@ -496,12 +498,13 @@
 
     .is-step-5 {
         --forma-world-map-step-fill: var(--forma-world-map-pattern-5);
+        --forma-world-map-step-border: var(--chart-surface-color);
         --forma-world-map-step-background: var(--text-primary-color);
     }
 
     .forma-world-map-shape path {
         fill: var(--forma-world-map-step-fill, var(--chart-surface-color));
-        stroke: var(--text-primary-color);
+        stroke: var(--forma-world-map-step-border, var(--text-primary-color));
     }
 
     .forma-world-map-dot {

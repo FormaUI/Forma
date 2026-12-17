@@ -144,7 +144,8 @@ on a different country than the others.
   card and the table are laid out by logical properties.
 - **Forced colors and print.** Forced colors and print give each step of the scale a pattern of its own, drawn in the
   text color on the surface, which the legend's swatches repeat, as the charts give their bars textures. A country
-  without a value stays plain, and the borders take the text color.
+  without a value stays plain, and the borders take the text color, but for the two densest steps', which take the
+  surface, so neighbors in those steps stay apart.
 
 ## The countries' data
 

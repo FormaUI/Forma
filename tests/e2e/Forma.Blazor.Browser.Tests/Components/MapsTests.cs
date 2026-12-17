@@ -3,7 +3,7 @@ namespace Forma.Blazor.Browser.Tests.Components;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-/// <summary>The world map's shading, its readouts, selecting and choosing by pointer, touch and keyboard, its clusters' popovers and its table, in every runtime and statically, and its patterns in forced colors and print.</summary>
+/// <summary>The world map's shading, its readouts, selecting and choosing by pointer, touch and keyboard, its clusters' popovers and its table, in every runtime and statically, and its patterns and borders in forced colors and print.</summary>
 public sealed partial class MapsTests
 {
     public sealed class WorldMap(BrowserHost host)
@@ -235,6 +235,30 @@ public sealed partial class MapsTests
             await ExpectPatternsAsync(page, page.Locator("#check"));
         }
 
+        [Theory]
+        [MemberData(nameof(ComponentChecks.EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_keep_neighbors_in_the_two_densest_classes_apart_by_their_borders_in_forced_colors_and_print(string runtime)
+        {
+            // Arrange — China, Mongolia and the United States in the fourth class, Mexico, Kazakhstan and Russia in the fifth
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "world-map");
+            await using var _ = context;
+            var map = page.Locator("#neighbors");
+            (string First, string Second)[] neighbors = [("CN", "MN"), ("US", "MX"), ("KZ", "RU")];
+
+            foreach (var media in (PageEmulateMediaOptions[])[new() { ForcedColors = ForcedColors.Active }, new() { ForcedColors = ForcedColors.None, Media = Media.Print }])
+            {
+                // Act
+                await page.EmulateMediaAsync(media);
+
+                // Assert — along each shared border, the border draws lighter than either country beside it
+                foreach (var (first, second) in neighbors)
+                {
+                    var (border, firstSide, secondSide) = await ReadBorderAsync(page, map, first, second);
+                    Assert.True(border - Math.Max(firstSide, secondSide) > 0.1, string.Create(CultureInfo.InvariantCulture, $"With {(media.Media == Media.Print ? "print" : "forced colors")}, the border between {first} and {second} draws {border:P0} of the way from the text color to the surface, and the countries beside it {firstSide:P0} and {secondSide:P0}."));
+                }
+            }
+        }
+
         private static ILocator Country(ILocator map, string code)
             => map.Locator($".forma-world-map-country[data-country='{code}']");
 
@@ -344,6 +368,71 @@ public sealed partial class MapsTests
                 () => Assert.True(shares[4] > 0.95, reading),
                 () => Assert.All(shares.Zip(shares.Skip(1)), pair => Assert.True(pair.Second - pair.First > 0.08, reading)));
             await Assertions.Expect(Country(map, "DE").Locator("path")).ToHaveCSSAsync("stroke", ink);
+        }
+
+        // How far from the text color toward the surface the border between two neighbors draws, and each country 3 pixels beside it,
+        // at the median of the points along the border they share, so a pattern's holes leave the reading alone, read from a screenshot
+        // of the drawing scrolled into view.
+        private static async Task<(double Border, double First, double Second)> ReadBorderAsync(IPage page, ILocator map, string first, string second)
+        {
+            await map.Locator(".forma-world-map-drawing").EvaluateAsync("drawing => drawing.scrollIntoView({ block: 'center' })");
+            var (ink, surface) = await ReadInkAndSurfaceAsync(map);
+            var samples = await map.EvaluateAsync<double[][]>("""
+                (map, [first, second, gap]) => {
+                    const [inFirst, inSecond] = [first, second].map(code => map.querySelector(`[data-country='${code}'] path`));
+                    const matrix = inFirst.getScreenCTM();
+                    const step = gap / matrix.a;
+                    const length = inFirst.getTotalLength();
+                    const count = 6000;
+                    const inside = (path, point, normal, distance) => path.isPointInFill(new DOMPoint(point.x + (normal[0] * distance * step), point.y + (normal[1] * distance * step)));
+                    const shared = [];
+                    for (let index = 1; index < count - 1; index++) {
+                        const [before, point, after] = [index - 1, index, index + 1].map(each => inFirst.getPointAtLength(length * each / count));
+                        const chord = Math.hypot(after.x - before.x, after.y - before.y);
+                        if (chord === 0 || chord > 4 * length / count) {
+                            continue;
+                        }
+
+                        const normal = [-(after.y - before.y) / chord, (after.x - before.x) / chord];
+                        for (const sign of [1, -1]) {
+                            const toFirst = [normal[0] * sign, normal[1] * sign];
+                            if ([1, 2].every(distance => inside(inFirst, point, toFirst, distance) && inside(inSecond, point, toFirst, -distance))) {
+                                shared.push([point.x, point.y, point.x + (toFirst[0] * step), point.y + (toFirst[1] * step), point.x - (toFirst[0] * step), point.y - (toFirst[1] * step)]);
+                            }
+                        }
+                    }
+
+                    const toViewport = ([x, y]) => [(matrix.a * x) + matrix.e, (matrix.d * y) + matrix.f];
+                    return shared.map(sample => [0, 2, 4].flatMap(offset => toViewport(sample.slice(offset, offset + 2))));
+                }
+                """, new object[] { first, second, 3 });
+            Assert.True(samples.Length >= 10, $"The border between {first} and {second} is found at {samples.Length} points.");
+            var across = samples.SelectMany(sample => (double[])[sample[0], sample[2], sample[4]]).ToArray();
+            var down = samples.SelectMany(sample => (double[])[sample[1], sample[3], sample[5]]).ToArray();
+            var (left, top) = (Math.Floor(across.Min()) - 2, Math.Floor(down.Min()) - 2);
+            var (right, bottom) = (Math.Ceiling(across.Max()) + 2, Math.Ceiling(down.Max()) + 2);
+            var png = await page.ScreenshotAsync(new() { Clip = new() { X = (float)left, Y = (float)top, Width = (float)(right - left), Height = (float)(bottom - top) } });
+            var levels = await page.EvaluateAsync<double[]>("""
+                async ([png, samples, left, top, ink, surface]) => {
+                    const image = new Image();
+                    image.src = `data:image/png;base64,${png}`;
+                    await image.decode();
+                    const canvas = document.createElement('canvas');
+                    [canvas.width, canvas.height] = [image.width, image.height];
+                    const context = canvas.getContext('2d');
+                    context.drawImage(image, 0, 0);
+                    const pixels = context.getImageData(0, 0, image.width, image.height).data;
+                    const level = color => color.match(/\d+/g).slice(0, 3).reduce((sum, part) => sum + Number(part), 0) / 3;
+                    const [inkLevel, surfaceLevel] = [level(ink), level(surface)];
+                    const read = (x, y) => {
+                        const offset = ((Math.floor((y - top) * devicePixelRatio) * image.width) + Math.floor((x - left) * devicePixelRatio)) * 4;
+                        return (((pixels[offset] + pixels[offset + 1] + pixels[offset + 2]) / 3) - inkLevel) / (surfaceLevel - inkLevel);
+                    };
+                    return [0, 2, 4].map(offset => samples.map(sample => read(sample[offset], sample[offset + 1])).sort((first, second) => first - second)[Math.floor(samples.length / 2)]);
+                }
+                """, new object[] { Convert.ToBase64String(png), samples, left, top, ink, surface });
+
+            return (levels[0], levels[1], levels[2]);
         }
 
         // The share of the country's paint in the ink rather than the surface, read from a screenshot of a square inside its shape.

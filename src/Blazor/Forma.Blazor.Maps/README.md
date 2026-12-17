@@ -174,7 +174,8 @@ to it. `--map-border-color` draws the lines between countries, the backdrop a ma
 
 In print and in forced colors, each class takes a pattern of its own in the text color on the surface, from sparse dots
 to solid, so the classes read in order without color, and the legend's keys repeat the patterns. A country without a
-value stays plain, and the borders take the text color.
+value stays plain, and the borders take the text color, but for the two densest classes', which take the surface, so
+neighbors in those classes stay apart.
 
 The [world map design](https://github.com/FormaUI/Forma/blob/main/docs/world-map-design.md) describes the map in full.
 

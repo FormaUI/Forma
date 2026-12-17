@@ -9,6 +9,10 @@
 <button id="after-map" type="button" data-check-scaffold>After the Map</button>
 <output id="result">@_chosen</output>
 
+@* Neighbors in the two densest classes, China, Mongolia and the United States in the fourth, and Mexico, Kazakhstan and Russia in
+   the fifth. *@
+<FormaWorldMap Id="neighbors" Title="Neighbors" Values="Neighbors" Breakpoints="Breakpoints" />
+
 @code {
     private string? _chosen;
 
@@ -21,6 +25,16 @@
         ["IN"] = 25,
         ["US"] = 35,
         ["AU"] = 45,
+    };
+
+    private static IReadOnlyDictionary<string, double> Neighbors { get; } = new Dictionary<string, double>(StringComparer.Ordinal)
+    {
+        ["CN"] = 35,
+        ["MN"] = 35,
+        ["US"] = 35,
+        ["MX"] = 45,
+        ["KZ"] = 45,
+        ["RU"] = 45,
     };
 
     private static IReadOnlyList<double> Breakpoints { get; } = [10, 20, 30, 40];

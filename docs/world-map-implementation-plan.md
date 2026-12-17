@@ -72,7 +72,7 @@ it, and adds each term it introduces to [the vocabulary](repository-vocabulary.m
      shows on every step, and the live region empties once the host selects another country, so a reader hears a
      selection repeated. The catalog entry moves from the roadmap once the maintainer approves the map, as the working
      rules set out.
-   - Open for the maintainer: print and forced colors draw the borders in the text color, as the design says, so two
-     neighbors in the solid last step, or in the dense crosshatch before it, draw as one shape. The proposal is that
-     those two steps border their countries in the surface, as a map printed in black and white draws white lines
-     between its darkest areas.
+   - ✅ Decided by the maintainer: in print and forced colors the two densest steps border their countries in the
+     surface, so neighbors in those steps no longer draw as one shape, as
+     [the decision record](decisions.md#the-world-maps-densest-classes-border-their-countries-in-the-surface-in-print-and-its-patterns-keep-their-size)
+     records. A browser check reads the borders between neighbors in those steps.

@@ -7,6 +7,22 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The world map's densest classes border their countries in the surface in print, and its patterns keep their size
+
+*December 17, 2026, by the maintainer, taking a session's recommendation from the map's review.*
+
+- **Decided:** in print and forced colors, the countries of the two densest steps, the dense crosshatch and the solid
+  last step, take their borders in the surface color, and every other border keeps the text color, as
+  [the world map design](world-map-design.md#rendering) states. The patterns keep their tile, 8 of the drawing's 1,000
+  units across, at every width.
+- **Why:** countries must stay distinguishable whatever their values. With every border in the text color, neighbors
+  in those steps drew as one shape, and Western Europe printed as one black area. A coarser tile would make the smaller
+  countries harder to read, and a phone's display draws the fine one crisply.
+- **Turned down:**
+  - the surface for every border, which loses the outline of a country without a value, plain on the surface;
+  - a last step short of solid, which leaves the dense crosshatch's neighbors merged;
+  - a coarser tile at a narrow width.
+
 ## An early run's hold lets the browser load each script that passes
 
 *December 17, 2026, by a session, fixing a `webassembly-early` check whose page stayed static with the input interop's
