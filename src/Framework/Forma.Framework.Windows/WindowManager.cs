@@ -1,6 +1,10 @@
 namespace Forma.Framework.Windows;
 
 /// <summary>One workspace of windows: its registry, its parent tree, its stacking order, and its activation history.</summary>
+/// <remarks>
+/// Every operation goes on in the synchronization context it was called in, after each wait on a window, so a workspace its components
+/// call from their renderer changes what they read on that renderer alone, never on another thread while one of them renders.
+/// </remarks>
 public sealed class WindowManager
 {
     private readonly List<IManagedWindow> _stackedWindows = [];
@@ -53,14 +57,14 @@ public sealed class WindowManager
 
         if (IsHidden(window))
         {
-            await window.SetHiddenAsync(true).ConfigureAwait(false);
+            await window.SetHiddenAsync(true).ConfigureAwait(true);
         }
 
-        await ApplyBlockingAsync().ConfigureAwait(false);
+        await ApplyBlockingAsync().ConfigureAwait(true);
 
         if (CurrentWindow is IManagedWindow currentWindow && !IsEligible(currentWindow))
         {
-            await FallBackAsync(currentWindow, _parents.GetValueOrDefault(currentWindow.RuntimeId)).ConfigureAwait(false);
+            await FallBackAsync(currentWindow, _parents.GetValueOrDefault(currentWindow.RuntimeId)).ConfigureAwait(true);
         }
 
         OnChanged();
@@ -77,7 +81,7 @@ public sealed class WindowManager
             return;
         }
 
-        await _gate.WaitAsync().ConfigureAwait(false);
+        await _gate.WaitAsync().ConfigureAwait(true);
 
         try
         {
@@ -91,7 +95,7 @@ public sealed class WindowManager
 
             foreach (var descendant in GetDescendants(window).AsEnumerable().Reverse())
             {
-                await descendant.PerformCloseAsync().ConfigureAwait(false);
+                await descendant.PerformCloseAsync().ConfigureAwait(true);
                 Remove(descendant);
             }
 
@@ -99,10 +103,10 @@ public sealed class WindowManager
 
             if (currentWindow is not null && Find(currentWindow.RuntimeId) is null)
             {
-                await FallBackAsync(currentWindow, currentParent).ConfigureAwait(false);
+                await FallBackAsync(currentWindow, currentParent).ConfigureAwait(true);
             }
 
-            await ApplyBlockingAsync().ConfigureAwait(false);
+            await ApplyBlockingAsync().ConfigureAwait(true);
             OnChanged();
         }
         finally
@@ -128,22 +132,22 @@ public sealed class WindowManager
         ThrowIfClosing(registeredWindow);
         ThrowIfClosing(parent);
 
-        await _gate.WaitAsync().ConfigureAwait(false);
+        await _gate.WaitAsync().ConfigureAwait(true);
 
         try
         {
             NumberInstance(registeredWindow.Origin);
             Link(registeredWindow, parent);
-            await registeredWindow.SetHiddenAsync(IsHidden(registeredWindow)).ConfigureAwait(false);
-            await ApplyHidingAsync(registeredWindow).ConfigureAwait(false);
-            await AssertOrderAsync().ConfigureAwait(false);
+            await registeredWindow.SetHiddenAsync(IsHidden(registeredWindow)).ConfigureAwait(true);
+            await ApplyHidingAsync(registeredWindow).ConfigureAwait(true);
+            await AssertOrderAsync().ConfigureAwait(true);
 
             if (CurrentWindow is IManagedWindow currentWindow && !IsEligible(currentWindow))
             {
-                await FallBackAsync(currentWindow, _parents.GetValueOrDefault(currentWindow.RuntimeId)).ConfigureAwait(false);
+                await FallBackAsync(currentWindow, _parents.GetValueOrDefault(currentWindow.RuntimeId)).ConfigureAwait(true);
             }
 
-            await ApplyBlockingAsync().ConfigureAwait(false);
+            await ApplyBlockingAsync().ConfigureAwait(true);
             OnChanged();
         }
         finally
@@ -255,7 +259,7 @@ public sealed class WindowManager
 
     private async ValueTask<WindowOperationResult> ActivateAsync(IWindowSelector selector, bool shouldRestoreLine)
     {
-        await _gate.WaitAsync().ConfigureAwait(false);
+        await _gate.WaitAsync().ConfigureAwait(true);
 
         try
         {
@@ -276,11 +280,11 @@ public sealed class WindowManager
                 return WindowOperationResult.Ineligible;
             }
 
-            await RestoreLineAsync(target).ConfigureAwait(false);
+            await RestoreLineAsync(target).ConfigureAwait(true);
 
             var controllingWindow = GetControllingModal(target) ?? GetBlocker(target) ?? target;
-            await MakeCurrentAsync(controllingWindow).ConfigureAwait(false);
-            await ApplyBlockingAsync().ConfigureAwait(false);
+            await MakeCurrentAsync(controllingWindow).ConfigureAwait(true);
+            await ApplyBlockingAsync().ConfigureAwait(true);
             OnChanged();
 
             return WindowOperationResult.Applied([controllingWindow]);
@@ -303,7 +307,7 @@ public sealed class WindowManager
     /// <summary>Minimizes the selected windows, hiding their descendants.</summary>
     public async ValueTask<WindowOperationResult> MinimizeAsync(IWindowSelector selector)
     {
-        await _gate.WaitAsync().ConfigureAwait(false);
+        await _gate.WaitAsync().ConfigureAwait(true);
 
         try
         {
@@ -325,16 +329,16 @@ public sealed class WindowManager
 
             foreach (var window in affectedWindows)
             {
-                await window.SetMinimizedAsync(true).ConfigureAwait(false);
-                await ApplyHidingAsync(window).ConfigureAwait(false);
+                await window.SetMinimizedAsync(true).ConfigureAwait(true);
+                await ApplyHidingAsync(window).ConfigureAwait(true);
             }
 
             if (currentWindow is IManagedWindow activeWindow && !IsVisible(activeWindow))
             {
-                await FallBackAsync(activeWindow, _parents.GetValueOrDefault(activeWindow.RuntimeId)).ConfigureAwait(false);
+                await FallBackAsync(activeWindow, _parents.GetValueOrDefault(activeWindow.RuntimeId)).ConfigureAwait(true);
             }
 
-            await ApplyBlockingAsync().ConfigureAwait(false);
+            await ApplyBlockingAsync().ConfigureAwait(true);
             OnChanged();
 
             return WindowOperationResult.Applied(affectedWindows);
@@ -349,7 +353,7 @@ public sealed class WindowManager
     /// <remarks>A descendant minimized on its own stays minimized, and a lone restored window that is eligible becomes current, or the visible modal that controls it does.</remarks>
     public async ValueTask<WindowOperationResult> RestoreAsync(IWindowSelector selector)
     {
-        await _gate.WaitAsync().ConfigureAwait(false);
+        await _gate.WaitAsync().ConfigureAwait(true);
 
         try
         {
@@ -369,16 +373,16 @@ public sealed class WindowManager
 
             foreach (var window in affectedWindows)
             {
-                await window.SetMinimizedAsync(false).ConfigureAwait(false);
-                await ApplyHidingAsync(window).ConfigureAwait(false);
+                await window.SetMinimizedAsync(false).ConfigureAwait(true);
+                await ApplyHidingAsync(window).ConfigureAwait(true);
             }
 
             if (affectedWindows is [var restoredWindow] && IsEligible(restoredWindow))
             {
-                await MakeCurrentAsync(GetControllingModal(restoredWindow) ?? restoredWindow).ConfigureAwait(false);
+                await MakeCurrentAsync(GetControllingModal(restoredWindow) ?? restoredWindow).ConfigureAwait(true);
             }
 
-            await ApplyBlockingAsync().ConfigureAwait(false);
+            await ApplyBlockingAsync().ConfigureAwait(true);
             OnChanged();
 
             return WindowOperationResult.Applied(affectedWindows);
@@ -393,7 +397,7 @@ public sealed class WindowManager
     /// <remarks>Every affected window is asked whether it may close before any closes, and one refusal leaves them all open.</remarks>
     public async ValueTask<WindowOperationResult> CloseAsync(IWindowSelector selector)
     {
-        await _gate.WaitAsync().ConfigureAwait(false);
+        await _gate.WaitAsync().ConfigureAwait(true);
 
         try
         {
@@ -419,7 +423,7 @@ public sealed class WindowManager
             {
                 foreach (var window in affectedWindows)
                 {
-                    if (!await window.RequestCloseAsync().ConfigureAwait(false))
+                    if (!await window.RequestCloseAsync().ConfigureAwait(true))
                     {
                         decliningWindows.Add(window);
                     }
@@ -433,7 +437,7 @@ public sealed class WindowManager
                 // Descendants close before their parents.
                 foreach (var window in affectedWindows.AsEnumerable().Reverse())
                 {
-                    await window.PerformCloseAsync().ConfigureAwait(false);
+                    await window.PerformCloseAsync().ConfigureAwait(true);
                     Remove(window);
                 }
             }
@@ -447,10 +451,10 @@ public sealed class WindowManager
 
             if (currentWindow is not null && Find(currentWindow.RuntimeId) is null)
             {
-                await FallBackAsync(currentWindow, currentParent).ConfigureAwait(false);
+                await FallBackAsync(currentWindow, currentParent).ConfigureAwait(true);
             }
 
-            await ApplyBlockingAsync().ConfigureAwait(false);
+            await ApplyBlockingAsync().ConfigureAwait(true);
             OnChanged();
 
             return WindowOperationResult.Applied(affectedWindows);
@@ -463,7 +467,7 @@ public sealed class WindowManager
 
     private async ValueTask<WindowOperationResult> RestackAsync(IWindowSelector selector, bool toFront)
     {
-        await _gate.WaitAsync().ConfigureAwait(false);
+        await _gate.WaitAsync().ConfigureAwait(true);
 
         try
         {
@@ -480,8 +484,8 @@ public sealed class WindowManager
             _stackedWindows.Clear();
             _stackedWindows.AddRange(toFront ? remainingWindows.Concat(matchingWindows) : matchingWindows.Concat(remainingWindows));
 
-            await AssertOrderAsync().ConfigureAwait(false);
-            await ApplyBlockingAsync().ConfigureAwait(false);
+            await AssertOrderAsync().ConfigureAwait(true);
+            await ApplyBlockingAsync().ConfigureAwait(true);
             OnChanged();
 
             return WindowOperationResult.Applied(matchingWindows);
@@ -543,15 +547,15 @@ public sealed class WindowManager
         {
             if (ancestor.IsMinimized)
             {
-                await ancestor.SetMinimizedAsync(false).ConfigureAwait(false);
-                await ApplyHidingAsync(ancestor).ConfigureAwait(false);
+                await ancestor.SetMinimizedAsync(false).ConfigureAwait(true);
+                await ApplyHidingAsync(ancestor).ConfigureAwait(true);
             }
         }
 
         if (target.IsMinimized)
         {
-            await target.SetMinimizedAsync(false).ConfigureAwait(false);
-            await ApplyHidingAsync(target).ConfigureAwait(false);
+            await target.SetMinimizedAsync(false).ConfigureAwait(true);
+            await ApplyHidingAsync(target).ConfigureAwait(true);
         }
     }
 
@@ -560,7 +564,7 @@ public sealed class WindowManager
     {
         foreach (var descendant in GetDescendants(window))
         {
-            await descendant.SetHiddenAsync(IsHidden(descendant)).ConfigureAwait(false);
+            await descendant.SetHiddenAsync(IsHidden(descendant)).ConfigureAwait(true);
         }
     }
 
@@ -568,17 +572,17 @@ public sealed class WindowManager
     {
         if (CurrentWindow is IManagedWindow previousWindow && previousWindow.RuntimeId != target.RuntimeId)
         {
-            await previousWindow.SetActiveAsync(false).ConfigureAwait(false);
+            await previousWindow.SetActiveAsync(false).ConfigureAwait(true);
         }
 
         _stackedWindows.Remove(target);
         _stackedWindows.Add(target);
-        await AssertOrderAsync().ConfigureAwait(false);
+        await AssertOrderAsync().ConfigureAwait(true);
 
         _activationHistory.Remove(target);
         _activationHistory.Add(target);
         CurrentWindow = target;
-        await target.SetActiveAsync(true).ConfigureAwait(false);
+        await target.SetActiveAsync(true).ConfigureAwait(true);
     }
 
     // The eligible parent of the window that stopped being current, else the most recently active eligible window, else none.
@@ -592,14 +596,14 @@ public sealed class WindowManager
 
         if (CurrentWindow is IManagedWindow previousWindow && Find(previousWindow.RuntimeId) is not null && (nextWindow is null || previousWindow.RuntimeId != nextWindow.RuntimeId))
         {
-            await previousWindow.SetActiveAsync(false).ConfigureAwait(false);
+            await previousWindow.SetActiveAsync(false).ConfigureAwait(true);
         }
 
         CurrentWindow = null;
 
         if (nextWindow is not null)
         {
-            await MakeCurrentAsync(nextWindow).ConfigureAwait(false);
+            await MakeCurrentAsync(nextWindow).ConfigureAwait(true);
         }
     }
 
@@ -624,7 +628,7 @@ public sealed class WindowManager
                 _blockedIds.Remove(window.RuntimeId);
             }
 
-            await window.SetBlockedAsync(isBlocked).ConfigureAwait(false);
+            await window.SetBlockedAsync(isBlocked).ConfigureAwait(true);
         }
     }
 
@@ -651,7 +655,7 @@ public sealed class WindowManager
         // A window may register while another is being raised, so the order is taken before the first raise.
         foreach (var window in _stackedWindows.Where(window => window.IsFloating && IsVisible(window)).ToList())
         {
-            await window.RaiseAsync().ConfigureAwait(false);
+            await window.RaiseAsync().ConfigureAwait(true);
         }
     }
 

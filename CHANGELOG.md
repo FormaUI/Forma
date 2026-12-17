@@ -122,6 +122,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   field with no `MaxLength` grew with every edit, where it now holds no more than `JSTransferOptions.MaximumLength`.
   The prefix type-ahead gathers grew with every key, and a key event naming an empty key threw in the input router's
   receiver, where it is now refused.
+- `WindowManager` goes on in the context it was called in after each wait on a window, as its remarks say, so a
+  workspace's windows change on their renderer alone. An operation that waited, as a close waits on a host's answer,
+  went on changing the workspace on another thread, where a component rendering at that moment could fail.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

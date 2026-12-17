@@ -7,6 +7,21 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The window manager goes on in its caller's context
+
+*December 17, 2026, by a session, checking Forma's stability for `1.0.0-preview.32`.*
+
+- **Decided:** `WindowManager` awaits every window with `ConfigureAwait(true)`, so each of its operations goes on in
+  the synchronization context it was called in. It is the one service of a framework project that does, and its
+  remarks say why.
+- **Why:** the workspace's components read the manager's lists and sets as they render, and call it from their
+  renderer. With `ConfigureAwait(false)`, an operation that waited on a window, as a close waits on a host's answer,
+  went on changing those collections on a thread of the pool while a component could be rendering from them.
+- **Turned down:**
+  - a lock around every read and write, with snapshots for the lists, which adds a second discipline to every member
+    of the manager for what the caller's context already gives;
+  - turning `CA2007` off for the project, which would let a plain `await` pass for a considered one.
+
 ## A shortcut matches the key in its place under a layout of another script
 
 *December 17, 2026, by a session, checking Forma's stability for `1.0.0-preview.32`.*

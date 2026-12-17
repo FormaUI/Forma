@@ -1,6 +1,7 @@
 namespace Forma.Framework.Windows.Tests;
 
 using Forma.Framework.Windows.Tests.Support;
+using Forma.Tests.Shared;
 
 using Xunit;
 
@@ -876,6 +877,35 @@ public sealed class WindowManagerTests
 
     public sealed class Closing
     {
+        [Fact]
+        public async Task Should_go_on_closing_in_the_context_it_was_called_in_once_a_window_has_answered()
+        {
+            // Arrange — a window still answering whether it may close, asked from a context of the caller's own
+            var manager = new WindowManager();
+            var window = await AddAsync(manager, "Report");
+            var answer = new TaskCompletionSource();
+            window.WhileClosing = () => new ValueTask(answer.Task);
+            var context = new QueuedSynchronizationContext();
+            ValueTask<WindowOperationResult> closing;
+
+            using (context.MakeCurrent())
+            {
+                closing = manager.CloseAsync(GetSelector(window));
+            }
+
+            // Act — the window answers outside that context
+            answer.SetResult();
+            var windowsBeforeTheContextRan = manager.Windows.ToList();
+            context.RunPending();
+            var result = await closing;
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal([window], windowsBeforeTheContextRan),
+                () => Assert.True(result.Succeeded),
+                () => Assert.Empty(manager.Windows));
+        }
+
         [Fact]
         public async Task Should_ask_the_whole_subtree_before_closing_descendants_first()
         {
