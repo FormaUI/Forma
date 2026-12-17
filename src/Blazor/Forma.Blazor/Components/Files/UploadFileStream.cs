@@ -107,5 +107,5 @@ internal sealed class UploadFileStream(Stream innerStream, long ceiling, Action<
     }
 
     private int GetWindow(int count)
-        => (int)Math.Min(count, ceiling - _bytesRead + 1);
+        => (int)Math.Min(count, Math.Min(ceiling - _bytesRead, int.MaxValue - 1L) + 1);
 }

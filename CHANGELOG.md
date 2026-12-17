@@ -152,6 +152,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   current one. Such an address threw as the tabs drew.
 - `FormaFileViewer` shows a file whose provider fails to resolve it as a file with no preview, and logs the failure at
   `Warning` under the viewer. The failure threw as the viewer drew.
+- `FormaFileUploader` reads a whole file under a `MaxFileSize` of `long.MaxValue`. It read none of the file, so the
+  file was stored empty.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now
