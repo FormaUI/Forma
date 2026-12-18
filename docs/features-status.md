@@ -32,7 +32,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, fixed in `1.0.0-preview.31`; another format's locale files embedded by the build, a lookup answered from them, a pack referenced as a project read, the emoji picker's count in Hebrew and Spanish, and a `.resx` locale file embedded as written, fixed in `1.0.0-preview.32` |
 | [Package versions](#package-versions) | Approved, waiting on Dev-Workflows `1.0.0-rc.3`, which carries it; `1.0.0-preview.32` published every package at its one version |
 | [A security check](#a-security-check) | Every step in place |
-| [A stability check](#a-stability-check) | Done: fixed in `1.0.0-preview.32` and on `dev` for `1.0.0-preview.33`, the chart layout's cost measured and cut, one cost left to measure |
+| [A stability check](#a-stability-check) | Done: fixed in `1.0.0-preview.32` and on `dev` for `1.0.0-preview.33`, its two costs measured and cut |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
 | [The Showcase's review modes](#the-showcases-review-modes) | Planned, nine steps open, the pointer emulation's prototype and the preview first |
 
@@ -453,11 +453,16 @@ that fails without it.
 host's page's, and a transfer the connection drops, which .NET releases. The security scan of the Showcase passed both
 its passes, as [the security plan's step 6](security-implementation-plan.md) records.
 
-Paired runs measured the chart layout's quadratic passes, which held up to three frames on a chart of years of days,
-and the layout finds what they scanned for once, as
-[the decision record](decisions.md#the-chart-layout-finds-a-series-last-value-and-a-spans-dates-once) sets out. One
-cost waits for paired runs to measure it before anything changes: a virtualizing data view reading the whole set for the
-members of a selection its host hands over, which the master box's decision asks.
+Paired runs measured the two costs the check left, and both held frames at sizes hosts plausibly draw, so both
+changed:
+
+- the chart layout's quadratic passes, which held up to three frames on a chart of years of days, and the layout finds
+  what they scanned for once, as
+  [the decision record](decisions.md#the-chart-layout-finds-a-series-last-value-and-a-spans-dates-once) sets out;
+- a virtualizing data view reading its whole set sorted for the members of a selection its host hands over, which held
+  three to four frames over a sorted set of 100,000 items, and the view reads the set in its own order, as
+  [the decision record](decisions.md#a-data-view-reads-its-set-in-the-sets-own-order-for-a-selections-members) sets
+  out.
 
 <a id="themes"></a>
 

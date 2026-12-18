@@ -890,7 +890,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
 
         try
         {
-            wholeSlice = await LoadSliceCoreAsync(0, null, token);
+            wholeSlice = await LoadSliceCoreAsync(0, null, token, isOrdered: false);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -903,8 +903,18 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
             return;
         }
 
-        HashSet<TItem> members = new(wholeSlice.Items, _keyComparer);
-        _outsideSelection = new HashSet<TItem>(selection.Where(item => !members.Contains(item)), _keyComparer);
+        // Each member of the set strikes its item off a copy of the selection, which holds the items outside the set once every member has.
+        HashSet<TItem> outside = new(selection, _keyComparer);
+
+        foreach (var item in wholeSlice.Items)
+        {
+            if (outside.Remove(item) && outside.Count == 0)
+            {
+                break;
+            }
+        }
+
+        _outsideSelection = outside;
         await NotifySelectionAsync();
     }
 
@@ -2802,10 +2812,11 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         _settledCount = _totalItemCount;
     }
 
-    private async ValueTask<DataViewPage<TItem>> FetchSliceAsync(int startIndex, int? count, bool includesGroupSizes, CancellationToken cancellationToken)
+    private async ValueTask<DataViewPage<TItem>> FetchSliceAsync(int startIndex, int? count, bool includesGroupSizes, bool isOrdered, CancellationToken cancellationToken)
     {
-        // The views without a tree show the current node's children, which over a set means the items naming it as parent.
-        var request = new DataViewRequest<TItem>(startIndex, count, _currentItem, GroupBy, _sort, _sortDirection, cancellationToken)
+        // The views without a tree show the current node's children, which over a set means the items naming it as parent; a slice read
+        // for its members alone skips the grouping's and the sort's order.
+        var request = new DataViewRequest<TItem>(startIndex, count, _currentItem, isOrdered ? GroupBy : null, isOrdered ? _sort : null, _sortDirection, cancellationToken)
         {
             Kind = DataViewRequestKind.Content,
             IncludesGroupSizes = includesGroupSizes,
@@ -2820,7 +2831,8 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         var query = request.ApplySorting(children);
         var executor = GetExecutor(query);
         var total = await executor.CountAsync(query, cancellationToken);
-        var slice = query.Skip(startIndex);
+        // A slice from the first item skips nothing, so an unordered read asks no query provider to skip rows it hasn't ordered.
+        var slice = startIndex > 0 ? query.Skip(startIndex) : query;
 
         if (count is { } sliceSize)
         {
@@ -2834,9 +2846,9 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     }
 
     // Every slice is a set of the current node's children, so each item in it is remembered under that node.
-    private async ValueTask<DataViewPage<TItem>> LoadSliceCoreAsync(int startIndex, int? count, CancellationToken cancellationToken, bool includesGroupSizes = false)
+    private async ValueTask<DataViewPage<TItem>> LoadSliceCoreAsync(int startIndex, int? count, CancellationToken cancellationToken, bool includesGroupSizes = false, bool isOrdered = true)
     {
-        var page = await FetchSliceAsync(startIndex, count, includesGroupSizes, cancellationToken);
+        var page = await FetchSliceAsync(startIndex, count, includesGroupSizes, isOrdered, cancellationToken);
 
         // The content at the roots can list more than the roots, every file beside a tree of folders, so only a node's content names a parent.
         if (HasHierarchy && _currentItem is not null && !cancellationToken.IsCancellationRequested)

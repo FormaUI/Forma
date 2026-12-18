@@ -7,6 +7,29 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A data view reads its set in the set's own order for a selection's members
+
+*December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, measuring the costs
+the stability check left for `1.0.0-preview.33`. Supersedes the read of
+[a virtualizing data view checks its master box by the members it selects](#a-virtualizing-data-view-checks-its-master-box-by-the-members-it-selects).*
+
+- **Decided:** a data view over a set it holds reads the set for the members of a selection its host hands over in the
+  set's own order, without the grouping and the sort it shows, and strikes each member off a copy of the selection,
+  stopping once none is left. It read the set sorted and built a set of every member to look the selection up in. A
+  slice from the set's first item skips nothing, so the read asks no query provider to skip rows it hasn't ordered.
+- **Why:** paired BenchmarkDotNet runs against `1c9c3af5` handed a selection of the set's last items to a virtualizing
+  grid with a master box, and cleared it. In a grid sorted by a text column, a selection of one item fell from 51 to
+  3.3 ms at 100,000 items and from 605 to 28 ms at 1,000,000, and a selection of half the set from 79 to 23 ms at
+  100,000. Unsorted, one item fell from 6.9 to 3.9 ms and from 38 to 29 ms. The sort was most of the cost, and reading
+  in the set's own order alone took one item to 6.3 and 37 ms; striking members off the selection took it the rest. At
+  10,000 items and under, every case took under 8 ms before and under 3.4 ms after. Two more rounds, on a machine
+  other work loaded, ran slower on both sides and showed the same gains. An `Items` source of 10,000 to
+  100,000 items is what a virtualizing view over a set in memory is for, and there the sorted read held three to four
+  frames of 16 ms.
+- **Turned down:** keeping the read as it was; and skipping the read while the selection holds fewer items than the
+  set, which saves the rest but checks the box once the reader's own checks bring a selection holding items outside
+  the set to the set's count.
+
 ## The chart layout finds a series' last value and a span's dates once
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, measuring the costs
@@ -381,7 +404,9 @@ check for `1.0.0-preview.32`. Superseded the same day by
 
 ## A virtualizing data view checks its master box by the members it selects
 
-*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`. Its read of the
+set superseded on December 18 by
+[a data view reads its set in the set's own order for a selection's members](#a-data-view-reads-its-set-in-the-sets-own-order-for-a-selections-members).*
 
 - **Decided:** for an `Items` source, a data view counts the members of the set the host's selection holds when it
   adopts that selection, and checks its master box only when that count reaches the set's.

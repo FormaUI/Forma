@@ -148,6 +148,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaLineChart` and `FormaBarChart` lay out a span in a time that grows with its moments, where a span of days, and
   a line whose series ends before the span does, took a time that grew with their square. A line chart of ten years of
   days renders in three fifths of the time it took.
+- A data view over a set it holds, with a master box that reaches the set, reads the set in its own order for the
+  members of a selection its host hands over, where it read the set sorted. A sorted grid of 100,000 items adopts a
+  selection of one item in a fifteenth of the time it took.
 
 ## `1.0.0-preview.32`
 
