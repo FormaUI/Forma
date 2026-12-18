@@ -517,6 +517,7 @@ public sealed class AllowlistHtmlSanitizerTests
         [InlineData("<b><i><p>One</b>Two</i><li>Three<td>Four<table><tr>Five<td>Six</p><h3>Seven<h4>Eight")]
         [InlineData("<ul><li><p>One<li>Two<dl><dd>Three<dt>Four</ul></dl>")]
         [InlineData("<table><caption>One<tr><td>Two<table><td>Three</table>Four</td><th>Five</tbody>Six")]
+        [InlineData("</u> ")]
         public void Should_change_nothing_on_a_second_pass(string html)
         {
             // Arrange

@@ -99,7 +99,10 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
 
         openElements.CloseAll(output);
 
-        return output.ToString();
+        // What keeps only whitespace is blank, as blank input is, so a second pass changes nothing.
+        var sanitized = output.ToString();
+
+        return string.IsNullOrWhiteSpace(sanitized) ? string.Empty : sanitized;
     }
 
     private static void AppendText(StringBuilder output, OpenElements openElements, ReadOnlySpan<char> text)

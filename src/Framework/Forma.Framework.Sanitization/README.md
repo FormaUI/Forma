@@ -24,7 +24,7 @@ host registered first is the one the sanitizer applies.
 
 | Member | What it is |
 | --- | --- |
-| `IHtmlSanitizer.Sanitize(html)` | The HTML with everything its policy refuses removed; an empty string for blank input. |
+| `IHtmlSanitizer.Sanitize(html)` | The HTML with everything its policy refuses removed; an empty string for blank input, and where what it keeps is blank. |
 | `IHtmlSanitizer.MarkupPolicy` | The policy the sanitizer applies. |
 | `IMarkupPolicy.Allows(subject, value, owner, out canonical)` | Whether a subject is permitted, and the spelling to write it in, or `null` to keep the one given. The owner is the element an attribute or an address belongs to. |
 | `HtmlSubject` | What a policy is asked about: `Element`, `ElementContent`, `Attribute`, `StyleProperty`, `StyleDeclaration` or `Url`. |
