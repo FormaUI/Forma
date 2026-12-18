@@ -614,6 +614,39 @@
                 () => Assert.Null(vault.Shared));
         }
 
+        public static TheoryData<string, LogLevel> ConnectFailures
+            => new() { { "refused", LogLevel.Warning }, { "unexpected", LogLevel.Error } };
+
+        [Theory]
+        [MemberData(nameof(ConnectFailures))]
+        public void Should_report_a_connection_that_fails_to_start_in_the_menu_and_log_it_once(string failure, LogLevel level)
+        {
+            // Arrange
+            using var ctx = new FormaShareMenuTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            var connections = new FakeShareConnections
+            {
+                ConnectFailure = failure == "refused" ? new HttpRequestException("Secret detail.") : new InvalidOperationException("Secret detail."),
+            };
+            RegisterVault(ctx, new FakeShareTokenSource(), connections);
+            var cut = ctx.Render(@<FormaShareMenu Item="Article" />);
+            cut.Find(".forma-dropdown-menu-anchor button").Click();
+
+            // Act
+            FindPrimaryButton(cut, "Connect Vault").Click();
+
+            // Assert — the menu the press closed shows the notice once it opens again, and the start ran under the menu's token
+            cut.Find(".forma-dropdown-menu-anchor button").Click();
+            var entry = Assert.Single(loggerFactory.Entries, entry => entry.Category == typeof(FormaShareMenu).FullName && entry.Level >= LogLevel.Warning);
+            var notice = cut.Find(".forma-share-menu-notice").TextContent;
+            Assert.Multiple(
+                () => Assert.Equal(level, entry.Level),
+                () => Assert.Equal("vault", entry.Fields["TargetId"]),
+                () => Assert.Equal("Couldn't connect Vault.", notice),
+                () => Assert.True(connections.ConnectCancellationToken.CanBeCanceled));
+        }
+
         [Fact]
         public void Should_share_through_an_account_the_host_reports_connected_and_say_so()
         {

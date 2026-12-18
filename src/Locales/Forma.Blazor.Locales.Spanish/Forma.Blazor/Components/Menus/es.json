@@ -18,6 +18,7 @@
     "Connect {Target}": "Conectar {Target}",
     "Shared to {Target}.": "Compartido en {Target}.",
     "{Target} needs a connected account.": "{Target} necesita una cuenta conectada.",
-    "Couldn't share to {Target}.": "No se pudo compartir en {Target}."
+    "Couldn't share to {Target}.": "No se pudo compartir en {Target}.",
+    "Couldn't connect {Target}.": "No se pudo conectar {Target}."
   }
 }

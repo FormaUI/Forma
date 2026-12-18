@@ -18,12 +18,19 @@ public sealed class FakeShareConnections : IShareConnections
     public bool IsConnected(string targetId)
         => Connected.Contains(targetId);
 
+    /// <summary>The token the last connection started under.</summary>
+    public CancellationToken ConnectCancellationToken { get; private set; }
+
+    /// <summary>The exception each connection started throws, or null for connections that start.</summary>
+    public Exception? ConnectFailure { get; set; }
+
     /// <inheritdoc />
     public Task ConnectAsync(string targetId, CancellationToken cancellationToken = default)
     {
         ConnectRequests.Add(targetId);
+        ConnectCancellationToken = cancellationToken;
 
-        return Task.CompletedTask;
+        return ConnectFailure is null ? Task.CompletedTask : Task.FromException(ConnectFailure);
     }
 
     /// <summary>Marks the target connected and notifies the subscribers.</summary>

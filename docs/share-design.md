@@ -78,7 +78,9 @@ to its question.
   any other exception a target throws is logged at `Error`. Either is logged once and
   shown as a localized notice that the share couldn't be made, never the exception's
   message. A share the menu cancels as it is disposed ends silently, and a failed share
-  is never retried, since a timeout can come after the service acted. The same rule holds
+  is never retried, since a timeout can come after the service acted. A connection the
+  host's `IShareConnections` fails to start is reported and logged the same way, saying
+  the target couldn't be connected. The same rule holds
   for every Forma component that calls an external service: the service's failure never
   ends a circuit or an application.
 - **The native hand-off reaches the rest.** An app with a share endpoint only on its own

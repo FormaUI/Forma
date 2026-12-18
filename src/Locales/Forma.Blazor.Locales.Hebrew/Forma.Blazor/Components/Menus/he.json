@@ -18,6 +18,7 @@
     "Connect {Target}": "חיבור {Target}",
     "Shared to {Target}.": "שותף אל {Target}.",
     "{Target} needs a connected account.": "{Target} דורש חשבון מחובר.",
-    "Couldn't share to {Target}.": "לא ניתן היה לשתף אל {Target}."
+    "Couldn't share to {Target}.": "לא ניתן היה לשתף אל {Target}.",
+    "Couldn't connect {Target}.": "לא ניתן היה לחבר את {Target}."
   }
 }

@@ -113,8 +113,27 @@ public sealed partial class FormaShareMenu(IShareConnections? connections = null
     private string? GetTargetAddress(IShareTarget target)
         => Context.GetAllowedAddress(target.GetAddress(Item!), AddressKind.Link);
 
-    private Task ConnectAsync(IShareTarget target)
-        => connections!.ConnectAsync(target.Id);
+    /// <summary>Starts the host's connection of an account for the target, and reports one that fails as a share does.</summary>
+    private async Task ConnectAsync(IShareTarget target)
+    {
+        try
+        {
+            await connections!.ConnectAsync(target.Id, _shareCancellation.Token);
+        }
+        catch (OperationCanceledException) when (_shareCancellation.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TimeoutException or OperationCanceledException)
+        {
+            ShareMenuLog.ConnectFailed(Context.Logger, exception, target.Id, Context.RuntimeId);
+            _notice = L["Couldn't connect {Target}.", target.Title].Value;
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            ShareMenuLog.ConnectThrew(Context.Logger, exception, target.Id, Context.RuntimeId);
+            _notice = L["Couldn't connect {Target}.", target.Title].Value;
+        }
+    }
 
     /// <summary>Shares through a target that needs a call, and reports how it went.</summary>
     /// <remarks>
