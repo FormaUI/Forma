@@ -813,5 +813,24 @@
             uploader.Instance.Cancel();
             await secondUpload;
         }
+
+        [Fact]
+        public async Task Should_take_a_new_set_after_one_whose_host_callback_failed()
+        {
+            // Arrange — a set whose completion the host fails on, which its start reports
+            using var ctx = new FormaFileUploaderTests();
+            IReadOnlyList<IBrowserFile> first = [new FakeBrowserFile("one.txt", "first")];
+            IReadOnlyList<IBrowserFile> second = [new FakeBrowserFile("two.txt", "second")];
+            Func<IReadOnlyList<ResourceInfo>, Task> onCompleted = _ => throw new InvalidOperationException("The host failed.");
+            var cut = ctx.Render(@<FormaFileUploader Store="new FakeFileStore()" Files="first" Options="@(new FileUploaderOptions { AutoStart = false })" OnCompleted="onCompleted" />);
+            var uploader = cut.FindComponent<FormaFileUploader>();
+            await Assert.ThrowsAsync<InvalidOperationException>(() => cut.InvokeAsync(() => uploader.Instance.StartAsync()));
+
+            // Act
+            uploader.Render(parameters => parameters.Add(instance => instance.Files, second));
+
+            // Assert
+            Assert.Contains("two.txt", cut.Find(".forma-file-uploader-name").TextContent, StringComparison.Ordinal);
+        }
     }
 }

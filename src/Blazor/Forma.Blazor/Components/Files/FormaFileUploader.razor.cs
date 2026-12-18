@@ -143,9 +143,10 @@ public sealed partial class FormaFileUploader(IFileStore? registeredStore = null
 
         _currentFiles = files;
 
-        // A set arriving mid-flight replaces the one running, so wait for that loop to unwind before reusing the list.
+        // A set arriving mid-flight replaces the one running, so wait for that loop to unwind before reusing the list. The set told whoever
+        // started it of a failure of its own, so its unwinding is awaited without throwing that failure again.
         Cancel();
-        await _uploadTask;
+        await _uploadTask.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
 
         // The uploader may have been disposed, or given a newer set that starts in its place, while the loop unwound.
         if (IsDisposed || !ReferenceEquals(files, _currentFiles))

@@ -138,6 +138,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   draw the files after it anew.
 - `FormaFileUploader` ticks a set's measurements on the set's own timer, which ends with it, where each set it
   stored before ticked them again.
+- `FormaFileUploader` takes a new set after one whose callback failed, which the start of that set reports, where it
+  threw the failure again and stored nothing more.
 
 ## `1.0.0-preview.32`
 
