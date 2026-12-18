@@ -7,6 +7,24 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The chart layout finds a series' last value and a span's dates once
+
+*December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, measuring the costs
+the stability check left for `1.0.0-preview.33`. Supersedes
+[the chart layout's quadratic passes wait for a measurement](#the-chart-layouts-quadratic-passes-wait-for-a-measurement).*
+
+- **Decided:** the chart layout finds each series' last slot holding a value, and whether every slot starts at
+  midnight, once as it lays the chart out. The marker of each point and the text of each slot read what it found,
+  where each scanned the slots again.
+- **Why:** paired BenchmarkDotNet runs against `1c9c3af5` measured both. A span of days scanned every slot for each
+  slot's text, and a series that ends before the span does scanned back over its gap for each point's marker. On a
+  first render of a line chart, a span of five years of days fell from 31 to 23 ms, ten years from 81 to 49 ms, and a
+  year of hours with three of four series ending halfway from 435 to 370 ms. The layout alone fell from 8.0 to 0.5 ms,
+  from 31.6 to 1.1 ms and from 56 to 6.1 ms. A day, a week or a month of hours and a year of days, the sizes a
+  dashboard draws, stayed within the runs' spread, at 3 to 21 ms a render. A public library's charts reach years of
+  days and a year of hours, and there the passes held half a frame of 16 ms to three frames.
+- **Turned down:** keeping the passes, which hold a frame or more at sizes a host plausibly draws.
+
 ## A browser-called handler runs its work at once
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
@@ -235,7 +253,8 @@ landed.*
 ## The chart layout's quadratic passes wait for a measurement
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
-check for `1.0.0-preview.32`.*
+check for `1.0.0-preview.32`. Superseded the same day by
+[the chart layout finds a series' last value and a span's dates once](#the-chart-layout-finds-a-series-last-value-and-a-spans-dates-once).*
 
 - **Decided:** the chart layout's two quadratic passes, over every moment and back over the standing spans, stay until
   paired runs measure them against a chart of the size hosts draw. The work is recorded in the features status.

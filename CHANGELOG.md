@@ -145,6 +145,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - In a MAUI web view, what a component's script reports, such as an item a data view activates, takes effect before
   an event the browser sent after it. It took effect after, so Insert pressed after Enter in the composer's file dialog
   inserted the file chosen before. `1.0.0-preview.32` brought the order in.
+- `FormaLineChart` and `FormaBarChart` lay out a span in a time that grows with its moments, where a span of days, and
+  a line whose series ends before the span does, took a time that grew with their square. A line chart of ten years of
+  days renders in three fifths of the time it took.
 
 ## `1.0.0-preview.32`
 

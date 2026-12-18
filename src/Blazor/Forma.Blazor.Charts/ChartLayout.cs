@@ -19,6 +19,12 @@ internal sealed class ChartLayout
     private readonly string _valueFormat;
     private readonly List<ChartMark> _marks;
 
+    // Each series' last slot holding a value, -1 for a series holding none.
+    private readonly int[] _lastValueIndexes;
+
+    // Whether every slot starts at midnight of the zone's clock, so a span's moments are written as dates.
+    private readonly bool _isSpanOfDates;
+
     private ChartLayout(ChartTimeline timeline, ChartPoint?[][] points, ChartScale scale, CultureInfo culture, string valueFormat, ChartThreshold? threshold)
     {
         Timeline = timeline;
@@ -29,6 +35,8 @@ internal sealed class ChartLayout
         Threshold = threshold;
         _culture = culture;
         _valueFormat = valueFormat;
+        _lastValueIndexes = [.. Values.Select(series => Array.FindLastIndex(series, value => value is not null))];
+        _isSpanOfDates = timeline.LocalStarts.All(start => start.TimeOfDay == TimeSpan.Zero);
         PeriodTexts = [.. timeline.LocalStarts.Select(FormatPeriod)];
         TimeLabels = timeline.Range is ChartRange.Span ? CreateSpanLabels() : CreatePeriodLabels();
     }
@@ -128,7 +136,7 @@ internal sealed class ChartLayout
         }
 
         var isAlone = (index == 0 || series[index - 1] is null) && (index == series.Length - 1 || series[index + 1] is null);
-        var isLast = Array.FindLastIndex(series, value => value is not null) == index;
+        var isLast = _lastValueIndexes[seriesIndex] == index;
 
         return isAlone || isLast || Points[seriesIndex][index]?.Mark is not null;
     }
@@ -239,7 +247,7 @@ internal sealed class ChartLayout
             ChartRange.Hour or ChartRange.Day => localStart.ToString("g", _culture),
             ChartRange.SevenDays or ChartRange.ThirtyDays => localStart.ToString("d", _culture),
             ChartRange.ThirteenMonths => localStart.ToString(_culture.DateTimeFormat.YearMonthPattern, _culture),
-            _ => localStart.ToString(Timeline.LocalStarts.All(start => start.TimeOfDay == TimeSpan.Zero) ? "d" : "g", _culture),
+            _ => localStart.ToString(_isSpanOfDates ? "d" : "g", _culture),
         };
 
     // A label stands at the middle of the period it names. The labels of tier 0 always show and those of tiers 1 and 2 as the chart
