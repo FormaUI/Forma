@@ -859,6 +859,27 @@
         }
 
         [Fact]
+        public async Task Should_open_on_an_item_near_the_end_with_the_last_viewport_s_items_drawn()
+        {
+            // Arrange — opens on the last of a hundred rows, which the browser can scroll no further than the last viewport's top
+            using var ctx = new FormaVirtualizeTests();
+            ctx.JSInterop.Setup<JsonElement>("reveal", _ => true).SetResult(InteropAnswer.Of(true));
+            var cut = ctx.Render(
+                @<div>
+                    <FormaVirtualize TItem="Row" Items="CreateRows()" ItemKey="@(row => row.Id)" ItemSize="20" OverscanCount="2" InitialItemIndex="99">
+                        <ItemContent Context="row"><div class="row">@row.Name</div></ItemContent>
+                    </FormaVirtualize>
+                </div>);
+            var virtualizer = Virtualizer(cut);
+
+            // Act — the browser reports where it could scroll to
+            await virtualizer.InvokeAsync(() => virtualizer.Instance.HandleViewportAsync(1800, 200, 20));
+
+            // Assert — the rows from 90 the viewport shows are drawn, with the overscan before them
+            Assert.Equal([.. Enumerable.Range(88, 12).Select(id => $"Row {id}")], Drawn(cut));
+        }
+
+        [Fact]
         public void Should_reject_a_negative_initial_item_index()
         {
             // Arrange

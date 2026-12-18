@@ -407,6 +407,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `FormaBarChart` draw the items their host last gave them until it gives them again. They read the host's list as
   they drew, so a list the host changed in place without rendering failed as they drew again, on a change of culture,
   of the page or of the reading, and ended the reader's circuit on the Server.
+- `FormaVirtualize` opening on an item near the end of its list draws the items of the last viewport, which the
+  browser scrolls it to. It took the item's own offset again once the first measurement arrived, past what the list
+  can scroll to, and left the rows above it blank.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

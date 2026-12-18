@@ -226,11 +226,12 @@ public sealed partial class FormaVirtualize<TItem> : FormaComponentBase
         }
 
         // The item the list opened on was placed by the estimated size, before any item had been measured; the first real
-        // measurement corrects it to where the item actually stands.
+        // measurement corrects it to where the item actually stands, or to the last viewport's top for an item the list can't
+        // scroll to the top of, which no scroll can pass.
         if (_initialIndexNeedsCorrection && itemSize > 0)
         {
             _initialIndexNeedsCorrection = false;
-            var correctedOffset = InitialItemIndex * CurrentItemSize;
+            var correctedOffset = Math.Min(InitialItemIndex * CurrentItemSize, Math.Max(0, (_count * CurrentItemSize) - _viewport));
 
             if (Math.Abs(correctedOffset - _offset) >= 1)
             {
