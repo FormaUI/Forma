@@ -735,7 +735,8 @@ public sealed class StringLocaleTests
         {
             // Arrange
             using var culture = new CultureScope("he");
-            var strings = new StringLocaleFactory(new LocalizationOptions { LocaleFileFormats = [new JsonLocaleFileFormat()] }).Create(typeof(Mistranslated));
+            var hebrew = CultureInfo.GetCultureInfo("he");
+            var strings = new StringLocaleFactory(new LocalizationOptions { LocaleFileFormats = [new JsonLocaleFileFormat()] }).Create(typeof(Mistranslated)).WithCulture(hebrew, hebrew);
 
             // Act
             var localized = strings[key, value];
@@ -750,13 +751,14 @@ public sealed class StringLocaleTests
         {
             // Arrange
             using var culture = new CultureScope("he");
-            var strings = new StringLocaleFactory(new LocalizationOptions { LocaleFileFormats = [new JsonLocaleFileFormat()] }).Create(typeof(Mistranslated));
+            var hebrew = CultureInfo.GetCultureInfo("he");
+            var strings = new StringLocaleFactory(new LocalizationOptions { LocaleFileFormats = [new JsonLocaleFileFormat()] }).Create(typeof(Mistranslated)).WithCulture(hebrew, hebrew);
 
             // Act
             var pattern = strings.Resolve(key, value);
 
             // Assert
-            Assert.Equal(expected, LocalizedFormat.Render(pattern.Format, pattern.Arguments, CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture));
+            Assert.Equal(expected, LocalizedFormat.Render(pattern.Format, pattern.Arguments, hebrew, hebrew));
         }
 
         [Fact]
