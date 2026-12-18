@@ -141,6 +141,9 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     // Whether the source failed the last load, so the views show that the items couldn't be loaded where they would draw them.
     private bool _isLoadFailed;
 
+    // Canceled as the data view is disposed, for a read no load or range owns.
+    private readonly CancellationTokenSource _disposal = new();
+
     // Completed once the items are in, none is on its way and the selection behavior has attached, which a host's focus waits for; a load
     // or an append starting replaces a completed one.
     private TaskCompletionSource _settledSignal = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -1263,7 +1266,24 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
             return;
         }
 
-        var wholeSlice = await LoadSliceCoreAsync(0, null, CancellationToken.None);
+        if (IsDisposed)
+        {
+            return;
+        }
+
+        var token = _disposal.Token;
+        DataViewPage<TItem> wholeSlice;
+
+        try
+        {
+            wholeSlice = await LoadSliceCoreAsync(0, null, token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // The data view has gone, and there is no selection left to make.
+            return;
+        }
+
         var selectable = CreateSelection(wholeSlice.Items.Where(IsSelectable));
 
         if (!_selectionBounds.CanSelectAll(selectable.Count))
@@ -1563,6 +1583,12 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     // The source is asked once for a node's children, or the roots for none, and the answer kept until the source or the sort changes.
     private async Task LoadChildrenCoreAsync(TItem? parent)
     {
+        if (IsDisposed)
+        {
+            return;
+        }
+
+        var token = _disposal.Token;
         var key = GetNodeKey(parent);
 
         if (!_nodes.TryGetValue(key, out var node))
@@ -1585,10 +1611,15 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
 
         try
         {
-            var answer = await AskForChildrenAsync(parent, CancellationToken.None);
+            var answer = await AskForChildrenAsync(parent, token);
             children = node.Children = [.. answer.Items];
             node.IsStale = false;
             RecordParent(answer.Items, parent);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // The data view has gone, and the answer has nowhere to show.
+            return;
         }
         finally
         {
@@ -2164,6 +2195,9 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     /// <inheritdoc />
     protected override async ValueTask DisposeAsyncCore()
     {
+        await _disposal.CancelAsync();
+        _disposal.Dispose();
+
         // A page or a load asked for once the data view has gone finds no run to join.
         if (_loadCancellation is not null)
         {

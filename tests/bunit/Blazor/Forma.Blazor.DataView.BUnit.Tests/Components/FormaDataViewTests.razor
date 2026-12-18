@@ -2672,4 +2672,110 @@
 
         private sealed record Product(int Id, string Name);
     }
+
+    // A read no load owns ends with the data view, its late answer landing nowhere.
+    public sealed class Disposal
+    {
+        private sealed record Entry(int Id, int? ParentId, string Name, bool IsFolder);
+
+        private sealed record Product(int Id, string Name);
+
+        // Reads in memory, holding each read of the items until the test lets it go, and keeping the token it was asked under.
+        private sealed class HeldQueryExecutor : IDataViewQueryExecutor
+        {
+            private readonly TaskCompletionSource _release = new();
+
+            public bool IsHolding { get; set; }
+
+            public CancellationToken HeldToken { get; private set; }
+
+            public bool Supports<TItem>(IQueryable<TItem> query)
+                => true;
+
+            public ValueTask<int> CountAsync<TItem>(IQueryable<TItem> query, CancellationToken cancellationToken)
+                => InMemoryQueryExecutor.Instance.CountAsync(query, cancellationToken);
+
+            public ValueTask<TItem[]> ToArrayAsync<TItem>(IQueryable<TItem> query, CancellationToken cancellationToken)
+            {
+                if (!IsHolding)
+                {
+                    return InMemoryQueryExecutor.Instance.ToArrayAsync(query, cancellationToken);
+                }
+
+                HeldToken = cancellationToken;
+                cancellationToken.Register(() => _release.TrySetCanceled(cancellationToken));
+
+                // A canceled hold fails the read with the cancellation.
+                return new ValueTask<TItem[]>(_release.Task.ContinueWith(
+                    release =>
+                    {
+                        release.GetAwaiter().GetResult();
+
+                        return query.ToArray();
+                    },
+                    CancellationToken.None,
+                    TaskContinuationOptions.ExecuteSynchronously,
+                    TaskScheduler.Default));
+            }
+        }
+
+        [Fact]
+        public async Task Should_cancel_a_read_of_a_node_s_children_once_disposed()
+        {
+            // Arrange — the roots asked for and held
+            using var ctx = new FormaDataViewTests();
+            var held = new TaskCompletionSource<DataViewPage<Entry>>();
+            CancellationToken? rootsToken = null;
+            DataViewItemsProvider<Entry> provider = request =>
+            {
+                if (request.Kind == DataViewRequestKind.Content)
+                {
+                    return ValueTask.FromResult(new DataViewPage<Entry>([], 0));
+                }
+
+                rootsToken = request.CancellationToken;
+                request.CancellationToken.Register(() => held.TrySetCanceled(request.CancellationToken));
+
+                return new ValueTask<DataViewPage<Entry>>(held.Task);
+            };
+            ctx.Render(
+                @<FormaDataView TItem="Entry" ItemsProvider="provider" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" HasChildren="@(entry => entry.IsFolder)">
+                    <FormaDataTree TItem="Entry" />
+                </FormaDataView>);
+            Assert.NotNull(rootsToken);
+
+            // Act
+            await ctx.DisposeComponentsAsync();
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.True(rootsToken.Value.IsCancellationRequested),
+                () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted));
+        }
+
+        [Fact]
+        public async Task Should_cancel_the_read_selecting_the_whole_set_once_disposed()
+        {
+            // Arrange — the whole set's read held
+            using var ctx = new FormaDataViewTests();
+            var executor = new HeldQueryExecutor();
+            ctx.Services.AddSingleton<IDataViewQueryExecutor>(executor);
+            var products = Enumerable.Range(1, 4).Select(id => new Product(id, $"Product {id}")).ToList().AsQueryable();
+            var cut = ctx.Render(
+                @<FormaDataView Items="products" PageSize="2" EnableCheckedSelection="true" ItemName="@(product => product.Name)">
+                    <FormaDataList TItem="Product" />
+                </FormaDataView>);
+            var engine = cut.FindComponent<FormaDataView<Product>>();
+            executor.IsHolding = true;
+            await engine.InvokeAsync(() => { _ = engine.Instance.SelectAllAsync(); });
+
+            // Act
+            await ctx.DisposeComponentsAsync();
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.True(executor.HeldToken.IsCancellationRequested),
+                () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted));
+        }
+    }
 }

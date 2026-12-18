@@ -71,6 +71,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   couldn't be loaded, as [the data view design](docs/data-view-design.md#the-footer-and-the-states) sets out; a refresh
   asks the source again. The failure ended the reader's circuit, and a host's `FocusItemAsync` waiting for the items
   waited on.
+- A data view disposed while its tree reads a node's children, or while it reads the whole set to select it, cancels
+  the read, where the source went on with it.
 
 ## `1.0.0-preview.32`
 
