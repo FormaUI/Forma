@@ -47,6 +47,35 @@ resolution of [a chart's value axis steps by what its format writes](#a-charts-v
 - **Turned down:** refusing a format of significant figures, which suits values of any size; and widening the step
   until the labels read apart, which still lets a label misstate its gridline's value.
 
+## A breadcrumb takes its drops through the drop zone
+
+*December 18, 2026, by a session, fixing a finding of the stability check for `1.0.0-preview.32`.*
+
+- **Decided:** `FormaBreadcrumb` takes a drop on a segment through the `DropZone` behavior, as the explorer's folder
+  tree does, and hands `OnItemDrop` a `BreadcrumbItemDrop<TItem>` saying whether the drop carries a drag the page
+  started. `FormaExplorer` moves nothing on a crumb drop that carries none, as the decision on
+  [a drag given up](#an-explorer-drag-given-up-is-told-apart-by-the-drop-not-by-its-end) sets out for its tree.
+- **Why:** the page marks its drags with its token only while a drop zone telling an owner is attached, so a breadcrumb
+  reading the drop's data kinds in Blazor's `ondrop` would see no mark in an explorer whose sidebar is hidden, and
+  refuse every drop there. A zone of its own marks the page's drags while the trail takes drops, and reads the token
+  rather than the data kind alone, which another page can name.
+- **Turned down:** reading `DataTransfer.Types` for the page's data kind in Blazor's `ondrop`, as the brief proposed,
+  and raising `OnItemDrop` for the page's own drags alone, which takes from a host the drops of files onto a crumb.
+
+## The bounds on what a reader's content costs
+
+*December 18, 2026, by a session, fixing findings of the stability check for `1.0.0-preview.32`.*
+
+- **Decided:** `MarkdownResourceProvider` converts at most 1 MiB and `OfficeResourceProvider` at most 16 MiB, each
+  through a `MaxContentBytes` a host sets, returning null for a longer document; `ComposerHistory` holds at most 8 Mi
+  characters across its states, through a `maxCharacters` argument, keeping the state the document holds whatever its
+  length; and the explorer confirms a rename or a new folder only with a name of at most 255 characters.
+- **Why:** each read or held a reader's content of any length. A mebibyte holds about five hundred pages of Markdown;
+  an Office package carries its images, so its bound is larger; 8 Mi characters keep a history near 16 MiB; and 255
+  is the longest name the file systems allowing the longest names take.
+- **Turned down:** refusing a longer document by throwing, since the content is the reader's, and a history bounded
+  by its count of states alone, which holds a hundred states of any length.
+
 ## A virtualizer takes no measured item smaller than a quarter of its size
 
 *December 18, 2026, by a session, fixing a finding of the stability check for `1.0.0-preview.32`.*

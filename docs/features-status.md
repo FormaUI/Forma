@@ -454,7 +454,7 @@ releases. The rest follows the release:
 
 | Area | What remains |
 | --- | --- |
-| The explorer and the composer | The video player's embedded markup, which a service's script replaces, to show failing in a browser; a longest name for a rename and a new folder; bounds on the size of what the Office and Markdown providers convert, of the composer's history and of its canvas; a paste or a drop showing unsanitized content in the canvas until it is committed; the emoji search's repeated terms; Discord's share target's mentions and length; and the explorer's and the uploader's smaller findings |
+| The explorer and the composer | The explorer's and the uploader's smaller findings: the viewer's download taking the host's address over the resource's, the preview's next and previous after a refresh, the uploader's item key and its tickers, a faulted upload rethrown, null options and repeated selected keys, and the media and share scripts swallowing a rejection; the composer's canvas, which takes text of any length; and a page drag's token, which WebKit's drop doesn't carry in the browser check of a drop on a folder |
 | To measure | The chart layout's quadratic passes, kept until paired runs show what they cost; a virtualizing data view reading the whole set for the members of a selection its host hands over, which the master box's decision asks |
 | The security scan | The second pass, stopped during its run |
 
