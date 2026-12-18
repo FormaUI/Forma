@@ -7,7 +7,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 ## `1.0.0-preview.32`
 
-*Unreleased*
+*December 18, 2026*
 
 - `FormaSideNavigation`, in [the side navigation design](docs/side-navigation-design.md), lists a section's pages under
   group headings beside the page, in a navigation landmark the host names. The link of the page the reader is on is
