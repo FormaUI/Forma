@@ -75,6 +75,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   the read, where the source went on with it.
 - A data view's tree asks for its roots again after its source failed them, where it never asked again.
 - A data view whose host binds `Page` asks its source once for the page it moves to, where it asked twice.
+- `FormaVirtualize` takes no measured item smaller than a quarter of its `ItemSize`, so the browser can't have it draw
+  many times the items its caller expects a viewport to hold.
 
 ## `1.0.0-preview.32`
 

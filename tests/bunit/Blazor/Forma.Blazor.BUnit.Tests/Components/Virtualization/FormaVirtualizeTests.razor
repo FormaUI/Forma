@@ -99,6 +99,8 @@
         [InlineData(0, 1e9, 20, 1540)]
         [InlineData(0, 200, 0.001, 12)]
         [InlineData(0, 1e9, 0.001, 1540)]
+        [InlineData(0, 1e9, 1, 1540)]
+        [InlineData(0, 200, 4, 14)]
         public async Task Should_draw_no_more_than_a_screen_shows_whatever_viewport_the_browser_reports(double offset, double viewport, double itemSize, int mostDrawn)
         {
             // Arrange — a hundred thousand rows of twenty pixels, two drawn beyond each edge

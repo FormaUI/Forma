@@ -35,8 +35,10 @@ public sealed partial class FormaVirtualize<TItem> : FormaComponentBase
     // The tallest viewport a screen shows: an 8K screen turned upright, 7,680 pixels, at the browser's smallest zoom, a quarter.
     private const double MaximumViewport = 7_680 / 0.25;
 
-    // The least room a drawn item takes that a measurement can name.
+    // The least room a drawn item takes that a measurement can name: a pixel, and a quarter of the size the caller gives, so a
+    // measurement the browser reports can't have the list draw many times the items its caller expects a viewport to hold.
     private const double MinimumItemSize = 1;
+    private const double MinimumItemSizeShare = 0.25;
 
     /// <summary>The items the list holds.</summary>
     [Parameter] public IReadOnlyList<TItem>? Items { get; set; }
@@ -210,7 +212,9 @@ public sealed partial class FormaVirtualize<TItem> : FormaComponentBase
             return;
         }
 
-        if (viewport > MaximumViewport || itemSize is > 0 and < MinimumItemSize)
+        var minimumItemSize = Math.Max(MinimumItemSize, ItemSize * MinimumItemSizeShare);
+
+        if (viewport > MaximumViewport || (itemSize > 0 && itemSize < minimumItemSize))
         {
             VirtualizeLog.ViewportCapped(Context.Logger, Context.RuntimeId);
         }
@@ -220,7 +224,7 @@ public sealed partial class FormaVirtualize<TItem> : FormaComponentBase
         _offset = offset;
         _viewport = Math.Min(viewport, MaximumViewport);
 
-        if (itemSize >= MinimumItemSize)
+        if (itemSize >= minimumItemSize)
         {
             _measuredItemSize = itemSize;
         }
