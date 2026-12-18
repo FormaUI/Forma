@@ -50,8 +50,9 @@ public sealed class TwemojiEmojiCatalog : IEmojiCatalog
     /// <inheritdoc />
     public IReadOnlyList<EmojiInfo> Find(string text)
     {
-        // Any space parts the words, a tab or a no-break space among them.
-        var terms = (text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        // Any space parts the words, a tab or a no-break space among them. A term repeated in any case counts once, so an emoji is
+        // checked against no more terms than its words have prefixes, and one more that ends the check.
+        var terms = (text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
         if (terms.Length == 0)
         {

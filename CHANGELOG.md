@@ -117,6 +117,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `ComposerHistory` holds at most 8 Mi characters across its states, as `DefaultMaxCharacters` holds, unless its new
   `maxCharacters` argument says otherwise, dropping the oldest states first and keeping the one the document holds. It
   held its hundred states whatever their length.
+- `TwemojiEmojiCatalog.Find` counts a term repeated in its text once, in any case, so a long text of one term costs
+  what the term costs alone.
 
 ## `1.0.0-preview.32`
 

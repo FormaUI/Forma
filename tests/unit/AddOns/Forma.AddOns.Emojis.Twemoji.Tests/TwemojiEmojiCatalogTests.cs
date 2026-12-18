@@ -218,6 +218,20 @@ public sealed class TwemojiEmojiCatalogTests
         Assert.Empty(impossible);
     }
 
+    [Fact]
+    public void Should_find_for_a_term_repeated_in_any_case_what_it_finds_once()
+    {
+        // Arrange
+        var catalog = new TwemojiEmojiCatalog();
+        var once = catalog.Find("flag");
+
+        // Act
+        var repeated = catalog.Find(string.Join(' ', Enumerable.Range(0, 1000).Select(index => index % 2 == 0 ? "flag" : "FLAG")));
+
+        // Assert
+        Assert.Equal(once.Select(info => info.Emoji.Sequence), repeated.Select(info => info.Emoji.Sequence));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
