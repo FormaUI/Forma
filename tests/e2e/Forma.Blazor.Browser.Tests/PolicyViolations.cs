@@ -15,11 +15,13 @@ public static class PolicyViolations
 {
     private const string ReportFunction = "formaReportPolicyViolation";
 
-    // Every violation a page raises reaches the document, where a listener capturing it hears it before the page's own.
+    // Every violation a page raises reaches the document, where a listener capturing it hears it before the page's own. A violation
+    // naming no source file was raised by the page's markup or by script it was handed to evaluate, as a test's or a driver's: WebKit
+    // names none for either, and Chromium none for the second.
     private const string ListenScript = $$"""
         document.addEventListener('securitypolicyviolation', event => {
             const sample = event.sample ? `: ${event.sample}` : '';
-            window.{{ReportFunction}}?.(`${event.effectiveDirective} blocked ${event.blockedURI || 'inline'}${sample} at ${event.sourceFile || document.location.pathname}:${event.lineNumber}`);
+            window.{{ReportFunction}}?.(`${event.effectiveDirective} blocked ${event.blockedURI || 'inline'}${sample}${event.sourceFile ? ` at ${event.sourceFile}:${event.lineNumber}` : ` on line ${event.lineNumber} of the page or of a script evaluated in it`}`);
         }, true);
         """;
 

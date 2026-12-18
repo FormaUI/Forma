@@ -21,9 +21,11 @@ addEventListener('click', event => {
     }
 });
 
-// What the page's Content Security Policy blocked, every violation reaching the document, for the check to fail on as it ends.
+// What the page's Content Security Policy blocked, every violation reaching the document, for the check to fail on as it ends. A
+// violation naming no source file was raised by the page's markup or by script it was handed to evaluate, as a test's or a driver's:
+// WebKit names none for either, and Chromium none for the second.
 window.formaPolicyViolations = [];
 document.addEventListener('securitypolicyviolation', event => {
     const sample = event.sample ? `: ${event.sample}` : '';
-    formaPolicyViolations.push(`${event.effectiveDirective} blocked ${event.blockedURI || 'inline'}${sample} at ${event.sourceFile || location.pathname}:${event.lineNumber}`);
+    formaPolicyViolations.push(`${event.effectiveDirective} blocked ${event.blockedURI || 'inline'}${sample}${event.sourceFile ? ` at ${event.sourceFile}:${event.lineNumber}` : ` on line ${event.lineNumber} of the page or of a script evaluated in it`}`);
 }, true);
