@@ -55,9 +55,9 @@ public sealed partial class FormaVideoPlayer : FormaElementBase
 
     private bool _autoplayMuted;
 
-    private string? _resolvedSource;
+    private string? _requestedSource;
 
-    private bool _resolvedAutoplay;
+    private bool _requestedAutoplay;
 
     private bool _isActivated;
 
@@ -95,15 +95,20 @@ public sealed partial class FormaVideoPlayer : FormaElementBase
         ArgumentException.ThrowIfNullOrWhiteSpace(Source);
         ArgumentException.ThrowIfNullOrWhiteSpace(Title);
 
-        // The providers decide by address and autoplay alone.
-        if (Source != _resolvedSource || Autoplay != _resolvedAutoplay)
+        // The providers decide by address and autoplay alone, so each pair is looked up once from the moment its lookup starts,
+        // and a provider that failed is asked again once the address or autoplay changes.
+        if (Source != _requestedSource || Autoplay != _requestedAutoplay)
         {
             var source = Source;
             var autoplay = Autoplay;
+
+            _requestedSource = source;
+            _requestedAutoplay = autoplay;
+
             var frame = await ResolveFrameAsync(source, autoplay);
 
-            // An address or an autoplay set while the providers answered has a resolution of its own under way.
-            if (source != Source || autoplay != Autoplay)
+            // An address or an autoplay set while the providers answered has a lookup of its own under way.
+            if (source != _requestedSource || autoplay != _requestedAutoplay)
             {
                 return;
             }
@@ -111,10 +116,6 @@ public sealed partial class FormaVideoPlayer : FormaElementBase
             var previousFrame = Frame;
 
             Frame = frame;
-
-            // A provider that failed is asked again once the address or autoplay changes.
-            _resolvedSource = source;
-            _resolvedAutoplay = autoplay;
 
             // Each video is activated on its own.
             if (previousFrame?.Source != Frame?.Source)

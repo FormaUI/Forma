@@ -837,6 +837,29 @@
         }
 
         [Fact]
+        public async Task Should_ask_the_providers_once_for_a_video_whose_lookup_is_under_way()
+        {
+            // Arrange
+            const string source = "https://videos.example.com/first";
+            using var ctx = new FormaVideoPlayerTests();
+            var provider = new HeldPlayerProvider();
+            ctx.Services.AddScoped<IPlayerProvider>(_ => provider);
+            var cut = ctx.Render<FormaVideoPlayer>(parameters => parameters
+                .Add(p => p.Source, source)
+                .Add(p => p.Title, "A video")
+                .Add(p => p.DeferLoading, false));
+            cut.Render(parameters => parameters.Add(p => p.Title, "The same video"));
+
+            // Act
+            await cut.ReleaseAsync(() => provider.Release(source, new EmbeddedPlayerFrame(source)));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(1, provider.Requests),
+                () => Assert.Equal(source, cut.Find("iframe").GetAttribute("src")));
+        }
+
+        [Fact]
         public void Should_fall_through_to_the_services_when_a_registered_provider_declines()
         {
             // Arrange

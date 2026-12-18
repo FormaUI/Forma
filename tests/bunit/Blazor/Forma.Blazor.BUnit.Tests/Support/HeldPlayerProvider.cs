@@ -7,6 +7,9 @@ public sealed class HeldPlayerProvider : IPlayerProvider
 {
     private readonly Dictionary<string, TaskCompletionSource<PlayerFrame?>> _holds = [];
 
+    /// <summary>How many lookups the provider was asked for, whatever their address.</summary>
+    public int Requests { get; private set; }
+
     /// <summary>Answers the address <paramref name="source"/> with a frame, whether the provider was asked for it yet or not.</summary>
     public void Release(string source, PlayerFrame frame)
         => GetHold(source).TrySetResult(frame);
@@ -15,6 +18,7 @@ public sealed class HeldPlayerProvider : IPlayerProvider
     public ValueTask<PlayerFrame?> GetPlayerFrameAsync(string source, PlayerOptions options, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
+        Requests++;
 
         return new(GetHold(source).Task);
     }
