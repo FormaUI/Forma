@@ -543,6 +543,25 @@
         }
 
         [Fact]
+        public async Task Should_write_no_notice_for_a_share_that_ends_once_the_menu_holds_another_item()
+        {
+            // Arrange
+            using var ctx = new FormaShareMenuTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            var gate = new TaskCompletionSource<bool>();
+            var cut = RenderMenu(ctx, loggerFactory, _ => gate.Task);
+            var sharing = FindVault(cut).ClickAsync(new());
+            cut.FindComponent<FormaShareMenu>().Render(parameters => parameters.Add(menu => menu.Item, new ShareItem { Name = "Stage 13", Address = "https://example.com/news/stage-13" }));
+
+            // Act
+            await cut.ReleaseAsync(() => gate.SetResult(true));
+            await sharing;
+
+            // Assert
+            Assert.Empty(cut.FindAll(".forma-share-menu-notice"));
+        }
+
+        [Fact]
         public async Task Should_end_a_share_silently_once_the_reader_leaves_the_menu()
         {
             // Arrange

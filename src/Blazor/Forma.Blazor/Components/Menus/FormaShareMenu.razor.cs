@@ -151,11 +151,12 @@ public sealed partial class FormaShareMenu(IShareConnections? connections = null
             return;
         }
 
+        var item = Item!;
         bool isShared;
 
         try
         {
-            isShared = await target.ShareAsync(Item!, _shareCancellation.Token);
+            isShared = await target.ShareAsync(item, _shareCancellation.Token);
         }
         catch (OperationCanceledException) when (_shareCancellation.IsCancellationRequested)
         {
@@ -164,14 +165,14 @@ public sealed partial class FormaShareMenu(IShareConnections? connections = null
         catch (Exception exception) when (exception is HttpRequestException or TimeoutException or OperationCanceledException)
         {
             ShareMenuLog.ShareFailed(Context.Logger, exception, target.Id, Context.RuntimeId);
-            _notice = L["Couldn't share to {Target}.", target.Title].Value;
+            SetNotice(item, L["Couldn't share to {Target}.", target.Title].Value);
 
             return;
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             ShareMenuLog.ShareThrew(Context.Logger, exception, target.Id, Context.RuntimeId);
-            _notice = L["Couldn't share to {Target}.", target.Title].Value;
+            SetNotice(item, L["Couldn't share to {Target}.", target.Title].Value);
 
             return;
         }
@@ -180,9 +181,18 @@ public sealed partial class FormaShareMenu(IShareConnections? connections = null
             _sharingTargetIds.Remove(target.Id);
         }
 
-        _notice = isShared
+        SetNotice(item, isShared
             ? L["Shared to {Target}.", target.Title].Value
-            : target.RequiresAccount ? L["{Target} needs a connected account.", target.Title].Value : null;
+            : target.RequiresAccount ? L["{Target} needs a connected account.", target.Title].Value : null);
+    }
+
+    // A notice belongs to the item it was made for, so a share that ends once the menu holds another item writes none.
+    private void SetNotice(ShareItem item, string? notice)
+    {
+        if (ReferenceEquals(item, Item))
+        {
+            _notice = notice;
+        }
     }
 
     private void ToggleExpanded()
