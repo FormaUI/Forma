@@ -264,6 +264,20 @@
         }
 
         [Fact]
+        public void Should_offer_the_resource_its_provider_resolved_as_the_download()
+        {
+            // Arrange — a provider resolving the address to the resource at another
+            using var ctx = new FormaFileViewerTests();
+            ctx.Services.AddScoped<IResourceProvider>(_ => new FakeResourceProvider(".zip", _ => new ResourceInfo("/stored/archive.zip")));
+
+            // Act
+            var cut = ctx.Render(@<FormaFileViewer Source="@Unclaimed" />);
+
+            // Assert
+            Assert.Equal("/stored/archive.zip", cut.Find("a.forma-file-viewer-unsupported-download").GetAttribute("href"));
+        }
+
+        [Fact]
         public void Should_use_a_supplied_template_when_no_provider_claims_the_source()
         {
             // Arrange

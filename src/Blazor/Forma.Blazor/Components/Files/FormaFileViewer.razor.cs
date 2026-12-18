@@ -123,7 +123,7 @@ public sealed partial class FormaFileViewer : FormaElementBase
 
     // The address an unsupported resource downloads from.
     private string? DownloadAddress
-        => Context.GetAllowedAddress(Source, AddressKind.DownloadLink);
+        => Context.GetAllowedAddress(Resource?.Source, AddressKind.DownloadLink);
 
     /// <inheritdoc />
     protected override void OnInitialized()

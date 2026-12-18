@@ -121,6 +121,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   what the term costs alone.
 - `FormaVideoPlayer` draws a service's markup afresh for each post it is given, so a service's script that replaced the
   markup it rendered leaves nothing of the post before; the replaced post stayed beside the next one.
+- `FormaFileViewer` offers as its download the resource its provider resolved, as its preview shows it, where it offered
+  the address it was given.
 
 ## `1.0.0-preview.32`
 
