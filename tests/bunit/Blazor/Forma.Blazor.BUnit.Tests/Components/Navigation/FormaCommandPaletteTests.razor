@@ -90,6 +90,22 @@
             // Act & Assert
             Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaCommandPalette Commands="commands" Open="true" />));
         }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("  ")]
+        public void Should_refuse_a_command_without_a_name(string name)
+        {
+            // Arrange
+            using var ctx = new FormaCommandPaletteTests();
+            IReadOnlyList<PaletteCommand> commands = [new(name) { Url = new Uri("orders", UriKind.Relative) }];
+
+            // Act
+            var ex = Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaCommandPalette Commands="commands" Open="true" />));
+
+            // Assert
+            Assert.Equal(nameof(FormaCommandPalette.Commands), ex.ParamName);
+        }
     }
 
     public sealed class Search

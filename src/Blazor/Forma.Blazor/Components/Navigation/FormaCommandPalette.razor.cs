@@ -123,6 +123,7 @@ public sealed partial class FormaCommandPalette : FormaElementBase
         foreach (var command in Commands)
         {
             ArgumentNullException.ThrowIfNull(command);
+            ArgumentException.ThrowIfNullOrWhiteSpace(command.Name, nameof(Commands));
 
             if ((command.Url is null) == (command.Run is null))
             {
