@@ -439,6 +439,19 @@
                 () => Assert.Empty(cut.FindAll("button")));
         }
 
+        [Fact]
+        public void Should_keep_the_page_from_the_browsing_context_a_link_opens_in_where_the_host_gives_no_relation()
+        {
+            // Arrange
+            using var ctx = new FormaButtonTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaButton Href="https://example.com/" Target="preview">Preview</FormaButton>);
+
+            // Assert
+            Assert.Equal("noopener", cut.Find("a").GetAttribute("rel"));
+        }
+
         [Theory]
         [InlineData(true, false)]
         [InlineData(false, true)]

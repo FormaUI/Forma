@@ -420,6 +420,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaToolbar` reads the keys its shortcuts answer to again when its `Target` arrives or changes, or it is shown,
   and keeps an action with a shortcut unavailable until the shortcut has registered there. It read them once for its
   shortcuts, so a target that arrived after them left each tooltip naming the keys the action declares.
+- `FormaButton` drawn as a link with a `Target` and no `Rel` writes `rel="noopener"`, so the page it opens can't
+  reach the one it was opened from. A host's own `Rel` stands as it is.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

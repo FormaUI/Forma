@@ -47,7 +47,7 @@ public sealed partial class FormaButton : FormaElementBase, IDisableable
     /// <summary>The browsing context a link opens its address in, such as <c>_blank</c>.</summary>
     [Parameter] public string? Target { get; set; }
 
-    /// <summary>How a link's address relates to the page, such as <c>noopener</c>.</summary>
+    /// <summary>How a link's address relates to the page, such as <c>noopener</c>, which a link with a <see cref="Target"/> takes where this is <see langword="null"/>.</summary>
     [Parameter] public string? Rel { get; set; }
 
     /// <summary>Content rendered inside the button.</summary>
@@ -102,6 +102,10 @@ public sealed partial class FormaButton : FormaElementBase, IDisableable
     // A disabled or busy link names no address, so neither a press nor a middle click follows it, and it stays a link.
     private string? LinkHref
         => Disabled || Busy ? null : _linkAddress;
+
+    // A link opening in another browsing context keeps the page out of that context's reach unless the host names a relation itself.
+    private string? LinkRel
+        => Rel ?? (Target is null ? null : "noopener");
 
     private string? LinkRole
         => LinkHref is null ? "link" : null;
