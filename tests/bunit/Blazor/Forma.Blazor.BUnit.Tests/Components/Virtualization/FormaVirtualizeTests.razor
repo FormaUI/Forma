@@ -879,6 +879,24 @@
             Assert.Equal([.. Enumerable.Range(88, 12).Select(id => $"Row {id}")], Drawn(cut));
         }
 
+        [Theory]
+        [InlineData(float.PositiveInfinity)]
+        [InlineData(float.NaN)]
+        public void Should_refuse_an_item_size_that_isnt_a_finite_number(float itemSize)
+        {
+            // Arrange
+            using var ctx = new FormaVirtualizeTests();
+
+            // Act
+            var ex = Assert.Throws<ArgumentOutOfRangeException>(() => ctx.Render(
+                @<FormaVirtualize TItem="Row" Items="CreateRows()" ItemKey="@(row => row.Id)" ItemSize="itemSize" InitialItemIndex="1">
+                    <ItemContent Context="row"><div>@row.Name</div></ItemContent>
+                </FormaVirtualize>));
+
+            // Assert
+            Assert.Equal(nameof(FormaVirtualize<Row>.ItemSize), ex.ParamName);
+        }
+
         [Fact]
         public void Should_reject_a_negative_initial_item_index()
         {

@@ -410,6 +410,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaVirtualize` opening on an item near the end of its list draws the items of the last viewport, which the
   browser scrolls it to. It took the item's own offset again once the first measurement arrived, past what the list
   can scroll to, and left the rows above it blank.
+- `FormaVirtualize` refuses an `ItemSize` that isn't a finite number. An infinite size placed every item past any
+  offset, so a list opening on an item failed to scroll to it.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

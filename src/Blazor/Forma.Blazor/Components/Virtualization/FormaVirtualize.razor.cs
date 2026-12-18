@@ -282,6 +282,12 @@ public sealed partial class FormaVirtualize<TItem> : FormaComponentBase
         ArgumentNullException.ThrowIfNull(ItemKey);
         ArgumentNullException.ThrowIfNull(ItemContent);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(ItemSize);
+
+        if (!float.IsFinite(ItemSize))
+        {
+            throw new ArgumentOutOfRangeException(nameof(ItemSize), ItemSize, $"{nameof(ItemSize)} must be a finite number of pixels.");
+        }
+
         ArgumentOutOfRangeException.ThrowIfNegative(OverscanCount);
         ArgumentOutOfRangeException.ThrowIfNegative(InitialItemIndex);
         ArgumentException.ThrowIfNullOrWhiteSpace(SpacerElement);
