@@ -45,6 +45,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaLineChart` and `FormaBarChart` refuse a value or a threshold beyond 10^300 either side of zero, and a start, an
   end or a point's time outside the years 3 to 9997, with an `ArgumentException`, where the chart threw as it rendered,
   as at `double.MaxValue` or an end of `DateTimeOffset.MaxValue`, since its scale or its periods couldn't be reckoned.
+- `AllowlistHtmlSanitizer` writes an HTML `<image>` start tag as the `img` the browser's parser builds from it, under
+  the policy's rules for an `img`. It judged the tag as an element of its own, which the default policy dropped and a
+  policy permitting it wrote as an `image` the browser then built as an `img` no rule had judged.
 
 ## `1.0.0-preview.32`
 

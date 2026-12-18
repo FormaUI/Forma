@@ -96,6 +96,8 @@ it as written:
   removed with its content under any policy, since the parser reads its content as text where
   script runs and as markup where it doesn't.
 - A `select` keeps only options, their groups, rules and text, which every parser builds alike.
+- An `image` start tag in HTML content is written as the `img` the parser builds from it, under the
+  policy's rules for an `img`; a drawing's `image` stays the drawing's own.
 - The elements of a drawing or a formula, an `svg` or a `math` a policy keeps, are built in
   their own namespace, as the parser builds them: a tag it breaks out on, such as a `<p>`, closes
   the drawing first; an integration point such as `foreignObject` holds HTML; an element written

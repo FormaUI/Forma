@@ -404,6 +404,18 @@ public sealed class AllowlistHtmlSanitizerTests
             // Assert
             Assert.Equal("<p>Stage<img src=\"x\" /></p>", result);
         }
+
+        [Theory]
+        [InlineData("<p><image src=\"https://example.com/a.png\" alt=\"A\">One</p>", "<p><img src=\"https://example.com/a.png\" alt=\"A\" />One</p>")]
+        [InlineData("<IMAGE src=\"javascript:alert(1)\" onerror=\"alert(1)\">", "<img />")]
+        public void Should_build_an_image_tag_as_the_img_the_parser_builds_under_the_policy_s_rules_for_one(string html, string expected)
+        {
+            // Act
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.Equal(expected, result);
+        }
     }
 
     public sealed class Containment
@@ -715,6 +727,18 @@ public sealed class AllowlistHtmlSanitizerTests
         public void Should_read_a_drawing_or_a_formula_as_the_parser_does(string html, string expected)
         {
             // Act — an integration point reads HTML, a breaking tag closes the drawing or the formula, and its elements close written self-closing
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("<p><image src=\"x\">One</image>Two</p>", "<p><img src=\"x\" />OneTwo</p>")]
+        [InlineData("<svg><image href=\"x\"/></svg><svg><foreignObject><image src=\"x\">", "<svg><image href=\"x\" /></svg><svg><foreignObject><img src=\"x\" /></foreignObject></svg>")]
+        public void Should_build_an_image_tag_in_html_as_an_img_and_keep_a_drawing_s_image_its_own(string html, string expected)
+        {
+            // Act — the parser builds an image start tag in HTML content as an img, and in a drawing as the drawing's own image
             var result = _sut.Sanitize(html);
 
             // Assert

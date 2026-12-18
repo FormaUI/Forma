@@ -353,13 +353,12 @@ internal sealed class OpenElements
         }
     }
 
-    private int DefaultScopeBoundary
-        => Math.Max(Topmost(ScopeBoundaries), Topmost(_foreignScopeBoundaryPositions));
-
-    // Whether the parser reads a start tag of the name by its rules for a drawing's or a formula's content: where the current element is one of
-    // theirs, other than an integration point, which reads start tags as HTML, a text integration point but for a glyph or an alignment mark,
-    // and a formula's annotation for a drawing.
-    private bool IsReadAsForeign(ReadOnlySpan<char> name)
+    /// <summary>
+    /// Whether the parser reads a start tag of <paramref name="name"/> by its rules for a drawing's or a formula's content: where the current
+    /// element is one of theirs, other than an integration point, which reads start tags as HTML, a text integration point but for a glyph or
+    /// an alignment mark, and a formula's annotation for a drawing.
+    /// </summary>
+    public bool IsReadAsForeign(ReadOnlySpan<char> name)
     {
         if (_names.Count == 0 || _namespaces[^1] == ElementNamespace.Html)
         {
@@ -377,6 +376,9 @@ internal sealed class OpenElements
 
         return !(isMath && current.Equals(MathAnnotation, StringComparison.OrdinalIgnoreCase) && name.Equals("svg", StringComparison.OrdinalIgnoreCase));
     }
+
+    private int DefaultScopeBoundary
+        => Math.Max(Topmost(ScopeBoundaries), Topmost(_foreignScopeBoundaryPositions));
 
     // A select holds options, their groups, rules and text alone, which the parser's classic rules for a select keep and the rules that let a
     // select hold any content build alike: an option closes the option open, a group closes the option and the group open, and a rule both.

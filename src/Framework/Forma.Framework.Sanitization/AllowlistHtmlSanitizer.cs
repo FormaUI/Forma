@@ -13,7 +13,8 @@ using System.Text;
 /// address that can run script are always dropped, an address keeps only a URL the policy permits, a <c>&lt;</c> that opens no tag read whole is escaped as text, so every tag
 /// in the output is one the sanitizer wrote, and every attribute value is read with its character references resolved,
 /// as the browser reads it, judged as read and escaped once as it is kept. The output stays inside the element it's rendered in: each tag
-/// is written where the HTML parser builds it as written, in the namespace it builds it in, with what the parser closes implicitly closed
+/// is written where the HTML parser builds it as written, in the namespace it builds it in and as the element it builds, an HTML <c>image</c> as an
+/// <c>img</c>, with what the parser closes implicitly closed
 /// explicitly, a closing tag kept only where it closes an element the output opened, and every element still open closed at the end. The
 /// content of an element the parser reads as text, such as a <c>textarea</c>, is written as text with its <c>&lt;</c> escaped, and a
 /// <c>noscript</c> is removed with its content under any policy.
@@ -47,6 +48,12 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
     /// doesn't, so no content of it builds the same in a static render as in an interactive one.
     /// </summary>
     private const string ScriptlessTag = "noscript";
+
+    /// <summary>The start tag the parser builds as an <c>img</c> in HTML content.</summary>
+    private const string ImageAlias = "image";
+
+    /// <summary>The HTML image element.</summary>
+    private const string ImageTag = "img";
 
     /// <summary>Attributes whose value is an address.</summary>
     private static readonly HashSet<string> UrlAttributes =
@@ -315,6 +322,12 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
     private int AppendTag(StringBuilder output, OpenElements openElements, ReadOnlySpan<char> source, HtmlTag tag, int afterTag)
     {
         var rawName = source[tag.Name];
+
+        // The parser builds an HTML start tag named image as an img, so it's judged and written as one; a drawing's image stays its own.
+        if (!tag.IsClosing && rawName.Equals(ImageAlias, StringComparison.OrdinalIgnoreCase) && !openElements.IsReadAsForeign(rawName))
+        {
+            rawName = ImageTag;
+        }
 
         if (!MarkupPolicy.Allows(HtmlSubject.Element, rawName, default, out var canonicalSpelling) || UncontainedTagLookup.Contains(rawName))
         {
