@@ -109,16 +109,28 @@ A provider that sets `IsTrusted` answers for what the address serves: the viewer
 `<object>`, which renders whatever the server answers, script included, in the server's origin.
 So a host's provider sets it only where its server answers that address as `application/pdf` with
 `X-Content-Type-Options: nosniff`, so the browser reads it as a PDF whatever its bytes hold, or
-serves it from an origin of its own. Forma's own providers never set it:
+serves it from an origin of its own. Forma's own providers never set it.
+
+The provider matches the path the browser requests, the address without its query or fragment,
+against exactly the paths its server's rule answers. It refuses a dot segment, a separator or an
+escape that the browser would resolve to another path, since an address that only ends in `.pdf`
+can still reach a page the rule doesn't serve:
 
 ```csharp
 public sealed class StoredPdfProvider : IResourceProvider
 {
-    // The server answers /stored/*.pdf as application/pdf with X-Content-Type-Options: nosniff.
+    private const string Folder = "/stored/";
+
+    // The server answers a file in /stored/ named *.pdf as application/pdf with X-Content-Type-Options: nosniff.
     public ValueTask<ResourceInfo?> GetResourceAsync(string source, CancellationToken cancellationToken)
     {
-        var isStoredPdf = source.StartsWith("/stored/", StringComparison.Ordinal)
-            && source.EndsWith(".pdf", StringComparison.Ordinal);
+        ArgumentNullException.ThrowIfNull(source);
+
+        // The path the browser asks for, without its query or fragment, naming one file in the folder: no dot segment,
+        // separator or escape that the browser resolves to an address the rule doesn't answer.
+        var path = source.Split('?', '#')[0];
+        var name = path.StartsWith(Folder, StringComparison.Ordinal) ? path[Folder.Length..] : string.Empty;
+        var isStoredPdf = name.EndsWith(".pdf", StringComparison.Ordinal) && name.IndexOfAny(['/', '\\', '%']) < 0;
 
         return ValueTask.FromResult<ResourceInfo?>(isStoredPdf
             ? new DocumentResourceInfo(source) { ContentType = "application/pdf", IsTrusted = true }

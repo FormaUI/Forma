@@ -10,4 +10,10 @@
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Resources\Forma.Framework.Resources.csproj" />
     </ItemGroup>
 
+    <!-- The README's sample provider and the README itself, which a test holds to the same text. -->
+    <ItemGroup>
+        <EmbeddedResource Include="..\..\..\..\src\Framework\Forma.Framework.Resources\README.md" LogicalName="README.md" />
+        <EmbeddedResource Include="StoredPdfProvider.cs" LogicalName="StoredPdfProvider.cs" />
+    </ItemGroup>
+
 </Project>
