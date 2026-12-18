@@ -181,6 +181,72 @@
         }
 
         [Fact]
+        public void Should_refuse_no_constraints()
+        {
+            // Arrange
+            using var ctx = new FormaExplorerTests();
+
+            // Act
+            var render = () => ctx.Render(@<FormaExplorer Items="[]" Constraints="null!" />);
+
+            // Assert
+            Assert.Equal("Constraints", Assert.Throws<ArgumentNullException>(render).ParamName);
+        }
+
+        [Fact]
+        public void Should_refuse_no_options()
+        {
+            // Arrange
+            using var ctx = new FormaExplorerTests();
+
+            // Act
+            var render = () => ctx.Render(@<FormaExplorer Items="[]" Options="null!" />);
+
+            // Assert
+            Assert.Equal("Options", Assert.Throws<ArgumentNullException>(render).ParamName);
+        }
+
+        [Fact]
+        public void Should_refuse_no_item_options()
+        {
+            // Arrange
+            using var ctx = new FormaExplorerTests();
+
+            // Act
+            var render = () => ctx.Render(@<FormaExplorer Items="[]" ItemOptions="null!" />);
+
+            // Assert
+            Assert.Equal("ItemOptions", Assert.Throws<ArgumentNullException>(render).ParamName);
+        }
+
+        [Fact]
+        public void Should_refuse_no_selection()
+        {
+            // Arrange
+            using var ctx = new FormaExplorerTests();
+
+            // Act
+            var render = () => ctx.Render(@<FormaExplorer Items="[]" SelectedItems="null!" />);
+
+            // Assert
+            Assert.Equal("SelectedItems", Assert.Throws<ArgumentNullException>(render).ParamName);
+        }
+
+        [Fact]
+        public void Should_refuse_a_selection_holding_an_item_twice()
+        {
+            // Arrange
+            using var ctx = new FormaExplorerTests();
+            var item = CatalogItem.For(new ImageResourceInfo("https://example.com/cover.jpg"));
+
+            // Act
+            var render = () => ctx.Render(@<FormaExplorer Items="@([item])" SelectedItems="@([item, item])" />);
+
+            // Assert
+            Assert.Equal("SelectedItems", Assert.Throws<ArgumentException>(render).ParamName);
+        }
+
+        [Fact]
         public void Should_render_folder_specific_empty_state_when_the_current_folder_has_no_resources()
         {
             // Arrange

@@ -545,6 +545,7 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
     /// <inheritdoc />
     protected override void OnInitialized()
     {
+        CheckParameters();
         Context.CultureState.Subscribe(HandleCultureChangedAsync);
         _source = new ExplorerDataViewSource(() => FolderTree, GetFileProvider, CreateContentQuery, () => _collection.Filter);
         _holdsFolders = item => item is ICatalogFolderItem folder && FolderTree.GetListedChildren(folder.Key).Count > 0;
@@ -594,23 +595,7 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
-        if (Items is null == ItemsProvider is null)
-        {
-            throw new InvalidOperationException(
-                $"{nameof(FormaExplorer)} requires exactly one of {nameof(Items)} or {nameof(ItemsProvider)}.");
-        }
-
-        if (TotalCount is { } totalCount)
-        {
-            ArgumentOutOfRangeException.ThrowIfNegative(totalCount, nameof(TotalCount));
-        }
-
-        if (TotalBytes is { } totalBytes)
-        {
-            ArgumentOutOfRangeException.ThrowIfNegative(totalBytes, nameof(TotalBytes));
-        }
-
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(PageSize);
+        CheckParameters();
 
         _folderTree = null;
         _breadcrumbs = null;
@@ -627,6 +612,40 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
 
         _itemManager.Actions = Actions;
         _itemManager.ItemOptions = ItemOptions;
+    }
+
+    // The parameters are checked as they are set, and the first ones also as the explorer is initialized, which reads them.
+    private void CheckParameters()
+    {
+        if (Items is null == ItemsProvider is null)
+        {
+            throw new InvalidOperationException(
+                $"{nameof(FormaExplorer)} requires exactly one of {nameof(Items)} or {nameof(ItemsProvider)}.");
+        }
+
+        if (TotalCount is { } totalCount)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(totalCount, nameof(TotalCount));
+        }
+
+        if (TotalBytes is { } totalBytes)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(totalBytes, nameof(TotalBytes));
+        }
+
+        ArgumentNullException.ThrowIfNull(Constraints);
+        ArgumentNullException.ThrowIfNull(Options);
+        ArgumentNullException.ThrowIfNull(ItemOptions);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(PageSize);
+        ArgumentNullException.ThrowIfNull(SelectedItems);
+
+        // An item stands in the selection once, as it stands on screen once.
+        var selectedKeys = new HashSet<string>(StringComparer.Ordinal);
+
+        if (SelectedItems.FirstOrDefault(item => !selectedKeys.Add(item.Key)) is { } repeatedItem)
+        {
+            throw new ArgumentException($"{nameof(SelectedItems)} holds the item '{repeatedItem.Key}' more than once, where each item is selected once.", nameof(SelectedItems));
+        }
     }
 
     /// <inheritdoc />

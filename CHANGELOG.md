@@ -131,6 +131,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaExplorer`'s preview steps to each sibling it opened among, however the items on screen change while it is
   open: `ExplorerPreview.Open` takes the siblings' resources, and `NavigateTo` a sibling's source. Its previous and
   next did nothing for a sibling a refresh had taken off the screen.
+- `FormaExplorer` refuses a null `Constraints`, `Options`, `ItemOptions` or `SelectedItems` with an
+  `ArgumentNullException`, and a `SelectedItems` holding an item twice with an `ArgumentException`, where they failed
+  as it drew.
 
 ## `1.0.0-preview.32`
 
