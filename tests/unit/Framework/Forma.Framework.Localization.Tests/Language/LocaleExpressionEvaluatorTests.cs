@@ -232,16 +232,16 @@ public sealed class LocaleExpressionEvaluatorTests
     }
 
     [Fact]
-    public void Should_treat_a_missing_argument_as_no_count()
+    public void Should_refuse_a_plural_expression_counting_an_argument_it_isn_t_given()
     {
         // Arrange
         var evaluator = new LocaleExpressionEvaluator(new StubPluralRuleSet(PluralCategory.Zero));
 
         // Act
-        var evaluated = evaluator.Evaluate(AllFields, CultureInfo.InvariantCulture, []);
+        var exception = Record.Exception(() => evaluator.Evaluate(AllFields, CultureInfo.InvariantCulture, [new LocalizedArgument("total", 0)]));
 
         // Assert
-        Assert.Equal("none", evaluated);
+        Assert.IsType<FormatException>(exception);
     }
 
     [Theory]

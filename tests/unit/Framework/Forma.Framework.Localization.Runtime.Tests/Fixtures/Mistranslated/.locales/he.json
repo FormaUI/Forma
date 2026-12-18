@@ -2,5 +2,6 @@
   "$localization": "SchemaVersion: 1.0.0; Culture: he;",
   "[$ [count] plural; one: # file; other: # files; $]": "[$ plural; one: קובץ אחד; other: # קבצים; $]",
   "{Ratio:P0} done": "{Ratio:Q} הושלם",
-  "{Name} saved": "{Name,2147483647} נשמר"
+  "{Name} saved": "{Name,2147483647} נשמר",
+  "[$ [count] plural; one: # photo; other: # photos; $]": "[$ [total] plural; one: תמונה אחת; other: # תמונות; $]"
 }

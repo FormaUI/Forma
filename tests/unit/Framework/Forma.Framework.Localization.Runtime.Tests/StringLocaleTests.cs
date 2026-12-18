@@ -727,6 +727,7 @@ public sealed class StringLocaleTests
             { "[$ [count] plural; one: # file; other: # files; $]", 5, "5 files" },
             { "{Ratio:P0} done", 0.5, $"{0.5.ToString("P0", CultureInfo.GetCultureInfo("he"))} done" },
             { "{Name} saved", "Dana", "Dana saved" },
+            { "[$ [count] plural; one: # photo; other: # photos; $]", 5, "5 photos" },
         };
 
         [Theory]

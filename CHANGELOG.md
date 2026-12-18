@@ -50,6 +50,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   policy permitting it wrote as an `image` the browser then built as an `img` no rule had judged.
 - `FormaTimeBox` lists the suggestions its host changes in place, as when the host adds a time to the list it passed
   and renders again. It kept the options it drew for as long as the host passed the same list.
+- A localized text whose plural expression counts an argument its key doesn't name shows the key's own text, and the
+  mistake is logged once at `Warning`, as any localized text that can't be evaluated is, where the count read zero.
+  `LocaleExpressionEvaluator.Evaluate` throws `FormatException` for such an expression.
 
 ## `1.0.0-preview.32`
 

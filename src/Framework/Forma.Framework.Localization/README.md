@@ -100,9 +100,9 @@ throws `ArgumentException`. A localized string refers to the holes by name, so i
 and it may choose its own specifier. A literal brace is doubled, `{{`, in keys and localized strings
 alike.
 
-A localized string that can't be filled, as one whose specifier its value refuses or whose expression
-names no argument where its key names one, shows the key's own text in its place, in the source
-language, and the mistake is logged once as a warning naming the key and the culture. A key whose own
+A localized string that can't be filled, as one whose specifier its value refuses, whose expression
+names no argument where its key names one, or whose plural expression counts an argument its key
+doesn't name, shows the key's own text in its place, in the source language, and the mistake is logged once as a warning naming the key and the culture. A key whose own
 text can't be filled throws, since that is the code's mistake.
 
 ### Plural forms

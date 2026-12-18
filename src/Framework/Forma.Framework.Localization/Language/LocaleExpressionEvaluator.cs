@@ -42,6 +42,7 @@ public sealed class LocaleExpressionEvaluator(IPluralRuleSet rules, ILogger? log
     public static LocaleKeywords Keywords { get; } = new(PluralKeyword, GenderKeyword);
 
     /// <summary>The format with every expression replaced by the field its argument selects.</summary>
+    /// <exception cref="FormatException">A plural expression counts an argument the call doesn't give.</exception>
     public string Evaluate(string format, CultureInfo culture, IReadOnlyList<LocalizedArgument> arguments)
     {
         ArgumentNullException.ThrowIfNull(format);
@@ -51,6 +52,7 @@ public sealed class LocaleExpressionEvaluator(IPluralRuleSet rules, ILogger? log
     }
 
     /// <summary>The format with every expression replaced, a plural's field chosen by the culture the text is written in and its count formatted for the culture it is shown in.</summary>
+    /// <exception cref="FormatException">A plural expression counts an argument the call doesn't give.</exception>
     public string Evaluate(string format, CultureInfo localeCulture, CultureInfo displayCulture, IReadOnlyList<LocalizedArgument> arguments)
     {
         ArgumentNullException.ThrowIfNull(format);
@@ -108,6 +110,10 @@ public sealed class LocaleExpressionEvaluator(IPluralRuleSet rules, ILogger? log
         if (name.IsEmpty)
         {
             RequireSoleArgument(arguments);
+        }
+        else if (!HasArgument(name, arguments))
+        {
+            throw new FormatException($"'{text}' counts {name}, which isn't among the arguments its call gives.");
         }
 
         var count = ToDecimal(name, text, Find(name, arguments));
@@ -215,6 +221,19 @@ public sealed class LocaleExpressionEvaluator(IPluralRuleSet rules, ILogger? log
         }
 
         return null;
+    }
+
+    private static bool HasArgument(ReadOnlySpan<char> name, IReadOnlyList<LocalizedArgument> arguments)
+    {
+        for (var index = 0; index < arguments.Count; index++)
+        {
+            if (name.SequenceEqual(arguments[index].Name))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // An expression naming no argument reads the sole unnamed argument.
