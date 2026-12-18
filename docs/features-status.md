@@ -30,7 +30,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
 | [A host's requests](#a-hosts-requests) | Nine components implemented, forty-five changes fixed and one already met |
 | [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, fixed in `1.0.0-preview.31`; another format's locale files embedded by the build, a lookup answered from them, a pack referenced as a project read, the emoji picker's count in Hebrew and Spanish, and a `.resx` locale file embedded as written, fixed in `1.0.0-preview.32` |
-| [Package versions](#package-versions) | Approved for `1.0.0-preview.32`, waiting on Dev-Workflows `1.0.0-rc.3`, which carries it |
+| [Package versions](#package-versions) | Approved, waiting on Dev-Workflows `1.0.0-rc.3`, which carries it; `1.0.0-preview.32` published every package at its one version |
 | [A security check](#a-security-check) | Every step in place |
 | [A stability check](#a-stability-check) | Its fixes so far in `1.0.0-preview.32`; the data view, the explorer, the composer, the inputs and smaller fixes to follow |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
@@ -359,6 +359,11 @@ state, and, from those after `1.0.0-preview.27`, the release that answers it.
 | 49 | A world map | Forma had no map. The host asks for the world's countries, each shaded by a value it gives for the country's ISO 3166-1 alpha-2 code, on a scale drawn from the theme's tokens with a legend, a country without a value drawn plain. Hovering or focusing a country shows its name and its value in the host's format, the keyboard moves through the countries that hold a value, and assistive technology reads the values as a table, as the charts give theirs. It draws as SVG without a script, fills its container's width in every theme and scheme, and raises an event when a country is chosen. `FormaWorldMap`, which [the world map design](world-map-design.md) states, in [the catalog](component-catalog.md), is that component | Fixed in `1.0.0-preview.32` |
 | 51 | A count chart's whole-number steps | `FormaLineChart` and `FormaBarChart` stepped their value axis by a quarter of its span, so counts drawn with `ValueFormat="#,0"` that stayed at 0 had gridlines at 0, 0.25, 0.5, 0.75 and 1, labelled `0, 0, 1, 1, 1`. A scale's step is a whole multiple of the smallest power of ten the format writes apart from zero now, as [the charts design](charts-design.md#decision-summary) sets out, so a format of whole numbers steps by whole numbers: counts that stay at 0 read 0 and 1, and counts below four read 0, 1, 2 and 3 | Fixed in `1.0.0-preview.32` |
 
+The host's pre-test of `1.0.0-preview.32` found one thing open for the maintainer. On `FormaWorldMap`, a cluster shows
+how many countries it holds, as [the world map design](world-map-design.md) states, so on a map of counts a reader can
+take a cluster's "21" in the Caribbean, where no country has a value, for a value. The proposal is to write the count
+with a plus sign, "+21", so it reads as countries gathered, and keep the cluster's accessible name as it is.
+
 <a id="localis-requests"></a>
 
 ## Locali's requests
@@ -394,10 +399,11 @@ The mechanism is Dev-Workflows', and Locali's check follows it:
   sets out. A project turns the model on with `"packageVersioning": "individual"` in its `dev-workflows.json`, so it
   changes nothing for a project that doesn't, and Dev-Workflows' next release candidate, `1.0.0-rc.3`, carries it.
 - **Locali** is to check each localization package it bundles, not the core alone, as its request 4 records. That
-  waits for Dev-Workflows' upgrade command and for Forma `1.0.0-preview.32`, its first release under the new
+  waits for Dev-Workflows' upgrade command and for Forma's first release under the new
   versions, and Locali's check of the core's version holds until then.
 
-Forma takes Dev-Workflows `1.0.0-rc.3` and turns the model on in `1.0.0-preview.32`, its first release under it:
+Forma takes Dev-Workflows `1.0.0-rc.3` and turns the model on in its first release after that.
+`1.0.0-preview.32` published every package at its one version, since `1.0.0-rc.3` wasn't released yet. The steps:
 
 1. ✅ A packaged document names no release's version: the localization README's locale pack example installs its
    packages with `dotnet add package … --prerelease`.
