@@ -56,6 +56,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A locale source that finds a culture's satellite assembly but can't load it logs the failure once at `Warning`
   through the locale factory's logger, and reads past it as before. `EmbeddedLocaleSource` takes the logger it reports
   to as an optional third argument.
+- `FormaTabs` places a tab its host adds after the first render where the host's markup puts it, where the tab
+  landed last in the strip.
 
 ## `1.0.0-preview.32`
 

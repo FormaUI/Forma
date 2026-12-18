@@ -48,6 +48,7 @@ public sealed partial class FormaTab : FormaElementBase
     protected override void OnParametersSet()
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(Title);
+        Parent.PlaceTab(this);
 
         var header = (Title, Icon, Trailing);
         if (_header is { } shownHeader && !shownHeader.Equals(header))

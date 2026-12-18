@@ -158,6 +158,30 @@
         }
 
         [Fact]
+        public void Should_place_a_tab_its_host_adds_late_where_its_markup_puts_it()
+        {
+            // Arrange
+            using var ctx = new FormaTabsTests();
+            var showsMiddle = false;
+            var cut = ctx.Render(
+                @<FormaTabs>
+                    <FormaTab Title="First">Content 1</FormaTab>
+                    @if (showsMiddle)
+                    {
+                        <FormaTab Title="Middle">Content 2</FormaTab>
+                    }
+                    <FormaTab Title="Last">Content 3</FormaTab>
+                </FormaTabs>);
+
+            // Act
+            showsMiddle = true;
+            cut.FindComponent<FormaTabs>().Render();
+
+            // Assert
+            Assert.Equal(["First", "Middle", "Last"], cut.FindAll(".forma-tab-button").Select(tab => tab.TextContent.Trim()));
+        }
+
+        [Fact]
         public void Should_render_a_glyph_when_icon_is_set()
         {
             // Arrange
