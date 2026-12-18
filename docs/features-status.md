@@ -449,7 +449,7 @@ releases. The rest follows the release:
 | Area | What remains |
 | --- | --- |
 | The data view | An error state where its source fails to load, a virtualizing view's master box checked by the members it selects, and a statically rendered view opening sorted as its address says, each as the decision record sets out; six smaller fixes to how it loads, cancels and keeps the freeze pane's extent |
-| The explorer and the composer | Eleven findings in the explorer, the video player's embedded markup and the composer, and the composer's explorer dialog, whose catalog source failing ends the circuit |
+| The explorer and the composer | A drop on a folder after a drag the reader gave up, which moves the given-up item, told apart by the drop as the decision record sets out; eleven findings in the explorer, the video player's embedded markup and the composer, and the composer's explorer dialog, whose catalog source failing ends the circuit |
 | The date inputs | A date outside a culture's calendar range, as in fa-IR, ar-SA and ja-JP's eras, throws as it renders, and the calendar misbehaves at `DateOnly`'s limits |
 | The other inputs | The slider taking an off-step value at its nearest step; the combo box's entry cache and its `AddAsync`, which overwrites newer text; the step message naming a time past the maximum; and two findings to show failing first, the checkbox's indeterminate state and a culture whose decimal separator is U+066B |
 | Decided during the check, to build | `FormaChartFrame` made internal; a tab added late keeping its place; a toolbar's roving focus passing the freeze pane's arrows; a plural field naming an argument it isn't given showing its key's text; a satellite assembly that can't load logged at `Warning` |

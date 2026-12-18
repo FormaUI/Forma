@@ -1072,28 +1072,6 @@
         }
 
         [Fact]
-        public async Task Should_move_nothing_on_a_drop_that_follows_a_drag_the_reader_gave_up()
-        {
-            // Arrange — an item dragged and let go where nothing takes it, as Escape or a drop outside the explorer ends a drag
-            using var ctx = new FormaExplorerTests();
-            var item = new ImageResourceInfo("https://example.com/photo.jpg");
-            var folder = new FolderResourceInfo("vacation") { Name = "Vacation" };
-            CatalogDropRequest? dropRequest = null;
-
-            var cut = ctx.Render(@<FormaExplorer Items="@(CatalogItem.ForAll([item]))"
-                                                Folders="@(CatalogItem.ForAll([folder]))"
-                                                OnDrop="@(req => { dropRequest = req; return Task.CompletedTask; })" />);
-            ItemNamed(cut, "photo.jpg").DragStart();
-            ItemNamed(cut, "photo.jpg").DragEnd();
-
-            // Act — something from outside the explorer dropped on a folder
-            await DropOnAsync(cut, GetFolderRow(cut, "Vacation"));
-
-            // Assert
-            Assert.Null(dropRequest);
-        }
-
-        [Fact]
         public async Task Should_re_read_the_items_after_a_resource_is_dropped_on_a_folder()
         {
             // Arrange

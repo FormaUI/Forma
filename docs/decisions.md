@@ -7,6 +7,19 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## An explorer drag given up is told apart by the drop, not by its end
+
+*December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
+check for `1.0.0-preview.32`.*
+
+- **Decided:** `FormaExplorer` keeps an item's drag until the next drop, as before, and ends nothing on the drag's
+  `dragend`. A drop that follows a drag the reader gave up, such as a file dragged in from outside the page, is told
+  apart by the drop itself: the drop zone's script tells .NET whether the drop carries the page's own drag. That fix
+  follows the release, as the features status records.
+- **Why:** Android's web view ends a drag before the drop it ends in reaches the page, so ending the drag on `dragend`
+  dropped every item dragged onto a folder there, as the browser check on Android shows.
+- **Turned down:** ending the drag on `dragend`, and holding the end for a while in the hope the drop comes first.
+
 ## Foreign content stays the policy's, built in its own namespace
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, correcting the

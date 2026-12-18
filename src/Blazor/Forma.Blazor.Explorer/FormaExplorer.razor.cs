@@ -302,7 +302,6 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
         {
             ["draggable"] = allowedCapabilities.HasFlag(CatalogItemCapabilities.Drag) ? "true" : "false",
             ["ondragstart"] = EventCallback.Factory.Create(this, () => _itemManager.BeginDrag(item)),
-            ["ondragend"] = EventCallback.Factory.Create(this, _itemManager.EndDrag),
         };
 
         if (item is ICatalogFolderItem folder)

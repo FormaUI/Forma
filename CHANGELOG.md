@@ -188,8 +188,6 @@ set out. What Forma gained before its first release, month by month, is in [the 
   [`Forma.Framework.Localization` README](src/Framework/Forma.Framework.Localization/README.md#cultures) sets out. The
   count was written in the UI culture, so English strings under German formatting read "1,234 of 5.678 files".
 - A plural field takes a count held as a `BigInteger`, an `Int128` or a `UInt128`. Such a count was read as zero.
-- `FormaExplorer` ends an item's drag when the reader gives it up, so a later drop on a folder, such as a file dragged
-  in from outside the page, moves nothing. It moved the item whose drag was given up.
 - `FormaFileUploader`, given a newer set of files while one uploads, starts only the newest set, and starts nothing
   once it's taken away. `FormaExplorer` keeps its upload panel open for files picked while earlier ones upload. An
   earlier set that had stored a file closed the panel over the newer pick as it ended, and the uploader could start a
