@@ -59,6 +59,9 @@ public sealed partial class FormaFileUploader(IFileStore? registeredStore = null
     // The places of the set's files, which key each file as drawn, since a file's record is replaced with each step it takes.
     private IReadOnlyList<int> _fileIndexes = [];
 
+    // The timer the set in flight ticks its measurements on, disposed as the set ends, which ends its ticks.
+    private PeriodicTimer? _ticker;
+
     private Task _uploadTask = Task.CompletedTask;
 
     /// <summary>Whether a set is in flight.</summary>
@@ -267,14 +270,12 @@ public sealed partial class FormaFileUploader(IFileStore? registeredStore = null
         return L["{Sent} of {Size}", sentSize, size];
     }
 
-    // Measurements move with the clock rather than with progress, so a stalled transfer keeps counting.
-    private async Task TickAsync()
+    // Measurements move with the clock rather than with progress, so a stalled transfer keeps counting, until the set disposes its ticker.
+    private async Task TickAsync(PeriodicTimer ticker)
     {
-        using var timer = new PeriodicTimer(TickInterval, Clock);
-
         try
         {
-            while (!IsDisposed && IsUploading && await timer.WaitForNextTickAsync())
+            while (await ticker.WaitForNextTickAsync())
             {
                 await InvokeAsync(Rerender);
             }
@@ -299,7 +300,8 @@ public sealed partial class FormaFileUploader(IFileStore? registeredStore = null
 
         if (ShowsTimeMetrics)
         {
-            _ = TickAsync();
+            _ticker = new PeriodicTimer(TickInterval, Clock);
+            _ = TickAsync(_ticker);
         }
 
         try
@@ -343,6 +345,8 @@ public sealed partial class FormaFileUploader(IFileStore? registeredStore = null
         }
         finally
         {
+            _ticker?.Dispose();
+            _ticker = null;
             _batch.EndUpload();
             _cancellation?.Dispose();
             _cancellation = null;
@@ -521,6 +525,7 @@ public sealed partial class FormaFileUploader(IFileStore? registeredStore = null
 
         _cancellation?.Dispose();
         _cancellation = null;
+        _ticker?.Dispose();
         await base.DisposeAsyncCore();
     }
 

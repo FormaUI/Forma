@@ -136,6 +136,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   as it drew.
 - `FormaFileUploader` keeps each file drawn where it stood as a long set is stored, where a file's every step could
   draw the files after it anew.
+- `FormaFileUploader` ticks a set's measurements on the set's own timer, which ends with it, where each set it
+  stored before ticked them again.
 
 ## `1.0.0-preview.32`
 

@@ -778,5 +778,40 @@
             Assert.Equal(200, store.Saved.Count);
             Assert.Same(lastMark, cut.FindComponents<FormaIcon>()[199].Instance);
         }
+
+        [Fact]
+        public async Task Should_tick_a_set_s_measurements_once_whatever_sets_came_before_it()
+        {
+            // Arrange — a set storing, what one of its ticks draws, then the set canceled and a second set storing
+            using var ctx = new FormaFileUploaderTests();
+            var options = new FileUploaderOptions { AutoStart = false, ShowElapsed = true };
+            IReadOnlyList<IBrowserFile> first = [new FakeBrowserFile("one.txt", "first")];
+            IReadOnlyList<IBrowserFile> second = [new FakeBrowserFile("two.txt", "second")];
+            var firstStore = new FakeStalledFileStore();
+            var cut = ctx.Render(@<FormaFileUploader Store="firstStore" Files="first" Options="options" />);
+            var uploader = cut.FindComponent<FormaFileUploader>();
+            var firstUpload = cut.InvokeAsync(() => uploader.Instance.StartAsync());
+            await firstStore.Saving.WaitAsync(TestContext.Current.CancellationToken);
+            var beforeFirstTick = uploader.RenderCount;
+            ctx.Clock.Advance(TimeSpan.FromMilliseconds(500));
+            await cut.InvokeAsync(() => { });
+            var firstTickRenders = uploader.RenderCount - beforeFirstTick;
+            uploader.Instance.Cancel();
+            await firstUpload;
+            var secondStore = new FakeStalledFileStore();
+            uploader.Render(parameters => parameters.Add(instance => instance.Store, secondStore).Add(instance => instance.Files, second));
+            var secondUpload = cut.InvokeAsync(() => uploader.Instance.StartAsync());
+            await secondStore.Saving.WaitAsync(TestContext.Current.CancellationToken);
+            var beforeSecondTick = uploader.RenderCount;
+
+            // Act
+            ctx.Clock.Advance(TimeSpan.FromMilliseconds(500));
+            await cut.InvokeAsync(() => { });
+
+            // Assert — the second set's tick draws what the first set's did
+            Assert.Equal(firstTickRenders, uploader.RenderCount - beforeSecondTick);
+            uploader.Instance.Cancel();
+            await secondUpload;
+        }
     }
 }
