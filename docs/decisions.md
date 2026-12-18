@@ -7,6 +7,81 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A slider takes an off-step value at its nearest step
+
+*December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
+check for `1.0.0-preview.32`.*
+
+- **Decided:** `FormaSlider` takes a value that falls between its steps at the nearest step, within a tolerance for
+  decimal steps, rather than refusing it.
+- **Why:** a value a host binds or a reader types can fall between steps by a rounding error alone, and refusing it would
+  leave the slider unable to show a value it was given.
+- **Turned down:** refusing an off-step value.
+
+## A plural field naming an argument it isn't given is a text that can't be evaluated
+
+*December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
+check for `1.0.0-preview.32`.*
+
+- **Decided:** a localized entry whose plural field names an argument the call doesn't supply shows the key's own text
+  and logs once at `Warning`, as a text a translator broke does, rather than counting the argument as zero.
+- **Why:** a misnamed argument is the translator's mistake, which "a localized text a translator broke shows its key's
+  text" already answers; counting it as zero showed a wrong count with nothing but a `Debug` line.
+- **Turned down:** keeping the count of zero.
+
+## A satellite assembly that can't load is logged
+
+*December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
+check for `1.0.0-preview.32`.*
+
+- **Decided:** a locale source reads past a satellite assembly that fails to load, as it reads past a missing one, and
+  logs the failure once at `Warning` through the locale factory's logger.
+- **Why:** a missing satellite is a culture the application doesn't carry, but one that fails to load is a broken
+  deployment, which a host should hear of.
+- **Turned down:** reading past it silently.
+
+## Inserted values aren't bidi-isolated
+
+*December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
+check for `1.0.0-preview.32`.*
+
+- **Decided:** a localized string inserts its values as they are, with no first-strong isolate around them.
+- **Why:** no failure was shown, and isolating every value changes every rendered string, which the design would have
+  to state first.
+- **Turned down:** isolating each value, or each value under a right-to-left UI culture.
+
+## A tab added late takes its place in the strip
+
+*December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
+check for `1.0.0-preview.32`.*
+
+- **Decided:** `FormaTabs` renders a marker before its content that starts each pass, and each tab reports its place in
+  the pass from its parameters, so a tab its host adds after the first render stands where the host's markup puts it.
+- **Why:** a tab registered late landed last in the strip, whatever its place among the panels, and the marker gives the
+  order with no new public parameter.
+- **Turned down:** a public `Order` parameter on `FormaTab`, which a host would have to keep in step with its markup.
+
+## A toolbar's roving focus skips a freeze pane's scroll arrows
+
+*December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
+check for `1.0.0-preview.32`.*
+
+- **Decided:** the scroll arrows a freeze pane draws inside a toolbar's command bar take `tabindex="-1"`, so the toolbar's
+  arrow keys, Home and End move between its commands alone.
+- **Why:** the roving focus already scrolls the focused command into view, so an arrow the keys land on adds a stop
+  that does nothing a reader asked for.
+- **Turned down:** leaving the arrows in the roving order.
+
+## The chart frame is internal
+
+*December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
+check for `1.0.0-preview.32`.*
+
+- **Decided:** `FormaChartFrame` is internal to the charts assembly; `FormaLineChart` and `FormaBarChart` are the charts a
+  host draws.
+- **Why:** nothing outside the assembly uses the frame, and a public frame is a second surface to keep checked and stable.
+- **Turned down:** keeping it public with checks of its own.
+
 ## Sanitized markup stands in a container no host link, button or nobr encloses
 
 *December 18, 2026, by the maintainer, deciding a finding of the review before the stability check landed.*
