@@ -10,6 +10,11 @@
  * While a zone that tells an owner is attached, every drag the page starts carries a token of the
  * page's own, so the owner hears whether a drop carries a drag the page started. A drag the reader
  * gave up takes its token with it, and a file dragged in from outside the page carries none.
+ *
+ * A browser that keeps only data kinds of its own to the drop, as WebKit does, drops the token with
+ * the rest, so a drop carrying none of the page's data kind and no files is the page's own while a
+ * drag the page started hasn't ended. A runtime that ends a drag before its drop, as Android's web
+ * view does, keeps the token to the drop.
  */
 
 import { tell } from '../../../core/scripts/Owner.js';
@@ -24,8 +29,20 @@ const pageDragToken = Array.from(crypto.getRandomValues(new Uint8Array(16)), byt
 // How many attached zones tell an owner; the page's drags carry the token while any does.
 let markingZoneCount = 0;
 
+// The node the drag the page started left from, until that drag ends.
+let pageDragSource = null;
+
 function markPageDrag(event) {
     event.dataTransfer?.setData(pageDragType, pageDragToken);
+
+    // A drag ends at its source even where the source has left the document, so its end is heard there.
+    const source = event.target;
+    pageDragSource = source;
+    source.addEventListener('dragend', () => {
+        if (pageDragSource === source) {
+            pageDragSource = null;
+        }
+    }, { once: true });
 }
 
 function startMarking() {
@@ -37,12 +54,22 @@ function startMarking() {
 function stopMarking() {
     if (--markingZoneCount === 0) {
         document.removeEventListener('dragstart', markPageDrag, { capture: true });
+        pageDragSource = null;
     }
 }
 
-/** Whether the transfer carries a drag the page started. */
+/**
+ * Whether the transfer carries a drag the page started: the page's token where it carries the page's data kind, and
+ * otherwise a drag the page started still under way, carrying no files.
+ */
 function isPageDrag(transfer) {
-    return transfer?.getData?.(pageDragType) === pageDragToken;
+    const types = Array.from(transfer?.types ?? []);
+
+    if (types.includes(pageDragType)) {
+        return transfer.getData(pageDragType) === pageDragToken;
+    }
+
+    return pageDragSource !== null && !types.includes('Files');
 }
 
 /** @typedef {import('../../../core/scripts/Owner.js').Owner} Owner */

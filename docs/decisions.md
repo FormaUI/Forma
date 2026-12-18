@@ -7,6 +7,24 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A page drag the drop lost its token for is told by its start
+
+*December 18, 2026, by a session, fixing the browser check of a drop on a folder and on a crumb in WebKit, for
+`1.0.0-preview.33`.*
+
+- **Decided:** the drop zone's script takes a drop as the page's own drag where it carries the page's token, as
+  [a drag given up](#an-explorer-drag-given-up-is-told-apart-by-the-drop-not-by-its-end) sets out, and, where it
+  carries none of the page's data kind, where a drag the page started hasn't ended and the drop carries no files. A
+  drop carrying the page's data kind with another token is never the page's. The drag's end is heard at its source,
+  which hears it even once it has left the document.
+- **Why:** WebKit keeps only data kinds of its own to the drop, so the token the page set on `dragstart` is gone from
+  it, and every drop of an item onto a folder or a crumb moved nothing there; a probe in Playwright's WebKit shows the
+  drop carrying `text/plain`, `text/uri-list` and `text/html` alone, and Chrome keeping the token. Android's web view,
+  which ends a drag before its drop, keeps the token to the drop, so nothing waits on the drag's end coming after it.
+- **Turned down:** carrying the token as `text/plain`, which WebKit keeps but which writes the token into whatever the
+  reader drops an item on outside the page and replaces the text of a dragged selection; and taking every drop with no
+  files as the page's own, which a drop of text from another application, after a drag the reader gave up, would pass.
+
 ## The chart frame stays public, checking its own parameters
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability

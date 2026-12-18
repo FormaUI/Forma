@@ -255,6 +255,43 @@ describe('DropZone', () => {
             expect(owner.invokeMethodAsync).toHaveBeenCalledWith('HandleDropAsync', 'races', false);
         });
 
+        // WebKit keeps only data kinds of its own to the drop, so the page's data kind is gone from it.
+        it('tells the owner a drop carries a drag the page started where the browser keeps none of the page\'s data', () => {
+            const owner = fakeOwner();
+            attachZone(zone, { owner, targets: '[data-drop-target]' });
+            drag('dragstart', document.querySelector('#sealed-name'), createTransfer());
+            const dropped = createTransfer();
+            dropped.setData('text/plain', '');
+
+            drag('drop', document.querySelector('#races-name'), dropped);
+
+            expect(owner.invokeMethodAsync).toHaveBeenCalledWith('HandleDropAsync', 'races', true);
+        });
+
+        it('tells the owner a drop carrying none of the page\'s data, after the page\'s drag ended, carries none', () => {
+            const owner = fakeOwner();
+            attachZone(zone, { owner, targets: '[data-drop-target]' });
+            drag('dragstart', document.querySelector('#sealed-name'), createTransfer());
+            drag('dragend', document.querySelector('#sealed-name'));
+
+            drag('drop', document.querySelector('#races-name'), createTransfer());
+
+            expect(owner.invokeMethodAsync).toHaveBeenCalledWith('HandleDropAsync', 'races', false);
+        });
+
+        it('hears the end of the page\'s drag at a source that has left the page', () => {
+            const owner = fakeOwner();
+            attachZone(zone, { owner, targets: '[data-drop-target]' });
+            const source = document.querySelector('#sealed-name');
+            drag('dragstart', source, createTransfer());
+            source.remove();
+            drag('dragend', source);
+
+            drag('drop', document.querySelector('#races-name'), createTransfer());
+
+            expect(owner.invokeMethodAsync).toHaveBeenCalledWith('HandleDropAsync', 'races', false);
+        });
+
         it('tells the owner a drop whose data names another page\'s drag carries none', () => {
             const owner = fakeOwner();
             attachZone(zone, { owner, targets: '[data-drop-target]' });
