@@ -331,6 +331,10 @@ public sealed partial class FormaToolbar : FormaElementBase, IDisableable
     private bool IsRovingAttaching
         => RendererInfo.IsInteractive && !_hasRovingAnswered;
 
+    // The command bar's arrows stay out of the roving focus, which already scrolls the command it reaches into view.
+    private FreezePaneOptions RovedCommandBarOptions
+        => CommandBarOptions with { KeepsArrowsInTabOrder = false };
+
     private bool IsShortcutAttaching(ToolbarAction action)
         => action.ShortcutAriaKeys is { } shortcut && RendererInfo.IsInteractive && Target is not null && !Hidden
             && (!_answeredScope.Equals(CurrentScope) || !_answeredShortcuts.Contains((action.Command, shortcut)));

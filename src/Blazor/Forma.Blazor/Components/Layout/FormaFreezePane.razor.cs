@@ -75,6 +75,9 @@ public sealed partial class FormaFreezePane : FormaElementBase
     private string BackLabel
         => Options.ScrollBackLabel ?? (IsBlockAxis ? L["Scroll Up"] : L["Scroll Back"]);
 
+    private string? ArrowTabIndex
+        => Options.KeepsArrowsInTabOrder ? null : "-1";
+
     private string ForwardLabel
         => Options.ScrollForwardLabel ?? (IsBlockAxis ? L["Scroll Down"] : L["Scroll Forward"]);
 

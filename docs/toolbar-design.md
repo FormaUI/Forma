@@ -47,7 +47,8 @@ component of the host's own.
   label whichever way it renders.
 - **`Scrollable` decides the root.** Set, the items go on a `FormaCommandBar` rather than
   reinventing its scrolling track and overflow arrows, with `CommandBarOptions` deciding
-  how the track scrolls; unset, the toolbar renders its own
+  how the track scrolls. The arrows stay out of the Tab order, so the roving focus's arrow keys, Home and
+  End move between the commands alone, scrolling the command they reach into view; unset, the toolbar renders its own
   row and the items wrap, so a toolbar that cannot overflow carries none of the bar's
   observers or interop. The collapse sits once, on whichever element is the root:
   forwarded to the command bar when scrolling, owned through the toolbar's own

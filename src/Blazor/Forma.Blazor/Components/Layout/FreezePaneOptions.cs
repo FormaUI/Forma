@@ -29,6 +29,9 @@ public sealed record FreezePaneOptions
     /// <summary>The selector of the current element in the content, such as a strip's current tab, which the pane keeps in view.</summary>
     public string? CurrentSelector { get; init; }
 
+    /// <summary>Whether the arrows are stops of the page's Tab order, which a toolbar's roving focus leaves them out of.</summary>
+    internal bool KeepsArrowsInTabOrder { get; init; } = true;
+
     /// <summary>Inline scrolling by the scrollbar, with the pane's own arrow names.</summary>
     public static FreezePaneOptions Default { get; } = new();
 

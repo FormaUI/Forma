@@ -28,6 +28,25 @@
         }
 
         [Fact]
+        public async Task Should_leave_its_command_bar_s_arrows_out_of_the_tab_order_its_roving_focus_moves_through()
+        {
+            // Arrange
+            using var ctx = new FormaToolbarTests();
+            var probe = new DomProbe<ScrollState>(ctx);
+            var groups = Group(new ToolbarCommand { Id = "bold", Title = "Bold", Command = "bold" });
+            var cut = ctx.Render(@<FormaToolbar Label="Formatting" Items="groups" />);
+
+            // Act — the commands overflow the bar both ways
+            await probe.ReportAsync(new ScrollState(true, true, 0, 0));
+
+            // Assert
+            var arrows = cut.FindAll(".forma-freeze-pane-arrow");
+            Assert.Multiple(
+                () => Assert.Equal(2, arrows.Count),
+                () => Assert.All(arrows, arrow => Assert.Equal("-1", arrow.GetAttribute("tabindex"))));
+        }
+
+        [Fact]
         public void Should_isolate_the_direction_of_a_command_but_not_of_its_button()
         {
             // Arrange

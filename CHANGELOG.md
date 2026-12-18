@@ -58,6 +58,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   to as an optional third argument.
 - `FormaTabs` places a tab its host adds after the first render where the host's markup puts it, where the tab
   landed last in the strip.
+- A scrollable `FormaToolbar` keeps its overflow arrows out of the Tab order, so its arrow keys, Home and End move
+  between its commands alone, as the toolbar already scrolls the command they reach into view, where they also stopped
+  on the arrows.
 
 ## `1.0.0-preview.32`
 
