@@ -738,7 +738,8 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
         }
     }
 
-    // The factory creates the option, and the field alone commits its value; a refused text stays in the field with the list open.
+    // The factory creates the option, and the field alone commits its value; a refused text stays in the field with the list open. Text the
+    // reader typed while the factory ran stays in the field, theirs to resolve as any edit is, over the value the addition committed.
     private async Task AddAsync(string text)
     {
         if (_isAdding || OptionFactory is not { } optionFactory)
@@ -747,6 +748,7 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
         }
 
         _isAdding = true;
+        var textWhenAdding = _text;
         StateHasChanged();
 
         try
@@ -761,6 +763,13 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
             if (option is null)
             {
                 _announcement = L["\"{Text}\" wasn't added.", text];
+            }
+            else if (_isEdited && _text != textWhenAdding)
+            {
+                _heldOption = option;
+                _valueWhenEdited = option.Value;
+                CurrentValue = option.Value;
+                _announcement = L["\"{Text}\" was added.", option.Label];
             }
             else
             {

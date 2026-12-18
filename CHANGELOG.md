@@ -22,6 +22,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   it is.
 - `FormaComboBox` lists the options its host changes in place, as when the host adds one to the list it passed and
   renders again. It kept the entries it drew for as long as the host passed the same list.
+- `FormaComboBox` keeps text a reader types while its `OptionFactory` creates an option. The field commits the
+  created option's value as before, and the text typed since stays in the field with the list open, resolved as any
+  edit is when the reader leaves it, where the field wrote the option's label over it.
 
 ## `1.0.0-preview.32`
 

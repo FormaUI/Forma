@@ -741,6 +741,36 @@
         }
 
         [Fact]
+        public async Task Should_keep_text_typed_while_the_factory_ran_over_the_option_it_commits()
+        {
+            // Arrange
+            using var ctx = new FormaComboBoxTests();
+            var probe = new DomProbe<FocusState>(ctx);
+            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var router = new InputRouterProbe(ctx);
+            var model = new FakeModel();
+            List<SelectOption<int?>> options = [new(1, "Real Madrid")];
+            var created = new TaskCompletionSource<SelectOption<int?>?>();
+            Func<string, Task<SelectOption<int?>?>> factory = _ => created.Task;
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaComboBox TValue="int?" Id="team" @bind-Value="model.Status" Options="options" Label="Team" OptionFactory="factory" />
+            </FakeFormHost>);
+            await fields.TypeAsync(cut.Find("input"), "Getafe");
+            var adding = PressAsync(router, cut, "combobox.choose", "Enter");
+            await fields.TypeAsync(cut.Find("input"), "Getafe B");
+
+            // Act
+            await cut.ReleaseAsync(() => created.SetResult(new SelectOption<int?>(9, "Getafe CF")));
+            await adding;
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(9, model.Status),
+                () => Assert.Equal("Getafe B", fields.GetText(cut.Find("input"))),
+                () => Assert.Equal("true", cut.Find("input").GetAttribute("aria-expanded")));
+        }
+
+        [Fact]
         public async Task Should_list_an_option_its_host_adds_to_the_options_it_holds()
         {
             // Arrange
