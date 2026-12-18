@@ -7,6 +7,18 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The chart frame stays public, checking its own parameters
+
+*December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
+check for `1.0.0-preview.32`. Supersedes [the chart frame is internal](#the-chart-frame-is-internal).*
+
+- **Decided:** `FormaChartFrame` stays public and refuses parameters it can't draw, as `1.0.0-preview.32` shipped it;
+  `FormaLineChart` and `FormaBarChart` stay the charts a host draws.
+- **Why:** a component written in a `.razor` file can't be internal, since the compiler's generated half declares the
+  class public and an internal component can't stand as a markup tag, which both charts draw it as.
+- **Turned down:** rewriting the frame as a component of C# alone, rendered through builder code, which costs its markup
+  for no gain a host sees.
+
 ## A chart refuses values and times its arithmetic can't hold
 
 *December 18, 2026, by a session, fixing a finding of the stability check for `1.0.0-preview.32`.*
@@ -208,7 +220,8 @@ check for `1.0.0-preview.32`.*
 ## The chart frame is internal
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
-check for `1.0.0-preview.32`.*
+check for `1.0.0-preview.32`. Superseded the same day by
+[the chart frame stays public, checking its own parameters](#the-chart-frame-stays-public-checking-its-own-parameters).*
 
 - **Decided:** `FormaChartFrame` is internal to the charts assembly; `FormaLineChart` and `FormaBarChart` are the charts a
   host draws.
