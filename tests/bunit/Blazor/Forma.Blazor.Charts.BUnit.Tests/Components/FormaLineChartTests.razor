@@ -590,5 +590,47 @@
                 () => Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaLineChart Title="Load" Series="[undefined]" Range="ChartRange.Span" />)),
                 () => Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaLineChart Title="Load" Series='[CreateSeries("Load")]' Threshold='new ChartThreshold(double.NegativeInfinity, "Floor")' />)));
         }
+
+        [Fact]
+        public async Task Should_refuse_a_value_or_a_threshold_too_large_for_its_scale_to_round_out_within_a_double()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+            var largest = CreateSeries("Load", ("2026-11-23T08:00:00Z", double.MaxValue));
+
+            // Act & Assert
+            Assert.Multiple(
+                () => Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaLineChart Title="Load" Series="[largest]" Range="ChartRange.Span" />)),
+                () => Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaLineChart Title="Load" Series='[CreateSeries("Load")]' Threshold='new ChartThreshold(-double.MaxValue, "Floor")' />)));
+        }
+
+        [Fact]
+        public async Task Should_refuse_a_time_too_near_the_calendar_s_ends_for_its_periods_and_labels()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+            var load = CreateSeries("Load", ("2026-11-23T08:00:00Z", 1));
+            var lastYear = CreateSeries("Load", ("9999-01-01T00:00:00Z", 1), ("9999-12-31T00:00:00Z", 2));
+
+            // Act & Assert — a period ending past the last moment a DateTimeOffset holds, a span from its first, and a month's label past its last
+            Assert.Multiple(
+                () => Assert.Equal("end", Assert.Throws<ArgumentOutOfRangeException>(() => ctx.Render(@<FormaLineChart Title="Load" Series="[load]" Range="ChartRange.Day" End="DateTimeOffset.MaxValue" />)).ParamName),
+                () => Assert.Equal("start", Assert.Throws<ArgumentOutOfRangeException>(() => ctx.Render(@<FormaLineChart Title="Load" Series="[load]" Range="ChartRange.Span" Start="DateTimeOffset.MinValue" />)).ParamName),
+                () => Assert.Equal("series", Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaLineChart Title="Load" Series="[lastYear]" Range="ChartRange.Span" />)).ParamName));
+        }
+
+        [Fact]
+        public async Task Should_draw_a_span_reaching_the_last_year_it_takes()
+        {
+            // Arrange — the last moment a chart takes, on a clock fourteen hours ahead
+            using var ctx = await CreateContextAsync("Pacific/Kiritimati");
+            var load = CreateSeries("Load", ("9997-06-01T00:00:00Z", 1), ("9997-12-31T23:59:59Z", 2));
+
+            // Act
+            var cut = ctx.Render(@<FormaLineChart Title="Load" Series="[load]" Range="ChartRange.Span" />);
+
+            // Assert
+            Assert.Equal(2, ReadTable(cut).Length);
+        }
     }
 }

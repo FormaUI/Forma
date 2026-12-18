@@ -42,6 +42,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaLineChart` and `FormaBarChart` step their value axis by what a format of significant figures writes at the
   scale's magnitude, so no two gridlines read alike. Under `G2`, a scale from 1,000 to 1,100 reads `1E+03` and
   `1.1E+03`, where its five gridlines read `1E+03` three times and `1.1E+03` twice.
+- `FormaLineChart` and `FormaBarChart` refuse a value or a threshold beyond 10^300 either side of zero, and a start, an
+  end or a point's time outside the years 3 to 9997, with an `ArgumentException`, where the chart threw as it rendered,
+  as at `double.MaxValue` or an end of `DateTimeOffset.MaxValue`, since its scale or its periods couldn't be reckoned.
 
 ## `1.0.0-preview.32`
 

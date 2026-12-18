@@ -7,6 +7,19 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A chart refuses values and times its arithmetic can't hold
+
+*December 18, 2026, by a session, fixing a finding of the stability check for `1.0.0-preview.32`.*
+
+- **Decided:** `FormaLineChart` and `FormaBarChart` refuse a value or a threshold beyond 10^300 either side of zero,
+  and a start, an end or a point's time outside the years 3 to 9997, as
+  [the charts design](charts-design.md#decision-summary) states.
+- **Why:** a scale rounded out to even steps past a value near `double.MaxValue` overflows, and the periods, the labels
+  and the zone's clock of a time near either end of `DateTimeOffset` fall outside the calendar; both threw as the chart
+  rendered.
+- **Turned down:** clamping the scale or the times, which would draw values past the plot's edge or periods that never
+  were.
+
 ## A chart's value axis steps by what its format writes at the scale's magnitude
 
 *December 18, 2026, by a session, fixing a finding of the stability check for `1.0.0-preview.32`. Supersedes the

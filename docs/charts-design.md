@@ -28,11 +28,13 @@ question for a reader who can't see it.
   change of the zone's offset is as long as that day really is. Labels are written in the culture the chart renders in.
 - **Series are data.** `Series` holds one to four `ChartSeries`, each a name and its `ChartPoint`s, a time and a value.
   A point stands in the period that holds its time, the last one listed where several fall in one period, and a point
-  outside the range is not drawn.
+  outside the range is not drawn. A chart's times, its start, its end and its points', fall within the years 3 to 9997,
+  which leaves its periods, its labels and its zone's clock within the calendar; it refuses a time outside them.
 - **A gap is a gap.** A period with no point, or with a point whose value is null, draws nothing: a line breaks
   there, a bar is missing, a band stops, and the table and readout say there is no data. A gap is never a zero, and
   never `NaN`: null is the host saying a period has no data, while a value that isn't a finite number is an error in
-  the host's figures, which the chart refuses rather than hiding as a gap.
+  the host's figures, which the chart refuses rather than hiding as a gap. So is a value or a threshold beyond 10^300
+  either side of zero, past which the scale can't round out to an even step within a double.
 - **One axis.** Every series shares one value scale, from zero or the lowest value beneath it to the highest value or
   the threshold above it, rounded out to three or four even steps. A line chart whose values stand far from zero, such
   as an account's balance, leaves zero out with `IncludeZero`, fitting the scale to its values; a bar grows from zero,

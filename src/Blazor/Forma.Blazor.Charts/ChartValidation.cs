@@ -11,7 +11,16 @@ internal static class ChartValidation
     /// <summary>The most marks a chart's points carry, as many as its marks' shapes tell apart.</summary>
     public const int MaximumMarkCount = 4;
 
-    /// <summary>Checks a chart's title, its one to four named series and their values, and its threshold.</summary>
+    /// <summary>The largest magnitude a chart's value takes, which leaves its scale room to round out to an even step within a double.</summary>
+    public const double MaximumMagnitude = 1e300;
+
+    /// <summary>The earliest time a chart takes, which leaves thirteen months of periods and its zone's clock within the calendar.</summary>
+    public static readonly DateTimeOffset EarliestTime = new(3, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    /// <summary>The time a chart's times fall before, which leaves a period and a year of labels after them within the calendar.</summary>
+    public static readonly DateTimeOffset LatestTime = new(9998, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    /// <summary>Checks a chart's title, its one to four named series and their times and values, and its threshold.</summary>
     public static void Validate(string title, IReadOnlyList<ChartSeries> series, ChartThreshold? threshold)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title, "Title");
@@ -27,10 +36,17 @@ internal static class ChartValidation
 
             foreach (var point in entry.Points)
             {
-                if (point.Value is { } value && !double.IsFinite(value))
+                if (point.Value is { } value && !IsWithinScale(value))
                 {
                     throw new ArgumentException(
-                        string.Create(CultureInfo.InvariantCulture, $"A point's value is a finite number, or null for no data; the point of {entry.Name} at {point.Time:O} holds {value}."),
+                        string.Create(CultureInfo.InvariantCulture, $"A point's value is a finite number of magnitude at most {MaximumMagnitude:E0}, or null for no data; the point of {entry.Name} at {point.Time:O} holds {value}."),
+                        nameof(series));
+                }
+
+                if (!IsWithinCalendar(point.Time))
+                {
+                    throw new ArgumentException(
+                        string.Create(CultureInfo.InvariantCulture, $"A point's time falls from {EarliestTime:O} up to {LatestTime:O}; the point of {entry.Name} at {point.Time:O} falls outside it."),
                         nameof(series));
                 }
             }
@@ -45,16 +61,26 @@ internal static class ChartValidation
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(threshold.Label, "Threshold");
 
-            if (!double.IsFinite(threshold.Value))
+            if (!IsWithinScale(threshold.Value))
             {
-                throw new ArgumentException("A threshold's value is a finite number.", nameof(threshold));
+                throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"A threshold's value is a finite number of magnitude at most {MaximumMagnitude:E0}."), nameof(threshold));
             }
         }
     }
 
-    /// <summary>Checks that a start belongs to a span, and that a span ends no earlier than it starts.</summary>
+    /// <summary>Checks that a start belongs to a span, that a span ends no earlier than it starts, and that both fall within the times a chart takes.</summary>
     public static void ValidateSpan(ChartRange range, DateTimeOffset? start, DateTimeOffset? end)
     {
+        if (start is { } startTime && !IsWithinCalendar(startTime))
+        {
+            throw new ArgumentOutOfRangeException(nameof(start), startTime, string.Create(CultureInfo.InvariantCulture, $"A chart's start falls from {EarliestTime:O} up to {LatestTime:O}."));
+        }
+
+        if (end is { } endTime && !IsWithinCalendar(endTime))
+        {
+            throw new ArgumentOutOfRangeException(nameof(end), endTime, string.Create(CultureInfo.InvariantCulture, $"A chart's end falls from {EarliestTime:O} up to {LatestTime:O}."));
+        }
+
         if (start is not null && range is not ChartRange.Span)
         {
             throw new ArgumentException("A chart starts where its fixed range does, so a start belongs to a span alone.", nameof(start));
@@ -84,4 +110,10 @@ internal static class ChartValidation
             throw new ArgumentException("A band lies between two different series.", nameof(band));
         }
     }
+
+    private static bool IsWithinScale(double value)
+        => double.IsFinite(value) && Math.Abs(value) <= MaximumMagnitude;
+
+    private static bool IsWithinCalendar(DateTimeOffset time)
+        => time >= EarliestTime && time < LatestTime;
 }
