@@ -29,6 +29,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   step lies past the latest time, "must be 9:00 AM or earlier", where they also named a later time the field refuses.
 - `FormaCheckBox` stays indeterminate after a reader toggles it where its host keeps `Indeterminate` set. The browser
   clears the state on the click that toggles the checkbox, and the checkbox didn't set it again.
+- `FormaNumberInput` and `FormaCurrencyInput` read a full stop as the decimal separator in a culture whose own
+  separator a Latin keyboard doesn't type, as the Arabic decimal separator of `fa-IR`, `ps-AF` and `ur-IN` is, so
+  1.5 typed there is one and a half where the field said it must be a number.
 
 ## `1.0.0-preview.32`
 

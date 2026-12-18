@@ -3,6 +3,7 @@ namespace Forma.Blazor.Components.Inputs;
 using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Text;
 
 using Forma.Framework.Browser;
 using Forma.Framework.Browser.Interop.Text;
@@ -383,7 +384,7 @@ public sealed partial class FormaNumberInput<TValue> : FormaInputBase<TValue>, I
         object? number = null;
         result = default!;
 
-        if (Ungroup(RemoveDirectionalMarks(text), format) is not { } ungroupedText)
+        if (Ungroup(ReplaceFullStop(RemoveDirectionalMarks(text), format), format) is not { } ungroupedText)
         {
             return false;
         }
@@ -444,6 +445,16 @@ public sealed partial class FormaNumberInput<TValue> : FormaInputBase<TValue>, I
             ? string.Concat(text.Where(character => !DirectionalMarks.Contains(character)))
             : text;
 
+    // The text with a full stop read as the culture's decimal separator where a Latin keyboard doesn't type that separator, as it doesn't
+    // type the Arabic one Persian writes, the culture doesn't group with a full stop, and the text holds none of the culture's own separator.
+    private static string ReplaceFullStop(string text, NumberFormatInfo format)
+        => !Ascii.IsValid(format.NumberDecimalSeparator)
+            && format.NumberGroupSeparator != "."
+            && text.Contains('.', StringComparison.Ordinal)
+            && !text.Contains(format.NumberDecimalSeparator, StringComparison.Ordinal)
+                ? text.Replace(".", format.NumberDecimalSeparator, StringComparison.Ordinal)
+                : text;
+
     // The text without its group separators, or null where they do not group the whole part as the culture does: every group but the
     // first holds exactly the culture's count of digits for its place, the first holds no more than that, and no separator falls past the
     // decimal one. So in English 1,234 is a thousand and more, while 1,5 is refused rather than taken for fifteen.
@@ -497,7 +508,7 @@ public sealed partial class FormaNumberInput<TValue> : FormaInputBase<TValue>, I
     // The decimal places the text writes, past the culture's decimal separator, with trailing zeros left out.
     private static int CountDecimalPlaces(string text, CultureInfo culture)
     {
-        var trimmedText = text.Trim();
+        var trimmedText = ReplaceFullStop(text.Trim(), culture.NumberFormat);
         var decimalAt = trimmedText.IndexOf(culture.NumberFormat.NumberDecimalSeparator, StringComparison.Ordinal);
 
         return decimalAt < 0

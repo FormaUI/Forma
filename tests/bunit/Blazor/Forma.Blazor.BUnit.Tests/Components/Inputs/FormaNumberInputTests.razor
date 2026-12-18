@@ -261,6 +261,31 @@
         }
 
         [Theory]
+        [InlineData("fa-IR", "1.5", 1.5)]
+        [InlineData("fa-IR", "1٫5", 1.5)]
+        [InlineData("fa-IR", "1٬234.5", 1234.5)]
+        [InlineData("ps-AF", "-2.25", -2.25)]
+        public async Task Should_read_a_full_stop_for_a_decimal_separator_a_latin_keyboard_doesn_t_type(string name, string typed, double expected)
+        {
+            // Arrange — these cultures write the Arabic decimal separator, U+066B, and group with U+066C
+            using var ctx = new FormaNumberInputTests();
+            var fields = new TextFieldProbe(ctx);
+            using var culture = new CultureFixture(name);
+            var model = new Stock();
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaNumberInput @bind-Value="model.Price" Label="Price" MaxDecimalPlaces="2" />
+            </FakeFormHost>);
+
+            // Act
+            await fields.ChangeAsync(cut.Find("input"), typed);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal((decimal)expected, model.Price),
+                () => Assert.Empty(cut.FindAll(".forma-field-message")));
+        }
+
+        [Theory]
         [InlineData("en-US", "1,5")]
         [InlineData("en-US", "1,23,456")]
         [InlineData("en-US", "1234,567")]
