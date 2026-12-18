@@ -7,9 +7,24 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A composer's canvas takes what a transfer carries unless its host bounds it
+
+*December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
+check for `1.0.0-preview.33`. Supersedes the default of
+[a composer's canvas takes at most a mebibyte of characters](#a-composers-canvas-takes-at-most-a-mebibyte-of-characters).*
+
+- **Decided:** `ComposerOptions.DefaultMaxLength` is the 16 Mi characters a transfer between the browser and .NET
+  carries, and a host bounds a composer lower with `MaxLength`. The history keeps its bound of 8 Mi characters, which
+  holds the current state whatever its length.
+- **Why:** a default of a mebibyte refused the documents of two megabytes that Forma's browser checks save and export,
+  which the canvas took before, so it broke what hosts relied on.
+- **Turned down:** a default between the two, which still refuses documents of a size nothing else in Forma refuses.
+
 ## A composer's canvas takes at most a mebibyte of characters
 
-*December 18, 2026, by a session, fixing a finding of the stability check for `1.0.0-preview.33`.*
+*December 18, 2026, by a session, fixing a finding of the stability check for `1.0.0-preview.33`. Its default superseded
+the same day by
+[a composer's canvas takes what a transfer carries unless its host bounds it](#a-composers-canvas-takes-what-a-transfer-carries-unless-its-host-bounds-it).*
 
 - **Decided:** `ComposerOptions.MaxLength` bounds the characters a reader can bring the document's content to in an
   editor's canvas, its markup counted with its text, at `DefaultMaxLength`, 1,048,576, unless the host sets it. The

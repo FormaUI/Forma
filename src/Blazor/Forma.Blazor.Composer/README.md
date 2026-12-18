@@ -78,7 +78,7 @@ the composer taller, `HistoryCapacity` for the undo stack, `PlainTextUpdateOn` f
 typed into the plain text editor reaches the composer: as each character is typed, or, set to
 `TextUpdate.Change`, as the editor commits its edit, as it loses the focus or before a shortcut runs,
 and `MaxLength` for the most characters a reader can bring the document to in an editor's canvas,
-`DefaultMaxLength`, a mebibyte, unless it says otherwise.
+`DefaultMaxLength`, the 16 Mi characters a transfer between the browser and .NET carries, unless it says otherwise.
 
 An editor shows a document of its own format, and a plain text editor shows any document as its
 source text. A document no registered editor can show opens in a plain text editor, so a
