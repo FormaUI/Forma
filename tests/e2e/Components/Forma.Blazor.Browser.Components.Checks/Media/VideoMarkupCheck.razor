@@ -1,0 +1,12 @@
+@page "/{Runtime}/video-markup"
+
+@* A service's markup shown without a play control, which the service's script replaces as it renders it, and a control moving the player on to the service's next post. *@
+<FormaVideoPlayer Id="check" Source="@_source" Title="Post" DeferLoading="false" />
+<FormaButton Id="next-post" OnClick="ShowNextPost">Next Post</FormaButton>
+
+@code {
+    private string _source = "check:markup";
+
+    private void ShowNextPost()
+        => _source = "check:markup-next";
+}

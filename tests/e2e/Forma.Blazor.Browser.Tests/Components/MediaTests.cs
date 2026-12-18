@@ -55,12 +55,32 @@ public sealed class MediaTests
             await play.ClickAsync();
 
             // Assert
-            await Assertions.Expect(page.Locator("#markup .check-post")).ToHaveTextAsync("A post");
+            await Assertions.Expect(page.Locator("#markup .check-embed")).ToHaveTextAsync("A post");
             await ComponentChecks.WaitForPageStateAsync(
                 page,
                 "() => ({ isReached: window.formaEmbedLoads === 1, description: `the service's script loaded ${window.formaEmbedLoads ?? 0} times` })",
                 null,
                 "The service's script didn't load once");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_show_only_the_next_post_once_a_service_s_script_replaced_the_markup_before_it(string runtime)
+        {
+            // Arrange — the service's script having replaced the first post's markup with the post it rendered
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "video-markup");
+            await using var _ = context;
+
+            // The first post is the service's script's to render before the check acts, so an early run releases the scripts as it opens.
+            await ScriptHold.ReleaseAsync(page);
+            var posts = page.Locator("#check .check-embed");
+            await Assertions.Expect(posts).ToHaveTextAsync(["A post"]);
+
+            // Act
+            await page.Locator("#next-post").ClickAsync();
+
+            // Assert
+            await Assertions.Expect(posts).ToHaveTextAsync(["The next post"]);
         }
     }
 }

@@ -119,6 +119,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   held its hundred states whatever their length.
 - `TwemojiEmojiCatalog.Find` counts a term repeated in its text once, in any case, so a long text of one term costs
   what the term costs alone.
+- `FormaVideoPlayer` draws a service's markup afresh for each post it is given, so a service's script that replaced the
+  markup it rendered leaves nothing of the post before; the replaced post stayed beside the next one.
 
 ## `1.0.0-preview.32`
 

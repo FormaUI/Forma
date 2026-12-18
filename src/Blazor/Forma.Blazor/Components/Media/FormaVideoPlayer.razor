@@ -58,7 +58,8 @@
     }
     else if (Frame is HtmlPlayerFrame markup)
     {
-        <div role="group" aria-label="@Title">
+        @* A service's script replaces the markup it renders, which the renderer no longer tracks, so each markup is drawn afresh. *@
+        <div @key="markup.Html" role="group" aria-label="@Title">
             @((MarkupString)markup.Html)
             <a class="forma-video-player-fallback"
                href="@FallbackAddress"
