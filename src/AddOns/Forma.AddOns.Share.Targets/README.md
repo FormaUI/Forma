@@ -56,7 +56,8 @@ They take an item whose resource is at a public `http` or `https` address. Dropb
 the address to their service, which fetches the resource from it. The Google Drive and OneDrive
 targets fetch it on the host's server and upload it in one request, so each reads no more than its
 service takes in one: 5 MB for Google Drive and 250 MB for OneDrive. A larger resource fails the
-share. The resource's address must be one the host issued, never one built from what a reader typed,
+share, and so does one that takes longer to read, its body as well as its headers, than the
+connection's `Timeout`. The resource's address must be one the host issued, never one built from what a reader typed,
 since the host's server fetches it. The targets are scoped, beside the scoped token source.
 
 ```csharp

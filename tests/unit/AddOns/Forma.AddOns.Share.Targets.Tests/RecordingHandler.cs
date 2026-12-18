@@ -17,6 +17,9 @@ public sealed class RecordingHandler(HttpStatusCode status = HttpStatusCode.OK) 
     /// <summary>The length of the zeros answered to a GET of each absolute address, made as they are read.</summary>
     public Dictionary<string, long> GeneratedDownloads { get; } = [];
 
+    /// <summary>The absolute addresses whose GET answers its headers and then sends nothing more until it is canceled.</summary>
+    public HashSet<string> StalledDownloads { get; } = [];
+
     /// <summary>Whether a generated download's answer declares its length.</summary>
     public bool DeclaresLength { get; set; } = true;
 
@@ -36,6 +39,11 @@ public sealed class RecordingHandler(HttpStatusCode status = HttpStatusCode.OK) 
         if (request.Method == HttpMethod.Get && GeneratedDownloads.TryGetValue(request.RequestUri!.ToString(), out var length))
         {
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new GeneratedContent(this, length) };
+        }
+
+        if (request.Method == HttpMethod.Get && StalledDownloads.Contains(request.RequestUri!.ToString()))
+        {
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new StalledStream()) };
         }
 
         Request = request;
@@ -91,6 +99,50 @@ public sealed class RecordingHandler(HttpStatusCode status = HttpStatusCode.OK) 
 
             return read;
         }
+
+        public override void Flush()
+        {
+        }
+
+        public override long Seek(long offset, SeekOrigin origin)
+            => throw new NotSupportedException();
+
+        public override void SetLength(long value)
+            => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count)
+            => throw new NotSupportedException();
+    }
+
+    // A body that never arrives: each read waits until it is canceled.
+    private sealed class StalledStream : Stream
+    {
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => false;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            await new TaskCompletionSource().Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+            return 0;
+        }
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+            => ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+        public override int Read(byte[] buffer, int offset, int count)
+            => throw new NotSupportedException();
 
         public override void Flush()
         {

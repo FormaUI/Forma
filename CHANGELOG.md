@@ -437,6 +437,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaChartFrame` checks its parameters as `FormaLineChart` and `FormaBarChart` do, which now leave the checks to
   it. A host rendering the frame itself drew a chart from a blank title, more than four series, a threshold that
   isn't a finite number, a start outside a span or a band past its series.
+- `GoogleDriveShare` and `OneDriveShare` fail a share whose resource takes longer to read than their connection's
+  `Timeout`, 100 seconds unless the host's `HttpClient` sets another, with a `TimeoutException` the share menu reports.
+  The timeout covered only the wait for the resource's headers, so a source that stalled after them held the share
+  until the reader closed the page.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

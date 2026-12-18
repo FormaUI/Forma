@@ -36,6 +36,21 @@ public sealed class CloudShareTests
             () => Assert.InRange(handler.GeneratedBytesRead, 0, limit + ReadAllowance));
     }
 
+    private static async Task AssertTimesOutAStalledSourceAsync(Func<HttpClient, AccountShare> createTarget, CancellationToken cancellationToken)
+    {
+        // Arrange
+        using var handler = new RecordingHandler { StalledDownloads = { "https://example.com/files/kit.zip" } };
+        using var http = new HttpClient(handler) { Timeout = TimeSpan.FromMilliseconds(100) };
+        using var target = createTarget(http);
+
+        // Act
+        var sharing = target.ShareAsync(CreateFile(), cancellationToken);
+
+        // Assert
+        await Assert.ThrowsAsync<TimeoutException>(() => sharing);
+        Assert.Null(handler.Request);
+    }
+
     public sealed class Dropbox
     {
         [Fact]
@@ -66,6 +81,10 @@ public sealed class CloudShareTests
         public Task Should_fail_a_resource_larger_than_one_upload_takes_without_reading_past_it(bool declaresLength)
             => AssertRefusesLargerThanAsync(http => new GoogleDriveShare(CreateTokens(), http), 5L * 1024 * 1024, declaresLength);
 
+        [Fact(Timeout = 10_000)]
+        public Task Should_time_out_a_resource_whose_body_stalls_after_its_headers()
+            => AssertTimesOutAStalledSourceAsync(http => new GoogleDriveShare(CreateTokens(), http), TestContext.Current.CancellationToken);
+
         [Fact]
         public async Task Should_fetch_the_resource_and_upload_it_under_its_name()
         {
@@ -93,6 +112,10 @@ public sealed class CloudShareTests
         [InlineData(false)]
         public Task Should_fail_a_resource_larger_than_one_upload_takes_without_reading_past_it(bool declaresLength)
             => AssertRefusesLargerThanAsync(http => new OneDriveShare(CreateTokens(), http), 250L * 1024 * 1024, declaresLength);
+
+        [Fact(Timeout = 10_000)]
+        public Task Should_time_out_a_resource_whose_body_stalls_after_its_headers()
+            => AssertTimesOutAStalledSourceAsync(http => new OneDriveShare(CreateTokens(), http), TestContext.Current.CancellationToken);
 
         [Fact]
         public async Task Should_put_the_resource_under_its_name_through_graph()
