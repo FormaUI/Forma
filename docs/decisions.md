@@ -7,6 +7,32 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## `1.0.0-preview.32` carries the check's finished fixes, and the rest follows it
+
+*December 18, 2026, by the maintainer, during the stability check for `1.0.0-preview.32`.*
+
+- **Decided:** `1.0.0-preview.32` is released once the check's first round lands on `dev`. It carries:
+  - the first round's fixes: the data view, the sanitizer's balance, the file viewer's surfaces, the inputs and the
+    external services;
+  - the fixes of the independent review of that round;
+  - the finished localization and components fixes.
+
+  The explorer and inputs batches, the small fixes still to build, the decisions recorded during the check that are still
+  to build, and the security scan's second pass follow the release, for the next one.
+- **Why:** the release is needed now, and every fix it carries is proven by a test that fails without it.
+- **Turned down:** holding the release about four more hours for the whole check, and releasing the first round alone.
+
+## The chart layout's quadratic passes wait for a measurement
+
+*December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
+check for `1.0.0-preview.32`.*
+
+- **Decided:** the chart layout's two quadratic passes, over every moment and back over the standing spans, stay until
+  paired runs measure them against a chart of the size hosts draw. The work is recorded in the features status.
+- **Why:** a change made for speed is kept only where a measurement shows it helps, and nothing has measured what the
+  passes cost at the sizes hosts draw.
+- **Turned down:** rewriting the passes during the check, unmeasured.
+
 ## A slider takes an off-step value at its nearest step
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
