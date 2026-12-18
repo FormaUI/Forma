@@ -60,7 +60,7 @@ var result = await commands.ExecuteAsync(command, context, interaction);
 | `ComposerCommandRegistry` | Every command the composer can run. `ExecuteAsync` runs the engine's own commands first, then the plugin that named the command or its prefix, and answers `ComposerCommandResult.Engine`, `Plugin` or `Unhandled`. |
 | `ComposerKeyBindingSource` | `Default` carries the engine's shortcuts: Ctrl+Z for undo, Ctrl+Y and Ctrl+Shift+Z for redo. |
 | `ComposerToolbarLayout` | `Create` for an editor's toolbar and `CreateForView` for a view's bar lay contributions out as `Rows` of `ComposerToolbarRowLayout`, localized through the function they are given. `Coalesce` folds groups sharing an identifier into the first of them. |
-| `ComposerHistory` | The `IComposerHistory` undo and redo stack, holding at most the number of states it is created with. |
+| `ComposerHistory` | The `IComposerHistory` undo and redo stack, holding at most the number of states it is created with, and at most the characters it is created with across them, `DefaultMaxCharacters` unless it is told otherwise, dropping the oldest first. |
 | `ComposerRegionRegistry` | The `IComposerRegionRegistry` the status strip and the gutter draw from, raising `Changed` when an item or marker is created, changed or disposed. |
 | `ComposerText` | Operations on a document's raw content: `GetWordAt`, `GetSelected` and `GetLines` answer `ComposerTextSpan`s, and `Replace` and `ReplaceAll` answer a `ComposerEdit`, the new content with the selection to restore. |
 | `DocumentConverterRegistry` | The registered `IComposerDocumentConverter`s by the pair of formats: `Register`, `Find`, `CanConvert`, and `Convert`, which answers a `ComposerConversionResult`. |

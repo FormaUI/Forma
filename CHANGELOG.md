@@ -114,6 +114,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `OfficeResourceProvider` and `MarkdownResourceProvider` convert a document of at most their `MaxContentBytes`, 16 MiB
   and 1 MiB unless the host sets it, as their `DefaultMaxContentBytes` hold, and return null for a longer one, reading
   it no further than one buffer past the bound. They read a document of any length whole.
+- `ComposerHistory` holds at most 8 Mi characters across its states, as `DefaultMaxCharacters` holds, unless its new
+  `maxCharacters` argument says otherwise, dropping the oldest states first and keeping the one the document holds. It
+  held its hundred states whatever their length.
 
 ## `1.0.0-preview.32`
 

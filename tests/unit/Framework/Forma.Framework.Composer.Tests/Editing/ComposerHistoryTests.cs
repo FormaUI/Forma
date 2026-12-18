@@ -7,6 +7,9 @@ using Xunit;
 
 public sealed class ComposerHistoryTests
 {
+    // The characters a history holds by default.
+    private const int DefaultMaxCharacters = 8 * 1024 * 1024;
+
     private static ComposerDocument CreateDocument(string content)
         => new(ComposerDocumentFormat.Html, content);
 
@@ -183,10 +186,99 @@ public sealed class ComposerHistoryTests
     }
 
     [Fact]
+    public void Should_discard_the_oldest_states_beyond_the_characters_it_holds()
+    {
+        // Arrange — three states, of which two fit in the characters a history holds by default
+        var history = new ComposerHistory();
+        var length = (DefaultMaxCharacters / 3) + 1;
+        history.Record(CreateDocument(new string('a', length)));
+        history.Record(CreateDocument(new string('b', length)));
+
+        // Act
+        history.Record(CreateDocument(new string('c', length)));
+        var undone = history.Undo();
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(CreateDocument(new string('b', length)), undone),
+            () => Assert.False(history.CanUndo));
+    }
+
+    [Fact]
+    public void Should_keep_the_state_the_document_holds_however_many_characters_it_holds()
+    {
+        // Arrange
+        var history = new ComposerHistory();
+        history.Record(CreateDocument("aaaa"));
+
+        // Act
+        history.Record(CreateDocument(new string('b', DefaultMaxCharacters + 1)));
+        var isLongStateUndoable = history.CanUndo;
+        history.Record(CreateDocument("cccc"));
+        var undone = history.Undo();
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.False(isLongStateUndoable),
+            () => Assert.Null(undone),
+            () => Assert.False(history.CanUndo));
+    }
+
+    [Fact]
+    public void Should_count_the_characters_of_states_undone_until_a_new_state_drops_them()
+    {
+        // Arrange — three states of a quarter of the characters each, two undone, then two new ones recorded in their place
+        var history = new ComposerHistory();
+        var length = DefaultMaxCharacters / 4;
+        history.Record(CreateDocument(new string('a', length)));
+        history.Record(CreateDocument(new string('b', length)));
+        history.Record(CreateDocument(new string('c', length)));
+        history.Undo();
+        history.Undo();
+
+        // Act
+        history.Record(CreateDocument(new string('d', length)));
+        history.Record(CreateDocument(new string('e', length)));
+        var undone = history.Undo();
+        var undoneAgain = history.Undo();
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(CreateDocument(new string('d', length)), undone),
+            () => Assert.Equal(CreateDocument(new string('a', length)), undoneAgain));
+    }
+
+    [Fact]
+    public void Should_hold_the_characters_it_is_created_with()
+    {
+        // Arrange
+        var history = new ComposerHistory(maxCharacters: 10);
+        history.Record(CreateDocument("aaaa"));
+        history.Record(CreateDocument("bbbb"));
+
+        // Act
+        history.Record(CreateDocument("cccc"));
+        var undone = history.Undo();
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(CreateDocument("bbbb"), undone),
+            () => Assert.False(history.CanUndo),
+            () => Assert.Equal(8 * 1024 * 1024, ComposerHistory.DefaultMaxCharacters));
+    }
+
+    [Fact]
     public void Should_reject_a_capacity_below_one()
     {
         // Act & Assert
         Assert.Throws<ArgumentOutOfRangeException>(() => new ComposerHistory(0));
+    }
+
+    [Fact]
+    public void Should_reject_a_character_capacity_below_one()
+    {
+        // Act & Assert
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ComposerHistory(maxCharacters: 0));
     }
 
     [Fact]
