@@ -3270,6 +3270,24 @@
             Assert.NotNull(cut.Find(".forma-dialog"));
             Assert.NotNull(cut.Find(".forma-file-viewer"));
         }
+
+        [Fact]
+        public async Task Should_step_the_preview_to_a_sibling_the_items_on_screen_no_longer_list()
+        {
+            // Arrange — the preview open on the first of two, the items on screen then read again without the second
+            using var ctx = new FormaExplorerTests();
+            IReadOnlyList<ResourceInfo> resources = [new ImageResourceInfo("https://example.com/a.jpg"), new ImageResourceInfo("https://example.com/b.jpg")];
+            var cut = ctx.Render(@<FormaExplorer Items="@(CatalogItem.ForAll(resources))" />);
+            var explorer = cut.FindComponent<FormaExplorer>();
+            await PressCardAsync(cut, "a.jpg");
+            explorer.Render(parameters => parameters.Add(p => p.Items, CatalogItem.ForAll(resources.Take(1))));
+
+            // Act
+            await cut.Find(".forma-file-viewer-nav-next").ClickAsync(new MouseEventArgs());
+
+            // Assert
+            Assert.Equal("https://example.com/b.jpg", cut.Find("img.forma-file-viewer-image").GetAttribute("src"));
+        }
     }
 
     public sealed class FolderTree

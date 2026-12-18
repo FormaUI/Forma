@@ -1422,15 +1422,9 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
         return false;
     }
 
+    // The preview steps among the siblings it opened among, which a refresh of the items on screen leaves in place.
     private void HandlePreviewNavigate(string source)
-    {
-        var nextItem = VisibleItems.FirstOrDefault(item => item.Resource?.Source == source);
-
-        if (nextItem?.Resource is { } resource)
-        {
-            _preview.NavigateTo(resource);
-        }
-    }
+        => _preview.NavigateTo(source);
 
     // A file and a folder are renamed alike, the items read again once the host carried the rename out.
     private async Task ApplyRenameAsync(ICatalogItem target, string newName)
@@ -1640,12 +1634,12 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
     private void OpenPreview(ResourceInfo resource)
     {
         // Captured once so the viewer is not handed a new list on every unrelated render.
-        IReadOnlyList<string> siblings =
+        IReadOnlyList<ResourceInfo> siblings =
         [
             .. VisibleItems
                 .Where(sibling => sibling.Permits(ItemOptions, CatalogItemCapabilities.View))
-                .Select(sibling => sibling.Resource?.Source)
-                .OfType<string>()
+                .Select(sibling => sibling.Resource)
+                .OfType<ResourceInfo>()
         ];
 
         _preview.Open(resource, siblings);

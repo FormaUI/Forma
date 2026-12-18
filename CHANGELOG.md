@@ -128,6 +128,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `ComposerOptions.MaxLength` bounds the characters a reader can bring the document to in an editor's canvas, its
   markup counted, at `DefaultMaxLength`, 1,048,576, unless the host sets it; `FormaRichTextEditor` takes the cascaded
   `ComposerOptions` to read it. The canvas took any text a transfer carries.
+- `FormaExplorer`'s preview steps to each sibling it opened among, however the items on screen change while it is
+  open: `ExplorerPreview.Open` takes the siblings' resources, and `NavigateTo` a sibling's source. Its previous and
+  next did nothing for a sibling a refresh had taken off the screen.
 
 ## `1.0.0-preview.32`
 
