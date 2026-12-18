@@ -84,6 +84,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   checked it.
 - A statically rendered data view opens sorted as its address says, where it drew its rows unsorted. `FormaDataGrid`
   and `FormaDataSortMenu` apply the sort as they set their parameters, rather than once they have rendered.
+- `FormaExplorer`'s file chooser offers the kinds of file `AcceptedUploadKinds`, or failing it the kinds the explorer
+  lists, name: a glob of an extension as that extension, a kind of type as every type of it, and a media type as
+  itself, and every file where they name none. It offered images, videos and audio alone, so a document an explorer
+  took couldn't be chosen.
 
 ## `1.0.0-preview.32`
 

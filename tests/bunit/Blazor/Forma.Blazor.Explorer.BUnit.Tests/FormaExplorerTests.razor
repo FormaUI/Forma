@@ -352,6 +352,27 @@
 
     public sealed class Uploading
     {
+        [Theory]
+        [InlineData(null, null)]
+        [InlineData("contentType:image;application/pdf", "image/*,application/pdf")]
+        [InlineData("globs:*.docx;*.PDF", ".docx,.PDF")]
+        [InlineData("globs:report-*.pdf", null)]
+        public async Task Should_offer_the_file_chooser_the_kinds_of_file_it_takes(string? acceptedUploadKinds, string? accept)
+        {
+            // Arrange
+            using var ctx = new FormaExplorerTests();
+            var cut = ctx.Render(@<FormaExplorer Items="[]"
+                                                Store="new FakeFileStore()"
+                                                ItemOptions="ExplorerItemOptions.Default"
+                                                Constraints="@(new CatalogConstraints { AcceptedUploadKinds = acceptedUploadKinds })" />);
+
+            // Act
+            await cut.Find(".forma-explorer-upload-button").ClickAsync(new());
+
+            // Assert
+            Assert.Equal(accept, cut.Find(".forma-explorer-upload-panel input[type=file]").GetAttribute("accept"));
+        }
+
         [Fact]
         public async Task Should_refuse_a_file_beyond_the_ceiling_on_one_file()
         {

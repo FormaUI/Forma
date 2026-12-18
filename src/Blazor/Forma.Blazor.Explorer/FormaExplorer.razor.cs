@@ -38,7 +38,6 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
         ShowConfirmAction = false
     };
 
-    private static readonly FilePickerOptions UploadPickerOptions = new() { Accept = "image/*,video/*,audio/*" };
 
     /// <summary>The currently active folder, or null for every item.</summary>
     [Parameter] public ICatalogFolderItem? CurrentFolder { get; set; }
@@ -195,6 +194,9 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
 
     // The kinds an upload may add, where null is the kinds the explorer lists.
     private CatalogResourceFilter? _uploadFilter;
+
+    // The file chooser's options, made for the filter of the kinds an upload may add.
+    private (CatalogResourceFilter? Filter, FilePickerOptions Options) _uploadPicker = (null, new());
 
     // The groups of the browsing sequence under way, defined against the moment it started.
     private CatalogGrouping? _grouping;
@@ -1465,6 +1467,54 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
 
         await OnUploaded.InvokeAsync(uploadedResources);
         await RefreshProviderAsync();
+    }
+
+    private FilePickerOptions UploadPickerOptions
+    {
+        get
+        {
+            var filter = _uploadFilter ?? _collection.Filter;
+
+            if (!ReferenceEquals(filter, _uploadPicker.Filter))
+            {
+                _uploadPicker = (filter, new() { Accept = GetAcceptedFileTypes(filter) });
+            }
+
+            return _uploadPicker.Options;
+        }
+    }
+
+    // The file chooser offers the kinds an upload may add: a glob naming an extension as that extension, a kind of type as every type of
+    // it, and a media type as itself. A filter naming a glob of any other shape leaves the chooser offering every file, and the explorer
+    // refuses the files the filter doesn't take once they are picked.
+    private static string? GetAcceptedFileTypes(CatalogResourceFilter? filter)
+    {
+        if (filter is null)
+        {
+            return null;
+        }
+
+        List<string> fileTypes = [];
+
+        foreach (var glob in filter.Globs)
+        {
+            if (!glob.StartsWith("*.", StringComparison.Ordinal) || glob.AsSpan(2).IndexOfAny('*', '?') >= 0)
+            {
+                return null;
+            }
+
+            fileTypes.Add(glob[1..]);
+        }
+
+        foreach (var contentType in filter.ContentTypes)
+        {
+            if (!string.Equals(contentType, "folder", StringComparison.OrdinalIgnoreCase))
+            {
+                fileTypes.Add(contentType.Contains('/', StringComparison.Ordinal) ? contentType : $"{contentType}/*");
+            }
+        }
+
+        return fileTypes.Count == 0 ? null : string.Join(',', fileTypes);
     }
 
     private async Task HandleUploadFilesPickedAsync(IReadOnlyList<IBrowserFile> files)

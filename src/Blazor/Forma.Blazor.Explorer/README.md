@@ -207,7 +207,10 @@ and `ExplorerItemOptions.ReadOnly` permits browsing and selection.
 `Constraints` is a `CatalogConstraints` of the kinds the explorer lists and accepts, the kinds an
 upload may add where they differ, and the ceilings it keeps, each unlimited at zero but
 `MaxFileBytes`: an upload reads a file up to it, and up to `FileUploaderOptions.MaxFileSize`, 10 MiB,
-where it is zero, so a larger file is refused as it is picked. A refusal is announced in the explorer
+where it is zero, so a larger file is refused as it is picked. The file chooser offers the kinds an
+upload may add, and every file where a glob names more than an extension. A picked file's name,
+size and content type are what the reader's browser says of it: the explorer refuses a file whose
+claims the constraints leave out, and a host's store checks what it takes before it serves it. A refusal is announced in the explorer
 and raised through `OnRejected`. A folder can be chosen only where the
 accepted kinds name it, `contentType:image;folder`, and is entered otherwise, so an explorer that
 chooses images lets the reader into every folder to reach them:
