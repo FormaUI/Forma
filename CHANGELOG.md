@@ -25,6 +25,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaComboBox` keeps text a reader types while its `OptionFactory` creates an option. The field commits the
   created option's value as before, and the text typed since stays in the field with the list open, resolved as any
   edit is when the reader leaves it, where the field wrote the option's label over it.
+- `FormaTimePicker` and `FormaDateTimePicker` name the earlier step time alone for a time off the step whose later
+  step lies past the latest time, "must be 9:00 AM or earlier", where they also named a later time the field refuses.
 
 ## `1.0.0-preview.32`
 

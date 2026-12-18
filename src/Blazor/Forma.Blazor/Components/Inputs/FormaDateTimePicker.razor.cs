@@ -595,7 +595,8 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
             };
         }
 
-        // A time off the step names the two times either side of it that the step reaches.
+        // A time off the step names the two times either side of it that the step reaches, or the earlier alone where the later lies past
+        // the latest.
         if (Step is { } step)
         {
             var offset = (timeOfDay.Ticks - StepOrigin.Ticks + TimeSpan.TicksPerDay) % TimeSpan.TicksPerDay;
@@ -606,7 +607,9 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
                 var earlierTime = timeOfDay.Add(TimeSpan.FromTicks(-remainder));
                 var laterTime = earlierTime.Add(step);
 
-                return L["The {Field} field must be {Earlier} or {Later}.", FieldName, FormatTime(earlierTime), FormatTime(laterTime)];
+                return latestTime is { } latest && latest.Ticks - clock.Ticks < step.Ticks - remainder
+                    ? L["The {Field} field must be {Latest} or earlier.", FieldName, FormatTime(earlierTime)]
+                    : L["The {Field} field must be {Earlier} or {Later}.", FieldName, FormatTime(earlierTime), FormatTime(laterTime)];
             }
         }
 

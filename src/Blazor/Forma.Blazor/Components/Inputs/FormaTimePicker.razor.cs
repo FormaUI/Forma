@@ -292,7 +292,8 @@ public sealed partial class FormaTimePicker<TValue> : FormaInputBase<TValue>, ID
             };
         }
 
-        // A time off the step names the two times either side of it that the step reaches.
+        // A time off the step names the two times either side of it that the step reaches, or the earlier alone where the later lies past
+        // the field's range.
         if (Step is { } step)
         {
             var origin = Min ?? TimeOnly.MinValue;
@@ -304,7 +305,9 @@ public sealed partial class FormaTimePicker<TValue> : FormaInputBase<TValue>, ID
                 var earlierTime = time.Add(TimeSpan.FromTicks(-remainder));
                 var laterTime = earlierTime.Add(step);
 
-                return L["The {Field} field must be {Earlier} or {Later}.", FieldName, FormatTime(earlierTime), FormatTime(laterTime)];
+                return IsInRange(laterTime)
+                    ? L["The {Field} field must be {Earlier} or {Later}.", FieldName, FormatTime(earlierTime), FormatTime(laterTime)]
+                    : L["The {Field} field must be {Latest} or earlier.", FieldName, FormatTime(earlierTime)];
             }
         }
 
