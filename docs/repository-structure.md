@@ -852,7 +852,10 @@ of the host the culture checks start, and the components host itself running fro
 own. Each run reads from Git what changed since its last build and builds the checks first where a change reaches
 them, their project alone, unrestored and without its references, where a check alone changed; it lists the checks the
 filter selects, reads off the checks' sources which hosts they open, and builds a host a change reached only where a
-check selected opens it, leaving the other waiting until a run needs it. It starts the components host again where its
+check selected opens it, leaving the other waiting until a run needs it. Like the checks' project alone, the hosts build
+in one build process, since a parallel build compiles the localization's build tasks and evaluates the projects again in
+each of its processes, unless the build restores, as the first does, which builds every project in parallel. It starts
+the components host again where its
 build changed or it stopped answering, and runs the checks against it; the checks start everything else as in any run,
 the browsers among them. Each run holds one of the machine's run slots, through the tooling of the Dev-Workflows
 release the repository follows, from its build to its checks' end, so the host it keeps holds none between runs and

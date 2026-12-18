@@ -3884,7 +3884,12 @@ function Invoke-CheckLoop {
                     & $writeBuildPhase -Name "building $($Names -join ', ')"
                     $null = New-Item -ItemType Directory -Path $temporaryFolder -Force
                     [ordered]@{ solution = [ordered]@{ path = $solution; projects = @($Names | ForEach-Object { [System.IO.Path]::GetRelativePath($root, $projects[$_]) }) } } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $buildFilter
-                    dotnet build $buildFilter -c Release --nologo -v:q @restore | Out-Host
+                    # What a change reaches builds in one process too, unless the build restores, as a first build does, which
+                    # compiles every project. One process compiles the localization's build tasks once, where each process of a
+                    # parallel build compiles them again and evaluates the projects again, so the projects a change leaves up to
+                    # date take longer to confirm in parallel than one process takes to build what the change reached.
+                    $processes = @(if (-not $plan.Restores) { '-m:1' })
+                    dotnet build $buildFilter -c Release --nologo -v:q @processes @restore | Out-Host
                 }
 
                 # The build's lines go to the host, so what the block answers is whether it built, and a failed build stops the loop.

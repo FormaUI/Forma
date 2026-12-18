@@ -194,7 +194,11 @@ DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has
   other browser runs kept busy, its processor near full, as both runs met it. The checks' project alone builds after a
   change to a check in 10 to 13 seconds where it took 37 to 41, with two other runs on the machine, since the disposal
   analyzer, CA2000, follows a disposable one call deep in it rather than three, which took most of its compile time;
-  one call deep reports every leak three calls deep reports in a probe of how a check holds what it disposes.
+  one call deep reports every leak three calls deep reports in a probe of how a check holds what it disposes. The
+  components host builds after a change to a component's code and stylesheet in about 25 seconds where it took 45 to
+  52, and after a change to its library's public members in 36 to 41 where it took 58 to 70, in one build process
+  rather than one for each core, each of which compiled the localization's build tasks and evaluated the projects
+  again; the overflow menu's check on the Server reruns through the loop after such a change in 42 seconds.
   `affected.ps1` computes a change set's
   browser checks from Git, following each change through the types naming what it changed to the pages and hosts naming
   them, each check with the chain that chose it, and runs them through the loop, up to 50 facts and theories; a change
@@ -206,7 +210,8 @@ DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has
   took 46, its longest job the Windows examples' 15 minutes where the Windows gate's took 45. It runs on an integration
   branch, `candidate`, the nightly run and a run dispatched by hand alone, and files issues on the nightly run alone; a
   push runs nothing, its author having run the fast gate first. What remains:
-  - the components host's incremental build, two to three minutes after a change to a component;
+  - the components host's build after a change to a component, about 25 seconds, the component's library compiling for
+    5 of them and the 50 projects the change leaves up to date taking most of the rest;
   - each WebAssembly check starting its runtime anew, in a browser context of its own: the page is interactive about 2
     seconds after it opens, its 213 files, 7.6 MB, fetched from the local host within 0.6 of them. A context kept
     between checks, its storage cleared, fetches nothing and is interactive 0.2 seconds sooner, so the time is the
