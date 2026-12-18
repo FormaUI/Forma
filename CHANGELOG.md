@@ -27,6 +27,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   edit is when the reader leaves it, where the field wrote the option's label over it.
 - `FormaTimePicker` and `FormaDateTimePicker` name the earlier step time alone for a time off the step whose later
   step lies past the latest time, "must be 9:00 AM or earlier", where they also named a later time the field refuses.
+- `FormaCheckBox` stays indeterminate after a reader toggles it where its host keeps `Indeterminate` set. The browser
+  clears the state on the click that toggles the checkbox, and the checkbox didn't set it again.
 
 ## `1.0.0-preview.32`
 

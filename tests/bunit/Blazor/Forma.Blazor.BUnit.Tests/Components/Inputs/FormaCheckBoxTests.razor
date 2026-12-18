@@ -213,6 +213,28 @@
         }
 
         [Fact]
+        public async Task Should_set_the_indeterminate_state_again_after_a_toggle_clears_it_where_it_stays_indeterminate()
+        {
+            // Arrange — a host that keeps the checkbox indeterminate whatever the reader toggles
+            using var ctx = new FormaCheckBoxTests();
+            var model = new FakeModel();
+            var setIndeterminate = new HeldVoidCallHandler("setIndeterminate");
+            ctx.JSInterop.AddInvocationHandler(setIndeterminate);
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaCheckBox @bind-Value="model.Toggle" Indeterminate="true" />
+            </FakeFormHost>);
+            await cut.ReleaseAsync(setIndeterminate.SetVoidResult);
+
+            // Act — the browser clears the state as the click toggles the checkbox
+            cut.Find(".forma-checkbox").Change(true);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.True(model.Toggle),
+                () => Assert.Equal([true, true], setIndeterminate.HeldCalls.Select(call => call.Arguments[1] is true)));
+        }
+
+        [Fact]
         public void Should_not_call_into_script_when_it_is_never_indeterminate()
         {
             // Arrange

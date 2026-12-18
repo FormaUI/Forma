@@ -57,7 +57,8 @@ public sealed partial class FormaCheckBox : FormaInputBase<bool>, IDisableable
     protected override void OnInitialized()
         => _checkBox = new CheckBox(Context.JS);
 
-    // The browser alone keeps a reader from a disabled checkbox, so a change that reaches one is refused.
+    // The browser alone keeps a reader from a disabled checkbox, so a change that reaches one is refused. A click the browser lets toggle
+    // the checkbox also clears its indeterminate state, which is set again where the checkbox is to stay indeterminate.
     private void HandleChange(ChangeEventArgs args)
     {
         if (Disabled)
@@ -67,6 +68,7 @@ public sealed partial class FormaCheckBox : FormaInputBase<bool>, IDisableable
             return;
         }
 
+        _isIndeterminateApplied = false;
         CurrentValue = args.Value is true;
     }
 
