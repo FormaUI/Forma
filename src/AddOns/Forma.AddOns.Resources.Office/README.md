@@ -45,6 +45,18 @@ whose `Html` is the page and whose `Size` is the document's byte count.
 
 A sheet or deck past those limits ends with a line saying how much it shows.
 
+The provider converts a document of at most `MaxContentBytes`, `DefaultMaxContentBytes` or 16 MiB unless the host
+sets it, and returns null for a longer one, as for an address it doesn't claim, reading a stream it can't seek no
+further than one buffer past the bound. An Office document is a compressed package whose images the page carries
+inline, a third larger again, so 16 MiB holds a long report or a deck of a few dozen photos, while it bounds the
+memory and the time one conversion of a file a reader uploaded can take. A host sets it where it registers the provider:
+
+```csharp
+builder.Services.AddScoped<IResourceProvider>(services => new OfficeResourceProvider(
+    services.GetRequiredService<IResourceContentReader>(),
+    services.GetRequiredService<IStringLocale<OfficeResourceProvider>>()) { MaxContentBytes = 32 * 1024 * 1024 });
+```
+
 The HTML is safe to render as trusted: the text of a cell or a slide renders as text, links keep
 `http:`, `https:`, `mailto:` and `tel:` addresses, and a data URL is kept only as an image's source.
 

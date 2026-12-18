@@ -35,6 +35,17 @@ The provider claims an address by its extension, in any case, and returns a `Mar
 whose `Html` is the page and whose `Size` is the document's byte count. The document is read as
 UTF-8, honoring a byte order mark.
 
+The provider converts a document of at most `MaxContentBytes`, `DefaultMaxContentBytes` or 1 MiB unless the host
+sets it, and returns null for a longer one, as for an address it doesn't claim, reading it no further than one buffer
+past the bound. A mebibyte holds about five hundred pages of prose, more than a reader reads as one page,
+while it bounds the memory and the time one conversion of a file a reader uploaded can take. A
+host sets it where it registers the provider:
+
+```csharp
+builder.Services.AddScoped<IResourceProvider>(services =>
+    new MarkdownResourceProvider(services.GetRequiredService<IResourceContentReader>()) { MaxContentBytes = 4 * 1024 * 1024 });
+```
+
 The HTML is safe to render as trusted: raw HTML in the document renders as text, an attribute list
 in braces renders as text too, the one style kept is a table column's alignment, and links keep
 `http:`, `https:`, `mailto:`, `tel:`, relative and anchor addresses.

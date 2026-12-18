@@ -281,4 +281,41 @@ public sealed class MarkdownResourceProviderTests
         // Assert
         Assert.IsType<ArgumentNullException>(thrown);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Should_refuse_a_document_past_the_bytes_it_converts_by_default(bool isSeekable)
+    {
+        // Arrange — a document one byte past 1 MiB
+        var reader = new FakeResourceContentReader { IsSeekable = isSeekable }.Add("/media/notes.md", new string('a', (1024 * 1024) + 1));
+        var provider = new MarkdownResourceProvider(reader);
+
+        // Act
+        var resource = await provider.GetResourceAsync("/media/notes.md", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Null(resource),
+            () => Assert.False(reader.HasOpenStream));
+    }
+
+    [Fact]
+    public async Task Should_convert_a_document_of_the_bytes_it_is_told_to_convert_and_refuse_a_longer_one()
+    {
+        // Arrange
+        var reader = new FakeResourceContentReader { IsSeekable = false }.Add("/media/short.md", "12345").Add("/media/long.md", "123456");
+        var provider = new MarkdownResourceProvider(reader) { MaxContentBytes = 5 };
+
+        // Act
+        var shortResource = await provider.GetResourceAsync("/media/short.md", TestContext.Current.CancellationToken);
+        var longResource = await provider.GetResourceAsync("/media/long.md", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(5, Assert.IsType<MarkupResourceInfo>(shortResource).Size),
+            () => Assert.Null(longResource),
+            () => Assert.Equal(1024 * 1024, MarkdownResourceProvider.DefaultMaxContentBytes),
+            () => Assert.Throws<ArgumentOutOfRangeException>(() => new MarkdownResourceProvider(reader) { MaxContentBytes = 0 }));
+    }
 }

@@ -434,6 +434,48 @@ public sealed class OfficeResourceProviderTests
         Assert.IsType<ArgumentException>(thrown);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Should_refuse_a_document_past_the_bytes_it_converts_by_default(bool isSeekable)
+    {
+        // Arrange — a document one byte past 16 MiB
+        var reader = new FakeResourceContentReader { IsSeekable = isSeekable }.Add("/media/report.docx", new byte[(16 * 1024 * 1024) + 1]);
+        var provider = new OfficeResourceProvider(reader, CreateLocalizer());
+
+        // Act
+        var resource = await provider.GetResourceAsync("/media/report.docx", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Null(resource),
+            () => Assert.False(reader.HasOpenStream));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Should_convert_a_document_of_the_bytes_it_is_told_to_convert_and_refuse_a_longer_one(bool isSeekable)
+    {
+        // Arrange
+        var content = OfficeFixture.CreateDocx(document => document.AddParagraph("Bounded."));
+        var reader = new FakeResourceContentReader { IsSeekable = isSeekable }.Add("/media/report.docx", content);
+        var fitting = new OfficeResourceProvider(reader, CreateLocalizer()) { MaxContentBytes = content.Length };
+        var tooSmall = new OfficeResourceProvider(reader, CreateLocalizer()) { MaxContentBytes = content.Length - 1 };
+
+        // Act
+        var fitted = await fitting.GetResourceAsync("/media/report.docx", TestContext.Current.CancellationToken);
+        var refused = await tooSmall.GetResourceAsync("/media/report.docx", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Contains("Bounded.", Assert.IsType<MarkupResourceInfo>(fitted).Html, StringComparison.Ordinal),
+            () => Assert.Null(refused),
+            () => Assert.False(reader.HasOpenStream),
+            () => Assert.Equal(16 * 1024 * 1024, OfficeResourceProvider.DefaultMaxContentBytes),
+            () => Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeResourceProvider(reader, CreateLocalizer()) { MaxContentBytes = 0 }));
+    }
+
     [Fact]
     public void Should_reject_construction_without_a_reader()
     {

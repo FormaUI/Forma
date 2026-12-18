@@ -12,9 +12,13 @@ using Ganss.Xss;
 [SuppressMessage("Design", "CA1054:URI parameters should not be strings")]
 public sealed class OfficeResourceProvider : IResourceProvider
 {
+    /// <summary>The most bytes of a document the provider converts unless it is told otherwise, 16 MiB.</summary>
+    public const long DefaultMaxContentBytes = 16 * 1024 * 1024;
+
     private readonly Dictionary<string, IOfficeConverter> _convertersByExtension;
     private readonly IResourceContentReader _reader;
     private readonly HtmlSanitizer _sanitizer = CreateSanitizer();
+    private readonly long _maxContentBytes = DefaultMaxContentBytes;
 
     /// <summary>Creates the provider over the reader supplying document content.</summary>
     public OfficeResourceProvider(IResourceContentReader reader, IStringLocale<OfficeResourceProvider> locale)
@@ -34,6 +38,17 @@ public sealed class OfficeResourceProvider : IResourceProvider
 
     /// <summary>The extensions this provider claims, including the dot.</summary>
     public IEnumerable<string> ClaimedExtensions => _convertersByExtension.Keys;
+
+    /// <summary>The most bytes of a document the provider converts, <see cref="DefaultMaxContentBytes"/> unless it is set; a longer document is refused, as one the provider doesn't claim.</summary>
+    public long MaxContentBytes
+    {
+        get => _maxContentBytes;
+        init
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
+            _maxContentBytes = value;
+        }
+    }
 
     /// <inheritdoc />
     public async ValueTask<ResourceInfo?> GetResourceAsync(string source, CancellationToken cancellationToken)
@@ -56,8 +71,19 @@ public sealed class OfficeResourceProvider : IResourceProvider
 
         await using (content.ConfigureAwait(false))
         {
+            if (content.CanSeek && content.Length - content.Position > _maxContentBytes)
+            {
+                return null;
+            }
+
             // Open XML reads the package by seeking.
-            var bufferedStream = content.CanSeek ? null : await BufferAsync(content, cancellationToken).ConfigureAwait(false);
+            var bufferedStream = content.CanSeek ? null : await ReadAtMostAsync(content, _maxContentBytes, cancellationToken).ConfigureAwait(false);
+
+            if (!content.CanSeek && bufferedStream is null)
+            {
+                return null;
+            }
+
             var seekableStream = bufferedStream ?? content;
 
             try
@@ -79,11 +105,26 @@ public sealed class OfficeResourceProvider : IResourceProvider
         }
     }
 
-    private static async ValueTask<Stream> BufferAsync(Stream content, CancellationToken cancellationToken)
+    // The content, buffered, where it holds at most the bytes given, and null where it holds more, read no further than one
+    // buffer past them.
+    private static async ValueTask<MemoryStream?> ReadAtMostAsync(Stream content, long maxBytes, CancellationToken cancellationToken)
     {
         var buffer = new MemoryStream();
+        var chunk = new byte[81920];
+        int readCount;
 
-        await content.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+        while ((readCount = await content.ReadAsync(chunk, cancellationToken).ConfigureAwait(false)) > 0)
+        {
+            if (buffer.Length + readCount > maxBytes)
+            {
+                await buffer.DisposeAsync().ConfigureAwait(false);
+
+                return null;
+            }
+
+            await buffer.WriteAsync(chunk.AsMemory(0, readCount), cancellationToken).ConfigureAwait(false);
+        }
+
         buffer.Position = 0;
 
         return buffer;

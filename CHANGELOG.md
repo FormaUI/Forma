@@ -111,6 +111,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   longer. A name of any length reached the host.
 - `FormaExplorer` writes the dates of its details in the time zone of the `TimeProvider` it injects, as its date groups
   are, where it wrote them in the server's own zone.
+- `OfficeResourceProvider` and `MarkdownResourceProvider` convert a document of at most their `MaxContentBytes`, 16 MiB
+  and 1 MiB unless the host sets it, as their `DefaultMaxContentBytes` hold, and return null for a longer one, reading
+  it no further than one buffer past the bound. They read a document of any length whole.
 
 ## `1.0.0-preview.32`
 
