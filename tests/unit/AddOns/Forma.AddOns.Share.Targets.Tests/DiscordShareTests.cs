@@ -1,6 +1,8 @@
 namespace Forma.AddOns.Share.Targets.Tests;
 
 using System.Net;
+using System.Text;
+using System.Text.Json;
 
 using Forma.Framework.Resources;
 using Forma.Framework.Share;
@@ -70,5 +72,60 @@ public sealed class DiscordShareTests
         // Act + Assert
         await Assert.ThrowsAsync<HttpRequestException>(
             () => target.ShareAsync(new ShareItem { Address = "https://example.com/a" }, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Should_post_a_name_holding_a_mention_without_notifying_anyone()
+    {
+        // Arrange
+        using var handler = new RecordingHandler();
+        using var http = new HttpClient(handler);
+        using var target = new DiscordShare(Webhook, http);
+        var item = new ShareItem { Name = "@everyone", Address = "https://example.com/files/everyone.zip" };
+
+        // Act
+        await target.ShareAsync(item, TestContext.Current.CancellationToken);
+
+        // Assert
+        using var message = JsonDocument.Parse(handler.Body!);
+        Assert.Multiple(
+            () => Assert.Equal("@everyone\nhttps://example.com/files/everyone.zip", message.RootElement.GetProperty("content").GetString()),
+            () => Assert.Equal(0, message.RootElement.GetProperty("allowed_mentions").GetProperty("parse").GetArrayLength()));
+    }
+
+    [Fact]
+    public async Task Should_shorten_a_name_that_would_carry_the_message_past_discords_length()
+    {
+        // Arrange
+        using var handler = new RecordingHandler();
+        using var http = new HttpClient(handler);
+        using var target = new DiscordShare(Webhook, http);
+        const string address = "https://example.com/files/kit.zip";
+        var item = new ShareItem { Name = string.Concat(Enumerable.Repeat("\U0001F3C1", 1500)), Address = address };
+
+        // Act
+        await target.ShareAsync(item, TestContext.Current.CancellationToken);
+
+        // Assert
+        using var message = JsonDocument.Parse(handler.Body!);
+        var content = message.RootElement.GetProperty("content").GetString()!;
+        Assert.Multiple(
+            () => Assert.InRange(content.Length, 1990, 2000),
+            () => Assert.EndsWith($"…\n{address}", content, StringComparison.Ordinal),
+            () => Assert.All(content[..^(address.Length + 2)].EnumerateRunes(), rune => Assert.Equal(new Rune(0x1F3C1), rune)));
+    }
+
+    [Fact]
+    public void Should_refuse_an_address_longer_than_a_message_discord_takes()
+    {
+        // Arrange
+        using var target = new DiscordShare(Webhook);
+        var item = new ShareItem { Name = "Long", Address = $"https://example.com/{new string('a', 2000)}" };
+
+        // Act
+        var supports = target.Supports(item);
+
+        // Assert
+        Assert.False(supports);
     }
 }

@@ -102,6 +102,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaRichTextEditor` puts what a paste or a drop from outside its canvas carries into the canvas through the
   sanitizer, as its paste commands do, markup as markup and text alone as text. The browser wrote such content into
   the canvas as it came, which showed there unsanitized until the canvas committed.
+- `DiscordShare` posts a message that notifies nobody, so a file named `@everyone` is posted as text, and keeps the
+  message within the 2,000 characters Discord takes, shortening a name that would carry it past them; an item whose
+  address alone is longer can't be shared to Discord. A name holding a mention notified the channel, and a longer
+  message failed with a 400.
 
 ## `1.0.0-preview.32`
 

@@ -32,7 +32,7 @@ pictures.
 | Registrar | Options | Target |
 | --- | --- | --- |
 | `AddFormaMessengerSharing(configure)` | `MessengerShareOptions`: `AppId`, the host's Facebook app id, and `RedirectAddress`, where the dialog returns to | Opens Messenger's send dialog on a link or a picture that has an address. |
-| `AddFormaDiscordSharing(webhookAddress)` or `AddFormaDiscordSharing(configure)` | `DiscordShareOptions`: `WebhookAddress`, the channel webhook's address | Posts the item's name and address into the channel. |
+| `AddFormaDiscordSharing(webhookAddress)` or `AddFormaDiscordSharing(configure)` | `DiscordShareOptions`: `WebhookAddress`, the channel webhook's address | Posts the item's name and address into the channel, notifying nobody whatever mention the name holds, and the name shortened where the message would pass the 2,000 characters Discord takes. |
 
 The `configure` delegate sets options on top of any the host binds from configuration, and the
 options are validated when the application starts.
