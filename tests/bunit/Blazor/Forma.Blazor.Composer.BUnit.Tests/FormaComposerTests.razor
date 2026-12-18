@@ -1187,6 +1187,20 @@
         }
 
         [Fact]
+        public void Should_refuse_no_options()
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            var model = new TestModel();
+
+            // Act
+            var render = () => ctx.Render(@<FormaComposer @bind-Value="model.Body" Options="null!" />);
+
+            // Assert
+            Assert.Equal("Options", Assert.Throws<ArgumentNullException>(render).ParamName);
+        }
+
+        [Fact]
         public async Task Should_leave_a_non_markup_format_untouched()
         {
             // Arrange

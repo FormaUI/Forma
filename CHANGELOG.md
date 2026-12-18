@@ -140,6 +140,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   stored before ticked them again.
 - `FormaFileUploader` takes a new set after one whose callback failed, which the start of that set reports, where it
   threw the failure again and stored nothing more.
+- `FormaComposer` refuses a null `Options` with an `ArgumentNullException`, where it failed with a
+  `NullReferenceException` as it started.
 
 ## `1.0.0-preview.32`
 

@@ -196,6 +196,7 @@ public sealed partial class FormaComposer(
     /// <inheritdoc />
     protected override async Task OnInitializedAsync()
     {
+        ArgumentNullException.ThrowIfNull(Options);
         JoinForm(SettleEditorAsync);
         _assetLoader = new JSComposerAssetLoader(Context.JS);
         _inputRegistration = new InputRegistration(InputRouter, Context.JS, HandleActionAsync);
