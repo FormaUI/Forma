@@ -2556,7 +2556,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
             return;
         }
 
-        IEnumerable<TItem> changedItems = [.. previousSelection.Where(item => !_selectedSet.Contains(item)), .. _selectedSet.Where(item => !previousSelection.Contains(item))];
+        var changedItems = previousSelection.Where(item => !_selectedSet.Contains(item)).Concat(_selectedSet.Where(item => !previousSelection.Contains(item)));
         _itemRounds.Redraw(OrderFromReach(changedItems.Select(ItemKey), reachedItem));
     }
 
@@ -2566,13 +2566,24 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         => (!_selectionBounds.IsSingle && _selectionBounds.CanAdd(previousCount) != _selectionBounds.CanAdd(count))
             || (EnableCheckedSelection && _selectionBounds.CanRemove(previousCount) != _selectionBounds.CanRemove(count));
 
-    // The keys nearest the item reached first, or in the order shown where none was, then the keys of the items not on screen; keys one
-    // round draws whole keep the order they came in.
+    // The keys of the items a component draws, nearest the item reached first, or in the order shown where none was; keys one round
+    // draws whole keep the order they came in. A key no component draws is left out, since no component can draw it again.
     private List<object> OrderFromReach(IEnumerable<object> keys, TItem? reachedItem)
     {
-        List<object> orderedKeys = [.. keys];
+        var keyCount = 0;
+        List<object> orderedKeys = [];
 
-        if (orderedKeys.Count <= ItemRounds.RoundSize)
+        foreach (var key in keys)
+        {
+            keyCount++;
+
+            if (_itemRounds.IsDrawn(key))
+            {
+                orderedKeys.Add(key);
+            }
+        }
+
+        if (keyCount <= ItemRounds.RoundSize)
         {
             return orderedKeys;
         }

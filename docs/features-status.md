@@ -464,6 +464,11 @@ changed:
   [the decision record](decisions.md#a-data-view-reads-its-set-in-the-sets-own-order-for-a-selections-members) sets
   out.
 
+Measuring them found a selection handed over at large sizes costly with or without a master box, since the data view
+sorted the key of every item the selection changed. It orders only the drawn items' keys, which took a selection of all
+of 100,000 items from about 40 to 13 ms, as
+[the decision record](decisions.md#a-data-view-orders-only-the-drawn-items-a-selection-changes) sets out.
+
 <a id="themes"></a>
 
 ## Themes

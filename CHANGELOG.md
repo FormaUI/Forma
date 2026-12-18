@@ -151,6 +151,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A data view over a set it holds, with a master box that reaches the set, reads the set in its own order for the
   members of a selection its host hands over, where it read the set sorted. A sorted grid of 100,000 items adopts a
   selection of one item in a fifteenth of the time it took.
+- A data view takes a selection that changes thousands of items, its host's or its reader's, in a time that grows
+  with the items, where it sorted every changed item's key. A virtualizing grid of 100,000 items takes a selection of
+  all of them in a third of the time it took.
 
 ## `1.0.0-preview.32`
 

@@ -34,6 +34,11 @@ internal sealed class ItemRounds(TimeProvider clock, bool isInteractive)
     public IEnumerable<object> ItemKeys
         => _itemsByKey.Keys;
 
+    /// <summary>Whether a component draws the item <paramref name="key"/> names.</summary>
+    /// <param name="key">The item's key.</param>
+    public bool IsDrawn(object key)
+        => _itemsByKey.ContainsKey(key);
+
     /// <summary>Takes the host whose render each round draws in.</summary>
     /// <param name="host">The round host.</param>
     public void Attach(FormaDataViewRoundHost host)

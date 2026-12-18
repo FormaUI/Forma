@@ -7,6 +7,27 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A data view orders only the drawn items a selection changes
+
+*December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, measuring the costs
+the stability check left for `1.0.0-preview.33`.*
+
+- **Decided:** as a selection changes, a data view walks the items whose selection changed once, keeps the keys of the
+  items a component draws, and orders only those from the item the gesture reached. It collected every changed item's
+  key and sorted them all, though no component can draw again an item it doesn't draw, and a virtualizing view, which
+  holds no items of its own, ranked every key alike. A change of more items than a round holds is still told apart by
+  the count of every changed item, so the order the drawn items draw in stays as it was.
+- **Why:** a profile of a virtualizing grid of 1,000,000 items handed a selection of all of them, then cleared, spent
+  about two fifths of the work in that sort. Paired BenchmarkDotNet runs against `3e0d0846`, two rounds, handed a
+  selection to a virtualizing grid and cleared it. Without a master box, a selection of all of 100,000 items fell from
+  41 and 39 ms to 13 and 12 ms, half of them from 20 and 21 ms to 7.0 and 5.6 ms, and all of 1,000,000 from 331 and
+  330 ms to 139 and 96 ms. With a master box, which reads the set as well, all of 100,000 fell from 60 and 62 ms to 26
+  and 23 ms. A selection of one item, which never sorted, stayed at about 0.3 ms. At 100,000 items the allocation
+  halved, from 19.9 to 9.5 MB. At 10,000 items and under, every case stayed under 5.2 ms before and 3.8 ms after.
+- **Turned down:** keeping the sort, which held two and a half frames of 16 ms for a selection of all of a set of
+  100,000; and counting the changed items from the sets' sizes without walking them, which saves the walk but loses
+  the order the drawn items came in.
+
 ## A data view reads its set in the set's own order for a selection's members
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, measuring the costs
