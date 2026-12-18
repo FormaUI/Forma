@@ -5,7 +5,8 @@ using System.Diagnostics.CodeAnalysis;
 /// <summary>The opaque tokens the selection behavior names items on screen by.</summary>
 /// <remarks>
 /// A view that renews what it draws in passes, as a grid scrolled through a long set does, holds the keys it drew in its last two passes,
-/// and each pass lets go of the keys its pass before last drew; a key drawn outside every pass is held while the table lasts. A token stays
+/// and each pass lets go of the keys its pass before last drew, where the pass before it drew any: a view drawing nothing, as one showing its
+/// loading state does, lets go of nothing. A key drawn outside every pass is held while the table lasts. A token stays
 /// while anything holds its key, so a key drawn again keeps its token, and one view's passes never retire a token another view drew.
 /// </remarks>
 /// <typeparam name="TItem">The item the handle stands for.</typeparam>
@@ -25,6 +26,11 @@ internal sealed class ItemTokenTable<TItem>
         if (!_passes.TryGetValue(view, out var pass))
         {
             _passes[view] = new Pass();
+            return;
+        }
+
+        if (pass.CurrentKeys.Count == 0)
+        {
             return;
         }
 
