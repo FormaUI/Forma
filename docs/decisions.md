@@ -7,6 +7,22 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## An embedded player's frame opens no popups
+
+*December 18, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`. Supersedes
+[an embedded player's frame may open popups](#an-embedded-players-frame-may-open-popups).*
+
+- **Decided:** `FormaVideoPlayer`'s embedded frame is sandboxed with `allow-scripts allow-same-origin` alone, so the
+  players play, their links out to their own sites open nothing, and neither the frame nor anything it opens can
+  navigate the host page.
+- **Why:** the decision it supersedes rested on a popup giving the frame no control over the host page. A browser probe
+  showed that in Firefox a popup the frame opens, escaping the sandbox, can navigate the host page to another address;
+  Chrome refuses. Popups that stay sandboxed open YouTube's link as a broken window in both browsers.
+- **Turned down:**
+  - `allow-popups allow-popups-to-escape-sandbox`, which lets a hostile or compromised player send the host page
+    elsewhere in Firefox;
+  - `allow-popups` alone, which opens the players' links as broken windows.
+
 ## A data view shows an error where its source fails to load
 
 *December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
@@ -73,7 +89,8 @@ decision goes to the maintainer first. The entries whose date no record shows fo
 
 ## An embedded player's frame may open popups
 
-*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`. Superseded
+on December 18 by [an embedded player's frame opens no popups](#an-embedded-players-frame-opens-no-popups).*
 
 - **Decided:** `FormaVideoPlayer`'s embedded frame is sandboxed with `allow-scripts allow-same-origin allow-popups
   allow-popups-to-escape-sandbox`.
