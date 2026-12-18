@@ -601,7 +601,7 @@ public sealed partial class FormaVirtualize<TItem> : FormaComponentBase
         var previousCount = _count;
         var previousOffset = _offset;
         var previousViewport = _viewport;
-        var isAnchored = false;
+        double? anchoredOffset = null;
         ItemsProviderResult<TItem> result;
         List<TItem> loadedItems;
 
@@ -616,6 +616,13 @@ public sealed partial class FormaVirtualize<TItem> : FormaComponentBase
             }
 
             result = await answer;
+
+            // A read the list moved on from changes nothing, though its provider answered rather than giving up.
+            if (token.IsCancellationRequested)
+            {
+                return;
+            }
+
             loadedItems = [.. result.Items];
 
             var delta = result.TotalItemCount - previousCount;
@@ -623,15 +630,13 @@ public sealed partial class FormaVirtualize<TItem> : FormaComponentBase
             if (hadLoadedBefore && delta != 0
                 && AdjustForAnchor(result.TotalItemCount, previousCount, delta, previousOffset, previousViewport, firstIndex, loadedItems) is { } adjustedOffset)
             {
-                // The corrected range is computed against the set's new count, which lands early for that alone. The window
-                // itself moves by exactly what changed before it rather than being re-read from the corrected offset: an
-                // ancestor outside the list, a sticky header among them, can leave the offset negative at the true top, where
-                // it is clamped to zero, so deriving the window from pixels again does not track the same shift linearly.
-                isAnchored = true;
-                _count = result.TotalItemCount;
-                _offset = adjustedOffset;
-                firstIndex = Math.Clamp(firstIndex + delta, 0, _count);
-                end = Math.Clamp(end + delta, firstIndex, _count);
+                // The corrected range is computed against the set's new count. The window itself moves by exactly what changed
+                // before it rather than being re-read from the corrected offset: an ancestor outside the list, a sticky header among
+                // them, can leave the offset negative at the true top, where it is clamped to zero, so deriving the window from
+                // pixels again does not track the same shift linearly.
+                anchoredOffset = adjustedOffset;
+                firstIndex = Math.Clamp(firstIndex + delta, 0, result.TotalItemCount);
+                end = Math.Clamp(end + delta, firstIndex, result.TotalItemCount);
                 result = await provider(new ItemsProviderRequest(firstIndex, Math.Max(1, end - firstIndex), token));
                 loadedItems = [.. result.Items];
             }
@@ -639,6 +644,11 @@ public sealed partial class FormaVirtualize<TItem> : FormaComponentBase
             if (token.IsCancellationRequested)
             {
                 return;
+            }
+
+            if (anchoredOffset is { } offset)
+            {
+                _offset = offset;
             }
 
             // The set stays stale until a read that was not superseded answers, so the read that supersedes one still reads it again.
@@ -663,7 +673,7 @@ public sealed partial class FormaVirtualize<TItem> : FormaComponentBase
             }
 
             // A held or followed viewport is drawn at its old position until this render lands, so the real scroll is corrected after it.
-            if (isAnchored)
+            if (anchoredOffset is not null)
             {
                 await RenderAsync(token);
                 await _interop.ScrollToAsync(_offset);

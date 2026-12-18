@@ -408,6 +408,54 @@
         }
 
         [Fact]
+        public async Task Should_leave_the_list_as_it_stands_when_a_slice_it_moved_on_from_answers_a_changed_set()
+        {
+            // Arrange — the first slice answers at once; the next two are held, by a provider that answers whatever was cancelled
+            using var ctx = new FormaVirtualizeTests();
+            List<ItemsProviderRequest> requests = [];
+            var superseded = new TaskCompletionSource<ItemsProviderResult<Row>>();
+            var current = new TaskCompletionSource<ItemsProviderResult<Row>>();
+            ItemsProviderDelegate<Row> provider = request =>
+            {
+                requests.Add(request);
+
+                return requests.Count switch
+                {
+                    1 => ValueTask.FromResult(new ItemsProviderResult<Row>(CreateRows().Skip(request.StartIndex).Take(request.Count), 100)),
+                    2 => new ValueTask<ItemsProviderResult<Row>>(superseded.Task),
+                    3 => new ValueTask<ItemsProviderResult<Row>>(current.Task),
+                    _ => ValueTask.FromResult(new ItemsProviderResult<Row>(CreateRows(101).Skip(request.StartIndex).Take(request.Count), 101)),
+                };
+            };
+            var cut = ctx.Render(
+                @<div>
+                    <FormaVirtualize TItem="Row" ItemsProvider="provider" ItemKey="@(row => row.Id)" ItemSize="20" OverscanCount="2" AnchorMode="VirtualizeAnchorMode.None">
+                        <ItemContent Context="row"><div class="row">@row.Name</div></ItemContent>
+                    </FormaVirtualize>
+                </div>);
+            var virtualizer = Virtualizer(cut);
+            var supersededMove = virtualizer.InvokeAsync(() => virtualizer.Instance.HandleViewportAsync(0, 200, 20));
+            var currentMove = virtualizer.InvokeAsync(() => virtualizer.Instance.HandleViewportAsync(1000, 200, 20));
+
+            try
+            {
+                // Act — the slice moved on from answers a row added before the first
+                await cut.ReleaseAsync(() => superseded.SetResult(new ItemsProviderResult<Row>([new Row(100, "Row 100"), .. CreateRows(11)], 101)));
+
+                // Assert — nothing more asked for, and the count the list last read
+                Assert.Multiple(
+                    () => Assert.Equal(3, requests.Count),
+                    () => Assert.Equal(100, virtualizer.Instance.Count));
+            }
+            finally
+            {
+                await cut.ReleaseAsync(() => current.SetResult(new ItemsProviderResult<Row>(CreateRows().Skip(48).Take(14), 100)));
+                await supersededMove;
+                await currentMove;
+            }
+        }
+
+        [Fact]
         public async Task Should_keep_a_pinned_item_a_provider_answered_once_the_rendered_range_moves_away()
         {
             // Arrange
