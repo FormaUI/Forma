@@ -159,7 +159,9 @@ on a different country than the others.
 - **Generated ahead of time.** `scripts/Update-WorldMapData.ps1` reads a pinned Natural Earth release and a pinned
   CLDR release and writes the data the assembly carries: each country's shape or label point, projected; the clusters
   for each width; the English names as the component's locale call sites; and the Hebrew and Spanish names into their
-  language packs. Nothing is fetched at run time.
+  language packs. Each file it reads is pinned by its SHA-256, since a release's tag can move, and it reads a
+  territory's code only as two letters from A to Z, since the codes are written into the component's source. Nothing
+  is fetched at run time.
 - **Coverage is checked.** The script fails unless the countries it writes are exactly CLDR's territories, less the
   codes ISO reserves rather than assigns and Antarctica's, so a later release can't drop a country unnoticed.
 

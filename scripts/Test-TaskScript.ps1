@@ -209,6 +209,9 @@ Test-Case -Name 'the world map data update describes the countries it would writ
 Test-Case -Name 'a Natural Earth release that is not a version is refused' -Script 'Update-WorldMapData.ps1' `
     -Arguments @('-NaturalEarthVersion', 'five', '-WhatIf') -Fails
 
+Test-Case -Name 'a release whose downloads are not pinned is refused' -Script 'Update-WorldMapData.ps1' `
+    -Arguments @('-CldrVersion', '48.0.0', '-WhatIf') -Fails
+
 # The Android environment is downloaded and installed outside the repository, so what runs here is what it describes,
 # from the declaration as it stands, and what it refuses.
 $androidDeclaration = Get-Content -LiteralPath (Join-Path $repositoryRoot '.config' 'android.json') -Raw | ConvertFrom-Json

@@ -96,7 +96,7 @@ internal static class WorldMapSources
         var territories = containment
             .Where(entry => !entry.Key.Contains('-', StringComparison.Ordinal))
             .SelectMany(entry => entry.Value!["_contains"]!.AsArray().Select(member => member!.GetValue<string>()))
-            .Where(code => code.Length == 2 && !groups.Contains(code))
+            .Where(code => IsTerritoryCode(code) && !groups.Contains(code))
             .ToHashSet(StringComparer.Ordinal);
 
         return [.. territories.Where(code => mappings[code]?["_numeric"] is not null).Order(StringComparer.Ordinal)];
@@ -181,6 +181,11 @@ internal static class WorldMapSources
 
         return [.. drawn.Select(code => new SourceCountry(code, shapes.TryGetValue(code, out var polygons) ? polygons : [], labels[code]))];
     }
+
+    // Whether a code is a territory's, two letters from A to Z, rather than a group's number or anything else a download holds,
+    // since each code is written into the component's source.
+    private static bool IsTerritoryCode(string code)
+        => code is [>= 'A' and <= 'Z', >= 'A' and <= 'Z'];
 
     private static string? CodeOf(JsonNode feature)
     {
