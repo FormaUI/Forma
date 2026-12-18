@@ -17,18 +17,18 @@ public sealed class OneDriveShare(IShareTokenSource tokens, HttpClient? http = n
         => GetReachableSource(item) is not null;
 
     /// <inheritdoc />
-    protected override async Task ShareAsync(ShareItem item, string accessToken, CancellationToken cancellationToken)
+    protected override Task ShareAsync(ShareItem item, string accessToken, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        var bytes = await ShareSource.ReadAsync(Http, new Uri(GetReachableSource(item)!), MaximumLength, cancellationToken).ConfigureAwait(false);
-
         var address = new Uri($"https://graph.microsoft.com/v1.0/me/drive/root:/{Uri.EscapeDataString(item.Resource!.Name)}:/content");
-        using var request = new HttpRequestMessage(HttpMethod.Put, address);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        request.Content = new ByteArrayContent(bytes);
 
-        using var response = await Http.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        response.EnsureSuccessStatusCode();
+        return ShareSource.UploadAsync(Http, new Uri(GetReachableSource(item)!), MaximumLength, content =>
+        {
+            var request = new HttpRequestMessage(HttpMethod.Put, address) { Content = content };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+            return request;
+        }, cancellationToken);
     }
 }

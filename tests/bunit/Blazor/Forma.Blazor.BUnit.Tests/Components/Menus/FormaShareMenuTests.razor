@@ -513,6 +513,36 @@
         }
 
         [Fact]
+        public async Task Should_ignore_a_press_on_a_target_whose_share_is_under_way()
+        {
+            // Arrange
+            using var ctx = new FormaShareMenuTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            var gate = new TaskCompletionSource<bool>();
+            var shares = 0;
+            var cut = RenderMenu(ctx, loggerFactory, _ =>
+            {
+                shares++;
+
+                return gate.Task;
+            });
+            var sharing = FindVault(cut).ClickAsync(new());
+
+            // Act
+            var pressedAgain = FindVault(cut).ClickAsync(new());
+            await cut.ReleaseAsync(() => gate.SetResult(true));
+            await Task.WhenAll(sharing, pressedAgain);
+            var sharesWhileUnderWay = shares;
+            await FindVault(cut).ClickAsync(new());
+
+            // Assert — one share while the first was under way, and another once it ended
+            Assert.Multiple(
+                () => Assert.Equal(1, sharesWhileUnderWay),
+                () => Assert.Equal(2, shares),
+                () => Assert.Equal("Shared to Vault.", cut.Find(".forma-share-menu-notice").TextContent));
+        }
+
+        [Fact]
         public async Task Should_end_a_share_silently_once_the_reader_leaves_the_menu()
         {
             // Arrange

@@ -26,6 +26,12 @@ public sealed class RecordingHandler(HttpStatusCode status = HttpStatusCode.OK) 
     /// <summary>How many bytes of the generated downloads were read.</summary>
     public long GeneratedBytesRead { get; private set; }
 
+    /// <summary>How many bytes of the generated downloads were read when the last request arrived, before its body was read.</summary>
+    public long GeneratedBytesReadBeforeRequest { get; private set; }
+
+    /// <summary>The length the last request's body declared.</summary>
+    public long? RequestContentLength { get; private set; }
+
     /// <inheritdoc />
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
@@ -47,6 +53,8 @@ public sealed class RecordingHandler(HttpStatusCode status = HttpStatusCode.OK) 
         }
 
         Request = request;
+        GeneratedBytesReadBeforeRequest = GeneratedBytesRead;
+        RequestContentLength = request.Content?.Headers.ContentLength;
         Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 
         return new HttpResponseMessage(status);

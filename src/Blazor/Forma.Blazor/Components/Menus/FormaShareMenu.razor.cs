@@ -41,6 +41,7 @@ public sealed partial class FormaShareMenu(IShareConnections? connections = null
     private Clipboard _clipboard = default!;
     private Print _print = default!;
     private readonly CancellationTokenSource _shareCancellation = new();
+    private readonly HashSet<string> _sharingTargetIds = [with(StringComparer.Ordinal)];
     private Func<Task>? _refresh;
     private bool _canShareNatively;
     private bool _isExpanded;
@@ -140,10 +141,16 @@ public sealed partial class FormaShareMenu(IShareConnections? connections = null
     /// A target that requires an account and answers that it didn't share reports the account as missing, whatever the host's connection status said.
     /// A share that fails is reported in the menu and logged once: the service's failure, an <see cref="HttpRequestException"/> or a timeout, at
     /// warning level, and any other exception at error level. A share the menu's disposal cancels ends silently,
-    /// and a failed share is never retried, since a timeout can come after the service acted.
+    /// and a failed share is never retried, since a timeout can come after the service acted. A press on a target whose share is under way is
+    /// ignored, so one share runs to each target at a time.
     /// </remarks>
     private async Task ShareAsync(IShareTarget target)
     {
+        if (!_sharingTargetIds.Add(target.Id))
+        {
+            return;
+        }
+
         bool isShared;
 
         try
@@ -167,6 +174,10 @@ public sealed partial class FormaShareMenu(IShareConnections? connections = null
             _notice = L["Couldn't share to {Target}.", target.Title].Value;
 
             return;
+        }
+        finally
+        {
+            _sharingTargetIds.Remove(target.Id);
         }
 
         _notice = isShared

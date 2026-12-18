@@ -51,6 +51,18 @@ public sealed class CloudShareTests
         Assert.Null(handler.Request);
     }
 
+    // A resource long enough to take many chunks.
+    private const long StreamedLength = 1024 * 1024;
+
+    private static async Task ShareGeneratedAsync(RecordingHandler handler, Func<HttpClient, AccountShare> createTarget, CancellationToken cancellationToken)
+    {
+        handler.GeneratedDownloads["https://example.com/files/kit.zip"] = StreamedLength;
+        using var http = new HttpClient(handler, disposeHandler: false);
+        using var target = createTarget(http);
+
+        await target.ShareAsync(CreateFile(), cancellationToken);
+    }
+
     public sealed class Dropbox
     {
         [Fact]
@@ -86,6 +98,22 @@ public sealed class CloudShareTests
             => AssertTimesOutAStalledSourceAsync(http => new GoogleDriveShare(CreateTokens(), http), TestContext.Current.CancellationToken);
 
         [Fact]
+        public async Task Should_stream_a_resource_that_declares_its_length_into_the_upload_as_it_reads_it()
+        {
+            // Arrange
+            using var handler = new RecordingHandler();
+
+            // Act
+            await ShareGeneratedAsync(handler, http => new GoogleDriveShare(CreateTokens(), http), TestContext.Current.CancellationToken);
+
+            // Assert — nothing of the resource read before the upload started, all of it by its end, and the upload declaring its length
+            Assert.Multiple(
+                () => Assert.Equal(0, handler.GeneratedBytesReadBeforeRequest),
+                () => Assert.Equal(StreamedLength, handler.GeneratedBytesRead),
+                () => Assert.InRange(handler.RequestContentLength ?? 0, StreamedLength + 1, long.MaxValue));
+        }
+
+        [Fact]
         public async Task Should_fetch_the_resource_and_upload_it_under_its_name()
         {
             // Arrange
@@ -116,6 +144,24 @@ public sealed class CloudShareTests
         [Fact(Timeout = 10_000)]
         public Task Should_time_out_a_resource_whose_body_stalls_after_its_headers()
             => AssertTimesOutAStalledSourceAsync(http => new OneDriveShare(CreateTokens(), http), TestContext.Current.CancellationToken);
+
+        [Theory]
+        [InlineData(true, 0)]
+        [InlineData(false, StreamedLength)]
+        public async Task Should_stream_a_resource_that_declares_its_length_into_the_upload_and_read_one_that_does_not_first(bool declaresLength, long readBeforeUpload)
+        {
+            // Arrange
+            using var handler = new RecordingHandler { DeclaresLength = declaresLength };
+
+            // Act
+            await ShareGeneratedAsync(handler, http => new OneDriveShare(CreateTokens(), http), TestContext.Current.CancellationToken);
+
+            // Assert — the upload declares the resource's length either way
+            Assert.Multiple(
+                () => Assert.Equal(readBeforeUpload, handler.GeneratedBytesReadBeforeRequest),
+                () => Assert.Equal(StreamedLength, handler.GeneratedBytesRead),
+                () => Assert.Equal(StreamedLength, handler.RequestContentLength));
+        }
 
         [Fact]
         public async Task Should_put_the_resource_under_its_name_through_graph()

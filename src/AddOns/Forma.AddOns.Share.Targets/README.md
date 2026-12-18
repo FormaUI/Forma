@@ -54,11 +54,13 @@ Each shares under the access token the host's `IShareTokenSource` answers for th
 saves the item's resource, Google Drive and OneDrive upload it, and TikTok publishes it as a video.
 They take an item whose resource is at a public `http` or `https` address. Dropbox and TikTok hand
 the address to their service, which fetches the resource from it. The Google Drive and OneDrive
-targets fetch it on the host's server and upload it in one request, so each reads no more than its
-service takes in one: 5 MB for Google Drive and 250 MB for OneDrive. A larger resource fails the
-share, and so does one that takes longer to read, its body as well as its headers, than the
-connection's `Timeout`. The resource's address must be one the host issued, never one built from what a reader typed,
-since the host's server fetches it. The targets are scoped, beside the scoped token source.
+targets fetch it on the host's server and upload it in one request, streaming a resource that
+declares its length into the upload as they read it and reading one that doesn't into memory
+first. Each reads no more than its service takes in one: 5 MB for Google Drive and 250 MB for
+OneDrive. A larger resource fails the share, and so does one whose fetch and upload together,
+its body as well as its headers, take longer than the connection's `Timeout`. The resource's
+address must be one the host issued, never one built from what a reader typed, since the host's
+server fetches it. The targets are scoped, beside the scoped token source.
 
 ```csharp
 using Forma.Framework.Share;

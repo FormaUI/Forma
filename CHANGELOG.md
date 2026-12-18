@@ -444,6 +444,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaShareMenu` reports a connection that the host's `IShareConnections` fails to start inside the menu, saying
   it couldn't connect the target, and logs it once as it does a share that fails, and it passes `ConnectAsync` the
   token it cancels as it is disposed. The exception escaped the menu, which ended the reader's circuit on the Server.
+- `GoogleDriveShare` and `OneDriveShare` stream a resource that declares its length into its upload as they read it,
+  a chunk at a time, and read one that doesn't into memory once. They read every resource into a buffer that grew
+  as it was read and then copied it, holding a 250 MB file in memory up to three times over. `FormaShareMenu` ignores
+  a press on a target whose share is under way, where each press started another.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

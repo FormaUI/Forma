@@ -80,7 +80,8 @@ to its question.
   message. A share the menu cancels as it is disposed ends silently, and a failed share
   is never retried, since a timeout can come after the service acted. A connection the
   host's `IShareConnections` fails to start is reported and logged the same way, saying
-  the target couldn't be connected. The same rule holds
+  the target couldn't be connected. A press on a target whose share is under way is
+  ignored, so one share runs to each target at a time. The same rule holds
   for every Forma component that calls an external service: the service's failure never
   ends a circuit or an application.
 - **The native hand-off reaches the rest.** An app with a share endpoint only on its own

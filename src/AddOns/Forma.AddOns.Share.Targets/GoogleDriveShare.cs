@@ -21,21 +21,19 @@ public sealed class GoogleDriveShare(IShareTokenSource tokens, HttpClient? http 
         => GetReachableSource(item) is not null;
 
     /// <inheritdoc />
-    protected override async Task ShareAsync(ShareItem item, string accessToken, CancellationToken cancellationToken)
+    protected override Task ShareAsync(ShareItem item, string accessToken, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        var bytes = await ShareSource.ReadAsync(Http, new Uri(GetReachableSource(item)!), MaximumLength, cancellationToken).ConfigureAwait(false);
+        var name = item.Resource!.Name;
 
-        using var metadata = new StringContent(JsonSerializer.Serialize(new GoogleDriveMetadata(item.Resource!.Name), ShareTargetsJsonContext.Default.GoogleDriveMetadata), Encoding.UTF8, "application/json");
-        using var media = new ByteArrayContent(bytes);
-        using var content = new MultipartContent("related") { metadata, media };
+        return ShareSource.UploadAsync(Http, new Uri(GetReachableSource(item)!), MaximumLength, media =>
+        {
+            var metadata = new StringContent(JsonSerializer.Serialize(new GoogleDriveMetadata(name), ShareTargetsJsonContext.Default.GoogleDriveMetadata), Encoding.UTF8, "application/json");
+            var request = new HttpRequestMessage(HttpMethod.Post, UploadEndpoint) { Content = new MultipartContent("related") { metadata, media } };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, UploadEndpoint);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        request.Content = content;
-
-        using var response = await Http.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        response.EnsureSuccessStatusCode();
+            return request;
+        }, cancellationToken);
     }
 }
