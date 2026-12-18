@@ -91,6 +91,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaExplorer` leaves a folder deleted, or one deleted above it, for the folder that held it, where it stayed inside
   the folder that had gone.
 - `TwemojiEmojiCatalog.TryGetByEmoji` answers false for the default `Emoji`, where it threw `ArgumentNullException`.
+- The sprites Forma loads stay in the host it made for them, where an element of sanitized content carrying the host's
+  id took them in.
 
 ## `1.0.0-preview.32`
 

@@ -9,7 +9,8 @@ const SvgNamespace = 'http://www.w3.org/2000/svg';
 const loads = new Map();
 const sheets = new Map();
 
-// The symbol ids the current host holds; a host swept away with the body starts it afresh.
+// The host the symbols are adopted into, and the symbol ids it holds; a host swept away with the body starts them afresh.
+let spriteHost = null;
 let adoptedSymbolIds = new Set();
 
 function getOrStart(map, key, start) {
@@ -86,14 +87,13 @@ export function loadStyle(url) {
     }));
 }
 
+// The host is held by reference, since sanitized content in the page may carry its id.
 function getSpriteHost() {
-    const existingHost = document.getElementById(SpriteHostId);
-
-    if (existingHost?.isConnected) {
-        return existingHost;
+    if (spriteHost?.isConnected) {
+        return spriteHost;
     }
 
-    const host = document.createElementNS(SvgNamespace, 'svg');
+    const host = spriteHost = document.createElementNS(SvgNamespace, 'svg');
     host.id = SpriteHostId;
     host.setAttribute('aria-hidden', 'true');
     host.setAttribute('focusable', 'false');

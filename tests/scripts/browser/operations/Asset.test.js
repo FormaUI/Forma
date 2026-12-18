@@ -278,6 +278,23 @@ describe('Asset', () => {
             await expect(assets.loadSprite('/emojis/flaky.svg')).resolves.toBe(true);
         });
 
+        // Sanitized content may carry any id, the host's own among them, which the module never takes for its host.
+        it('keeps the symbols out of an element of the page that carries the host\'s id', async () => {
+            const impostor = document.createElement('div');
+            impostor.id = 'forma-sprite-definitions';
+            document.body.append(impostor);
+            respondWith(sprite);
+
+            try {
+                await assets.loadSprite('/emojis/smileys.svg');
+
+                expect(impostor.children).toHaveLength(0);
+                expect(document.getElementById('emoji-1f600').parentElement.localName).toBe('svg');
+            } finally {
+                impostor.remove();
+            }
+        });
+
         // An enhanced navigation replaces the body, host and symbols included, while the module lives on.
         it('adopts the symbols again after the host is swept from the document', async () => {
             respondWith(sprite);
