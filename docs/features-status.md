@@ -32,7 +32,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, fixed in `1.0.0-preview.31`; another format's locale files embedded by the build, a lookup answered from them, a pack referenced as a project read, the emoji picker's count in Hebrew and Spanish, and a `.resx` locale file embedded as written, fixed in `1.0.0-preview.32` |
 | [Package versions](#package-versions) | Approved for `1.0.0-preview.32`, waiting on Dev-Workflows `1.0.0-rc.3`, which carries it |
 | [A security check](#a-security-check) | Every step in place |
-| [A stability check](#a-stability-check) | 167 findings: 76 fixed, 21 being fixed, 4 decided and to build, 1 open for the maintainer, 63 to fix |
+| [A stability check](#a-stability-check) | Its fixes so far in `1.0.0-preview.32`; the data view, the explorer, the composer, the inputs and smaller fixes to follow |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
 | [The Showcase's review modes](#the-showcases-review-modes) | Planned, nine steps open, the pointer emulation's prototype and the preview first |
 
@@ -438,25 +438,25 @@ carries it out in seven steps:
 ## A stability check
 
 The maintainer asked for a check of all of Forma's code and libraries for security, stability and bugs, for
-`1.0.0-preview.32`. It found 167 findings across eleven areas. Each fix lands with a test that fails without it, and
-the fixes land together through an integration branch once CI's full run passes on it.
+`1.0.0-preview.32`. It found 167 findings across eleven areas, and an independent review of the riskiest fixes, the
+sanitizer's balance, the file viewer's surfaces and the external services, found eleven more. Each fix lands with a test
+that fails without it.
 
-| Findings | State |
+`1.0.0-preview.32` carries every fix made so far, as [the decision record](decisions.md) sets out. Two findings are kept
+as they are: a print frame's language, which is the host's page's, and a transfer the connection drops, which .NET
+releases. The rest follows the release:
+
+| Area | What remains |
 | --- | --- |
-| 60, among them the sanitizer's floor, the bounds on what the browser sends, the input router, the window manager, a theme's revision, the explorer, the dialogs, the handlers a script calls and a plural count's culture | Fixed |
-| 16, in the data view | Fixed on a branch of their own, to integrate |
-| 21, in the inputs, the sanitizer's balance, the file viewer's surfaces and the video player's frame | Being fixed |
-| 4: a failed share and what the share targets download | Decided by the maintainer, as [the decision record](decisions.md) sets out, and to build |
-| 1: a localized text that breaks its key's syntax | Open for the maintainer |
-| 63, most of them of low severity | To fix |
-| 2: a print frame's language, which is the host's page's, and a transfer the connection drops, which .NET releases | Kept as they are |
-
-A localized text that breaks its key's syntax throws `FormatException`, as [the localization design](localization-design.md)
-sets out, so a translator's mistake ends the page that shows it. The proposal is to show the key's own text in its place
-and log the mistake once at `Warning`.
-
-An independent review of the riskiest changes, the sanitizer's balance, the file viewer's surfaces and the external
-services, comes before the integration run.
+| The data view | An error state where its source fails to load, a virtualizing view's master box checked by the members it selects, and a statically rendered view opening sorted as its address says, each as the decision record sets out; six smaller fixes to how it loads, cancels and keeps the freeze pane's extent |
+| The explorer and the composer | Eleven findings in the explorer, the video player's embedded markup and the composer, and the composer's explorer dialog, whose catalog source failing ends the circuit |
+| The date inputs | A date outside a culture's calendar range, as in fa-IR, ar-SA and ja-JP's eras, throws as it renders, and the calendar misbehaves at `DateOnly`'s limits |
+| The other inputs | The slider taking an off-step value at its nearest step; the combo box's entry cache and its `AddAsync`, which overwrites newer text; the step message naming a time past the maximum; and two findings to show failing first, the checkbox's indeterminate state and a culture whose decimal separator is U+066B |
+| Decided during the check, to build | `FormaChartFrame` made internal; a tab added late keeping its place; a toolbar's roving focus passing the freeze pane's arrows; a plural field naming an argument it isn't given showing its key's text; a satellite assembly that can't load logged at `Warning` |
+| Smaller fixes | The world map's and the charts' scales rounding as their number format does, so values written alike class alike and no two ticks read the same; the world map's data build checking each download against a pinned checksum; a chart's arithmetic at the limits of `double` and `DateTimeOffset`; a script observer pool's second subscriber |
+| To measure | The chart layout's quadratic passes, kept until paired runs show what they cost |
+| The browser check | A policy violation the browser reports with no source file, labeled as an evaluated script |
+| The security scan | The second pass, stopped during its run |
 
 <a id="themes"></a>
 
