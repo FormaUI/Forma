@@ -30,7 +30,6 @@ describe('Playback', () => {
 
         mute(media);
         await played.catch(() => {});
-        await Promise.resolve();
 
         expect(console.error).not.toHaveBeenCalled();
     });
@@ -40,7 +39,6 @@ describe('Playback', () => {
 
         mute(media);
         await played.catch(() => {});
-        await Promise.resolve();
 
         expect(console.error).toHaveBeenCalledWith('Forma couldn\'t resume the muted media.', expect.objectContaining({ name: 'NotSupportedError' }));
     });
