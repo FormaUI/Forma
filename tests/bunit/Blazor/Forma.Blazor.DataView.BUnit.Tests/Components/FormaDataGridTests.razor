@@ -1,5 +1,6 @@
 @inherits FormaBunitContext
 @using AngleSharp.Dom
+@using Forma.Blazor.DataView.BUnit.Tests.Support
 @using System.ComponentModel.DataAnnotations
 @using System.Globalization
 @using System.Text.Json
@@ -2490,6 +2491,28 @@
             Assert.Multiple(
                 () => Assert.Equal(["Item 3", "Item 2", "Item 1"], cut.FindAll("tbody tr.forma-data-grid-row td").Select(cell => cell.TextContent).ToList()),
                 () => Assert.Equal("descending", cut.Find("thead th").GetAttribute("aria-sort")));
+        }
+
+        [Fact]
+        public async Task Should_open_a_link_sorted_in_a_static_render()
+        {
+            // Arrange — a link to the items sorted by title descending, rendered statically, with no step after the render
+            using var ctx = new FormaDataGridTests();
+            var navigation = ctx.Services.GetRequiredService<NavigationManager>();
+            navigation.NavigateTo(navigation.GetUriWithQueryParameters(new Dictionary<string, object?> { ["products-sort"] = "Title", ["products-order"] = "desc" }));
+
+            // Act
+            var markup = await StaticRendering.RenderAsync(ctx,
+                @<FormaDataView Items="CreateItems(3)" PageSize="10" AddressOptions='@(new DataViewAddressOptions("products"))'>
+                    <FormaDataGrid>
+                        <Columns>
+                            <FormaPropertyColumn Property="@(item => item.Title)" Sortable="true" />
+                        </Columns>
+                    </FormaDataGrid>
+                </FormaDataView>);
+
+            // Assert
+            Assert.True(markup.IndexOf("Item 3", StringComparison.Ordinal) < markup.IndexOf("Item 1", StringComparison.Ordinal), markup);
         }
 
         [Fact]

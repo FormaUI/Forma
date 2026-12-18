@@ -82,6 +82,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - The master box of a virtualizing data view over a set it holds is checked only where the selection the host hands
   over holds every member of the set, where a selection holding as many items as the set, some of them outside it,
   checked it.
+- A statically rendered data view opens sorted as its address says, where it drew its rows unsorted. `FormaDataGrid`
+  and `FormaDataSortMenu` apply the sort as they set their parameters, rather than once they have rendered.
 
 ## `1.0.0-preview.32`
 

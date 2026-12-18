@@ -60,9 +60,10 @@ public sealed partial class FormaDataSortMenu<TItem> : FormaElementBase
         }
     }
 
-    // A sort the address asked for by the name of one the menu offers opens the data view sorted by it.
+    // A sort the address asked for by the name of one the menu offers opens the data view sorted by it, in the menu's parameters' pass,
+    // so a statically rendered page opens sorted.
     /// <inheritdoc />
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    protected override async Task OnParametersSetAsync()
     {
         if (Sorter.SortName is null
             && Sorter.RequestedSortName is { } requestedSortName

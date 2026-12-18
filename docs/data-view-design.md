@@ -312,6 +312,10 @@ the reader asked for at another, as a status page a request re-executed, reads t
 address the reader asked for, which the browser shows. A data view with no prefix keeps its
 state in memory alone. Two data views on one page take two prefixes.
 
+A sort the address names by a column's sort name is applied by the grid as that column
+registers, and one it names by a sort menu's option by the menu, each in its parameters' pass,
+so a statically rendered page, which runs no step after it renders, opens sorted.
+
 ### Hierarchy
 
 A source has parentage when a set names a `ParentKey` beside its `ItemKey`, or when a

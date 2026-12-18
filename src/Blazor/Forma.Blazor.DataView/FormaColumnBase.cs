@@ -142,4 +142,9 @@ public abstract class FormaColumnBase<TItem> : FormaComponentBase
 
         Grid.AddColumn(this);
     }
+
+    /// <inheritdoc />
+    /// <remarks>A column naming the sort the address asks for applies it in its parameters' pass, so a statically rendered page opens sorted.</remarks>
+    protected override Task OnParametersSetAsync()
+        => Grid.ApplyRequestedSortAsync(this);
 }

@@ -51,7 +51,6 @@ public sealed partial class FormaDataGrid<TItem> : FormaElementBase, IDataViewVi
     private double _rootFontSize;
 
     private bool _isCollectingColumns;
-    private bool _isInitialSortApplied;
 
     /// <summary>The data view the grid presents.</summary>
     internal IDataView<TItem> DataView
@@ -543,13 +542,6 @@ public sealed partial class FormaDataGrid<TItem> : FormaElementBase, IDataViewVi
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // A sort the address names by a column's name is only known once the columns have registered, which the first render does.
-        if (!_isInitialSortApplied)
-        {
-            _isInitialSortApplied = true;
-            await ApplyInitialSortAsync();
-        }
-
         // Only a grid that can drop or freeze a column attaches the fit.
         if (!_isColumnFitAttached && (HasColumnsMenu || HasFrozenColumns) && Table is { } table)
         {
@@ -810,19 +802,14 @@ public sealed partial class FormaDataGrid<TItem> : FormaElementBase, IDataViewVi
         _isCollectingColumns = true;
     }
 
-    // The address names the sort it asked for by the column's name; a name no column carries is left for a sort menu beside the grid to apply.
-    private async Task ApplyInitialSortAsync()
-    {
-        if (View.RequestedSortName is { } requestedName)
-        {
-            var requestedColumn = _columns.FirstOrDefault(column => column.IsSortable && column.SortBy is not null && string.Equals(column.SortName, requestedName, StringComparison.Ordinal));
-
-            if (requestedColumn is { SortBy: { } requestedSort })
-            {
-                await Interaction.SortByAsync(requestedColumn.SortName!, requestedSort, View.RequestedSortDirection);
-            }
-        }
-    }
+    // The address names the sort it asked for by the column's name, which the column applies as it registers, in its parameters' pass,
+    // so a statically rendered page opens sorted; a name no column carries is left for a sort menu beside the grid to apply.
+    internal Task ApplyRequestedSortAsync(FormaColumnBase<TItem> column)
+        => column is { IsSortable: true, SortBy: { } requestedSort, SortName: { } sortName }
+            && View.RequestedSortName is { } requestedName
+            && string.Equals(sortName, requestedName, StringComparison.Ordinal)
+                ? Interaction.SortByAsync(sortName, requestedSort, View.RequestedSortDirection)
+                : Task.CompletedTask;
 
     /// <summary>Compares virtualized rows by the group whose heading they are or the item they open on.</summary>
     internal IEqualityComparer<DataViewRow<TItem>> RowComparer
