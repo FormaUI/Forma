@@ -217,7 +217,11 @@ DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has
     Dev-Workflows asks it to relax for
     [a wide change set](decisions.md#a-wide-change-set-lands-through-an-integration-branch), one landing through an
     integration branch whose integration run is its broad run, as Forma's change sets land meanwhile. Dev-Workflows'
-    contract is frozen for its release candidates, so a later release answers it.
+    contract is frozen for its release candidates, so a later release answers it;
+  - four general practices, which Forma's requests 17 to 20 to Dev-Workflows ask of it: a batch of fixes proven in
+    two builds; a build outside CI stamping nothing that changes with each commit; a filtered check run building once
+    and starting its hosts from that build; and a follow-up going to the agent that did the work. A later release
+    answers them, as it does request 14.
 - **The SDK follows Microsoft's patches.** `global.json` names SDK 11.0.101, the patch of the December 8 security
   release, and lets a machine build with any later patch of the 11.0.1xx band, so a patch Microsoft installs no longer
   stops a local build, as 11.0.101 replacing 11.0.100 did, while CI installs exactly the pinned patch. Dev-Workflows
