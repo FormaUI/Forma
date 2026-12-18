@@ -140,6 +140,31 @@ public sealed class ExplorerItemManagerTests
     }
 
     [Fact]
+    public async Task Should_confirm_a_rename_and_a_new_folder_only_with_a_name_of_at_most_255_characters()
+    {
+        // Arrange
+        var manager = new ExplorerItemManager();
+        List<string> appliedNames = [];
+        manager.OnRenameConfirmed = (_, newName) => { appliedNames.Add(newName); return Task.CompletedTask; };
+        manager.OnCreateFolderConfirmed = (_, name) => { appliedNames.Add(name); return Task.CompletedTask; };
+
+        // Act
+        manager.RequestRename(CreateItem("/media/photo.png"));
+        manager.SetActionName(new string('r', 256));
+        await manager.ConfirmActionAsync();
+        manager.SetActionName($" {new string('r', 255)} ");
+        await manager.ConfirmActionAsync();
+        manager.BeginCreateFolder(null);
+        manager.SetActionName(new string('f', 256));
+        await manager.ConfirmActionAsync();
+        manager.SetActionName(new string('f', 255));
+        await manager.ConfirmActionAsync();
+
+        // Assert
+        Assert.Equal([new string('r', 255), new string('f', 255)], appliedNames);
+    }
+
+    [Fact]
     public async Task Should_create_a_folder_under_the_given_parent()
     {
         // Arrange

@@ -119,6 +119,7 @@
     "Folder Name": "שם התיקייה",
     "Create": "יצירה",
     "Rename Folder": "שינוי שם תיקייה",
+    "A name can't be longer than {Count} characters.": "שם יכול להכיל עד {Count} תווים.",
     "Delete Folder": "מחיקת תיקייה",
     "Are you sure you want to delete folder \"{Name}\"?": "האם אתה בטוח שברצונך למחוק את התיקייה \"{Name}\"?"
   }

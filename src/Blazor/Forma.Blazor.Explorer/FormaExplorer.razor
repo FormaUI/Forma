@@ -158,7 +158,12 @@
                                       class="forma-explorer-dialog-input"
                                       Value="@rename.Name"
                                       ValueChanged="name => _itemManager.SetActionName(name)"
-                                      ValueExpression="() => rename.Name" />
+                                      ValueExpression="() => rename.Name"
+                                      Options="NameBoxOptions" />
+                        @if (rename.IsNameTooLong)
+                        {
+                            <p class="forma-explorer-dialog-message" role="alert">@NameTooLongMessage</p>
+                        }
                     </div>
                 </Body>
                 <Footer>
@@ -211,7 +216,12 @@
                                       class="forma-explorer-dialog-input"
                                       Value="@draft.Name"
                                       ValueChanged="name => _itemManager.SetActionName(name)"
-                                      ValueExpression="() => draft.Name" />
+                                      ValueExpression="() => draft.Name"
+                                      Options="NameBoxOptions" />
+                        @if (draft.IsNameTooLong)
+                        {
+                            <p class="forma-explorer-dialog-message" role="alert">@NameTooLongMessage</p>
+                        }
                     </div>
                 </Body>
                 <Footer>

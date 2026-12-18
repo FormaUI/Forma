@@ -20,7 +20,7 @@ public abstract class ExplorerNamedAction<TItem> : ExplorerPendingNamedAction
     public bool IsActive => _isActive;
 
     /// <inheritdoc />
-    public override bool CanConfirm => IsActive && !string.IsNullOrWhiteSpace(Name);
+    public override bool CanConfirm => IsActive && !string.IsNullOrWhiteSpace(Name) && !IsNameTooLong;
 
     /// <summary>The name a confirmation applies.</summary>
     public string NameToConfirm => Name.Trim();

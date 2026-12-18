@@ -119,6 +119,7 @@
     "Folder Name": "Nombre de la Carpeta",
     "Create": "Crear",
     "Rename Folder": "Cambiar Nombre de Carpeta",
+    "A name can't be longer than {Count} characters.": "Un nombre no puede tener más de {Count} caracteres.",
     "Delete Folder": "Eliminar Carpeta",
     "Are you sure you want to delete folder \"{Name}\"?": "¿Estás seguro de que deseas eliminar la carpeta \"{Name}\"?"
   }

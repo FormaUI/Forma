@@ -106,6 +106,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   message within the 2,000 characters Discord takes, shortening a name that would carry it past them; an item whose
   address alone is longer can't be shared to Discord. A name holding a mention notified the channel, and a longer
   message failed with a 400.
+- `FormaExplorer` confirms a rename or a new folder only with a name of at most 255 characters, as
+  `ExplorerPendingNamedAction.MaxNameLength` holds; its name box takes no more, and its dialog says so where a name is
+  longer. A name of any length reached the host.
 
 ## `1.0.0-preview.32`
 

@@ -243,6 +243,12 @@
     color: var(--text-primary-color);
 }
 
+.forma-explorer-dialog-message {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--danger-ink-color);
+}
+
 /* --- Delete Message --- */
 .forma-explorer-delete-message {
     margin: 0;

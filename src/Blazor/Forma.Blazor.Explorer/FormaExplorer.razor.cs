@@ -6,6 +6,7 @@ using System.Globalization;
 using Forma.Blazor.Components.DataView;
 using Forma.Blazor.Components.Feedback;
 using Forma.Blazor.Components.Files;
+using Forma.Blazor.Components.Inputs;
 using Forma.Framework.Catalog;
 using Forma.Framework.Catalog.Navigation;
 using Forma.Framework.Catalog.Queries;
@@ -31,6 +32,9 @@ using Microsoft.AspNetCore.Components.Web;
 public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IExplorerInteraction, IExplorerSelectionView
 {
     private const int DefaultPageSize = 24;
+
+    // A name box takes a name no longer than the explorer confirms.
+    private static readonly TextBoxOptions NameBoxOptions = new() { MaxLength = ExplorerPendingNamedAction.MaxNameLength };
 
     private static readonly DialogOptions DialogOptions = new()
     {
@@ -380,6 +384,9 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
 
     private string RenameDialogTitle
         => PendingRename?.Target is ICatalogFolderItem ? L["Rename Folder"].Value : L["Rename Media"].Value;
+
+    private string NameTooLongMessage
+        => L["A name can't be longer than {Count} characters.", ExplorerPendingNamedAction.MaxNameLength].Value;
 
     private string RenameDialogFieldLabel
         => PendingRename?.Target is ICatalogFolderItem ? L["Folder Name"].Value : L["New Name"].Value;

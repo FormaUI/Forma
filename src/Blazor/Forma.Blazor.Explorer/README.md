@@ -161,10 +161,10 @@ selection as it was.
 | --- | --- | --- |
 | `OnFolderChanged` | `ICatalogFolderItem?` | The reader navigates; null is the root. The explorer follows the move itself, and a host that binds `CurrentFolder` sets it to the folder. |
 | `OnFileActivated` | `ICatalogItem` | A file is activated, by a press or Enter, in place of opening its preview. |
-| `OnRename` | `CatalogRenameRequest` | A rename of a file or a folder is confirmed. |
+| `OnRename` | `CatalogRenameRequest` | A rename of a file or a folder is confirmed, its name trimmed and at most 255 characters long. |
 | `OnDelete` | `CatalogDeleteRequest` | A deletion of one item or the selection, files and folders together, is confirmed. |
 | `OnDrop` | `CatalogDropRequest` | Items, files and folders together, land on a folder, or on the root. |
-| `OnFolderCreate` | `CatalogFolderCreateRequest` | A new folder is confirmed. |
+| `OnFolderCreate` | `CatalogFolderCreateRequest` | A new folder is confirmed, its name trimmed and at most 255 characters long. |
 | `OnUploaded` | `IReadOnlyList<ResourceInfo>` | The store has taken the uploaded files. |
 | `OnRejected` | `CatalogRejection` | A constraint refused an upload, a folder or a drop, or an item may not be deleted or moved. |
 | `OnRefresh` | — | The refresh action is pressed. |
