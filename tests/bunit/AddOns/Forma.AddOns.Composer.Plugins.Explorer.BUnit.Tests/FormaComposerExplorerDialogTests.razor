@@ -11,6 +11,8 @@
 @using Forma.Blazor.Components.Explorer
 @using Forma.Framework.Composer.Plugins
 @using Forma.Tests.Interop
+@using Forma.Tests.Shared
+@using Microsoft.Extensions.Logging
 @using Microsoft.AspNetCore.Components.Web
 
 @code {
@@ -369,6 +371,26 @@
         }
 
         [Fact]
+        public void Should_list_no_folders_and_log_a_warning_where_the_provider_fails_reading_them()
+        {
+            // Arrange
+            using var ctx = new FormaComposerExplorerDialogTests();
+            var logs = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(logs);
+            ctx.Services.AddScoped<ICatalogProvider>(_ => new FailingFolderLibrary());
+
+            // Act
+            var cut = ctx.Render(@<FormaComposerExplorerDialog />);
+
+            // Assert
+            var entry = Assert.Single(logs.Entries, entry => entry.Message.Contains("failed reading the folders", StringComparison.Ordinal));
+            Assert.Multiple(
+                () => Assert.Equal(LogLevel.Warning, entry.Level),
+                () => Assert.Empty(cut.FindAll(".forma-explorer-sidebar")),
+                () => Assert.Equal(["podium.png"], GetCardNames(cut)));
+        }
+
+        [Fact]
         public async Task Should_stop_reading_the_folders_once_it_closes()
         {
             // Arrange - a provider that holds its answer
@@ -391,6 +413,22 @@
         {
             public ValueTask<CatalogPage> GetItemsAsync(CatalogQuery query, CancellationToken cancellationToken)
             {
+                IReadOnlyList<ResourceInfo> resources = query.AsksFor(CatalogItemKind.Image) ? [new ImageResourceInfo("/media/podium.png")] : [];
+
+                return ValueTask.FromResult(new CatalogPage(CatalogItem.ForAll(resources), resources.Count));
+            }
+        }
+
+        // Fails every query for folders, and answers one image for the files.
+        private sealed class FailingFolderLibrary : ICatalogProvider
+        {
+            public ValueTask<CatalogPage> GetItemsAsync(CatalogQuery query, CancellationToken cancellationToken)
+            {
+                if (query.Kinds is { Count: 1 } kinds && kinds.Contains(CatalogItemKind.Folder))
+                {
+                    throw new InvalidOperationException("The folders couldn't be read.");
+                }
+
                 IReadOnlyList<ResourceInfo> resources = query.AsksFor(CatalogItemKind.Image) ? [new ImageResourceInfo("/media/podium.png")] : [];
 
                 return ValueTask.FromResult(new CatalogPage(CatalogItem.ForAll(resources), resources.Count));

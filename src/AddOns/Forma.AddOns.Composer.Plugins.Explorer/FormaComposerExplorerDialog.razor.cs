@@ -88,6 +88,12 @@ public sealed partial class FormaComposerExplorerDialog(ICatalogProvider? itemsP
         catch (OperationCanceledException) when (_folderReading.IsCancellationRequested)
         {
         }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // A host's source failing ends nothing: the dialog lists no folders and browses the files flat.
+            ExplorerPluginLog.FoldersFailed(Context.Logger, exception, Context.RuntimeId);
+            _folders = [];
+        }
     }
 
     /// <inheritdoc />

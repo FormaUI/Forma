@@ -65,6 +65,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   dragged in from outside the page after the reader gave up dragging an item. The tree's `DropZone` tells its owner
   whether the drop carries the page's own drag, which `HandleDropAsync` takes as its second argument. Such a drop
   moved the item the reader had given up dragging.
+- The composer's stored files dialog lists no folders and logs the failure at `Warning` where the host's
+  `ICatalogProvider` fails reading them, where the failure ended the reader's circuit.
 
 ## `1.0.0-preview.32`
 
