@@ -67,6 +67,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   moved the item the reader had given up dragging.
 - The composer's stored files dialog lists no folders and logs the failure at `Warning` where the host's
   `ICatalogProvider` fails reading them, where the failure ended the reader's circuit.
+- A data view whose source fails to load logs the failure at `Error` and says, in place of its items, that they
+  couldn't be loaded, as [the data view design](docs/data-view-design.md#the-footer-and-the-states) sets out; a refresh
+  asks the source again. The failure ended the reader's circuit, and a host's `FocusItemAsync` waiting for the items
+  waited on.
 
 ## `1.0.0-preview.32`
 

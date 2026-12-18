@@ -2,6 +2,7 @@
   "$localization": "SchemaVersion: 1.0.0; Culture: he;",
   "FormaDataView": {
     "No items.": "אין פריטים.",
+    "The items could not be loaded.": "לא ניתן היה לטעון את הפריטים.",
     "Loading": "טוען",
     "Loaded": "הטעינה הושלמה",
     "[$ plural; one: # item; other: # items; $]": "[$ plural; one: פריט אחד; two: שני פריטים; other: # פריטים; $]",

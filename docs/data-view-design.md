@@ -434,6 +434,11 @@ fill the region the items would, the empty one showing the caller's `EmptyConten
 library's sentence, the loading one the library's busy indicator, and the region is
 `aria-busy` while a provider answers and while the view's script attaches.
 
+A load whose source throws, as a database or a service down does, is logged at `Error`, and
+the region the items would fill says, in the library's localized sentence, that they couldn't
+be loaded, in place of the empty state; the live region announces it. A refresh asks the
+source again, and the items it brings take the message's place.
+
 The engine speaks for itself through a live region of its own beside the footer, present
 from the first render. A source still answering after a moment is announced as loading,
 and the load that settles after it announces the count, or that the items loaded when the

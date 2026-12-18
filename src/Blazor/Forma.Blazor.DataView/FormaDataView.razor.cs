@@ -138,6 +138,9 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     private bool _isLoadingMore;
     private bool _isAppendFailed;
 
+    // Whether the source failed the last load, so the views show that the items couldn't be loaded where they would draw them.
+    private bool _isLoadFailed;
+
     // Completed once the items are in, none is on its way and the selection behavior has attached, which a host's focus waits for; a load
     // or an append starting replaces a completed one.
     private TaskCompletionSource _settledSignal = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -556,7 +559,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
 
     /// <inheritdoc />
     RenderFragment IDataView<TItem>.EmptyContent
-        => EmptyContent ?? RenderDefaultEmpty;
+        => _isLoadFailed ? RenderLoadFailed : EmptyContent ?? RenderDefaultEmpty;
 
     /// <summary>Whether <see cref="CheckedSelectionOptions.Maximum"/> has been reached.</summary>
     public bool IsMaximumSelectionReached
@@ -584,7 +587,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
 
     /// <inheritdoc />
     public int? ItemCount
-        => IsAppending ? _hasLoaded ? _items.Count : null : _totalItemCount;
+        => _isLoadFailed ? 0 : IsAppending ? _hasLoaded ? _items.Count : null : _totalItemCount;
 
     /// <inheritdoc />
     public RenderFragment? MoreContent
@@ -2188,6 +2191,9 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     private void RenderDefaultEmpty(RenderTreeBuilder builder)
         => builder.AddContent(0, L["No items."]);
 
+    private void RenderLoadFailed(RenderTreeBuilder builder)
+        => builder.AddContent(0, L["The items could not be loaded."]);
+
     // The part each round of items draws again in; it has no parameters, so the data view drawing again passes it nothing.
     private static void RenderRoundHost(RenderTreeBuilder builder)
     {
@@ -2553,21 +2559,35 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
 
         _loadedSource = source;
 
+        // The source's own failure shows as the error state; one in what the data view does with its answer, a host's callback among
+        // it, reaches the renderer.
+        var isReadingSource = true;
+
         try
         {
             // A virtualizing view fetches its own slices, so the engine asks for the count alone, with the size of each group where it groups;
             // an appending one lays out the pages loaded, so the engine reads the first.
-            var page = IsVirtualizing && !IsAppending
+            var isCounting = IsVirtualizing && !IsAppending;
+            var page = isCounting
                 ? await LoadSliceCoreAsync(0, 0, cancellation.Token, includesGroupSizes: GroupBy is not null)
                 : await LoadSliceCoreAsync(StartIndex, SliceSize, cancellation.Token, includesGroupSizes: GroupBy is not null);
+            isReadingSource = false;
 
             if (cancellation.IsCancellationRequested)
             {
                 return;
             }
 
+            // A page that counts its groups only where it can is asked for their sizes too; the virtualizing count asks and requires them.
+            if (isCounting && GroupBy is not null && ItemsProvider is not null && page.GroupSizes is null)
+            {
+                throw new InvalidOperationException(
+                    $"A grouped data view that virtualizes asks its {nameof(ItemsProvider)} for the size of each group; answer a request whose {nameof(DataViewRequest<>.IncludesGroupSizes)} is set with {nameof(DataViewPage<>.GroupSizes)}.");
+            }
+
             _items = page.Items;
             TakeProgress(page, append: false);
+            _isLoadFailed = false;
             _isAppendFailed = false;
             _isLoadingMore = false;
             _groups = IsVirtualizing && !IsAppending ? CreateGroups(page.GroupSizes) : CreateGroups(_items, page.GroupSizes);
@@ -2605,6 +2625,19 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         {
             return;
         }
+        catch (Exception exception) when (isReadingSource && exception is not OutOfMemoryException)
+        {
+            // A source that fails, as a database or a service down does, ends nothing: the view says so in place of the items, and a
+            // refresh asks again.
+            DataViewLog.LoadFailed(Context.Logger, exception, Context.RuntimeId);
+
+            if (!ReferenceEquals(_loadCancellation, cancellation))
+            {
+                return;
+            }
+
+            await ShowLoadFailedAsync();
+        }
         finally
         {
             if (ReferenceEquals(_loadCancellation, cancellation))
@@ -2636,10 +2669,31 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         StateHasChanged();
     }
 
-    // A settled load announces the count when it changed, or after loading was announced; the first quiet load says nothing.
+    // A load whose source failed holds no items, and the views show its message in their place.
+    private async Task ShowLoadFailedAsync()
+    {
+        _items = [];
+        _groups = CreateGroups(_items, null);
+        _readCount = 0;
+        _positionCount = null;
+        _hasMore = false;
+        _isMoreReported = false;
+        _isAppendFailed = false;
+        _isLoadingMore = false;
+        _isLoadFailed = true;
+        _hasLoaded = true;
+        await SetTotalItemCountAsync(null);
+    }
+
+    // A settled load announces the count when it changed, or after loading was announced, and a failed one that it failed; the first
+    // quiet load says nothing.
     private void AnnounceSettled()
     {
-        if (_isLoadingAnnounced || (_hasSettled && _settledCount != _totalItemCount))
+        if (_isLoadFailed)
+        {
+            _announcement = L["The items could not be loaded."].Value;
+        }
+        else if (_isLoadingAnnounced || (_hasSettled && _settledCount != _totalItemCount))
         {
             _announcement = _totalItemCount is { } count
                 ? L["[$ plural; one: # item; other: # items; $]", count].Value
@@ -2662,13 +2716,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
 
         if (ItemsProvider is { } provider)
         {
-            var answer = await provider(request);
-
-            // A page that counts its groups only where it can is asked for their sizes too; the virtualizing count asks and requires them.
-            return includesGroupSizes && count == 0 && answer.GroupSizes is null
-                ? throw new InvalidOperationException(
-                    $"A grouped data view that virtualizes asks its {nameof(ItemsProvider)} for the size of each group; answer a request whose {nameof(DataViewRequest<>.IncludesGroupSizes)} is set with {nameof(DataViewPage<>.GroupSizes)}.")
-                : answer;
+            return await provider(request);
         }
 
         var children = FilterChildren(Items!, _currentItem);

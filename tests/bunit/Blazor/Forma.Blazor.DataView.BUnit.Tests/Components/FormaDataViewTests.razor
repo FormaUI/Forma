@@ -2587,4 +2587,89 @@
 
         private sealed record Product(int Id, string Name);
     }
+
+    // A source that fails a load ends nothing: the views say the items couldn't be loaded where they would draw them.
+    public sealed class LoadFailure
+    {
+        private static List<Product> CreateProducts(int count)
+            => [.. Enumerable.Range(1, count).Select(id => new Product(id, $"Product {id}"))];
+
+        private static IReadOnlyList<string> GetNames(IRenderedComponent<IComponent> cut)
+            => [.. cut.FindAll(".forma-data-list-item-name").Select(name => name.TextContent)];
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Should_say_the_items_could_not_be_loaded_and_log_an_error_where_the_source_fails(bool virtualize)
+        {
+            // Arrange
+            using var ctx = new FormaDataViewTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            DataViewItemsProvider<Product> provider = _ => throw new InvalidOperationException("The store is gone.");
+
+            // Act
+            var cut = ctx.Render(
+                @<FormaDataView ItemsProvider="provider" EnablePagination="false" Virtualize="virtualize" ItemName="@(product => product.Name)">
+                    <FormaDataList TItem="Product" />
+                </FormaDataView>);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted),
+                () => Assert.Equal("The items could not be loaded.", cut.Find("[data-empty-state]").TextContent.Trim()),
+                () => Assert.Contains(loggerFactory.Entries, entry => entry.Level == LogLevel.Error && entry.Message.Contains("failed to load its items", StringComparison.Ordinal)));
+        }
+
+        [Fact]
+        public async Task Should_show_the_items_a_refresh_loads_after_the_source_failed()
+        {
+            // Arrange
+            using var ctx = new FormaDataViewTests();
+            var isFailing = true;
+            DataViewItemsProvider<Product> provider = request => isFailing
+                ? throw new InvalidOperationException("The store is gone.")
+                : ValueTask.FromResult(new DataViewPage<Product>(CreateProducts(2), 2));
+            var cut = ctx.Render(
+                @<FormaDataView ItemsProvider="provider" EnablePagination="false" ItemName="@(product => product.Name)">
+                    <FormaDataList TItem="Product" />
+                </FormaDataView>);
+            var engine = cut.FindComponent<FormaDataView<Product>>();
+
+            // Act
+            isFailing = false;
+            await engine.InvokeAsync(() => engine.Instance.RefreshDataAsync());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["Product 1", "Product 2"], GetNames(cut)),
+                () => Assert.Empty(cut.FindAll("[data-empty-state]")));
+        }
+
+        [Fact]
+        public async Task Should_answer_a_focus_waiting_on_a_load_the_source_failed()
+        {
+            // Arrange — a source whose answer the test holds, to fail
+            using var ctx = new FormaDataViewTests();
+            ctx.JSInterop.SetupModule("./_content/Forma.Blazor.DataView/scripts/SelectionInteraction.js").SetupModule("attach", _ => true);
+            var held = new TaskCompletionSource<DataViewPage<Product>>();
+            DataViewItemsProvider<Product> provider = _ => new ValueTask<DataViewPage<Product>>(held.Task);
+            var cut = ctx.Render(
+                @<FormaDataView ItemsProvider="provider" ItemKey="@(product => product.Id)" EnablePagination="false" EnableItemFocus="true" ItemName="@(product => product.Name)">
+                    <FormaDataList TItem="Product" />
+                </FormaDataView>);
+            var engine = cut.FindComponent<FormaDataView<Product>>();
+            Task<bool> focusing = null!;
+            await engine.InvokeAsync(() => { focusing = engine.Instance.FocusItemAsync(2); });
+
+            // Act
+            await cut.ReleaseAsync(() => held.SetException(new InvalidOperationException("The store is gone.")));
+
+            // Assert
+            Assert.True(focusing.IsCompleted);
+            Assert.False(await focusing);
+        }
+
+        private sealed record Product(int Id, string Name);
+    }
 }

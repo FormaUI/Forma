@@ -8,6 +8,9 @@ internal static partial class DataViewLog
     [LoggerMessage(Level = LogLevel.Debug, Message = "The range a selection gesture spanned was lost on its way to {RuntimeId} and not selected.")]
     public static partial void RangeLost(ILogger logger, Exception exception, Guid runtimeId);
 
+    [LoggerMessage(Level = LogLevel.Error, Message = "The source of {RuntimeId} failed to load its items, which the data view shows couldn't be loaded until a refresh asks again.")]
+    public static partial void LoadFailed(ILogger logger, Exception exception, Guid runtimeId);
+
     [LoggerMessage(Level = LogLevel.Debug, Message = "A page appended to {RuntimeId} failed to load and is offered again.")]
     public static partial void AppendFailed(ILogger logger, Exception exception, Guid runtimeId);
 

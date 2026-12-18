@@ -2,6 +2,7 @@
   "$localization": "SchemaVersion: 1.0.0; Culture: es;",
   "FormaDataView": {
     "No items.": "No hay elementos.",
+    "The items could not be loaded.": "No se pudieron cargar los elementos.",
     "Loading": "Cargando",
     "Loaded": "Cargado",
     "[$ plural; one: # item; other: # items; $]": "[$ plural; one: # elemento; other: # elementos; $]",
