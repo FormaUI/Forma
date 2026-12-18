@@ -7,6 +7,20 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## Sanitized markup stands in a container no host link, button or nobr encloses
+
+*December 18, 2026, by the maintainer, deciding a finding of the review before the stability check landed.*
+
+- **Decided:** the sanitizer's containment holds for markup placed in a container that no host `<a>`, `<button>` or
+  `<nobr>` encloses, which HTML's own content rules already require. The security design and the sanitizer's README
+  state the rule. Within it, the sanitizer drops an `<li>` outside a list its output opened, and a `<dd>` or `<dt>`
+  outside a `<dl>` it opened, so a list item can't close the host's own.
+- **Why:** the HTML parser ends an open link at the next link, a button at the next button, and a `nobr` at the next
+  `nobr`, whatever their containers, so no markup the sanitizer writes can keep a sanitized link from ending the host's.
+  A list item, by contrast, closes the host's only where the output writes one outside its own list, which the
+  sanitizer can refuse.
+- **Turned down:** dropping `<a>`, `<button>` and `<nobr>` under every policy, which takes the links out of rich text.
+
 ## An embedded player's frame opens no popups
 
 *December 18, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`. Supersedes
