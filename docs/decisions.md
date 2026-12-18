@@ -7,6 +7,60 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## Foreign content stays the policy's, built in its own namespace
+
+*December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, correcting the
+reasons of the maintainer's decision of December 17. Supersedes the reasons of
+[foreign content stays the policy's, proven contained](#foreign-content-stays-the-policys-proven-contained).*
+
+- **Decided:** the sanitizer still leaves `svg` and `math` to the markup policy, and the containment browser check
+  still places hostile `svg` and `math` samples between host elements. The sanitizer builds each element in the
+  namespace the parser builds it in, closes a drawing or a formula where the parser breaks out of it, and reads the
+  tags of an integration point as HTML.
+- **Why:** while the sanitizer modeled every element as HTML, a closing tag in foreign content could reach past the
+  host's container, as the review before the check landed showed. Modeling the namespaces as the parser does keeps
+  the output inside its container, which the browser check and a fuzz run against an HTML parser prove.
+- **Turned down:** adding `svg` and `math` to the floor, as on December 17.
+
+## The sanitizer writes an element's text content escaped
+
+*December 18, 2026, by a session, fixing a finding of the review before the stability check for `1.0.0-preview.32`
+landed.*
+
+- **Decided:** the sanitizer writes the content of an HTML element the parser reads as text, `textarea`, `title`,
+  `style`, `script`, `xmp`, `iframe`, `noembed` and `noframes`, as the text up to the element's closing tag, with each
+  `<` in it escaped, rather than as the parser read it. A `textarea`'s or a `title`'s text means the same, since the
+  parser resolves its character references; the others show the escape as written. The
+  [security design](security-design.md#what-forma-writes-into-a-page) states the rule.
+- **Why:** text holding no `<` ends only at the closing tag the sanitizer wrote, however a parser reads it: as text, as
+  a script's text with its escapes, or as markup where it stands in a drawing or a parser runs without script. The
+  content as the parser read it would put tags in the output that only one reading keeps as text.
+- **Turned down:** writing the content as the parser read it, and dropping these elements' content.
+
+## The sanitizer removes a noscript with its content under every policy
+
+*December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, fixing a finding of
+the review before the stability check for `1.0.0-preview.32` landed.*
+
+- **Decided:** the sanitizer's floor removes a `noscript` with its content, whatever the markup policy permits.
+- **Why:** the parser reads a `noscript`'s content as text where script runs, as in a static render, and as markup
+  where it doesn't, as in the template an interactive render parses markup in, so no content of it builds the same in
+  both, and its content is never shown in a page that runs script.
+- **Turned down:** keeping its content as escaped text, which builds as two different texts, and as markup, which a
+  static render reads as text.
+
+## A sanitized select holds only what every parser builds alike
+
+*December 18, 2026, by a session, fixing a finding of the review before the stability check for `1.0.0-preview.32`
+landed.*
+
+- **Decided:** within a `select` the sanitizer keeps only options, their groups, rules and text, and only the closing
+  tags of the select, an option and a group, where the parser's rules for a customizable select build any content.
+- **Why:** the classic rules drop most tags in a select and end it on others, an `input` or a nested `select` among
+  them, while the customizable select's rules build them, so anything more builds differently in different browsers,
+  and a tag that ends the select early leaves what the sanitizer closed after it to close the host's elements.
+- **Turned down:** modeling either parser's rules for the rest, which keeps markup one browser builds another way.
+
 ## `1.0.0-preview.32` carries the check's finished fixes, and the rest follows it
 
 *December 18, 2026, by the maintainer, during the stability check for `1.0.0-preview.32`.*
@@ -183,7 +237,9 @@ check for `1.0.0-preview.32`.*
 
 ## Foreign content stays the policy's, proven contained
 
-*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`. Its reasons
+superseded on December 18 by
+[foreign content stays the policy's, built in its own namespace](#foreign-content-stays-the-policys-built-in-its-own-namespace).*
 
 - **Decided:** the sanitizer leaves `svg` and `math` to the markup policy, as before, and the containment browser check
   places hostile `svg` and `math` samples between host elements, so the containment claim is proven in every rendering.

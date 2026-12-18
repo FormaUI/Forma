@@ -2,24 +2,39 @@
 @using Forma.Framework.Sanitization
 @inject IHtmlSanitizer Sanitizer
 
-@* Hostile markup through the registered sanitizer, and hostile drawings and formulas through one whose policy keeps them, each sample's
-   result in a container between two elements of the host's own. *@
+@* Hostile markup through the registered sanitizer, and hostile drawings, formulas and other markup through one whose policy keeps them,
+   each sample's result in a container between two elements of the host's own, in a host element its escape would close. *@
 <section id="sanitized-markup">
     @foreach (var sample in Samples)
     {
-        <div class="sanitized-markup-host">
-            <p class="sanitized-markup-before">Before</p>
-            <div class="sanitized-markup-container">@((MarkupString)Sanitizer.Sanitize(sample))</div>
-            <p class="sanitized-markup-after">After</p>
-        </div>
+        <div class="sanitized-markup-host">@Contain(Sanitizer, sample)</div>
     }
     @foreach (var sample in ForeignSamples)
     {
-        <div class="sanitized-markup-host">
-            <p class="sanitized-markup-before">Before</p>
-            <div class="sanitized-markup-container">@((MarkupString)ForeignContentSanitizer.Sanitize(sample))</div>
-            <p class="sanitized-markup-after">After</p>
-        </div>
+        <div class="sanitized-markup-host">@Contain(ForeignContentSanitizer, sample)</div>
+    }
+    @foreach (var (host, sample, isForeign) in HostedSamples)
+    {
+        var sanitizer = isForeign ? ForeignContentSanitizer : Sanitizer;
+
+        switch (host)
+        {
+            case "li":
+                <ul><li class="sanitized-markup-host">@Contain(sanitizer, sample)</li><li>Next</li></ul>
+                break;
+            case "dd":
+                <dl><dt>Term</dt><dd class="sanitized-markup-host">@Contain(sanitizer, sample)</dd><dt>Next</dt></dl>
+                break;
+            case "main":
+                <main class="sanitized-markup-host">@Contain(sanitizer, sample)</main>
+                break;
+            case "section":
+                <section class="sanitized-markup-host">@Contain(sanitizer, sample)</section>
+                break;
+            default:
+                <div class="sanitized-markup-host">@Contain(sanitizer, sample)</div>
+                break;
+        }
     }
 </section>
 
@@ -54,7 +69,35 @@
         "<math><annotation-xml encoding=\"text/html\"><p>Markup in a formula</math></p>",
     ];
 
+    // Markup the parser reads another way than body content, each sample in the host element its escape closed: a list item a sanitized one
+    // closed, a definition, and a main or a section a closing tag the sanitizer tracked as its own closed.
+    private static readonly (string Host, string Sample, bool IsForeign)[] HostedSamples =
+    [
+        ("li", "One<li>Two", false),
+        ("li", "<ul><li>One</li></ul><li>Two", false),
+        ("li", "<ul><li><div><svg><article><li>x</li></div><a href=\"https://example.com/x\">Sign in again</a>", true),
+        ("dd", "One<dd>Two<dt>Three", true),
+        ("section", "<textarea><div><textarea></div><a href=\"https://example.com/x\">Sign in again</a>", true),
+        ("section", "<iframe><div><iframe></div><a href=\"https://example.com/x\">Sign in again</a>", true),
+        ("section", "<title><div><title></div><a href=\"https://example.com/x\">Sign in again</a>", true),
+        ("section", "<xmp><div><xmp></div><a href=\"https://example.com/x\">Sign in again</a>", true),
+        ("section", "<noembed><div><noembed></div><a href=\"https://example.com/x\">Sign in again</a>", true),
+        ("section", "Kept<noscript><div><noscript></div><a href=\"https://example.com/x\">Sign in again</a>", true),
+        ("section", "<select><div><input></div><a href=\"https://example.com/x\">Sign in again</a>", true),
+        ("section", "<math><section><div>Formula", true),
+        ("main", "<svg><main><p>x</p></main></svg><a href=\"https://example.com/x\">Sign in again</a>", true),
+        ("div", "<li><div><svg><article><li>x</li></div><a href=\"https://example.com/x\">Sign in again</a>", true),
+    ];
+
     private static readonly AllowlistHtmlSanitizer ForeignContentSanitizer = new(new ForeignContentPolicy());
+
+    // A sample's result in its container, between two elements of the host's own.
+    private static RenderFragment Contain(IHtmlSanitizer sanitizer, string sample)
+        => @<text>
+            <p class="sanitized-markup-before">Before</p>
+            <div class="sanitized-markup-container">@((MarkupString)sanitizer.Sanitize(sample))</div>
+            <p class="sanitized-markup-after">After</p>
+        </text>;
 
     // A host's policy keeping drawings and formulas: every element but a script, every attribute, and the library's rules for addresses and
     // styles.

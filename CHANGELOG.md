@@ -457,6 +457,13 @@ set out. What Forma gained before its first release, month by month, is in [the 
   list it opened, and its output is contained where no link, button or `nobr` of the host's encloses it, as
   [the security design](docs/security-design.md#what-forma-writes-into-a-page) sets out. A sanitized `<li>` closed the
   host's own list item in a static render, and took the host's content after it out of the item.
+- `AllowlistHtmlSanitizer` keeps its output contained under a policy that keeps an element the HTML parser reads
+  another way than body content, as [the security design](docs/security-design.md#what-forma-writes-into-a-page) sets
+  out. It writes the content of a `textarea`, `title`, `style`, `script`, `xmp`, `iframe`, `noembed` or `noframes` as
+  text, each `<` escaped; removes a `noscript` with its content; keeps only options, their groups, rules and text in a
+  `select`; and builds a drawing's or a formula's elements in their own namespace, closing them before a tag that breaks
+  out of them and closing one written self-closing. It tracked those contents as markup, so a closing tag the parser
+  read in another place closed the host's container, a `<main>` or a `<section>` of the host's among them.
 - `AllowlistHtmlSanitizer` returns an empty string where what it keeps is blank, as it does for blank input, so a
   second pass changes nothing. It kept the whitespace, which a second pass then removed.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's

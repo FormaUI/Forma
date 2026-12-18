@@ -589,7 +589,7 @@ public sealed class ComposerTests
         // Each host's elements in order, then what its container holds as the parser built it, without the comments an interactive render
         // marks its own content with.
         private const string ReadHosts = """
-            () => [...document.querySelectorAll('#sanitized-markup > *')].map(host => {
+            () => [...document.querySelectorAll('#sanitized-markup .sanitized-markup-host')].map(host => {
                 const contained = host.querySelector('.sanitized-markup-container').cloneNode(true);
                 const comments = document.createNodeIterator(contained, NodeFilter.SHOW_COMMENT);
                 const found = [];
@@ -608,8 +608,8 @@ public sealed class ComposerTests
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_keep_sanitized_markup_inside_its_container_as_a_static_render_does(string runtime)
         {
-            // Arrange — the page as a static render writes it, which the parser reads within the host's own markup, hostile drawings and
-            // formulas among it
+            // Arrange — the page as a static render writes it, which the parser reads within the host's own markup, in hosts an escape
+            // would close, hostile drawings and formulas among it
             var (staticContext, staticPage) = await host.OpenPageAsync(await host.GetComponentsAddressAsync());
             await using var __ = staticContext;
             await PageNavigations.GotoAsync(staticPage, "static/sanitized-markup");
@@ -623,7 +623,7 @@ public sealed class ComposerTests
 
             // Assert — each sample stays between the host's elements, builds the same in both and runs nothing
             Assert.Multiple(
-                () => Assert.Equal(20, written.Length),
+                () => Assert.Equal(34, written.Length),
                 () => Assert.All(written, sample => Assert.Matches("""^p\.sanitized-markup-before "Before" div\.sanitized-markup-container ".*" p\.sanitized-markup-after "After" holding """, sample)),
                 () => Assert.Equal(written, rendered),
                 () => Assert.False(hostileRan));

@@ -13,8 +13,10 @@ using System.Text;
 /// address that can run script are always dropped, an address keeps only a URL the policy permits, a <c>&lt;</c> that opens no tag read whole is escaped as text, so every tag
 /// in the output is one the sanitizer wrote, and every attribute value is read with its character references resolved,
 /// as the browser reads it, judged as read and escaped once as it is kept. The output stays inside the element it's rendered in: each tag
-/// is written where the HTML parser builds it as written, with what the parser closes implicitly closed explicitly, a closing tag kept only
-/// where it closes an element the output opened, and every element still open closed at the end.
+/// is written where the HTML parser builds it as written, in the namespace it builds it in, with what the parser closes implicitly closed
+/// explicitly, a closing tag kept only where it closes an element the output opened, and every element still open closed at the end. The
+/// content of an element the parser reads as text, such as a <c>textarea</c>, is written as text with its <c>&lt;</c> escaped, and a
+/// <c>noscript</c> is removed with its content under any policy.
 /// </remarks>
 public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
 {
@@ -33,6 +35,19 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
         "html", "head", "body", "frameset", "frame", "form", "plaintext"
     ];
 
+    /// <summary>The HTML elements whose content the parser reads as text up to their closing tag.</summary>
+    private static readonly HashSet<string> RawTextTags =
+    [
+        with(StringComparer.OrdinalIgnoreCase),
+        "iframe", "noembed", "noframes", "script", "style", "textarea", "title", "xmp"
+    ];
+
+    /// <summary>
+    /// The element removed with its content under any policy: the parser reads its content as text where script runs and as markup where it
+    /// doesn't, so no content of it builds the same in a static render as in an interactive one.
+    /// </summary>
+    private const string ScriptlessTag = "noscript";
+
     /// <summary>Attributes whose value is an address.</summary>
     private static readonly HashSet<string> UrlAttributes =
     [
@@ -48,6 +63,7 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
     private static readonly SearchValues<char> EscapeTargets = SearchValues.Create("&\"<>");
 
     private static readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> VoidTagLookup = VoidTags.GetAlternateLookup<ReadOnlySpan<char>>();
+    private static readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> RawTextTagLookup = RawTextTags.GetAlternateLookup<ReadOnlySpan<char>>();
     private static readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> UncontainedTagLookup = UncontainedTags.GetAlternateLookup<ReadOnlySpan<char>>();
     private static readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> UrlAttributeLookup = UrlAttributes.GetAlternateLookup<ReadOnlySpan<char>>();
 
@@ -142,13 +158,13 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
 
         var name = source[tag.Name];
 
-        if (!tag.IsClosing && !MarkupPolicy.Allows(HtmlSubject.ElementContent, name, default, out _))
+        if (!tag.IsClosing
+            && (name.Equals(ScriptlessTag, StringComparison.OrdinalIgnoreCase) || !MarkupPolicy.Allows(HtmlSubject.ElementContent, name, default, out _)))
         {
             return SkipElementContent(source, afterTag, name);
         }
 
-        AppendTag(output, openElements, source, tag);
-        return afterTag;
+        return AppendTag(output, openElements, source, tag, afterTag);
     }
 
     // Reads the tag opening at the start, where it closes.
@@ -229,7 +245,7 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
         var isSelfClosing = trimmedAttributes.Length > 0 && trimmedAttributes[^1] == '/';
         var attributesEnd = attributesStart + (isSelfClosing ? trimmedAttributes.Length - 1 : attributes.Length);
 
-        tag = new HtmlTag(isClosing, nameRange, attributesStart..attributesEnd);
+        tag = new HtmlTag(isClosing, isSelfClosing, nameRange, attributesStart..attributesEnd);
         afterTag = position + 1;
         return true;
     }
@@ -294,14 +310,15 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
         return source.Length;
     }
 
-    // A tag is written where the parser builds it as written, and a closing tag only where it closes an element the output opened.
-    private void AppendTag(StringBuilder output, OpenElements openElements, ReadOnlySpan<char> source, HtmlTag tag)
+    // A tag is written where the parser builds it as written, and a closing tag only where it closes an element the output opened. Returns
+    // where scanning resumes: after the tag, or after the content and the closing tag of an element whose content is text.
+    private int AppendTag(StringBuilder output, OpenElements openElements, ReadOnlySpan<char> source, HtmlTag tag, int afterTag)
     {
         var rawName = source[tag.Name];
 
         if (!MarkupPolicy.Allows(HtmlSubject.Element, rawName, default, out var canonicalSpelling) || UncontainedTagLookup.Contains(rawName))
         {
-            return;
+            return afterTag;
         }
 
         var name = canonicalSpelling is null ? rawName : canonicalSpelling.AsSpan();
@@ -314,26 +331,138 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
                 openElements.Close(output, name);
             }
 
-            return;
+            return afterTag;
         }
 
-        if (!openElements.TryPrepareStartTag(output, name))
+        // A font's and a formula's annotation's attributes decide how the parser reads them, so they're written ahead and judged as written.
+        string? attributes = null;
+
+        if (name.Equals("font", StringComparison.OrdinalIgnoreCase) || name.Equals(OpenElements.MathAnnotation, StringComparison.OrdinalIgnoreCase))
         {
-            return;
+            var checkpoint = output.Length;
+
+            AppendAttributes(output, name, source[tag.Attributes]);
+            attributes = output.ToString(checkpoint, output.Length - checkpoint);
+            output.Length = checkpoint;
+        }
+
+        var isFontBreakingOut = attributes is not null
+            && name.Equals("font", StringComparison.OrdinalIgnoreCase)
+            && (FindWrittenAttribute(attributes, "color") is not null || FindWrittenAttribute(attributes, "face") is not null || FindWrittenAttribute(attributes, "size") is not null);
+
+        if (!openElements.TryPrepareStartTag(output, name, isFontBreakingOut, out var elementNamespace))
+        {
+            return afterTag;
         }
 
         output.Append('<').Append(name);
-        AppendAttributes(output, name, source[tag.Attributes]);
 
-        // The parser ignores a self-closing slash on any element but a void one, which it closes as it opens it.
-        if (isVoid)
+        if (attributes is null)
+        {
+            AppendAttributes(output, name, source[tag.Attributes]);
+        }
+        else
+        {
+            output.Append(attributes);
+        }
+
+        // The parser closes a void element as it opens it, and an element of a drawing or a formula written self-closing; it ignores the slash
+        // on any other.
+        if (isVoid || (tag.IsSelfClosing && elementNamespace != ElementNamespace.Html))
         {
             output.Append(" />");
-            return;
+            return afterTag;
         }
 
         output.Append('>');
-        openElements.Push(canonicalSpelling ?? rawName.ToString());
+
+        // An HTML element whose content is text holds the source's text up to its closing tag, escaped, so no tag stands in it.
+        if (elementNamespace == ElementNamespace.Html && RawTextTagLookup.Contains(name))
+        {
+            var (contentEnd, afterContent) = FindRawTextEnd(source, afterTag, name);
+
+            AppendRawText(output, source[afterTag..contentEnd]);
+            output.Append("</").Append(name).Append('>');
+            return afterContent;
+        }
+
+        var isHtmlAnnotation = elementNamespace == ElementNamespace.MathMl
+            && attributes is not null
+            && FindWrittenAttribute(attributes, "encoding") is { } encoding
+            && (encoding.Equals("text/html", StringComparison.OrdinalIgnoreCase) || encoding.Equals("application/xhtml+xml", StringComparison.OrdinalIgnoreCase));
+
+        openElements.Push(canonicalSpelling ?? rawName.ToString(), elementNamespace, isHtmlAnnotation);
+        return afterTag;
+    }
+
+    // Where the text of an element whose content is text ends, at the first closing tag of its name the parser takes for one, followed by a
+    // space, a slash or a '>', and where scanning resumes after that tag; both at the end of the source where none is.
+    private static (int ContentEnd, int AfterContent) FindRawTextEnd(ReadOnlySpan<char> source, int from, ReadOnlySpan<char> name)
+    {
+        var index = from;
+
+        while (index < source.Length)
+        {
+            var marker = source[index..].IndexOf("</", StringComparison.Ordinal);
+
+            if (marker < 0)
+            {
+                break;
+            }
+
+            var tagStart = index + marker;
+            var nameEnd = tagStart + 2 + name.Length;
+
+            if (nameEnd < source.Length
+                && source[(tagStart + 2)..nameEnd].Equals(name, StringComparison.OrdinalIgnoreCase)
+                && source[nameEnd] is '\t' or '\n' or '\f' or '\r' or ' ' or '/' or '>')
+            {
+                var end = source[nameEnd..].IndexOf('>');
+                return (tagStart, end < 0 ? source.Length : nameEnd + end + 1);
+            }
+
+            index = tagStart + 2;
+        }
+
+        return (source.Length, source.Length);
+    }
+
+    // A '<' in an element's text is escaped, so the parser reads no tag in it, whatever state it reads the text in.
+    private static void AppendRawText(StringBuilder output, ReadOnlySpan<char> text)
+    {
+        foreach (var range in text.Split('<'))
+        {
+            if (range.Start.Value > 0)
+            {
+                output.Append("&lt;");
+            }
+
+            output.Append(text[range]);
+        }
+    }
+
+    // The value of the first of the written attributes of the name, the one the parser keeps of several, or null where none is. Each attribute
+    // is written as ` name="value"`, its value escaped, so a quote ends it.
+    private static string? FindWrittenAttribute(string attributes, string name)
+    {
+        var position = 0;
+
+        while (position < attributes.Length)
+        {
+            var nameStart = position + 1;
+            var equals = nameStart + attributes.AsSpan(nameStart).IndexOf('=');
+            var valueStart = equals + 2;
+            var valueEnd = valueStart + attributes.AsSpan(valueStart).IndexOf('"');
+
+            if (attributes.AsSpan(nameStart, equals - nameStart).Equals(name, StringComparison.OrdinalIgnoreCase))
+            {
+                return attributes[valueStart..valueEnd];
+            }
+
+            position = valueEnd + 1;
+        }
+
+        return null;
     }
 
     private void AppendAttributes(StringBuilder output, ReadOnlySpan<char> tagName, ReadOnlySpan<char> rawAttributes)
@@ -564,5 +693,5 @@ public sealed class AllowlistHtmlSanitizer : IHtmlSanitizer
         }
     }
 
-    private readonly record struct HtmlTag(bool IsClosing, Range Name, Range Attributes);
+    private readonly record struct HtmlTag(bool IsClosing, bool IsSelfClosing, Range Name, Range Attributes);
 }

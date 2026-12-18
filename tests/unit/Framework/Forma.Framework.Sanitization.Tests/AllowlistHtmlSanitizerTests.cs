@@ -634,10 +634,87 @@ public sealed class AllowlistHtmlSanitizerTests
         [Theory]
         [InlineData("</div><input type=\"text\"><embed src=\"https://example.com/a\">Stage", "<input type=\"text\" /><embed src=\"https://example.com/a\" />Stage")]
         [InlineData("<select><option>One<option>Two</select>", "<select><option>One</option><option>Two</option></select>")]
-        [InlineData("<textarea><div>Stage", "<textarea><div>Stage</div></textarea>")]
+        [InlineData("<textarea><div>Stage", "<textarea>&lt;div>Stage</textarea>")]
         public void Should_keep_the_output_contained(string html, string expected)
         {
             // Act
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("<textarea><div><textarea></div><a href=\"https://example.com/x\">Sign in again</a>", "<textarea>&lt;div>&lt;textarea>&lt;/div>&lt;a href=\"https://example.com/x\">Sign in again&lt;/a></textarea>")]
+        [InlineData("<iframe><div><iframe></div><a href=\"https://example.com/x\">Sign in again</a>", "<iframe>&lt;div>&lt;iframe>&lt;/div>&lt;a href=\"https://example.com/x\">Sign in again&lt;/a></iframe>")]
+        [InlineData("<title><b></title><p>Two", "<title>&lt;b></title><p>Two</p>")]
+        [InlineData("<xmp>One<b></xmp >Two", "<xmp>One&lt;b></xmp>Two")]
+        [InlineData("<style>a</styles></style>b", "<style>a&lt;/styles></style>b")]
+        [InlineData("<script>if (a<b) {}</script>", "<script>if (a&lt;b) {}</script>")]
+        [InlineData("<svg><title><textarea><p>x</textarea></title></svg>", "<svg><title><textarea>&lt;p>x</textarea></title></svg>")]
+        public void Should_write_the_content_of_an_element_the_parser_reads_as_text_as_text(string html, string expected)
+        {
+            // Act — the parser reads the content as text up to the element's closing tag, so no tag the output tracks stands in it
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("<noscript><div><noscript></div><a href=\"https://example.com/x\">Sign in again</a>", "")]
+        [InlineData("<p>One<noscript><b>Two</b></noscript>Three</p>", "<p>OneThree</p>")]
+        public void Should_remove_a_noscript_with_its_content_though_the_policy_permits_it(string html, string expected)
+        {
+            // Act — the parser reads its content as text where script runs and as markup where it doesn't
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("<select><div><input></div><a href=\"https://example.com/x\">Sign in again</a>", "<select>Sign in again</select>")]
+        [InlineData("<select><select><textarea>One", "<select>One</select>")]
+        [InlineData("<div><select><option>One</div>Two", "<div><select><option>OneTwo</option></select></div>")]
+        [InlineData(
+            "<select><optgroup label=\"A\"><option>One<optgroup label=\"B\"><option>Two<hr><option>Three</select>",
+            "<select><optgroup label=\"A\"><option>One</option></optgroup><optgroup label=\"B\"><option>Two</option></optgroup><hr /><option>Three</option></select>")]
+        public void Should_keep_only_options_their_groups_rules_and_text_in_a_select(string html, string expected)
+        {
+            // Act — what else a select holds, the parser drops, ends the select on or builds as written, by which parser it is
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("<svg><main><p>x</p></main></svg><a href=\"https://example.com/x\">Sign in again</a>", "<svg><main></main></svg><p>x</p><a href=\"https://example.com/x\">Sign in again</a>")]
+        [InlineData("<math><section><div>", "<math><section></section></math><div></div>")]
+        [InlineData("<li><div><svg><style><li>x</li></div><a href=\"https://example.com/x\">Sign in again</a>", "<div><svg><style></style></svg>x</div><a href=\"https://example.com/x\">Sign in again</a>")]
+        [InlineData("<ul><li><div><svg><style><li>x</li></div>", "<ul><li><div><svg><style></style></svg></div></li><li>x</li></ul>")]
+        public void Should_build_the_elements_of_a_drawing_or_a_formula_in_its_own_namespace(string html, string expected)
+        {
+            // Act — an HTML element's name inside a drawing or a formula is the drawing's or the formula's, which no closing tag of the HTML
+            // element matches
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("<p>One<svg><foreignObject><div>Two</svg>Three", "<p>One<svg><foreignObject><div>TwoThree</div></foreignObject></svg></p>")]
+        [InlineData("<ul><li><math><mtext><li>One", "<ul><li><math><mtext><li>One</li></mtext></math></li></ul>")]
+        [InlineData("<math><mi><mglyph/>One", "<math><mi><mglyph />One</mi></math>")]
+        [InlineData("<p><math><annotation-xml encoding=\"text/html\"><div>One", "<p><math><annotation-xml encoding=\"text/html\"><div>One</div></annotation-xml></math></p>")]
+        [InlineData("<math><annotation-xml><p>One", "<math><annotation-xml></annotation-xml></math><p>One</p>")]
+        [InlineData("<svg><font>One</font><font color=\"red\">Two</font>", "<svg><font>One</font></svg><font color=\"red\">Two</font>")]
+        [InlineData("<svg><circle r=\"1\"/><rect/></svg>", "<svg><circle r=\"1\" /><rect /></svg>")]
+        public void Should_read_a_drawing_or_a_formula_as_the_parser_does(string html, string expected)
+        {
+            // Act — an integration point reads HTML, a breaking tag closes the drawing or the formula, and its elements close written self-closing
             var result = _sut.Sanitize(html);
 
             // Assert

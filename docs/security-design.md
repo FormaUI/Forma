@@ -62,7 +62,14 @@ source, so a test fails on a new one that has no test with hostile input and tak
   from reaching it; drops a list item outside a list it opened, and a definition outside a definition list it opened,
   either of which would close the host's own; closes explicitly what the parser closes implicitly; closes the elements
   still open at the end, the last opened first; leaves void elements unclosed; and never writes `html`, `head`, `body`, `frameset`, `frame`,
-  `form` or `plaintext`, which the parser applies outside their place. It keeps well-formed markup as written, and a
+  `form` or `plaintext`, which the parser applies outside their place. It writes the content of an element the
+  parser reads as text, `textarea`, `title`, `style`, `script`, `xmp`, `iframe`, `noembed` and `noframes`, as
+  text with each `<` escaped, so no tag stands in it however the text is read, and removes a `noscript` with its
+  content, which the parser reads as text where script runs and as markup where it doesn't. It keeps in a `select`
+  only options, their groups, rules and text, which every parser builds alike. It builds the elements of a drawing or a
+  formula in their own namespace, as the parser does: a tag the parser breaks out on closes them first, an integration
+  point such as `foreignObject` holds HTML, and a closing tag matches their elements by name, never an HTML element's.
+  It keeps well-formed markup as written, and a
   second pass over its output changes nothing. Unlike the parser, it doesn't reopen a formatting element a misnested
   closing tag closed, so `<b><i>x</b>y</i>` gives `y` without its italics; reopening would make the output, and the
   sanitizer's work, grow quadratically with hostile input. Each tag is judged against the topmost open element of each

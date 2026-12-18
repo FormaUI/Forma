@@ -6,8 +6,11 @@ using System.Text;
 /// <remarks>
 /// The sanitizer writes each tag where the parser builds it as written: before a start tag it closes what the parser would close implicitly,
 /// it writes a closing tag only where the parser's own rules close the element it names, and every element it pops it closes explicitly,
-/// so the parser never closes one of them on its own. Each element is found through the position of the topmost element of its name and of
-/// each kind the rules ask about, so a tag is judged without reading back through what is open, and each element is pushed and popped once.
+/// so the parser never closes one of them on its own. Each element is held in the namespace the parser builds it in, so within a drawing or a
+/// formula a tag is read by the parser's rules for their content: a tag breaking out of them closes them first, and a closing tag matches
+/// their elements by name before the HTML rules read it. Within a select only what every parser reads alike is kept. Each element is found
+/// through the position of the topmost element of its name and of each kind the rules ask about, so a tag is judged without reading back
+/// through what is open, and each element is pushed and popped once.
 /// </remarks>
 internal sealed class OpenElements
 {
@@ -58,42 +61,106 @@ internal sealed class OpenElements
         "dd", "dt", "li", "optgroup", "option", "p", "rb", "rp", "rt", "rtc"
     ];
 
+    /// <summary>The start tags that break out of a drawing or a formula: the parser closes its elements down to an HTML element or an integration point, and builds the tag as HTML.</summary>
+    private static readonly HashSet<string> ForeignBreakoutTags =
+    [
+        with(StringComparer.OrdinalIgnoreCase),
+        "b", "big", "blockquote", "body", "br", "center", "code", "dd", "div", "dl", "dt", "em", "embed", "h1", "h2", "h3", "h4", "h5", "h6",
+        "head", "hr", "i", "img", "li", "listing", "menu", "meta", "nobr", "ol", "p", "pre", "ruby", "s", "small", "span", "strong", "strike",
+        "sub", "sup", "table", "tt", "u", "ul", "var"
+    ];
+
+    /// <summary>The elements of a formula whose content the parser reads as HTML text and start tags, except a glyph's and an alignment mark's.</summary>
+    private static readonly HashSet<string> MathTextIntegrationPoints = [with(StringComparer.OrdinalIgnoreCase), "mi", "mo", "mn", "ms", "mtext"];
+
+    /// <summary>The elements of a drawing whose content the parser reads as HTML text and start tags.</summary>
+    private static readonly HashSet<string> SvgIntegrationPoints = [with(StringComparer.OrdinalIgnoreCase), "foreignObject", "desc", "title"];
+
+    /// <summary>A formula's annotation, which the parser reads as HTML where its encoding is.</summary>
+    internal const string MathAnnotation = "annotation-xml";
+
     private static readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> SpecialLookup = SpecialTags.GetAlternateLookup<ReadOnlySpan<char>>();
     private static readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> ParagraphClosingLookup = ParagraphClosingTags.GetAlternateLookup<ReadOnlySpan<char>>();
+    private static readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> ForeignBreakoutLookup = ForeignBreakoutTags.GetAlternateLookup<ReadOnlySpan<char>>();
 
     private readonly List<string> _names = [];
 
-    // The positions of each name's open elements, lowest first.
+    private readonly List<ElementNamespace> _namespaces = [];
+
+    // The positions of each name's open HTML elements, lowest first.
     private readonly Dictionary<string, List<int>> _positionsByName = [with(StringComparer.OrdinalIgnoreCase)];
 
     private readonly Dictionary<string, List<int>>.AlternateLookup<ReadOnlySpan<char>> _positionsLookup;
+
+    // The positions of each name's open elements of a drawing or a formula, lowest first, which the parser matches a closing tag to by name.
+    private readonly Dictionary<string, List<int>> _foreignPositionsByName = [with(StringComparer.OrdinalIgnoreCase)];
+
+    private readonly Dictionary<string, List<int>>.AlternateLookup<ReadOnlySpan<char>> _foreignPositionsLookup;
+
+    private readonly List<int> _htmlPositions = [];
 
     private readonly List<int> _specialPositions = [];
 
     private readonly List<int> _listItemStopPositions = [];
 
+    // The elements of a drawing or a formula the parser treats as special, each a boundary of its scopes.
+    private readonly List<int> _foreignScopeBoundaryPositions = [];
+
+    // The elements of a drawing or a formula whose start tags the parser reads as HTML, where a start tag breaking out stops closing.
+    private readonly List<int> _integrationPointPositions = [];
+
     public OpenElements()
     {
         _positionsLookup = _positionsByName.GetAlternateLookup<ReadOnlySpan<char>>();
+        _foreignPositionsLookup = _foreignPositionsByName.GetAlternateLookup<ReadOnlySpan<char>>();
     }
 
-    private ReadOnlySpan<char> CurrentName
-        => _names.Count == 0 ? default : _names[^1];
+    // The current element's name where it's an HTML element, which the parser's rules about the current element ask about alone.
+    private ReadOnlySpan<char> CurrentHtmlName
+        => _names.Count == 0 || _namespaces[^1] != ElementNamespace.Html ? default : _names[^1];
 
     /// <summary>Closes what the parser would close before a run of text: a column group takes none.</summary>
     public void PrepareText(StringBuilder output, ReadOnlySpan<char> text)
     {
-        if (CurrentName.Equals("colgroup", StringComparison.OrdinalIgnoreCase) && !text.IsWhiteSpace())
+        if (CurrentHtmlName.Equals("colgroup", StringComparison.OrdinalIgnoreCase) && !text.IsWhiteSpace())
         {
             PopTo(output, _names.Count - 1);
         }
     }
 
-    /// <summary>Closes what the parser closes before the start tag of <paramref name="name"/>, and tells whether the parser builds the tag where it stands.</summary>
-    public bool TryPrepareStartTag(StringBuilder output, ReadOnlySpan<char> name)
+    /// <summary>
+    /// Closes what the parser closes before the start tag of <paramref name="name"/>, and tells whether the parser builds the tag where it stands
+    /// and in which namespace.
+    /// </summary>
+    /// <param name="output">The output the closing tags are written to.</param>
+    /// <param name="name">The tag's name.</param>
+    /// <param name="isFontBreakingOut">Whether the tag is a <c>font</c> with a color, a face or a size, which breaks out of a drawing or a formula.</param>
+    /// <param name="elementNamespace">The namespace the parser builds the element in.</param>
+    public bool TryPrepareStartTag(StringBuilder output, ReadOnlySpan<char> name, bool isFontBreakingOut, out ElementNamespace elementNamespace)
     {
+        if (IsReadAsForeign(name))
+        {
+            // Within a drawing or a formula an element is the drawing's or the formula's, unless its start tag breaks out of it.
+            if (!ForeignBreakoutLookup.Contains(name) && !isFontBreakingOut)
+            {
+                elementNamespace = _namespaces[^1];
+                return true;
+            }
+
+            PopTo(output, Math.Max(Topmost(_htmlPositions), Topmost(_integrationPointPositions)) + 1);
+        }
+
+        elementNamespace = name.Equals("svg", StringComparison.OrdinalIgnoreCase) ? ElementNamespace.Svg
+            : name.Equals("math", StringComparison.OrdinalIgnoreCase) ? ElementNamespace.MathMl
+            : ElementNamespace.Html;
+
+        if (Topmost("select") is var select and >= 0)
+        {
+            return TryPrepareSelectContent(output, name, select);
+        }
+
         // A column group holds columns alone, and the parser closes it before anything else.
-        if (CurrentName.Equals("colgroup", StringComparison.OrdinalIgnoreCase) && !name.Equals("col", StringComparison.OrdinalIgnoreCase))
+        if (CurrentHtmlName.Equals("colgroup", StringComparison.OrdinalIgnoreCase) && !name.Equals("col", StringComparison.OrdinalIgnoreCase))
         {
             PopTo(output, _names.Count - 1);
         }
@@ -138,7 +205,7 @@ internal sealed class OpenElements
             ClosePositionInScope(output, Topmost("p"), Math.Max(DefaultScopeBoundary, Topmost("button")));
         }
 
-        if (IsHeading(name) && IsHeading(CurrentName))
+        if (IsHeading(name) && IsHeading(CurrentHtmlName))
         {
             PopTo(output, _names.Count - 1);
         }
@@ -151,7 +218,7 @@ internal sealed class OpenElements
             ClosePositionInScope(output, Topmost(name), DefaultScopeBoundary);
         }
         else if ((name.Equals("option", StringComparison.OrdinalIgnoreCase) || name.Equals("optgroup", StringComparison.OrdinalIgnoreCase))
-            && CurrentName.Equals("option", StringComparison.OrdinalIgnoreCase))
+            && CurrentHtmlName.Equals("option", StringComparison.OrdinalIgnoreCase))
         {
             PopTo(output, _names.Count - 1);
         }
@@ -166,6 +233,25 @@ internal sealed class OpenElements
     /// <summary>Writes the closing tags a closing tag of <paramref name="name"/> stands for: those of its element and of every element opened after it, or none where the parser ignores it.</summary>
     public void Close(StringBuilder output, ReadOnlySpan<char> name)
     {
+        // Within a drawing or a formula the parser closes the topmost of its elements of the name, opened after every HTML element still open,
+        // and reads the closing tag by its HTML rules where none is.
+        if (_names.Count > 0 && _namespaces[^1] != ElementNamespace.Html
+            && TopmostForeign(name) is var foreignPosition and >= 0
+            && foreignPosition > Topmost(_htmlPositions))
+        {
+            PopTo(output, foreignPosition);
+            return;
+        }
+
+        // A select closes on its own closing tag and its options' alone, which every parser reads alike.
+        if (Topmost("select") >= 0
+            && !name.Equals("select", StringComparison.OrdinalIgnoreCase)
+            && !name.Equals("option", StringComparison.OrdinalIgnoreCase)
+            && !name.Equals("optgroup", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
         var position = IsHeading(name) ? Topmost(Headings) : Topmost(name);
 
         if (position < 0)
@@ -210,28 +296,51 @@ internal sealed class OpenElements
     }
 
     /// <summary>Opens an element the sanitizer wrote the start tag of.</summary>
-    public void Push(string name)
+    /// <param name="name">The element's name.</param>
+    /// <param name="elementNamespace">The namespace the parser builds the element in.</param>
+    /// <param name="isHtmlAnnotation">Whether the element is a formula's <c>annotation-xml</c> encoded as HTML, whose content the parser reads as HTML.</param>
+    public void Push(string name, ElementNamespace elementNamespace, bool isHtmlAnnotation)
     {
         var position = _names.Count;
 
         _names.Add(name);
+        _namespaces.Add(elementNamespace);
 
-        if (!_positionsByName.TryGetValue(name, out var positions))
+        if (elementNamespace == ElementNamespace.Html)
         {
-            positions = [];
-            _positionsByName.Add(name, positions);
+            AddPosition(_positionsByName, name, position);
+            _htmlPositions.Add(position);
+
+            if (SpecialTags.Contains(name))
+            {
+                _specialPositions.Add(position);
+            }
+
+            if (ListItemStops.Contains(name))
+            {
+                _listItemStopPositions.Add(position);
+            }
+
+            return;
         }
 
-        positions.Add(position);
+        AddPosition(_foreignPositionsByName, name, position);
 
-        if (SpecialTags.Contains(name))
+        var isMathTextIntegrationPoint = elementNamespace == ElementNamespace.MathMl && MathTextIntegrationPoints.Contains(name);
+        var isAnnotation = elementNamespace == ElementNamespace.MathMl && name.Equals(MathAnnotation, StringComparison.OrdinalIgnoreCase);
+        var isSvgIntegrationPoint = elementNamespace == ElementNamespace.Svg && SvgIntegrationPoints.Contains(name);
+
+        // The integration points and a formula's annotation are special, and bound the parser's scopes.
+        if (isMathTextIntegrationPoint || isAnnotation || isSvgIntegrationPoint)
         {
             _specialPositions.Add(position);
+            _listItemStopPositions.Add(position);
+            _foreignScopeBoundaryPositions.Add(position);
         }
 
-        if (ListItemStops.Contains(name))
+        if (isMathTextIntegrationPoint || (isAnnotation && isHtmlAnnotation) || isSvgIntegrationPoint)
         {
-            _listItemStopPositions.Add(position);
+            _integrationPointPositions.Add(position);
         }
     }
 
@@ -245,7 +354,55 @@ internal sealed class OpenElements
     }
 
     private int DefaultScopeBoundary
-        => Topmost(ScopeBoundaries);
+        => Math.Max(Topmost(ScopeBoundaries), Topmost(_foreignScopeBoundaryPositions));
+
+    // Whether the parser reads a start tag of the name by its rules for a drawing's or a formula's content: where the current element is one of
+    // theirs, other than an integration point, which reads start tags as HTML, a text integration point but for a glyph or an alignment mark,
+    // and a formula's annotation for a drawing.
+    private bool IsReadAsForeign(ReadOnlySpan<char> name)
+    {
+        if (_names.Count == 0 || _namespaces[^1] == ElementNamespace.Html)
+        {
+            return false;
+        }
+
+        var current = _names[^1];
+        var isMath = _namespaces[^1] == ElementNamespace.MathMl;
+
+        if (Topmost(_integrationPointPositions) == _names.Count - 1)
+        {
+            return isMath && MathTextIntegrationPoints.Contains(current)
+                && (name.Equals("mglyph", StringComparison.OrdinalIgnoreCase) || name.Equals("malignmark", StringComparison.OrdinalIgnoreCase));
+        }
+
+        return !(isMath && current.Equals(MathAnnotation, StringComparison.OrdinalIgnoreCase) && name.Equals("svg", StringComparison.OrdinalIgnoreCase));
+    }
+
+    // A select holds options, their groups, rules and text alone, which the parser's classic rules for a select keep and the rules that let a
+    // select hold any content build alike: an option closes the option open, a group closes the option and the group open, and a rule both.
+    private bool TryPrepareSelectContent(StringBuilder output, ReadOnlySpan<char> name, int select)
+    {
+        if (name.Equals("option", StringComparison.OrdinalIgnoreCase))
+        {
+            ClosePositionInScope(output, Topmost("option"), select);
+        }
+        else if (name.Equals("optgroup", StringComparison.OrdinalIgnoreCase))
+        {
+            var group = Topmost("optgroup");
+
+            ClosePositionInScope(output, group > select ? group : Topmost("option"), select);
+        }
+        else if (name.Equals("hr", StringComparison.OrdinalIgnoreCase))
+        {
+            ClosePositionInScope(output, select + 1, select);
+        }
+        else
+        {
+            return false;
+        }
+
+        return true;
+    }
 
     // A table's part is built only within a table: its section or caption directly in it, a row in a section, and a cell in a row, each closing
     // what is open after the place it takes, which the parser's implied section and row stand in for where the content gives none.
@@ -268,7 +425,7 @@ internal sealed class OpenElements
         {
             place = Math.Max(place, Math.Max(Topmost(TableSections), Topmost("tr")));
         }
-        else if (name.Equals("col", StringComparison.OrdinalIgnoreCase) && CurrentName.Equals("colgroup", StringComparison.OrdinalIgnoreCase))
+        else if (name.Equals("col", StringComparison.OrdinalIgnoreCase) && CurrentHtmlName.Equals("colgroup", StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
@@ -302,7 +459,10 @@ internal sealed class OpenElements
     // Closes the elements the parser closes as implied, down to a ruby's annotation container where a ruby text or parenthesis keeps it.
     private void CloseImpliedEndTags(StringBuilder output, bool keepAnnotationContainer)
     {
-        while (_names.Count > 0 && ImpliedEndTags.Contains(_names[^1]) && !(keepAnnotationContainer && _names[^1].Equals("rtc", StringComparison.OrdinalIgnoreCase)))
+        while (_names.Count > 0
+            && _namespaces[^1] == ElementNamespace.Html
+            && ImpliedEndTags.Contains(_names[^1])
+            && !(keepAnnotationContainer && _names[^1].Equals("rtc", StringComparison.OrdinalIgnoreCase)))
         {
             PopTo(output, _names.Count - 1);
         }
@@ -317,25 +477,45 @@ internal sealed class OpenElements
             var name = _names[index];
 
             output.Append("</").Append(name).Append('>');
-            _names.RemoveAt(index);
 
-            var positions = _positionsByName[name];
+            var positions = _namespaces[index] == ElementNamespace.Html ? _positionsByName[name] : _foreignPositionsByName[name];
             positions.RemoveAt(positions.Count - 1);
 
-            if (_specialPositions.Count > 0 && _specialPositions[^1] == index)
-            {
-                _specialPositions.RemoveAt(_specialPositions.Count - 1);
-            }
+            _names.RemoveAt(index);
+            _namespaces.RemoveAt(index);
 
-            if (_listItemStopPositions.Count > 0 && _listItemStopPositions[^1] == index)
-            {
-                _listItemStopPositions.RemoveAt(_listItemStopPositions.Count - 1);
-            }
+            RemoveTopmost(_htmlPositions, index);
+            RemoveTopmost(_specialPositions, index);
+            RemoveTopmost(_listItemStopPositions, index);
+            RemoveTopmost(_foreignScopeBoundaryPositions, index);
+            RemoveTopmost(_integrationPointPositions, index);
+        }
+    }
+
+    private static void AddPosition(Dictionary<string, List<int>> positionsByName, string name, int position)
+    {
+        if (!positionsByName.TryGetValue(name, out var positions))
+        {
+            positions = [];
+            positionsByName.Add(name, positions);
+        }
+
+        positions.Add(position);
+    }
+
+    private static void RemoveTopmost(List<int> positions, int position)
+    {
+        if (positions.Count > 0 && positions[^1] == position)
+        {
+            positions.RemoveAt(positions.Count - 1);
         }
     }
 
     private int Topmost(ReadOnlySpan<char> name)
         => _positionsLookup.TryGetValue(name, out var positions) && positions.Count > 0 ? positions[^1] : -1;
+
+    private int TopmostForeign(ReadOnlySpan<char> name)
+        => _foreignPositionsLookup.TryGetValue(name, out var positions) && positions.Count > 0 ? positions[^1] : -1;
 
     private int Topmost(string[] names)
     {

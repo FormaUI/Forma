@@ -89,8 +89,18 @@ it as written:
   definition list it opened, so neither closes one of the host's.
 - Whatever is still open at the end is closed, the last opened first, so an unclosed `<a>` or
   `<details>` takes in nothing after the content.
-- A void element is written self-closed, and any other element written self-closing is opened, as
-  the parser reads it.
+- A void element is written self-closed, and any other HTML element written self-closing is opened,
+  as the parser reads it.
+- The content of an element the parser reads as text, such as a `textarea`, a `title` or a
+  `style`, is written as text, each `<` in it escaped, so no tag stands in it. A `noscript` is
+  removed with its content under any policy, since the parser reads its content as text where
+  script runs and as markup where it doesn't.
+- A `select` keeps only options, their groups, rules and text, which every parser builds alike.
+- The elements of a drawing or a formula, an `svg` or a `math` a policy keeps, are built in
+  their own namespace, as the parser builds them: a tag it breaks out on, such as a `<p>`, closes
+  the drawing first; an integration point such as `foreignObject` holds HTML; an element written
+  self-closing is closed; and a closing tag matches the drawing's elements by name, never an HTML
+  element's.
 - `html`, `head`, `body`, `frameset`, `frame`, `form` and `plaintext` are never written, since the
   parser applies each outside its place: to the page, to the page's own form, or to the rest of the
   page.
