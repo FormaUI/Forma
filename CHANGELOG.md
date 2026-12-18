@@ -17,6 +17,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   a month of an earlier Japanese era, as February 2008 is, is the one shown, with its own days. Two months stand side by
   side where the range starts or ends in the month shown, as at the first or last month a `DateOnly` holds, where both
   showed the same month or the calendar threw.
+- `FormaSlider` takes a value that falls between its steps at the nearest step from `Min`, and no step past `Max`,
+  where it took the value as sent. A value off a decimal step by rounding alone, as 0.35 is on steps of 0.05, stays as
+  it is.
 
 ## `1.0.0-preview.32`
 

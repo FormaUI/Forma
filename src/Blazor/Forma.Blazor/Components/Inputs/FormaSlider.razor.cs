@@ -11,6 +11,9 @@ using Microsoft.AspNetCore.Components;
 /// <summary>A bounded numeric input rendered as a native range slider, with its current value shown beside the label.</summary>
 public sealed partial class FormaSlider<TValue> : FormaInputBase<TValue>, IDisableable where TValue : struct, INumber<TValue>
 {
+    // How far from a step, as a share of the step, a value may lie and still be on it, as a decimal step's value can by rounding alone.
+    private const double StepTolerance = 1e-6;
+
     /// <summary>The slider's label.</summary>
     [Parameter, EditorRequired] public string Label { get; set; } = default!;
 
@@ -92,7 +95,7 @@ public sealed partial class FormaSlider<TValue> : FormaInputBase<TValue>, IDisab
 
         if (TValue.TryParse(value, CultureInfo.InvariantCulture, out var parsedValue) && TValue.IsFinite(parsedValue) && parsedValue >= Min && parsedValue <= Max)
         {
-            result = parsedValue;
+            result = GetNearestStep(parsedValue);
         }
         else
         {
@@ -102,5 +105,27 @@ public sealed partial class FormaSlider<TValue> : FormaInputBase<TValue>, IDisab
 
         validationErrorMessage = null;
         return true;
+    }
+
+    // The step nearest the value, counted from the minimum and no further than the maximum. A range input sends only its steps, so a value
+    // between them, as a browser sending its own can give, is taken at the nearest; one off a decimal step by rounding alone stays as it is.
+    private TValue GetNearestStep(TValue value)
+    {
+        var remainder = (value % Step) - (Min % Step);
+
+        if (remainder < TValue.Zero)
+        {
+            remainder += Step;
+        }
+
+        var tolerance = Step * TValue.CreateSaturating(StepTolerance);
+        var distanceToNext = Step - remainder;
+
+        if (remainder <= tolerance || distanceToNext <= tolerance)
+        {
+            return value;
+        }
+
+        return distanceToNext <= remainder && distanceToNext <= Max - value ? value + distanceToNext : value - remainder;
     }
 }

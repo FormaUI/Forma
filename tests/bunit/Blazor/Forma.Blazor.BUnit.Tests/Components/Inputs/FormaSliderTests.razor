@@ -358,6 +358,50 @@
         }
     }
 
+    public sealed class Steps
+    {
+        [Theory]
+        [InlineData("7", 5)]
+        [InlineData("8", 10)]
+        [InlineData("17", 15)]
+        [InlineData("18", 15)]
+        public void Should_take_a_value_between_its_steps_at_the_nearest_step_within_its_bounds(string text, int expected)
+        {
+            // Arrange — steps of five from zero, the last of them at 15 below a maximum of 18
+            using var ctx = new FormaSliderTests();
+            var model = new FakeModel { Number = 0 };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaSlider @bind-Value="model.Number" Label="Border radius" Min="0" Max="18" Step="5" />
+            </FakeFormHost>);
+
+            // Act
+            cut.Find(".forma-slider").Input(text);
+
+            // Assert
+            Assert.Equal(expected, model.Number);
+        }
+
+        [Theory]
+        [InlineData("0.35", 0.35)]
+        [InlineData("0.95", 0.95)]
+        [InlineData("0.37", 0.35)]
+        public void Should_take_a_decimal_step_s_value_as_it_is_and_one_between_steps_at_the_nearest(string text, double expected)
+        {
+            // Arrange
+            using var ctx = new FormaSliderTests();
+            var model = new FakeModel { Ratio = 0.25 };
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaSlider @bind-Value="model.Ratio" Label="Opacity" Min="0.1" Max="1" Step="0.05" />
+            </FakeFormHost>);
+
+            // Act
+            cut.Find(".forma-slider").Input(text);
+
+            // Assert
+            Assert.Equal(expected, model.Ratio, 12);
+        }
+    }
+
     public sealed class Refusal
     {
         [Fact]
