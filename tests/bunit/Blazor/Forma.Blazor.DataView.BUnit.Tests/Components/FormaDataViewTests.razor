@@ -2778,4 +2778,57 @@
                 () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted));
         }
     }
+
+    // A host binding the page draws the data view again with the page it moved to.
+    public sealed class BoundPage
+    {
+        private sealed record Product(int Id, string Name);
+
+        // Binds the data view's page as a host's @bind-Page does, drawing it again with the page it moved to.
+        private sealed class PageBindingHost : ComponentBase
+        {
+            private int _page = 1;
+
+            [Parameter] public DataViewItemsProvider<Product> Provider { get; set; } = default!;
+
+            protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder)
+            {
+                builder.OpenComponent<FormaDataView<Product>>(0);
+                builder.AddComponentParameter(1, nameof(FormaDataView<Product>.ItemsProvider), Provider);
+                builder.AddComponentParameter(2, nameof(FormaDataView<Product>.PageSize), 2);
+                builder.AddComponentParameter(3, nameof(FormaDataView<Product>.Page), _page);
+                builder.AddComponentParameter(4, nameof(FormaDataView<Product>.PageChanged), EventCallback.Factory.Create<int>(this, page => _page = page));
+                builder.AddComponentParameter(5, nameof(FormaDataView<Product>.ItemName), (Func<Product, string>)(product => product.Name));
+                builder.AddComponentParameter(6, nameof(FormaDataView<Product>.ChildContent), (RenderFragment)(content =>
+                {
+                    content.OpenComponent<FormaDataList<Product>>(0);
+                    content.CloseComponent();
+                }));
+                builder.CloseComponent();
+            }
+        }
+
+        [Fact]
+        public async Task Should_ask_its_source_once_for_the_page_a_bound_page_moves_to()
+        {
+            // Arrange — six products two to a page, the start of each request recorded
+            using var ctx = new FormaDataViewTests();
+            var startIndexes = new List<int>();
+            DataViewItemsProvider<Product> provider = request =>
+            {
+                startIndexes.Add(request.StartIndex);
+
+                return ValueTask.FromResult(new DataViewPage<Product>([.. Enumerable.Range(request.StartIndex + 1, 2).Select(id => new Product(id, $"Product {id}"))], 6));
+            };
+            var cut = ctx.Render<PageBindingHost>(parameters => parameters.Add(host => host.Provider, provider));
+            var engine = cut.FindComponent<FormaDataView<Product>>();
+            startIndexes.Clear();
+
+            // Act — the third product brought on screen, on the second page
+            await engine.InvokeAsync(() => engine.Instance.ScrollToItemAsync(2));
+
+            // Assert
+            Assert.Equal([2], startIndexes);
+        }
+    }
 }

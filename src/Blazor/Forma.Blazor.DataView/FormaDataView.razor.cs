@@ -2531,10 +2531,16 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
             })
             : Task.CompletedTask;
 
+    // A host binding the page draws the data view again with it while PageChanged runs, which loads the page; it isn't asked for twice.
     private async Task HandlePageChangedAsync(int page)
     {
+        var order = _orderVersion;
         await MoveToPageAsync(page);
-        await LoadAsync();
+
+        if (order == _orderVersion)
+        {
+            await LoadAsync();
+        }
     }
 
     private async Task MoveToPageAsync(int page)
