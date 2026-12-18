@@ -543,6 +543,28 @@
                 () => Assert.All(handles, handle => Assert.True(handle.HasAttribute("disabled"))));
         }
 
+        [Fact]
+        public async Task Should_draw_the_items_last_given_when_the_host_changes_its_list_in_place()
+        {
+            // Arrange
+            using var culture = new CultureFixture("en");
+            using var ctx = new FormaSortableListTests();
+            var items = CreateItems(3);
+            var cut = ctx.Render(
+                @<FormaSortableList Items="items" ItemKey="@(i => i.Id)">
+                    <ItemTemplate Context="item">@item.Title</ItemTemplate>
+                </FormaSortableList>);
+            items.RemoveAt(2);
+
+            // Act
+            await ctx.ChangeCultureAsync("en", "he");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted),
+                () => Assert.Equal(["Item 1", "Item 2", "Item 3"], cut.FindAll(".forma-sortable-list-content").Select(content => content.TextContent)));
+        }
+
         private sealed record SortableItem(int Id, string Title);
     }
 }

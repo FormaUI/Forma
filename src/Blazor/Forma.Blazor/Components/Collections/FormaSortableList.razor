@@ -10,10 +10,10 @@
         @attributes="AdditionalAttributes"
         @ref="RootElement"
         role="list">
-        <FormaItemRuns TItem="int" Items="_indexes" ItemKey="index => ItemKey(Items[index])" Context="index">
+        <FormaItemRuns TItem="int" Items="_indexes" ItemKey="index => ItemKey(_items[index])" Context="index">
             <ItemContent>
             @{
-                var item = Items[index];
+                var item = _items[index];
                 var key = ItemKey(item);
             }
             <li class="forma-sortable-list-item" @key="key">

@@ -24,6 +24,9 @@ public sealed partial class FormaBreadcrumb<TItem> : FormaElementBase
     /// <summary>Raised when something is dropped on a segment.</summary>
     [Parameter] public EventCallback<TItem?> OnItemDrop { get; set; }
 
+    // The items as the host last gave them, which the trail draws until it gives them again, whatever its list holds meanwhile.
+    private BreadcrumbItem<TItem>[] _items = [];
+
     // The address each item links to, which is none where a link doesn't allow the one it was given.
     private string?[] _itemAddresses = [];
 
@@ -32,7 +35,10 @@ public sealed partial class FormaBreadcrumb<TItem> : FormaElementBase
 
     /// <inheritdoc />
     protected override void OnParametersSet()
-        => _itemAddresses = [.. Items.Select(item => Context.GetAllowedAddress(item.Url, AddressKind.Link))];
+    {
+        _items = [.. Items];
+        _itemAddresses = [.. _items.Select(item => Context.GetAllowedAddress(item.Url, AddressKind.Link))];
+    }
 
     private async Task HandleItemClickAsync(BreadcrumbItem<TItem> item)
         => await OnItemClick.InvokeAsync(item.Value);

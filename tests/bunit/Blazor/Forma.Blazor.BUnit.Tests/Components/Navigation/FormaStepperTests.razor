@@ -186,6 +186,25 @@
                 () => Assert.Equal(AddressPolicy.GetScheme(address), entry.Fields["Scheme"]),
                 () => Assert.DoesNotContain(address.Trim(), entry.Message, StringComparison.Ordinal));
         }
+
+        [Fact]
+        public async Task Should_draw_the_steps_last_given_when_the_host_changes_its_list_in_place()
+        {
+            // Arrange
+            using var culture = new CultureFixture("en");
+            using var ctx = new FormaStepperTests();
+            List<StepperStep> steps = [new("Find your event"), new("Pay")];
+            var cut = ctx.Render(@<FormaStepper Steps="steps" />);
+            steps.Add(new("Download") { Url = new Uri("/download", UriKind.Relative) });
+
+            // Act
+            await ctx.ChangeCultureAsync("en", "he");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted),
+                () => Assert.Equal(["Find your event", "Pay"], cut.FindAll(".forma-stepper-list .forma-stepper-label").Select(label => label.TextContent)));
+        }
     }
 
     public sealed class Fitting

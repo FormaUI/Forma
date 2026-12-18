@@ -54,6 +54,9 @@ public sealed partial class FormaChartFrame : FormaElementBase
 
     [Inject] private TimeProvider Clock { get; set; } = default!;
 
+    // The series as the host last gave them, which the chart draws and lays out until it gives them again, whatever its list holds
+    // meanwhile.
+    private ChartSeries[] _series = [];
     private ChartLayout? _layout;
     private CultureInfo? _layoutCulture;
     private bool _isLayoutStale = true;
@@ -74,7 +77,7 @@ public sealed partial class FormaChartFrame : FormaElementBase
 
             if (_layout is null || _isLayoutStale || !ReferenceEquals(culture, _layoutCulture))
             {
-                _layout = ChartLayout.Create(Series, Range, Start, End, Clock.GetUtcNow(), Clock.LocalTimeZone, culture, ValueFormat ?? DefaultValueFormat, Threshold, IncludeZero);
+                _layout = ChartLayout.Create(_series, Range, Start, End, Clock.GetUtcNow(), Clock.LocalTimeZone, culture, ValueFormat ?? DefaultValueFormat, Threshold, IncludeZero);
                 _layoutCulture = culture;
                 _isLayoutStale = false;
             }
@@ -85,7 +88,7 @@ public sealed partial class FormaChartFrame : FormaElementBase
 
     // Whether the legend draws: for two or more series, or for the marks a line chart's points carry.
     private bool HasLegend
-        => Series.Count > 1 || HasMarkLegend;
+        => _series.Length > 1 || HasMarkLegend;
 
     // Whether the legend keys the marks, which a line chart draws its points in.
     private bool HasMarkLegend
@@ -106,6 +109,7 @@ public sealed partial class FormaChartFrame : FormaElementBase
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
+        _series = [.. Series];
         _isLayoutStale = true;
     }
 
@@ -169,7 +173,7 @@ public sealed partial class FormaChartFrame : FormaElementBase
 
     // What the keyboard's range control says of a period: the period, then each series' name, value, and what its point notes.
     private string GetReading(int index)
-        => string.Join(", ", Series.Select((series, seriesIndex) => GetPointNote(seriesIndex, index) is { } note ? $"{series.Name} {GetValueText(seriesIndex, index)} ({note})" : $"{series.Name} {GetValueText(seriesIndex, index)}").Prepend(Layout.PeriodTexts[index]));
+        => string.Join(", ", _series.Select((series, seriesIndex) => GetPointNote(seriesIndex, index) is { } note ? $"{series.Name} {GetValueText(seriesIndex, index)} ({note})" : $"{series.Name} {GetValueText(seriesIndex, index)}").Prepend(Layout.PeriodTexts[index]));
 
     private static string GetMarkClass(int markIndex)
         => $"forma-chart-mark-{markIndex + 1}";

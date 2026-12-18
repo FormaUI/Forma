@@ -20,9 +20,9 @@
                     @{
                         var linkIndex = 0;
                     }
-                    @for (var groupIndex = 0; groupIndex < Groups.Count; groupIndex++)
+                    @for (var groupIndex = 0; groupIndex < _groups.Length; groupIndex++)
                     {
-                        var group = Groups[groupIndex];
+                        var group = _groups[groupIndex];
 
                         if (group.Links.Count == 0)
                         {

@@ -38,6 +38,10 @@ public sealed partial class FormaSortableList<TItem> : FormaElementBase, IDisabl
     [Inject] private InputRouter InputRouter { get; set; } = default!;
 
     private readonly Dictionary<object, FormaButton> _handles = [];
+
+    // The items as the host last gave them, which the list draws and reorders until it gives them again, whatever its list holds
+    // meanwhile.
+    private TItem[] _items = [];
     private int[] _indexes = [];
     private ReorderInteraction _reorderInteraction = default!;
     private DotNetObjectReference<FormaSortableList<TItem>>? _selfReference;
@@ -64,13 +68,15 @@ public sealed partial class FormaSortableList<TItem> : FormaElementBase, IDisabl
         ArgumentNullException.ThrowIfNull(ItemTemplate);
         ArgumentNullException.ThrowIfNull(ItemKey);
 
+        _items = [.. Items];
+
         // The items are drawn by their places, which their runs reach them through.
-        if (_indexes.Length != Items.Count)
+        if (_indexes.Length != _items.Length)
         {
-            _indexes = [.. Enumerable.Range(0, Items.Count)];
+            _indexes = [.. Enumerable.Range(0, _items.Length)];
         }
 
-        foreach (var key in _handles.Keys.Except(Items.Select(ItemKey)).ToList())
+        foreach (var key in _handles.Keys.Except(_items.Select(ItemKey)).ToList())
         {
             _handles.Remove(key);
         }
@@ -104,14 +110,14 @@ public sealed partial class FormaSortableList<TItem> : FormaElementBase, IDisabl
 
     /// <summary>Moves focus to the first item's handle.</summary>
     public ValueTask FocusAsync()
-        => !Disabled && Items.Count > 0 && _handles.TryGetValue(ItemKey(Items[0]), out var handle)
+        => !Disabled && _items.Length > 0 && _handles.TryGetValue(ItemKey(_items[0]), out var handle)
             ? handle.RootElement.FocusAsync()
             : ValueTask.CompletedTask;
 
     private string HandleLabel(int index)
     {
         var position = index + 1;
-        var total = Items.Count;
+        var total = _items.Length;
 
         return L["Reorder item {Position} of {Total}. Drag, or use arrow keys to move.", position, total];
     }
@@ -138,7 +144,7 @@ public sealed partial class FormaSortableList<TItem> : FormaElementBase, IDisabl
 
     private Task ReorderAsync(int sourceIndex, int targetIndex, bool insertAfter)
     {
-        if (sourceIndex < 0 || sourceIndex >= Items.Count || targetIndex < 0 || targetIndex >= Items.Count)
+        if (sourceIndex < 0 || sourceIndex >= _items.Length || targetIndex < 0 || targetIndex >= _items.Length)
         {
             SortableListLog.ReorderRefused(Context.Logger, Context.RuntimeId);
 
@@ -150,7 +156,7 @@ public sealed partial class FormaSortableList<TItem> : FormaElementBase, IDisabl
             return Task.CompletedTask;
         }
 
-        var (reorderedItems, newIndex) = Reorder(Items, sourceIndex, targetIndex, insertAfter);
+        var (reorderedItems, newIndex) = Reorder(_items, sourceIndex, targetIndex, insertAfter);
 
         // An alternating zero-width space makes a repeated announcement a new string, which the live region reads again.
         _padsAnnouncement = !_padsAnnouncement;

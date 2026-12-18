@@ -361,6 +361,25 @@
                 () => Assert.Equal("זמן", cut.Find(".forma-chart-table thead th").TextContent),
                 () => Assert.Equal([new DateTime(2026, 11, 23, 12, 0, 0).ToString("g", hebrew), "אין נתונים"], ReadTable(cut)[^1]));
         }
+
+        [Fact]
+        public async Task Should_draw_the_series_last_given_when_the_host_changes_its_list_in_place()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+            var end = DateTimeOffset.Parse("2026-11-23T12:00:30Z", CultureInfo.InvariantCulture);
+            List<ChartSeries> series = [CreateSeries("Load", ("2026-11-23T11:59:00Z", 3))];
+            var cut = ctx.Render(@<FormaLineChart Title="Load" Series="series" Range="ChartRange.Hour" End="end" />);
+            series.Add(CreateSeries("Errors", ("2026-11-23T11:59:00Z", 1)));
+
+            // Act
+            cut.Find("input.forma-chart-scrubber").Input("58");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted),
+                () => Assert.Equal(["Time", "Load"], cut.FindAll(".forma-chart-table thead th").Select(header => header.TextContent)));
+        }
     }
 
     public sealed class Spans

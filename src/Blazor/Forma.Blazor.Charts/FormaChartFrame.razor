@@ -6,7 +6,7 @@
         <thead>
             <tr>
                 <th scope="col">@L["Time"]</th>
-                @foreach (var series in Series)
+                @foreach (var series in _series)
                 {
                     <th scope="col">@series.Name</th>
                 }
@@ -17,7 +17,7 @@
                 <ItemContent>
                 <tr>
                     <th scope="row">@Layout.PeriodTexts[rowIndex]</th>
-                    @for (var seriesIndex = 0; seriesIndex < Series.Count; seriesIndex++)
+                    @for (var seriesIndex = 0; seriesIndex < _series.Length; seriesIndex++)
                     {
                         <td>
                             @GetValueText(seriesIndex, rowIndex)
@@ -47,13 +47,13 @@
     @if (HasLegend)
     {
         <ul class="forma-chart-legend" aria-hidden="true">
-            @if (Series.Count > 1)
+            @if (_series.Length > 1)
             {
-                @for (var seriesIndex = 0; seriesIndex < Series.Count; seriesIndex++)
+                @for (var seriesIndex = 0; seriesIndex < _series.Length; seriesIndex++)
                 {
                     <li class="forma-chart-legend-item @GetSeriesClass(seriesIndex)">
                         <span class="forma-chart-key"></span>
-                        <span class="forma-chart-legend-name">@Series[seriesIndex].Name</span>
+                        <span class="forma-chart-legend-name">@_series[seriesIndex].Name</span>
                     </li>
                 }
             }
@@ -89,11 +89,11 @@
                 @if (Kind is ChartKind.Line)
                 {
                     <svg class="forma-chart-lines" viewBox="0 0 1000 1000" preserveAspectRatio="none" focusable="false">
-                        @for (var seriesIndex = 0; seriesIndex < Series.Count; seriesIndex++)
+                        @for (var seriesIndex = 0; seriesIndex < _series.Length; seriesIndex++)
                         {
                             var fillIndex = seriesIndex;
 
-                            @if (Series[fillIndex].IsFilled)
+                            @if (_series[fillIndex].IsFilled)
                             {
                                 @foreach (var (first, last) in Layout.GetLineRuns(fillIndex))
                                 {
@@ -108,7 +108,7 @@
                                 <polygon class="forma-chart-band @GetSeriesClass(band.UpperSeriesIndex)" points="@GetBandPoints(band, first, last)" />
                             }
                         }
-                        @for (var seriesIndex = 0; seriesIndex < Series.Count; seriesIndex++)
+                        @for (var seriesIndex = 0; seriesIndex < _series.Length; seriesIndex++)
                         {
                             var lineIndex = seriesIndex;
 
@@ -126,7 +126,7 @@
                         @if (Kind is ChartKind.Bar)
                         {
                             <span class="forma-chart-bars">
-                                @for (var seriesIndex = 0; seriesIndex < Series.Count; seriesIndex++)
+                                @for (var seriesIndex = 0; seriesIndex < _series.Length; seriesIndex++)
                                 {
                                     <span class="forma-chart-bar-slot">
                                         @if (Layout.Values[seriesIndex][periodIndex] is { } value)
@@ -140,7 +140,7 @@
                         else
                         {
                             <span class="forma-chart-crosshair"></span>
-                            @for (var seriesIndex = 0; seriesIndex < Series.Count; seriesIndex++)
+                            @for (var seriesIndex = 0; seriesIndex < _series.Length; seriesIndex++)
                             {
                                 @if (Layout.Values[seriesIndex][periodIndex] is { } value)
                                 {
@@ -151,12 +151,12 @@
 
                         <div class="@GetReadoutClass(periodIndex)">
                             <span class="forma-chart-readout-period">@Layout.PeriodTexts[periodIndex]</span>
-                            @for (var seriesIndex = 0; seriesIndex < Series.Count; seriesIndex++)
+                            @for (var seriesIndex = 0; seriesIndex < _series.Length; seriesIndex++)
                             {
                                 <span class="forma-chart-readout-row @GetSeriesClass(seriesIndex)">
                                     <span class="forma-chart-key"></span>
                                     <span class="forma-chart-readout-value"><bdi>@GetValueText(seriesIndex, periodIndex)</bdi></span>
-                                    <span class="forma-chart-readout-name">@Series[seriesIndex].Name</span>
+                                    <span class="forma-chart-readout-name">@_series[seriesIndex].Name</span>
                                 </span>
                                 @if (GetPointNote(seriesIndex, periodIndex) is { } note)
                                 {

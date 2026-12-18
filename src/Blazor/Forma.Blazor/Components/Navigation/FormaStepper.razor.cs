@@ -24,6 +24,9 @@ public sealed partial class FormaStepper : FormaElementBase
     /// <summary>The accessible name of the steps.</summary>
     [Parameter] public string? AriaLabel { get; set; }
 
+    // The steps as the host last gave them, which the stepper draws until it gives them again, whatever its list holds meanwhile.
+    private StepperStep[] _steps = [];
+
     // The address each step links to, which is none where a link doesn't allow the one it was given.
     private string?[] _stepAddresses = [];
 
@@ -53,7 +56,8 @@ public sealed partial class FormaStepper : FormaElementBase
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(CurrentIndex, Steps.Count);
         }
 
-        _stepAddresses = [.. Steps.Select(step => Context.GetAllowedAddress(step.Url?.OriginalString, AddressKind.Link))];
+        _steps = [.. Steps];
+        _stepAddresses = [.. _steps.Select(step => Context.GetAllowedAddress(step.Url?.OriginalString, AddressKind.Link))];
 
         base.OnParametersSet();
     }

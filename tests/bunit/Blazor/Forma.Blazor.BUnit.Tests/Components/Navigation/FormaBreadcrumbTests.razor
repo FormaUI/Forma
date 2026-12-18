@@ -371,5 +371,24 @@
                 () => Assert.Equal(AddressPolicy.GetScheme(address), entry.Fields["Scheme"]),
                 () => Assert.DoesNotContain(address.Trim(), entry.Message, StringComparison.Ordinal));
         }
+
+        [Fact]
+        public async Task Should_draw_the_items_last_given_when_the_host_changes_its_list_in_place()
+        {
+            // Arrange
+            using var culture = new CultureFixture("en");
+            using var ctx = new FormaBreadcrumbTests();
+            List<BreadcrumbItem<string>> items = [new("Home", "/")];
+            var cut = ctx.Render(@<FormaBreadcrumb Items="items" />);
+            items.Add(new("Results", "/results"));
+
+            // Act
+            await ctx.ChangeCultureAsync("en", "he");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted),
+                () => Assert.Equal(["/"], cut.FindAll("a.forma-breadcrumb-item").Select(link => link.GetAttribute("href"))));
+        }
     }
 }

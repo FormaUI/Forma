@@ -14,10 +14,10 @@
     }
 
     <ol class="forma-breadcrumb-list">
-        @for (var index = 0; index < Items.Count; index++)
+        @for (var index = 0; index < _items.Length; index++)
         {
-            var item = Items[index];
-            var isLast = index == Items.Count - 1;
+            var item = _items[index];
+            var isLast = index == _items.Length - 1;
 
             <li class="forma-breadcrumb-level">
                 @if (item.Url is not null)

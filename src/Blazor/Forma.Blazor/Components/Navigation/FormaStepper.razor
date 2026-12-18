@@ -8,9 +8,9 @@
      @ref="RootElement"
      data-forma-static-stepper="@StaticMark">
     <ol class="forma-stepper-list" aria-label="@EffectiveAriaLabel" @ref="_list">
-        @for (var index = 0; index < Steps.Count; index++)
+        @for (var index = 0; index < _steps.Length; index++)
         {
-            var step = Steps[index];
+            var step = _steps[index];
             var isCurrent = index == CurrentIndex;
 
             <li class="@GetStepClass(step, isCurrent)" aria-current="@(isCurrent ? "step" : null)">
@@ -59,14 +59,14 @@
     </ol>
     <div class="forma-stepper-ruler" aria-hidden="true">
         <div class="forma-stepper-ruler-steps" @ref="_ruler">
-            @for (var index = 0; index < Steps.Count; index++)
+            @for (var index = 0; index < _steps.Length; index++)
             {
                 var isCurrent = index == CurrentIndex;
 
                 <span class="@GetRulerStepClass(isCurrent)">
                     <span class="@GetRulerTargetClass(_stepAddresses[index], isCurrent)">
                         <span class="forma-stepper-marker"></span>
-                        <span class="forma-stepper-label">@Steps[index].Label</span>
+                        <span class="forma-stepper-label">@_steps[index].Label</span>
                     </span>
                 </span>
             }

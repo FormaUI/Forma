@@ -32,6 +32,10 @@ public sealed partial class FormaSideNavigation : FormaElementBase
 
     [Inject] private IServiceProvider Services { get; set; } = default!;
 
+    // The groups and their links as the host last gave them, which the navigation draws until it gives them again, whatever its lists
+    // hold meanwhile.
+    private SideNavigationGroup[] _groups = [];
+
     // Every group's links, in order, which the indexes below count.
     private SideNavigationLink[] _links = [];
 
@@ -56,7 +60,8 @@ public sealed partial class FormaSideNavigation : FormaElementBase
         ArgumentNullException.ThrowIfNull(Groups);
         ArgumentException.ThrowIfNullOrWhiteSpace(Label);
 
-        _links = [.. Groups.SelectMany(group => group.Links)];
+        _groups = [.. Groups.Select(group => new SideNavigationGroup([.. group.Links]) { Title = group.Title })];
+        _links = [.. _groups.SelectMany(group => group.Links)];
         _linkAddresses = [.. _links.Select(link => Context.GetAllowedAddress(link.Url, AddressKind.Link))];
         _currentIndex = FindCurrentIndex(CurrentLink.ReadLocation(Navigation, Services, RendererInfo));
     }

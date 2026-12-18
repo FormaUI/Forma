@@ -366,5 +366,26 @@
             // Assert
             Assert.Equal([null, "page"], GetCurrentMarks(cut));
         }
+
+        [Fact]
+        public void Should_draw_the_links_last_given_when_the_host_changes_a_group_in_place_and_the_page_changes()
+        {
+            // Arrange
+            using var ctx = new FormaSideNavigationTests();
+            var navigation = ctx.Services.GetRequiredService<NavigationManager>();
+            navigation.NavigateTo("settings/general");
+            List<SideNavigationLink> links = [new("General", "settings/general")];
+            SideNavigationGroup[] groups = [new(links) { Title = "Workspace" }];
+            var cut = ctx.Render(@<FormaSideNavigation Groups="groups" Label="Settings" />);
+            links.Add(new("Members", "settings/members"));
+
+            // Act
+            navigation.NavigateTo("settings/members");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted),
+                () => Assert.Equal(["settings/general"], cut.FindAll("a.forma-side-navigation-link").Select(link => link.GetAttribute("href"))));
+        }
     }
 }
