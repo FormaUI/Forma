@@ -7,6 +7,20 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A composer's canvas takes at most a mebibyte of characters
+
+*December 18, 2026, by a session, fixing a finding of the stability check for `1.0.0-preview.33`.*
+
+- **Decided:** `ComposerOptions.MaxLength` bounds the characters a reader can bring the document's content to in an
+  editor's canvas, its markup counted with its text, at `DefaultMaxLength`, 1,048,576, unless the host sets it. The
+  plain text editor's textarea carries it as its `maxlength`, and both editors' text edits refuse an edit past it, as
+  a text field's do; a longer document the host gives stays, and the reader can shorten it.
+- **Why:** the canvas took any text up to the 16 Mi characters a transfer carries, which the history then held. A
+  mebibyte of text is about five hundred pages, as the bound on a Markdown document, and eight documents at the bound
+  fill the 8 Mi characters the history holds.
+- **Turned down:** counting the text alone, without its markup, which bounds nothing that markup inflates; and no
+  default, which leaves the canvas unbounded for every host that doesn't set one.
+
 ## A page drag the drop lost its token for is told by its start
 
 *December 18, 2026, by a session, fixing the browser check of a drop on a folder and on a crumb in WebKit, for

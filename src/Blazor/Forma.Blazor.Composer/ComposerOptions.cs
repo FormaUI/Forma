@@ -5,6 +5,9 @@ using Forma.Blazor.Components.Inputs;
 /// <summary>The options of a <see cref="FormaComposer"/>.</summary>
 public sealed record ComposerOptions
 {
+    /// <summary>The <see cref="MaxLength"/> of a composer whose host sets none: a mebibyte of characters, about five hundred pages of text.</summary>
+    public const int DefaultMaxLength = 1024 * 1024;
+
     /// <summary>The default options.</summary>
     public static ComposerOptions Default { get; } = new();
 
@@ -25,4 +28,7 @@ public sealed record ComposerOptions
 
     /// <summary>When text typed into the plain text editor reaches the composer, as each character is typed or as the editor commits its edit.</summary>
     public TextUpdate PlainTextUpdateOn { get; init; }
+
+    /// <summary>The most characters a reader can bring the document's content to by typing or pasting into an editor's canvas, its markup counted with its text; the reader can shorten a longer document the host gives and lengthen it no further.</summary>
+    public int MaxLength { get; init; } = DefaultMaxLength;
 }

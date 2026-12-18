@@ -33,6 +33,9 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
     /// <summary>The editor plugin cascaded by the composer surface.</summary>
     [CascadingParameter] public IComposerEditorPlugin? Editor { get; set; }
 
+    /// <summary>The options of the composer the canvas belongs to.</summary>
+    [CascadingParameter] public ComposerOptions? ComposerOptions { get; set; }
+
     [Inject] private InputRouter InputRouter { get; set; } = default!;
 
     /// <inheritdoc />
@@ -46,7 +49,8 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
     private static readonly HashSet<string> MarkupCommands = [with(StringComparer.Ordinal), "insertHtml", "replaceContent"];
 
     // The canvas commits at its own pace, so each edit it sends is a commit.
-    private static readonly TextEditOptions EditOptions = new();
+    private TextEditOptions EditOptions
+        => new() { MaxLength = ComposerOptions?.MaxLength ?? ComposerOptions.DefaultMaxLength };
 
     private ElementReference _editorElement;
     private DotNetObjectReference<FormaRichTextEditor>? _selfReference;

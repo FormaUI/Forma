@@ -125,6 +125,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   the address it was given.
 - The `Playback` and `Share` operations report in the browser's console a play or a share that fails, other than a play
   the browser refuses and a share the reader dismisses, where they dropped every failure.
+- `ComposerOptions.MaxLength` bounds the characters a reader can bring the document to in an editor's canvas, its
+  markup counted, at `DefaultMaxLength`, 1,048,576, unless the host sets it; `FormaRichTextEditor` takes the cascaded
+  `ComposerOptions` to read it. The canvas took any text a transfer carries.
 
 ## `1.0.0-preview.32`
 

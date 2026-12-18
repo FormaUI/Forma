@@ -74,9 +74,11 @@ application's, `ActiveEditorId` with `ActiveEditorIdChanged` to bind the active 
 
 `ComposerOptions` sets `ShowToolbar`, `ShowEditorSwitcher`, `DefaultEditorId` for the editor that
 opens where more than one can show the document, `IsResizable` for the grip that drags
-the composer taller, `HistoryCapacity` for the undo stack, and `PlainTextUpdateOn` for when text
+the composer taller, `HistoryCapacity` for the undo stack, `PlainTextUpdateOn` for when text
 typed into the plain text editor reaches the composer: as each character is typed, or, set to
-`TextUpdate.Change`, as the editor commits its edit, as it loses the focus or before a shortcut runs.
+`TextUpdate.Change`, as the editor commits its edit, as it loses the focus or before a shortcut runs,
+and `MaxLength` for the most characters a reader can bring the document to in an editor's canvas,
+`DefaultMaxLength`, a mebibyte, unless it says otherwise.
 
 An editor shows a document of its own format, and a plain text editor shows any document as its
 source text. A document no registered editor can show opens in a plain text editor, so a

@@ -341,6 +341,7 @@ public sealed partial class FormaComposer(
     protected override async Task OnParametersSetAsync()
     {
         ArgumentNullException.ThrowIfNull(Options);
+        ArgumentOutOfRangeException.ThrowIfLessThan(Options.MaxLength, 1, nameof(Options));
         SanitizeValue();
 
         if (_isInitialized)

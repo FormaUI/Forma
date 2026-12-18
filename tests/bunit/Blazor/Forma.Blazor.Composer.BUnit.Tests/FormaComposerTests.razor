@@ -1155,6 +1155,38 @@
         }
 
         [Fact]
+        public async Task Should_take_no_text_past_its_maximum_length_that_a_reader_pastes()
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldProbe(ctx);
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
+
+            // Act — a paste a character past the most the composer takes, from a browser ignoring the textarea's own bound
+            await fields.ChangeAsync(cut.Find("textarea"), new string('a', (1024 * 1024) + 1));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("Initial Content", model.Body.Content),
+                () => Assert.Equal("1048576", cut.Find("textarea").GetAttribute("maxlength")));
+        }
+
+        [Fact]
+        public void Should_refuse_a_maximum_length_of_no_characters()
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            var model = new TestModel();
+
+            // Act
+            var render = () => ctx.Render(@<FormaComposer @bind-Value="model.Body" Options="@(ComposerOptions.Default with { MaxLength = 0 })" />);
+
+            // Assert
+            Assert.Equal("Options", Assert.Throws<ArgumentOutOfRangeException>(render).ParamName);
+        }
+
+        [Fact]
         public async Task Should_leave_a_non_markup_format_untouched()
         {
             // Arrange

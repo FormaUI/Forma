@@ -71,8 +71,11 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase
     private string? ShownText
         => _edits.GetShownText(Content);
 
+    private int MaxLength
+        => ComposerOptions?.MaxLength ?? ComposerOptions.DefaultMaxLength;
+
     private TextEditOptions EditOptions
-        => new() { SendsOnInput = !UpdatesOnChange };
+        => new() { SendsOnInput = !UpdatesOnChange, MaxLength = MaxLength };
 
     /// <inheritdoc />
     protected override void OnInitialized()
