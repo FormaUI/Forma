@@ -8,6 +8,11 @@ export function mute(media) {
     media.muted = true;
 
     if (media.paused) {
-        media.play().catch(() => { });
+        // A play the browser refuses without the reader's leave, or one a later load or pause interrupts, leaves the media paused.
+        media.play().catch(error => {
+            if (error?.name !== 'NotAllowedError' && error?.name !== 'AbortError') {
+                console.error('Forma couldn\'t resume the muted media.', error);
+            }
+        });
     }
 }

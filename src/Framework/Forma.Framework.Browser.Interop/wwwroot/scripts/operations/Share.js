@@ -13,5 +13,12 @@ export function isAvailable() {
  * @param {string} url
  */
 export function share(title, url) {
-    return navigator.share({ title, url }).then(() => true, () => false);
+    // The reader dismissing the share surface rejects it with an AbortError, which leaves the subject unshared as the reader chose.
+    return navigator.share({ title, url }).then(() => true, error => {
+        if (error?.name !== 'AbortError') {
+            console.error('Forma couldn\'t share the link.', error);
+        }
+
+        return false;
+    });
 }

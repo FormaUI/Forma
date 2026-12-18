@@ -454,7 +454,7 @@ releases. The rest follows the release:
 
 | Area | What remains |
 | --- | --- |
-| The explorer and the composer | The explorer's and the uploader's smaller findings: the preview's next and previous after a refresh, the uploader's item key and its tickers, a faulted upload rethrown, null options and repeated selected keys, and the media and share scripts swallowing a rejection; and the composer's canvas, which takes text of any length |
+| The explorer and the composer | The explorer's and the uploader's smaller findings: the preview's next and previous after a refresh, the uploader's item key and its tickers, a faulted upload rethrown, and null options and repeated selected keys; and the composer's canvas, which takes text of any length |
 | To measure | The chart layout's quadratic passes, kept until paired runs show what they cost; a virtualizing data view reading the whole set for the members of a selection its host hands over, which the master box's decision asks |
 | The security scan | The second pass, stopped during its run |
 

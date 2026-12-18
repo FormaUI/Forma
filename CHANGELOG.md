@@ -123,6 +123,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   markup it rendered leaves nothing of the post before; the replaced post stayed beside the next one.
 - `FormaFileViewer` offers as its download the resource its provider resolved, as its preview shows it, where it offered
   the address it was given.
+- The `Playback` and `Share` operations report in the browser's console a play or a share that fails, other than a play
+  the browser refuses and a share the reader dismisses, where they dropped every failure.
 
 ## `1.0.0-preview.32`
 
