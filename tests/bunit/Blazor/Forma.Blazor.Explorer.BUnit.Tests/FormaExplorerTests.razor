@@ -883,8 +883,8 @@
             // Act
             var cut = ctx.Render(@<FormaExplorer Items="@(CatalogItem.ForAll(resources))" ViewMode="ExplorerViewMode.Details" />);
 
-            // Assert
-            Assert.Equal("1/2/2026 9:15 PM", cut.Find("td.forma-explorer-column-modified").TextContent.Trim());
+            // Assert — the time as the culture writes it, whose space before PM is the machine's
+            Assert.Equal(new DateTime(2026, 1, 2, 21, 15, 0).ToString("g", CultureInfo.GetCultureInfo("en-US")), cut.Find("td.forma-explorer-column-modified").TextContent.Trim());
         }
 
         [Fact]

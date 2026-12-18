@@ -385,8 +385,10 @@
         [Fact]
         public void Should_draw_a_date_past_the_culture_s_calendar_in_its_last_whole_month()
         {
-            // Arrange — the Um al-Qura calendar ends in November 2077
-            using var culture = new CultureFixture("ar-SA");
+            // Arrange — ar-SA in the Um al-Qura calendar, which ends in November 2077; the culture's own calendar is the machine's
+            var saudi = new CultureInfo("ar-SA");
+            saudi.DateTimeFormat.Calendar = saudi.OptionalCalendars.OfType<UmAlQuraCalendar>().Single();
+            using var culture = new CultureFixture(saudi);
             using var ctx = new FormaCalendarTests();
             var highlight = new DateRange(new DateOnly(2080, 1, 1), new DateOnly(2080, 1, 1));
 
