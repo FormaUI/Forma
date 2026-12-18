@@ -7,6 +7,25 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A chart's render at long spans stays as it is until a slot's content is decided
+
+*December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, measuring the costs
+the stability check left for `1.0.0-preview.33`.*
+
+- **Decided:** `FormaLineChart` and `FormaBarChart` render as they do. At a long span, their cost is what they draw for
+  every slot: its column, a marker or a bar for each series, a readout naming each series' value, and the table's row.
+  Drawing less for each slot, as drawing a readout only for the slot read, changes what the chart draws, and waits for
+  the maintainer's decision.
+- **Why:** BenchmarkDotNet runs rendered a line chart over a span as an interactive host's renderer renders it,
+  building the render tree and its diff, after the layout found a series' last value and a span's dates once. A day, a
+  week or a month of hours and a year of days took 3 to 12 ms at one to four series, within a frame of 16 ms. Five
+  years of days at four series took 53 to 57 ms, ten years 54 to 81 ms, and a year of hours 55 to 65 ms at one series
+  and 170 to 209 ms at four. A profile of ten years of days at four series put about two fifths of the render in the
+  slots' columns, with their markers and readouts, a fifth in the diff, a tenth each in the layout and the lines'
+  points, and a twelfth in the table's rows. Writing numbers, spread across all of these, took about a fifth.
+- **Turned down:** writing the slots' numbers by a faster format, which saves part of that fifth, leaves long spans
+  over a frame, and risks writing a number otherwise than the format the chart names.
+
 ## A data view orders only the drawn items a selection changes
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, measuring the costs
@@ -62,11 +81,13 @@ the stability check left for `1.0.0-preview.33`. Supersedes
   where each scanned the slots again.
 - **Why:** paired BenchmarkDotNet runs against `1c9c3af5` measured both. A span of days scanned every slot for each
   slot's text, and a series that ends before the span does scanned back over its gap for each point's marker. On a
-  first render of a line chart, a span of five years of days fell from 31 to 23 ms, ten years from 81 to 49 ms, and a
-  year of hours with three of four series ending halfway from 435 to 370 ms. The layout alone fell from 8.0 to 0.5 ms,
-  from 31.6 to 1.1 ms and from 56 to 6.1 ms. A day, a week or a month of hours and a year of days, the sizes a
-  dashboard draws, stayed within the runs' spread, at 3 to 21 ms a render. A public library's charts reach years of
-  days and a year of hours, and there the passes held half a frame of 16 ms to three frames.
+  first render of a line chart through bUnit, which writes the markup out as well, a span of five years of days fell
+  from 31 to 23 ms, ten years from 81 to 49 ms, and a year of hours with three of four series ending halfway from 435
+  to 370 ms. Rendered as an interactive host's renderer renders it, building the render tree and its diff alone, ten
+  years of days fell from 69 and 47 ms to 20 and 22 ms in two rounds. The layout alone fell from 8.0 to 0.5 ms, from
+  31.6 to 1.1 ms and from 56 to 6.1 ms. A day, a week or a month of hours and a year of days, the sizes a dashboard
+  draws, stayed within the runs' spread. A public library's charts reach years of days and a year of hours, and there
+  the passes held half a frame of 16 ms to three frames.
 - **Turned down:** keeping the passes, which hold a frame or more at sizes a host plausibly draws.
 
 ## A browser-called handler runs its work at once

@@ -32,7 +32,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, fixed in `1.0.0-preview.31`; another format's locale files embedded by the build, a lookup answered from them, a pack referenced as a project read, the emoji picker's count in Hebrew and Spanish, and a `.resx` locale file embedded as written, fixed in `1.0.0-preview.32` |
 | [Package versions](#package-versions) | Approved, waiting on Dev-Workflows `1.0.0-rc.3`, which carries it; `1.0.0-preview.32` published every package at its one version |
 | [A security check](#a-security-check) | Every step in place |
-| [A stability check](#a-stability-check) | Done: fixed in `1.0.0-preview.32` and on `dev` for `1.0.0-preview.33`, its two costs measured and cut |
+| [A stability check](#a-stability-check) | Done: fixed in `1.0.0-preview.32` and on `dev` for `1.0.0-preview.33`, its two costs and a large selection's measured and cut, a long chart's render open for the maintainer |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
 | [The Showcase's review modes](#the-showcases-review-modes) | Planned, nine steps open, the pointer emulation's prototype and the preview first |
 
@@ -468,6 +468,12 @@ Measuring them found a selection handed over at large sizes costly with or witho
 sorted the key of every item the selection changed. It orders only the drawn items' keys, which took a selection of all
 of 100,000 items from about 40 to 13 ms, as
 [the decision record](decisions.md#a-data-view-orders-only-the-drawn-items-a-selection-changes) sets out.
+
+A chart's render at long spans holds frames too, from about 55 ms for five years of days at four series to about
+190 ms for a year of hours at four, and the cost is what the chart draws for every slot. Whether a slot draws less, as
+a readout only for the slot read, is open for the maintainer, as
+[the decision record](decisions.md#a-charts-render-at-long-spans-stays-as-it-is-until-a-slots-content-is-decided)
+sets out.
 
 <a id="themes"></a>
 
