@@ -16,6 +16,8 @@ using Microsoft.AspNetCore.Components;
 /// <summary>The view switch over the items an explorer shows, with the data view's footer.</summary>
 public sealed partial class FormaExplorerContentArea : FormaComponentBase
 {
+    [Inject] private TimeProvider Clock { get; set; } = default!;
+
     [CascadingParameter] private IExplorerLocationView Location { get; set; } = default!;
 
     [CascadingParameter] private IExplorerContentView View { get; set; } = default!;
@@ -43,7 +45,7 @@ public sealed partial class FormaExplorerContentArea : FormaComponentBase
         => ExplorerDataViewSorts.GetSort(field);
 
     private string FormatDate(DateTimeOffset? value)
-        => value?.LocalDateTime.ToString("g", Context.CultureState.Culture) ?? Placeholder;
+        => value is { } date ? TimeZoneInfo.ConvertTime(date, Clock.LocalTimeZone).DateTime.ToString("g", Context.CultureState.Culture) : Placeholder;
 
     // The details a narrow row shows beneath an item's name, the values of the columns shown that the item has, in their order.
     private string FormatDetails(ICatalogItem item)

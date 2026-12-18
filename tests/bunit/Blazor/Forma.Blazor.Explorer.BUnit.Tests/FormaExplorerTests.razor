@@ -804,6 +804,24 @@
         }
 
         [Fact]
+        public void Should_write_a_date_in_the_details_in_the_clock_s_time_zone()
+        {
+            // Arrange — the clock in a zone of its own, five hours and three quarters ahead
+            using var ctx = new FormaExplorerTests();
+            using var culture = new CultureFixture("en-US");
+            var clock = new FakeTimeProvider(new DateTimeOffset(2026, 9, 16, 12, 0, 0, TimeSpan.Zero));
+            clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("Check", TimeSpan.FromMinutes(345), "Check", "Check"));
+            ctx.Services.AddSingleton<TimeProvider>(clock);
+            IReadOnlyList<ResourceInfo> resources = [new ImageResourceInfo("https://example.com/a.jpg") { ModifiedAt = new DateTimeOffset(2026, 1, 2, 15, 30, 0, TimeSpan.Zero) }];
+
+            // Act
+            var cut = ctx.Render(@<FormaExplorer Items="@(CatalogItem.ForAll(resources))" ViewMode="ExplorerViewMode.Details" />);
+
+            // Assert
+            Assert.Equal("1/2/2026 9:15 PM", cut.Find("td.forma-explorer-column-modified").TextContent.Trim());
+        }
+
+        [Fact]
         public async Task Should_write_a_size_in_the_details_in_the_culture_state_s_culture()
         {
             // Arrange

@@ -109,6 +109,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaExplorer` confirms a rename or a new folder only with a name of at most 255 characters, as
   `ExplorerPendingNamedAction.MaxNameLength` holds; its name box takes no more, and its dialog says so where a name is
   longer. A name of any length reached the host.
+- `FormaExplorer` writes the dates of its details in the time zone of the `TimeProvider` it injects, as its date groups
+  are, where it wrote them in the server's own zone.
 
 ## `1.0.0-preview.32`
 
