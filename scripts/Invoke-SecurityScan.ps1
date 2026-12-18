@@ -112,10 +112,11 @@ $explainedAlerts = @{
     '10106' = 'whether a site is served over HTTPS is the host''s to say'
 }
 
-# Each kind of entry at Error or above the security design explains, by its category and event, with what the
-# explanation rests on.
+# Each kind of entry at Error or above the security design explains, by its category and event, followed by the type of
+# the exception it carries where the explanation holds for that exception alone, with what the explanation rests on.
 $explainedLogEntries = @{
     'Microsoft.AspNetCore.Antiforgery.DefaultAntiforgery[7]' = 'the framework logs an antiforgery cookie it can''t read at Error, and issues a new one'
+    'Microsoft.AspNetCore.Diagnostics.DeveloperExceptionPageMiddleware[1] Microsoft.AspNetCore.Http.BadHttpRequestException' = 'in Development the framework throws a request an endpoint refuses, such as a form failing antiforgery validation, into the developer exception page, which answers 400; in production it answers 400 and logs at Debug'
 }
 
 # The files a run keeps, by what each is.
@@ -204,6 +205,7 @@ function Read-ShowcaseLog {
         $exception = Get-Property $entry 'Exception'
 
         $kind = '{0}[{1}]' -f $entry.Category, $entry.EventId
+        $exceptionType = if ($exception) { ($exception -split '[:\r\n]', 2)[0].Trim() } else { $null }
 
         [pscustomobject]@{
             Level       = $entry.LogLevel
@@ -211,7 +213,7 @@ function Read-ShowcaseLog {
             Message     = $entry.Message
             Exception   = if ($exception) { ($exception -split "`r?`n")[0] } else { $null }
             RequestPath = Get-Property $requestScope 'RequestPath'
-            Explanation = $explainedLogEntries[$kind]
+            Explanation = $explainedLogEntries["$kind $exceptionType"] ?? $explainedLogEntries[$kind]
         }
     }
 }

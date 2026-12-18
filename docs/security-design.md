@@ -155,6 +155,7 @@ a kind this section explains:
 | The culture cookie without `HttpOnly` (10010) | The page's culture coordinator reads and writes it, and it holds a culture's token alone |
 | A Unix timestamp disclosed (10096) | It's a number inside the Showcase's sample video |
 | The antiforgery service's error for an antiforgery cookie it can't read | The framework logs it at Error and issues a new cookie |
+| The developer exception page's error for a request an endpoint refuses, such as a theme switch failing antiforgery validation, as a `BadHttpRequestException` | The framework throws it into the page in Development, which answers 400, and in production answers 400 and logs at Debug; any other exception there is no explained kind |
 | A Host header no address can be built from, such as an empty one or a port past 65535 | The framework builds each page's address from it and throws, so a host refuses such a request first, as the Showcase does |
 
 ## A Content Security Policy
