@@ -346,8 +346,16 @@ public sealed partial class FormaDataTree<TItem>(IIconProvider? iconProvider = n
         if (IsActive && View.HasHierarchy && !View.AreRootsLoaded && !View.IsLoadingRoots && !_areRootsRequested)
         {
             _areRootsRequested = true;
-            await Interaction.LoadRootsAsync();
-            _areRootsRequested = false;
+
+            // A source that fails the roots leaves them to be asked for again.
+            try
+            {
+                await Interaction.LoadRootsAsync();
+            }
+            finally
+            {
+                _areRootsRequested = false;
+            }
         }
     }
 

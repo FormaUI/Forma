@@ -73,6 +73,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   waited on.
 - A data view disposed while its tree reads a node's children, or while it reads the whole set to select it, cancels
   the read, where the source went on with it.
+- A data view's tree asks for its roots again after its source failed them, where it never asked again.
 
 ## `1.0.0-preview.32`
 

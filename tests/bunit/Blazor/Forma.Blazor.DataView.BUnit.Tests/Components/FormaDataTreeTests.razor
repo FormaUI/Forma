@@ -1584,6 +1584,32 @@
         }
 
         [Fact]
+        public async Task Should_ask_for_the_roots_again_after_the_source_failed_them()
+        {
+            // Arrange — the first request for the roots held, to fail
+            using var ctx = new FormaDataTreeTests();
+            var held = new TaskCompletionSource<DataViewPage<Entry>>();
+            var rootRequests = 0;
+            DataViewItemsProvider<Entry> provider = request => request.Kind == DataViewRequestKind.Children && request.Parent is null && ++rootRequests == 1
+                ? new ValueTask<DataViewPage<Entry>>(held.Task)
+                : ProvideEntriesAsync(request);
+            var cut = ctx.Render(
+                @<FormaDataView TItem="Entry" ItemsProvider="provider" EnablePagination="false" ItemName="@(entry => entry.Name)" ItemKey="@(entry => entry.Id)" HasChildren="@(entry => entry.IsFolder)">
+                    <FormaDataTree TItem="Entry" />
+                </FormaDataView>);
+            var engine = cut.FindComponent<FormaDataView<Entry>>();
+            await cut.ReleaseAsync(() => held.SetException(new InvalidOperationException("The store is gone.")));
+
+            // Act
+            await engine.InvokeAsync(() => engine.Instance.RefreshDataAsync());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(2, rootRequests),
+                () => Assert.Equal(["Documents", "Pictures"], Names(cut)));
+        }
+
+        [Fact]
         public async Task Should_leave_a_node_the_reader_closed_while_the_way_to_the_current_node_loaded_closed()
         {
             // Arrange — Documents named open over Reports, the current node, with Documents' children held
