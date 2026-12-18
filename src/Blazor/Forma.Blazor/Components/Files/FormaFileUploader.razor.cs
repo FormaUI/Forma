@@ -56,6 +56,9 @@ public sealed partial class FormaFileUploader(IFileStore? registeredStore = null
 
     private UploadBatch _batch = default!;
 
+    // The places of the set's files, which key each file as drawn, since a file's record is replaced with each step it takes.
+    private IReadOnlyList<int> _fileIndexes = [];
+
     private Task _uploadTask = Task.CompletedTask;
 
     /// <summary>Whether a set is in flight.</summary>
@@ -157,6 +160,8 @@ public sealed partial class FormaFileUploader(IFileStore? registeredStore = null
                 _batch.Add(file.Name, Math.Max(file.Size, 0));
             }
         }
+
+        _fileIndexes = [.. Enumerable.Range(0, _batch.Count)];
 
         if (Options.AutoStart)
         {

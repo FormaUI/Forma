@@ -759,5 +759,24 @@
             // Assert
             Assert.Equal(["one.txt"], store.Saved);
         }
+
+        // A set past a run's most items is drawn in more than one run, each keyed by the file it starts at.
+        [Fact]
+        public void Should_keep_each_file_drawn_where_it_stood_as_a_long_set_is_stored()
+        {
+            // Arrange
+            using var ctx = new FormaFileUploaderTests();
+            var store = new FakeFileStore();
+            IReadOnlyList<IBrowserFile> files = [.. Enumerable.Range(0, 200).Select(index => new FakeBrowserFile($"file-{index}.txt", "bytes"))];
+            var cut = ctx.Render(@<FormaFileUploader Store="store" Files="files" Options="@(new FileUploaderOptions { AutoStart = false })" />);
+            var lastMark = cut.FindComponents<FormaIcon>()[199].Instance;
+
+            // Act
+            cut.Find("button").Click();
+
+            // Assert
+            Assert.Equal(200, store.Saved.Count);
+            Assert.Same(lastMark, cut.FindComponents<FormaIcon>()[199].Instance);
+        }
     }
 }

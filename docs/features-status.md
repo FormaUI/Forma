@@ -454,7 +454,7 @@ releases. The rest follows the release:
 
 | Area | What remains |
 | --- | --- |
-| The explorer and the composer | The uploader's smaller findings: its item key, its tickers and a faulted upload rethrown |
+| The explorer and the composer | The uploader's smaller findings: its tickers and a faulted upload rethrown |
 | To measure | The chart layout's quadratic passes, kept until paired runs show what they cost; a virtualizing data view reading the whole set for the members of a selection its host hands over, which the master box's decision asks |
 | The security scan | The second pass, stopped during its run |
 

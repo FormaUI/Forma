@@ -134,6 +134,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaExplorer` refuses a null `Constraints`, `Options`, `ItemOptions` or `SelectedItems` with an
   `ArgumentNullException`, and a `SelectedItems` holding an item twice with an `ArgumentException`, where they failed
   as it drew.
+- `FormaFileUploader` keeps each file drawn where it stood as a long set is stored, where a file's every step could
+  draw the files after it anew.
 
 ## `1.0.0-preview.32`
 

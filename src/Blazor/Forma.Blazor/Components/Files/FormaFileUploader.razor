@@ -11,8 +11,9 @@
      @ref="RootElement"
      aria-busy="@(IsUploading ? "true" : "false")">
     <ul class="forma-file-uploader-list">
-        <FormaItemRuns TItem="UploadFile" Items="_batch.Files" ItemKey="upload => upload" Context="upload">
+        <FormaItemRuns TItem="int" Items="_fileIndexes" ItemKey="index => index" Context="index">
             <ItemContent>
+            @{ var upload = _batch[index]; }
             <li class="forma-file-uploader-item forma-file-uploader-@upload.State.ToString().ToLowerInvariant()">
                 <span class="forma-file-uploader-mark" aria-hidden="true"><FormaIcon Icon="GetStateGlyph(upload.State)" Size="IconSize.Small" /></span>
 
