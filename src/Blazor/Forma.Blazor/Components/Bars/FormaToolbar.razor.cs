@@ -25,6 +25,9 @@ public sealed partial class FormaToolbar : FormaElementBase, IDisableable
     private InputRegistration _inputRegistration = default!;
     private IReadOnlyList<(string Command, string Shortcut)> _shortcuts = [];
     private IReadOnlyList<(string Command, string Shortcut)> _answeredShortcuts = [];
+
+    // The target the shortcuts' registration last answered for, and whether the toolbar was hidden, since either changes what it binds.
+    private (ElementReference? Target, bool Hidden) _answeredScope;
     private InputProfile? _shortcutProfile;
 
     // The keys the page's router binds each shortcut's action to on the target, by command, once the shortcuts' registration has answered.
@@ -94,6 +97,10 @@ public sealed partial class FormaToolbar : FormaElementBase, IDisableable
     private IEnumerable<ToolbarAction> Actions
         => Items.SelectMany(GetLeaves).OfType<ToolbarAction>();
 
+    // The target the shortcuts answer on and whether the toolbar is hidden, which decide what the shortcuts' registration binds.
+    private (ElementReference? Target, bool Hidden) CurrentScope
+        => (Target, Hidden);
+
     /// <inheritdoc />
     protected override void OnInitialized()
         => _inputRegistration = new InputRegistration(InputRouter, Context.JS, HandleActionAsync);
@@ -134,16 +141,18 @@ public sealed partial class FormaToolbar : FormaElementBase, IDisableable
 
         // Target lies outside the toolbar, so hiding the toolbar releases its shortcuts here.
         var syncedShortcuts = _shortcuts;
+        var syncedScope = CurrentScope;
         await _inputRegistration.SyncAsync(Target ?? default, _shortcutProfile, shouldRegister: !Hidden);
 
-        if (!ReferenceEquals(_answeredShortcuts, syncedShortcuts) && ReferenceEquals(_shortcuts, syncedShortcuts))
+        if ((!ReferenceEquals(_answeredShortcuts, syncedShortcuts) || !_answeredScope.Equals(syncedScope)) && IsSyncedWith(syncedShortcuts, syncedScope))
         {
             var routedShortcuts = await ReadRoutedShortcutsAsync(syncedShortcuts);
 
-            if (ReferenceEquals(_shortcuts, syncedShortcuts))
+            if (IsSyncedWith(syncedShortcuts, syncedScope))
             {
                 _routedShortcuts = routedShortcuts;
                 _answeredShortcuts = syncedShortcuts;
+                _answeredScope = syncedScope;
                 StateHasChanged();
             }
         }
@@ -323,7 +332,12 @@ public sealed partial class FormaToolbar : FormaElementBase, IDisableable
         => RendererInfo.IsInteractive && !_hasRovingAnswered;
 
     private bool IsShortcutAttaching(ToolbarAction action)
-        => action.ShortcutAriaKeys is { } shortcut && RendererInfo.IsInteractive && Target is not null && !Hidden && !_answeredShortcuts.Contains((action.Command, shortcut));
+        => action.ShortcutAriaKeys is { } shortcut && RendererInfo.IsInteractive && Target is not null && !Hidden
+            && (!_answeredScope.Equals(CurrentScope) || !_answeredShortcuts.Contains((action.Command, shortcut)));
+
+    // Whether the shortcuts, the target and the toolbar's being hidden are still those a registration was synced with.
+    private bool IsSyncedWith(IReadOnlyList<(string Command, string Shortcut)> shortcuts, (ElementReference? Target, bool Hidden) scope)
+        => ReferenceEquals(_shortcuts, shortcuts) && CurrentScope.Equals(scope);
 
     private string GetTooltip(ToolbarItem item)
     {

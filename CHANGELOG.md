@@ -417,6 +417,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaTabs` derives each tab's id and each panel's from its own, as `{id}-tab-{tab}` and `{id}-panel-{tab}`, where
   they were `tab-{tab}` and `panel-{tab}`. Two tab panels whose tabs share identifiers gave their tabs and panels the
   same ids, so each tab named another's panel.
+- `FormaToolbar` reads the keys its shortcuts answer to again when its `Target` arrives or changes, or it is shown,
+  and keeps an action with a shortcut unavailable until the shortcut has registered there. It read them once for its
+  shortcuts, so a target that arrived after them left each tooltip naming the keys the action declares.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

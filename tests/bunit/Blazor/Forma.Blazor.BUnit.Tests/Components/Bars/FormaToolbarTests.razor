@@ -887,6 +887,27 @@
         }
 
         [Fact]
+        public void Should_name_the_keys_the_input_router_binds_each_shortcut_s_action_to_once_its_target_arrives()
+        {
+            // Arrange — a host that binds H beside the shortcut to Bold and unbinds Italic, and a toolbar with no target yet
+            using var ctx = new FormaToolbarTests();
+            ctx.Router.Setup<JsonElement>("keyShortcuts", invocation => invocation.Arguments[1] is IReadOnlyList<string> { Count: 2 } actions && actions[0] == "toolbar.bold" && actions[1] == "toolbar.italic")
+                .SetResult(InteropAnswer.Of(RemappedShortcuts));
+            var groups = Group(
+                new ToolbarCommand { Id = "bold", Title = "Bold", Command = "bold", ShortcutAriaKeys = "Control+B" },
+                new ToolbarCommand { Id = "italic", Title = "Italic", Command = "italic", ShortcutAriaKeys = "Control+I" });
+            var cut = ctx.Render<FormaToolbar>(parameters => parameters
+                .Add(toolbar => toolbar.Label, "Formatting")
+                .Add(toolbar => toolbar.Items, groups));
+
+            // Act
+            cut.Render(parameters => parameters.Add(toolbar => toolbar.Target, new ElementReference("toolbar-target")));
+
+            // Assert
+            Assert.Equal([("Bold", "Control+B H"), ("Italic", null)], cut.FindAll("button").Select(button => (button.TextContent.Trim(), (string?)button.GetAttribute("aria-keyshortcuts"))).ToList());
+        }
+
+        [Fact]
         public void Should_show_no_shortcut_a_host_s_preemptive_route_takes_first()
         {
             // Arrange — a host whose own Ctrl+B is taken before any component
