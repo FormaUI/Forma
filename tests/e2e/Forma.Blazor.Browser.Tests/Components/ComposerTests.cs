@@ -604,27 +604,49 @@ public sealed class ComposerTests
         // Whether a sample's handler ran, which marks the page's body.
         private const string HostileRan = "() => document.body.hasAttribute('data-hostile-ran')";
 
+        // A host's elements in order around its container, holding what the sanitizer kept.
+        private const string Contained = """^p\.sanitized-markup-before "Before" div\.sanitized-markup-container ".*" p\.sanitized-markup-after "After" holding """;
+
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
-        public async Task Should_keep_sanitized_markup_inside_its_container_as_a_static_render_does(string runtime)
+        public async Task Should_keep_sanitized_markup_inside_its_container(string runtime)
         {
-            // Arrange — the page as a static render writes it, which the parser reads within the host's own markup, in hosts an escape
-            // would close, hostile drawings and formulas among it
+            // Arrange — the page rendered interactively, which inserts each sample's markup on its own, in hosts an escape would close,
+            // hostile drawings and formulas among it
+            var (context, page) = await OpenAsync(host, runtime, "sanitized-markup");
+            await using var _ = context;
+
+            // Act
+            var rendered = await page.EvaluateAsync<string[]>(ReadHosts);
+            var hostileRan = await page.EvaluateAsync<bool>(HostileRan);
+
+            // Assert — each sample stays between the host's elements and runs nothing
+            Assert.Multiple(
+                () => Assert.Equal(34, rendered.Length),
+                () => Assert.All(rendered, sample => Assert.Matches(Contained, sample)),
+                () => Assert.False(hostileRan));
+        }
+
+        [Theory]
+        [MemberData(nameof(PublishedRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_build_sanitized_markup_as_a_static_render_does(string runtime)
+        {
+            // Arrange — the page as a static render writes it, which the parser reads within the host's own markup
             var (staticContext, staticPage) = await host.OpenPageAsync(await host.GetComponentsAddressAsync());
             await using var __ = staticContext;
             await PageNavigations.GotoAsync(staticPage, "static/sanitized-markup");
             var written = await staticPage.EvaluateAsync<string[]>(ReadHosts);
 
-            // Act — the same page rendered interactively, which inserts each sample's markup on its own
+            // Act — the same page rendered interactively
             var (context, page) = await OpenAsync(host, runtime, "sanitized-markup");
             await using var _ = context;
             var rendered = await page.EvaluateAsync<string[]>(ReadHosts);
-            var hostileRan = await staticPage.EvaluateAsync<bool>(HostileRan) || await page.EvaluateAsync<bool>(HostileRan);
+            var hostileRan = await staticPage.EvaluateAsync<bool>(HostileRan);
 
-            // Assert — each sample stays between the host's elements, builds the same in both and runs nothing
+            // Assert — each sample stays between the host's elements in the static render, builds the same in both and runs nothing
             Assert.Multiple(
                 () => Assert.Equal(34, written.Length),
-                () => Assert.All(written, sample => Assert.Matches("""^p\.sanitized-markup-before "Before" div\.sanitized-markup-container ".*" p\.sanitized-markup-after "After" holding """, sample)),
+                () => Assert.All(written, sample => Assert.Matches(Contained, sample)),
                 () => Assert.Equal(written, rendered),
                 () => Assert.False(hostileRan));
         }
