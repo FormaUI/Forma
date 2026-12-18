@@ -120,7 +120,6 @@ public sealed partial class FormaTimeBox : FormaComponentBase, IDisableable
     private bool _isTextFaulted;
     private bool _isTextRefused;
     private ElementReference _anchorElement;
-    private IReadOnlyList<TimeOnly>? _optionsSource;
     private TimeOption[] _options = [];
     private int _activeIndex = -1;
 
@@ -182,12 +181,9 @@ public sealed partial class FormaTimeBox : FormaComponentBase, IDisableable
             _text = Text;
         }
 
-        if (!ReferenceEquals(_optionsSource, Suggestions))
-        {
-            _optionsSource = Suggestions;
-            _options = [.. Suggestions.Select((time, index) => new TimeOption(time, index))];
-            _activeIndex = Math.Min(_activeIndex, _options.Length - 1);
-        }
+        // A host may change its suggestions in place, so the options are drawn again from them each time the parameters arrive.
+        _options = [.. Suggestions.Select((time, index) => new TimeOption(time, index))];
+        _activeIndex = Math.Min(_activeIndex, _options.Length - 1);
     }
 
     /// <inheritdoc />

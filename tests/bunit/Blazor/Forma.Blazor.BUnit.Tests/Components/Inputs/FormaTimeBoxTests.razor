@@ -88,6 +88,37 @@
         }
     }
 
+    public sealed class Suggestions
+    {
+        [Fact]
+        public async Task Should_list_a_suggestion_its_host_adds_to_the_suggestions_it_holds()
+        {
+            // Arrange
+            using var ctx = new FormaTimeBoxTests();
+            _ = new TextFieldProbe(ctx);
+            var router = new InputRouterProbe(ctx);
+            List<TimeOnly> suggestions = [new(9, 0)];
+            var cut = ctx.Render<FormaTimeBox>(parameters => parameters
+                .Add(p => p.ElementId, "start")
+                .Add(p => p.Text, "09:00")
+                .Add(p => p.Time, new TimeOnly(9, 0))
+                .Add(p => p.Suggestions, suggestions)
+                .Add(p => p.FormatTime, time => time.ToString("t", CultureInfo.InvariantCulture))
+                .Add(p => p.ListLabel, "Times"));
+            await router.RouteAsync("time-box.next", "ArrowDown");
+
+            // Act — the host passes the list it changed in place again
+            suggestions.Add(new TimeOnly(9, 30));
+            cut.Render(parameters => parameters.Add(p => p.Suggestions, suggestions));
+
+            // Assert
+            var options = cut.FindAll("[role=option]");
+            Assert.Multiple(
+                () => Assert.NotEmpty(options),
+                () => Assert.All(options, option => Assert.Equal("2", option.GetAttribute("aria-setsize"))));
+        }
+    }
+
     public sealed class RouteKeys
     {
         [Fact]

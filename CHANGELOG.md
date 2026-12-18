@@ -48,6 +48,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `AllowlistHtmlSanitizer` writes an HTML `<image>` start tag as the `img` the browser's parser builds from it, under
   the policy's rules for an `img`. It judged the tag as an element of its own, which the default policy dropped and a
   policy permitting it wrote as an `image` the browser then built as an `img` no rule had judged.
+- `FormaTimeBox` lists the suggestions its host changes in place, as when the host adds a time to the list it passed
+  and renders again. It kept the options it drew for as long as the host passed the same list.
 
 ## `1.0.0-preview.32`
 
