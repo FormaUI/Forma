@@ -35,8 +35,17 @@ public sealed class TwemojiEmojiCatalog : IEmojiCatalog
     }
 
     /// <inheritdoc />
+    /// <remarks>The default emoji holds no sequence, so the catalog holds no entry for it.</remarks>
     public bool TryGetByEmoji(Emoji emoji, [MaybeNullWhen(false)] out EmojiInfo info)
-        => _bySequence.Value.TryGetValue(emoji.Sequence, out info);
+    {
+        if (emoji.Sequence is null)
+        {
+            info = null;
+            return false;
+        }
+
+        return _bySequence.Value.TryGetValue(emoji.Sequence, out info);
+    }
 
     /// <inheritdoc />
     public IReadOnlyList<EmojiInfo> Find(string text)

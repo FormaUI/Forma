@@ -90,6 +90,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   took couldn't be chosen.
 - `FormaExplorer` leaves a folder deleted, or one deleted above it, for the folder that held it, where it stayed inside
   the folder that had gone.
+- `TwemojiEmojiCatalog.TryGetByEmoji` answers false for the default `Emoji`, where it threw `ArgumentNullException`.
 
 ## `1.0.0-preview.32`
 

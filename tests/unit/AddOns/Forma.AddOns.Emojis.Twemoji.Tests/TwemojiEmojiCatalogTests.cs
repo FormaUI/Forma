@@ -134,6 +134,21 @@ public sealed class TwemojiEmojiCatalogTests
     }
 
     [Fact]
+    public void Should_refuse_the_default_emoji_which_holds_no_sequence()
+    {
+        // Arrange
+        var catalog = new TwemojiEmojiCatalog();
+
+        // Act
+        var found = catalog.TryGetByEmoji(default, out var info);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.False(found),
+            () => Assert.Null(info));
+    }
+
+    [Fact]
     public void Should_match_a_search_against_keywords_rather_than_the_name_alone()
     {
         // Arrange
