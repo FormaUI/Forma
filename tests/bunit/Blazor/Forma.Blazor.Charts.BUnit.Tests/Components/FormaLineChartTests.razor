@@ -208,6 +208,27 @@
             static IEnumerable<string> ReadValueLabels(IRenderedComponent<ContainerFragment> cut)
                 => cut.FindAll(".forma-chart-value-label").Select(label => label.TextContent.Trim());
         }
+
+        [Fact]
+        public async Task Should_step_a_format_of_significant_figures_by_the_figures_it_writes()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+            var end = DateTimeOffset.Parse("2026-11-23T12:00:30Z", CultureInfo.InvariantCulture);
+            var load = CreateSeries("Load", ("2026-11-23T11:59:00Z", 1000), ("2026-11-23T12:00:00Z", 1100));
+
+            // Act
+            var generalChart = ctx.Render(@<FormaLineChart Title="Load" Series="[load]" Range="ChartRange.Hour" End="end" IncludeZero="false" ValueFormat="G2" />);
+            var exponentChart = ctx.Render(@<FormaLineChart Title="Load" Series="[load]" Range="ChartRange.Hour" End="end" IncludeZero="false" ValueFormat="E1" />);
+
+            // Assert — two significant figures step by hundreds here, so no two gridlines read alike
+            Assert.Multiple(
+                () => Assert.Equal(["1E+03", "1.1E+03"], ReadValueLabels(generalChart)),
+                () => Assert.Equal(["1.0E+003", "1.1E+003"], ReadValueLabels(exponentChart)));
+
+            static IEnumerable<string> ReadValueLabels(IRenderedComponent<ContainerFragment> cut)
+                => cut.FindAll(".forma-chart-value-label").Select(label => label.TextContent.Trim());
+        }
     }
 
     public sealed class Lines

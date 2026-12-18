@@ -173,7 +173,7 @@ public sealed partial class FormaWorldMap : FormaElementBase
 
             return _rows ??= [.. Values
                 .Select(entry => (Code: entry.Key, Name: GetCountryName(entry.Key), entry.Value))
-                .OrderByDescending(row => scale.RoundToResolution(row.Value))
+                .OrderByDescending(row => scale.RoundAsWritten(row.Value))
                 .ThenBy(row => row.Name, NameComparer)];
         }
     }

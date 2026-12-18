@@ -31,9 +31,11 @@ internal sealed class ChartScale
     /// <summary>Creates the scale reaching <paramref name="lowest"/> and <paramref name="highest"/>, and zero where <paramref name="includesZero"/>, in up to four even steps that <paramref name="valueFormat"/> writes apart in <paramref name="culture"/>.</summary>
     /// <remarks>
     /// A step is one, two, two and a half or five times a power of ten, the smallest of those at least a quarter of the span that is a whole
-    /// multiple of the format's resolution: the smallest power of ten, from 10^-10 to 10^15, the format writes apart from zero, or 10^-10 where it
-    /// writes none apart. A format of whole numbers therefore steps by whole numbers. A scale of one value alone reaches a tenth of it either side,
-    /// and one of zero alone reaches 1. Values too close for a step to tell apart stand on one gridline, and the scale reaches a step above it.
+    /// multiple of the format's resolution: the smallest power of ten, from 10^-10 to 10^15, that the format writes apart from the scale's
+    /// magnitude when added to it, or 10^-10 where it writes none apart, the magnitude being the largest power of ten within the larger end's
+    /// size. A format of whole numbers therefore steps by whole numbers, and a format of significant figures by the figures it writes, so every
+    /// gridline's label names its own value. A scale of one value alone reaches a tenth of it either side, and one of zero alone reaches 1.
+    /// Values too close for a step to tell apart stand on one gridline, and the scale reaches a step above it.
     /// </remarks>
     public static ChartScale Create(double lowest, double highest, bool includesZero, string valueFormat, CultureInfo culture)
     {
@@ -46,7 +48,8 @@ internal sealed class ChartScale
             (minimum, maximum) = includesZero && minimum == 0 ? (0, 1) : (minimum - reach, maximum + reach);
         }
 
-        var step = GetStep((maximum - minimum) / 4, GetResolution(valueFormat, culture));
+        var magnitude = Math.Pow(10, Math.Floor(Math.Log10(Math.Max(Math.Abs(minimum), Math.Abs(maximum)))));
+        var step = GetStep((maximum - minimum) / 4, GetResolution(magnitude, valueFormat, culture));
 
         var lower = Math.Floor(Math.Round(minimum / step, 10)) * step;
         var upper = Math.Ceiling(Math.Round(maximum / step, 10)) * step;
@@ -58,15 +61,17 @@ internal sealed class ChartScale
     public double GetFraction(double value)
         => (value - Minimum) / (Maximum - Minimum);
 
-    private static double GetResolution(string valueFormat, CultureInfo culture)
+    // The smallest power of ten the format writes apart when added to the scale's magnitude, so a format of significant figures
+    // steps by the figures it writes there, as a format of decimal places steps by its places.
+    private static double GetResolution(double magnitude, string valueFormat, CultureInfo culture)
     {
-        var zero = 0d.ToString(valueFormat, culture);
+        var written = magnitude.ToString(valueFormat, culture);
 
         for (var exponent = FinestResolutionExponent; exponent <= CoarsestResolutionExponent; exponent++)
         {
             var resolution = Math.Pow(10, exponent);
 
-            if (!string.Equals(resolution.ToString(valueFormat, culture), zero, StringComparison.Ordinal))
+            if (!string.Equals((magnitude + resolution).ToString(valueFormat, culture), written, StringComparison.Ordinal))
             {
                 return resolution;
             }

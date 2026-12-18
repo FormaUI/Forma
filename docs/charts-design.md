@@ -39,9 +39,10 @@ question for a reader who can't see it.
   so a bar chart's scale always reaches it. `ValueFormat`, a .NET numeric format string, writes the axis, the readout
   and the table in the culture.
 - **A step the format writes.** A scale's step is a whole multiple of the smallest power of ten `ValueFormat` writes
-  apart from zero, so every gridline's label names its own value. A format of whole numbers, such as `#,0` for counts,
-  steps by whole numbers: counts that stay at 0 read 0 and 1, and counts below four read 0, 1, 2 and 3, in fewer steps
-  where the span is too small for three.
+  apart at the scale's magnitude, so every gridline's label names its own value. A format of whole numbers, such as
+  `#,0` for counts, steps by whole numbers: counts that stay at 0 read 0 and 1, and counts below four read 0, 1, 2 and
+  3, in fewer steps where the span is too small for three. A format of significant figures, such as `G2`, steps by the
+  figures it writes, so a scale from 1,000 to 1,100 reads `1E+03` and `1.1E+03`.
 - **A threshold and a band.** Either chart takes a `ChartThreshold`, a value and its label, drawn as a labelled line
   across the plot. The line chart also takes a `ChartBand` between two of its series, such as a median and a 95th
   percentile, filled in the upper series' hue at a wash, and broken where either series has a gap.

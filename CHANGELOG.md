@@ -35,6 +35,13 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A component that watches the size or the visibility of an element another component already watches hears the
   element's size or visibility as it starts watching, as the first did. The browser's observer reports an element only
   as it starts observing it and as it changes, so the second waited for the element's next change.
+- `FormaWorldMap` classes a value as its `ValueFormat` writes it under any format. A standard format, such as `N0`,
+  rounds half to even, so 2.5, written as 2, falls in the class of 2, where the map rounded it to 3; and a format of
+  significant figures, such as `G1`, classes the values it writes alike together, where 12 and 14, both written
+  `1E+01`, could fall either side of a breakpoint.
+- `FormaLineChart` and `FormaBarChart` step their value axis by what a format of significant figures writes at the
+  scale's magnitude, so no two gridlines read alike. Under `G2`, a scale from 1,000 to 1,100 reads `1E+03` and
+  `1.1E+03`, where its five gridlines read `1E+03` three times and `1.1E+03` twice.
 
 ## `1.0.0-preview.32`
 

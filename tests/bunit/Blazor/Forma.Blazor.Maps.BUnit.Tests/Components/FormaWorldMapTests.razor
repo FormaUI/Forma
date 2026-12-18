@@ -173,11 +173,39 @@
             // Arrange
             using var ctx = await CreateContextAsync();
 
-            // Act — a format of one significant figure writes 12 and 14 alike, as 1E+01
+            // Act — a format that writes a negative value without its sign writes the breakpoints -1 and 1 alike, as 1
+            var cut = ctx.Render(@<FormaWorldMap Title="Balance" Values="CreateValues(-2, -2, -1, -1, 1, 1, 2, 2, 3, 3)" ValueFormat="0;0" />);
+
+            // Assert
+            Assert.Equal(["1", "2"], ReadBreakpoints(cut));
+        }
+
+        [Fact]
+        public async Task Should_class_values_a_format_of_significant_figures_writes_alike_together()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act — a format of one significant figure writes 10 to 14 as 1E+01, and 15 to 19 as 2E+01
             var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(10, 11, 12, 13, 14, 15, 16, 17, 18, 19)" ValueFormat="G1" />);
 
             // Assert
-            Assert.Equal(["1E+01", "2E+01"], ReadBreakpoints(cut));
+            Assert.Multiple(
+                () => Assert.Equal(["2E+01"], ReadBreakpoints(cut)),
+                () => Assert.Equal([1, 1, 1, 1, 1, 5, 5, 5, 5, 5], TenCountries.Select(code => ReadCountryStep(cut, code))));
+        }
+
+        [Fact]
+        public async Task Should_class_a_value_as_a_standard_format_rounds_it_half_to_even()
+        {
+            // Arrange
+            using var ctx = await CreateContextAsync();
+
+            // Act — a standard format writes 2.5 as 2, where a custom format would write it as 3
+            var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="CreateValues(2, 2.5, 3)" Breakpoints="[3]" ValueFormat="N0" />);
+
+            // Assert — Argentina's 2.5 shares Brazil's class, beneath the breakpoint 3
+            Assert.Equal([1, 1, 5], TenCountries.Take(3).Select(code => ReadCountryStep(cut, code)));
         }
 
         [Fact]

@@ -7,6 +7,21 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A chart's value axis steps by what its format writes at the scale's magnitude
+
+*December 18, 2026, by a session, fixing a finding of the stability check for `1.0.0-preview.32`. Supersedes the
+resolution of [a chart's value axis steps by what its format writes](#a-charts-value-axis-steps-by-what-its-format-writes).*
+
+- **Decided:** a chart's value scale steps by a whole multiple of the smallest power of ten its `ValueFormat` writes
+  apart from the scale's magnitude, the largest power of ten within its larger end, as
+  [the charts design](charts-design.md#decision-summary) states. For a format of decimal places that is the power it
+  writes apart from zero, as before; for a format of significant figures it is the figures it writes there.
+- **Why:** a format of significant figures, such as `G2`, writes every power of ten apart from zero, so its resolution
+  from zero was the finest the scale takes, and a scale from 1,000 to 1,100 drew gridlines reading `1E+03` three times
+  and `1.1E+03` twice.
+- **Turned down:** refusing a format of significant figures, which suits values of any size; and widening the step
+  until the labels read apart, which still lets a label misstate its gridline's value.
+
 ## An explorer drag given up is told apart by the drop, not by its end
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
@@ -781,7 +796,8 @@ default classing superseded on December 17 by
 
 ## A chart's value axis steps by what its format writes
 
-*December 16, 2026, by a session, answering a host's request 51.*
+*December 16, 2026, by a session, answering a host's request 51. Its resolution superseded on December 18 by
+[a chart's value axis steps by what its format writes at the scale's magnitude](#a-charts-value-axis-steps-by-what-its-format-writes-at-the-scales-magnitude).*
 
 - **Decided:** a chart's value scale steps by a whole multiple of the smallest power of ten its `ValueFormat` writes
   apart from zero, so a format of whole numbers, such as `#,0`, steps by whole numbers, as
