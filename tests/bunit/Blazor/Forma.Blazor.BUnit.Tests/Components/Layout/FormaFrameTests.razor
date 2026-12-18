@@ -386,9 +386,9 @@
 
             // Act
             var frame = cut.FindComponent<FormaFrame>().Instance;
-            await frame.ReportPlacementAsync(10, 20, 300, 200);
-            await frame.ReportPlacementAsync(10, 20, 300, 200);
-            await frame.ReportPlacementAsync(15, 20, 300, 200);
+            await cut.InvokeAsync(() => frame.ReportPlacementAsync(10, 20, 300, 200));
+            await cut.InvokeAsync(() => frame.ReportPlacementAsync(10, 20, 300, 200));
+            await cut.InvokeAsync(() => frame.ReportPlacementAsync(15, 20, 300, 200));
 
             // Assert
             Assert.Multiple(() =>
@@ -434,8 +434,8 @@
             var frame = cut.FindComponent<FormaFrame>().Instance;
 
             // Act
-            await frame.ReportPlacementAsync(left, top, width, height);
-            await frame.ReportPlacementAsync(15, 20, 300, 200);
+            await cut.InvokeAsync(() => frame.ReportPlacementAsync(left, top, width, height));
+            await cut.InvokeAsync(() => frame.ReportPlacementAsync(15, 20, 300, 200));
 
             // Assert — the frame goes on taking the placements it can
             Assert.Multiple(
@@ -455,8 +455,8 @@
 
             // Act
             var frame = cut.FindComponent<FormaFrame>().Instance;
-            await frame.ReportPlacementAsync(10, 20, 300, 200);
-            await frame.ReportPlacementAsync(10, 20, 300, 200);
+            await cut.InvokeAsync(() => frame.ReportPlacementAsync(10, 20, 300, 200));
+            await cut.InvokeAsync(() => frame.ReportPlacementAsync(10, 20, 300, 200));
 
             // Assert
             Assert.Multiple(() =>

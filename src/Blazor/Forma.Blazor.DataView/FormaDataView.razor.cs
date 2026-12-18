@@ -2130,7 +2130,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     {
         try
         {
-            await InvokeAsync(handle);
+            await handle();
         }
         catch (Exception exception)
         {

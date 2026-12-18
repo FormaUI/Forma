@@ -355,8 +355,8 @@
             var splitter = cut.FindComponent<FormaSplitter>().Instance;
 
             // Act
-            await splitter.HandleResizeStartAsync();
-            await splitter.HandleResizeEndAsync(isCanceled: false);
+            await cut.InvokeAsync(() => splitter.HandleResizeStartAsync());
+            await cut.InvokeAsync(() => splitter.HandleResizeEndAsync(isCanceled: false));
 
             // Assert
             Assert.Equal([true, false], reported);
@@ -389,7 +389,7 @@
             var cut = ctx.Render(@<FormaSplitter Label="Resize" Value="18" Min="10" Max="28" />);
 
             // Act
-            await cut.FindComponent<FormaSplitter>().Instance.HandleResizeStartAsync();
+            await cut.InvokeAsync(() => cut.FindComponent<FormaSplitter>().Instance.HandleResizeStartAsync());
 
             // Assert
             Assert.Contains("is-resizing", cut.Find(".forma-splitter").ClassList);
@@ -402,10 +402,10 @@
             using var ctx = new FormaSplitterTests();
             var cut = ctx.Render(@<FormaSplitter Label="Resize" Value="18" Min="10" Max="28" />);
             var splitter = cut.FindComponent<FormaSplitter>().Instance;
-            await splitter.HandleResizeStartAsync();
+            await cut.InvokeAsync(() => splitter.HandleResizeStartAsync());
 
             // Act
-            await splitter.HandleResizeEndAsync(isCanceled: false);
+            await cut.InvokeAsync(() => splitter.HandleResizeEndAsync(isCanceled: false));
 
             // Assert
             Assert.DoesNotContain("is-resizing", cut.Find(".forma-splitter").ClassList);
@@ -420,7 +420,7 @@
             var cut = ctx.Render(@<FormaSplitter Label="Resize" Value="18" Min="10" Max="28" ValueChanged="v => reported = v" />);
 
             // Act
-            await cut.FindComponent<FormaSplitter>().Instance.HandleResizeAsync(400);
+            await cut.InvokeAsync(() => cut.FindComponent<FormaSplitter>().Instance.HandleResizeAsync(400));
 
             // Assert
             Assert.Null(reported);
@@ -434,10 +434,10 @@
             double? reported = null;
             var cut = ctx.Render(@<FormaSplitter Label="Resize" Value="18" Min="10" Max="28" ValueChanged="v => reported = v" />);
             var splitter = cut.FindComponent<FormaSplitter>().Instance;
-            await splitter.HandleResizeStartAsync();
+            await cut.InvokeAsync(() => splitter.HandleResizeStartAsync());
 
             // Act
-            await splitter.HandleResizeAsync(32);
+            await cut.InvokeAsync(() => splitter.HandleResizeAsync(32));
 
             // Assert
             Assert.Multiple(
@@ -458,11 +458,11 @@
             var reported = new List<double>();
             var cut = ctx.Render(@<FormaSplitter Label="Resize" Value="18" Min="10" Max="28" ValueChanged="v => reported.Add(v)" />);
             var splitter = cut.FindComponent<FormaSplitter>().Instance;
-            await splitter.HandleResizeStartAsync();
+            await cut.InvokeAsync(() => splitter.HandleResizeStartAsync());
 
             // Act
-            await splitter.HandleResizeAsync(travel);
-            await splitter.HandleResizeAsync(32);
+            await cut.InvokeAsync(() => splitter.HandleResizeAsync(travel));
+            await cut.InvokeAsync(() => splitter.HandleResizeAsync(32));
 
             // Assert — the drag goes on from the travel it can take
             Assert.Multiple(
@@ -481,10 +481,10 @@
             double? reported = null;
             var cut = ctx.Render(@<FormaSplitter Label="Resize" Value="18" Min="10" Max="28" ValueChanged="v => reported = v" />);
             var splitter = cut.FindComponent<FormaSplitter>().Instance;
-            await splitter.HandleResizeStartAsync();
+            await cut.InvokeAsync(() => splitter.HandleResizeStartAsync());
 
             // Act
-            await splitter.HandleResizeAsync(-32);
+            await cut.InvokeAsync(() => splitter.HandleResizeAsync(-32));
 
             // Assert
             Assert.Equal(20d, reported);
@@ -498,11 +498,11 @@
             var reported = new List<double>();
             var cut = ctx.Render(@<FormaSplitter Label="Resize" Value="18" Min="10" Max="28" ValueChanged="v => reported.Add(v)" />);
             var splitter = cut.FindComponent<FormaSplitter>().Instance;
-            await splitter.HandleResizeStartAsync();
-            await splitter.HandleResizeAsync(32);
+            await cut.InvokeAsync(() => splitter.HandleResizeStartAsync());
+            await cut.InvokeAsync(() => splitter.HandleResizeAsync(32));
 
             // Act
-            await splitter.HandleResizeEndAsync(isCanceled: true);
+            await cut.InvokeAsync(() => splitter.HandleResizeEndAsync(isCanceled: true));
 
             // Assert
             Assert.Equal([20d, 18d], reported);
@@ -534,10 +534,10 @@
             double? reported = null;
             var cut = ctx.Render(@<FormaSplitter Label="Resize" Value="180" Min="100" Max="280" PixelsPerUnit="1" ValueChanged="v => reported = v" />);
             var splitter = cut.FindComponent<FormaSplitter>().Instance;
-            await splitter.HandleResizeStartAsync();
+            await cut.InvokeAsync(() => splitter.HandleResizeStartAsync());
 
             // Act
-            await splitter.HandleResizeAsync(32);
+            await cut.InvokeAsync(() => splitter.HandleResizeAsync(32));
 
             // Assert
             Assert.Equal(212d, reported);

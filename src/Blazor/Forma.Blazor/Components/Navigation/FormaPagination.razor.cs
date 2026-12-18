@@ -105,7 +105,7 @@ public sealed partial class FormaPagination : FormaElementBase
     {
         try
         {
-            await InvokeAsync(handle);
+            await handle();
         }
         catch (Exception exception)
         {

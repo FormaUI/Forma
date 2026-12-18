@@ -274,11 +274,12 @@ public sealed partial class FormaFileViewer : FormaElementBase
     /// <summary>Zooms a step in for a wheel rolled up and a step out for one rolled down.</summary>
     [JSInvokable]
     public Task HandleWheelAsync(int direction)
-        => InvokeAsync(() =>
-        {
-            _hasZoomChanged |= direction < 0 ? _zoom.TryZoomIn() : _zoom.TryZoomOut();
-            StateHasChanged();
-        });
+    {
+        _hasZoomChanged |= direction < 0 ? _zoom.TryZoomIn() : _zoom.TryZoomOut();
+        StateHasChanged();
+
+        return Task.CompletedTask;
+    }
 
     private Task HandleNavigationActionAsync(string action, InputInfo input)
         => action switch

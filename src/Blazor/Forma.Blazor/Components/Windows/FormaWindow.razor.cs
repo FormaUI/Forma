@@ -507,7 +507,7 @@ public sealed partial class FormaWindow : FormaElementBase, IManagedWindow
     {
         try
         {
-            await InvokeAsync(handle);
+            await handle();
         }
         catch (Exception exception)
         {

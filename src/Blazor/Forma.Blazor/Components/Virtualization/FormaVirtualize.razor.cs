@@ -263,7 +263,7 @@ public sealed partial class FormaVirtualize<TItem> : FormaComponentBase
     {
         try
         {
-            await InvokeAsync(handle);
+            await handle();
         }
         catch (Exception exception)
         {

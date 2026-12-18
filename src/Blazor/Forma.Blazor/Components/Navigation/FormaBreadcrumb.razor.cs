@@ -107,7 +107,7 @@ public sealed partial class FormaBreadcrumb<TItem> : FormaElementBase
     {
         try
         {
-            await InvokeAsync(handle);
+            await handle();
         }
         catch (Exception exception)
         {

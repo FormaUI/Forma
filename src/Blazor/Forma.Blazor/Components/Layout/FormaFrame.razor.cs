@@ -275,7 +275,7 @@ public sealed partial class FormaFrame : FormaElementBase
     {
         try
         {
-            await InvokeAsync(handle);
+            await handle();
         }
         catch (Exception exception)
         {

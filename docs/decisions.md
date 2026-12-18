@@ -7,6 +7,21 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A browser-called handler runs its work at once
+
+*December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
+check for `1.0.0-preview.33`. Supersedes the `InvokeAsync` of
+[a browser-called handler hands a host's failure to the renderer](#a-browser-called-handler-hands-a-hosts-failure-to-the-renderer).*
+
+- **Decided:** a component's `[JSInvokable]` handler that a script tells of an interaction runs its work at once, on
+  the dispatcher the call arrives on, and still hands any failure to the renderer with `DispatchExceptionAsync`.
+- **Why:** every host calls such a handler on the renderer's dispatcher, the Server and WebAssembly as well as the web
+  views, and MAUI's dispatcher posts an `InvokeAsync` behind what is already queued. A handler that hopped through it ran
+  after an event the browser sent after its call, so an Insert pressed after an Enter in the composer's file dialog
+  inserted the file chosen before, in three of ten runs on Android.
+- **Turned down:** having a press wait for the reports the page's scripts sent before it, which needs the input router
+  to follow every route's answer and risks a press waiting on the reader.
+
 ## A composer's canvas takes what a transfer carries unless its host bounds it
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
@@ -450,7 +465,9 @@ on December 18 by [an embedded player's frame opens no popups](#an-embedded-play
 
 ## A browser-called handler hands a host's failure to the renderer
 
-*December 17, 2026, by a session, checking Forma's stability for `1.0.0-preview.32`.*
+*December 17, 2026, by a session, checking Forma's stability for `1.0.0-preview.32`. Its `InvokeAsync` superseded on
+December 18 by
+[a browser-called handler runs its work at once](#a-browser-called-handler-runs-its-work-at-once).*
 
 - **Decided:** a component's `[JSInvokable]` handler whose script tells it of an interaction and discards its answer,
   as `Owner.js`'s `tell` does, runs its work through `InvokeAsync`, and hands any failure to the renderer with

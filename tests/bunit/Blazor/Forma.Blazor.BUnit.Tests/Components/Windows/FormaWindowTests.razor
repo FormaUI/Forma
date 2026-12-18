@@ -337,9 +337,9 @@
 
             // Act
             var frame = cut.FindComponent<FormaFrame>().Instance;
-            await frame.ReportPlacementAsync(10, 20, 300, 200);
-            await frame.ReportPlacementAsync(10, 20, 300, 200);
-            await frame.ReportPlacementAsync(15, 20, 300, 200);
+            await cut.InvokeAsync(() => frame.ReportPlacementAsync(10, 20, 300, 200));
+            await cut.InvokeAsync(() => frame.ReportPlacementAsync(10, 20, 300, 200));
+            await cut.InvokeAsync(() => frame.ReportPlacementAsync(15, 20, 300, 200));
 
             // Assert
             Assert.Equal([new(10, 20, 300, 200), new(15, 20, 300, 200)], reported);
@@ -353,7 +353,7 @@
             var cut = ctx.Render(@<FormaWindow Title="Folders" />);
 
             // Act
-            await cut.FindComponent<FormaFrame>().Instance.ReportPlacementAsync(10, 20, 300, 200);
+            await cut.InvokeAsync(() => cut.FindComponent<FormaFrame>().Instance.ReportPlacementAsync(10, 20, 300, 200));
 
             // Assert
             var window = cut.Find(".forma-window");

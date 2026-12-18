@@ -142,6 +142,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   threw the failure again and stored nothing more.
 - `FormaComposer` refuses a null `Options` with an `ArgumentNullException`, where it failed with a
   `NullReferenceException` as it started.
+- In a MAUI web view, what a component's script reports, such as an item a data view activates, takes effect before
+  an event the browser sent after it. It took effect after, so Insert pressed after Enter in the composer's file dialog
+  inserted the file chosen before. `1.0.0-preview.32` brought the order in.
 
 ## `1.0.0-preview.32`
 

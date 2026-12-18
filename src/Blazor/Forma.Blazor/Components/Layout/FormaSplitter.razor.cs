@@ -206,7 +206,7 @@ public sealed partial class FormaSplitter : FormaElementBase
     {
         try
         {
-            await InvokeAsync(handle);
+            await handle();
         }
         catch (Exception exception)
         {

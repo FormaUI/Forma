@@ -180,7 +180,7 @@ public sealed partial class FormaSortableList<TItem> : FormaElementBase, IDisabl
     {
         try
         {
-            await InvokeAsync(handle);
+            await handle();
         }
         catch (Exception exception)
         {
