@@ -3419,6 +3419,36 @@
         }
 
         [Fact]
+        public async Task Should_take_a_frozen_extent_past_any_screen_at_the_widest_a_screen_shows()
+        {
+            // Arrange — two frozen columns forty wide
+            using var ctx = new FormaDataGridTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            var cut = ctx.Render(
+                @<FormaDataView Items="CreateItems(3)" PageSize="10">
+                    <FormaDataGrid>
+                        <Columns>
+                            <FormaPropertyColumn Property="@(item => item.Id)" Frozen="true" />
+                            <FormaPropertyColumn Property="@(item => item.Title)" Frozen="true" />
+                        </Columns>
+                    </FormaDataGrid>
+                </FormaDataView>);
+            await FitAsync(cut, availableWidth: 1000, columnWidth: 40);
+            var pane = cut.FindComponent<FormaFreezePane>();
+
+            // Act — the frozen edge dragged as far as a number goes, as a viewport the browser reports that wide lets it
+            await pane.InvokeAsync(() => pane.Instance.FrozenExtentChanged.InvokeAsync(double.MaxValue));
+
+            // Assert — the last frozen column takes what the first leaves of the widest screen, 30,720 pixels
+            var headers = cut.FindAll("thead th");
+            Assert.Multiple(
+                () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted),
+                () => Assert.Contains("inline-size: 30680px", headers[1].GetAttribute("style"), StringComparison.Ordinal),
+                () => Assert.Contains(loggerFactory.Entries, entry => entry.Level == LogLevel.Debug && entry.Message.Contains("frozen extent", StringComparison.Ordinal)));
+        }
+
+        [Fact]
         public async Task Should_freeze_the_selection_column_with_a_frozen_column_and_place_each_by_the_widths_before_it()
         {
             // Arrange

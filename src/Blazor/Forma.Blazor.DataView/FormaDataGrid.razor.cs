@@ -330,9 +330,24 @@ public sealed partial class FormaDataGrid<TItem> : FormaElementBase, IDataViewVi
     private bool HoldsColumn(string key)
         => key is SelectionColumnKey or MenuColumnKey || _columns.Exists(column => string.Equals(column.ColumnKey, key, StringComparison.Ordinal));
 
-    // The frozen edge the reader drags sets how far the frozen region reaches; the last frozen column takes up the difference.
+    // The frozen edge the reader drags sets how far the frozen region reaches; the last frozen column takes up the difference. The edge
+    // moves within the viewport the browser reports, so an extent past any screen is taken at the widest a screen shows.
     private void HandleFrozenExtentChanged(double extent)
-        => _frozenExtent = extent;
+    {
+        if (!IsWidth(extent))
+        {
+            DataViewLog.FrozenExtentRefused(Context.Logger, Context.RuntimeId);
+
+            return;
+        }
+
+        if (extent > MaximumWidth)
+        {
+            DataViewLog.FrozenExtentCapped(Context.Logger, Context.RuntimeId);
+        }
+
+        _frozenExtent = Math.Min(extent, MaximumWidth);
+    }
 
     private bool IsDroppable(FormaColumnBase<TItem> column)
         => column.Visible && !column.Frozen && column.Priority < TopPriority;

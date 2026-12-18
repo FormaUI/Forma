@@ -77,6 +77,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A data view whose host binds `Page` asks its source once for the page it moves to, where it asked twice.
 - `FormaVirtualize` takes no measured item smaller than a quarter of its `ItemSize`, so the browser can't have it draw
   many times the items its caller expects a viewport to hold.
+- `FormaDataGrid` takes a frozen edge dragged past any screen at the widest a screen shows, 30,720 pixels, and refuses
+  one that isn't a width.
 
 ## `1.0.0-preview.32`
 

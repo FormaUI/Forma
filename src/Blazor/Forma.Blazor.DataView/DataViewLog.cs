@@ -32,6 +32,12 @@ internal static partial class DataViewLog
     [LoggerMessage(Level = LogLevel.Debug, Message = "A column fit the browser reported to {RuntimeId} carries a width wider than any screen, which was taken at the widest a screen shows.")]
     public static partial void ColumnWidthCapped(ILogger logger, Guid runtimeId);
 
+    [LoggerMessage(Level = LogLevel.Debug, Message = "A frozen extent the browser reported to {RuntimeId} isn't a width the frozen columns can take, and was refused.")]
+    public static partial void FrozenExtentRefused(ILogger logger, Guid runtimeId);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "A frozen extent the browser reported to {RuntimeId} is wider than any screen, and was taken at the widest a screen shows.")]
+    public static partial void FrozenExtentCapped(ILogger logger, Guid runtimeId);
+
     [LoggerMessage(Level = LogLevel.Warning, Message = "The source of {RuntimeId} answers a node among its own children or theirs, so the tree leaves the node out beneath itself.")]
     public static partial void ChildrenCircle(ILogger logger, Guid runtimeId);
 }
