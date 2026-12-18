@@ -36,7 +36,6 @@ public sealed partial class FormaBarChart : FormaElementBase
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
-        ChartValidation.Validate(Title, Series, Threshold);
 
         if (Range is ChartRange.Span)
         {

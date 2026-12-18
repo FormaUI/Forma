@@ -65,4 +65,23 @@ internal static class ChartValidation
             throw new ArgumentException("A span ends no earlier than it starts.", nameof(end));
         }
     }
+
+    /// <summary>Checks that a band lies between two different series of a chart's <paramref name="seriesCount"/>.</summary>
+    public static void ValidateBand(ChartBand? band, int seriesCount)
+    {
+        if (band is not { } bandSeries)
+        {
+            return;
+        }
+
+        ArgumentOutOfRangeException.ThrowIfNegative(bandSeries.LowerSeriesIndex, "Band");
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(bandSeries.LowerSeriesIndex, seriesCount, "Band");
+        ArgumentOutOfRangeException.ThrowIfNegative(bandSeries.UpperSeriesIndex, "Band");
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(bandSeries.UpperSeriesIndex, seriesCount, "Band");
+
+        if (bandSeries.LowerSeriesIndex == bandSeries.UpperSeriesIndex)
+        {
+            throw new ArgumentException("A band lies between two different series.", nameof(band));
+        }
+    }
 }

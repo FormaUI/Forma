@@ -109,6 +109,9 @@ public sealed partial class FormaChartFrame : FormaElementBase
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
+        ChartValidation.Validate(Title, Series, Threshold);
+        ChartValidation.ValidateSpan(Range, Start, End);
+        ChartValidation.ValidateBand(Band, Series.Count);
         _series = [.. Series];
         _isLayoutStale = true;
     }

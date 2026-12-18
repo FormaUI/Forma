@@ -1,0 +1,25 @@
+@inherits FormaBunitContext
+
+@code {
+    private static readonly ChartSeries Load = new("Load", [new ChartPoint(DateTimeOffset.UnixEpoch, 3)]);
+
+    public sealed class Validation
+    {
+        [Fact]
+        public void Should_refuse_the_parameters_a_chart_refuses()
+        {
+            // Arrange
+            using var ctx = new FormaChartFrameTests();
+            ChartSeries[] five = [Load, Load, Load, Load, Load];
+
+            // Act & Assert
+            Assert.Multiple(
+                () => Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaChartFrame Title=" " Series="[Load]" />)),
+                () => Assert.Throws<ArgumentNullException>(() => ctx.Render(@<FormaChartFrame Title="Load" Series="null!" />)),
+                () => Assert.Throws<ArgumentOutOfRangeException>(() => ctx.Render(@<FormaChartFrame Title="Load" Series="five" />)),
+                () => Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaChartFrame Title="Load" Series="[Load]" Threshold='new ChartThreshold(double.NaN, "Floor")' />)),
+                () => Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaChartFrame Title="Load" Series="[Load]" Range="ChartRange.Hour" Start="DateTimeOffset.UnixEpoch" />)),
+                () => Assert.Throws<ArgumentOutOfRangeException>(() => ctx.Render(@<FormaChartFrame Kind="ChartKind.Line" Title="Load" Series="[Load]" Band="new ChartBand(0, 1)" />)));
+        }
+    }
+}

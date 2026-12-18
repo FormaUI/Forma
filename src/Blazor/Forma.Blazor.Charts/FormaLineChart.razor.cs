@@ -40,25 +40,4 @@ public sealed partial class FormaLineChart : FormaElementBase
     /// <inheritdoc />
     public override ElementReference RootElement
         => Frame is null ? default : Frame.RootElement;
-
-    /// <inheritdoc />
-    protected override void OnParametersSet()
-    {
-        base.OnParametersSet();
-        ChartValidation.Validate(Title, Series, Threshold);
-        ChartValidation.ValidateSpan(Range, Start, End);
-
-        if (Band is { } band)
-        {
-            ArgumentOutOfRangeException.ThrowIfNegative(band.LowerSeriesIndex, nameof(Band));
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(band.LowerSeriesIndex, Series.Count, nameof(Band));
-            ArgumentOutOfRangeException.ThrowIfNegative(band.UpperSeriesIndex, nameof(Band));
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(band.UpperSeriesIndex, Series.Count, nameof(Band));
-
-            if (band.LowerSeriesIndex == band.UpperSeriesIndex)
-            {
-                throw new ArgumentException("A band lies between two different series.", nameof(Band));
-            }
-        }
-    }
 }
