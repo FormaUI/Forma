@@ -20,6 +20,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaSlider` takes a value that falls between its steps at the nearest step from `Min`, and no step past `Max`,
   where it took the value as sent. A value off a decimal step by rounding alone, as 0.35 is on steps of 0.05, stays as
   it is.
+- `FormaComboBox` lists the options its host changes in place, as when the host adds one to the list it passed and
+  renders again. It kept the entries it drew for as long as the host passed the same list.
 
 ## `1.0.0-preview.32`
 

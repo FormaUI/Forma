@@ -741,6 +741,28 @@
         }
 
         [Fact]
+        public async Task Should_list_an_option_its_host_adds_to_the_options_it_holds()
+        {
+            // Arrange
+            using var ctx = new FormaComboBoxTests();
+            var probe = new DomProbe<FocusState>(ctx);
+            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var model = new FakeModel();
+            List<SelectOption<int?>> options = [new(1, "Real Madrid")];
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaComboBox TValue="int?" Id="team" @bind-Value="model.Status" Options="options" Label="Team" />
+            </FakeFormHost>);
+            await fields.TypeAsync(cut.Find("input"), "Getafe");
+
+            // Act — the host passes the list it changed in place again
+            options.Add(new(9, "Getafe CF"));
+            cut.FindComponent<FormaComboBox<int?>>().Render(parameters => parameters.Add(p => p.Options, options));
+
+            // Assert
+            Assert.Equal(["Getafe CF"], GetEntries(cut));
+        }
+
+        [Fact]
         public async Task Should_keep_the_text_and_the_value_where_the_factory_refuses_it()
         {
             // Arrange

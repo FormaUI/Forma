@@ -212,6 +212,7 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
     private object[] PinnedKeys
         => _activeIndex >= 0 && _activeIndex < Entries.Count ? [Entries[_activeIndex].Key] : [];
 
+    // The list's entries, held until what they're drawn from changes or the parameters arrive again.
     private IReadOnlyList<ListEntry> Entries
     {
         get
@@ -262,6 +263,9 @@ public sealed partial class FormaComboBox<TValue> : FormaInputBase<TValue>, IDis
         ArgumentNullException.ThrowIfNull(Options);
         ArgumentException.ThrowIfNullOrWhiteSpace(Label);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxLength, 1);
+
+        // A host may change its options in place, so the entries are drawn again from them each time the parameters arrive.
+        _entriesSource = default;
 
         // The options now hold the one held, which they carry from here on.
         if (_heldOption is { } heldOption && Options.Any(option => EqualityComparer<TValue>.Default.Equals(option.Value, heldOption.Value)))
