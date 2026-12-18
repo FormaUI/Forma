@@ -109,7 +109,7 @@ internal sealed class ResourceCache
     // The files embedded in the location's assembly, whose config names the root namespace the other sources read the assembly's names by.
     private EmbeddedLocaleSource GetEmbeddedSource(ResourceLocation location)
     {
-        var embeddedSource = _embeddedByAssembly.GetOrAdd(location.Assembly, static (owner, formats) => new EmbeddedLocaleSource(owner, formats), _formats);
+        var embeddedSource = _embeddedByAssembly.GetOrAdd(location.Assembly, static (owner, cache) => new EmbeddedLocaleSource(owner, cache._formats, cache._logger), this);
 
         // Of two assemblies of one name, the one read last names the root namespace.
         if (!_embeddedByAssemblyName.TryGetValue(location.AssemblyName, out var namedSource) || namedSource != embeddedSource)

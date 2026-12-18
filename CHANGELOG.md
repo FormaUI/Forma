@@ -53,6 +53,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A localized text whose plural expression counts an argument its key doesn't name shows the key's own text, and the
   mistake is logged once at `Warning`, as any localized text that can't be evaluated is, where the count read zero.
   `LocaleExpressionEvaluator.Evaluate` throws `FormatException` for such an expression.
+- A locale source that finds a culture's satellite assembly but can't load it logs the failure once at `Warning`
+  through the locale factory's logger, and reads past it as before. `EmbeddedLocaleSource` takes the logger it reports
+  to as an optional third argument.
 
 ## `1.0.0-preview.32`
 

@@ -16,4 +16,7 @@ internal static partial class LocalizationLog
 
     [LoggerMessage(EventId = 9, Message = "Gender argument {Argument} of type {ArgumentType} in {Format} is neither an enum nor a string; using other.")]
     public static partial void GenderArgumentNotEnumOrString(ILogger logger, LogLevel level, string argument, string argumentType, string format);
+
+    [LoggerMessage(EventId = 13, Level = LogLevel.Warning, Message = "The {Culture} satellite assembly of {Assembly} could not be loaded, so the locale files it carries are left out: {Reason}")]
+    public static partial void SatelliteNotLoaded(ILogger logger, string culture, string assembly, string reason);
 }

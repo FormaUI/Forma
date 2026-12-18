@@ -456,7 +456,7 @@ releases. The rest follows the release:
 | --- | --- |
 | The data view | An error state where its source fails to load, a virtualizing view's master box checked by the members it selects, and a statically rendered view opening sorted as its address says, each as the decision record sets out; six smaller fixes to how it loads, cancels and keeps the freeze pane's extent |
 | The explorer and the composer | A drop on a folder after a drag the reader gave up, which moves the given-up item, told apart by the drop as the decision record sets out; eleven findings in the explorer, the video player's embedded markup and the composer, and the composer's explorer dialog, whose catalog source failing ends the circuit |
-| Decided during the check, to build | `FormaChartFrame` made internal; a tab added late keeping its place; a toolbar's roving focus passing the freeze pane's arrows; a satellite assembly that can't load logged at `Warning` |
+| Decided during the check, to build | `FormaChartFrame` made internal; a tab added late keeping its place; a toolbar's roving focus passing the freeze pane's arrows |
 | To measure | The chart layout's quadratic passes, kept until paired runs show what they cost |
 | The security scan | The second pass, stopped during its run |
 

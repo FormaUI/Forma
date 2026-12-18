@@ -346,6 +346,27 @@ public sealed class EmbeddedLocaleSourceTests
             // Assert
             Assert.Equal([new LocaleSourceEntry("Contoso.Widgets.Bars.Toolbar.he.fake", string.Empty, "Bold", "own file")], entries);
         }
+
+        [Fact]
+        public void Should_log_a_satellite_that_can_t_be_loaded_once_as_a_warning_and_a_missing_one_not_at_all()
+        {
+            // Arrange — Hebrew's satellite can't be loaded, and Spanish has none
+            using var loggerFactory = new FakeLoggerFactory();
+            var assembly = new FakeAssembly(Assembly) { SatelliteFailures = { ["he"] = new FileLoadException("The satellite can't be loaded.") } };
+            var format = new FakeLocaleFileFormat();
+            var source = new EmbeddedLocaleSource(assembly, [format], loggerFactory.CreateLogger("locales"));
+
+            // Act
+            _ = source.Read(assembly.GetName().Name!, Toolbar, "he");
+            _ = source.Read(assembly.GetName().Name!, Toolbar, "he");
+            _ = source.Read(assembly.GetName().Name!, Toolbar, "es");
+
+            // Assert
+            var entry = Assert.Single(loggerFactory.Entries);
+            Assert.Multiple(
+                () => Assert.Equal(Microsoft.Extensions.Logging.LogLevel.Warning, entry.Level),
+                () => Assert.Equal("he", entry.Fields["Culture"]));
+        }
     }
 
     public sealed class OutsideTheRootNamespace
