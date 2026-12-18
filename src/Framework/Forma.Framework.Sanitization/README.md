@@ -85,7 +85,8 @@ it as written:
   output, and the sanitizer's work, grow quadratically with hostile input.
 - What the parser closes implicitly is closed explicitly, such as a paragraph before a block, a list
   item before the next, and a table cell before the next cell or row. A table's part is kept only
-  within a table.
+  within a table, a list item only within a list the output opened, and a definition only within a
+  definition list it opened, so neither closes one of the host's.
 - Whatever is still open at the end is closed, the last opened first, so an unclosed `<a>` or
   `<details>` takes in nothing after the content.
 - A void element is written self-closed, and any other element written self-closing is opened, as
@@ -96,7 +97,9 @@ it as written:
 
 Markup that is already well formed is kept as written, and sanitizing the output again changes
 nothing. Markup is contained where it's rendered in an element that holds flow content, such as a
-`div`.
+`div`, and that no link, button or `nobr` of the host's encloses, as HTML's content rules require:
+the parser ends an open link at the next link, a button at the next button and a `nobr` at the
+next `nobr`, whatever contains them, so no output can keep a link it holds from ending the host's.
 
 ```csharp
 sanitizer.Sanitize("</div><a href=\"/docs\">Docs<p>One<p>Two");

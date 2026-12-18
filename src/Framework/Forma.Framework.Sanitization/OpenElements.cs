@@ -23,6 +23,8 @@ internal sealed class OpenElements
 
     private static readonly string[] TableCells = ["td", "th"];
 
+    private static readonly string[] Lists = ["ul", "ol", "menu"];
+
     /// <summary>The elements the parser's rules treat as special, which a closing tag of an ordinary element below them can't reach past.</summary>
     private static readonly HashSet<string> SpecialTags =
     [
@@ -110,12 +112,24 @@ internal sealed class OpenElements
             PopTo(output, table);
         }
 
+        // A list item stands only within a list the output opened, and a definition within a definition list, since the parser closes the
+        // list item or the definition it finds open, the host's own among them.
         if (name.Equals("li", StringComparison.OrdinalIgnoreCase))
         {
+            if (Topmost(Lists) < 0)
+            {
+                return false;
+            }
+
             CloseListItem(output, Topmost("li"), Math.Max(Topmost(_listItemStopPositions), Math.Max(Topmost("dd"), Topmost("dt"))));
         }
         else if (name.Equals("dd", StringComparison.OrdinalIgnoreCase) || name.Equals("dt", StringComparison.OrdinalIgnoreCase))
         {
+            if (Topmost("dl") < 0)
+            {
+                return false;
+            }
+
             CloseListItem(output, Math.Max(Topmost("dd"), Topmost("dt")), Math.Max(Topmost(_listItemStopPositions), Topmost("li")));
         }
 

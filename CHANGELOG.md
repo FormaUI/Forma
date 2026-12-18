@@ -453,6 +453,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaVideoPlayer` asks its providers once for an address and autoplay whose lookup is under way. A parent that
   rendered again before the providers answered, as one passing a new `Captions` list does, asked every provider again
   and logged a failing provider's warning twice.
+- `AllowlistHtmlSanitizer` drops a list item outside a list its output opened, and a definition outside a definition
+  list it opened, and its output is contained where no link, button or `nobr` of the host's encloses it, as
+  [the security design](docs/security-design.md#what-forma-writes-into-a-page) sets out. A sanitized `<li>` closed the
+  host's own list item in a static render, and took the host's content after it out of the item.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

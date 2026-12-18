@@ -59,13 +59,18 @@ source, so a test fails on a new one that has no test with hostile input and tak
   stays inside the element it's rendered in and builds the same in a static render as in an interactive one, as
   [the composer's design](composer-design.md#6-security) states. It writes each tag where the HTML parser builds it as
   written. It drops a closing tag that closes no element it opened, or that the parser's scope for the element keeps
-  from reaching it; closes explicitly what the parser closes implicitly; closes the elements still open at the end, the
-  last opened first; leaves void elements unclosed; and never writes `html`, `head`, `body`, `frameset`, `frame`,
+  from reaching it; drops a list item outside a list it opened, and a definition outside a definition list it opened,
+  either of which would close the host's own; closes explicitly what the parser closes implicitly; closes the elements
+  still open at the end, the last opened first; leaves void elements unclosed; and never writes `html`, `head`, `body`, `frameset`, `frame`,
   `form` or `plaintext`, which the parser applies outside their place. It keeps well-formed markup as written, and a
   second pass over its output changes nothing. Unlike the parser, it doesn't reopen a formatting element a misnested
   closing tag closed, so `<b><i>x</b>y</i>` gives `y` without its italics; reopening would make the output, and the
   sanitizer's work, grow quadratically with hostile input. Each tag is judged against the topmost open element of each
-  name and kind the parser's rules ask about, so its work still grows with the content's length alone.
+  name and kind the parser's rules ask about, so its work still grows with the content's length alone. The output is
+  contained where it's rendered in an element that holds flow content and that no link, button or `nobr` of the host's
+  encloses, as HTML's content rules require: the parser ends an open link at the next link, a button at the next
+  button and a `nobr` at the next `nobr`, whatever contains them, so no output can keep a link it holds from ending
+  the host's.
 - **Addresses.** Forma writes an address as one of two kinds, each allowing the schemes that can't run script where
   it's written. An address its kind doesn't allow, `javascript:` and `vbscript:` among them, is written inert: the
   element keeps its text and takes no address, and the refusal is logged at `Debug`. A component writes every address

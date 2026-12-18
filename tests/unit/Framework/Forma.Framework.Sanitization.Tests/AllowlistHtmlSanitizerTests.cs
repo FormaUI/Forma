@@ -486,6 +486,19 @@ public sealed class AllowlistHtmlSanitizerTests
         }
 
         [Theory]
+        [InlineData("One<li>Two", "OneTwo")]
+        [InlineData("<div><li>One</li></div>", "<div>One</div>")]
+        [InlineData("<ul><li>One</li></ul><li>Two", "<ul><li>One</li></ul>Two")]
+        public void Should_drop_a_list_item_outside_a_list_it_opened(string html, string expected)
+        {
+            // Act — an item outside the output's own list would close a list item of the host's
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
         [InlineData("<p>One<br>Two<hr>Three", "<p>One<br />Two</p><hr />Three")]
         [InlineData("<div/>Stage", "<div>Stage</div>")]
         [InlineData("<p>One<img src=\"https://example.com/a.png\">Two</img>", "<p>One<img src=\"https://example.com/a.png\" />Two</p>")]
@@ -599,6 +612,18 @@ public sealed class AllowlistHtmlSanitizerTests
         public void Should_drop_an_element_the_parser_applies_outside_its_place_though_the_policy_permits_it(string html, string expected)
         {
             // Act
+            var result = _sut.Sanitize(html);
+
+            // Assert
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("One<dd>Two<dt>Three", "OneTwoThree")]
+        [InlineData("<dl><dt>One<dd>Two</dl><dd>Three", "<dl><dt>One</dt><dd>Two</dd></dl>Three")]
+        public void Should_drop_a_definition_outside_a_definition_list_it_opened(string html, string expected)
+        {
+            // Act — a definition outside the output's own list would close a definition of the host's
             var result = _sut.Sanitize(html);
 
             // Assert
