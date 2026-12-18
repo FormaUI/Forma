@@ -25,7 +25,8 @@ public sealed class ThemeCoordinatorRegistration : PageStateRegistration
     private readonly DotNetObjectReference<ThemeCoordinatorReceiver> _receiverReference;
     private readonly string _identity = Guid.CreateVersion7().ToString("N");
     private int _requestCount;
-    private Exception? _storeFailure;
+    // The store's last failure, which only a switch requested before it can have waited on.
+    private StoreFailure? _storeFailure;
 
     /// <summary>Creates the registration of the user scope's theme state, applied through its integration, over the scope's JS runtime.</summary>
     /// <param name="integration">The integration that applies each accepted choice to the scope's theme state.</param>
@@ -114,7 +115,7 @@ public sealed class ThemeCoordinatorRegistration : PageStateRegistration
         {
             outcome = await registration.InvokeAsync<string>("request", choice.Theme, ThemeAttributes.GetSchemeValue(choice.Scheme), order).ConfigureAwait(false);
         }
-        catch (JSException) when (Interlocked.Exchange(ref _storeFailure, null) is { } storeFailure)
+        catch (JSException) when (TakeStoreFailure(order) is { } storeFailure)
         {
             ExceptionDispatchInfo.Throw(storeFailure);
 
@@ -154,7 +155,7 @@ public sealed class ThemeCoordinatorRegistration : PageStateRegistration
     }
 
     /// <summary>Keeps the choice of <paramref name="theme"/> in <paramref name="scheme"/> in the host's store at <paramref name="revision"/>, as the coordinator asks once the version before it has written.</summary>
-    /// <remarks>A store that fails is kept as the failure of the switch this registration requested, and the coordinator hands the failure to every switch waiting on the write.</remarks>
+    /// <remarks>A store that fails is kept as the failure of a switch this registration requested before it, and the coordinator hands the failure to every switch waiting on the write; a switch requested after it never takes it.</remarks>
     internal async Task WriteStoreAsync(string? theme, string? scheme, long revision)
     {
         if (_store is null || theme is null || !_registry.TryGetTheme(theme, out _) || !ThemeAttributes.TryParseScheme(scheme, out var preference) || revision is < 0 or > ThemePreference.MaximumRevision)
@@ -170,7 +171,7 @@ public sealed class ThemeCoordinatorRegistration : PageStateRegistration
         }
         catch (Exception exception)
         {
-            _storeFailure = exception;
+            _storeFailure = new StoreFailure(exception, Volatile.Read(ref _requestCount));
             ThemesBrowserInteropLog.StoreWriteFailed(JS.Logger, exception, JS.RuntimeId);
 
             throw;
@@ -197,4 +198,16 @@ public sealed class ThemeCoordinatorRegistration : PageStateRegistration
             ThemesBrowserInteropLog.NotificationFailed(JS.Logger, exception, JS.RuntimeId);
         }
     }
+
+    // The store failure the switch numbered `order` waited on, taken once: one kept since a switch requested before it, and none for a
+    // switch requested after.
+    private Exception? TakeStoreFailure(int order)
+        => Volatile.Read(ref _storeFailure) is { } storeFailure
+            && order <= storeFailure.LastRequest
+            && ReferenceEquals(Interlocked.CompareExchange(ref _storeFailure, null, storeFailure), storeFailure)
+                ? storeFailure.Exception
+                : null;
+
+    // A store's failure, with the number of the last switch requested before it.
+    private sealed record StoreFailure(Exception Exception, int LastRequest);
 }

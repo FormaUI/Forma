@@ -428,6 +428,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   with a scheme, a leading slash, a fragment or a character outside printable ASCII, and logs it at `Debug` before
   the host's `ICultureDestinationResolver` is asked. It handed the resolver whatever the browser sent, and logged the
   resolver's failure on it at `Error`.
+- A theme switch fails with the store's failure only where it was requested before the store failed. A store
+  failing on a write the page asked for another runtime's switch was kept, and handed to this runtime's next switch
+  to fail for any reason in place of its own failure.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

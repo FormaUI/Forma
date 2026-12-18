@@ -84,6 +84,31 @@ public sealed class ThemeCoordinatorReceiverTests
         Assert.Equal(9_007_199_254_740_991, Assert.Single(store.Writes).Revision);
     }
 
+    [Fact]
+    public async Task Should_hand_a_switch_requested_after_a_store_write_failed_its_own_failure()
+    {
+        // Arrange — the store fails a write the page asked for another runtime's switch, and the page then fails this runtime's switch
+        using var loggerFactory = new FakeLoggerFactory();
+        await using var pageRegistration = new RecordingJSObjectReference((identifier, _) => identifier == "request" ? throw new JSException("The page's coordinator failed.") : null);
+        await using var module = new RecordingJSObjectReference((identifier, _) => identifier == "register" ? pageRegistration : null);
+        await using var registration = new ThemeCoordinatorRegistration(
+            new IgnoredThemeStateIntegration(),
+            CreateRegistry(),
+            new RecordingJSRuntime((identifier, _) => identifier == "import" ? module : null),
+            new Logger<ThemeCoordinatorRegistration>(loggerFactory),
+            new FailingThemePreferenceStore());
+        await registration.RegisterAsync();
+        var writeFailure = await Record.ExceptionAsync(() => new ThemeCoordinatorReceiver(registration).WriteStoreAsync("harbor", "dark", 1));
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => registration.RequestAsync(new ThemeChoice("harbor", ColorSchemePreference.Light)));
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.IsType<IOException>(writeFailure),
+            () => Assert.IsType<JSException>(exception));
+    }
+
     /// <summary>A theme state integration that applies nothing.</summary>
     private sealed class IgnoredThemeStateIntegration : IThemeStateIntegration
     {
@@ -105,5 +130,15 @@ public sealed class ThemeCoordinatorReceiverTests
 
             return ValueTask.CompletedTask;
         }
+    }
+
+    /// <summary>A store whose every write fails, as one that can't be reached does.</summary>
+    private sealed class FailingThemePreferenceStore : IThemePreferenceStore
+    {
+        public ValueTask<ThemePreference?> ReadAsync(CancellationToken cancellationToken)
+            => ValueTask.FromResult<ThemePreference?>(null);
+
+        public ValueTask WriteAsync(ThemePreference preference, CancellationToken cancellationToken)
+            => ValueTask.FromException(new IOException("The store couldn't be reached."));
     }
 }
