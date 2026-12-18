@@ -144,9 +144,10 @@ public sealed partial class FormaTabs : FormaElementBase
         }
     }
 
-    internal static string GetTabElementId(FormaTab tab) => $"tab-{tab.EffectiveTabId}";
+    // A tab's ids are derived from the tabbed panel's own, so the tabs of two tabbed panels that share identifiers keep ids of their own.
+    internal string GetTabElementId(FormaTab tab) => $"{ElementId}-tab-{tab.EffectiveTabId}";
 
-    internal static string GetPanelElementId(FormaTab tab) => tab.Id ?? $"panel-{tab.EffectiveTabId}";
+    internal string GetPanelElementId(FormaTab tab) => tab.Id ?? $"{ElementId}-panel-{tab.EffectiveTabId}";
 
     // A controlled caller applies the selection itself through ActiveTabId.
     private async Task SelectTabAsync(FormaTab tab)

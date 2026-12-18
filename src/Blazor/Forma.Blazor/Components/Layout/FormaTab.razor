@@ -1,11 +1,11 @@
 @inherits FormaElementBase
-<div id="@FormaTabs.GetPanelElementId(this)"
+<div id="@Parent.GetPanelElementId(this)"
      data-rid="@Context.RuntimeId"
      class="@RootClass"
      style="@RootStyle"
      @attributes="AdditionalAttributes"
      @ref="RootElement"
      role="tabpanel"
-     aria-labelledby="@FormaTabs.GetTabElementId(this)">
+     aria-labelledby="@Parent.GetTabElementId(this)">
     @ChildContent
 </div>

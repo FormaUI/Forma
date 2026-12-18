@@ -624,7 +624,7 @@ public sealed partial class InputsTests
 
             // Assert
             await Assertions.Expect(asked).ToHaveTextAsync("summary True");
-            await Assertions.Expect(page.Locator("#tab-details")).ToHaveAttributeAsync("aria-selected", "true");
+            await Assertions.Expect(page.Locator("#tabs-tab-details")).ToHaveAttributeAsync("aria-selected", "true");
             await Assertions.Expect(page.Locator("#summary")).ToBeFocusedAsync();
 
             // Act — the date-time picker

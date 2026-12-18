@@ -301,6 +301,33 @@
         }
 
         [Fact]
+        public void Should_give_each_of_two_panels_tabs_of_the_same_identifiers_ids_of_its_own()
+        {
+            // Arrange
+            using var ctx = new FormaTabsTests();
+
+            // Act
+            var cut = ctx.Render(
+                @<div>
+                    <FormaTabs Id="profile">
+                        <FormaTab TabId="general" Title="General">Profile</FormaTab>
+                    </FormaTabs>
+                    <FormaTabs Id="settings">
+                        <FormaTab TabId="general" Title="General">Settings</FormaTab>
+                    </FormaTabs>
+                </div>);
+
+            // Assert — each tab controls its own panel, which it labels
+            var tabs = cut.FindAll("[role=tab]");
+            var panels = cut.FindAll("[role=tabpanel]");
+            Assert.Multiple(
+                () => Assert.Equal(["profile-tab-general", "settings-tab-general"], tabs.Select(tab => tab.Id)),
+                () => Assert.Equal(["profile-panel-general", "settings-panel-general"], panels.Select(panel => panel.Id)),
+                () => Assert.Equal(panels.Select(panel => panel.Id), tabs.Select(tab => tab.GetAttribute("aria-controls"))),
+                () => Assert.Equal(tabs.Select(tab => tab.Id), panels.Select(panel => panel.GetAttribute("aria-labelledby"))));
+        }
+
+        [Fact]
         public void Should_set_tablist_role_on_list()
         {
             // Arrange

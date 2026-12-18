@@ -414,6 +414,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   offset, so a list opening on an item failed to scroll to it.
 - `FormaVirtualize` over a provider changes nothing for a read it moved on from, where the provider answers it
   rather than giving up. It took that answer's count and moved its viewport by it, over the read that followed.
+- `FormaTabs` derives each tab's id and each panel's from its own, as `{id}-tab-{tab}` and `{id}-panel-{tab}`, where
+  they were `tab-{tab}` and `panel-{tab}`. Two tab panels whose tabs share identifiers gave their tabs and panels the
+  same ids, so each tab named another's panel.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

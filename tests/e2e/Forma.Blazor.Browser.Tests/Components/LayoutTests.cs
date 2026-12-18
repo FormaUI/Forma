@@ -484,8 +484,8 @@ public sealed class LayoutTests
             await ReleaseScriptsAsync(page);
 
             // Assert — the strip scrolls rather than the tab standing past its end
-            await WaitForInStripViewAsync(page, "#tab-audit");
-            await Assertions.Expect(page.Locator("#tab-overview")).Not.ToBeInViewportAsync(new() { Ratio = 1 });
+            await WaitForInStripViewAsync(page, "#narrow-tabs-tab-audit");
+            await Assertions.Expect(page.Locator("#narrow-tabs-tab-overview")).Not.ToBeInViewportAsync(new() { Ratio = 1 });
         }
 
         [Theory]
@@ -496,7 +496,7 @@ public sealed class LayoutTests
             var (context, page) = await OpenAsync(host, runtime, "tabs");
             await using var _ = context;
             await ReleaseScriptsAsync(page);
-            await WaitForInStripViewAsync(page, "#tab-audit");
+            await WaitForInStripViewAsync(page, "#narrow-tabs-tab-audit");
             var strip = page.Locator("#narrow-tabs .forma-freeze-pane");
             await Assertions.Expect(page.Locator("#narrow-tabs .forma-freeze-pane.is-scrolled")).ToHaveCountAsync(1);
 
@@ -521,9 +521,9 @@ public sealed class LayoutTests
             // Arrange
             var (context, page) = await OpenAsync(host, runtime, "tabs");
             await using var _ = context;
-            var general = page.Locator("#tab-general");
-            var privacy = page.Locator("#tab-privacy");
-            var advanced = page.Locator("#tab-advanced");
+            var general = page.Locator("#tabs-tab-general");
+            var privacy = page.Locator("#tabs-tab-privacy");
+            var advanced = page.Locator("#tabs-tab-advanced");
 
             // The tabs take their arrows once they are enabled, as the registration carrying them has answered.
             await Assertions.Expect(privacy).ToBeEnabledAsync();
@@ -542,8 +542,8 @@ public sealed class LayoutTests
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("privacy advanced general");
             await Assertions.Expect(general).ToHaveAttributeAsync("aria-selected", "true");
             await Assertions.Expect(advanced).ToHaveAttributeAsync("aria-selected", "false");
-            await Assertions.Expect(page.Locator("#panel-general")).ToBeVisibleAsync();
-            await Assertions.Expect(page.Locator("#panel-advanced")).ToBeHiddenAsync();
+            await Assertions.Expect(page.Locator("#tabs-panel-general")).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator("#tabs-panel-advanced")).ToBeHiddenAsync();
             await Assertions.Expect(page.Locator("#submits")).ToHaveTextAsync("0");
         }
 
@@ -554,7 +554,7 @@ public sealed class LayoutTests
             // Arrange — the input router's registrations held in the page, as a busy page answers them late
             var (context, page) = await OpenAsync(host, runtime, "tabs", page => InteropHold.InstallAsync(page, InteropHold.ScopeRegistration));
             await using var _ = context;
-            var general = page.Locator("#tab-general");
+            var general = page.Locator("#tabs-tab-general");
             await Assertions.Expect(general).ToBeDisabledAsync();
 
             // Act
@@ -563,7 +563,7 @@ public sealed class LayoutTests
             await PressWhenEnabledAsync(general, "ArrowRight");
 
             // Assert — the focus on the next tab
-            await Assertions.Expect(page.Locator("#tab-privacy")).ToBeFocusedAsync();
+            await Assertions.Expect(page.Locator("#tabs-tab-privacy")).ToBeFocusedAsync();
         }
     }
 }
