@@ -274,6 +274,8 @@ included.
 - A key a native control or a registered scope between the target and the element naming it takes is theirs, as it
   would be once that element's scope registers.
 - A key held for an element taken from the page before its scope registers is dropped.
+- The router holds at most 64 keys at once, those held for elements taken from the page dropped first; a key past them
+  is the target's own.
 - The keys are those of the routes the element registers with first; a key the host binds to an action in their place
   goes to the target until the scope registers.
 - A host's route needs no hold: the host's routes reach the router before any Forma component is drawn interactive,

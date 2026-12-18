@@ -134,6 +134,9 @@ const RouteKeysAttribute = 'data-forma-route-keys';
 // again once they did, the replay of the last of them, and the listener holding them from the page's start.
 const heldKeys = [];
 const replayedKeys = new WeakSet();
+
+// The most keys the router holds at once, far more than a reader presses as a page starts, past which a key is the target's own.
+const MaximumHeldKeys = 64;
 let replaying = Promise.resolve();
 let holdingListener = null;
 
@@ -864,6 +867,13 @@ function holdKey(event) {
     const field = event.target.closest(`[${RouteKeysAttribute}]`);
 
     if (!field || scopes.has(field) || !field.getAttribute(RouteKeysAttribute).split(' ').includes(event.key) || isResolvedWithin(field, event)) {
+        return;
+    }
+
+    // A key held for a field taken from the page is never raised again, so it gives its place up to the next.
+    heldKeys.splice(0, heldKeys.length, ...heldKeys.filter(held => held.field.isConnected));
+
+    if (heldKeys.length >= MaximumHeldKeys) {
         return;
     }
 

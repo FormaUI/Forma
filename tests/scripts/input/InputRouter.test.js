@@ -1873,6 +1873,25 @@ describe('InputRouter keys held until a text field registers', () => {
 
         expect(handle).not.toHaveBeenCalled();
     });
+
+    it('leaves to the field a key past the most it holds at once', () => {
+        const pressed = Array.from({ length: 65 }, () => key(field(), 'ArrowUp'));
+
+        expect(pressed.map(event => event.defaultPrevented)).toEqual([...Array(64).fill(true), false]);
+    });
+
+    it('forgets the keys held for a field taken from the page as it holds the next', () => {
+        const removed = field();
+        Array.from({ length: 64 }, () => key(removed, 'ArrowUp'));
+        removed.remove();
+        const next = document.createElement('input');
+        next.setAttribute('data-forma-route-keys', 'Enter');
+        document.body.append(next);
+
+        const held = key(next, 'Enter');
+
+        expect(held.defaultPrevented).toBe(true);
+    });
 });
 
 describe('InputRouter keys held until a scope registers', () => {
