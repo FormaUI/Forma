@@ -3027,6 +3027,31 @@
         }
 
         [Fact]
+        public async Task Should_leave_a_folder_deleted_above_the_current_one_for_the_folder_holding_it()
+        {
+            // Arrange — the explorer inside Finals, which Races holds at the top level
+            using var ctx = new FormaExplorerTests();
+            var races = new FolderResourceInfo("races") { Name = "Races" };
+            var finals = new FolderResourceInfo("finals") { Name = "Finals", Parent = races.Source };
+            var folders = CatalogItem.ForAll([races, finals]);
+            var current = folders.OfType<ICatalogFolderItem>().Single(folder => folder.Key == "finals");
+            List<string?> visited = [];
+            var cut = ctx.Render(@<FormaExplorer Items="[]"
+                                                Folders="folders"
+                                                CurrentFolder="current"
+                                                OnFolderChanged="@(folder => { visited.Add(folder?.Key); return Task.CompletedTask; })"
+                                                OnDelete="@(_ => Task.CompletedTask)" />);
+
+            // Act — Races deleted from its row's menu
+            await cut.Find("button[aria-label='Actions for Races']").ClickAsync(new());
+            await cut.Find("[data-action='folder-delete']").ClickAsync(new());
+            await cut.Find(".forma-dialog-footer .forma-button-danger").ClickAsync(new MouseEventArgs());
+
+            // Assert — the explorer at the top level, which held Races
+            Assert.Equal([null], visited);
+        }
+
+        [Fact]
         public async Task Should_delete_the_selected_folders_from_the_selection_bar()
         {
             // Arrange

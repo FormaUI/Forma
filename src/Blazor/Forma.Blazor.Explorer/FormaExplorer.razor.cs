@@ -1245,15 +1245,41 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
     private async Task ApplyDeleteAsync(IReadOnlyList<ICatalogItem> targets)
     {
         var request = new CatalogDeleteRequest(WithoutNestedFolders(targets));
+        HashSet<string> deletedKeys = [with(StringComparer.Ordinal), .. targets.Select(target => target.Key)];
+
+        // Read before the host answers, while the tree still holds the folders deleted.
+        var landing = GetFolderOutside(_currentFolder, deletedKeys);
         await OnDelete.InvokeAsync(request);
 
         if (!request.IsFailed)
         {
-            HashSet<string> deletedKeys = [with(StringComparer.Ordinal), .. targets.Select(target => target.Key)];
             await SetSelectionAsync(_selectedItems.Where(item => !deletedKeys.Contains(item.Key)));
+
+            // A deletion taking the current folder, or a folder above it, leaves the explorer in the folder that held it.
+            if (!ReferenceEquals(landing, _currentFolder))
+            {
+                await MoveToFolderAsync(landing);
+            }
         }
 
         await RefreshProviderAsync();
+    }
+
+    // The folder nearest the one given that none of the keys names, nor any folder above it, where null is the top level.
+    private ICatalogFolderItem? GetFolderOutside(ICatalogFolderItem? folder, HashSet<string> keys)
+    {
+        var landing = folder;
+        var visitedKeys = new HashSet<string>(StringComparer.Ordinal);
+
+        for (var step = folder; step is not null && visitedKeys.Add(step.Key); step = FolderTree.GetParent(step))
+        {
+            if (keys.Contains(step.Key))
+            {
+                landing = FolderTree.GetParent(step);
+            }
+        }
+
+        return landing;
     }
 
     // A folder selected beneath another selected folder goes with it, so it is asked for once, through the folder above it.
