@@ -454,8 +454,7 @@ releases. The rest follows the release:
 
 | Area | What remains |
 | --- | --- |
-| The data view | An error state where its source fails to load, a virtualizing view's master box checked by the members it selects, and a statically rendered view opening sorted as its address says, each as the decision record sets out; six smaller fixes to how it loads, cancels and keeps the freeze pane's extent |
-| The explorer and the composer | A drop on a folder after a drag the reader gave up, which moves the given-up item, told apart by the drop as the decision record sets out; eleven findings in the explorer, the video player's embedded markup and the composer, and the composer's explorer dialog, whose catalog source failing ends the circuit |
+| The explorer and the composer | The video player's embedded markup, which a service's script replaces, to show failing in a browser; a longest name for a rename and a new folder; bounds on the size of what the Office and Markdown providers convert, of the composer's history and of its canvas; a paste or a drop showing unsanitized content in the canvas until it is committed; the emoji search's repeated terms; Discord's share target's mentions and length; and the explorer's and the uploader's smaller findings |
 | Decided during the check, to build | `FormaChartFrame` made internal |
 | To measure | The chart layout's quadratic passes, kept until paired runs show what they cost |
 | The security scan | The second pass, stopped during its run |

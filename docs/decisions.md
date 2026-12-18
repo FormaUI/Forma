@@ -35,6 +35,18 @@ resolution of [a chart's value axis steps by what its format writes](#a-charts-v
 - **Turned down:** refusing a format of significant figures, which suits values of any size; and widening the step
   until the labels read apart, which still lets a label misstate its gridline's value.
 
+## A virtualizer takes no measured item smaller than a quarter of its size
+
+*December 18, 2026, by a session, fixing a finding of the stability check for `1.0.0-preview.32`.*
+
+- **Decided:** `FormaVirtualize` takes an item size the browser measures only where it is at least a pixel and at least
+  a quarter of the `ItemSize` its caller gives, and keeps the size it had for a smaller one, logged at `Debug`.
+- **Why:** the browser reports the size, so a report of a one-pixel item had the list draw a viewport's height in
+  items, thirty thousand at the tallest viewport, where its caller expects tens; a floor relative to the caller's own
+  size bounds that by what the caller expects, whatever the size of its items.
+- **Turned down:** a fixed floor in pixels, which bounds nothing for small items and refuses real ones for large items,
+  and a cap on the items drawn, which leaves gaps a real viewport of small items needs filled.
+
 ## An explorer drag given up is told apart by the drop, not by its end
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
