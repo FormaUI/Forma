@@ -55,6 +55,25 @@
         }
 
         [Fact]
+        public void Should_write_a_date_before_the_culture_s_calendar_on_the_gregorian_one()
+        {
+            // Arrange — the Persian calendar starts in March 622
+            using var culture = new CultureFixture("fa-IR");
+            using var ctx = new FormaDatePickerTests();
+            var model = new FakeModel { Date = DateOnly.MinValue };
+            var gregorianFormat = (DateTimeFormatInfo)CultureInfo.CurrentCulture.DateTimeFormat.Clone();
+            gregorianFormat.Calendar = new GregorianCalendar();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaDatePicker @bind-Value="model.Date" Label="Start date" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Equal(DateTime.MinValue.ToString("d", gregorianFormat), cut.Find(".forma-date-box-value").TextContent);
+        }
+
+        [Fact]
         public async Task Should_write_the_date_in_a_culture_the_host_changes_to_in_place()
         {
             // Arrange

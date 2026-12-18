@@ -394,7 +394,7 @@ public sealed partial class FormaDateTimePicker<TValue> : FormaInputBase<TValue>
         => time.ToString(HasSeconds ? "T" : "t", Context.CultureState.Culture);
 
     private string FormatClock(DateTime clock)
-        => clock.ToString(HasSeconds ? "G" : "g", Context.CultureState.Culture);
+        => CalendarText.FormatDate(clock, HasSeconds ? "G" : "g", Context.CultureState.Culture);
 
     private void HandleChooseDate(DateOnly date)
     {

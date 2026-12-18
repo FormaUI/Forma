@@ -379,4 +379,123 @@
                 () => Assert.Equal("1950", select.GetAttribute("value")));
         }
     }
+
+    public sealed class CalendarLimits
+    {
+        [Fact]
+        public void Should_draw_a_date_past_the_culture_s_calendar_in_its_last_whole_month()
+        {
+            // Arrange — the Um al-Qura calendar ends in November 2077
+            using var culture = new CultureFixture("ar-SA");
+            using var ctx = new FormaCalendarTests();
+            var highlight = new DateRange(new DateOnly(2080, 1, 1), new DateOnly(2080, 1, 1));
+
+            // Act
+            var cut = ctx.Render(@<FormaCalendar Highlight="highlight" />);
+
+            // Assert
+            var select = cut.FindAll(".forma-calendar-select")[0];
+            Assert.Multiple(
+                () => Assert.Equal("2077", select.GetAttribute("value")),
+                () => Assert.Equal("2077", select.QuerySelectorAll("option")[^1].GetAttribute("value")));
+        }
+
+        [Fact]
+        public void Should_reach_back_no_further_than_the_culture_s_calendar()
+        {
+            // Arrange — the Persian calendar starts in March 622
+            using var culture = new CultureFixture("fa-IR");
+            using var ctx = new FormaCalendarTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaCalendar MinDate="DateOnly.MinValue" />);
+
+            // Assert
+            Assert.Equal("622", cut.FindAll(".forma-calendar-select")[0].QuerySelectorAll("option")[0].GetAttribute("value"));
+        }
+
+        [Fact]
+        public void Should_draw_no_month_its_calendar_holds_only_in_part()
+        {
+            // Arrange — the Hebrew calendar starts on 1 January 1583, partway through Tevet 5343, its fourth month
+            using var culture = new CultureFixture("he-IL");
+            using var ctx = new FormaCalendarTests();
+            var highlight = new DateRange(new DateOnly(1583, 1, 10), new DateOnly(1583, 1, 10));
+
+            // Act
+            var cut = ctx.Render(@<FormaCalendar Highlight="highlight" MinDate="@(new DateOnly(1583, 1, 1))" UseNonGregorianMonths="true" />);
+
+            // Assert
+            var select = cut.FindAll(".forma-calendar-select")[1];
+            var options = select.QuerySelectorAll("option");
+            Assert.Multiple(
+                () => Assert.Equal("5", select.GetAttribute("value")),
+                () => Assert.All(options.Take(4), option => Assert.True(option.HasAttribute("disabled"))),
+                () => Assert.False(options[4].HasAttribute("disabled")));
+        }
+
+        [Fact]
+        public void Should_draw_a_month_in_the_era_its_date_falls_in()
+        {
+            // Arrange — February 2008 is in Heisei, an era before the one in force, and has 29 days
+            using var culture = new CultureFixture("ja-JP");
+            using var ctx = new FormaCalendarTests();
+            var highlight = new DateRange(new DateOnly(2008, 2, 10), new DateOnly(2008, 2, 10));
+
+            // Act
+            var cut = ctx.Render(@<FormaCalendar Highlight="highlight" UseNonGregorianMonths="true" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("2008", cut.FindAll(".forma-calendar-select")[0].GetAttribute("value")),
+                () => Assert.Equal(29, cut.FindAll("button.forma-calendar-day").Count));
+        }
+
+        [Fact]
+        public void Should_show_two_months_from_the_first_a_date_holds()
+        {
+            // Arrange
+            using var ctx = new FormaCalendarTests();
+            var highlight = new DateRange(new DateOnly(1, 1, 5), new DateOnly(1, 1, 5));
+
+            // Act
+            var cut = ctx.Render(@<FormaCalendar MonthCount="2" Highlight="highlight" />);
+
+            // Assert
+            Assert.Equal(["1", "1", "1", "2"], GetShownMonths(cut));
+        }
+
+        [Fact]
+        public void Should_show_two_months_where_its_range_starts_in_the_highlighted_month()
+        {
+            // Arrange
+            using var ctx = new FormaCalendarTests();
+            var highlight = new DateRange(new DateOnly(2025, 3, 15), new DateOnly(2025, 3, 15));
+
+            // Act
+            var cut = ctx.Render(@<FormaCalendar MonthCount="2" Highlight="highlight" MinDate="@(new DateOnly(2025, 3, 10))" />);
+
+            // Assert
+            Assert.Equal(["2025", "3", "2025", "4"], GetShownMonths(cut));
+        }
+
+        [Fact]
+        public void Should_keep_two_months_apart_when_its_first_panel_is_asked_for_the_last_month_a_date_holds()
+        {
+            // Arrange
+            using var ctx = new FormaCalendarTests();
+            var highlight = new DateRange(new DateOnly(9999, 12, 15), new DateOnly(9999, 12, 15));
+            var cut = ctx.Render(@<FormaCalendar MonthCount="2" Highlight="highlight" MaxDate="DateOnly.MaxValue" />);
+
+            // Act
+            cut.FindAll(".forma-calendar-select")[1].Change("12");
+
+            // Assert
+            Assert.Equal(["9999", "11", "9999", "12"], GetShownMonths(cut));
+        }
+
+        // Each panel's year and month, as its dropdowns hold them.
+        private static string[] GetShownMonths(IRenderedComponent<IComponent> cut)
+            => [.. cut.FindAll(".forma-calendar-select").Select(select => select.GetAttribute("value")!)];
+    }
 }

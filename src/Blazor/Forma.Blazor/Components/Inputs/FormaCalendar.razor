@@ -29,10 +29,10 @@
                     <select class="forma-calendar-select"
                             value="@_calendarMonthRange.GetMonth(month)"
                             @onchange="args => OnMonthDropdownChange(panel, args)">
-                        @for (var candidate = 1; candidate <= _calendarMonthRange.GetMonthsInYear(_calendarMonthRange.GetYear(month)); candidate++)
+                        @for (var candidate = 1; candidate <= _calendarMonthRange.GetMonthsInYear(month); candidate++)
                         {
                             var monthNumber = candidate;
-                            <option value="@monthNumber" disabled="@IsMonthDisabled(_calendarMonthRange.GetYear(month), monthNumber, panel)">@_calendarMonthRange.GetMonthName(_calendarMonthRange.GetYear(month), monthNumber)</option>
+                            <option value="@monthNumber" disabled="@IsMonthDisabled(month, monthNumber, panel)">@_calendarMonthRange.GetMonthName(month, monthNumber)</option>
                         }
                     </select>
                 </div>

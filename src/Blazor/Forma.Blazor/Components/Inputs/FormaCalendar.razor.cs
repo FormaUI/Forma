@@ -70,18 +70,19 @@ public sealed partial class FormaCalendar : FormaComponentBase
         }
     }
 
-    // A month kept from an earlier render is the one holding it in the calendar now in force, whose months may begin on other days.
+    // A month kept from an earlier render is the one holding it in the calendar now in force, whose months may begin on other days and
+    // whose range may end sooner.
     private void ReckonShownMonths()
     {
-        _leftMonth = GetMonthStart(_leftMonth);
+        _leftMonth = GetShownMonth(_leftMonth);
 
         if (ShowsTwoMonths)
         {
-            _rightMonth = GetMonthStart(_rightMonth);
+            _rightMonth = GetShownMonth(_rightMonth);
 
             if (_leftMonth >= _rightMonth)
             {
-                _rightMonth = _calendarMonthRange.AddMonths(_leftMonth, 1);
+                SetPanelMonth(0, _leftMonth);
             }
         }
     }
@@ -94,43 +95,38 @@ public sealed partial class FormaCalendar : FormaComponentBase
         if (ShowsTwoMonths)
         {
             var endReference = Highlight?.End ?? today;
-            _rightMonth = _calendarMonthRange.Clamp(GetMonthStart(endReference));
-
-            var startReference = Highlight?.Start ?? endReference;
-            _leftMonth = _calendarMonthRange.Clamp(GetMonthStart(startReference));
+            _rightMonth = GetShownMonth(endReference);
+            _leftMonth = GetShownMonth(Highlight?.Start ?? endReference);
 
             if (_leftMonth >= _rightMonth)
             {
-                _leftMonth = _calendarMonthRange.AddMonths(_rightMonth, -1);
-                if (_leftMonth < _calendarMonthRange.MinMonth)
-                {
-                    _leftMonth = _calendarMonthRange.MinMonth;
-                }
+                SetPanelMonth(1, _rightMonth);
             }
         }
         else
         {
-            _leftMonth = _calendarMonthRange.Clamp(GetMonthStart(Highlight?.Start ?? today));
+            _leftMonth = GetShownMonth(Highlight?.Start ?? today);
         }
     }
 
-    private DateOnly GetMonthStart(DateOnly date)
-        => _calendarMonthRange.GetMonthStart(_calendarMonthRange.GetYear(date), _calendarMonthRange.GetMonth(date));
+    // The range's month holding the date, or the range's nearest where the date lies past it.
+    private DateOnly GetShownMonth(DateOnly date)
+        => _calendarMonthRange.GetMonthStart(_calendarMonthRange.Clamp(date));
 
     private DateOnly GetPanelMonth(int panelIndex)
         => panelIndex == 0 ? _leftMonth : _rightMonth;
 
     private bool CanPanelGoPrev(int panelIndex)
-        => GetPanelMonth(panelIndex) > (ShowsTwoMonths && panelIndex == 1 ? _calendarMonthRange.AddMonths(_calendarMonthRange.MinMonth, 1) : _calendarMonthRange.MinMonth);
+        => GetPanelMonth(panelIndex) > (ShowsTwoMonths && panelIndex == 1 ? _calendarMonthRange.GetNextMonth(_calendarMonthRange.MinMonth) : _calendarMonthRange.MinMonth);
 
     private bool CanPanelGoNext(int panelIndex)
-        => GetPanelMonth(panelIndex) < (ShowsTwoMonths && panelIndex == 0 ? _calendarMonthRange.AddMonths(_calendarMonthRange.MaxMonth, -1) : _calendarMonthRange.MaxMonth);
+        => GetPanelMonth(panelIndex) < (ShowsTwoMonths && panelIndex == 0 ? _calendarMonthRange.GetPreviousMonth(_calendarMonthRange.MaxMonth) : _calendarMonthRange.MaxMonth);
 
     private void ShowPreviousPanel(int panelIndex)
     {
         if (CanPanelGoPrev(panelIndex))
         {
-            SetPanelMonth(panelIndex, _calendarMonthRange.AddMonths(GetPanelMonth(panelIndex), -1));
+            SetPanelMonth(panelIndex, _calendarMonthRange.GetPreviousMonth(GetPanelMonth(panelIndex)));
         }
     }
 
@@ -138,23 +134,26 @@ public sealed partial class FormaCalendar : FormaComponentBase
     {
         if (CanPanelGoNext(panelIndex))
         {
-            SetPanelMonth(panelIndex, _calendarMonthRange.AddMonths(GetPanelMonth(panelIndex), 1));
+            SetPanelMonth(panelIndex, _calendarMonthRange.GetNextMonth(GetPanelMonth(panelIndex)));
         }
     }
 
     // A month the dropdown doesn't offer, as only a browser sending its own can name, is refused.
     private void OnMonthDropdownChange(int panelIndex, ChangeEventArgs args)
     {
-        var panelYear = _calendarMonthRange.GetYear(GetPanelMonth(panelIndex));
+        var panelMonth = GetPanelMonth(panelIndex);
 
-        if (!int.TryParse(args.Value?.ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var month) || month < 1 || month > _calendarMonthRange.GetMonthsInYear(panelYear))
+        if (!int.TryParse(args.Value?.ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var month)
+            || month < 1
+            || month > _calendarMonthRange.GetMonthsInYear(panelMonth)
+            || !_calendarMonthRange.TryGetMonthStart(panelMonth, month, out var monthStart))
         {
             CalendarLog.SelectionRefused(Context.Logger, Context.RuntimeId);
 
             return;
         }
 
-        SetPanelMonth(panelIndex, _calendarMonthRange.GetMonthStart(panelYear, month));
+        SetPanelMonth(panelIndex, monthStart);
     }
 
     // A year the dropdown doesn't offer, as only a browser sending its own can name, is refused.
@@ -167,20 +166,15 @@ public sealed partial class FormaCalendar : FormaComponentBase
             return;
         }
 
-        var panelMonth = GetPanelMonth(panelIndex);
-        var calendarMonth = _calendarMonthRange.GetMonth(panelMonth);
-        // The year selector holds Gregorian years; the calendar year is the one in force at mid-year.
-        var midYear = new DateOnly(gregorianYear, 6, 1);
-        var targetCalendarYear = _calendarMonthRange.GetYear(midYear);
-        var maxMonth = _calendarMonthRange.GetMonthsInYear(targetCalendarYear);
-        if (calendarMonth > maxMonth)
-        {
-            calendarMonth = maxMonth;
-        }
+        // The year selector holds Gregorian years; the calendar year is the one in force at mid-year, or nearest it within the range.
+        var midYear = _calendarMonthRange.Clamp(new DateOnly(gregorianYear, 6, 1));
+        var calendarMonth = Math.Min(_calendarMonthRange.GetMonth(GetPanelMonth(panelIndex)), _calendarMonthRange.GetMonthsInYear(midYear));
+        var month = _calendarMonthRange.TryGetMonthStart(midYear, calendarMonth, out var monthStart) ? monthStart : _calendarMonthRange.GetMonthStart(midYear);
 
-        SetPanelMonth(panelIndex, _calendarMonthRange.GetMonthStart(targetCalendarYear, calendarMonth));
+        SetPanelMonth(panelIndex, month);
     }
 
+    // A panel's month stays inside the range, and two panels show two months wherever the range holds them.
     private void SetPanelMonth(int panelIndex, DateOnly month)
     {
         month = _calendarMonthRange.Clamp(month);
@@ -189,11 +183,10 @@ public sealed partial class FormaCalendar : FormaComponentBase
             _leftMonth = month;
             if (ShowsTwoMonths && _leftMonth >= _rightMonth)
             {
-                _rightMonth = _calendarMonthRange.AddMonths(_leftMonth, 1);
-                if (_rightMonth > _calendarMonthRange.MaxMonth)
+                _rightMonth = _calendarMonthRange.GetNextMonth(_leftMonth);
+                if (_rightMonth == _leftMonth)
                 {
-                    _rightMonth = _calendarMonthRange.MaxMonth;
-                    _leftMonth = _calendarMonthRange.AddMonths(_rightMonth, -1);
+                    _leftMonth = _calendarMonthRange.GetPreviousMonth(_rightMonth);
                 }
             }
         }
@@ -202,11 +195,10 @@ public sealed partial class FormaCalendar : FormaComponentBase
             _rightMonth = month;
             if (_rightMonth <= _leftMonth)
             {
-                _leftMonth = _calendarMonthRange.AddMonths(_rightMonth, -1);
-                if (_leftMonth < _calendarMonthRange.MinMonth)
+                _leftMonth = _calendarMonthRange.GetPreviousMonth(_rightMonth);
+                if (_leftMonth == _rightMonth)
                 {
-                    _leftMonth = _calendarMonthRange.MinMonth;
-                    _rightMonth = _calendarMonthRange.AddMonths(_leftMonth, 1);
+                    _rightMonth = _calendarMonthRange.GetNextMonth(_leftMonth);
                 }
             }
         }
@@ -281,12 +273,12 @@ public sealed partial class FormaCalendar : FormaComponentBase
                 continue;
             }
 
-            if (ShowsTwoMonths && panelIndex == 0 && candidate > _calendarMonthRange.AddMonths(_calendarMonthRange.MaxMonth, -1))
+            if (ShowsTwoMonths && panelIndex == 0 && candidate > _calendarMonthRange.GetPreviousMonth(_calendarMonthRange.MaxMonth))
             {
                 continue;
             }
 
-            if (ShowsTwoMonths && panelIndex == 1 && candidate < _calendarMonthRange.AddMonths(_calendarMonthRange.MinMonth, 1))
+            if (ShowsTwoMonths && panelIndex == 1 && candidate < _calendarMonthRange.GetNextMonth(_calendarMonthRange.MinMonth))
             {
                 continue;
             }
@@ -296,25 +288,24 @@ public sealed partial class FormaCalendar : FormaComponentBase
         return true;
     }
 
-    private bool IsMonthDisabled(int calendarYear, int calendarMonth, int panelIndex)
+    private bool IsMonthDisabled(DateOnly panelMonth, int calendarMonth, int panelIndex)
     {
-        if (calendarMonth > _calendarMonthRange.GetMonthsInYear(calendarYear))
+        if (!_calendarMonthRange.TryGetMonthStart(panelMonth, calendarMonth, out var candidate))
         {
             return true;
         }
 
-        var candidate = _calendarMonthRange.GetMonthStart(calendarYear, calendarMonth);
         if (candidate < _calendarMonthRange.MinMonth || candidate > _calendarMonthRange.MaxMonth)
         {
             return true;
         }
 
-        if (ShowsTwoMonths && panelIndex == 0 && candidate > _calendarMonthRange.AddMonths(_calendarMonthRange.MaxMonth, -1))
+        if (ShowsTwoMonths && panelIndex == 0 && candidate > _calendarMonthRange.GetPreviousMonth(_calendarMonthRange.MaxMonth))
         {
             return true;
         }
 
-        if (ShowsTwoMonths && panelIndex == 1 && candidate < _calendarMonthRange.AddMonths(_calendarMonthRange.MinMonth, 1))
+        if (ShowsTwoMonths && panelIndex == 1 && candidate < _calendarMonthRange.GetNextMonth(_calendarMonthRange.MinMonth))
         {
             return true;
         }

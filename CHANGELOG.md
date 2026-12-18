@@ -9,6 +9,15 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 *Unreleased*
 
+- `FormaDatePicker`, `FormaDateRangePicker`, `FormaDateTimePicker` and `FormaCalendar` take a date past the culture's
+  calendar, which threw as they rendered. A calendar such as the Persian one of `fa-IR` starts in 622, and the Um
+  al-Qura one of `ar-SA` ends in 2077, so `default(DateOnly)` or a date after 2077 threw there. The pickers write such a
+  date on the Gregorian calendar in the culture's own format, and the calendar shows only the whole months its
+  culture's calendar holds, the nearest of them for a date past it. The calendar also reckons a month from its dates, so
+  a month of an earlier Japanese era, as February 2008 is, is the one shown, with its own days. Two months stand side by
+  side where the range starts or ends in the month shown, as at the first or last month a `DateOnly` holds, where both
+  showed the same month or the calendar threw.
+
 ## `1.0.0-preview.32`
 
 *December 18, 2026*

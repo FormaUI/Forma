@@ -92,7 +92,7 @@ public sealed partial class FormaDateRangePicker : FormaInputBase<DateRange?>, I
     }
 
     private string FormatDate(DateOnly date)
-        => date.ToDateTime(TimeOnly.MinValue).ToString("d", Culture);
+        => CalendarText.FormatDate(date.ToDateTime(TimeOnly.MinValue), "d", Culture);
 
     private async Task ToggleAsync()
     {
@@ -180,16 +180,16 @@ public sealed partial class FormaDateRangePicker : FormaInputBase<DateRange?>, I
             Preset.Yesterday => (today.AddDays(-1), today.AddDays(-1)),
             Preset.Last7Days => (today.AddDays(-(ShortRangeDays - 1)), today),
             Preset.Last30Days => (today.AddDays(-(LongRangeDays - 1)), today),
-            Preset.ThisMonth => (_calendarMonthRange.GetMonthStart(_calendarMonthRange.GetYear(today), _calendarMonthRange.GetMonth(today)), today),
+            Preset.ThisMonth => (_calendarMonthRange.GetMonthStart(today), today),
             Preset.LastMonth => GetLastMonthRange(today),
             _ => (today, today)
         };
 
     private (DateOnly Start, DateOnly End) GetLastMonthRange(DateOnly today)
     {
-        var thisMonthStart = _calendarMonthRange.GetMonthStart(_calendarMonthRange.GetYear(today), _calendarMonthRange.GetMonth(today));
+        var thisMonthStart = _calendarMonthRange.GetMonthStart(today);
         var lastMonthEnd = thisMonthStart.AddDays(-1);
-        var lastMonthStart = _calendarMonthRange.GetMonthStart(_calendarMonthRange.GetYear(lastMonthEnd), _calendarMonthRange.GetMonth(lastMonthEnd));
+        var lastMonthStart = _calendarMonthRange.GetMonthStart(lastMonthEnd);
 
         return (lastMonthStart, lastMonthEnd);
     }

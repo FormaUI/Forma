@@ -98,7 +98,7 @@ public sealed partial class FormaDateBox : FormaComponentBase, IDisableable
         => NameId is null ? null : $"{NameId} {ValueId}";
 
     private string DisplayText
-        => Date is { } date ? date.ToDateTime(TimeOnly.MinValue).ToString("d", Context.CultureState.Culture) : string.Empty;
+        => Date is { } date ? CalendarText.FormatDate(date.ToDateTime(TimeOnly.MinValue), "d", Context.CultureState.Culture) : string.Empty;
 
     private DateRange? Highlight
         => Date is { } date ? new DateRange(date, date) : null;

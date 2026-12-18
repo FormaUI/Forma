@@ -40,6 +40,25 @@
         }
 
         [Fact]
+        public void Should_write_a_range_past_the_culture_s_calendar_on_the_gregorian_one()
+        {
+            // Arrange — the Um al-Qura calendar ends in November 2077
+            using var culture = new CultureFixture("ar-SA");
+            using var ctx = new FormaDateRangePickerTests();
+            var model = new RangeModel { Range = new DateRange(new DateOnly(2080, 2, 1), new DateOnly(2080, 3, 15)) };
+            var gregorianFormat = (DateTimeFormatInfo)CultureInfo.CurrentCulture.DateTimeFormat.Clone();
+            gregorianFormat.Calendar = new GregorianCalendar();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaDateRangePicker @bind-Value="model.Range" Label="Period" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Equal($"{new DateTime(2080, 2, 1).ToString("d", gregorianFormat)} - {new DateTime(2080, 3, 15).ToString("d", gregorianFormat)}", cut.Find(".forma-date-range-picker-value").TextContent);
+        }
+
+        [Fact]
         public void Should_mark_its_trigger_with_the_chevron_every_field_opening_a_list_draws()
         {
             // Arrange
