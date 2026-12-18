@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ResizeObserverPool } from '#browser/ResizeObserverPool.js';
 import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { stubResizeObserver } from '#support/platform.js';
+import { whenCalled } from '#support/spies.js';
 
 describe('ResizeObserverPool', () => {
     /** @type {ReturnType<typeof stubResizeObserver>} */
@@ -58,6 +59,18 @@ describe('ResizeObserverPool', () => {
         expect(firstListener).toHaveBeenCalledExactlyOnceWith(entry);
         expect(secondListener).toHaveBeenCalledExactlyOnceWith(entry);
         expect(otherListener).not.toHaveBeenCalled();
+    });
+
+    it('tells a listener joining an observed target the latest entry the observer reported for it', async () => {
+        observe(first);
+        const entry = { target: first };
+        resizes.latest().deliver([entry]);
+        const joining = vi.fn();
+        const heard = whenCalled(joining);
+
+        observe(first, joining);
+
+        expect(await heard).toEqual([entry]);
     });
 
     it('keeps observing a target while another listener remains', () => {

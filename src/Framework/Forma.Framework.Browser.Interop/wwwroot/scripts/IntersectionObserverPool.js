@@ -3,7 +3,12 @@
  */
 
 /** @typedef {(entry: IntersectionObserverEntry) => void} IntersectionListener */
-/** @typedef {{ observer: IntersectionObserver, listenersByTarget: Map<Element, Set<IntersectionListener>> }} Pool */
+/**
+ * An observer, the listeners of each target it observes, and the latest entry it reported for each target, which a listener joining an
+ * observed target hears first, since the observer reports nothing new until the target crosses a threshold; replaced by the target's next
+ * entry, and let go with its last listener.
+ * @typedef {{ observer: IntersectionObserver, listenersByTarget: Map<Element, Set<IntersectionListener>>, latestEntryByTarget: Map<Element, IntersectionObserverEntry> }} Pool
+ */
 
 /** @type {Map<Element | null, Map<string, Pool>>} */
 const poolsByRoot = new Map();
@@ -28,23 +33,33 @@ export class IntersectionObserverPool {
 
         if (!pool) {
             const listenersByTarget = new Map();
+            const latestEntryByTarget = new Map();
             const observer = new IntersectionObserver(
-                entries => IntersectionObserverPool.#deliver(listenersByTarget, entries),
+                entries => IntersectionObserverPool.#deliver(listenersByTarget, latestEntryByTarget, entries),
                 { root, rootMargin: `${rootMargin}px`, threshold });
-            pool = { observer, listenersByTarget };
+            pool = { observer, listenersByTarget, latestEntryByTarget };
             pools.set(key, pool);
         }
 
         let listeners = pool.listenersByTarget.get(target);
+        let isDisposed = false;
 
         if (!listeners) {
             listeners = new Set();
             pool.listenersByTarget.set(target, listeners);
             pool.observer.observe(target);
+        } else {
+            // Ahead of any later entry, since the observer reports in a task of its own.
+            queueMicrotask(() => {
+                const entry = pool.latestEntryByTarget.get(target);
+
+                if (!isDisposed && entry) {
+                    listener(entry);
+                }
+            });
         }
 
         listeners.add(listener);
-        let isDisposed = false;
 
         return {
             /** Has the observer report the target afresh. */
@@ -65,8 +80,12 @@ export class IntersectionObserverPool {
         };
     }
 
-    static #deliver(listenersByTarget, entries) {
+    static #deliver(listenersByTarget, latestEntryByTarget, entries) {
         for (const entry of entries) {
+            if (listenersByTarget.has(entry.target)) {
+                latestEntryByTarget.set(entry.target, entry);
+            }
+
             // A listener can dispose another.
             for (const listener of [...(listenersByTarget.get(entry.target) ?? [])]) {
                 listener(entry);
@@ -82,6 +101,7 @@ export class IntersectionObserverPool {
         }
 
         pool.listenersByTarget.delete(target);
+        pool.latestEntryByTarget.delete(target);
         pool.observer.unobserve(target);
 
         if (pool.listenersByTarget.size > 0) {

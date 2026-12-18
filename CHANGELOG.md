@@ -32,6 +32,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaNumberInput` and `FormaCurrencyInput` read a full stop as the decimal separator in a culture whose own
   separator a Latin keyboard doesn't type, as the Arabic decimal separator of `fa-IR`, `ps-AF` and `ur-IN` is, so
   1.5 typed there is one and a half where the field said it must be a number.
+- A component that watches the size or the visibility of an element another component already watches hears the
+  element's size or visibility as it starts watching, as the first did. The browser's observer reports an element only
+  as it starts observing it and as it changes, so the second waited for the element's next change.
 
 ## `1.0.0-preview.32`
 

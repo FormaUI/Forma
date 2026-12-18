@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { IntersectionObserverPool } from '#browser/IntersectionObserverPool.js';
 import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { stubIntersectionObserver } from '#support/platform.js';
+import { whenCalled } from '#support/spies.js';
 
 describe('IntersectionObserverPool', () => {
     /** @type {ReturnType<typeof stubIntersectionObserver>} */
@@ -63,6 +64,19 @@ describe('IntersectionObserverPool', () => {
 
         expect(firstListener).toHaveBeenCalledExactlyOnceWith(entry);
         expect(secondListener).not.toHaveBeenCalled();
+    });
+
+    it('tells a listener joining an observed target the latest entry the observer reported for it', async () => {
+        observe(first, { root: panel });
+        const entry = { target: first, isIntersecting: true };
+        observers.latest().deliver([entry]);
+
+        const joining = vi.fn();
+        const heard = whenCalled(joining);
+
+        observe(first, { root: panel }, joining);
+
+        expect(await heard).toEqual([entry]);
     });
 
     it('keeps the shared observer running for the subscriber that remains', () => {
