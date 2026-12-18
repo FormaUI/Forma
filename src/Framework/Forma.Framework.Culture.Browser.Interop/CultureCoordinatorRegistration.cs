@@ -103,7 +103,7 @@ public sealed class CultureCoordinatorRegistration : PageStateRegistration
     }
 
     /// <summary>The address, relative to the application's root and with its culture segment, the page at <paramref name="relativeAddress"/> leads to in the route <paramref name="token"/> names, or <see langword="null"/> for that page's own address there.</summary>
-    /// <remarks>A source that throws leaves the page's own address in the route, so the switch still navigates.</remarks>
+    /// <remarks>A destination naming no route, or an address the page couldn't hold, such as one with a scheme, a leading slash, a fragment or a character outside printable ASCII, is refused and logged before the source is asked. A source that throws leaves the page's own address in the route, so the switch still navigates.</remarks>
     [SuppressMessage("Design", "CA1031:Do not catch general exception types")]
     internal async Task<string?> ResolveDestinationAsync(string? relativeAddress, string? token)
     {
@@ -112,7 +112,7 @@ public sealed class CultureCoordinatorRegistration : PageStateRegistration
             return null;
         }
 
-        if (relativeAddress is null || token is null)
+        if (relativeAddress is null || token is null || !IsRelativeAddress(relativeAddress))
         {
             CultureBrowserInteropLog.DestinationRefused(JS.Logger, JS.RuntimeId);
 
@@ -223,6 +223,13 @@ public sealed class CultureCoordinatorRegistration : PageStateRegistration
     // A culture's name is ASCII letters, digits, hyphens and underscores, as BCP 47 tags and .NET's sort suffixes are, and no longer than a locale name.
     private static bool IsCultureName([NotNullWhen(true)] string? name)
         => name is { Length: <= MaximumCultureNameLength } && name.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
+
+    // The page sends its address as its URL holds it past the application's root: printable ASCII, escaped, with no fragment, and
+    // relative, opening with no slash.
+    private static bool IsRelativeAddress(string address)
+        => address.All(character => character is > ' ' and < '\u007F' and not '\\' and not '#')
+            && address is not ['/', ..]
+            && Uri.TryCreate(address, UriKind.Relative, out _);
 
     // Every culture an application uses keeps the name of a culture the platform defines, so a name the platform defines no culture by, one
     // it would make up, a defined culture's name with a made-up extension among them, is outside the application's cultures.

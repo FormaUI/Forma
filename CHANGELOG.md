@@ -424,6 +424,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   reach the one it was opened from. A host's own `Rel` stands as it is.
 - `FormaCommandPalette` refuses a command whose `Name` is blank, as it refuses one without exactly one of an address
   and an action. Such a command stood in the results with nothing to name it.
+- The culture coordinator refuses a destination whose address isn't one a page holds past the application's root, one
+  with a scheme, a leading slash, a fragment or a character outside printable ASCII, and logs it at `Debug` before
+  the host's `ICultureDestinationResolver` is asked. It handed the resolver whatever the browser sent, and logged the
+  resolver's failure on it at `Error`.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
   expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now

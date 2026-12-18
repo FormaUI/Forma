@@ -20,6 +20,6 @@ internal static partial class CultureBrowserInteropLog
     [LoggerMessage(Level = LogLevel.Debug, Message = "A pair the browser delivered to the culture state of {RuntimeId} names a culture outside the application's cultures, and was refused before the culture provider was asked for it.")]
     public static partial void CultureRefused(ILogger logger, Guid runtimeId);
 
-    [LoggerMessage(Level = LogLevel.Debug, Message = "A destination the browser asked the destinations of {RuntimeId} for names no address or no route, and was refused.")]
+    [LoggerMessage(Level = LogLevel.Debug, Message = "A destination the browser asked the destinations of {RuntimeId} for names no route, or no address the page holds, and was refused.")]
     public static partial void DestinationRefused(ILogger logger, Guid runtimeId);
 }

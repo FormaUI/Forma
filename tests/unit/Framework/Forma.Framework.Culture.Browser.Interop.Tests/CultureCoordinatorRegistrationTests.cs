@@ -588,6 +588,40 @@ public sealed class CultureCoordinatorRegistrationTests
                 () => Assert.Contains(loggerFactory.Entries, entry => entry.Level == LogLevel.Debug && entry.Message.Contains("and was refused", StringComparison.Ordinal)));
         }
 
+        [Theory]
+        [InlineData("https://elsewhere.example/news")]
+        [InlineData("//elsewhere.example/news")]
+        [InlineData("/news/the-final")]
+        [InlineData("news\\the-final")]
+        [InlineData("news/the final")]
+        [InlineData("news/the-final#comments")]
+        [InlineData("news/\u0000")]
+        [InlineData("hadashot/ה")]
+        public async Task Should_refuse_and_log_a_destination_whose_address_isnt_one_the_page_holds_before_its_source_is_asked(string relativeAddress)
+        {
+            // Arrange
+            using var fixture = new CultureFixture("en-US");
+            using var loggerFactory = new FakeLoggerFactory();
+            var browser = new FakeCultureCoordinatorBrowser();
+            var services = new ServiceCollection()
+                .AddSingleton<IJSRuntime>(browser.Runtime)
+                .AddSingleton<ILoggerFactory>(loggerFactory)
+                .AddSingleton(typeof(ILogger<>), typeof(Logger<>))
+                .AddSingleton<ICultureDestinationSource>(new ThrowingDestinationSource());
+            await using var provider = services.AddFormaCultureCoordination().BuildServiceProvider();
+            await using var scope = provider.CreateAsyncScope();
+            await GetRegistration(scope).RegisterAsync();
+
+            // Act
+            var destination = await GetReceiver(browser).ResolveDestinationAsync(relativeAddress, "he");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Null(destination),
+                () => Assert.DoesNotContain(loggerFactory.Entries, entry => entry.Level > LogLevel.Debug),
+                () => Assert.Contains(loggerFactory.Entries, entry => entry.Level == LogLevel.Debug && entry.Message.Contains("and was refused", StringComparison.Ordinal)));
+        }
+
         // A source that throws on whatever it is asked, as one handed nothing to resolve would.
         private sealed class ThrowingDestinationSource : ICultureDestinationSource
         {
