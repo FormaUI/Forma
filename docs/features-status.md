@@ -32,7 +32,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, fixed in `1.0.0-preview.31`; another format's locale files embedded by the build, a lookup answered from them, a pack referenced as a project read, the emoji picker's count in Hebrew and Spanish, and a `.resx` locale file embedded as written, fixed in `1.0.0-preview.32` |
 | [Package versions](#package-versions) | Approved, waiting on Dev-Workflows `1.0.0-rc.3`, which carries it; `1.0.0-preview.32` published every package at its one version |
 | [A security check](#a-security-check) | Every step in place |
-| [A stability check](#a-stability-check) | Its fixes so far in `1.0.0-preview.32`; the data view, the explorer, the composer, the inputs and smaller fixes to follow |
+| [A stability check](#a-stability-check) | Done: fixed in `1.0.0-preview.32` and on `dev` for `1.0.0-preview.33`, two costs left to measure |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
 | [The Showcase's review modes](#the-showcases-review-modes) | Planned, nine steps open, the pointer emulation's prototype and the preview first |
 
@@ -448,14 +448,16 @@ The maintainer asked for a check of all of Forma's code and libraries for securi
 sanitizer's balance, the file viewer's surfaces and the external services, found eleven more. Each fix lands with a test
 that fails without it.
 
-`1.0.0-preview.32` carries every fix made so far, as [the decision record](decisions.md) sets out. Two findings are kept
-as they are: a print frame's language, which is the host's page's, and a transfer the connection drops, which .NET
-releases. The rest follows the release:
+`1.0.0-preview.32` carries the fixes made before its release, as [the decision record](decisions.md) sets out, and
+`dev` holds the rest for `1.0.0-preview.33`. Two findings are kept as they are: a print frame's language, which is the
+host's page's, and a transfer the connection drops, which .NET releases. The security scan of the Showcase passed both
+its passes, as [the security plan's step 6](security-implementation-plan.md) records.
 
-| Area | What remains |
-| --- | --- |
-| To measure | The chart layout's quadratic passes, kept until paired runs show what they cost; a virtualizing data view reading the whole set for the members of a selection its host hands over, which the master box's decision asks |
-| The security scan | The second pass, stopped during its run |
+Two costs wait for paired runs to measure them before anything changes:
+
+- the chart layout's quadratic passes;
+- a virtualizing data view reading the whole set for the members of a selection its host hands over, which the master
+  box's decision asks.
 
 <a id="themes"></a>
 
