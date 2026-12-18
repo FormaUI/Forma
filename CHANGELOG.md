@@ -99,6 +99,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   the drop carries the page's own drag: a host's `OnItemDrop="(TItem? value) => …"` becomes
   `OnItemDrop="(BreadcrumbItemDrop<TItem> drop) => …"`, reading `drop.Value`. The trail takes its drops through the
   `DropZone` behavior, so a drop is a route on the input router, `breadcrumb.drop`.
+- `FormaRichTextEditor` puts what a paste or a drop from outside its canvas carries into the canvas through the
+  sanitizer, as its paste commands do, markup as markup and text alone as text. The browser wrote such content into
+  the canvas as it came, which showed there unsanitized until the canvas committed.
 
 ## `1.0.0-preview.32`
 

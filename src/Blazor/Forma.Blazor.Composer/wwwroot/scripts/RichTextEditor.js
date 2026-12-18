@@ -17,6 +17,9 @@ import { MediaMarkup } from './RichTextEditor/MediaMarkup.js';
 import { ContentWriter } from './RichTextEditor/ContentWriter.js';
 import { SelectionInspector } from './RichTextEditor/SelectionInspector.js';
 
+// The data kind a drag the canvas starts carries, so its drop, which moves what the canvas holds already, is left to the browser.
+const canvasDragType = 'application/x-forma-canvas-drag';
+
 export function attach(target, options = {}) {
     return new RichTextEditor(target, options);
 }
@@ -98,6 +101,9 @@ class RichTextEditor {
         target.addEventListener('click', () => this.#reportSelection(), { signal });
         target.addEventListener('keyup', () => this.#reportSelection(), { signal });
         target.addEventListener('dblclick', event => this.#handleDoubleClick(event), { signal });
+        target.addEventListener('paste', event => this.#handlePaste(event), { signal });
+        target.addEventListener('dragstart', event => event.dataTransfer?.setData(canvasDragType, 'true'), { signal });
+        target.addEventListener('drop', event => this.#handleDrop(event), { signal });
 
         document.addEventListener('selectionchange', () => this.#handleSelectionChange(), { signal });
     }
@@ -532,6 +538,82 @@ class RichTextEditor {
         }
 
         this.#writer.insertHtml(html);
+    }
+
+    /**
+     * Puts what a paste the browser makes carries into the canvas as the paste commands do, its markup through the
+     * sanitizer, where the browser would write it as it came until the canvas commits.
+     */
+    #handlePaste(event) {
+        if (!RichTextEditor.#carriesContent(event.clipboardData)) {
+            return;
+        }
+
+        event.preventDefault();
+        this.#memory.forget();
+        this.#memory.save();
+        this.#insertTransfer(event.clipboardData);
+    }
+
+    /**
+     * Puts what a drop from outside the canvas carries where it lands, as a paste does; a drop of a drag the canvas
+     * started moves what the canvas holds already, which the browser does.
+     */
+    #handleDrop(event) {
+        const transfer = event.dataTransfer;
+
+        if (transfer?.types?.includes(canvasDragType) || !RichTextEditor.#carriesContent(transfer)) {
+            return;
+        }
+
+        event.preventDefault();
+        this.#memory.forget();
+
+        const range = RichTextEditor.#caretRangeAt(event.clientX, event.clientY);
+        const selection = window.getSelection();
+
+        if (range && selection && this.#canvas.contains(range.startContainer)) {
+            selection.removeAllRanges();
+            selection.addRange(range);
+            this.#memory.save();
+        }
+
+        this.#insertTransfer(transfer);
+    }
+
+    #insertTransfer(transfer) {
+        const html = transfer.getData('text/html');
+
+        if (html) {
+            this.#writer.insertHtml(sanitize(html));
+        } else {
+            this.#writer.insertText(transfer.getData('text/plain'));
+        }
+
+        this.#flushContent();
+    }
+
+    static #carriesContent(transfer) {
+        return Boolean(transfer?.getData('text/html') || transfer?.getData('text/plain'));
+    }
+
+    /** The caret at a point of the page, where the browser can say. */
+    static #caretRangeAt(x, y) {
+        if (document.caretPositionFromPoint) {
+            const position = document.caretPositionFromPoint(x, y);
+
+            if (!position) {
+                return null;
+            }
+
+            const range = document.createRange();
+            range.setStart(position.offsetNode, position.offset);
+            range.collapse(true);
+
+            return range;
+        }
+
+        return document.caretRangeFromPoint?.(x, y) ?? null;
     }
 
     #pasteText() {

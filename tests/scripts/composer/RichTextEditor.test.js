@@ -1142,6 +1142,91 @@ describe('RichTextEditor', () => {
 
             expect(editor.textContent).toBe('Hello world');
         });
+
+        // A transfer carrying the data kinds given, as a paste or a drop hands it.
+        function createTransfer(data) {
+            const transfer = new DataTransfer();
+
+            for (const [type, value] of Object.entries(data)) {
+                transfer.setData(type, value);
+            }
+
+            return transfer;
+        }
+
+        function dispatchDrop(transfer) {
+            const drop = new Event('drop', { bubbles: true, cancelable: true });
+            Object.assign(drop, { dataTransfer: transfer, clientX: 10, clientY: 10 });
+            editor.dispatchEvent(drop);
+
+            return drop;
+        }
+
+        it('puts the markup a paste carries into the canvas through the sanitizer, and commits it', () => {
+            attach(editor, { owner });
+            const { commits } = listenToCommits();
+            const text = editor.querySelector('p').firstChild;
+            selectWithin(text, 5, text, 5);
+            const paste = new ClipboardEvent('paste', {
+                bubbles: true,
+                cancelable: true,
+                clipboardData: createTransfer({ 'text/html': '<img src="x" onerror="alert(1)"><b>Bold</b>', 'text/plain': 'Bold' }),
+            });
+
+            editor.dispatchEvent(paste);
+
+            expect(paste.defaultPrevented).toBe(true);
+            expect(editor.innerHTML).not.toContain('onerror');
+            expect(editor.querySelector('b')?.textContent).toBe('Bold');
+            expect(editor.textContent).toBe('HelloBold world');
+            expect(commits).toEqual([editor.innerHTML]);
+        });
+
+        it('puts the text a paste carries alone into the canvas as text', () => {
+            attach(editor, { owner });
+            const text = editor.querySelector('p').firstChild;
+            selectWithin(text, 5, text, 5);
+            const paste = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: createTransfer({ 'text/plain': '<b>plain</b>' }) });
+
+            editor.dispatchEvent(paste);
+
+            expect(paste.defaultPrevented).toBe(true);
+            expect(editor.querySelector('b')).toBeNull();
+            expect(editor.textContent).toBe('Hello<b>plain</b> world');
+        });
+
+        it('puts the markup a drop from outside the canvas carries where it lands, through the sanitizer', () => {
+            attach(editor, { owner });
+            const text = editor.querySelector('p').firstChild;
+            const landing = document.createRange();
+            landing.setStart(text, 5);
+            landing.collapse(true);
+            Object.defineProperty(document, 'caretRangeFromPoint', { value: () => landing, configurable: true });
+
+            try {
+                const drop = dispatchDrop(createTransfer({ 'text/html': '<a href="javascript:alert(1)">link</a><i>it</i>' }));
+
+                expect(drop.defaultPrevented).toBe(true);
+                expect(editor.innerHTML).not.toContain('javascript:');
+                expect(editor.querySelector('i')?.textContent).toBe('it');
+                expect(editor.textContent).toBe('Hellolinkit world');
+            } finally {
+                delete document.caretRangeFromPoint;
+            }
+        });
+
+        it('leaves the drop of a drag the canvas started to the browser, which moves what the canvas holds', () => {
+            attach(editor, { owner });
+            const transfer = createTransfer({ 'text/html': '<b>Hello</b>' });
+            const dragStart = new Event('dragstart', { bubbles: true });
+            Object.assign(dragStart, { dataTransfer: transfer });
+            editor.querySelector('p').dispatchEvent(dragStart);
+
+            const drop = dispatchDrop(transfer);
+
+            expect(drop.defaultPrevented).toBe(false);
+            expect(editor.innerHTML).toBe('<p>Hello world</p>');
+        });
     });
 
     describe('inline formatting engine', () => {
