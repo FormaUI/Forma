@@ -285,37 +285,101 @@
             Assert.Empty(cut.FindAll(".forma-dropdown-menu"));
         }
 
-        [Fact]
-        public void Should_raise_on_item_drop()
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task Should_raise_on_item_drop_with_the_segment_s_value_and_whether_the_page_started_the_drag(bool isPageDrag)
         {
             // Arrange
             using var ctx = new FormaBreadcrumbTests();
-            string? dropped = null;
-            BreadcrumbItem<string>[] items = [new("Races") { Value = "races" }];
+            BreadcrumbItemDrop<string>? dropped = null;
+            BreadcrumbItem<string>[] items = [new("Races") { Value = "races" }, new("Archive") { Value = "archive" }];
+            var cut = ctx.Render(@<FormaBreadcrumb Items="items" OnItemClick="(string? v) => { }" OnItemDrop="(BreadcrumbItemDrop<string> drop) => dropped = drop" />);
+            var breadcrumb = cut.FindComponent<FormaBreadcrumb<string>>().Instance;
 
             // Act
-            var cut = ctx.Render(@<FormaBreadcrumb Items="items" OnItemClick="(string? v) => { }" OnItemDrop="(string? v) => dropped = v" />);
-            cut.Find("button.forma-breadcrumb-item").Drop();
+            await cut.InvokeAsync(() => breadcrumb.HandleDropAsync("1", isPageDrag));
 
             // Assert
-            Assert.Equal("races", dropped);
+            Assert.Equal(new BreadcrumbItemDrop<string>("archive", isPageDrag), dropped);
         }
 
         [Fact]
-        public void Should_send_no_drag_passing_over_an_item_to_be_handled()
+        public void Should_name_each_segment_taking_a_drop_by_its_position_and_leave_its_drags_to_the_drop_zone()
         {
             // Arrange
             using var ctx = new FormaBreadcrumbTests();
             BreadcrumbItem<string>[] items = [new("Races") { Value = "races" }, new("Archive", "/archive")];
-            var cut = ctx.Render(@<FormaBreadcrumb Items="items" OnItemClick="(string? v) => { }" OnItemDrop="(string? v) => { }" />);
+            var cut = ctx.Render(@<FormaBreadcrumb Items="items" OnItemClick="(string? v) => { }" OnItemDrop="(BreadcrumbItemDrop<string> drop) => { }" />);
 
             // Act
             var targets = cut.FindAll(".forma-breadcrumb-drop-target, a.forma-breadcrumb-item");
 
             // Assert
             Assert.Multiple(
-                () => Assert.Equal(2, targets.Count),
+                () => Assert.Equal(["0", "1"], targets.Select(target => target.GetAttribute("data-drop-key"))),
                 () => Assert.All(targets, target => Assert.Throws<MissingEventHandlerException>(() => target.TriggerEvent("ondragover", new Microsoft.AspNetCore.Components.Web.DragEventArgs()))));
+        }
+
+        [Fact]
+        public void Should_make_the_trail_one_drop_zone_whose_targets_are_its_segments()
+        {
+            // Arrange
+            using var ctx = new FormaBreadcrumbTests();
+            var zone = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/behaviors/DropZone.js");
+            BreadcrumbItem<string>[] items = [new("Races") { Value = "races" }, new("Archive", "/archive")];
+
+            // Act
+            ctx.Render(@<FormaBreadcrumb Items="items" OnItemClick="(string? v) => { }" OnItemDrop="(BreadcrumbItemDrop<string> drop) => { }" />);
+
+            // Assert
+            var options = Assert.Single(zone.Invocations, invocation => invocation.Identifier == "attach").Arguments[1]!;
+            Assert.Multiple(
+                () => Assert.Equal("breadcrumb.drop", InteropPayload.GetValue(options, "action")),
+                () => Assert.Equal("[data-drop-key]", InteropPayload.GetValue(options, "targets")));
+        }
+
+        [Fact]
+        public void Should_take_no_drop_where_the_host_takes_none()
+        {
+            // Arrange
+            using var ctx = new FormaBreadcrumbTests();
+            var zone = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/behaviors/DropZone.js");
+            BreadcrumbItem<string>[] items = [new("Races") { Value = "races" }, new("Archive", "/archive")];
+
+            // Act
+            var cut = ctx.Render(@<FormaBreadcrumb Items="items" OnItemClick="(string? v) => { }" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(cut.FindAll("[data-drop-key]")),
+                () => Assert.DoesNotContain(zone.Invocations, invocation => invocation.Identifier == "attach"));
+        }
+
+        [Theory]
+        [InlineData("2")]
+        [InlineData("-1")]
+        [InlineData("races")]
+        [InlineData(null)]
+        public async Task Should_refuse_and_log_a_drop_naming_no_segment(string? key)
+        {
+            // Arrange
+            using var ctx = new FormaBreadcrumbTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            var dropCount = 0;
+            BreadcrumbItem<string>[] items = [new("Races") { Value = "races" }, new("Archive") { Value = "archive" }];
+            var cut = ctx.Render(@<FormaBreadcrumb Items="items" OnItemClick="(string? v) => { }" OnItemDrop="(BreadcrumbItemDrop<string> drop) => dropCount++" />);
+            var breadcrumb = cut.FindComponent<FormaBreadcrumb<string>>().Instance;
+
+            // Act
+            await cut.InvokeAsync(() => breadcrumb.HandleDropAsync(key, isPageDrag: true));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(0, dropCount),
+                () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted),
+                () => Assert.Contains(loggerFactory.Entries, entry => entry.Level == LogLevel.Debug && entry.Message.Contains("was refused", StringComparison.Ordinal)));
         }
 
         [Fact]

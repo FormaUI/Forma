@@ -9,5 +9,5 @@
                      RootIcon="Glyph.FolderOpen"
                      AriaLabel="@L["Folder Path"]"
                      OnItemClick="(ICatalogFolderItem? item) => LocationInteraction.SelectFolderAsync(item)"
-                     OnItemDrop="(ICatalogFolderItem? item) => ItemInteraction.DropOnItemAsync(item)" />
+                     OnItemDrop="(BreadcrumbItemDrop<ICatalogFolderItem> drop) => DropAsync(drop)" />
 </div>

@@ -129,6 +129,28 @@ public sealed class ExplorerTests
 
         [Theory]
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_hand_the_host_a_file_dragged_onto_a_crumb(string runtime)
+        {
+            // Arrange — Races open, its trail taking drops once its script routes them
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "explorer");
+            await using var _ = context;
+            ComponentChecks.SkipGestureInEarlyRun(page);
+            var names = page.Locator("#check .forma-data-card-name");
+            await ComponentChecks.WaitForTreeAsync(page, "#check");
+            await page.Locator("#check .forma-explorer-sidebar [role=treeitem]", new() { HasText = "Races" }).Locator(".forma-data-tree-node-name").ClickAsync();
+            await Assertions.Expect(names).ToHaveTextAsync(RacesItemNames);
+            await ComponentChecks.WaitForInputRouteAsync(page, "#check .forma-explorer-header-wide .forma-breadcrumb", "breadcrumb.drop");
+            var file = page.Locator("#check .forma-data-card", new() { HasText = "lap-times.txt" });
+
+            // Act
+            await file.DragToAsync(page.Locator("#check .forma-explorer-header-wide .forma-breadcrumb [data-drop-key='0']"));
+
+            // Assert
+            await Assertions.Expect(page.Locator("#dropped")).ToHaveTextAsync("lap-times.txt to All Media");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_open_a_focused_thumbnail_and_check_thumbnails_in_its_selection_mode(string runtime)
         {
             // Arrange — the thumbnails holding one tab stop, on the first

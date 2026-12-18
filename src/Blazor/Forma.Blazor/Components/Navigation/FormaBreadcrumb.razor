@@ -25,17 +25,14 @@
                     <a class="forma-breadcrumb-item @(item.IsCurrent ? "is-current" : "")"
                        href="@_itemAddresses[index]"
                        aria-current="@(item.IsCurrent ? "page" : null)"
-                       @ondragover:preventDefault="OnItemDrop.HasDelegate"
-                       @ondrop="() => HandleItemDropAsync(item)">
+                       data-drop-key="@GetDropKey(index)">
                         @item.Label
                     </a>
                 }
                 else if (OnItemClick.HasDelegate)
                 {
-                    @* Drag events land on the anchor around the button. *@
-                    <span class="forma-breadcrumb-drop-target"
-                          @ondragover:preventDefault="OnItemDrop.HasDelegate"
-                          @ondrop="() => HandleItemDropAsync(item)">
+                    @* A drop lands on the span around the button. *@
+                    <span class="forma-breadcrumb-drop-target" data-drop-key="@GetDropKey(index)">
                         <FormaButton Variant="ButtonVariant.Ghost"
                                      class="@(item.IsCurrent ? "forma-breadcrumb-item is-current" : "forma-breadcrumb-item")"
                                      aria-current="@(item.IsCurrent ? "page" : null)"

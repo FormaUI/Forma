@@ -93,6 +93,12 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `TwemojiEmojiCatalog.TryGetByEmoji` answers false for the default `Emoji`, where it threw `ArgumentNullException`.
 - The sprites Forma loads stay in the host it made for them, where an element of sanitized content carrying the host's
   id took them in.
+- `FormaBreadcrumb` tells `OnItemDrop` whether a drop carries a drag the page started, and `FormaExplorer` moves
+  nothing on a drop onto a crumb that carries none, as on its folder tree. `OnItemDrop` takes a
+  `BreadcrumbItemDrop<TItem>`, whose `Value` is the segment's value it took before and whose `IsPageDrag` says whether
+  the drop carries the page's own drag: a host's `OnItemDrop="(TItem? value) => …"` becomes
+  `OnItemDrop="(BreadcrumbItemDrop<TItem> drop) => …"`, reading `drop.Value`. The trail takes its drops through the
+  `DropZone` behavior, so a drop is a route on the input router, `breadcrumb.drop`.
 
 ## `1.0.0-preview.32`
 

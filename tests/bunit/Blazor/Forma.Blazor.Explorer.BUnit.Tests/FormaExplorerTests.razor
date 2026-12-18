@@ -1011,7 +1011,7 @@
             var cut = ctx.Render(@<FormaExplorer Items="[]" Folders="folders" />);
 
             // Assert
-            var options = Assert.Single(zone.Invocations, invocation => invocation.Identifier == "attach").Arguments[1]!;
+            var options = Assert.Single(zone.Invocations, invocation => invocation.Identifier == "attach" && InteropPayload.GetValue(invocation.Arguments[1]!, "action") is "explorer.drop").Arguments[1]!;
             var allMedia = GetFolderRow(cut, "All Media");
             var races = GetFolderRow(cut, "Races");
             var sealedFolder = GetFolderRow(cut, "Sealed");
@@ -3327,6 +3327,56 @@
 
             // Assert
             Assert.Equal(["All Media", "Races", "2026"], cut.FindAll(".forma-explorer-header-wide .forma-breadcrumb-item").Select(b => b.TextContent.Trim()));
+        }
+
+        [Fact]
+        public async Task Should_move_a_dragged_item_to_the_folder_its_crumb_names()
+        {
+            // Arrange
+            using var ctx = new FormaExplorerTests();
+            var races = CatalogItem.ForFolder(new FolderResourceInfo("races") { Name = "Races" });
+            CatalogDropRequest? request = null;
+            var cut = ctx.Render(@<FormaExplorer Items="@(CatalogItem.ForAll([new ImageResourceInfo("https://example.com/a.jpg")]))"
+                                                Folders="[races]"
+                                                OnDrop="@(req => { request = req; return Task.CompletedTask; })" />);
+            ItemNamed(cut, "a.jpg").DragStart();
+
+            // Act
+            await DropOnCrumbAsync(cut, "All Media");
+
+            // Assert
+            Assert.NotNull(request);
+            Assert.Null(request.TargetFolder);
+            Assert.Equal("a.jpg", Assert.Single(request.Items).Name);
+        }
+
+        [Fact]
+        public async Task Should_move_nothing_where_a_drop_on_a_crumb_after_a_drag_given_up_carries_no_drag_of_the_page()
+        {
+            // Arrange — a drag the reader gave up, which no drop ends
+            using var ctx = new FormaExplorerTests();
+            var races = CatalogItem.ForFolder(new FolderResourceInfo("races") { Name = "Races" });
+            CatalogDropRequest? request = null;
+            var cut = ctx.Render(@<FormaExplorer Items="@(CatalogItem.ForAll([new ImageResourceInfo("https://example.com/a.jpg")]))"
+                                                Folders="[races]"
+                                                OnDrop="@(req => { request = req; return Task.CompletedTask; })" />);
+            ItemNamed(cut, "a.jpg").DragStart();
+
+            // Act — a file dragged in from outside the page, then a drop of something else the page dragged
+            await DropOnCrumbAsync(cut, "All Media", isPageDrag: false);
+            await DropOnCrumbAsync(cut, "All Media");
+
+            // Assert
+            Assert.Null(request);
+        }
+
+        /// <summary>Drops what is being dragged on the crumb labeled <paramref name="label"/>, as the breadcrumb's drop zone tells it from the crumb's key and whether the page started the drag.</summary>
+        private static Task DropOnCrumbAsync(IRenderedComponent<ContainerFragment> cut, string label, bool isPageDrag = true)
+        {
+            var breadcrumb = cut.FindComponents<FormaBreadcrumb<ICatalogFolderItem>>()[0];
+            var crumb = breadcrumb.FindAll("[data-drop-key]").Single(target => target.TextContent.Trim() == label);
+
+            return cut.InvokeAsync(() => breadcrumb.Instance.HandleDropAsync(crumb.GetAttribute("data-drop-key"), isPageDrag));
         }
     }
 

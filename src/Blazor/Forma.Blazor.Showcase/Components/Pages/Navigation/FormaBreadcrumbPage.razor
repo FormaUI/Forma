@@ -89,6 +89,6 @@
     private void HandleAlternativeSelected(string? value)
         => _selectedAlternative = value;
 
-    private void HandleDropped(string? value)
-        => _droppedOn = value;
+    private void HandleDropped(BreadcrumbItemDrop<string> drop)
+        => _droppedOn = drop.Value;
 }

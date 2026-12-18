@@ -60,6 +60,19 @@ public sealed partial class FormaExplorerBreadcrumb : FormaComponentBase
         }
     }
 
+    // A drop carrying no drag of the page's, such as a file from outside it, follows a drag the reader gave up, which it ends.
+    private Task DropAsync(BreadcrumbItemDrop<ICatalogFolderItem> drop)
+    {
+        if (!drop.IsPageDrag)
+        {
+            ItemInteraction.EndDrag();
+
+            return Task.CompletedTask;
+        }
+
+        return ItemInteraction.DropOnItemAsync(drop.Value);
+    }
+
     private List<BreadcrumbItem<ICatalogFolderItem>>? GetChildItems(string? folderKey)
     {
         if (!Configuration.Options.ShowFolderMenu)
