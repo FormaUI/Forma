@@ -86,10 +86,10 @@
         where TComponent : Microsoft.AspNetCore.Components.IComponent
         => router.RouteAsync("tree.choose", new InputPointerInfo { Type = "click", Item = GetFolderRow(cut, name).GetAttribute("data-tree-node") });
 
-    /// <summary>Drops what is being dragged on the row, as the sidebar's drop zone tells it from the row's key.</summary>
-    private static Task DropOnAsync<TComponent>(Bunit.IRenderedComponent<TComponent> cut, AngleSharp.Dom.IElement row)
+    /// <summary>Drops what is being dragged on the row, as the sidebar's drop zone tells it from the row's key and whether the page started the drag.</summary>
+    private static Task DropOnAsync<TComponent>(Bunit.IRenderedComponent<TComponent> cut, AngleSharp.Dom.IElement row, bool isPageDrag = true)
         where TComponent : class, Microsoft.AspNetCore.Components.IComponent
-        => cut.InvokeAsync(() => cut.FindComponent<FormaExplorerSidebar>().Instance.HandleDropAsync(row.GetAttribute("data-drop-key")));
+        => cut.InvokeAsync(() => cut.FindComponent<FormaExplorerSidebar>().Instance.HandleDropAsync(row.GetAttribute("data-drop-key"), isPageDrag));
 
     // Reads the headings and the items of each page in turn, the clock passing midnight once the first page is read.
     // Each press's own task says when its page has arrived, since a page asked for supersedes the one before it, whose cancellation resumes
@@ -1019,7 +1019,28 @@
             ItemNamed(cut, "photo.jpg").DragStart();
 
             // Act
-            await cut.InvokeAsync(() => cut.FindComponent<FormaExplorerSidebar>().Instance.HandleDropAsync("gone"));
+            await cut.InvokeAsync(() => cut.FindComponent<FormaExplorerSidebar>().Instance.HandleDropAsync("gone", isPageDrag: true));
+            await DropOnAsync(cut, GetFolderRow(cut, "Vacation"));
+
+            // Assert
+            Assert.Null(dropRequest);
+        }
+
+        [Fact]
+        public async Task Should_move_nothing_where_a_drop_after_a_drag_given_up_carries_no_drag_of_the_page()
+        {
+            // Arrange — a drag the reader gave up, which no drop ends
+            using var ctx = new FormaExplorerTests();
+            var item = new ImageResourceInfo("https://example.com/photo.jpg");
+            var folder = new FolderResourceInfo("vacation") { Name = "Vacation" };
+            CatalogDropRequest? dropRequest = null;
+            var cut = ctx.Render(@<FormaExplorer Items="@(CatalogItem.ForAll([item]))"
+                                                Folders="@(CatalogItem.ForAll([folder]))"
+                                                OnDrop="@(req => { dropRequest = req; return Task.CompletedTask; })" />);
+            ItemNamed(cut, "photo.jpg").DragStart();
+
+            // Act — a file dragged in from outside the page, then a drop of something else the page dragged
+            await DropOnAsync(cut, GetFolderRow(cut, "Vacation"), isPageDrag: false);
             await DropOnAsync(cut, GetFolderRow(cut, "Vacation"));
 
             // Assert

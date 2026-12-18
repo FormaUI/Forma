@@ -61,6 +61,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A scrollable `FormaToolbar` keeps its overflow arrows out of the Tab order, so its arrow keys, Home and End move
   between its commands alone, as the toolbar already scrolls the command they reach into view, where they also stopped
   on the arrows.
+- `FormaExplorer` moves nothing on a drop onto its folder tree that carries no drag the page started, such as a file
+  dragged in from outside the page after the reader gave up dragging an item. The tree's `DropZone` tells its owner
+  whether the drop carries the page's own drag, which `HandleDropAsync` takes as its second argument. Such a drop
+  moved the item the reader had given up dragging.
 
 ## `1.0.0-preview.32`
 

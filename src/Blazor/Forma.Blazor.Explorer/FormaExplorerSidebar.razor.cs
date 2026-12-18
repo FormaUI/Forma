@@ -127,12 +127,21 @@ public sealed partial class FormaExplorerSidebar : FormaComponentBase
 
     /// <summary>Takes a drop on the row the key names, where null is the row standing for every item.</summary>
     /// <param name="key">The folder's key.</param>
+    /// <param name="isPageDrag">Whether the drop carries a drag the page started; a drop from outside the page moves nothing.</param>
     [JSInvokable]
-    public Task HandleDropAsync(string? key)
-        => RunOnRendererAsync(() => DropAsync(key));
+    public Task HandleDropAsync(string? key, bool isPageDrag)
+        => RunOnRendererAsync(() => DropAsync(key, isPageDrag));
 
-    private Task DropAsync(string? key)
+    // A drop carrying no drag of the page's, such as a file from outside it, follows a drag the reader gave up, which it ends.
+    private Task DropAsync(string? key, bool isPageDrag)
     {
+        if (!isPageDrag)
+        {
+            ItemInteraction.EndDrag();
+
+            return Task.CompletedTask;
+        }
+
         if (key is null)
         {
             return ItemInteraction.DropOnItemAsync(null);

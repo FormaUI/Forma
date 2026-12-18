@@ -209,7 +209,7 @@ describe('DropZone', () => {
 
             drag('drop', document.querySelector('#races-name'));
 
-            expect(owner.invokeMethodAsync).toHaveBeenCalledWith('HandleDropAsync', 'races');
+            expect(owner.invokeMethodAsync).toHaveBeenCalledWith('HandleDropAsync', 'races', false);
         });
 
         it('tells the owner nothing for a target without a key', () => {
@@ -218,7 +218,64 @@ describe('DropZone', () => {
 
             drag('drop', document.querySelector('#root-name'));
 
-            expect(owner.invokeMethodAsync).toHaveBeenCalledWith('HandleDropAsync', null);
+            expect(owner.invokeMethodAsync).toHaveBeenCalledWith('HandleDropAsync', null, false);
+        });
+
+        // A transfer keeping its data as the browser's does, from the drag's start to its drop.
+        const createTransfer = () => {
+            const data = new Map();
+
+            return {
+                get types() { return [...data.keys()]; },
+                setData: (type, value) => data.set(type, value),
+                getData: type => data.get(type) ?? '',
+            };
+        };
+
+        it('tells the owner a drop carries a drag the page started', () => {
+            const owner = fakeOwner();
+            attachZone(zone, { owner, targets: '[data-drop-target]' });
+            const transfer = createTransfer();
+            drag('dragstart', document.querySelector('#sealed-name'), transfer);
+
+            drag('drop', document.querySelector('#races-name'), transfer);
+
+            expect(owner.invokeMethodAsync).toHaveBeenCalledWith('HandleDropAsync', 'races', true);
+        });
+
+        it('tells the owner a drop from outside the page, after a drag the reader gave up, carries none', () => {
+            const owner = fakeOwner();
+            attachZone(zone, { owner, targets: '[data-drop-target]' });
+            drag('dragstart', document.querySelector('#sealed-name'), createTransfer());
+            const file = createTransfer();
+            file.setData('Files', '');
+
+            drag('drop', document.querySelector('#races-name'), file);
+
+            expect(owner.invokeMethodAsync).toHaveBeenCalledWith('HandleDropAsync', 'races', false);
+        });
+
+        it('tells the owner a drop whose data names another page\'s drag carries none', () => {
+            const owner = fakeOwner();
+            attachZone(zone, { owner, targets: '[data-drop-target]' });
+            const started = createTransfer();
+            drag('dragstart', document.querySelector('#sealed-name'), started);
+            const forged = createTransfer();
+            started.types.forEach(type => forged.setData(type, 'another page'));
+
+            drag('drop', document.querySelector('#races-name'), forged);
+
+            expect(owner.invokeMethodAsync).toHaveBeenCalledWith('HandleDropAsync', 'races', false);
+        });
+
+        it('leaves the page\'s drags unmarked once its last zone telling an owner is disposed', () => {
+            const handle = attachZone(zone, { owner: fakeOwner(), targets: '[data-drop-target]' });
+            handle.dispose();
+            const transfer = createTransfer();
+
+            drag('dragstart', document.querySelector('#sealed-name'), transfer);
+
+            expect(transfer.types).toEqual([]);
         });
 
         it('leaves a drag over a part that is no target to the browser', () => {

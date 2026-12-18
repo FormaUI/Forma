@@ -6,10 +6,44 @@
  * several targets, each marked by an attribute and named by a key, gives the drop to the target
  * under the pointer. The active state is depth-counted across the dragenter and dragleave of
  * nested children.
+ *
+ * While a zone that tells an owner is attached, every drag the page starts carries a token of the
+ * page's own, so the owner hears whether a drop carries a drag the page started. A drag the reader
+ * gave up takes its token with it, and a file dragged in from outside the page carries none.
  */
 
 import { tell } from '../../../core/scripts/Owner.js';
 import { register } from '../../../input/scripts/InputRouter.js';
+
+// The data kind a drag the page starts carries, holding the page's token.
+const pageDragType = 'application/x-forma-page-drag';
+
+// The page's token, which no other page knows, so a drag from elsewhere can't pass for the page's own.
+const pageDragToken = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+
+// How many attached zones tell an owner; the page's drags carry the token while any does.
+let markingZoneCount = 0;
+
+function markPageDrag(event) {
+    event.dataTransfer?.setData(pageDragType, pageDragToken);
+}
+
+function startMarking() {
+    if (markingZoneCount++ === 0) {
+        document.addEventListener('dragstart', markPageDrag, { capture: true });
+    }
+}
+
+function stopMarking() {
+    if (--markingZoneCount === 0) {
+        document.removeEventListener('dragstart', markPageDrag, { capture: true });
+    }
+}
+
+/** Whether the transfer carries a drag the page started. */
+function isPageDrag(transfer) {
+    return transfer?.getData?.(pageDragType) === pageDragToken;
+}
 
 /** @typedef {import('../../../core/scripts/Owner.js').Owner} Owner */
 
@@ -27,7 +61,8 @@ import { register } from '../../../input/scripts/InputRouter.js';
  *   The action the drop is routed as; the data kinds the zone takes, every kind when unset; the effect the
  *   drag shows over it; the selector of the parts inside the zone that each take a drop, the zone itself
  *   when unset; the class marking the zone while a drag is over it; and who is told of a drop: the owner
- *   through HandleDropAsync with the target's data-drop-key, or the function given the transfer and target.
+ *   through HandleDropAsync with the target's data-drop-key and whether the drop carries a drag the page
+ *   started, or the function given the transfer and target.
  */
 export function attach(target, options) {
     return new DropZone(target, options);
@@ -52,6 +87,10 @@ class DropZone {
         this.#owner = owner ?? null;
         this.#onDrop = onDrop ?? null;
 
+        if (this.#owner) {
+            startMarking();
+        }
+
         const { signal } = this.#controller;
         const binding = type => ({ type, ...(accepts ? { data: accepts } : {}), when: event => this.#findTarget(event) !== null });
 
@@ -64,6 +103,10 @@ class DropZone {
     }
 
     dispose() {
+        if (this.#owner && !this.#controller.signal.aborted) {
+            stopMarking();
+        }
+
         this.#controller.abort();
         this.#registration.dispose();
         this.#setActive(false);
@@ -99,7 +142,7 @@ class DropZone {
         if (this.#onDrop) {
             this.#onDrop(event.dataTransfer, target);
         } else {
-            tell(this.#owner, 'HandleDropAsync', target.dataset.dropKey ?? null);
+            tell(this.#owner, 'HandleDropAsync', target.dataset.dropKey ?? null, isPageDrag(event.dataTransfer));
         }
     }
 
