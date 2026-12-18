@@ -79,6 +79,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   many times the items its caller expects a viewport to hold.
 - `FormaDataGrid` takes a frozen edge dragged past any screen at the widest a screen shows, 30,720 pixels, and refuses
   one that isn't a width.
+- The master box of a virtualizing data view over a set it holds is checked only where the selection the host hands
+  over holds every member of the set, where a selection holding as many items as the set, some of them outside it,
+  checked it.
 
 ## `1.0.0-preview.32`
 

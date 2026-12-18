@@ -2130,6 +2130,26 @@
                 () => Assert.All(virtualizing.FindAll("tbody input[data-row-key]"), box => Assert.True(box.HasAttribute("blazor:onfocusin"))));
         }
 
+        [Theory]
+        [InlineData(1, true)]
+        [InlineData(6, false)]
+        public void Should_check_a_virtualizing_grid_s_master_box_only_for_a_selection_holding_every_member_of_the_set(int firstSelectedId, bool isChecked)
+        {
+            // Arrange — five items, and a selection the host hands over of five, from the first or from past the last
+            using var ctx = new FormaDataGridTests();
+            var selection = Enumerable.Range(firstSelectedId, 5).Select(id => new GridItem(id, $"Item {id}")).ToArray();
+
+            // Act
+            var cut = ctx.Render(
+                @<FormaDataView Items="CreateItems(5)" EnablePagination="false" Virtualize="true" EnableCheckedSelection="true" SelectedItems="selection">
+                    <FormaDataGrid><Columns><FormaPropertyColumn Property="@(item => item.Title)" /></Columns></FormaDataGrid>
+                </FormaDataView>);
+            Assert.Equal(5, cut.FindAll("tbody input[data-row-key]").Count);
+
+            // Assert
+            Assert.Equal(isChecked, cut.Find("thead input[type=checkbox]").HasAttribute("checked"));
+        }
+
         [Fact]
         public void Should_render_rows_when_virtualization_is_enabled_alongside_disabled_pagination()
         {

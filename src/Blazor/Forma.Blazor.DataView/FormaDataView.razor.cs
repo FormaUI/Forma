@@ -116,6 +116,11 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     // Whether the selection the host handed over selects other items than the data view drew, which every view's items draw again.
     private bool _isSelectionAdopted;
 
+    // The items a selection the host handed over holds outside the set, null until the set is read for them, and whether the selection
+    // was handed over since.
+    private HashSet<TItem>? _outsideSelection;
+    private bool _isOutsideSelectionStale;
+
     // The list of the selected items the data view last reported, which a host binding the selection hands back.
     private IReadOnlyList<TItem>? _reportedSelection;
 
@@ -475,7 +480,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     /// <inheritdoc />
     public bool IsAllSelected
         => MasterReachesSet
-            ? _totalItemCount is > 0 && _selectedSet.Count >= _totalItemCount && SelectableItems.All(IsSelected)
+            ? _totalItemCount is > 0 && !_isOutsideSelectionStale && SelectedMemberCount >= _totalItemCount && SelectableItems.All(IsSelected)
             : SelectableItems.Any() && SelectableItems.All(IsSelected);
 
     /// <inheritdoc />
@@ -762,6 +767,13 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
             _isSelectionAdopted |= isAdopted;
             _selectedSet = adoptedItems;
 
+            // The items an adopted selection holds outside the set are unknown until the set is read.
+            if (isAdopted)
+            {
+                _outsideSelection = null;
+                _isOutsideSelectionStale = true;
+            }
+
             if (isAdopted)
             {
                 RedrawSelectionChanges(previousSelection, default);
@@ -852,8 +864,53 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
 
         _isSelectionAdopted = false;
         _drawnMarkers = (EnableCheckedSelection, EnableItemSelection, EnableItemFocus);
+        await CountOutsideSelectionAsync();
         await RevealCurrentAsync();
     }
+
+    // A master box reaching the set checks only once every member of it is selected, so the set is read for the items a selection the
+    // host handed over holds outside it; a selection the data view made holds only the items it showed.
+    private async Task CountOutsideSelectionAsync()
+    {
+        if (!_isOutsideSelectionStale || IsDisposed)
+        {
+            return;
+        }
+
+        _isOutsideSelectionStale = false;
+
+        if (!HoldsSet || !HasMasterControl || !MasterReachesSet || _selectedSet.Count == 0)
+        {
+            return;
+        }
+
+        var selection = _selectedSet;
+        var token = _disposal.Token;
+        DataViewPage<TItem> wholeSlice;
+
+        try
+        {
+            wholeSlice = await LoadSliceCoreAsync(0, null, token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        // A selection handed over while the set was read is counted by its own read.
+        if (!ReferenceEquals(selection, _selectedSet) || _isOutsideSelectionStale)
+        {
+            return;
+        }
+
+        HashSet<TItem> members = new(wholeSlice.Items, _keyComparer);
+        _outsideSelection = new HashSet<TItem>(selection.Where(item => !members.Contains(item)), _keyComparer);
+        await NotifySelectionAsync();
+    }
+
+    // How many members of the set the selection holds, every selected item while none is known to stand outside it.
+    private int SelectedMemberCount
+        => _outsideSelection is { Count: > 0 } outside ? _selectedSet.Count(item => !outside.Contains(item)) : _selectedSet.Count;
 
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)

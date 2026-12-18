@@ -205,6 +205,11 @@ selection options:
 - **`None`**: the master control is not drawn, and the page selects through the engine's
   selection methods and its own controls.
 
+A master box that reaches the whole set is checked only once the selection holds every member
+of it. A virtualizing view holds no items on screen to check, so where the engine holds the set
+it reads the set for the members of a selection the host hands over as it adopts it, and checks
+the box only once that count reaches the set's.
+
 A provider data view cannot name its whole set, so every mode reaches the page alone
 there, and the menu and the footer offer no more than that.
 
