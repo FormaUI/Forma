@@ -16,6 +16,13 @@ dotnet_diagnostic.CA1822.severity = none
 # since a Framework test reaches an interactive renderer no other way.
 dotnet_diagnostic.BL0006.severity = none
 
+[e2e/Forma.Blazor.Browser.Tests/**.cs]
+# CA2000 follows a disposable into the methods it is passed to one call deep, where it follows three by default. The checks
+# open each page through the same helpers nearly four hundred times, which three calls deep took most of the project's
+# compile time, and one call deep reports every leak three calls deep reports in a probe of how a check holds what it
+# disposes.
+dotnet_code_quality.CA2000.max_interprocedural_method_call_chain = 1
+
 [e2e/Forma.Blazor.Browser.Tests/CheckLifetime.cs]
 # Disable RS0030 - the limit a check runs within ends a check that hangs, the one wait on time a browser check keeps, as a
 # guard against a stall.

@@ -191,9 +191,11 @@ DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has
   to a check, which builds the checks' project alone, 113 where it took 192; after a change to a component, which builds
   what the component reaches, 203 where it took 275. One check, the overflow menu's on the Server, reruns in 7 seconds
   where `browser.ps1` took 176, and after a change to it in 39 where it took 201. Every time was taken on a machine two
-  other browser runs kept busy, its processor near full, as both runs met it; on a quiet machine the one check reruns
-  after a change to it in 24 seconds, 18 to 23 of them compiling the checks' project, whether the code style's
-  analyzers run or not. `affected.ps1` computes a change set's
+  other browser runs kept busy, its processor near full, as both runs met it. The checks' project alone builds after a
+  change to a check in 10 to 13 seconds where it took 37 to 41, with two other runs on the machine, since the disposal
+  analyzer, CA2000, follows a disposable one call deep in it rather than three, which took most of its compile time;
+  one call deep reports every leak three calls deep reports in a probe of how a check holds what it disposes.
+  `affected.ps1` computes a change set's
   browser checks from Git, following each change through the types naming what it changed to the pages and hosts naming
   them, each check with the chain that chose it, and runs them through the loop, up to 50 facts and theories; a change
   set reaching more lands through an integration branch, whose full run checks it. CI's full run checks each platform's
@@ -204,8 +206,6 @@ DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has
   took 46, its longest job the Windows examples' 15 minutes where the Windows gate's took 45. It runs on an integration
   branch, `candidate`, the nightly run and a run dispatched by hand alone, and files issues on the nightly run alone; a
   push runs nothing, its author having run the fast gate first. What remains:
-  - the checks' project compiling for 18 to 23 seconds after a change to a check, which holds the loop above the 30
-    seconds it is held to on a busy machine;
   - the components host's incremental build, two to three minutes after a change to a component;
   - each WebAssembly check starting its runtime anew, in a browser context of its own: the page is interactive about 2
     seconds after it opens, its 213 files, 7.6 MB, fetched from the local host within 0.6 of them. A context kept
