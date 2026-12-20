@@ -32,13 +32,13 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, fixed in `1.0.0-preview.31`; another format's locale files embedded by the build, a lookup answered from them, a pack referenced as a project read, the emoji picker's count in Hebrew and Spanish, and a `.resx` locale file embedded as written, fixed in `1.0.0-preview.32` |
 | [Package versions](#package-versions) | Turned on with Dev-Workflows `1.0.0-rc.3`, first released in Forma's next release; every step in place |
 | [A security check](#a-security-check) | Every step in place |
-| [A stability check](#a-stability-check) | Done: fixed in `1.0.0-preview.32` and on `dev` for `1.0.0-preview.33`, its two costs and a large selection's measured and cut, a long chart's render open for the maintainer |
+| [A stability check](#a-stability-check) | Done: fixed in `1.0.0-preview.32` and on `dev` for `1.0.0-rc.1`, its two costs and a large selection's measured and cut, a long chart's render open for the maintainer |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
 | [The Showcase's review modes](#the-showcases-review-modes) | Planned, nine steps open, the pointer emulation's prototype and the preview first |
 
 - **One component at a time,** built, reviewed and approved before the next starts, as the working rules in `CLAUDE.md` set out.
 - **A change is a commit,** each passing its own checks, and the full gate runs at integration and release, as [the verification design](verification-design.md#gates) sets out.
-- **Breaking changes say how to migrate** from the first release on: [the changelog](../CHANGELOG.md)'s entry names each change that breaks what the release before it allowed, as [Dev-Workflows' preview stage](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/versions.md#stages) promises. Until then they were made directly, and [the feature history](../FEATURE-HISTORY.md) lists what each month broke.
+- **The contract is frozen from `1.0.0-rc.1`:** until `2.0.0`, a release changes only by compatible fixes, as [Dev-Workflows' release candidate stage](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/versions.md#stages) promises, so the work below that adds to the contract comes in `1.1.0` and later, as [the decision record](decisions.md#formas-next-release-is-its-first-release-candidate-100-rc1) sets out. Each preview's breaking changes said how to migrate in [the changelog](../CHANGELOG.md)'s entry, and before the first release they were made directly, as [the feature history](../FEATURE-HISTORY.md) lists what each month broke.
 - **Documents move with their change.** A design, a README, the catalog, the roadmap, this file and the changelog change in the commit that changes what they describe.
 
 <a id="features"></a>
@@ -131,7 +131,7 @@ Each feature, the document that states it, its state, and the month it first lan
 
 ## Components to build
 
-The maintainer holds every new component for now, as [the decision record](decisions.md#no-new-component-starts-for-now) states, so fixes come first. [The roadmap](component-roadmap.md) orders what is built once the hold ends: the notes editor, export button, design picker and font picker; the permission matrix, product options editor and filter editor; the remaining icon buttons; the context menu; the media picker; the launch bar; the gallery; and the image editor.
+The maintainer holds every new component for now, as [the decision record](decisions.md#no-new-component-starts-for-now) states, so fixes come first. [The roadmap](component-roadmap.md) orders what is built once the hold ends, in `1.1.0` and later, since `1.0.0-rc.1` froze the contract: the notes editor, export button, design picker and font picker; the permission matrix, product options editor and filter editor; the remaining icon buttons; the context menu; the media picker; the launch bar; the gallery; and the image editor.
 
 <a id="blazor-hybrid-on-phones-and-macs"></a>
 
@@ -462,7 +462,7 @@ sanitizer's balance, the file viewer's surfaces and the external services, found
 that fails without it.
 
 `1.0.0-preview.32` carries the fixes made before its release, as [the decision record](decisions.md) sets out, and
-`dev` holds the rest for `1.0.0-preview.33`. Two findings are kept as they are: a print frame's language, which is the
+`dev` holds the rest for `1.0.0-rc.1`. Two findings are kept as they are: a print frame's language, which is the
 host's page's, and a transfer the connection drops, which .NET releases. The security scan of the Showcase passed both
 its passes, as [the security plan's step 6](security-implementation-plan.md) records.
 

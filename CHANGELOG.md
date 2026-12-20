@@ -7,10 +7,13 @@ that breaks what the release before it allowed says how to migrate, as
 [Dev-Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/releases.md#the-release-record)
 set out. What Forma gained before its first release, month by month, is in [the feature history](FEATURE-HISTORY.md).
 
-## `1.0.0-preview.33`
+## `1.0.0-rc.1`
 
 *Unreleased*
 
+- Forma's first release candidate. Its public contract is frozen: until `2.0.0`, a release changes only by compatible
+  fixes, as [Dev-Workflows' release candidate stage](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/versions.md#stages)
+  promises, and new capabilities come in `1.1.0` and later.
 - `FormaDatePicker`, `FormaDateRangePicker`, `FormaDateTimePicker` and `FormaCalendar` take a date past the culture's
   calendar, which threw as they rendered. A calendar such as the Persian one of `fa-IR` starts in 622, and the Um
   al-Qura one of `ar-SA` ends in 2077, so `default(DateOnly)` or a date after 2077 threw there. The pickers write such a

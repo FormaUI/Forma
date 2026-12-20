@@ -105,7 +105,7 @@ gate.
      Showcase's wordmark, drawn inline by then, holds the SVG `image` element that stops ZAP's spider reading a page's
      links. The plan takes that element out of each response ZAP reads, after which the spider reaches every page the
      home page links to, and the script fails a scan that leaves one of them unreached.
-   - A scan of the Showcase at the stability check's fixes for `1.0.0-preview.33` ran both passes, the active scan and
+   - A scan of the Showcase at the stability check's fixes for `1.0.0-rc.1` ran both passes, the active scan and
      the DOM XSS rule, in 4 hours 28 minutes. It reached the 78 pages the home page links to among 412 addresses,
      raised no alert the design doesn't explain and answered no request with a 500. Its 277 logged errors were the
      developer exception page's, for posts to the theme switch that failed antiforgery validation, which the design

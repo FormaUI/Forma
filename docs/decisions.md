@@ -7,6 +7,21 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## Forma's next release is its first release candidate, `1.0.0-rc.1`
+
+*December 21, 2026, by the maintainer.*
+
+- **Decided:** the release `dev` holds, planned as `1.0.0-preview.33`, is released as `1.0.0-rc.1`, Forma's first
+  release candidate, once Forma has taken Dev-Workflows `1.0.0-rc.3`. From it, Forma's public contract is frozen: until
+  `2.0.0`, a release changes only by compatible fixes, as
+  [Dev-Workflows' stages](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/versions.md#stages) set
+  out. Every new capability, the roadmap's components and the open plans' steps that add to the contract among them,
+  comes in `1.1.0` and later. The decisions recorded for `1.0.0-preview.33` hold for `1.0.0-rc.1`.
+- **Why:** a host takes each release knowing it breaks nothing it uses until `2.0.0`, and what Forma still adds comes
+  in minor releases, which add compatibly.
+- **Turned down:** releasing it as `1.0.0-preview.33`, which keeps the contract open for the roadmap's components
+  before `1.0.0`.
+
 ## The complete set installs into a consumer written from the release manifest
 
 *December 21, 2026, by a session, carrying out the package versions plan.*
