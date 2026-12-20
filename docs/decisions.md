@@ -36,7 +36,7 @@ that Forma's next release is `1.0.0-rc.1`, from which releases change Forma's co
   every package as the baseline. The root `dev-workflows.json` sets `"packageVersioning": "individual"` in the take.
 - **Why:** the maintainer wants Forma's next release to be its first under individual versions, rather than one more
   under the one version. `1.0.0-rc.3` carries the model, as it answers Forma's request 16.
-- **Turned down:** a session's proposal to release on `1.0.0-rc.1` first and take `1.0.0-rc.3` after.
+- **Turned down:** a session's proposal to release on Dev-Workflows `1.0.0-rc.1` first and take `1.0.0-rc.3` after.
 
 ## A chart's render at long spans stays as it is until a slot's content is decided
 
