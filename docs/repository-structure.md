@@ -1107,7 +1107,8 @@ A release takes these steps:
    record, signs the annotated tag `vX.Y.Z` on the candidate's exact commit, and pushes `main` and the tag in one atomic
    push.
 4. **The tag starts `release.yml`,** Dev-Workflows' release workflow rendered from `dev-workflows.json`'s `release`
-   by the install command, in the `release` environment. Its release check holds the tag to the gate's record and the
+   by the install command. Its publishing jobs run in the GitHub environment `release`, whose deployment rules
+   admit only `main` and tags `v*`. Its release check holds the tag to the gate's record and the
    release manifest, and each carried-forward package to its copy at every destination. It attaches the candidate's
    packages and the release manifest to the tag's GitHub release with their digests, then publishes the packages the
    release publishes, each after the packages it depends on, to every destination `dev-workflows.json`'s
