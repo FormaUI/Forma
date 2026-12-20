@@ -1551,6 +1551,36 @@ finally {
     Remove-Item -LiteralPath $baselineFolder -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# The package set's consumer is written into an empty folder alone, and from a release manifest that can be read, so a
+# folder an earlier run left, or a manifest that isn't one, fails before anything restores.
+$setFolder = Join-Path $temporaryFolder "forma-package-set-$([guid]::NewGuid().ToString('N'))"
+$setName = "the package set's consumer refuses a folder that isn't empty and a release manifest that can't be read, before it restores"
+
+try {
+    $leftOver = Join-Path $setFolder 'left-over'
+    $null = New-Item -ItemType Directory -Force -Path $leftOver
+    [System.IO.File]::WriteAllText((Join-Path $leftOver 'PackageSet.csproj'), '<Project />')
+    $broken = Join-Path $setFolder 'broken.json'
+    [System.IO.File]::WriteAllText($broken, 'not json')
+    $refusals = foreach ($attempt in @(@{ Manifest = $broken; Path = $leftOver; Expect = "isn't empty" }, @{ Manifest = $broken; Path = (Join-Path $setFolder 'fresh'); Expect = "can't be read" })) {
+        try {
+            $null = Test-PackageSet -RepositoryRoot $repositoryRoot -Manifest $attempt.Manifest -Packages $setFolder -Path $attempt.Path
+            "the consumer in $($attempt.Path) was written, where it should have been refused with '$($attempt.Expect)'"
+        }
+        catch {
+            if ($_.Exception.Message -notmatch [regex]::Escape($attempt.Expect)) { "the refusal said '$($_.Exception.Message)', where it should say '$($attempt.Expect)'" }
+        }
+    }
+    $wrong = @($refusals) + @(if (Test-Path -LiteralPath (Join-Path $setFolder 'fresh' 'PackageSet.csproj')) { 'a consumer was written from a manifest that could not be read' })
+    $packageSet = [pscustomobject]@{ Name = $setName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $packageSet = [pscustomobject]@{ Name = $setName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+finally {
+    Remove-Item -LiteralPath $setFolder -Recurse -Force -ErrorAction SilentlyContinue
+}
+
 
 # The emulator's lifetime is held against stand-ins for the SDK's adb and emulator, which record what they are asked: an
 # emulator a run boots is stopped through adb once the run ends, passed or failed, and one the run found running is left
@@ -1651,7 +1681,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $checkMap, $affected, $tree, $relayCheck, $linuxStep, $packageBaselines, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $checkMap, $affected, $tree, $relayCheck, $linuxStep, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }

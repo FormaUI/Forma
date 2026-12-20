@@ -574,6 +574,46 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
+      - name: Read the SDK pin
+        if: steps.manifest.outputs.manifest != ''
+        id: pin
+        shell: bash
+        run: |
+          version=$(jq -er .sdk.version global.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Set up .NET
+        if: steps.manifest.outputs.manifest != ''
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          dotnet-version: ${{ steps.pin.outputs.version }}
+
+      # The complete set's check runs the tooling of the Dev-Workflows release the repository follows.
+      - name: Take the Dev-Workflows release the repository follows
+        if: steps.manifest.outputs.manifest != ''
+        shell: pwsh
+        run: |
+          $release = (Get-Content -LiteralPath .claude/dev-workflows.json -Raw | ConvertFrom-Json).release
+          git clone --quiet --depth 1 --branch "v$release" https://github.com/AlonSoft-net/Dev-Workflows (Join-Path $HOME '.dev-workflows' "v$release")
+          if ($LASTEXITCODE -ne 0) { throw "Dev-Workflows v$release could not be cloned." }
+
+      # Every package the release manifest lists installs together in a consumer of its own, at the manifest's versions, a
+      # package the release carries forward from nuget.org.
+      - name: Install the release's complete set
+        if: steps.manifest.outputs.manifest != ''
+        shell: pwsh
+        env:
+          MANIFEST: ${{ steps.manifest.outputs.manifest }}
+        run: |
+          Import-Module ./scripts/build/Forma.Build.psd1
+          $results = @(Test-PackageSet -RepositoryRoot . -Manifest $env:MANIFEST -Packages packages -Path (Join-Path $env:RUNNER_TEMP 'package-set'))
+          $devWorkflows = Import-DevWorkflowsModule -RepositoryRoot .
+          $failed = & $devWorkflows.ExportedCommands['Write-CheckResult'] -Title "The release's complete set at its release manifest's versions" -Result $results
+          if ($failed -gt 0) { exit 1 }
+
       - name: Keep the packages
         if: github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/'))
         uses: actions/upload-artifact@v7

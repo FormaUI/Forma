@@ -5673,6 +5673,125 @@ function Write-PackageBaselineFile {
 
 <#
 .SYNOPSIS
+Installs a release's complete set of packages into a consumer of its own, and checks what the consumer resolved
+against the release manifest.
+
+.DESCRIPTION
+Writes a project into Path that references every package the release manifest lists, at its version, for Windows, the
+one platform every package has an asset for. Path holds build files of its own, so no file of the repository's
+reaches the project, and a NuGet configuration that takes Forma's packages from the folder of the packages the
+release built, or from nuget.org, where a package the release carries forward is published, and every other package
+from nuget.org. It restores the project into a packages folder in Path, and checks through Dev-Workflows'
+Test-PackageResolution -Complete that it resolved every package the release manifest lists, directly or through
+another, at the release manifest's version.
+
+.PARAMETER RepositoryRoot
+The repository whose Dev-Workflows release supplies Test-PackageResolution, and whose build properties name the target
+framework.
+
+.PARAMETER Manifest
+The release manifest, or a file listing the packages and their versions as one does.
+
+.PARAMETER Packages
+The folder holding the packages the release built.
+
+.PARAMETER Path
+An empty folder, or none, for the consumer.
+
+.OUTPUTS
+Test-PackageResolution's check results, one for the consumer, or one naming the restore's failure.
+#>
+function Test-PackageSet {
+    [CmdletBinding()]
+    [OutputType([psobject])]
+    param(
+        [Parameter(Mandatory)] [string] $RepositoryRoot,
+        [Parameter(Mandatory)] [string] $Manifest,
+        [Parameter(Mandatory)] [string] $Packages,
+        [Parameter(Mandatory)] [string] $Path
+    )
+
+    $devWorkflowsModule = Import-DevWorkflowsModule -RepositoryRoot $RepositoryRoot
+    # .NET reads a relative path from the process's directory, so each path is resolved from PowerShell's location.
+    $resolve = { param([string] $Item) $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Item) }
+    $Manifest = & $resolve $Manifest
+    $Packages = & $resolve $Packages
+    $Path = & $resolve $Path
+
+    if ((Test-Path -LiteralPath $Path) -and @(Get-ChildItem -LiteralPath $Path -Force).Count -gt 0) {
+        throw "$Path isn't empty, and the package set's consumer is written into an empty folder."
+    }
+
+    $listed = try {
+        (Get-Content -LiteralPath $Manifest -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop).packages.PSObject.Properties
+    }
+    catch {
+        throw "The release manifest $Manifest can't be read: $($_.Exception.Message)"
+    }
+
+    $framework = [regex]::Match((Get-Content -LiteralPath (Join-Path $RepositoryRoot 'Directory.Build.props') -Raw), '<TargetFramework>(?<framework>[^<]+)</TargetFramework>').Groups['framework'].Value
+
+    if (-not $framework) {
+        throw "The repository's Directory.Build.props names no TargetFramework for the package set's consumer to target."
+    }
+
+    $escape = { param([string] $Text) [System.Security.SecurityElement]::Escape($Text) }
+    $references = @(foreach ($package in @($listed) | Sort-Object -Property Name) {
+            "        <PackageReference Include=`"$(& $escape $package.Name)`" Version=`"[$(& $escape "$($package.Value)")]`" />"
+        })
+    $null = New-Item -ItemType Directory -Force -Path $Path
+    $files = [ordered]@{
+        'Directory.Build.props'    = '<Project />'
+        'Directory.Build.targets'  = '<Project />'
+        'Directory.Packages.props' = '<Project><PropertyGroup><ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally></PropertyGroup></Project>'
+        'PackageSet.csproj'        = @(
+            '<Project Sdk="Microsoft.NET.Sdk">'
+            '    <PropertyGroup>'
+            "        <TargetFramework>$(& $escape $framework)-windows10.0.19041.0</TargetFramework>"
+            '        <EnableWindowsTargeting>true</EnableWindowsTargeting>'
+            '        <RestorePackagesPath>$(MSBuildThisFileDirectory)packages</RestorePackagesPath>'
+            '    </PropertyGroup>'
+            '    <ItemGroup>'
+            $references
+            '    </ItemGroup>'
+            '</Project>'
+        ) -join "`n"
+        'nuget.config'             = @(
+            '<configuration>'
+            '    <packageSources>'
+            '        <clear />'
+            '        <add key="nuget.org" value="https://api.nuget.org/v3/index.json" protocolVersion="3" />'
+            "        <add key=`"release`" value=`"$(& $escape $Packages)`" />"
+            '    </packageSources>'
+            '    <packageSourceMapping>'
+            '        <clear />'
+            '        <packageSource key="nuget.org">'
+            '            <package pattern="*" />'
+            '            <package pattern="formaui-net.*" />'
+            '        </packageSource>'
+            '        <packageSource key="release">'
+            '            <package pattern="formaui-net.*" />'
+            '        </packageSource>'
+            '    </packageSourceMapping>'
+            '</configuration>'
+        ) -join "`n"
+    }
+
+    foreach ($name in $files.Keys) {
+        [System.IO.File]::WriteAllText((Join-Path $Path $name), $files[$name] + "`n")
+    }
+
+    $restore = @(dotnet restore (Join-Path $Path 'PackageSet.csproj') --nologo 2>&1)
+
+    if ($LASTEXITCODE -ne 0) {
+        return & $devWorkflowsModule.ExportedCommands['New-CheckResult'] -Check 'PackageSet.csproj' -Holds $false -Detail "its restore failed with $($LASTEXITCODE):`n$(($restore | ForEach-Object { "$_" }) -join "`n")"
+    }
+
+    & $devWorkflowsModule.ExportedCommands['Test-PackageResolution'] -Manifest $Manifest -Path $Path -Complete
+}
+
+<#
+.SYNOPSIS
 Tells what the Linux tier runs in: the image, the SDK it installs, and the volumes it keeps.
 
 .DESCRIPTION

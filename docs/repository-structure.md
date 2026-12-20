@@ -1085,7 +1085,10 @@ A release takes these steps:
    each package's version through Dev-Workflows' `actions/comparison-pass`, against the latest release's release
    manifest, and keeps the packages the release publishes, which the browser step packed at their versions, built the
    examples from and checked. A Windows job then packs the theme's MAUI part, which targets each platform it reaches,
-   for Android and Windows, deciding its version from the examples job's decisions. The run keeps both as the artifact
+   for Android and Windows, deciding its version from the examples job's decisions. The packages job installs the
+   complete set, every package the release manifest lists at its version, into a consumer of its own for Windows, the
+   one platform every package has an asset for, through `Test-PackageSet`, and checks what it resolved through
+   Dev-Workflows' `Test-PackageResolution -Complete`. The run keeps the packages as the artifact
    `packages`, with the release manifest `actions/release-manifest` writes beside them, and the gate's record, which
    `actions/gate-record` writes: the commit checked, the version it declares, and each file's name and SHA-256 digest.
 2. **Each known consumer that uses what the candidate changes pre-tests it from the candidate's feed.** The feed is

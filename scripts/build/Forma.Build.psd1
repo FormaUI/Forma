@@ -30,6 +30,7 @@
         'Test-BrowserScript',
         'Test-LinuxCheck',
         'Test-MobileExample',
+        'Test-PackageSet',
         'Test-Solution',
         'Test-SolutionFormat',
         'Test-SolutionLocale',

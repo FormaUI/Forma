@@ -30,7 +30,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
 | [A host's requests](#a-hosts-requests) | Nine components implemented, forty-five changes fixed and one already met |
 | [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, fixed in `1.0.0-preview.31`; another format's locale files embedded by the build, a lookup answered from them, a pack referenced as a project read, the emoji picker's count in Hebrew and Spanish, and a `.resx` locale file embedded as written, fixed in `1.0.0-preview.32` |
-| [Package versions](#package-versions) | Turned on with Dev-Workflows `1.0.0-rc.3`, first released in Forma's next release; the complete set's install check open for the maintainer |
+| [Package versions](#package-versions) | Turned on with Dev-Workflows `1.0.0-rc.3`, first released in Forma's next release; every step in place |
 | [A security check](#a-security-check) | Every step in place |
 | [A stability check](#a-stability-check) | Done: fixed in `1.0.0-preview.32` and on `dev` for `1.0.0-preview.33`, its two costs and a large selection's measured and cut, a long chart's render open for the maintainer |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
@@ -422,8 +422,8 @@ The steps:
 4. ✅ The full gate runs both passes and the reproducibility check through Dev-Workflows' comparison pass. The examples'
    Linux job packs its packages first and the MAUI part's job after it, reading its decisions, and the examples and the
    locale file format checks build against the release's packages, a carried-forward one restored as published.
-5. The full gate installs the complete set at the release manifest's versions. No project of Forma's references every
-   package, so the check needs a consumer of the whole set, which waits on the maintainer's decision.
+5. ✅ The full gate installs the complete set at the release manifest's versions, in a consumer of its own that
+   `Test-PackageSet` writes, and checks what it resolved through `Test-PackageResolution -Complete`.
 6. ✅ The release workflow takes Dev-Workflows' actions that attach the release manifest, verify the carried-forward
    packages and push only what the release published.
 7. ✅ Package validation compares each package a release publishes with its own previous version, where that version

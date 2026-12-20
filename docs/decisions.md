@@ -7,6 +7,21 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The complete set installs into a consumer written from the release manifest
+
+*December 21, 2026, by a session, carrying out the package versions plan.*
+
+- **Decided:** the full gate's packages job installs every package the release manifest lists, at its version, into a
+  consumer `Test-PackageSet` writes from the manifest, and checks what it resolved through Dev-Workflows'
+  `Test-PackageResolution -Complete`. The consumer targets Windows, the one platform every package has an asset for,
+  with build files of its own, and takes Forma's packages from the release's packages or nuget.org.
+- **Why:** no project of Forma's references every package, so no existing restore resolves the whole set. A consumer
+  written from the manifest needs no list kept in step with the packages. On every package at `1.0.0-preview.32` it
+  restores and resolves all 64 in a minute and a half, and a set listing `formaui-net.Framework.Localization` at
+  `1.0.0-preview.31` beside the rest fails its restore with NU1605.
+- **Turned down:** a checked-in project referencing every package, which a new package has to be added to by hand; and
+  running the set's restore on Linux and Windows apart, since a Windows target holds every package's asset.
+
 ## Package validation compares a package with its previous release candidate or stable version
 
 *December 21, 2026, by a session, carrying out the package versions plan on the maintainer's decision of the same day
