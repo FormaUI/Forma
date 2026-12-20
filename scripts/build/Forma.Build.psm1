@@ -5587,6 +5587,92 @@ function Import-DevWorkflowsModule {
 
 <#
 .SYNOPSIS
+Writes the MSBuild file that has package validation compare each package a release publishes with its own previous
+version, and returns the MSBuild argument that has a pack read it.
+
+.DESCRIPTION
+A package's previous version is its version in the release its pack job's comparison pass compared against, as that
+release's release manifest lists it. From the first release candidate on, a release changes Forma's contract by
+compatible fixes alone, so a package whose previous version is a release candidate or a stable release is compared
+with it. A package whose previous version is an earlier stage, which a release candidate may break, a package new since
+that release, and one the release carries forward, which it doesn't publish, are compared with none. A release with
+no release manifest, such as one before individual package versions or none at all, gives no previous version.
+
+The release manifest is read through Dev-Workflows' Read-ReleaseManifest, which the caller imports, and which checks it
+against the digests attached to its GitHub release.
+
+.PARAMETER Decisions
+The package-decisions.json the pack job's comparison pass wrote.
+
+.PARAMETER Repository
+The repository whose GitHub releases hold the release manifests, as owner/name.
+
+.PARAMETER Path
+The MSBuild file to write.
+
+.OUTPUTS
+The MSBuild argument that names the file, or nothing where no package is compared, and no file is written.
+#>
+function Write-PackageBaselineFile {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)] [string] $Decisions,
+        [Parameter(Mandatory)] [ValidatePattern('^[\w.-]+/[\w.-]+$')] [string] $Repository,
+        [Parameter(Mandatory)] [string] $Path
+    )
+
+    $pass = try {
+        Get-Content -LiteralPath $Decisions -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+    }
+    catch {
+        throw "The pack job's decisions in $Decisions can't be read: $($_.Exception.Message)"
+    }
+
+    if (-not "$($pass.baselineManifest)") {
+        return
+    }
+
+    # .NET reads a relative path from the process's directory, so the path is resolved from PowerShell's location.
+    $Path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+    $manifest = Read-ReleaseManifest -Repository $Repository -Version "$($pass.baseline)" -Directory (Join-Path (Split-Path -Parent $Path) 'baseline-manifest')
+
+    if (-not $manifest) {
+        throw "The decisions in $Decisions compare against $($pass.baseline)'s release manifest, which its GitHub release doesn't hold."
+    }
+
+    $previousVersions = @{}
+
+    foreach ($package in $manifest.packages.PSObject.Properties) {
+        $previousVersions[$package.Name] = "$($package.Value)"
+    }
+
+    # A release candidate or a stable release, whose contract a later release keeps.
+    $frozen = '^\d+\.\d+\.\d+(-rc\.\d+)?$'
+    $groups = @(
+        foreach ($package in @($pass.packages | Where-Object { $_.ecosystem -ceq 'NuGet' -and $_.published } | Sort-Object -Property id)) {
+            $previous = $previousVersions["$($package.id)"]
+
+            if ($previous -and $previous -cmatch $frozen) {
+                "    <PropertyGroup Condition=`"'`$(PackageId)' == '$([System.Security.SecurityElement]::Escape("$($package.id)"))'`">"
+                "        <PackageValidationBaselineVersion>$([System.Security.SecurityElement]::Escape($previous))</PackageValidationBaselineVersion>"
+                '    </PropertyGroup>'
+            }
+        }
+    )
+
+    if ($groups.Count -eq 0) {
+        return
+    }
+
+    $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path)
+    $lines = @('<Project>', "    <!-- Each package's previous version in $([System.Security.SecurityElement]::Escape("$($pass.baseline)")), which package validation compares it with. -->") + $groups + @('</Project>')
+    [System.IO.File]::WriteAllText($Path, ($lines -join "`n") + "`n")
+    "-p:FormaPackageBaselines=$Path"
+}
+
+<#
+.SYNOPSIS
 Tells what the Linux tier runs in: the image, the SDK it installs, and the volumes it keeps.
 
 .DESCRIPTION

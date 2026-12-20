@@ -7,6 +7,26 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## Package validation compares a package with its previous release candidate or stable version
+
+*December 21, 2026, by a session, carrying out the package versions plan on the maintainer's decision of the same day
+that Forma's next release is `1.0.0-rc.1`, from which releases change Forma's contract by compatible fixes alone until
+`2.0.0`.*
+
+- **Decided:** a release's pack validates each package it publishes against the package's own previous version, its
+  version in the release manifest of the release the comparison pass compared against, where that version is a release
+  candidate or a stable release. A package whose previous version is a preview, a package new since that release, one
+  the release carries forward and a release whose previous release holds no release manifest are validated across
+  their targets alone. `Write-PackageBaselineFile` writes each package's `PackageValidationBaselineVersion` into a file
+  the pack reads, `FormaPackageBaselines`.
+- **Why:** from the first release candidate, a change that breaks a package's contract is a bug the release must not
+  publish, and package validation names it at the pack. A preview may break the one before it, so the first release
+  candidate is compared with none: `Forma.Framework.Composer` packed against `1.0.0-preview.32` fails on
+  `ComposerHistory(int)`, which `dev` replaced.
+- **Turned down:** validating from the first stable release alone, as Dev-Workflows' packages document sets for a
+  project whose release candidates may still break, which leaves the frozen contract unchecked until `1.0.0`; and
+  comparing with the product's previous release, which may never have published the package.
+
 ## Forma takes Dev-Workflows `1.0.0-rc.3` before its next release
 
 *December 20, 2026, by the maintainer.*

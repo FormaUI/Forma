@@ -30,7 +30,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
 | [A host's requests](#a-hosts-requests) | Nine components implemented, forty-five changes fixed and one already met |
 | [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, fixed in `1.0.0-preview.31`; another format's locale files embedded by the build, a lookup answered from them, a pack referenced as a project read, the emoji picker's count in Hebrew and Spanish, and a `.resx` locale file embedded as written, fixed in `1.0.0-preview.32` |
-| [Package versions](#package-versions) | Turned on with Dev-Workflows `1.0.0-rc.3`, first released in Forma's next release; the complete set's install check and package validation against each package's previous version open for the maintainer |
+| [Package versions](#package-versions) | Turned on with Dev-Workflows `1.0.0-rc.3`, first released in Forma's next release; the complete set's install check open for the maintainer |
 | [A security check](#a-security-check) | Every step in place |
 | [A stability check](#a-stability-check) | Done: fixed in `1.0.0-preview.32` and on `dev` for `1.0.0-preview.33`, its two costs and a large selection's measured and cut, a long chart's render open for the maintainer |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
@@ -426,9 +426,10 @@ The steps:
    package, so the check needs a consumer of the whole set, which waits on the maintainer's decision.
 6. ✅ The release workflow takes Dev-Workflows' actions that attach the release manifest, verify the carried-forward
    packages and push only what the release published.
-7. Package validation compares each package with its own previous version. Forma's package validation compares a
-   package's targets with each other alone, so comparing it with a previous version, which a pre-release may break,
-   waits on the maintainer's decision.
+7. ✅ Package validation compares each package a release publishes with its own previous version, where that version
+   is a release candidate or a stable release, as
+   [the decision](decisions.md#package-validation-compares-a-package-with-its-previous-release-candidate-or-stable-version)
+   sets out.
 8. ✅ A candidate for a consumer's pre-test is packed into Dev-Workflows' candidate feed, as
    [Branches and releases](repository-structure.md#branches-and-releases) sets out.
 9. ✅ The README's install section points a host at the upgrade command for upgrading.

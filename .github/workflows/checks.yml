@@ -391,20 +391,24 @@ jobs:
           pack-command: |
             dotnet pack Forma.slnx -c Release -o $env:PACKAGES_DIRECTORY ($env:PACKAGE_PROPERTIES -split ' ') --nologo -v:q
 
-      # Where the comparison pass decided, the examples' pack packs each package at its version and drops the rebuild of each
-      # one the release carries forward, which the example hosts restore from nuget.org as published; every other run packs
-      # every package at the product version.
+      # Where the comparison pass decided, the examples' pack packs each package at its version, validates each one it
+      # publishes against its previous version where that is a release candidate or a stable release, and drops the rebuild of
+      # each one the release carries forward, which the example hosts restore from nuget.org as published; every other run
+      # packs every package at the product version. The token reads the previous release's release manifest.
       - name: Run the examples' checks
         shell: pwsh
         env:
           DEV_WORKFLOWS_MODULE: ${{ steps.pass.outputs.module }}
           PACKAGE_DECISIONS: ${{ steps.pass.outputs.decisions }}
           PACKAGE_VERSIONS: ${{ steps.pass.outputs.versions }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           $release = @{}
           if ($env:PACKAGE_DECISIONS) {
               Import-Module $env:DEV_WORKFLOWS_MODULE
+              Import-Module ./scripts/build/Forma.Build.psd1
               $release.PackageProperties = @(Write-PackageVersionFile -Decisions $env:PACKAGE_DECISIONS -Versions $env:PACKAGE_VERSIONS -Path (Join-Path $env:RUNNER_TEMP 'package-versions.targets'))
+              $release.PackageProperties += @(Write-PackageBaselineFile -Decisions $env:PACKAGE_DECISIONS -Repository $env:GITHUB_REPOSITORY -Path (Join-Path $env:RUNNER_TEMP 'package-baselines' 'package-baselines.props'))
               $release.PackageVersions = $env:PACKAGE_VERSIONS
           }
           ./scripts/build/browser.ps1 -Examples @release
@@ -487,19 +491,22 @@ jobs:
           pack-command: |
             dotnet pack src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/Forma.Framework.Themes.Blazor.WebView.Maui.csproj -c Release -o $env:PACKAGES_DIRECTORY -p:FormaMauiPlatforms=android%3Bwindows ($env:PACKAGE_PROPERTIES -split ' ') --nologo -v:q
 
-      # Where the comparison pass decided, the part packs at its version, and its rebuild is dropped where the release carries
-      # it forward.
+      # Where the comparison pass decided, the part packs at its version, validated against its previous version as the
+      # examples' pack validates its packages, and its rebuild is dropped where the release carries it forward.
       - name: Pack the theme's MAUI part
         shell: pwsh
         env:
           DEV_WORKFLOWS_MODULE: ${{ steps.pass.outputs.module }}
           PACKAGE_DECISIONS: ${{ steps.pass.outputs.decisions }}
           PACKAGE_VERSIONS: ${{ steps.pass.outputs.versions }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           $properties = @()
           if ($env:PACKAGE_DECISIONS) {
               Import-Module $env:DEV_WORKFLOWS_MODULE
+              Import-Module ./scripts/build/Forma.Build.psd1
               $properties = @(Write-PackageVersionFile -Decisions $env:PACKAGE_DECISIONS -Versions $env:PACKAGE_VERSIONS -Path (Join-Path $env:RUNNER_TEMP 'package-versions.targets'))
+              $properties += @(Write-PackageBaselineFile -Decisions $env:PACKAGE_DECISIONS -Repository $env:GITHUB_REPOSITORY -Path (Join-Path $env:RUNNER_TEMP 'package-baselines' 'package-baselines.props'))
           }
           dotnet pack src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/Forma.Framework.Themes.Blazor.WebView.Maui.csproj -c Release -o artifacts/maui-packages -p:FormaMauiPlatforms=android%3Bwindows @properties --nologo
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

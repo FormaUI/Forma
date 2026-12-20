@@ -1484,6 +1484,73 @@ finally {
     Remove-Item -LiteralPath $dockerFolder -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# The file of each package's previous version is written from a pack job's decisions made for the purpose, against a
+# stand-in for Dev-Workflows' Read-ReleaseManifest that answers the baseline's manifest: a published NuGet package
+# whose previous version is a release candidate or a stable release is compared with it, and one at a preview, one the
+# release carries forward, one new since the baseline and an npm package are compared with none. Decisions without a
+# baseline's release manifest write no file.
+$baselineFolder = Join-Path $temporaryFolder "forma-baselines-$([guid]::NewGuid().ToString('N'))"
+$baselineName = "package validation compares each package a release publishes with its previous version where that is a release candidate or a stable release"
+
+try {
+    $null = New-Item -ItemType Directory -Path $baselineFolder
+    $withManifest = Join-Path $baselineFolder 'with-manifest.json'
+    $withoutManifest = Join-Path $baselineFolder 'without-manifest.json'
+    $baselinePackages = @(
+        [ordered]@{ ecosystem = 'NuGet'; id = 'formaui-net.Candidate'; version = '1.0.0-rc.2'; reason = 'changed'; published = $true; fingerprint = 'sha256:1' }
+        [ordered]@{ ecosystem = 'NuGet'; id = 'formaui-net.Stable'; version = '1.0.0-rc.2'; reason = 'changed'; published = $true; fingerprint = 'sha256:2' }
+        [ordered]@{ ecosystem = 'NuGet'; id = 'formaui-net.Preview'; version = '1.0.0-rc.2'; reason = 'changed'; published = $true; fingerprint = 'sha256:3' }
+        [ordered]@{ ecosystem = 'NuGet'; id = 'formaui-net.Carried'; version = '1.0.0-rc.1'; reason = 'unchanged'; published = $false; fingerprint = 'sha256:4' }
+        [ordered]@{ ecosystem = 'NuGet'; id = 'formaui-net.New'; version = '1.0.0-rc.2'; reason = 'new'; published = $true; fingerprint = 'sha256:5' }
+        [ordered]@{ ecosystem = 'npm'; id = 'forma-script'; version = '1.0.0-rc.2'; reason = 'changed'; published = $true; fingerprint = 'sha256:6' }
+    )
+    [System.IO.File]::WriteAllText($withManifest, ([ordered]@{ version = '1.0.0-rc.2'; baseline = '1.0.0-rc.1'; baselineManifest = 'sha256:manifest'; algorithm = 1; packages = $baselinePackages } | ConvertTo-Json -Depth 5))
+    [System.IO.File]::WriteAllText($withoutManifest, ([ordered]@{ version = '1.0.0-rc.1'; baseline = '1.0.0-preview.32'; baselineManifest = ''; algorithm = 1; packages = $baselinePackages } | ConvertTo-Json -Depth 5))
+    $written = Join-Path $baselineFolder 'written' 'baselines.props'
+    $unwritten = Join-Path $baselineFolder 'unwritten' 'baselines.props'
+
+    $outcome = & (Get-Module Forma.Build) {
+        param($WithManifest, $WithoutManifest, $Written, $Unwritten)
+
+        # The file looks the tooling's command up from where it's called, so it finds this one in place of Dev-Workflows'.
+        function Read-ReleaseManifest {
+            param([string] $Repository, [string] $Version, [string] $Directory)
+
+            if ($Repository -cne 'FormaUI/Forma' -or $Version -cne '1.0.0-rc.1') { throw "the release manifest of $Repository $Version was read" }
+            [pscustomobject]@{ packages = [pscustomobject]@{ 'formaui-net.Candidate' = '1.0.0-rc.1'; 'formaui-net.Stable' = '1.0.0'; 'formaui-net.Preview' = '1.0.0-preview.32'; 'formaui-net.Carried' = '1.0.0-rc.1'; 'forma-script' = '1.0.0-rc.1' } }
+        }
+
+        [pscustomobject]@{
+            Written   = @(Write-PackageBaselineFile -Decisions $WithManifest -Repository 'FormaUI/Forma' -Path $Written)
+            Unwritten = @(Write-PackageBaselineFile -Decisions $WithoutManifest -Repository 'FormaUI/Forma' -Path $Unwritten)
+        }
+    } $withManifest $withoutManifest $written $unwritten
+
+    [xml] $baselineFile = if (Test-Path -LiteralPath $written) { Get-Content -LiteralPath $written -Raw } else { '<Project />' }
+    $compared = @{}
+
+    foreach ($group in @($baselineFile.Project.PropertyGroup)) {
+        $compared[[regex]::Match($group.Condition, "== '([^']+)'").Groups[1].Value] = $group.PackageValidationBaselineVersion
+    }
+
+    $wrong = @(
+        if ("$($outcome.Written)" -cne "-p:FormaPackageBaselines=$written") { "the file with a baseline's manifest was given as '$($outcome.Written)'" }
+        if ($compared['formaui-net.Candidate'] -cne '1.0.0-rc.1') { "the package at a release candidate was compared with '$($compared['formaui-net.Candidate'])'" }
+        if ($compared['formaui-net.Stable'] -cne '1.0.0') { "the package at a stable release was compared with '$($compared['formaui-net.Stable'])'" }
+        foreach ($id in 'formaui-net.Preview', 'formaui-net.Carried', 'formaui-net.New', 'forma-script') {
+            if ($compared.ContainsKey($id)) { "$id was compared with $($compared[$id])" }
+        }
+        if ($outcome.Unwritten.Count -ne 0 -or (Test-Path -LiteralPath $unwritten)) { "decisions without a baseline's manifest gave '$($outcome.Unwritten)' or wrote a file" }
+    )
+    $packageBaselines = [pscustomobject]@{ Name = $baselineName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $packageBaselines = [pscustomobject]@{ Name = $baselineName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+finally {
+    Remove-Item -LiteralPath $baselineFolder -Recurse -Force -ErrorAction SilentlyContinue
+}
+
 
 # The emulator's lifetime is held against stand-ins for the SDK's adb and emulator, which record what they are asked: an
 # emulator a run boots is stopped through adb once the run ends, passed or failed, and one the run found running is left
@@ -1584,7 +1651,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $checkMap, $affected, $tree, $relayCheck, $linuxStep, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $checkMap, $affected, $tree, $relayCheck, $linuxStep, $packageBaselines, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }

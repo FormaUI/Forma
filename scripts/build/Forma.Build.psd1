@@ -34,6 +34,7 @@
         'Test-SolutionFormat',
         'Test-SolutionLocale',
         'Write-BuildSummary',
+        'Write-PackageBaselineFile',
         'Write-CheckReport'
     )
 

@@ -1074,7 +1074,10 @@ Work lands on `dev`, and a release moves `main` to a tested candidate's exact co
 [Individual package versions](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/README.md#individual-package-versions)
 sets out. The root properties file holds the product version, which a commit on `dev` sets before the candidate's
 final run. A release publishes each package that changed at that version, and carries every other one forward at the
-version of the release that published it. Its release manifest lists each package's version.
+version of the release that published it. Its release manifest lists each package's version. The pack validates each
+package it publishes against the package's own previous version, where that version is a release candidate or a
+stable release, through the file `Write-PackageBaselineFile` writes from the pack job's decisions, so a release
+candidate's contract changes by compatible fixes alone.
 
 A release takes these steps:
 
