@@ -2921,9 +2921,11 @@ function Test-BrowserCheck {
         $isExampleLintFailed = $false
 
         if ($needsExamples) {
-            foreach ($folder in @($packagesOutput, $examplesOutput)) {
-                if (Test-Path -LiteralPath $folder) {
-                    Remove-Item -LiteralPath $folder -Recurse -Force
+            # An earlier run's file of each package's version goes with its packages, so the locale file format checks read
+            # this run's alone.
+            foreach ($path in @($packagesOutput, $examplesOutput, $examplePackageVersions)) {
+                if (Test-Path -LiteralPath $path) {
+                    Remove-Item -LiteralPath $path -Recurse -Force
                 }
             }
 

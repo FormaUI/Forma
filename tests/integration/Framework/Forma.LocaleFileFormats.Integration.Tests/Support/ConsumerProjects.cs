@@ -7,17 +7,20 @@ using System.Text.RegularExpressions;
 
 using Forma.Tests.Shared;
 
-/// <summary>The projects in <c>Fixtures</c>, a developer's own, reaching Forma through the packages the examples' step packed alone: a format of locale files written as lines, another vendor's format of the same extension, a library whose package brings the first, and the applications built on them.</summary>
+/// <summary>The projects in <c>Fixtures</c>, a developer's own, reaching Forma through its packages alone, those the examples' step packed and those a release carries forward: a format of locale files written as lines, another vendor's format of the same extension, a library whose package brings the first, and the applications built on them.</summary>
 /// <remarks>
-/// Before any check, the version the step packed is cleared from the folder the projects restore into, with the formats'
-/// and the library's packages, which are then packed into the fixture's feed, so every restore takes what this run
-/// packed. Every build writes beneath <c>artifacts/browser/formats</c>, which a run starts empty, and runs with no build
-/// server, so nothing it starts outlives it.
+/// Before any check, each package the step packed is cleared from the folder the projects restore into, at the version
+/// it packed it at, with the formats' and the library's packages, which are then packed into the fixture's feed, so every
+/// restore takes what this run packed. Where a release's packages take versions of their own, the projects build at the
+/// versions the file the step wrote lists, a package the release carries forward restored as published. Every build
+/// writes beneath <c>artifacts/browser/formats</c>, which a run starts empty, and runs with no build server, so nothing it
+/// starts outlives it.
 /// </remarks>
 public sealed partial class ConsumerProjects : IAsyncLifetime
 {
     private static readonly string Repository = RepositoryFolder.Find();
     private static readonly string FormaPackages = Path.Combine(Repository, "artifacts", "browser", "packages");
+    private static readonly string FormaPackageVersions = Path.Combine(Repository, "artifacts", "browser", "package-versions.props");
     private static readonly string RestoreFolder = Path.Combine(Repository, "artifacts", "r");
     private static readonly string[] FixturePackages = ["Contoso.Localization.Lines", "Fabrikam.Localization.Lines", "Contoso.Widgets"];
 
@@ -30,13 +33,17 @@ public sealed partial class ConsumerProjects : IAsyncLifetime
     /// <summary>The folder every build writes beneath, a published application's among them.</summary>
     public string Output { get; } = Path.Combine(Repository, "artifacts", "browser", "formats");
 
-    /// <summary>The version the examples' step packed Forma's packages at.</summary>
-    public string FormaVersion { get; private set; } = string.Empty;
+    // The property that gives every build the versions of Forma's packages: the file of each package's version the
+    // examples' step wrote, or the one version it packed every package at.
+    private string _formaVersionProperty = string.Empty;
 
     /// <inheritdoc />
     public async ValueTask InitializeAsync()
     {
-        FormaVersion = ReadFormaVersion();
+        _formaVersionProperty = File.Exists(FormaPackageVersions) ? $"-p:FormaPackageVersions={FormaPackageVersions}" : $"-p:FormaVersion={ReadFormaVersion()}";
+        HashSet<string> packedPackages = Directory.Exists(FormaPackages)
+            ? Directory.GetFiles(FormaPackages, "*.nupkg").Select(path => Path.GetFileName(path)).ToHashSet(StringComparer.OrdinalIgnoreCase)
+            : [];
 
         if (Directory.Exists(Output))
         {
@@ -54,7 +61,7 @@ public sealed partial class ConsumerProjects : IAsyncLifetime
             }
             else if (id.StartsWith("formaui-net.", StringComparison.OrdinalIgnoreCase))
             {
-                foreach (var version in Directory.GetDirectories(package).Where(version => string.Equals(Path.GetFileName(version), FormaVersion, StringComparison.OrdinalIgnoreCase)))
+                foreach (var version in Directory.GetDirectories(package).Where(version => packedPackages.Contains($"{id}.{Path.GetFileName(version)}.nupkg")))
                 {
                     Directory.Delete(version, recursive: true);
                 }
@@ -79,11 +86,11 @@ public sealed partial class ConsumerProjects : IAsyncLifetime
     public string GetProjectPath(string name)
         => Path.Combine(Folder, name, $"{name}.csproj");
 
-    /// <summary>Runs dotnet with <paramref name="arguments"/>, against Forma's packages at the version the step packed.</summary>
+    /// <summary>Runs dotnet with <paramref name="arguments"/>, against Forma's packages at the versions the step packed them at.</summary>
     /// <param name="arguments">The command and its arguments.</param>
     /// <returns>What dotnet answered.</returns>
     public Task<CommandResult> RunDotnetAsync(params string[] arguments)
-        => RunAsync("dotnet", [.. arguments, $"-p:FormaVersion={FormaVersion}", "--disable-build-servers", "-nologo"]);
+        => RunAsync("dotnet", [.. arguments, _formaVersionProperty, "--disable-build-servers", "-nologo"]);
 
     /// <summary>Publishes the project <paramref name="name"/> names in Release, into a folder of its own.</summary>
     /// <param name="name">The project's name.</param>
@@ -156,7 +163,7 @@ public sealed partial class ConsumerProjects : IAsyncLifetime
         => ValueTask.CompletedTask;
 
     // The version of the localization runtime's package in the folder the examples' step packs Forma's packages into,
-    // which holds one version.
+    // which holds one version where the step wrote no file of each package's version.
     private static string ReadFormaVersion()
     {
         if (!Directory.Exists(FormaPackages))

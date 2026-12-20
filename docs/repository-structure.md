@@ -641,8 +641,9 @@ the format's type. The suite is an xUnit program the browser step runs after the
 packages it packed for the examples, never `dotnet test`.
 
 **Its `Fixtures/` folder is that developer's repository.** It has build files, a NuGet configuration and package
-versions of its own, takes Forma's packages from the folder the browser step packs them into, and references no Forma
-project; it reads only the platform's package versions from the repository, as the examples do. It holds:
+versions of its own, takes Forma's packages from the folder the browser step packs them into, at the versions the step
+packed them at, a package a release carries forward from nuget.org, and references no Forma project; it reads only the
+platform's package versions from the repository, as the examples do. It holds:
 
 - a format package, `Contoso.Localization.Lines`, and a second claiming the same files, `Fabrikam.Localization.Lines`;
 - a library whose locale files are in that format, `Contoso.Widgets`;
@@ -652,8 +653,8 @@ project; it reads only the platform's package versions from the repository, as t
   format packages, whose build fails.
 
 **Each run packs the fixture's packages afresh** into `artifacts/browser/formats`, where the fixture builds, and
-clears them and Forma's packed version from the examples' packages folder, so no package restored before stands in
-for one just packed. The fixture's packages are prereleases, since a package depending on a prerelease of Forma's must be
+clears them and each Forma package at the version the browser step packed it at from the examples' packages folder, so
+no package restored before stands in for one just packed. The fixture's packages are prereleases, since a package depending on a prerelease of Forma's must be
 one.
 
 ### Known failures

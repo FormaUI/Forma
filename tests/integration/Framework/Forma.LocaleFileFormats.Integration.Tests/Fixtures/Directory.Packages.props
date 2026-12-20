@@ -4,8 +4,8 @@
         Locale File Format Fixture Package Versions
 
         The platform's packages at the versions the repository builds with, so the fixture takes each update the
-        repository takes; Forma's at the version a run packed them at; and the fixture's own at the version its build
-        packs them at.
+        repository takes; Forma's at the version a run packed them at, or at each package's own version where a release's
+        packages take versions of their own; and the fixture's own at the version its build packs them at.
     -->
 
     <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Packages.props', '$(MSBuildThisFileDirectory)..'))" />
@@ -15,6 +15,9 @@
         <PackageVersion Include="formaui-net.Framework.Localization.Json" Version="$(FormaVersion)" />
         <PackageVersion Include="formaui-net.Framework.Localization.Runtime" Version="$(FormaVersion)" />
     </ItemGroup>
+
+    <!-- A release whose packages take versions of their own gives each package its version in a file of its own, which the examples' step writes. -->
+    <Import Project="$(FormaPackageVersions)" Condition="'$(FormaPackageVersions)' != ''" />
 
     <ItemGroup>
         <PackageVersion Include="Contoso.Localization.Lines" Version="$(Version)" />
