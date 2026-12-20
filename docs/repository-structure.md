@@ -1073,12 +1073,25 @@ A release takes these steps:
    theme's MAUI part, which targets each platform it reaches, for Android and Windows; the run keeps both as the artifact
    `packages`, beside the gate's record, which Dev-Workflows' `actions/gate-record` writes: the commit checked, the
    version it declares, and each package's file name and SHA-256 digest.
-2. **The maintainer's release command moves `main` and tags the candidate.** Dev-Workflows'
+2. **Each known consumer that uses what the candidate changes pre-tests it from the candidate's feed.** The feed is
+   filled in the main checkout's `.sandbox` from the `packages` artifact of the candidate's full run, through
+   Dev-Workflows' `New-CandidateFeed`, which adds each package the release carries forward, taken from the GitHub
+   release that published it and checked by its digests. A consumer upgrades to the feed in a snapshot worktree of its
+   own, through `Update-ProductRelease -Feed`, as
+   [Individual package versions](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/README.md#individual-package-versions)
+   sets out:
+
+   ```powershell
+   gh run download <run> --repo FormaUI/Forma --name packages --dir .sandbox/gate/<version>
+   New-CandidateFeed -Repository FormaUI/Forma -Version <version> -Packages .sandbox/gate/<version> -Path .sandbox/feed/<version>
+   ```
+
+3. **The maintainer's release command moves `main` and tags the candidate.** Dev-Workflows'
    [`commands/New-Release.ps1`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/README.md#the-release-command),
    run from a checkout of the Dev-Workflows release Forma follows, holds the release to the rules and to the gate's
    record, signs the annotated tag `vX.Y.Z` on the candidate's exact commit, and pushes `main` and the tag in one atomic
    push.
-3. **The tag starts `release.yml`.** It runs Dev-Workflows' release check, which holds the tag to the gate's record,
+4. **The tag starts `release.yml`.** It runs Dev-Workflows' release check, which holds the tag to the gate's record,
    and attaches the candidate's packages to the tag's GitHub release with their digests. It then publishes those
    packages, each after the packages it depends on, to nuget.org through its trusted publishing and to the
    organization's GitHub feed.
