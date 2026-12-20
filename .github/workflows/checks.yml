@@ -515,6 +515,21 @@ jobs:
           if-no-files-found: ${{ steps.pass.outputs.decisions != '' && 'ignore' || 'error' }}
           retention-days: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/')) && 90 || 14 }}
 
+      - name: Note the job's failure
+        if: failure() || cancelled()
+        shell: pwsh
+        run: New-Item -ItemType File -Force -Path 'artifacts/maui-result/job-failed' | Out-Null
+
+      # The job runs no check of its own, so the nightly report reads its failure as one outside its checks.
+      - name: Keep the job's result
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: checks-maui-windows-1
+          path: artifacts/maui-result
+          if-no-files-found: ignore
+          retention-days: 14
+
   # The release's packages, the gate's and the MAUI part's, and the release manifest Dev-Workflows writes beside them from
   # every pack job's decisions, where the packages take versions of their own. A candidate's or a long-term line's are kept
   # as one for its release, beside the run's record of the commit it checked, the version that commit declares and each
@@ -571,6 +586,21 @@ jobs:
           version-command: |
             Import-Module ./scripts/build/Forma.Build.psd1
             (Initialize-BuildContext).Version
+
+      - name: Note the job's failure
+        if: failure() || cancelled()
+        shell: pwsh
+        run: New-Item -ItemType File -Force -Path 'artifacts/packages-result/job-failed' | Out-Null
+
+      # The job runs no check of its own, so the nightly report reads its failure as one outside its checks.
+      - name: Keep the job's result
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: checks-packages-linux-1
+          path: artifacts/packages-result
+          if-no-files-found: ignore
+          retention-days: 14
 
   # A Blazor Hybrid application on a phone, a tablet or a Mac builds from Forma's packages on the platform's own machine,
   # with the MAUI workload for its platform, which the gate's machines have no use for. Android's builds on Linux, and
@@ -817,7 +847,7 @@ jobs:
   # started it, and its summary says so.
   report:
     name: report
-    needs: [dependencies, gate, browser-linux, browser-windows, examples, mobile, android, early]
+    needs: [dependencies, gate, browser-linux, browser-windows, examples, maui-package, packages, mobile, android, early]
     # A run cancelled as a whole files nothing; a job of it that ran out of time is reported as failed.
     if: always() && !cancelled() && fromJSON(inputs.parts).checks
     runs-on: ubuntu-latest
