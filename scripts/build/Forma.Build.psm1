@@ -2394,6 +2394,16 @@ Packs the solution, publishes the example hosts from its packages, lints their l
 examples publish, and runs the examples' smoke checks, the locale file format checks and the checks of the example
 hosts, and does no more.
 
+.PARAMETER PackageProperties
+The MSBuild arguments the examples' pack of the solution takes, such as those Dev-Workflows' release pass gives to pack
+each package at the version its release decided. Only -Examples takes them.
+
+.PARAMETER PackageVersions
+The package-versions.json Dev-Workflows' comparison pass wrote, listing each package's version in the release. A
+package it lists at another version than the one the repository declares is carried forward: its rebuild is removed
+once the packages' files are checked, and the example hosts restore it as it was published. The example hosts restore
+each of Forma's packages at the version it lists. Only -Examples takes it.
+
 .OUTPUTS
 The step's result.
 #>
@@ -2410,7 +2420,9 @@ function Test-BrowserCheck {
         [string[]] $LoadWith,
         [switch] $Publish,
         [ValidatePattern('^([1-9]\d*/[1-9]\d*)?$')] [string] $Shard,
-        [switch] $Examples
+        [switch] $Examples,
+        [string[]] $PackageProperties,
+        [string] $PackageVersions
     )
 
     $shareIndex, $shareCount = if ($Shard) { @($Shard.Split('/') | ForEach-Object { [int]$_ }) } else { 0, 0 }
@@ -2433,6 +2445,28 @@ function Test-BrowserCheck {
 
     if ($Examples -and $Filter) {
         throw '-Examples runs the examples'' checks, every one of them, which a filter has nothing to narrow.'
+    }
+
+    if (-not $Examples -and ($PackageProperties -or $PackageVersions)) {
+        throw '-PackageProperties and -PackageVersions give the examples'' pack its release''s versions, which only -Examples packs.'
+    }
+
+    # Each package's version in the release, by id, read before anything is built, so a file that can't be read fails first.
+    $listedVersions = [ordered]@{}
+
+    if ($PackageVersions) {
+        try {
+            foreach ($package in (Get-Content -LiteralPath $PackageVersions -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop).packages.PSObject.Properties) {
+                $listedVersions[$package.Name] = "$($package.Value)"
+            }
+        }
+        catch {
+            throw "The release's package versions in $PackageVersions can't be read: $($_.Exception.Message)"
+        }
+
+        if ($listedVersions.Count -eq 0) {
+            throw "The release's package versions in $PackageVersions list no package."
+        }
     }
 
     $hostProject = $Context.BrowserHost
@@ -2468,6 +2502,8 @@ function Test-BrowserCheck {
     $testPackageFile = ${function:Test-PackageFile}
     $clearExamplePackage = ${function:Clear-ExamplePackage}
     $version = $Context.Version
+    $packageProperties = @($PackageProperties | Where-Object { $_ })
+    $examplePackageVersions = Join-Path $Context.BrowserOutput 'package-versions.props'
     $solution = $Context.Solution
     $isVisible = $Visible.IsPresent
     $isEarly = $Early.IsPresent
@@ -2894,7 +2930,7 @@ function Test-BrowserCheck {
             # The packages are packed at the version a release would carry, so the examples are built from the packages a
             # release publishes.
             & $writeBuildPhase -Name 'packing the packages the examples are built from'
-            dotnet pack $solution -c Release -o $packagesOutput --nologo -v:q
+            dotnet pack $solution -c Release -o $packagesOutput --nologo -v:q @packageProperties
 
             if ($LASTEXITCODE -ne 0) {
                 return
@@ -2904,6 +2940,30 @@ function Test-BrowserCheck {
 
             if ($differences.Count -gt 0) {
                 throw "The packages' files differ from eng/package-files.txt, and what the pack made is in $($foundPackageFiles):`n   $($differences -join "`n   ")"
+            }
+
+            # A package the release carries forward was rebuilt with its published id and version and other bytes, so its
+            # rebuild is removed before anything restores from the folder, and the example hosts restore it as published.
+            $versionArguments = @()
+
+            if ($listedVersions.Count -gt 0) {
+                foreach ($id in @($listedVersions.Keys | Where-Object { $listedVersions[$_] -cne $version })) {
+                    $rebuild = Join-Path $packagesOutput "$id.$($listedVersions[$id]).nupkg"
+
+                    if (-not (Test-Path -LiteralPath $rebuild -PathType Leaf)) {
+                        throw "$id is carried forward at $($listedVersions[$id]), and the pack made no $rebuild to remove."
+                    }
+
+                    Remove-Item -LiteralPath $rebuild -Force
+                    Remove-Item -LiteralPath ([System.IO.Path]::ChangeExtension($rebuild, '.snupkg')) -Force -ErrorAction Ignore
+                    Write-Host "   $id is carried forward at $($listedVersions[$id]), so its rebuild is removed"
+                }
+
+                $versionLines = @(foreach ($id in $listedVersions.Keys) {
+                        "        <PackageVersion Update=`"$([System.Security.SecurityElement]::Escape($id))`" Version=`"$([System.Security.SecurityElement]::Escape($listedVersions[$id]))`" />"
+                    })
+                [System.IO.File]::WriteAllText($examplePackageVersions, ((@('<Project>', '    <ItemGroup>') + $versionLines + @('    </ItemGroup>', '</Project>')) -join "`n") + "`n")
+                $versionArguments = @("-p:FormaPackageVersions=$examplePackageVersions")
             }
 
             # The MAUI example on Windows takes the theme's MAUI part, which stands outside the solution and targets each platform, packed
@@ -2926,7 +2986,7 @@ function Test-BrowserCheck {
 
             foreach ($example in $exampleNames) {
                 & $writeBuildPhase -Name ("publishing the {0} example" -f $example)
-                dotnet publish (Join-Path $examplesFolder "Forma.Examples.$example") -c Release -o (Join-Path $examplesOutput $example) "-p:FormaVersion=$version" --force --nologo -v:q
+                dotnet publish (Join-Path $examplesFolder "Forma.Examples.$example") -c Release -o (Join-Path $examplesOutput $example) "-p:FormaVersion=$version" @versionArguments --force --nologo -v:q
 
                 if ($LASTEXITCODE -ne 0) {
                     return

@@ -54,6 +54,16 @@ its share of the Android checks alone on the Android environment's emulator.
 Packs the solution, publishes the example hosts from its packages, lints their locales where the Blazor Hybrid
 examples publish, and runs the examples' smoke checks and the checks of the example hosts, and does no more.
 
+.PARAMETER PackageProperties
+The MSBuild arguments the examples' pack of the solution takes, such as those Dev-Workflows' release pass gives to pack
+each package at the version its release decided. Only -Examples takes them.
+
+.PARAMETER PackageVersions
+The package-versions.json Dev-Workflows' comparison pass wrote, listing each package's version in the release. A
+package it lists at another version than the one the repository declares is carried forward: its rebuild is removed
+once the packages' files are checked, and the example hosts restore it as it was published. The example hosts restore
+each of Forma's packages at the version it lists. Only -Examples takes it.
+
 .EXAMPLE
 ./scripts/build/browser.ps1
 
@@ -86,7 +96,9 @@ param(
     [string[]] $LoadWith,
     [switch] $Publish,
     [string] $Shard,
-    [switch] $Examples
+    [switch] $Examples,
+    [string[]] $PackageProperties,
+    [string] $PackageVersions
 )
 
 Set-StrictMode -Version Latest
@@ -96,4 +108,4 @@ Import-Module (Join-Path $PSScriptRoot 'Forma.Build.psd1') -Force
 
 $context = Initialize-BuildContext -RepositoryRoot (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) -RecordProgress
 
-exit (Write-BuildSummary -Result @(Test-BrowserCheck -Context $context -Android:$Android -Visible:$Visible -Early:$Early -Filter $Filter -Times $Times -LoadWith $LoadWith -Publish:$Publish -Shard $Shard -Examples:$Examples -WhatIf:$WhatIfPreference))
+exit (Write-BuildSummary -Result @(Test-BrowserCheck -Context $context -Android:$Android -Visible:$Visible -Early:$Early -Filter $Filter -Times $Times -LoadWith $LoadWith -Publish:$Publish -Shard $Shard -Examples:$Examples -PackageProperties $PackageProperties -PackageVersions $PackageVersions -WhatIf:$WhatIfPreference))

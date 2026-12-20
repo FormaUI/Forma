@@ -1,7 +1,7 @@
 # Decisions
 
 The decisions a later session must keep for Forma, newest first, as
-[What outlives a session](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/records.md#what-outlives-a-session)
+[What outlives a session](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/records.md#what-outlives-a-session)
 sets out: each with what was decided, who decided it and when, why, and what was turned down. A decision that another
 document states, such as a design or a skill, is kept by that document, and its entry links it. A decision that
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
@@ -1158,7 +1158,7 @@ declaration to its own package.*
   - a fix known before the release goes into it, unless the maintainer puts it later.
 
   A commit carries no closing keyword, such as `Fixes`.
-  [When a release is cut](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/releases.md#when-a-release-is-cut)
+  [When a release is cut](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/releases.md#when-a-release-is-cut)
   states the general rule: a release carries every fix known when its candidate is cut.
 - **Why:** the nightly run opens an issue for each failing check, comments on it each night the check fails, and
   closes none. The open issues are where a flaky or failing check shows, so a release planned without them misses what

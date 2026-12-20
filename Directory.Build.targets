@@ -39,27 +39,27 @@
         <None Update="README.md" Pack="true" PackagePath="\" />
     </ItemGroup>
 
-    <!-- The release a package belongs to, whose tag names its changelog entry. -->
-    <PropertyGroup>
-        <_FormaReleaseTag>v$(VersionPrefix)</_FormaReleaseTag>
-        <_FormaReleaseTag Condition="'$(VersionSuffix)' != ''">v$(VersionPrefix)-$(VersionSuffix)</_FormaReleaseTag>
-    </PropertyGroup>
-
-    <!-- A package records the commit it was built from, ships its symbols beside it, links its release's changelog entry, and has its assemblies checked across its targets. -->
+    <!-- A package records the commit it was built from, ships its symbols beside it, and has its assemblies checked across its targets. -->
     <PropertyGroup>
         <PublishRepositoryUrl>true</PublishRepositoryUrl>
         <IncludeSymbols>true</IncludeSymbols>
         <SymbolPackageFormat>snupkg</SymbolPackageFormat>
         <EnablePackageValidation>true</EnablePackageValidation>
-        <PackageReleaseNotes>What this release changed is in Forma's changelog: https://github.com/FormaUI/Forma/blob/$(_FormaReleaseTag)/CHANGELOG.md</PackageReleaseNotes>
     </PropertyGroup>
 
-    <!-- A pre-release may break the one before it, so a package depends on Forma's other packages at its release's exact version while the release is one. -->
+    <!-- A package links the changelog at the tag of the release that published it, which its own version names. The version is final only once every file the project imports is read, a release pass's versions file among them, so a target reads it as the package's manifest is written. -->
+    <Target Name="SetPackageReleaseNotes" BeforeTargets="GenerateNuspec">
+        <PropertyGroup>
+            <PackageReleaseNotes>What this release changed is in Forma's changelog: https://github.com/FormaUI/Forma/blob/v$(PackageVersion)/CHANGELOG.md</PackageReleaseNotes>
+        </PropertyGroup>
+    </Target>
+
+    <!-- A pre-release may break the one before it, so a package depends on Forma's other packages at its release's exact version while the release is one. A version already pinned, as a release pass's versions file pins it, stays as it is. -->
     <Target Name="PinProjectPackageVersions" AfterTargets="_GetProjectReferenceVersions" Condition="'$(VersionSuffix)' != ''">
         <ItemGroup>
-            <_ExactProjectReferenceVersion Include="@(_ProjectReferencesWithVersions)" ProjectVersion="[%(_ProjectReferencesWithVersions.ProjectVersion)]" />
-            <_ProjectReferencesWithVersions Remove="@(_ProjectReferencesWithVersions)" />
-            <_ProjectReferencesWithVersions Include="@(_ExactProjectReferenceVersion)" />
+            <_ProjectReferencesWithVersions Condition="'%(_ProjectReferencesWithVersions.ProjectVersion)' != '' and !$([System.String]::Copy('%(_ProjectReferencesWithVersions.ProjectVersion)').StartsWith('['))">
+                <ProjectVersion>[%(_ProjectReferencesWithVersions.ProjectVersion)]</ProjectVersion>
+            </_ProjectReferencesWithVersions>
         </ItemGroup>
     </Target>
 

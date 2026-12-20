@@ -35,4 +35,7 @@
         <PackageVersion Include="formaui-net.Framework.Themes.WebView2" Version="$(FormaVersion)" />
     </ItemGroup>
 
+    <!-- A release whose packages take versions of their own gives each package its version in a file of its own, which a carried-forward package restores at as published. -->
+    <Import Project="$(FormaPackageVersions)" Condition="'$(FormaPackageVersions)' != ''" />
+
 </Project>

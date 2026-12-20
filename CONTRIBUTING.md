@@ -13,6 +13,6 @@ that's wrong and `feature/<name>` for every other change.
 Every commit on `dev`, `candidate` and `main` carries a verified signature. `main` holds the latest release, and only
 the maintainer's release command moves it, to the exact commit of a tested candidate, so a pull request goes into `dev`.
 
-[Dev-Workflows](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/README.md) sets out the rules every FormaUI project follows for its branches, commits and
+[Dev-Workflows](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/README.md) sets out the rules every FormaUI project follows for its branches, commits and
 releases, [the repository's structure](docs/repository-structure.md) the build and the checks, and
 [the verification design](docs/verification-design.md#branches-and-releases) when each check runs.

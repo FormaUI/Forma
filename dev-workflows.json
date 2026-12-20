@@ -5,5 +5,18 @@
             { "workflow": "canary.yml", "period": "7d" }
         ]
     },
-    "sdkTaker": {}
+    "sdkTaker": {},
+    "packageVersioning": "individual",
+    "release": {
+        "gateWorkflow": "full.yml",
+        "versionCommand": "Import-Module ./scripts/build/Forma.Build.psd1; (Initialize-BuildContext).Version",
+        "runner": "ubuntu-latest",
+        "packagesArtifact": "packages",
+        "name": "Forma",
+        "environment": "release",
+        "nugetUser": "soyeyalon"
+    },
+    "publishing": {
+        "nuget": ["https://api.nuget.org/v3/index.json", "https://nuget.pkg.github.com/FormaUI/index.json"]
+    }
 }

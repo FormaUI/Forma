@@ -375,8 +375,40 @@ jobs:
           }
           "FORMA_WEBVIEW_POLICY_APPS=$($examples -join ';')" >> $env:GITHUB_ENV
 
+      # Linux's first run packs the packages a release carries, so Dev-Workflows' comparison pass decides their versions there:
+      # it packs the solution twice at its comparison version, holds the two builds to each other, and decides each package's
+      # version against the latest release's release manifest, for the MAUI part's job to read after it.
+      - name: Decide the packages' versions
+        id: pass
+        if: runner.os == 'Linux' && matrix.attempt == 1
+        uses: AlonSoft-net/Dev-Workflows/actions/comparison-pass@8f7169d35fdfd6b28659db93aa68084febf7bee2 # v1.0.0-rc.3
+        with:
+          commit: ${{ inputs.commit }}
+          # The build reads the product version, a suffix or none.
+          version-command: |
+            Import-Module ./scripts/build/Forma.Build.psd1
+            (Initialize-BuildContext).Version
+          pack-command: |
+            dotnet pack Forma.slnx -c Release -o $env:PACKAGES_DIRECTORY ($env:PACKAGE_PROPERTIES -split ' ') --nologo -v:q
+
+      # Where the comparison pass decided, the examples' pack packs each package at its version and drops the rebuild of each
+      # one the release carries forward, which the example hosts restore from nuget.org as published; every other run packs
+      # every package at the product version.
       - name: Run the examples' checks
-        run: pwsh ./scripts/build/browser.ps1 -Examples
+        shell: pwsh
+        env:
+          DEV_WORKFLOWS_MODULE: ${{ steps.pass.outputs.module }}
+          PACKAGE_DECISIONS: ${{ steps.pass.outputs.decisions }}
+          PACKAGE_VERSIONS: ${{ steps.pass.outputs.versions }}
+        run: |
+          $release = @{}
+          if ($env:PACKAGE_DECISIONS) {
+              Import-Module $env:DEV_WORKFLOWS_MODULE
+              $release.PackageProperties = @(Write-PackageVersionFile -Decisions $env:PACKAGE_DECISIONS -Versions $env:PACKAGE_VERSIONS -Path (Join-Path $env:RUNNER_TEMP 'package-versions.targets'))
+              $release.PackageVersions = $env:PACKAGE_VERSIONS
+          }
+          ./scripts/build/browser.ps1 -Examples @release
+          exit $LASTEXITCODE
 
       - name: Note the job's failure
         if: failure() || cancelled()
@@ -392,22 +424,24 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      # The packages a candidate's or a long-term line's examples were built from and checked, which its release's packages
-      # are made of.
+      # The packages Linux's first run built the examples from and checked, each at the version its release decided: on a
+      # candidate or a long-term line, what its release's packages are made of, and on any other run what the comparison
+      # pass's outcome would publish.
       - name: Keep the packages
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/')) && runner.os == 'Linux' && matrix.attempt == 1
+        if: runner.os == 'Linux' && matrix.attempt == 1
         uses: actions/upload-artifact@v7
         with:
           name: packages-gate
           path: artifacts/browser/packages
           if-no-files-found: error
-          retention-days: 90
+          retention-days: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/')) && 90 || 14 }}
 
   # The theme's MAUI part targets each platform it reaches, Android and Windows, which the examples' Linux pack can't build, so a Windows
-  # machine with both MAUI workloads packs it, at the version the examples' pack packs the solution at.
+  # machine with both MAUI workloads packs it after that pack, whose decisions its comparison pass reads, since it depends on the
+  # solution's packages.
   maui-package:
     name: package (MAUI)
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/'))
+    needs: [examples]
     runs-on: windows-latest
 
     steps:
@@ -433,25 +467,61 @@ jobs:
       - name: Install the MAUI workloads
         run: dotnet workload install maui-android maui-windows
 
+      # A pass that decided nothing kept no decisions, which the download by pattern takes in its stride.
+      - name: Gather the examples' pack's decisions
+        uses: actions/download-artifact@v8
+        with:
+          pattern: package-decisions-*
+          path: ${{ runner.temp }}/earlier-decisions
+
+      - name: Decide the MAUI part's version
+        id: pass
+        uses: AlonSoft-net/Dev-Workflows/actions/comparison-pass@8f7169d35fdfd6b28659db93aa68084febf7bee2 # v1.0.0-rc.3
+        with:
+          commit: ${{ inputs.commit }}
+          earlier: ${{ runner.temp }}/earlier-decisions
+          # The build reads the product version, a suffix or none.
+          version-command: |
+            Import-Module ./scripts/build/Forma.Build.psd1
+            (Initialize-BuildContext).Version
+          pack-command: |
+            dotnet pack src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/Forma.Framework.Themes.Blazor.WebView.Maui.csproj -c Release -o $env:PACKAGES_DIRECTORY -p:FormaMauiPlatforms=android%3Bwindows ($env:PACKAGE_PROPERTIES -split ' ') --nologo -v:q
+
+      # Where the comparison pass decided, the part packs at its version, and its rebuild is dropped where the release carries
+      # it forward.
       - name: Pack the theme's MAUI part
         shell: pwsh
-        run: dotnet pack src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/Forma.Framework.Themes.Blazor.WebView.Maui.csproj -c Release -o artifacts/maui-packages -p:FormaMauiPlatforms=android%3Bwindows --nologo
+        env:
+          DEV_WORKFLOWS_MODULE: ${{ steps.pass.outputs.module }}
+          PACKAGE_DECISIONS: ${{ steps.pass.outputs.decisions }}
+          PACKAGE_VERSIONS: ${{ steps.pass.outputs.versions }}
+        run: |
+          $properties = @()
+          if ($env:PACKAGE_DECISIONS) {
+              Import-Module $env:DEV_WORKFLOWS_MODULE
+              $properties = @(Write-PackageVersionFile -Decisions $env:PACKAGE_DECISIONS -Versions $env:PACKAGE_VERSIONS -Path (Join-Path $env:RUNNER_TEMP 'package-versions.targets'))
+          }
+          dotnet pack src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/Forma.Framework.Themes.Blazor.WebView.Maui.csproj -c Release -o artifacts/maui-packages -p:FormaMauiPlatforms=android%3Bwindows @properties --nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($env:PACKAGE_DECISIONS) {
+              Remove-CarriedForwardPackage -Decisions $env:PACKAGE_DECISIONS -Directory artifacts/maui-packages | ForEach-Object { "$($_.Id) is carried forward at $($_.Version), so its rebuild is removed" }
+          }
 
       - name: Keep the MAUI part's package
         uses: actions/upload-artifact@v7
         with:
           name: packages-maui
           path: artifacts/maui-packages
-          if-no-files-found: error
-          retention-days: 90
+          if-no-files-found: ${{ steps.pass.outputs.decisions != '' && 'ignore' || 'error' }}
+          retention-days: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/')) && 90 || 14 }}
 
-  # A candidate's or a long-term line's packages, the gate's and the MAUI part's, kept as one for its release, and the
-  # run's record of the commit it checked, the version that commit declares and each package's file name and digest, which
-  # the release command and the release check hold the release to.
+  # The release's packages, the gate's and the MAUI part's, and the release manifest Dev-Workflows writes beside them from
+  # every pack job's decisions, where the packages take versions of their own. A candidate's or a long-term line's are kept
+  # as one for its release, beside the run's record of the commit it checked, the version that commit declares and each
+  # file's name and digest, which the release command and the release check hold the release to.
   packages:
     name: packages
     needs: [examples, maui-package]
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/'))
     runs-on: ubuntu-latest
 
     steps:
@@ -466,7 +536,24 @@ jobs:
           path: packages
           merge-multiple: true
 
+      - name: Write the release manifest
+        id: manifest
+        uses: AlonSoft-net/Dev-Workflows/actions/release-manifest@8f7169d35fdfd6b28659db93aa68084febf7bee2 # v1.0.0-rc.3
+        with:
+          packages: packages
+          commit: ${{ inputs.commit }}
+
+      - name: Keep the release manifest
+        if: steps.manifest.outputs.manifest != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-manifest
+          path: ${{ steps.manifest.outputs.manifest }}
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Keep the packages
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/'))
         uses: actions/upload-artifact@v7
         with:
           name: packages
@@ -475,7 +562,8 @@ jobs:
           retention-days: 90
 
       - name: Record the commit, its version and its packages
-        uses: AlonSoft-net/Dev-Workflows/actions/gate-record@352797333fe53bfc362715c841d90f207c9d8449 # v1.0.0-rc.1
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/'))
+        uses: AlonSoft-net/Dev-Workflows/actions/gate-record@8f7169d35fdfd6b28659db93aa68084febf7bee2 # v1.0.0-rc.3
         with:
           commit: ${{ inputs.commit }}
           packages: packages
@@ -772,6 +860,6 @@ jobs:
           ref: ${{ inputs.commit }}
 
       - name: Check the documents' links
-        uses: AlonSoft-net/Dev-Workflows/actions/documents@352797333fe53bfc362715c841d90f207c9d8449 # v1.0.0-rc.1
+        uses: AlonSoft-net/Dev-Workflows/actions/documents@8f7169d35fdfd6b28659db93aa68084febf7bee2 # v1.0.0-rc.3
         with:
           exclude: .git .sandbox node_modules artifacts bin obj
