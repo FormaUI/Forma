@@ -7,6 +7,17 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## Forma takes Dev-Workflows `1.0.0-rc.3` before its next release
+
+*December 20, 2026, by the maintainer.*
+
+- **Decided:** Forma takes Dev-Workflows `1.0.0-rc.3` before its next release, so that release is its first under
+  [individual package versions](#formas-packages-take-the-version-of-the-release-that-last-changed-them) and publishes
+  every package as the baseline. The root `dev-workflows.json` sets `"packageVersioning": "individual"` in the take.
+- **Why:** the maintainer wants Forma's next release to be its first under individual versions, rather than one more
+  under the one version. `1.0.0-rc.3` carries the model, as it answers Forma's request 16.
+- **Turned down:** a session's proposal to release on `1.0.0-rc.1` first and take `1.0.0-rc.3` after.
+
 ## A chart's render at long spans stays as it is until a slot's content is decided
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, measuring the costs
@@ -778,7 +789,9 @@ December 18 by
 
 ## Forma's packages take the version of the release that last changed them
 
-*December 17, 2026, by the maintainer, refining a session's proposal.*
+*December 17, 2026, by the maintainer, refining a session's proposal. The release it turns on from superseded on
+December 20 by
+[Forma takes Dev-Workflows `1.0.0-rc.3` before its next release](#forma-takes-dev-workflows-100-rc3-before-its-next-release).*
 
 - **Decided:** a package's version is the version of the product release that last changed it. A release publishes a
   package for one of three reasons: its content changed, an exact pin of a pre-release dependency moved, or the

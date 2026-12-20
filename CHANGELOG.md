@@ -1,8 +1,10 @@
 # Changelog
 
-Each release of Forma's packages, newest first, every package of a release at its version. An entry is dated when its
-release is cut, and reads *Unreleased* until then. It lists every change a consumer can notice, and a change that
-breaks what the release before it allowed says how to migrate, as [Dev-Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/releases.md#the-release-record)
+Each release of Forma's packages, newest first. A change an entry lists is carried by the packages that release
+published, each at the release's version, and its release manifest lists every package's version. An entry is dated
+when its release is cut, and reads *Unreleased* until then. It lists every change a consumer can notice, and a change
+that breaks what the release before it allowed says how to migrate, as
+[Dev-Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/releases.md#the-release-record)
 set out. What Forma gained before its first release, month by month, is in [the feature history](FEATURE-HISTORY.md).
 
 ## `1.0.0-preview.33`
@@ -154,6 +156,12 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A data view takes a selection that changes thousands of items, its host's or its reader's, in a time that grows
   with the items, where it sorted every changed item's key. A virtualizing grid of 100,000 items takes a selection of
   all of them in a third of the time it took.
+- Each package is at the version of the release that last changed it. A release publishes the packages that changed,
+  at its own version, and carries every other one forward at the version of the release that published it, so one
+  release holds packages at several versions. Its GitHub release attaches its release manifest, which lists every
+  package's version, and Dev-Workflows' `Update-ProductRelease` moves a host's references to Forma's packages to the
+  versions a release lists, as [Upgrade](README.md#upgrade) sets out. This release publishes every package, as the
+  first under these versions.
 
 ## `1.0.0-preview.32`
 

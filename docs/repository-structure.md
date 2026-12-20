@@ -171,8 +171,9 @@ without either depending on the other.
 
 **A package depends on packages alone** and declares each one its own code requires, never one it reaches only
 through another. A component that is its own project depends on the product's package, and on another component's
-where its markup composes it. Every package ships at the one version the root build properties set, so a package
-depends on the others at the version it was built with.
+where its markup composes it. Each package ships at the version of the release that last changed it, as
+[Branches and releases](#branches-and-releases) sets out, and depends on the others at the versions it was built with,
+exactly while the release is a pre-release.
 
 **A Framework assembly that talks to the browser does so through an interop assembly.** An interop assembly is a
 package like any other that ships its scripts under its own static asset base path, so a script keeps its address
@@ -776,7 +777,7 @@ other case lists a JS initializer twice and stops in its compression.
 |----------|------|------|
 | `fast.yml` | The fast gate, on Linux, and the documents check, each where the change reaches it | A pull request into `dev` from a fork, and a run dispatched by hand; a push runs nothing, its author having run the fast gate first |
 | `full.yml` | The full gate on Linux and on Windows, through the checks of `checks.yml`, which it calls with the commit it checks, and the nightly run with `dev`'s own `checks.yml`; and once the nightly run passes, or a run dispatched with `tip` asks, a tip build of the solution's packages and the theme's MAUI part at `X.Y.Z-0.tip.YYYYMMDD.N`, published to the organization's GitHub feed alone | A push to an `integration/` branch, to a long-term line's `release/` branch and to `candidate`; nightly on `dev`, the checks only where `dev` moved since the last nightly run that passed and the dependency check every night; and a run dispatched by hand for the reason it gives, which can repeat the shares and the examples' checks and narrow the shares by a filter |
-| `checks.yml` | The full gate's checks, each where the change reaches it: each platform's gate with its browser check beside it, one job building it and publishing its hosts, six shares of its checks on Windows and three on Linux run on that build side by side, the components' early runs in two more on Linux, and one job packing the solution and running the examples' checks and the locale file format checks; the MAUI example's build and smoke check on Android, and the components in Android's web view in two shares, each on an emulator of 1280 by 800 points; every package checked for known vulnerabilities; a report naming what failed in the run's summary, which files each failing check as an issue on the nightly run alone; and the documents check. On a push to `candidate` or to a `release/` branch, it keeps the packages and the gate's record, which the release check reads | Called by `full.yml`, never by an event of its own |
+| `checks.yml` | The full gate's checks, each where the change reaches it: each platform's gate with its browser check beside it, one job building it and publishing its hosts, six shares of its checks on Windows and three on Linux run on that build side by side, the components' early runs in two more on Linux, and one job packing the solution and running the examples' checks and the locale file format checks; the MAUI example's build and smoke check on Android, and the components in Android's web view in two shares, each on an emulator of 1280 by 800 points; every package checked for known vulnerabilities; a report naming what failed in the run's summary, which files each failing check as an issue on the nightly run alone; and the documents check. Every run decides each package's version, packs the theme's MAUI part after the examples' pack, and writes the release manifest; on a push to `candidate` or to a `release/` branch, it keeps the packages and the gate's record, which the release check reads | Called by `full.yml`, never by an event of its own |
 | `canary.yml` | The full gate on Linux against the newest preview SDK in place of the pinned one, then the list of packages with newer versions, as a report alone | Every Monday at 06:00 UTC, and a run dispatched by hand |
 
 **Each workflow runs a job where the change reaches it.** Its first job works it out through Dev-Workflows'
@@ -788,7 +789,8 @@ names `dev`'s commit, which the action records, so a night `dev` didn't move che
 `Gate`, gives its one status: every job the change reached passed.
 
 **`dev-workflows.json` at the root names the Dev-Workflows jobs the repository takes,** which run in the
-maintainer's automation through Dev-Workflows' GitHub App, in
+maintainer's automation through Dev-Workflows' GitHub App, and how its packages are versioned, released and published,
+in
 [the format Dev-Workflows sets](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/README.md#a-projects-dev-workflowsjson):
 
 - **The CI watcher** reads the repository's recent CI runs every six hours and reports a failed run, or a scheduled
@@ -796,6 +798,10 @@ maintainer's automation through Dev-Workflows' GitHub App, in
   `full.yml` nightly and `canary.yml` weekly.
 - **The SDK taker** moves the SDK `global.json` pins to each new patch of its band through an integration branch, and
   lands it on `dev` once that branch's full run passes. It takes no setting, so the file names it with `{}`.
+- **`packageVersioning`** is `individual`, so each package takes the version of the release that last changed it, as
+  [Branches and releases](#branches-and-releases) sets out.
+- **`release`** gives the values `release.yml` is rendered from, and **`publishing`** the destinations a release
+  publishes to, nuget.org and the organization's GitHub feed.
 
 The MAUI example's Apple builds, for iOS and Mac Catalyst, need a Mac whose Xcode is the one their workloads name,
 which no hosted Mac carries yet.
@@ -1063,16 +1069,22 @@ Work lands on `dev`, and a release moves `main` to a tested candidate's exact co
 [the verification design](verification-design.md#branches-and-releases) sets out after
 [Dev-Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/README.md).
 
-**Every package ships at the one version the root properties file holds.** A commit on `dev` sets it before the
-candidate's final run, and the examples read it from that file.
+**Each package ships at the version of the release that last changed it,** as the root `dev-workflows.json` sets
+`"packageVersioning": "individual"` and
+[Individual package versions](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/README.md#individual-package-versions)
+sets out. The root properties file holds the product version, which a commit on `dev` sets before the candidate's
+final run. A release publishes each package that changed at that version, and carries every other one forward at the
+version of the release that published it. Its release manifest lists each package's version.
 
 A release takes these steps:
 
-1. **`candidate` fast-forwards to the candidate**, whose push runs the full workflow. Its Linux gate keeps the
-   packages the browser step packed at that version, built the examples from and checked, and a Windows job packs the
-   theme's MAUI part, which targets each platform it reaches, for Android and Windows; the run keeps both as the artifact
-   `packages`, beside the gate's record, which Dev-Workflows' `actions/gate-record` writes: the commit checked, the
-   version it declares, and each package's file name and SHA-256 digest.
+1. **`candidate` fast-forwards to the candidate**, whose push runs the full workflow. Its Linux examples job decides
+   each package's version through Dev-Workflows' `actions/comparison-pass`, against the latest release's release
+   manifest, and keeps the packages the release publishes, which the browser step packed at their versions, built the
+   examples from and checked. A Windows job then packs the theme's MAUI part, which targets each platform it reaches,
+   for Android and Windows, deciding its version from the examples job's decisions. The run keeps both as the artifact
+   `packages`, with the release manifest `actions/release-manifest` writes beside them, and the gate's record, which
+   `actions/gate-record` writes: the commit checked, the version it declares, and each file's name and SHA-256 digest.
 2. **Each known consumer that uses what the candidate changes pre-tests it from the candidate's feed.** The feed is
    filled in the main checkout's `.sandbox` from the `packages` artifact of the candidate's full run, through
    Dev-Workflows' `New-CandidateFeed`, which adds each package the release carries forward, taken from the GitHub
@@ -1091,13 +1103,16 @@ A release takes these steps:
    run from a checkout of the Dev-Workflows release Forma follows, holds the release to the rules and to the gate's
    record, signs the annotated tag `vX.Y.Z` on the candidate's exact commit, and pushes `main` and the tag in one atomic
    push.
-4. **The tag starts `release.yml`.** It runs Dev-Workflows' release check, which holds the tag to the gate's record,
-   and attaches the candidate's packages to the tag's GitHub release with their digests. It then publishes those
-   packages, each after the packages it depends on, to nuget.org through its trusted publishing and to the
-   organization's GitHub feed.
+4. **The tag starts `release.yml`,** Dev-Workflows' release workflow rendered from `dev-workflows.json`'s `release`
+   by the install command, in the `release` environment. Its release check holds the tag to the gate's record and the
+   release manifest, and each carried-forward package to its copy at every destination. It attaches the candidate's
+   packages and the release manifest to the tag's GitHub release with their digests, then publishes the packages the
+   release publishes, each after the packages it depends on, to every destination `dev-workflows.json`'s
+   `publishing` lists: nuget.org through its trusted publishing, and the organization's GitHub feed.
 
-A publication that stops partway runs again for the same tag and publishes what the feeds lack, so a tag marks
-exactly the commit its packages were built from.
+A publication that stops partway runs again for the same tag and publishes what the destinations lack, so a tag marks
+exactly the commit its packages were built from. A destination `publishing` lists later is filled with a released
+version's packages by the workflow's fill job, dispatched by hand on the default branch.
 
 ## The sandbox
 
