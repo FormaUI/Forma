@@ -56,6 +56,20 @@ dotnet add package formaui-net.Blazor.Locales.Hebrew --prerelease
 dotnet add package formaui-net.Blazor.Locales.Spanish --prerelease
 ```
 
+### Upgrade
+
+Each of Forma's packages is at the version of the release that last changed it, so one release holds packages at
+several versions. Each GitHub release attaches its release manifest, which lists every package's version in that
+release. A host moves to a release with Dev-Workflows' upgrade command, which sets each of the host's references to
+Forma's packages, direct or through another package, to the version that release lists, and restores:
+
+```pwsh
+Update-ProductRelease -Repository FormaUI/Forma -Version <version>
+```
+
+The command, and `Test-PackageResolution`, which checks what a restore resolved against a release, are in
+[Dev-Workflows' tooling](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/README.md#individual-package-versions).
+
 ## Set up a server host
 
 These steps set up a Web App whose components render under Interactive Server. A Web App that renders components
