@@ -212,7 +212,7 @@ internal sealed class HostProcess : IAsyncDisposable
 
         if (!_process.HasExited)
         {
-            _process.Kill(entireProcessTree: true);
+            ProcessTree.Kill(_process);
             await _process.WaitForExitAsync().ConfigureAwait(false);
         }
 

@@ -310,7 +310,7 @@ public sealed partial class WebViewApplication : IAsyncDisposable
         }
         catch (OperationCanceledException)
         {
-            queryProcess.Kill(entireProcessTree: true);
+            ProcessTree.Kill(queryProcess);
 
             throw;
         }

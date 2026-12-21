@@ -88,7 +88,7 @@ public sealed class AndroidLog : IDisposable
     {
         if (!_process.HasExited)
         {
-            _process.Kill(entireProcessTree: true);
+            ProcessTree.Kill(_process);
             _process.WaitForExit();
         }
 
