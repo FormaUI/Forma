@@ -36,7 +36,7 @@ public sealed partial class FormaToolbar : FormaElementBase, IDisableable
 
     private DomInteraction<FocusInteractionOptions>? _rovingFocus;
 
-    // The arrows between the controls are the roving focus's, so the controls stay as a static render draws them until its attach has
+    // The arrows between the controls are the roving focus's, so the controls are unavailable, keeping their focus, until its attach has
     // first answered.
     private bool _hasRovingAnswered;
 
@@ -326,10 +326,17 @@ public sealed partial class FormaToolbar : FormaElementBase, IDisableable
     private bool IsUnavailable(ToolbarAction action)
         => action.IsDisabled || (action.RequiresState is { } state && !ActiveStates.Contains(state));
 
-    // An action's shortcut is a key the router carries, so its button stays as a static render draws it until the registration carrying
-    // the shortcut has answered, an action the host adds later among them.
     private bool IsRovingAttaching
         => RendererInfo.IsInteractive && !_hasRovingAnswered;
+
+    // The readiness the toolbar cascades to a menu's trigger.
+    private ControlReadiness RovingReadiness
+        => IsRovingAttaching ? ControlReadiness.Attaching : ControlReadiness.Ready;
+
+    // An action's shortcut is a key the router carries, so its button is unavailable, keeping its focus, until the registration carrying
+    // the shortcut has answered, an action the host adds later among them, as well as until the arrows between the controls have attached.
+    private ControlReadiness GetReadiness(ToolbarAction action)
+        => IsRovingAttaching || IsShortcutAttaching(action) ? ControlReadiness.Attaching : ControlReadiness.Ready;
 
     // The command bar's arrows stay out of the roving focus, which already scrolls the command it reaches into view.
     private FreezePaneOptions RovedCommandBarOptions

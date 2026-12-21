@@ -1,0 +1,22 @@
+@page "/{Runtime}/select-focus"
+
+@* A select the page focuses in its first interactive render, before the registration carrying its trigger's keys has answered, whether
+   the focus was asked written where the check reads it. *@
+<FormaSelect @ref="_select" TValue="int" Id="check" @bind-Value="_status" Options="_statuses" Label="Status" />
+<output id="asked">@_asked</output>
+
+@code {
+    private readonly IReadOnlyList<SelectOption<int>> _statuses = [new(1, "Open"), new(2, "Closed")];
+    private FormaSelect<int> _select = default!;
+    private int _status = 1;
+    private string? _asked;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _asked = $"select {await _select.FocusAsync()}";
+            StateHasChanged();
+        }
+    }
+}

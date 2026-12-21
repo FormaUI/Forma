@@ -55,6 +55,8 @@ public sealed partial class FormaButton : FormaElementBase, IDisableable
 
     [CascadingParameter] private EditContext? CascadedEditContext { get; set; }
 
+    [CascadingParameter] private ControlReadiness CascadedReadiness { get; set; }
+
     // The address a link writes, which is none where its kind doesn't allow the one it was given.
     private string? _linkAddress;
 
@@ -70,13 +72,22 @@ public sealed partial class FormaButton : FormaElementBase, IDisableable
     private string DisabledReasonId
         => DisabledReasons.GetTooltipId(ElementId);
 
-    // A button disabled with a reason stays reachable, so its reader can learn why.
-    private bool HasDisabledAttribute
-        => !ShowsDisabledReason && (Disabled || (OnClick.HasDelegate && !RendererInfo.IsInteractive));
+    // A button its owner cascades as still attaching, which a disabled one never is, stands as one disabled with a reason does until its
+    // owner cascades it ready.
+    private bool IsAttaching
+        => !IsLink && !Disabled && CascadedReadiness is ControlReadiness.Attaching;
 
-    // Busy and a reason are announced through aria-disabled, so the button keeps focus.
+    // A button disabled with a reason, or still attaching, is unavailable and stays reachable, so its reader can learn why, and a focus
+    // given it before it's ready lands on it.
+    private bool IsReachablyUnavailable
+        => ShowsDisabledReason || IsAttaching;
+
+    private bool HasDisabledAttribute
+        => !IsReachablyUnavailable && (Disabled || (OnClick.HasDelegate && !RendererInfo.IsInteractive));
+
+    // Busy, a reason and an attach still to answer are announced through aria-disabled, so the button keeps focus.
     private string? AriaDisabled
-        => Busy || ShowsDisabledReason ? "true" : null;
+        => Busy || IsReachablyUnavailable ? "true" : null;
 
     private string? AriaDescribedBy
         => DisabledReasons.AddTooltipId(this, ElementId, AdditionalAttributes?.GetValueOrDefault("aria-describedby")?.ToString());
@@ -137,7 +148,7 @@ public sealed partial class FormaButton : FormaElementBase, IDisableable
     private async Task HandleClickAsync(MouseEventArgs args)
     {
         // The browser alone keeps a reader from a disabled button, so a click that reaches one is refused; one showing its reason stays
-        // reachable, as a busy one does, so a click on either is the reader's own.
+        // reachable, as a busy one and one still attaching do, so a click on any of them is the reader's own.
         if (Disabled && !ShowsDisabledReason)
         {
             DisableableLog.EventRefused(Context.Logger, Context.RuntimeId);
@@ -145,7 +156,7 @@ public sealed partial class FormaButton : FormaElementBase, IDisableable
             return;
         }
 
-        if (Busy || ShowsDisabledReason || ((ReadsForm || Type == ButtonType.Submit) && CascadedEditContext is { } form && !await form.SettleEditsAsync()))
+        if (Busy || IsReachablyUnavailable || ((ReadsForm || Type == ButtonType.Submit) && CascadedEditContext is { } form && !await form.SettleEditsAsync()))
         {
             return;
         }
@@ -176,5 +187,5 @@ public sealed partial class FormaButton : FormaElementBase, IDisableable
             .Add(VariantClass)
             .Add("forma-button-mini", Size is ButtonSize.Mini)
             .Add("forma-button-icon", IconOnly)
-            .Add("is-disabled", (IsLink && Disabled) || ShowsDisabledReason);
+            .Add("is-disabled", (IsLink && Disabled) || IsReachablyUnavailable);
 }

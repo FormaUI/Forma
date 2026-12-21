@@ -7,6 +7,17 @@ that breaks what the release before it allowed says how to migrate, as
 [Dev-Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/releases.md#the-release-record)
 set out. What Forma gained before its first release, month by month, is in [the feature history](FEATURE-HISTORY.md).
 
+## `1.0.0-rc.2`
+
+*Unreleased*
+
+- A control whose press or keys a script carries takes a focus given it before that script has answered, as a host's
+  focus in its first render is, where the focus landed nowhere. `FormaDropDownMenu`'s trigger, and with it
+  `FormaLanguagePicker`'s and every menu's built on it, `FormaSelect`'s trigger, `FormaTabs`' tabs, `FormaToolbar`'s
+  controls, `FormaSortableList`'s handles and `FormaSplitter`'s bar carry `aria-disabled` until then, drawn disabled
+  and ignoring their presses and keys, where they were disabled, so `FormaSelect`'s `FocusAsync` focuses its trigger
+  there too. A static render still draws them disabled.
+
 ## `1.0.0-rc.1`
 
 *December 22, 2026*

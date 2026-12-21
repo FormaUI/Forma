@@ -25,10 +25,16 @@ public sealed partial class FormaTabs : FormaElementBase
     private bool _hasStripAnswered;
     private FormaTab? ActiveTab { get; set; }
 
-    // The arrows between the tabs are the router's, so the tabs stay as a static render draws them until the registration carrying them has
-    // first answered.
     private bool AreTabsDisabled
-        => !RendererInfo.IsInteractive || !_hasStripAnswered;
+        => !RendererInfo.IsInteractive;
+
+    // The arrows between the tabs are the router's, so in an interactive render the tabs are unavailable, keeping their focus, until the
+    // registration carrying them has first answered.
+    private bool AreTabsAttaching
+        => RendererInfo.IsInteractive && !_hasStripAnswered;
+
+    private string? TabAriaDisabled
+        => AreTabsAttaching ? "true" : null;
 
     /// <summary>The one tab in the tab order: the tab the arrows last moved to, else the active tab, else the first.</summary>
     private FormaTab? FocusableTab
@@ -196,9 +202,14 @@ public sealed partial class FormaTabs : FormaElementBase
 
     internal string GetPanelElementId(FormaTab tab) => tab.Id ?? $"{ElementId}-panel-{tab.EffectiveTabId}";
 
-    // A controlled caller applies the selection itself through ActiveTabId.
+    // A controlled caller applies the selection itself through ActiveTabId; a tab still attaching ignores its press.
     private async Task SelectTabAsync(FormaTab tab)
     {
+        if (AreTabsAttaching)
+        {
+            return;
+        }
+
         _focusedTab = tab;
 
         if (ActiveTabId is null)

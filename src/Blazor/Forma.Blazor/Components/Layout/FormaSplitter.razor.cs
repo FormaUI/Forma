@@ -65,10 +65,18 @@ public sealed partial class FormaSplitter : FormaElementBase
     private InputRegistration _inputRegistration = default!;
     private bool? _attachedInline;
 
-    // The bar's keys and its drag are scripts', so it stays as a static render draws it, out of the tab order, until both have first answered.
+    // The bar's keys and its drag are scripts', so it is unavailable until both have first answered.
     private bool _hasBarAnswered;
     private double _dragStartValue;
     private bool _isResizing;
+
+    // A static render draws the bar out of the tab order, and an interactive one in it while it is still unavailable, so a focus given it
+    // before it's ready lands on it.
+    private string? BarTabIndex
+        => RendererInfo.IsInteractive ? "0" : null;
+
+    private string? BarAriaDisabled
+        => _hasBarAnswered ? null : "true";
 
     private bool IsVertical
         => Orientation is SplitterOrientation.Vertical;

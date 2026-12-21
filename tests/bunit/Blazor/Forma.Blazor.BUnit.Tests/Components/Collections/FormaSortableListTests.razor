@@ -26,7 +26,7 @@
         }
 
         [Fact]
-        public async Task Should_keep_its_handles_disabled_until_the_reordering_has_attached()
+        public async Task Should_keep_its_handles_focusable_and_unavailable_until_the_reordering_has_attached()
         {
             // Arrange — the input router's configuration, which the reordering attaches after, held in the browser
             using var ctx = new FormaSortableListTests();
@@ -37,16 +37,38 @@
                 @<FormaSortableList Items="items" ItemKey="@(i => i.Id)">
                     <ItemTemplate Context="item">@item.Title</ItemTemplate>
                 </FormaSortableList>);
-            var whileAttaching = cut.FindAll(".forma-sortable-list-handle").Select(handle => handle.HasAttribute("disabled")).ToList();
+            var whileAttaching = cut.FindAll(".forma-sortable-list-handle").Select(ReadAvailability).ToList();
 
             // Act
             await cut.ReleaseAsync(() => configure.SetVoidResult());
 
             // Assert
             Assert.Multiple(
-                () => Assert.Equal([true, true], whileAttaching),
-                () => Assert.All(cut.FindAll(".forma-sortable-list-handle"), handle => Assert.False(handle.HasAttribute("disabled"))));
+                () => Assert.Equal([(false, "true", true), (false, "true", true)], whileAttaching),
+                () => Assert.Equal([(false, null, false), (false, null, false)], cut.FindAll(".forma-sortable-list-handle").Select(ReadAvailability).ToList()));
         }
+
+        [Fact]
+        public void Should_leave_a_button_its_template_draws_ready_while_the_reordering_attaches()
+        {
+            // Arrange — the input router's configuration, which the reordering attaches after, held in the browser
+            using var ctx = new FormaSortableListTests();
+            ctx.JSInterop.AddInvocationHandler(new HeldVoidCallHandler(InputRouterConfigure));
+            var items = CreateItems(1);
+
+            // Act
+            var cut = ctx.Render(
+                @<FormaSortableList Items="items" ItemKey="@(i => i.Id)">
+                    <ItemTemplate Context="item"><FormaButton class="remove" OnClick="() => { }">Remove @item.Title</FormaButton></ItemTemplate>
+                </FormaSortableList>);
+
+            // Assert
+            Assert.Equal((false, null, false), ReadAvailability(cut.Find(".remove")));
+        }
+
+        // Whether a button carries the disabled attribute, its aria-disabled, and whether it's drawn disabled.
+        private static (bool, string?, bool) ReadAvailability(AngleSharp.Dom.IElement button)
+            => (button.HasAttribute("disabled"), button.GetAttribute("aria-disabled"), button.ClassList.Contains("is-disabled"));
 
         [Fact]
         public void Should_push_the_host_s_input_policy_before_attaching_the_reordering()

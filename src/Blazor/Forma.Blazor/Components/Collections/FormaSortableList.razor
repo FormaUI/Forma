@@ -17,16 +17,18 @@
                 var key = ItemKey(item);
             }
             <li class="forma-sortable-list-item" @key="key">
-                <FormaButton @ref="_handles[key]"
-                             Variant="ButtonVariant.Ghost"
-                             Size="ButtonSize.Mini"
-                             IconOnly="true"
-                             class="forma-sortable-list-handle"
-                             Disabled="@(Disabled || !RendererInfo.IsInteractive || !_hasAttachAnswered)"
-                             DisabledReason="@(Disabled ? DisabledReason : null)"
-                             aria-label="@HandleLabel(index)">
-                    <FormaIcon Icon="Glyph.DragHandle" />
-                </FormaButton>
+                <CascadingValue Value="HandleReadiness">
+                    <FormaButton @ref="_handles[key]"
+                                 Variant="ButtonVariant.Ghost"
+                                 Size="ButtonSize.Mini"
+                                 IconOnly="true"
+                                 class="forma-sortable-list-handle"
+                                 Disabled="@(Disabled || !RendererInfo.IsInteractive)"
+                                 DisabledReason="@(Disabled ? DisabledReason : null)"
+                                 aria-label="@HandleLabel(index)">
+                        <FormaIcon Icon="Glyph.DragHandle" />
+                    </FormaButton>
+                </CascadingValue>
                 <div class="forma-sortable-list-content">
                     @ItemTemplate(item)
                 </div>

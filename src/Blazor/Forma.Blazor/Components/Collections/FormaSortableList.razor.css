@@ -72,7 +72,7 @@
     touch-action: none;
 }
 
-::deep .forma-sortable-list-handle:active:not(:disabled) {
+::deep .forma-sortable-list-handle:active:not(:disabled, .is-disabled) {
     cursor: grabbing;
 }
 

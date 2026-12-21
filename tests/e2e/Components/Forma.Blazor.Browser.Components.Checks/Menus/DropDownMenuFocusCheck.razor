@@ -1,0 +1,27 @@
+@page "/{Runtime}/drop-down-menu-focus"
+
+@* A menu whose trigger the page focuses in its first interactive render, before the registration carrying the trigger's arrows has
+   answered, written where the check reads it once asked. *@
+<FormaDropDownMenu @ref="_menu" Id="menu">
+    <Trigger>Actions</Trigger>
+    <ChildContent>
+        <FormaDropDownMenuItem Id="rename">Rename</FormaDropDownMenuItem>
+        <FormaDropDownMenuItem Id="duplicate">Duplicate</FormaDropDownMenuItem>
+    </ChildContent>
+</FormaDropDownMenu>
+<output id="asked">@_asked</output>
+
+@code {
+    private FormaDropDownMenu _menu = default!;
+    private string? _asked;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await _menu.RootElement.FocusAsync();
+            _asked = "menu";
+            StateHasChanged();
+        }
+    }
+}

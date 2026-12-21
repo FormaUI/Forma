@@ -424,7 +424,7 @@ public sealed class LayoutTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
-        public async Task Should_stay_out_of_the_tab_order_until_its_arrows_are_registered_and_resize_by_them_once_they_are(string runtime)
+        public async Task Should_take_the_focus_while_unavailable_until_its_arrows_are_registered_and_resize_by_them_once_they_are(string runtime)
         {
             // Arrange — the input router's registrations held in the page, as a busy page answers them late
             var (context, page) = await OpenAsync(host, runtime, "splitter", page => InteropHold.InstallAsync(page, InteropHold.ScopeRegistration));
@@ -432,11 +432,13 @@ public sealed class LayoutTests
             await ReleaseScriptsAsync(page);
             var splitter = page.Locator("#splitter");
             await Assertions.Expect(splitter).ToHaveAttributeAsync("aria-disabled", "true");
-            await Assertions.Expect(splitter).Not.ToHaveAttributeAsync("tabindex", "0");
+            await Assertions.Expect(splitter).ToHaveAttributeAsync("tabindex", "0");
+            await FocusDisabledAsync(splitter);
+            await Assertions.Expect(splitter).ToBeFocusedAsync();
 
             // Act
             await InteropHold.ReleaseAsync(page);
-            await Assertions.Expect(splitter).ToHaveAttributeAsync("tabindex", "0");
+            await Assertions.Expect(splitter).Not.ToHaveAttributeAsync("aria-disabled", "true");
             await PressWhenEnabledAsync(splitter, "ArrowRight");
 
             // Assert — the pane a step wider

@@ -864,7 +864,8 @@
         [Fact]
         public async Task Should_keep_an_action_with_a_shortcut_unavailable_until_the_shortcut_has_registered()
         {
-            // Arrange — the shortcuts' registration held in the browser, once the arrows between the controls have attached
+            // Arrange — the shortcuts' registration held in the browser, once the arrows between the controls have attached, and Bold pressed
+            // meanwhile
             using var ctx = new FormaToolbarTests();
             var register = new HeldObjectReferenceHandler("register");
             ctx.Router.AddInvocationHandler(register);
@@ -872,16 +873,19 @@
                 new ToolbarCommand { Id = "bold", Title = "Bold", Command = "bold", ShortcutAriaKeys = "Control+B" },
                 new ToolbarCommand { Id = "italic", Title = "Italic", Command = "italic" });
             var target = new ElementReference("toolbar-target");
-            var cut = ctx.Render(@<FormaToolbar Label="Formatting" Items="groups" Target="target" />);
-            var whileRegistering = cut.FindAll("button").Select(button => (button.TextContent.Trim(), button.HasAttribute("disabled"))).ToList();
+            string? invoked = null;
+            var cut = ctx.Render(@<FormaToolbar Label="Formatting" Items="groups" Target="target" OnCommand="command => invoked = command" />);
+            cut.FindAll("button")[0].Click();
+            var whileRegistering = cut.FindAll("button").Select(ReadAvailability).ToList();
 
             // Act
             await cut.ReleaseAsync(() => register.Answer(Assert.Single(register.HeldCalls), new FakeJSObjectReference((_, _) => null)));
 
             // Assert
             Assert.Multiple(
-                () => Assert.Equal([("Bold", true), ("Italic", false)], whileRegistering),
-                () => Assert.All(cut.FindAll("button"), button => Assert.False(button.HasAttribute("disabled"))));
+                () => Assert.Null(invoked),
+                () => Assert.Equal([("Bold", false, "true"), ("Italic", false, null)], whileRegistering),
+                () => Assert.Equal([("Bold", false, null), ("Italic", false, null)], cut.FindAll("button").Select(ReadAvailability).ToList()));
         }
 
         [Fact]
@@ -949,22 +953,52 @@
         [Fact]
         public async Task Should_keep_its_controls_unavailable_until_the_arrows_between_them_have_attached()
         {
-            // Arrange — the roving focus carrying the arrows between the controls, held in the browser
+            // Arrange — the roving focus carrying the arrows between the controls, held in the browser, and Bold and the menu's trigger
+            // pressed meanwhile
             using var ctx = new FormaToolbarTests();
             var attach = new HeldCallHandler<JsonElement>("attach");
             ctx.JSInterop.SetupModule(FakeDomBrowser.EnginePath).AddInvocationHandler(attach);
-            var groups = Group(new ToolbarCommand { Id = "bold", Title = "Bold", Command = "bold" });
-            var cut = ctx.Render(@<FormaToolbar Label="Formatting" Items="groups" />);
-            var whileAttaching = cut.Find("button").HasAttribute("disabled");
+            var groups = Group(
+                new ToolbarCommand { Id = "bold", Title = "Bold", Command = "bold" },
+                new ToolbarMenu { Id = "align", Title = "Align", Options = [new() { Id = "left", Title = "Left", Command = "align.left" }] });
+            string? invoked = null;
+            var cut = ctx.Render(@<FormaToolbar Label="Formatting" Items="groups" OnCommand="command => invoked = command" />);
+            cut.FindAll("button")[0].Click();
+            cut.Find(".forma-toolbar-menu").Click();
+            var whileAttaching = cut.FindAll("button").Select(ReadAvailability).ToList();
 
             // Act
             await cut.ReleaseAsync(() => attach.SetResult(InteropAnswer.Of(true)));
 
             // Assert
             Assert.Multiple(
-                () => Assert.True(whileAttaching),
-                () => Assert.False(cut.Find("button").HasAttribute("disabled")));
+                () => Assert.Null(invoked),
+                () => Assert.Equal([("Bold", false, "true"), ("Align", false, "true")], whileAttaching),
+                () => Assert.Equal("false", cut.Find(".forma-toolbar-menu").GetAttribute("aria-expanded")),
+                () => Assert.Equal([("Bold", false, null), ("Align", false, null)], cut.FindAll("button").Select(ReadAvailability).ToList()));
         }
+
+        [Fact]
+        public void Should_draw_its_controls_disabled_before_the_renderer_is_interactive()
+        {
+            // Arrange
+            using var ctx = new FormaToolbarTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+            var groups = Group(
+                new ToolbarCommand { Id = "bold", Title = "Bold", Command = "bold", ShortcutAriaKeys = "Control+B" },
+                new ToolbarMenu { Id = "align", Title = "Align", Options = [new() { Id = "left", Title = "Left", Command = "align.left" }] });
+            var target = new ElementReference("toolbar-target");
+
+            // Act
+            var cut = ctx.Render(@<FormaToolbar Label="Formatting" Items="groups" Target="target" />);
+
+            // Assert
+            Assert.Equal([("Bold", true, null), ("Align", true, null)], cut.FindAll("button").Select(ReadAvailability).ToList());
+        }
+
+        // A control's name, whether it carries the disabled attribute, and its aria-disabled.
+        private static (string, bool, string?) ReadAvailability(AngleSharp.Dom.IElement button)
+            => (button.GetAttribute("aria-label") ?? button.TextContent.Trim(), button.HasAttribute("disabled"), button.GetAttribute("aria-disabled"));
 
         [Fact]
         public void Should_not_attach_shortcuts_to_a_target_that_has_not_rendered()

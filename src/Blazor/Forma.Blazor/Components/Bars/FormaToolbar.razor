@@ -18,54 +18,55 @@
                         break;
 
                     case ToolbarMenu menu:
-                        <FormaDropDownMenu class="forma-toolbar-menu"
-                                           @key="menu.Id"
-                                           TriggerOptions="MenuTriggerOptions"
-                                           Disabled="@(Disabled || menu.IsDisabled || IsRovingAttaching)"
-                                           DisabledReason="@(Disabled || menu.IsDisabled ? GetDisabledReason(menu) : null)"
-                                           aria-label="@menu.Title"
-                                           title="@GetTooltip(menu)">
-                            <Trigger>
-                                @if (menu.Icon is { } menuIcon)
-                                {
-                                    <FormaIcon Icon="menuIcon" Size="IconSize.Small" />
-                                }
-                                @if (GetActiveOption(menu) is { } activeOption)
-                                {
-                                    @if (activeOption.Swatch is { } activeSwatch)
+                        <CascadingValue @key="menu.Id" Value="RovingReadiness">
+                            <FormaDropDownMenu class="forma-toolbar-menu"
+                                               TriggerOptions="MenuTriggerOptions"
+                                               Disabled="@(Disabled || menu.IsDisabled)"
+                                               DisabledReason="@(Disabled || menu.IsDisabled ? GetDisabledReason(menu) : null)"
+                                               aria-label="@menu.Title"
+                                               title="@GetTooltip(menu)">
+                                <Trigger>
+                                    @if (menu.Icon is { } menuIcon)
                                     {
-                                        <span class="forma-toolbar-menu-bar" style="@($"background-color:{activeSwatch}")" aria-hidden="true"></span>
+                                        <FormaIcon Icon="menuIcon" Size="IconSize.Small" />
                                     }
-                                    else
+                                    @if (GetActiveOption(menu) is { } activeOption)
                                     {
-                                        <span class="forma-toolbar-menu-value">@activeOption.Title</span>
+                                        @if (activeOption.Swatch is { } activeSwatch)
+                                        {
+                                            <span class="forma-toolbar-menu-bar" style="@($"background-color:{activeSwatch}")" aria-hidden="true"></span>
+                                        }
+                                        else
+                                        {
+                                            <span class="forma-toolbar-menu-value">@activeOption.Title</span>
+                                        }
                                     }
-                                }
-                                else if (menu.Icon is null || !OffersSwatches(menu))
-                                {
-                                    <span class="forma-toolbar-menu-value">@menu.Title</span>
-                                }
-                                <FormaIcon Icon="Glyph.ChevronDown" Size="IconSize.Small" Class="forma-toolbar-menu-caret" />
-                            </Trigger>
-                            <ChildContent>
-                                @foreach (var option in menu.Options)
-                                {
-                                    <FormaDropDownMenuItem IsSelected="@IsOptionActive(option)"
-                                                           @key="option.Id"
-                                                           OnClick="() => OnCommand.InvokeAsync(option.Command)">
-                                        @if (option.Swatch is { } swatch)
-                                        {
-                                            <span class="forma-toolbar-swatch" style="@($"background-color:{swatch}")" aria-hidden="true"></span>
-                                        }
-                                        @if (option.Icon is { } optionIcon)
-                                        {
-                                            <span class="forma-toolbar-option-icon" aria-hidden="true"><FormaIcon Icon="optionIcon" Size="IconSize.Small" /></span>
-                                        }
-                                        <span style="@option.PreviewStyle">@option.Title</span>
-                                    </FormaDropDownMenuItem>
-                                }
-                            </ChildContent>
-                        </FormaDropDownMenu>
+                                    else if (menu.Icon is null || !OffersSwatches(menu))
+                                    {
+                                        <span class="forma-toolbar-menu-value">@menu.Title</span>
+                                    }
+                                    <FormaIcon Icon="Glyph.ChevronDown" Size="IconSize.Small" Class="forma-toolbar-menu-caret" />
+                                </Trigger>
+                                <ChildContent>
+                                    @foreach (var option in menu.Options)
+                                    {
+                                        <FormaDropDownMenuItem IsSelected="@IsOptionActive(option)"
+                                                               @key="option.Id"
+                                                               OnClick="() => OnCommand.InvokeAsync(option.Command)">
+                                            @if (option.Swatch is { } swatch)
+                                            {
+                                                <span class="forma-toolbar-swatch" style="@($"background-color:{swatch}")" aria-hidden="true"></span>
+                                            }
+                                            @if (option.Icon is { } optionIcon)
+                                            {
+                                                <span class="forma-toolbar-option-icon" aria-hidden="true"><FormaIcon Icon="optionIcon" Size="IconSize.Small" /></span>
+                                            }
+                                            <span style="@option.PreviewStyle">@option.Title</span>
+                                        </FormaDropDownMenuItem>
+                                    }
+                                </ChildContent>
+                            </FormaDropDownMenu>
+                        </CascadingValue>
                         break;
 
                     case ToolbarReadout readout:
@@ -80,16 +81,17 @@
                     case ToolbarAction action:
                         var isToggleActive = IsToggleActive(action);
                         var showsLabel = action.Icon is null || ShowLabels;
-                        <FormaToggleButton @key="action.Id"
-                                            Icon="GetEffectiveIcon(action)"
-                                            Label="@GetEffectiveTitle(action)"
-                                            ShowLabel="ShowLabels"
-                                            Pressed="@(action is ToolbarToggle ? isToggleActive : null)"
-                                            Disabled="@(Disabled || IsUnavailable(action) || IsShortcutAttaching(action) || IsRovingAttaching)"
-                                            DisabledReason="@(Disabled || IsUnavailable(action) ? GetDisabledReason(action) : null)"
-                                            aria-keyshortcuts="@GetShortcutAriaKeys(action)"
-                                            title="@GetActionTitle(action, showsLabel)"
-                                            OnClick="() => HandleCommandAsync(action.Command)" />
+                        <CascadingValue @key="action.Id" Value="GetReadiness(action)">
+                            <FormaToggleButton Icon="GetEffectiveIcon(action)"
+                                                Label="@GetEffectiveTitle(action)"
+                                                ShowLabel="ShowLabels"
+                                                Pressed="@(action is ToolbarToggle ? isToggleActive : null)"
+                                                Disabled="@(Disabled || IsUnavailable(action))"
+                                                DisabledReason="@(Disabled || IsUnavailable(action) ? GetDisabledReason(action) : null)"
+                                                aria-keyshortcuts="@GetShortcutAriaKeys(action)"
+                                                title="@GetActionTitle(action, showsLabel)"
+                                                OnClick="() => HandleCommandAsync(action.Command)" />
+                        </CascadingValue>
                         break;
                 }
             }

@@ -18,7 +18,7 @@
     touch-action: manipulation;
 }
 
-.forma-select-trigger:disabled {
+.forma-select-trigger:is(:disabled, [aria-disabled="true"]) {
     cursor: default;
 }
 

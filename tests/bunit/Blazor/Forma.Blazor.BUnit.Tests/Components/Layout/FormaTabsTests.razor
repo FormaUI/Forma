@@ -6,9 +6,10 @@
     public sealed class Component
     {
         [Fact]
-        public async Task Should_keep_its_tabs_disabled_until_their_arrows_have_registered()
+        public async Task Should_keep_its_tabs_focusable_and_unavailable_until_their_arrows_have_registered()
         {
-            // Arrange — the input router's configuration, which the strip's registration waits for, held in the browser
+            // Arrange — the input router's configuration, which the strip's registration waits for, held in the browser, and the second
+            // tab pressed meanwhile
             using var ctx = new FormaTabsTests();
             var configure = new HeldVoidCallHandler(InputRouterConfigure);
             ctx.JSInterop.AddInvocationHandler(configure);
@@ -17,16 +18,21 @@
                     <FormaTab Title="Tab 1">Content 1</FormaTab>
                     <FormaTab Title="Tab 2">Content 2</FormaTab>
                 </FormaTabs>);
-            var whileRegistering = cut.FindAll(".forma-tab-button").Select(tab => tab.HasAttribute("disabled")).ToList();
+            await cut.FindAll(".forma-tab-button")[1].ClickAsync(new());
+            var whileRegistering = cut.FindAll(".forma-tab-button").Select(ReadAvailability).ToList();
 
             // Act
             await cut.ReleaseAsync(() => configure.SetVoidResult());
 
             // Assert
             Assert.Multiple(
-                () => Assert.Equal([true, true], whileRegistering),
-                () => Assert.All(cut.FindAll(".forma-tab-button"), tab => Assert.False(tab.HasAttribute("disabled"))));
+                () => Assert.Equal([(false, "true", "true"), (false, "true", "false")], whileRegistering),
+                () => Assert.Equal([(false, null, "true"), (false, null, "false")], cut.FindAll(".forma-tab-button").Select(ReadAvailability).ToList()));
         }
+
+        // Whether a tab carries the disabled attribute, its aria-disabled, and its aria-selected.
+        private static (bool, string?, string?) ReadAvailability(AngleSharp.Dom.IElement tab)
+            => (tab.HasAttribute("disabled"), tab.GetAttribute("aria-disabled"), tab.GetAttribute("aria-selected"));
 
         [Fact]
         public void Should_render_tab_list_and_panels()

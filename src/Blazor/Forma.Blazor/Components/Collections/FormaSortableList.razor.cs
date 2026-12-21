@@ -57,6 +57,11 @@ public sealed partial class FormaSortableList<TItem> : FormaElementBase, IDisabl
     string? IDisableable.DisabledReason
         => DisabledReason;
 
+    // The handles' drag and keys are the reordering's, so in an interactive render they are unavailable, keeping their focus, until its
+    // first attach has answered.
+    private ControlReadiness HandleReadiness
+        => RendererInfo.IsInteractive && !_hasAttachAnswered ? ControlReadiness.Attaching : ControlReadiness.Ready;
+
     /// <inheritdoc />
     protected override void OnInitialized()
         => _reorderInteraction = new ReorderInteraction(Context.JS);
@@ -100,7 +105,7 @@ public sealed partial class FormaSortableList<TItem> : FormaElementBase, IDisabl
         await InputRouter.ConfigureAsync();
         _isAttached = await _reorderInteraction.AttachAsync(RootElement, _selfReference, DragFrom == SortableDragFrom.Item);
 
-        // The handles stay as a static render draws them until the reordering's first attach has answered.
+        // The handles are unavailable until the reordering's first attach has answered.
         if (!_hasAttachAnswered)
         {
             _hasAttachAnswered = true;

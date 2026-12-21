@@ -62,8 +62,8 @@ component of the host's own.
   `Disabled` or the action's `IsDisabled` says so, or when the state it requires is absent.
   `Hidden` releases the routes even while `Target` stays set. An action whose shortcut the
   router doesn't carry yet, as the toolbar first registers or once the host adds the action,
-  draws its button disabled until the registration carrying the shortcut has answered, as
-  [render modes](component-foundations-design.md#render-modes) sets out.
+  draws its button unavailable, keeping its focus, until the registration carrying the shortcut
+  has answered, as [render modes](component-foundations-design.md#render-modes) sets out.
 - **The toolbar is one Tab stop.** Whichever element is the root takes the DOM
   engine's focus interaction roving horizontally, as `role="toolbar"` obliges: Left and Right,
   mirrored under a right-to-left direction, move among the enabled controls and wrap at

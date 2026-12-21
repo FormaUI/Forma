@@ -298,7 +298,7 @@ interactive as in any run, but the Forma scripts a component imports as it attac
 and engine's, and each component's own. The input router isn't, since its startup module installs it as Blazor starts,
 and it has the host's routes before any Forma component is drawn interactive. The check acts as a reader does, on a
 control as soon as it shows it can act, and expects what its plain run expects. A component shows a control it can't act
-on yet as a static render draws it until its script has attached, as [render modes](component-foundations-design.md#render-modes)
+on yet as unavailable until its script has attached, as [render modes](component-foundations-design.md#render-modes)
 sets out, and a text a field took before its edits listened reaches the component once they do.
 
 - **What is held.** Every request for a Forma script made once the runtime starts connecting, the Server's circuit or

@@ -40,12 +40,12 @@
     margin-inline-start: auto;
 }
 
-.forma-tab-button:disabled {
+.forma-tab-button:is(:disabled, [aria-disabled="true"]) {
     cursor: default;
 }
 
 @media (hover: hover) {
-    .forma-tab-button:not(:disabled):hover {
+    .forma-tab-button:not(:disabled, [aria-disabled="true"]):hover {
         color: var(--text-primary-color);
         border-block-end-color: var(--border-color);
     }

@@ -48,7 +48,7 @@ else
             title="@Title"
             aria-busy="@AriaBusy"
             @onclick="ClickCallback"
-            @onclick:preventDefault="Busy || ShowsDisabledReason">@content</button>
+            @onclick:preventDefault="Busy || IsReachablyUnavailable">@content</button>
 }
 
 @if (ShowsDisabledReason)

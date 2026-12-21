@@ -104,9 +104,18 @@ public sealed partial class FormaSelect<TValue> : FormaInputBase<TValue>, IDisab
     private bool IsOpen
         => Popover is { IsOpen: true };
 
-    // The trigger's keys are the router's, so it stays as a static render draws it until the registration carrying them has first answered.
-    private bool IsTriggerDisabled
-        => Disabled || !RendererInfo.IsInteractive || !_hasTriggerAnswered;
+    // The trigger's keys are the router's, so in an interactive render it is unavailable, keeping its focus, until the registration carrying
+    // them has first answered.
+    private bool IsTriggerAttaching
+        => !Disabled && RendererInfo.IsInteractive && !_hasTriggerAnswered;
+
+    // The trigger carries the disabled attribute while disabled and in a static render, but for one showing its reason, which stays
+    // reachable.
+    private bool HasDisabledAttribute
+        => (Disabled || !RendererInfo.IsInteractive) && !ShowsDisabledReason;
+
+    private object? TriggerAriaDisabled
+        => IsTriggerAttaching ? "true" : AriaDisabled;
 
     // A value set that no option holds.
     private bool IsValueUnnamed
@@ -154,7 +163,7 @@ public sealed partial class FormaSelect<TValue> : FormaInputBase<TValue>, IDisab
 
     private Task HandleActionAsync(string action, InputInfo input)
     {
-        if (Disabled)
+        if (Disabled || IsTriggerAttaching)
         {
             return Task.CompletedTask;
         }
@@ -250,7 +259,7 @@ public sealed partial class FormaSelect<TValue> : FormaInputBase<TValue>, IDisab
 
     private async Task ToggleAsync()
     {
-        if (Disabled)
+        if (Disabled || IsTriggerAttaching)
         {
             return;
         }

@@ -61,6 +61,8 @@ public sealed partial class FormaDropDownMenu : FormaElementBase, IDisableable
     /// <summary>Why the menu's trigger is disabled, which it shows as its tooltip.</summary>
     [Parameter] public string? DisabledReason { get; set; }
 
+    [CascadingParameter] private ControlReadiness CascadedReadiness { get; set; }
+
     [Inject] private InputRouter InputRouter { get; set; } = default!;
 
     [Inject] private TypeAhead TypeAhead { get; set; } = default!;
@@ -103,9 +105,16 @@ public sealed partial class FormaDropDownMenu : FormaElementBase, IDisableable
     public override ElementReference RootElement
         => TriggerButton is null ? default : TriggerButton.RootElement;
 
-    // The trigger's arrows are the router's, so it stays as a static render draws it until the registration carrying them has first answered.
-    private bool IsTriggerDisabled
-        => Disabled || (RendererInfo.IsInteractive && !_hasTriggerAnswered);
+    // The trigger's arrows are the router's, so it is unavailable, keeping its focus, until the registration carrying them has first
+    // answered, and while the owner the menu stands in, such as a toolbar, cascades it as still attaching.
+    private ControlReadiness TriggerReadiness
+        => CascadedReadiness is ControlReadiness.Attaching || (RendererInfo.IsInteractive && !_hasTriggerAnswered)
+            ? ControlReadiness.Attaching
+            : ControlReadiness.Ready;
+
+    // A trigger still attaching ignores its presses and keys.
+    private bool IsTriggerUnavailable
+        => Disabled || TriggerReadiness is ControlReadiness.Attaching;
 
     private string PopoverId
         => $"{ElementId}-popover";
@@ -190,7 +199,7 @@ public sealed partial class FormaDropDownMenu : FormaElementBase, IDisableable
 
     private Task ToggleAsync()
     {
-        if (Disabled)
+        if (IsTriggerUnavailable)
         {
             return Task.CompletedTask;
         }
@@ -200,7 +209,7 @@ public sealed partial class FormaDropDownMenu : FormaElementBase, IDisableable
 
     // The browser lands the focus on the first or the last enabled item as the menu shows, so no key comes before it.
     private Task OpenAsync(bool atLastItem)
-        => Disabled ? Task.CompletedTask : Popover.OpenAsync(TriggerButton.RootElement, atLastItem ? PopoverFocus.Last : PopoverFocus.First);
+        => IsTriggerUnavailable ? Task.CompletedTask : Popover.OpenAsync(TriggerButton.RootElement, atLastItem ? PopoverFocus.Last : PopoverFocus.First);
 
     private async Task FocusEndAsync(bool atLastItem)
     {

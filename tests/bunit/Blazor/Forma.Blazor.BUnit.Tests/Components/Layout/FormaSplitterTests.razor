@@ -54,7 +54,7 @@
     public sealed class Attachment
     {
         [Fact]
-        public async Task Should_stay_out_of_the_tab_order_until_its_keys_and_its_drag_have_answered()
+        public async Task Should_stay_focusable_and_unavailable_until_its_keys_and_its_drag_have_answered()
         {
             // Arrange — the input router's configuration, which the bar's registration and then its drag wait for, held in the browser
             using var ctx = new FormaSplitterTests();
@@ -70,8 +70,22 @@
             // Assert
             var answered = cut.Find("[role=separator]");
             Assert.Multiple(
-                () => Assert.Equal((null, "true"), whileRegistering),
+                () => Assert.Equal(("0", "true"), whileRegistering),
                 () => Assert.Equal(("0", null), (answered.GetAttribute("tabindex"), answered.GetAttribute("aria-disabled"))));
+        }
+
+        [Fact]
+        public void Should_stay_out_of_the_tab_order_before_the_renderer_is_interactive()
+        {
+            // Arrange
+            using var ctx = new FormaSplitterTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+
+            // Act
+            var cut = ctx.Render(@<FormaSplitter Label="Sidebar" Min="10" Max="40" Value="20" />);
+
+            // Assert
+            Assert.Null(cut.Find("[role=separator]").GetAttribute("tabindex"));
         }
 
         [Fact]

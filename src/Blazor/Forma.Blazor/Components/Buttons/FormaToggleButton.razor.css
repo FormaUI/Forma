@@ -16,7 +16,7 @@
 }
 
 /* Disabled, a pressed toggle keeps its fill, so whether it is on still shows. */
-::deep .forma-toggle-button-pressed.forma-toggle-button-pressed:disabled {
+::deep .forma-toggle-button-pressed.forma-toggle-button-pressed:is(:disabled, .is-disabled) {
     background-color: var(--button-quiet-hover-color);
 }
 

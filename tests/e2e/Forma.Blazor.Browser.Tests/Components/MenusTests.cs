@@ -149,6 +149,30 @@ public sealed class MenusTests
             // Assert — the menu open on its first item
             await Assertions.Expect(page.Locator("#rename")).ToBeFocusedAsync();
         }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_take_the_focus_its_page_gives_it_before_its_arrows_are_registered_and_open_on_them_once_they_are(string runtime)
+        {
+            // Arrange — the page focusing the trigger in its first render, the input router's registrations held in the page, as a busy page
+            // answers them late
+            var (context, page) = await OpenAsync(host, runtime, "drop-down-menu-focus", page => InteropHold.InstallAsync(page, InteropHold.ScopeRegistration));
+            await using var _ = context;
+            var trigger = page.Locator("#menu");
+            await Assertions.Expect(page.Locator("#asked")).ToHaveTextAsync("menu");
+            await Assertions.Expect(trigger).ToBeDisabledAsync();
+            await Assertions.Expect(trigger).ToBeFocusedAsync();
+
+            // Act — the registrations answered, and an early run's scripts released, the focus still on the trigger as it becomes ready
+            await InteropHold.ReleaseAsync(page);
+            await ReleaseScriptsAsync(page);
+            await Assertions.Expect(trigger).ToBeEnabledAsync();
+            await Assertions.Expect(trigger).ToBeFocusedAsync();
+            await PressWhenEnabledAsync(trigger, "ArrowDown");
+
+            // Assert — the menu open on its first item
+            await Assertions.Expect(page.Locator("#rename")).ToBeFocusedAsync();
+        }
     }
 
     public sealed class OverflowMenu(BrowserHost host)

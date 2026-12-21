@@ -22,6 +22,7 @@
                             aria-selected="@isActive.ToString().ToLowerInvariant()"
                             aria-controls="@panelElementId"
                             disabled="@AreTabsDisabled"
+                            aria-disabled="@TabAriaDisabled"
                             tabindex="@(tab == FocusableTab ? "0" : "-1")"
                             @ref="_tabButtons[tab]"
                             @onclick="() => SelectTabAsync(tab)">

@@ -117,6 +117,30 @@ public sealed class PickersTests
             // Assert — the list open on the option chosen
             await Assertions.Expect(page.GetByRole(AriaRole.Option, new() { Name = "Open", Exact = true })).ToBeFocusedAsync();
         }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_take_the_focus_its_page_gives_it_before_its_keys_are_registered_and_answer_them_once_they_are(string runtime)
+        {
+            // Arrange — the page focusing the select in its first render, the input router's registrations held in the page, as a busy page
+            // answers them late
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "select-focus", page => InteropHold.InstallAsync(page, InteropHold.ScopeRegistration));
+            await using var _ = context;
+            var trigger = page.Locator("#check");
+            await Assertions.Expect(page.Locator("#asked")).ToHaveTextAsync("select True");
+            await Assertions.Expect(trigger).ToBeDisabledAsync();
+            await Assertions.Expect(trigger).ToBeFocusedAsync();
+
+            // Act — the registrations answered, and an early run's scripts released, the focus still on the trigger as it becomes ready
+            await InteropHold.ReleaseAsync(page);
+            await ComponentChecks.ReleaseScriptsAsync(page);
+            await Assertions.Expect(trigger).ToBeEnabledAsync();
+            await Assertions.Expect(trigger).ToBeFocusedAsync();
+            await ComponentChecks.PressWhenEnabledAsync(trigger, "ArrowDown");
+
+            // Assert — the list open on the option chosen
+            await Assertions.Expect(page.GetByRole(AriaRole.Option, new() { Name = "Open", Exact = true })).ToBeFocusedAsync();
+        }
     }
 
     public sealed class MultiSelect(BrowserHost host)
