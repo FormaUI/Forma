@@ -221,18 +221,43 @@ public sealed partial class FilesTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
-        public async Task Should_stay_out_of_the_tab_order_until_its_arrows_are_registered_and_step_by_them_once_they_are(string runtime)
+        public async Task Should_stay_unavailable_until_its_arrows_are_registered_and_step_by_them_once_they_are(string runtime)
         {
             // Arrange — the input router's registrations held in the page, as a busy page answers them late
             var (context, page) = await OpenAsync(host, runtime, "file-viewer", page => InteropHold.InstallAsync(page, InteropHold.ScopeRegistration));
             await using var _ = context;
             var viewer = page.Locator("#check");
             await Assertions.Expect(viewer.GetByRole(AriaRole.Heading, new() { Name = "Notes", Exact = true })).ToBeVisibleAsync();
-            await Assertions.Expect(viewer).Not.ToHaveAttributeAsync("tabindex", "0");
+            await Assertions.Expect(viewer).ToHaveAttributeAsync("aria-disabled", "true");
+            await Assertions.Expect(viewer).ToHaveAttributeAsync("tabindex", "0");
 
             // Act
             await InteropHold.ReleaseAsync(page);
-            await Assertions.Expect(viewer).ToHaveAttributeAsync("tabindex", "0");
+            await Assertions.Expect(viewer).Not.ToHaveAttributeAsync("aria-disabled", "true");
+            await PressWhenEnabledAsync(viewer, "ArrowRight");
+
+            // Assert — the next document shown
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("check:todo.md");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_take_the_focus_its_page_gives_it_before_its_arrows_are_registered_and_step_by_them_once_they_are(string runtime)
+        {
+            // Arrange — the page focusing the viewer in its first render, the input router's registrations held in the page, as a busy page
+            // answers them late
+            var (context, page) = await OpenAsync(host, runtime, "file-viewer-focus", page => InteropHold.InstallAsync(page, InteropHold.ScopeRegistration));
+            await using var _ = context;
+            var viewer = page.Locator("#check");
+            await Assertions.Expect(page.Locator("#asked")).ToHaveTextAsync("viewer");
+            await Assertions.Expect(viewer).ToHaveAttributeAsync("aria-disabled", "true");
+            await Assertions.Expect(viewer).ToBeFocusedAsync();
+
+            // Act — the registrations answered, and an early run's scripts released, the focus still on the viewer as it becomes ready
+            await InteropHold.ReleaseAsync(page);
+            await ReleaseScriptsAsync(page);
+            await Assertions.Expect(viewer).Not.ToHaveAttributeAsync("aria-disabled", "true");
+            await Assertions.Expect(viewer).ToBeFocusedAsync();
             await PressWhenEnabledAsync(viewer, "ArrowRight");
 
             // Assert — the next document shown

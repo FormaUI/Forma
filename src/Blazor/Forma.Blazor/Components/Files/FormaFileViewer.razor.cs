@@ -73,8 +73,8 @@ public sealed partial class FormaFileViewer : FormaElementBase
 
     private InputRegistration _navigation = default!;
 
-    // The arrows that step to a sibling are the router's, so the viewer stays out of the tab order until the registration carrying them has
-    // first answered.
+    // The arrows that step to a sibling are the router's, so the viewer is unavailable until the registration carrying them has first
+    // answered.
     private bool _hasNavigationAnswered;
 
     private ElementReference _imageFrameElement;
@@ -98,6 +98,17 @@ public sealed partial class FormaFileViewer : FormaElementBase
 
     private bool IsNavigable
         => Siblings is { Count: > 1 };
+
+    // A navigable viewer keeps its focus while its arrows register in an interactive render, so a focus given it before it's ready lands
+    // on it, and says it's unavailable until then; a static render leaves it out of the tab order.
+    private bool IsNavigationAttaching
+        => IsNavigable && RendererInfo.IsInteractive && !_hasNavigationAnswered;
+
+    private string? RegionTabIndex
+        => IsNavigable && RendererInfo.IsInteractive ? "0" : null;
+
+    private object? RegionAriaDisabled
+        => IsNavigationAttaching ? "true" : AdditionalAttributes?.GetValueOrDefault("aria-disabled");
 
     private bool IsZoomedIn
         => _zoom.IsZoomedIn;
@@ -281,13 +292,16 @@ public sealed partial class FormaFileViewer : FormaElementBase
         return Task.CompletedTask;
     }
 
+    // A viewer still attaching ignores its keys.
     private Task HandleNavigationActionAsync(string action, InputInfo input)
-        => action switch
-        {
-            NextAction => NavigateAsync(1),
-            PreviousAction => NavigateAsync(-1),
-            _ => Task.CompletedTask,
-        };
+        => IsNavigationAttaching
+            ? Task.CompletedTask
+            : action switch
+            {
+                NextAction => NavigateAsync(1),
+                PreviousAction => NavigateAsync(-1),
+                _ => Task.CompletedTask,
+            };
 
     private void ZoomIn()
         => _hasZoomChanged |= _zoom.TryZoomIn();

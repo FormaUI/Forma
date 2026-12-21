@@ -14,9 +14,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A control whose press or keys a script carries takes a focus given it before that script has answered, as a host's
   focus in its first render is, where the focus landed nowhere. `FormaDropDownMenu`'s trigger, and with it
   `FormaLanguagePicker`'s and every menu's built on it, `FormaSelect`'s trigger, `FormaTabs`' tabs, `FormaToolbar`'s
-  controls, `FormaSortableList`'s handles and `FormaSplitter`'s bar carry `aria-disabled` until then, drawn disabled
-  and ignoring their presses and keys, where they were disabled, so `FormaSelect`'s `FocusAsync` focuses its trigger
-  there too. A static render still draws them disabled.
+  controls, `FormaSortableList`'s handles, `FormaSplitter`'s bar and a navigable `FormaFileViewer` carry
+  `aria-disabled` until then, drawn disabled and ignoring their presses and keys, where they were disabled or out of
+  the tab order, so `FormaSelect`'s `FocusAsync` focuses its trigger there too. A static render still draws them
+  disabled, or out of the tab order.
 
 ## `1.0.0-rc.1`
 

@@ -781,23 +781,44 @@
         }
 
         [Fact]
-        public async Task Should_stay_out_of_the_tab_order_until_its_arrows_have_registered()
+        public async Task Should_keep_its_focus_and_stay_unavailable_until_its_arrows_have_registered()
         {
-            // Arrange — the input router's configuration, which the arrows' registration waits for, held in the browser
+            // Arrange — the arrows' registration held in the browser, and the router routing next meanwhile
             using var ctx = new FormaFileViewerTests();
-            var configure = new HeldVoidCallHandler(InputRouterConfigure);
-            ctx.JSInterop.AddInvocationHandler(configure);
+            var router = new InputRouterProbe(ctx);
+            var register = new HeldObjectReferenceHandler("register");
+            router.Module.AddInvocationHandler(register);
+            string? navigatedTo = null;
             var siblings = new List<string> { Image, Video };
-            var cut = ctx.Render(@<FormaFileViewer Source="@Image" Siblings="siblings" />);
-            var whileRegistering = cut.Find("div.forma-file-viewer").GetAttribute("tabindex");
+            var cut = ctx.Render(@<FormaFileViewer Source="@Image" Siblings="siblings" OnNavigate="EventCallback.Factory.Create<string>(this, s => navigatedTo = s)" />);
+            await router.RouteAsync("file-viewer.next", "ArrowRight");
+            var viewer = cut.Find("div.forma-file-viewer");
+            var whileRegistering = (viewer.GetAttribute("tabindex"), viewer.GetAttribute("aria-disabled"), navigatedTo);
 
             // Act
-            await cut.ReleaseAsync(() => configure.SetVoidResult());
+            await cut.ReleaseAsync(() => register.Answer(Assert.Single(register.HeldCalls), new FakeJSObjectReference((_, _) => null)));
 
             // Assert
+            var answered = cut.Find("div.forma-file-viewer");
             Assert.Multiple(
-                () => Assert.Null(whileRegistering),
-                () => Assert.Equal("0", cut.Find("div.forma-file-viewer").GetAttribute("tabindex")));
+                () => Assert.Equal(("0", "true", (string?)null), whileRegistering),
+                () => Assert.Equal(("0", (string?)null), (answered.GetAttribute("tabindex"), answered.GetAttribute("aria-disabled"))));
+        }
+
+        [Fact]
+        public void Should_stay_out_of_the_tab_order_before_the_renderer_is_interactive()
+        {
+            // Arrange
+            using var ctx = new FormaFileViewerTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+            var siblings = new List<string> { Image, Video };
+
+            // Act
+            var cut = ctx.Render(@<FormaFileViewer Source="@Image" Siblings="siblings" />);
+
+            // Assert
+            var viewer = cut.Find("div.forma-file-viewer");
+            Assert.Equal(((string?)null, (string?)null), (viewer.GetAttribute("tabindex"), viewer.GetAttribute("aria-disabled")));
         }
 
         [Fact]

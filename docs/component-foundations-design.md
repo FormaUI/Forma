@@ -310,8 +310,8 @@ An unavailable control keeps its focus, so a focus a host or a reader gives it a
 unavailable as a button disabled with a reason does: it carries `aria-disabled`, is drawn disabled, and ignores its
 presses and keys. A sortable list's handles, a toolbar's controls until the arrows between them have attached, an
 action's button until its shortcut is registered, a splitter's bar until its keys and its drag have answered, and a
-select's trigger, a drop-down menu's trigger and a tab list's tabs until their keys are registered are unavailable this
-way. A frame's drag region stays out of the tab order until
+select's trigger, a drop-down menu's trigger, a tab list's tabs and a navigable file viewer until their keys are
+registered are unavailable this way. A frame's drag region stays out of the tab order until
 the frame's script has attached, a rich text canvas takes no edit, and a data view stays busy and a tree in it
 `aria-disabled`. A control whose keys change as it does shows the change once the
 registration carrying them has answered, as a combo box shows its list once its field takes the list's keys. A reader

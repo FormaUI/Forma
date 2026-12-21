@@ -1,0 +1,26 @@
+@page "/{Runtime}/file-viewer-focus"
+
+@* A viewer on the first of two documents the host resolves to markup, which the page focuses in its first interactive render, before the
+   registration carrying its arrows has answered, the address it steps to written where the check reads it, and that the focus was asked
+   once it was. *@
+<FormaFileViewer @ref="_viewer" Id="check" Source="@_source" Siblings="Documents" OnNavigate="@(source => _source = source)" />
+<output id="result">@_source</output>
+<output id="asked">@_asked</output>
+
+@code {
+    private static readonly string[] Documents = ["check:notes.md", "check:todo.md"];
+
+    private FormaFileViewer _viewer = default!;
+    private string _source = Documents[0];
+    private string? _asked;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await _viewer.RootElement.FocusAsync();
+            _asked = "viewer";
+            StateHasChanged();
+        }
+    }
+}
