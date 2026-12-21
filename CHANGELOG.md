@@ -9,7 +9,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 ## `1.0.0-rc.1`
 
-*Unreleased*
+*December 22, 2026*
 
 - Forma's first release candidate. Its public contract is frozen: until `2.0.0`, a release changes only by compatible
   fixes, as [Dev-Workflows' release candidate stage](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/versions.md#stages)
@@ -58,6 +58,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A localized text whose plural expression counts an argument its key doesn't name shows the key's own text, and the
   mistake is logged once at `Warning`, as any localized text that can't be evaluated is, where the count read zero.
   `LocaleExpressionEvaluator.Evaluate` throws `FormatException` for such an expression.
+- A key whose own plural expression counts an argument the lookup doesn't give throws `FormatException` from the
+  lookup, as a key whose own text can't be filled does, where it rendered with the count read as zero. To migrate,
+  give the count, as `L[key, count]`.
 - A locale source that finds a culture's satellite assembly but can't load it logs the failure once at `Warning`
   through the locale factory's logger, and reads past it as before. `EmbeddedLocaleSource` takes the logger it reports
   to as an optional third argument.

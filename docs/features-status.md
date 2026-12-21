@@ -7,7 +7,7 @@
 | Measure | Now |
 | --- | --- |
 | Components | 89 implemented, as [the catalog](component-catalog.md) lists them, and 20 planned, as [the roadmap](component-roadmap.md) orders them |
-| Packages | Every project under `src/` but the Showcase, released from `main` by `release.yml` to nuget.org and the organization's GitHub feed, the latest published release `1.0.0-preview.32` |
+| Packages | Every project under `src/` but the Showcase, released from `main` by `release.yml` to nuget.org and the organization's GitHub feed, the latest published release `1.0.0-rc.1` |
 | Render modes | Interactive Server, WebAssembly and Auto implemented: every call a component makes to a script and every call back checked in each, and on the Server in WebKit, the engine of Safari and of Apple's web views, every runtime on a page following its culture coordinator, a client reading its host's own strings, and a host setting either arrangement up as the README says; static rendering implemented, every check page rendered statically with no enabled control that needs interactivity; Blazor Hybrid implemented on WPF, Windows Forms and MAUI on Windows, every component checked in a web view and each host's application set up as the README says; an inventory holds every component to a check page in every render mode |
 
 The gate runs every check [the verification design](verification-design.md#gates) sets out, each platform's where the machine can run it. It passes locally on Windows and in CI on Linux, on Windows and on an Android emulator.
@@ -30,7 +30,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
 | [A host's requests](#a-hosts-requests) | Nine components implemented, forty-five changes fixed and one already met |
 | [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, fixed in `1.0.0-preview.31`; another format's locale files embedded by the build, a lookup answered from them, a pack referenced as a project read, the emoji picker's count in Hebrew and Spanish, and a `.resx` locale file embedded as written, fixed in `1.0.0-preview.32` |
-| [Package versions](#package-versions) | Turned on with Dev-Workflows `1.0.0-rc.3`, first released in Forma's next release; every step in place |
+| [Package versions](#package-versions) | Turned on with Dev-Workflows `1.0.0-rc.3`, first released in `1.0.0-rc.1`; every step in place |
 | [A security check](#a-security-check) | Every step in place |
 | [A stability check](#a-stability-check) | Done: fixed in `1.0.0-preview.32` and on `dev` for `1.0.0-rc.1`, its two costs and a large selection's measured and cut, a long chart's render open for the maintainer |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
@@ -396,7 +396,7 @@ it, the host's requests and Locali's numbered in one sequence.
 
 Each package takes the version of the release that last changed it, as
 [the decision](decisions.md#formas-packages-take-the-version-of-the-release-that-last-changed-them) sets out. The root
-`dev-workflows.json` sets `"packageVersioning": "individual"`, and Forma's next release is its first under the model,
+`dev-workflows.json` sets `"packageVersioning": "individual"`, and `1.0.0-rc.1` is Forma's first release under the model,
 as [the decision to take Dev-Workflows `1.0.0-rc.3` first](decisions.md#forma-takes-dev-workflows-100-rc3-before-its-next-release)
 sets out. That release publishes every package as the baseline. `1.0.0-preview.32` published every package at its one
 version.
@@ -410,7 +410,8 @@ The mechanism is Dev-Workflows', and Locali's check follows it:
   [individual package versions](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/README.md#individual-package-versions):
   `"packageVersioning": "individual"`, `Update-ProductRelease`, `Test-PackageResolution` and `New-CandidateFeed`.
 - **Locali** is to check each localization package it bundles, not the core alone, as its request 4 records. That
-  waits for Forma's first release under the new versions, and Locali's check of the core's version holds until then.
+  waits for Forma's first release under the new versions, `1.0.0-rc.1`, and Locali's check of the core's version holds
+  until Locali takes it.
 
 The steps:
 
