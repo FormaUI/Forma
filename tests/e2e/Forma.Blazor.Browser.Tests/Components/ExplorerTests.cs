@@ -293,8 +293,8 @@ public sealed class ExplorerTests
             await ComponentChecks.WaitInPageAsync(page, IsMeasured, DescribePanes, null, "The content's freeze panes weren't measured");
             await ComponentChecks.WaitInPageAsync(page, IsEdgeInTabSequence, DescribePanes, null, "The content's freeze panes' frozen edges didn't join the Tab sequence");
 
-            // Tab passes over the first item's actions while their trigger stands disabled, which it does until its registration with the
-            // input router has answered.
+            // The first item's actions take their keys once their trigger is ready, neither disabled nor aria-disabled, which it is once its
+            // registration with the input router has answered.
             await Assertions.Expect(items.Nth(0).Locator("[data-item-actions]")).ToBeEnabledAsync();
             await ComponentChecks.FocusWhenEnabledAsync(page.Locator("#check .forma-explorer-splitter"));
 

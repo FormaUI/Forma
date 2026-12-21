@@ -34,7 +34,10 @@ public sealed class BarsTests
             await using var _ = context;
             var toolbar = page.Locator("#selection-toolbar");
             var caption = toolbar.Locator(".forma-selection-toolbar-caption");
+            // The first selection opens the toolbar above the button, moving the button down, so the second press waits for the count it
+            // drew, and with it the toolbar's opening, rather than landing where the button stood.
             await page.Locator("#select").ClickAsync();
+            await Assertions.Expect(caption).ToHaveTextAsync("1 selected");
             await page.Locator("#select").ClickAsync();
             await Assertions.Expect(caption).ToHaveTextAsync("2 selected");
 

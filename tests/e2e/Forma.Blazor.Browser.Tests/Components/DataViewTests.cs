@@ -967,10 +967,11 @@ public sealed class DataViewTests
         private static Task WaitForItemCountAsync(IPage page, string selector, int count)
             => WaitForPageStateAsync(page, "([selector, count]) => { const drawn = document.querySelectorAll(selector).length; return { isReached: drawn === count, description: `${drawn} are drawn` }; }", new object[] { selector, count }, $"The page didn't draw {count} of {selector}");
 
-        // An item's actions show they can open once their menu's keys are registered, which the view being ready doesn't wait for, so
-        // the first items' are waited for before the keys that reach them, in the page and for as long as the page goes on drawing.
+        // An item's actions show they can open once their menu's keys are registered, neither disabled nor aria-disabled, which the view being
+        // ready doesn't wait for, so the first items' are waited for before the keys that reach them, in the page and for as long as the page
+        // goes on drawing.
         private static Task WaitForItemActionsAsync(IPage page, string selector, int count)
-            => WaitForPageStateAsync(page, "([selector, count]) => { const items = [...document.querySelectorAll(selector)].slice(0, count); const ready = items.filter(item => item.querySelector('[data-item-actions]:enabled') !== null).length; return { isReached: items.length === count && ready === count, description: `${ready} of the first ${count} items' actions can open` }; }", new object[] { selector, count }, $"The first {count} items' actions in {selector} didn't show they can open");
+            => WaitForPageStateAsync(page, "([selector, count]) => { const items = [...document.querySelectorAll(selector)].slice(0, count); const ready = items.filter(item => item.querySelector('[data-item-actions]:enabled:not([aria-disabled=true])') !== null).length; return { isReached: items.length === count && ready === count, description: `${ready} of the first ${count} items' actions can open` }; }", new object[] { selector, count }, $"The first {count} items' actions in {selector} didn't show they can open");
     }
 
     public sealed class DataViewRemoval(BrowserHost host)
