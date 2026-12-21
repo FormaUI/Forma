@@ -29,6 +29,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
 | [A host's requests](#a-hosts-requests) | Nine components implemented, forty-five changes fixed and one already met |
+| [A second host's requests](#a-second-hosts-requests) | One open: a route view keeping the page's layout while the next page is authorized |
 | [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, fixed in `1.0.0-preview.31`; another format's locale files embedded by the build, a lookup answered from them, a pack referenced as a project read, the emoji picker's count in Hebrew and Spanish, and a `.resx` locale file embedded as written, fixed in `1.0.0-preview.32` |
 | [Package versions](#package-versions) | Turned on with Dev-Workflows `1.0.0-rc.3`, first released in `1.0.0-rc.1`; every step in place |
 | [A security check](#a-security-check) | Every step in place |
@@ -372,6 +373,17 @@ The host's pre-test of `1.0.0-preview.32` found one thing open for the maintaine
 how many countries it holds, as [the world map design](world-map-design.md) states, so on a map of counts a reader can
 take a cluster's "21" in the Caribbean, where no country has a value, for a value. The proposal is to write the count
 with a plus sign, "+21", so it reads as countries gathered, and keep the cluster's accessible name as it is.
+
+<a id="a-second-hosts-requests"></a>
+
+## A second host's requests
+
+A second host asked Forma for one change, listed here under Forma's number for it, with what the code does and its
+state.
+
+| # | Request | What the code does | State |
+| --- | --- | --- | --- |
+| 56 | A route view that keeps the page's layout while the next page is authorized | Blazor's `AuthorizeRouteView` draws its authorizing state and a refusal in its `DefaultLayout`, so in an interactive application whose page policies wait, as one reading a database does, each move between two pages of one layout takes the layout away and builds it again, losing its state. The host asks for a route view its `Router` draws in its place: it admits a page as ASP.NET Core authorizes the request for it, keeps the page on screen until the next is admitted, so an authorization a later one overtook changes nothing, draws a refusal in the layout the refused page names, and moves the focus once a page of another kind shows | Open. A new component adds to Forma's contract, which `1.0.0-rc.1` froze, so it comes in `1.1.0` or later, as [the decision](decisions.md#formas-next-release-is-its-first-release-candidate-100-rc1) sets out |
 
 <a id="localis-requests"></a>
 
