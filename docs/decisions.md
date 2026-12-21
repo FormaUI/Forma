@@ -7,6 +7,24 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A control not yet ready keeps its focus
+
+*December 22, 2026, by the maintainer, approving a session's proposal, for `1.0.0-rc.2`.*
+
+- **Decided:** a control whose press, key or edit a script carries, while its attach hasn't yet answered in an
+  interactive render, is unavailable the way a button disabled with a reason is: it keeps its focus, carries
+  `aria-disabled`, is drawn disabled and ignores its presses and keys, where it carried the `disabled` attribute. A
+  focus a host or a reader gives it at any time then lands on it, and an input's `FocusAsync` asks the control at once.
+  [The component foundations design](component-foundations-design.md) states the rule. A static render still draws such
+  a control disabled.
+- **Why:** a disabled control takes no focus, so a host that focused a drop-down menu's trigger in its first render,
+  as one host did restoring the focus after a navigation, got no focus and no error saying why. The rule that a reader
+  never meets a control that looks ready and ignores its keys holds, since the control looks and is announced
+  unavailable until it's ready.
+- **Turned down:** a `FocusAsync` on the element components that waits for the control to be ready, a new member the
+  frozen contract holds for `1.1.0`; and documenting the gap alone, which leaves a host no way to know when the control
+  can take its focus.
+
 ## Forma's next release is its first release candidate, `1.0.0-rc.1`
 
 *December 21, 2026, by the maintainer.*

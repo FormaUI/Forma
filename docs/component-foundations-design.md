@@ -304,13 +304,15 @@ click handler, keeping the look that carries its state, while a link, a native f
 a form's submit keep what the browser gives them. A component reads the render it is in from the framework's `RendererInfo`, and
 nothing it starts in a static render waits on the browser.
 
-An interactive render reaches the browser before the scripts a component attaches after it, so a component draws a
-control whose press, key or edit a script carries as a static render draws it until the attach carrying it has first
-answered, and then draws it again as interactive: a sortable list's handles stay disabled, a toolbar's controls stay
-disabled until the arrows between them have attached and an action's button until its shortcut is registered, a frame's
-drag region stays out of the tab order until the frame's script has attached, a select's
-trigger and a tab list's tabs stay disabled until their keys are registered, a rich text canvas takes no edit, and a data
-view stays busy and a tree in it `aria-disabled`. A control whose keys change as it does shows the change once the
+An interactive render reaches the browser before the scripts a component attaches after it, so a control whose press,
+key or edit a script carries is unavailable until the attach carrying it has first answered, and then becomes ready.
+An unavailable control keeps its focus, so a focus a host or a reader gives it at any time lands on it, and says it's
+unavailable as a button disabled with a reason does: it carries `aria-disabled`, is drawn disabled, and ignores its
+presses and keys. A sortable list's handles, a toolbar's controls until the arrows between them have attached, an
+action's button until its shortcut is registered, and a select's trigger, a drop-down menu's trigger and a tab list's
+tabs until their keys are registered are unavailable this way. A frame's drag region stays out of the tab order until
+the frame's script has attached, a rich text canvas takes no edit, and a data view stays busy and a tree in it
+`aria-disabled`. A control whose keys change as it does shows the change once the
 registration carrying them has answered, as a combo box shows its list once its field takes the list's keys. A reader
 never meets a control that looks ready and ignores them, whether the page has just become interactive or the control was
 added to a page already running. A control the framework alone carries, as a button's click, is ready as the render is
