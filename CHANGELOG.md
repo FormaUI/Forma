@@ -9,7 +9,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 ## `1.0.0-rc.2`
 
-*Unreleased*
+*December 22, 2026*
 
 - A control whose press or keys a script carries takes a focus given it before that script has answered, as a host's
   focus in its first render is, where the focus landed nowhere. `FormaDropDownMenu`'s trigger, and with it
