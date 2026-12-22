@@ -388,6 +388,10 @@ public interface IComposerHistory
 public sealed record ComposerHistoryState(ComposerDocument Document, ComposerSelection? Selection);
 ```
 
+**A restored state shows its selection only in the editor that recorded it.** A selection is in the terms of its
+editor, offsets into the canvas's text or into the textarea's, so an undo or a redo that changes the active editor
+restores the document alone.
+
 ### Text insertion
 
 ```csharp

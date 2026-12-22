@@ -39,6 +39,9 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
      document and the selection. Script tests prove the canvas writes the text as text at the frozen selection. A
      browser check inserts from a dialog's body into each editor, in every interactive runtime, and undoes and redoes
      it.
+   - Departure: the composer freezes the selection of its own editors alone, joined to them through an internal
+     contract, since the design names no public one. A host's own editor has nothing frozen, so its dialog's
+     insertion goes to the last selection the editor reported.
 
 ## The shared contracts
 
