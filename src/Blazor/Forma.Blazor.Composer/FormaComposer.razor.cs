@@ -554,10 +554,11 @@ public sealed partial class FormaComposer(
         ReviseDocument();
     }
 
-    // The revision moves on as the document is another than the one it stood at.
+    // The revision moves on as the document differs from the one it stood at, compared by value, so a host binding an equal document
+    // anew leaves it where it is.
     private void ReviseDocument()
     {
-        if (!ReferenceEquals(Value, _revisedDocument))
+        if (Value != _revisedDocument)
         {
             _revisedDocument = Value;
             _documentRevision++;

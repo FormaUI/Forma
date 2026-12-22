@@ -3019,6 +3019,28 @@
         }
 
         [Fact]
+        public async Task Should_put_a_text_in_once_the_host_bound_an_equal_document_while_its_dialog_was_open()
+        {
+            // Arrange — the host binds a new document equal to the one the dialog opened over, as a render building its value does
+            using var ctx = new FormaComposerTests();
+            _ = new TextFieldProbe(ctx);
+            SetUpSelection(ctx);
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
+            await OpenAsync(cut, "Text");
+            var composer = cut.FindComponent<FormaComposer>();
+            composer.Render(parameters => parameters.Add(p => p.Value, new ComposerDocument(ComposerDocumentFormat.PlainText, "Initial Content")));
+
+            // Act
+            await ConfirmAsync(cut);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("Initial Text", composer.Instance.Value?.Content),
+                () => Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened));
+        }
+
+        [Fact]
         public async Task Should_undo_a_text_insertion_to_the_text_and_selection_before_it_and_redo_it_to_both_after_it()
         {
             // Arrange
