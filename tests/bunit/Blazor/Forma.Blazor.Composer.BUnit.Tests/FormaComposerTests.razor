@@ -1492,6 +1492,41 @@
         }
 
         [Fact]
+        public async Task Should_undo_and_redo_typed_plain_text_to_the_caret_each_commit_left()
+        {
+            // Arrange — "hello" committed with the caret after it, then " world" with the caret after that
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldProbe(ctx);
+            var textEntry = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js");
+            var selection = textEntry.Setup<JsonElement>("readSelection", _ => true);
+            var model = new TestModel { Body = new(ComposerDocumentFormat.PlainText, string.Empty) };
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Options="@(new ComposerOptions { PlainTextUpdateOn = TextUpdate.Change })" />);
+            var composer = cut.FindComponent<FormaComposer>().Instance;
+            selection.SetResult(InteropAnswer.Of(new TextRange { Start = 5, End = 5 }));
+            await fields.ChangeAsync(cut.Find("textarea"), "hello");
+            selection.SetResult(InteropAnswer.Of(new TextRange { Start = 11, End = 11 }));
+            await fields.ChangeAsync(cut.Find("textarea"), "hello world");
+
+            // Act
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Undo));
+            var undone = (model.Body.Content, WrittenSelection(textEntry));
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Redo));
+            var redone = (model.Body.Content, WrittenSelection(textEntry));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(("hello", (5, 5)), undone),
+                () => Assert.Equal(("hello world", (11, 11)), redone));
+
+            static (int Start, int End) WrittenSelection(BunitJSModuleInterop textEntry)
+            {
+                var written = textEntry.Invocations.Last(invocation => invocation.Identifier == "writeSelection");
+
+                return ((int)written.Arguments[1]!, (int)written.Arguments[2]!);
+            }
+        }
+
+        [Fact]
         public async Task Should_coalesce_rapid_keystrokes_into_one_undo_step()
         {
             // Arrange

@@ -178,8 +178,8 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase, IEditorSe
             await _selectionCancellation.CancelAsync();
         }
 
-        await CommitAsync();
         await ReportSelectionAsync();
+        await CommitAsync();
 
         return true;
     }
@@ -225,8 +225,8 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase, IEditorSe
                 await _commitCancellation.CancelAsync();
             }
 
-            await CommitAsync();
             await ReportSelectionAsync();
+            await CommitAsync();
             return;
         }
 
@@ -247,6 +247,7 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase, IEditorSe
         try
         {
             await Task.Delay(CommitDelay, Clock, cancellationToken);
+            await ReportSelectionAsync();
             await CommitAsync();
         }
         catch (OperationCanceledException)
@@ -373,6 +374,8 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase, IEditorSe
         return range is null ? null : new ComposerSelection { Start = range.Start, End = range.End };
     }
 
+    // The composer records the document a commit leaves with the selection it was last told of, so each commit follows a report of the
+    // selection the textarea holds.
     private async Task CommitAsync()
     {
         if (Composer is null || Interaction is null || _typedContent is null || Composer.Document.Content == _typedContent)
