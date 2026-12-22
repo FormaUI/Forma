@@ -1087,15 +1087,24 @@ calls for it, as
 and a deliberate break passes validation this way:
 
 1. **The change generates its package's suppressions,** removing the project's `obj` and packing the package against
-   its previous version:
+   its previous version, which the file of each package's previous version names, as the release's pack does:
 
-   ```shell
-   dotnet pack <project> -c Release -p:PackageValidationBaselineVersion=<previous version> -p:ApiCompatGenerateSuppressionFile=true
+   ```powershell
+   Import-Module ~/.dev-workflows/v1.0.0-rc.3/modules/Dev-Workflows.psd1
+   Import-Module ./scripts/build/Forma.Build.psd1
+   '{ "baseline": "<latest release>", "baselineManifest": "<latest release>", "packages": [{ "ecosystem": "NuGet", "id": "<package id>", "published": true }] }' |
+       Set-Content .sandbox/baselines/decisions.json
+   $baselines = Write-PackageBaselineFile -Decisions .sandbox/baselines/decisions.json -Repository FormaUI/Forma -Path .sandbox/baselines/package-baselines.props
+   dotnet pack <project> -c Release $baselines -p:ApiCompatGenerateSuppressionFile=true
    ```
 
-   The previous version is the package's version in the latest release's release manifest. The `obj` goes first since
-   the SDK reruns package validation only where the package's inputs or its suppression files changed, and the
-   baseline isn't among those inputs.
+   The decisions name the latest release and the package, as the pack job's comparison pass writes them, and
+   `Write-PackageBaselineFile` reads the package's previous version from that release's release manifest on its
+   GitHub release, answering the `-p:FormaPackageBaselines=<file>` the pack takes. The file sets the version for that
+   package alone: a global `-p:PackageValidationBaselineVersion` reaches every project the package references, whose
+   restore then fails for a baseline version it never had. The `obj` goes first since the SDK reruns package
+   validation only where the package's inputs or its suppression files changed, and the baseline isn't among those
+   inputs.
 2. **It commits the project's `CompatibilitySuppressions.xml`** with the change and the changelog line that says how
    to migrate, so the break is reviewed with both. Any break the file doesn't name still fails the pack.
 3. **The first change landed after the release that carries the break removes the file,** since that release is then
