@@ -928,6 +928,9 @@ public sealed partial class FormaDataTree<TItem>(IIconProvider? iconProvider = n
 
         builder.Add("forma-data-tree-node-selected", HasSelection && View.IsSelected(node));
 
+        // A press on a row makes its node current where the tree drives the other views, whatever the host's click does.
+        builder.Add("forma-data-tree-node-pressable", RendererInfo.IsInteractive && !View.IsDisabled(node) && (SelectsCurrent || View.RespondsToPress(node)));
+
         // A disabled item is muted whether or not a selection is on, and a selection mutes an item its maximum blocks besides.
         builder.Add("forma-data-tree-node-disabled", HasSelection ? View.IsMuted(node) : View.IsDisabled(node));
 

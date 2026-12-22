@@ -252,6 +252,11 @@ cannot leaving the selection as it is; activation refuses an item that cannot be
 and the current node changes at one point, which refuses such a node before anything
 changes, the selection included.
 
+An item a press acts on takes the pointer: one a press selects or checks, a folder it opens,
+one whose press reaches the host's `OnItemClick`, and in a tree that drives the other views,
+every node a press makes current. A disabled item takes the not-allowed pointer, and an item
+a press does nothing to, or one drawn statically, keeps the arrow.
+
 ### Sorting, paging and the address
 
 The engine holds one sort, `DataViewSort`, a first key and any number of further keys, each

@@ -978,6 +978,9 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
             if (!_hasSelectionAnswered)
             {
                 _hasSelectionAnswered = true;
+
+                // A press on an item does something only once the behavior answers, so every item drawn meanwhile draws again.
+                _itemRounds.Redraw(_itemRounds.ItemKeys);
                 await NotifyStateAsync(isCounted: false);
             }
         }
@@ -1578,6 +1581,20 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
     /// <inheritdoc />
     public bool CanActivate(TItem item)
         => !IsDisabled(item) && (CanActivateItem?.Invoke(item) ?? true);
+
+    /// <inheritdoc />
+    public bool RespondsToPress(TItem item)
+    {
+        // Only the selection behavior answers a press, so an item drawn statically, or before the behavior attached, answers none.
+        if (!RendererInfo.IsInteractive || !_hasSelectionAnswered || IsDisabled(item))
+        {
+            return false;
+        }
+
+        var pressSelects = EnableItemSelection || (ChecksOnPress && EnableCheckedSelection);
+        var pressOpens = HasHierarchy && HasChildren is { } hasChildren && hasChildren(item);
+        return (pressSelects && IsSelectable(item)) || (CanActivate(item) && (pressOpens || OnItemClick.HasDelegate));
+    }
 
     /// <inheritdoc />
     public bool CanFocus(TItem item)

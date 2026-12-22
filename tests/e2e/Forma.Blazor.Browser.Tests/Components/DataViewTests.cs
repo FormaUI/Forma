@@ -1043,9 +1043,9 @@ public sealed class DataViewTests
             }
             """;
 
-        // With no selection on, Tab enters at the first item and leaves after it, the key moving on focuses the next alone, and Enter and a
-        // press open; the selection mode's switch keeps the focus on its item, a key moves among the boxes, Space checks one, Enter still
-        // opens and a press checks; and the switch back hands the focus to the item again.
+        // With no selection on, each item a press opens takes the pointer, Tab enters at the first item and leaves after it, the key moving
+        // on focuses the next alone, and Enter and a press open; the selection mode's switch keeps the focus on its item, a key moves among
+        // the boxes, Space checks one, Enter still opens and a press checks; and the switch back hands the focus to the item again.
         private async Task CheckAsync(string runtime, string view, string next)
         {
             // Arrange
@@ -1056,6 +1056,7 @@ public sealed class DataViewTests
             var selected = page.Locator($"#selected-{view}");
             await Assertions.Expect(items).ToHaveCountAsync(20);
             await WaitForDataViewAsync(page, $"#{view}");
+            await Assertions.Expect(items.First).ToHaveCSSAsync("cursor", "pointer");
             await FocusWhenEnabledAsync(page.Locator($"#before-{view}"));
 
             // Act — in past whatever a view draws before its items, then out

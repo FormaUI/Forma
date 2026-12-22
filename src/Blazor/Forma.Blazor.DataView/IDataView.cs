@@ -241,6 +241,11 @@ public interface IDataView<TItem> : INotifyStateChanged
     /// <param name="item">The item to judge.</param>
     bool CanActivate(TItem item);
 
+    /// <summary>Whether a press on <paramref name="item"/> does something: it selects or checks the item, opens it, or reaches the host's click.</summary>
+    /// <param name="item">The item to judge.</param>
+    bool RespondsToPress(TItem item)
+        => false;
+
     /// <summary>Whether <paramref name="item"/> can take the focus, which a view draws a marker for.</summary>
     /// <param name="item">The item to judge.</param>
     bool CanFocus(TItem item);

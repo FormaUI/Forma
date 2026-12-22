@@ -36,6 +36,11 @@
     font-weight: 700;
 }
 
+/* An item a press acts on takes the pointer; a disabled one keeps its own below. */
+.forma-data-card-pressable {
+    cursor: pointer;
+}
+
 .forma-data-card-disabled {
     color: var(--disabled-text-color);
     cursor: not-allowed;

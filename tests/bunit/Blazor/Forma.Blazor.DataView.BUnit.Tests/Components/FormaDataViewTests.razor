@@ -1580,6 +1580,130 @@
         private sealed record Entry(int Id, int? ParentId, string Name, string Kind);
     }
 
+    public sealed class Pressing
+    {
+        private static readonly Entry[] Entries =
+        [
+            new(1, null, "Archive", "folder"),
+            new(2, null, "Locked", "locked"),
+            new(3, null, "Notes", "file"),
+            new(4, 1, "Old", "file"),
+        ];
+
+        private static List<string> GetPressableNames(IRenderedComponent<IComponent> cut)
+        {
+            Assert.False(cut.FindComponent<FormaDataView<Entry>>().Instance.IsAttaching);
+            return [.. cut.FindAll(".forma-data-list-item-pressable .forma-data-list-item-name").Select(name => name.TextContent)];
+        }
+
+        [Fact]
+        public void Should_give_the_pointer_to_each_item_a_press_reaches_the_hosts_click_from()
+        {
+            // Arrange
+            using var ctx = new FormaDataViewTests();
+
+            // Act
+            var cut = ctx.Render(
+                @<FormaDataView Items="Entries.AsQueryable()" EnablePagination="false" ItemKey="@(entry => entry.Id)" ItemName="@(entry => entry.Name)"
+                                IsItemDisabled="@(entry => entry.Kind == "locked")" OnItemClick="@((Entry _) => { })">
+                    <FormaDataList TItem="Entry" />
+                </FormaDataView>);
+
+            // Assert
+            Assert.Equal(["Archive", "Notes", "Old"], GetPressableNames(cut));
+        }
+
+        [Fact]
+        public void Should_give_no_pointer_where_a_press_does_nothing()
+        {
+            // Arrange
+            using var ctx = new FormaDataViewTests();
+
+            // Act
+            var cut = ctx.Render(
+                @<FormaDataView Items="Entries.AsQueryable()" EnablePagination="false" ItemKey="@(entry => entry.Id)" ItemName="@(entry => entry.Name)">
+                    <FormaDataList TItem="Entry" />
+                </FormaDataView>);
+
+            // Assert
+            Assert.Empty(GetPressableNames(cut));
+        }
+
+        [Fact]
+        public void Should_give_the_pointer_to_a_folder_a_press_opens_where_the_host_takes_no_click()
+        {
+            // Arrange
+            using var ctx = new FormaDataViewTests();
+
+            // Act
+            var cut = ctx.Render(
+                @<FormaDataView Items="Entries.AsQueryable()" EnablePagination="false" ItemKey="@(entry => entry.Id)" ItemName="@(entry => entry.Name)"
+                                ParentKey="@(entry => entry.ParentId)" HasChildren="@(entry => entry.Kind == "folder")">
+                    <FormaDataList TItem="Entry" />
+                </FormaDataView>);
+
+            // Assert
+            Assert.Equal(["Archive"], GetPressableNames(cut));
+        }
+
+        [Fact]
+        public void Should_give_the_pointer_to_each_item_a_press_selects()
+        {
+            // Arrange
+            using var ctx = new FormaDataViewTests();
+
+            // Act
+            var cut = ctx.Render(
+                @<FormaDataView Items="Entries.AsQueryable()" EnablePagination="false" EnableItemSelection="true" ItemKey="@(entry => entry.Id)" ItemName="@(entry => entry.Name)"
+                                IsItemDisabled="@(entry => entry.Kind == "locked")" CanSelectItem="@(entry => entry.Kind != "folder")">
+                    <FormaDataList TItem="Entry" />
+                </FormaDataView>);
+
+            // Assert
+            Assert.Equal(["Notes", "Old"], GetPressableNames(cut));
+        }
+
+        [Fact]
+        public void Should_give_no_pointer_to_an_item_drawn_statically()
+        {
+            // Arrange
+            using var ctx = new FormaDataViewTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+
+            // Act
+            var cut = ctx.Render(
+                @<FormaDataView Items="Entries.AsQueryable()" EnablePagination="false" ItemKey="@(entry => entry.Id)" ItemName="@(entry => entry.Name)" OnItemClick="@((Entry _) => { })">
+                    <FormaDataList TItem="Entry" />
+                </FormaDataView>);
+
+            // Assert
+            Assert.Empty(GetPressableNames(cut));
+        }
+
+        [Fact]
+        public void Should_give_the_pointer_to_each_grid_row_a_press_reaches_the_hosts_click_from()
+        {
+            // Arrange
+            using var ctx = new FormaDataViewTests();
+
+            // Act
+            var cut = ctx.Render(
+                @<FormaDataView Items="Entries.AsQueryable()" EnablePagination="false" ItemKey="@(entry => entry.Id)" IsItemDisabled="@(entry => entry.Kind == "locked")" OnItemClick="@((Entry _) => { })">
+                    <FormaDataGrid TItem="Entry">
+                        <Columns>
+                            <FormaPropertyColumn Property="@(entry => entry.Name)" />
+                        </Columns>
+                    </FormaDataGrid>
+                </FormaDataView>);
+            Assert.False(cut.FindComponent<FormaDataView<Entry>>().Instance.IsAttaching);
+
+            // Assert
+            Assert.Equal(["Archive", "Notes", "Old"], cut.FindAll("tbody tr.forma-data-grid-row-pressable td").Select(cell => cell.TextContent.Trim()));
+        }
+
+        private sealed record Entry(int Id, int? ParentId, string Name, string Kind);
+    }
+
     public sealed class Selecting
     {
         private static readonly Entry[] Entries =

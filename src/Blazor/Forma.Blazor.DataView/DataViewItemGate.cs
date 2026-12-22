@@ -42,7 +42,7 @@ internal struct DataViewItemGate
     }
 
     /// <summary>How many bits the shared state takes, which a view's own bits stand above.</summary>
-    public const int SharedBitCount = 5;
+    public const int SharedBitCount = 6;
 
     /// <summary>Reads the item <paramref name="token"/> names for the component drawing it, keeping the component registered with the data view under the item's key.</summary>
     /// <typeparam name="TItem">The item.</typeparam>
@@ -76,7 +76,7 @@ internal struct DataViewItemGate
         return item;
     }
 
-    /// <summary>The state bits shared by every view's items: whether the item is selected, whether its own selection control can act, whether it is drawn muted, whether it can be selected, and whether it can take the focus.</summary>
+    /// <summary>The state bits shared by every view's items: whether the item is selected, whether its own selection control can act, whether it is drawn muted, whether it can be selected, whether it can take the focus, and whether a press on it does something.</summary>
     /// <typeparam name="TItem">The item.</typeparam>
     /// <param name="view">The view the item is shown by.</param>
     /// <param name="item">The item.</param>
@@ -87,5 +87,6 @@ internal struct DataViewItemGate
             | (view.CanInteractWith(item) ? 2 : 0)
             | (view.IsMuted(item) ? 4 : 0)
             | (view.IsSelectable(item) ? 8 : 0)
-            | (view.CanFocus(item) ? 16 : 0);
+            | (view.CanFocus(item) ? 16 : 0)
+            | (view.RespondsToPress(item) ? 32 : 0);
 }

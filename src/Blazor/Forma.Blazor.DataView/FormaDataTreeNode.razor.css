@@ -63,6 +63,11 @@
     background: var(--primary-color);
 }
 
+/* An item a press acts on takes the pointer; a disabled one keeps its own below. */
+.forma-data-tree-node-pressable {
+    cursor: pointer;
+}
+
 .forma-data-tree-node-disabled {
     color: var(--disabled-text-color);
     cursor: not-allowed;

@@ -24,6 +24,11 @@
     }
 }
 
+/* A row a press acts on takes the pointer, unless a selection's maximum mutes it. */
+.forma-data-grid-row-pressable:not(.forma-data-grid-row-disabled) {
+    cursor: pointer;
+}
+
 /* A row holding the focus itself rings inward, its own outline surviving forced colors. */
 .forma-data-grid-row:focus-visible {
     outline: var(--focus-ring-width) solid var(--focus-color);

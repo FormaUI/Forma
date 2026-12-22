@@ -17,6 +17,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   screen while the next page is authorized, drawing a refusal in the layout the refused page names. A change of the
   authentication state withdraws the page at once and builds the layout and the page anew for the next person, as
   [the authorize route view design](docs/authorize-route-view-design.md) sets out.
+- An item of `FormaDataList`, `FormaDataCards`, `FormaDataGrid` or `FormaDataTree` takes the pointer where a press
+  on it does something: it selects or checks the item, opens a folder, or reaches the host's `OnItemClick`. Every item
+  kept the arrow. A view of a host's own reads the same answer from `IDataView<TItem>.RespondsToPress`, as
+  [the data view design](docs/data-view-design.md#selection) sets out.
 
 ## `1.0.0-rc.2`
 
