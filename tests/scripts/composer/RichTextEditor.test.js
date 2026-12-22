@@ -1229,6 +1229,128 @@ describe('RichTextEditor', () => {
         });
     });
 
+    describe('a dialog\'s frozen selection', () => {
+        /** Selects the characters between two offsets of the canvas's first paragraph, as the author does, and reports it. */
+        function selectInParagraph(start, end) {
+            const text = editor.querySelector('p').firstChild;
+            const range = document.createRange();
+            range.setStart(text, start);
+            range.setEnd(text, end);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            document.dispatchEvent(new Event('selectionchange'));
+        }
+
+        /** Moves the selection into a control of a dialog, as a body's own field takes it. */
+        function selectInDialog() {
+            const field = document.createElement('input');
+            field.value = 'Search';
+            document.body.append(field);
+            field.focus();
+            field.select();
+            document.dispatchEvent(new Event('selectionchange'));
+        }
+
+        it('answers where the frozen selection stands, counted in the canvas\'s text', () => {
+            editor.innerHTML = '<p>Hello <b>bold</b> world</p>';
+            const handle = attach(editor, { owner });
+            const text = editor.querySelector('b').firstChild;
+            const range = document.createRange();
+            range.setStart(text, 1);
+            range.setEnd(text, 3);
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(range);
+            document.dispatchEvent(new Event('selectionchange'));
+
+            expect(handle.freezeSelection()).toEqual({ start: 7, end: 9 });
+        });
+
+        it('answers null where the canvas holds no selection to freeze', () => {
+            const handle = attach(editor, { owner });
+
+            expect(handle.freezeSelection()).toBeNull();
+        });
+
+        it('writes a dialog\'s text as text over the selection frozen as it opened, whatever the dialog\'s controls select', () => {
+            const handle = attach(editor, { owner });
+            selectInParagraph(6, 11);
+            handle.freezeSelection();
+            selectInDialog();
+
+            const result = handle.writeText('<b>there</b>');
+
+            expect(editor.innerHTML).toBe('<p>Hello &lt;b&gt;there&lt;/b&gt;</p>');
+            expect(result.selection).toMatchObject({ start: 18, end: 18, isCollapsed: true });
+        });
+
+        it('writes nothing, and answers null, once the canvas was rewritten after the selection froze', () => {
+            const handle = attach(editor, { owner });
+            selectInParagraph(6, 11);
+            handle.freezeSelection();
+
+            TextSources.of(editor).write('<p>Replaced</p>');
+            const result = handle.writeText('there');
+
+            expect(result).toBeNull();
+            expect(editor.innerHTML).toBe('<p>Replaced</p>');
+        });
+
+        it('writes nothing once the text the frozen selection covered is taken out of the canvas', () => {
+            editor.innerHTML = '<p>Hello world</p><p>Second</p>';
+            const handle = attach(editor, { owner });
+            selectInParagraph(6, 11);
+            handle.freezeSelection();
+
+            editor.querySelector('p').remove();
+            const result = handle.writeText('there');
+
+            expect(result).toBeNull();
+            expect(editor.innerHTML).toBe('<p>Second</p>');
+        });
+
+        it('writes nothing for an empty text', () => {
+            const handle = attach(editor, { owner });
+            selectInParagraph(6, 11);
+            handle.freezeSelection();
+
+            expect(handle.writeText('')).toBeNull();
+            expect(editor.innerHTML).toBe('<p>Hello world</p>');
+        });
+
+        it('lets the next edit land on the author\'s selection again once the frozen one is released', () => {
+            const handle = attach(editor, { owner });
+            selectInParagraph(0, 5);
+            handle.freezeSelection();
+            handle.releaseSelection();
+            selectInParagraph(6, 11);
+
+            handle.writeText('there');
+
+            expect(editor.textContent).toBe('Hello there');
+        });
+
+        it('puts the selection between two offsets of the canvas\'s text, where the next edit lands', () => {
+            editor.innerHTML = '<p>Hello <b>bold</b> world</p>';
+            const handle = attach(editor, { owner });
+
+            handle.select(7, 9);
+            window.getSelection().removeAllRanges();
+            handle.writeText('X');
+
+            expect(editor.innerHTML).toBe('<p>Hello <b>bXd</b> world</p>');
+        });
+
+        it('puts the caret at the end of the text for offsets past it', () => {
+            const handle = attach(editor, { owner });
+
+            handle.select(40, 40);
+            handle.writeText('!');
+
+            expect(editor.textContent).toBe('Hello world!');
+        });
+    });
+
     describe('inline formatting engine', () => {
         function select(startNode, startOffset, endNode, endOffset) {
             const range = document.createRange();

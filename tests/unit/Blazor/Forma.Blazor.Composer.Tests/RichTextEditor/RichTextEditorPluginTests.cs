@@ -12,11 +12,11 @@ public sealed class RichTextEditorPluginTests
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
-        public async Task Should_hand_a_resource_to_the_canvas_joined_and_answer_whether_the_canvas_put_it_in(bool isPutIn)
+        public async Task Should_hand_an_insertion_to_the_canvas_joined_and_answer_whether_the_canvas_put_it_in(bool isPutIn)
         {
             // Arrange
             var editor = new RichTextEditorPlugin();
-            List<ResourceInsertion> handed = [];
+            List<ComposerInsertion> handed = [];
             using var registration = editor.JoinInsertions(resource =>
             {
                 handed.Add(resource);

@@ -7,6 +7,51 @@ that breaks what the release before it allowed says how to migrate, as
 [Dev-Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/releases.md#the-release-record)
 set out. What Forma gained before its first release, month by month, is in [the feature history](FEATURE-HISTORY.md).
 
+## `1.0.0-rc.4`
+
+*Unreleased*
+
+- A composer dialog's body can answer a `TextInsertion`, text the rich text editor and the plain text editor write
+  as text at the selection they held as the dialog opened, and can close its dialog through
+  `IComposerDialogInteraction.CancelAsync`, as [the suggestions design](docs/suggestions-design.md#the-composer) sets
+  out. The composer freezes the editor's selection while a plugin's dialog is open, and refuses an insertion once that
+  selection no longer holds, as where the host bound another document meanwhile. A cancel before the body's answer is
+  handed to the editor leaves the document unchanged, and one after it lets the insertion land once. An insertion is
+  one operation on the history, so undo puts back the text and the selection before it, and redo both after it. Three
+  changes break what `1.0.0-rc.3` allowed:
+  - **`IComposerDialogInteraction` declares `CancelAsync`, with no default implementation.** A default would say
+    nothing of what cancelling does. An implementation of the interface, a test double among them, implements it:
+
+    ```csharp
+    public Task CancelAsync()
+    {
+        _isOpen = false;
+
+        return Task.CompletedTask;
+    }
+    ```
+  - **`RichTextEditorPlugin.JoinInsertions` takes `Func<ComposerInsertion, Task<bool>>`** in place of
+    `Func<ResourceInsertion, Task<bool>>`, so the canvas answers for each kind of insertion and a new kind needs no new
+    delegate. A canvas of a host's own joins with one delegate and refuses the kinds it doesn't take:
+
+    ```csharp
+    _registration = editorPlugin.JoinInsertions(insertion => insertion switch
+    {
+        ResourceInsertion resource => InsertResourceAsync(resource),
+        _ => Task.FromResult(false),
+    });
+    ```
+  - **`IComposerHistory.Undo` and `Redo` answer a `ComposerHistoryState`** in place of a `ComposerDocument`: the
+    document, with the selection recorded with it, so an undo restores both. A caller reads the document from the
+    state, and a history of a host's own answers the state it recorded:
+
+    ```csharp
+    if (history.Undo() is { } state)
+    {
+        Show(state.Document, state.Selection);
+    }
+    ```
+
 ## `1.0.0-rc.3`
 
 *December 22, 2026*

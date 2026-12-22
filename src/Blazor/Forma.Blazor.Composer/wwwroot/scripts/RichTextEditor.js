@@ -222,6 +222,50 @@ class RichTextEditor {
         });
     }
 
+    /**
+     * Freezes the selection the author last made for a plugin's dialog about to open, so the selection the dialog's own
+     * controls take doesn't move where its insertion goes, and answers where it stands, or null where the canvas holds none.
+     */
+    freezeSelection() {
+        const frozenRange = this.#memory.freeze();
+
+        return frozenRange ? this.#canvas.offsetsOf(frozenRange) : null;
+    }
+
+    /** Releases the selection a plugin's dialog froze, so the canvas's edits land on the author's selection again. */
+    releaseSelection() {
+        this.#memory.release();
+    }
+
+    /**
+     * Puts the selection over the text between two offsets, as the canvas counts its text, where the next edit lands,
+     * and where the author's caret stands while the canvas holds the focus.
+     */
+    select(start, end) {
+        if (this.#isDisposed) {
+            return;
+        }
+
+        const range = this.#canvas.rangeAt(start, end);
+        this.#memory.remember(range);
+
+        if (this.#canvas.contains(this.#canvas.element.ownerDocument.activeElement)) {
+            this.#memory.restore();
+        }
+    }
+
+    /**
+     * Writes text, as text, at the selection a plugin's dialog froze, or at the author's where none was frozen, answering
+     * as exec does, and null where the frozen selection has gone, as the canvas being rewritten takes it.
+     */
+    writeText(text) {
+        if (this.#isDisposed || !text || this.#memory.isFrozenLost) {
+            return null;
+        }
+
+        return this.exec('insertText', text);
+    }
+
     exec(command, value = null) {
         if (this.#isDisposed) {
             return null;

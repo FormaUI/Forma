@@ -67,7 +67,29 @@ public sealed class ComposerHistoryTests
         var undone = history.Undo();
 
         // Assert
-        Assert.Equal(CreateDocument("v1"), undone);
+        Assert.Equal(CreateDocument("v1"), undone?.Document);
+    }
+
+    [Fact]
+    public void Should_answer_the_selection_recorded_with_each_state_on_undo_and_redo()
+    {
+        // Arrange — the selection before the second state replaces the first state's, as an operation records it
+        var history = new ComposerHistory();
+        var typed = new ComposerSelection { Start = 2, End = 2 };
+        var beforeOperation = new ComposerSelection { Start = 1, End = 2 };
+        var afterOperation = new ComposerSelection { Start = 5, End = 5 };
+        history.Record(CreateDocument("v1"), typed);
+        history.Record(CreateDocument("v1"), beforeOperation);
+        history.Record(CreateDocument("v2"), afterOperation);
+
+        // Act
+        var undone = history.Undo();
+        var redone = history.Redo();
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(new ComposerHistoryState(CreateDocument("v1"), beforeOperation), undone),
+            () => Assert.Equal(new ComposerHistoryState(CreateDocument("v2"), afterOperation), redone));
     }
 
     [Fact]
@@ -85,8 +107,8 @@ public sealed class ComposerHistoryTests
 
         // Assert
         Assert.Multiple(
-            () => Assert.Equal(CreateDocument("v2"), first),
-            () => Assert.Equal(CreateDocument("v1"), second),
+            () => Assert.Equal(CreateDocument("v2"), first?.Document),
+            () => Assert.Equal(CreateDocument("v1"), second?.Document),
             () => Assert.False(history.CanUndo));
     }
 
@@ -132,7 +154,7 @@ public sealed class ComposerHistoryTests
         var redone = history.Redo();
 
         // Assert
-        Assert.Equal(CreateDocument("v2"), redone);
+        Assert.Equal(CreateDocument("v2"), redone?.Document);
     }
 
     [Fact]
@@ -181,7 +203,7 @@ public sealed class ComposerHistoryTests
 
         // Assert
         Assert.Multiple(
-            () => Assert.Equal(CreateDocument("v2"), undone),
+            () => Assert.Equal(CreateDocument("v2"), undone?.Document),
             () => Assert.False(history.CanUndo));
     }
 
@@ -200,7 +222,7 @@ public sealed class ComposerHistoryTests
 
         // Assert
         Assert.Multiple(
-            () => Assert.Equal(CreateDocument(new string('b', length)), undone),
+            () => Assert.Equal(CreateDocument(new string('b', length)), undone?.Document),
             () => Assert.False(history.CanUndo));
     }
 
@@ -244,8 +266,8 @@ public sealed class ComposerHistoryTests
 
         // Assert
         Assert.Multiple(
-            () => Assert.Equal(CreateDocument(new string('d', length)), undone),
-            () => Assert.Equal(CreateDocument(new string('a', length)), undoneAgain));
+            () => Assert.Equal(CreateDocument(new string('d', length)), undone?.Document),
+            () => Assert.Equal(CreateDocument(new string('a', length)), undoneAgain?.Document));
     }
 
     [Fact]
@@ -262,7 +284,7 @@ public sealed class ComposerHistoryTests
 
         // Assert
         Assert.Multiple(
-            () => Assert.Equal(CreateDocument("bbbb"), undone),
+            () => Assert.Equal(CreateDocument("bbbb"), undone?.Document),
             () => Assert.False(history.CanUndo),
             () => Assert.Equal(8 * 1024 * 1024, ComposerHistory.DefaultMaxCharacters));
     }

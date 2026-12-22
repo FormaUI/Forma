@@ -743,6 +743,86 @@ public sealed class ComposerTests
         }
     }
 
+    public sealed class ComposerText(BrowserHost host)
+    {
+        // Writes words into the composer of that id through its plugin's dialog, typed into the dialog's own field, the plugin row open.
+        private static async Task AddWordsAsync(IPage page, string composer, string words)
+        {
+            await GetCommand(page, "Add Words", composer).ClickAsync();
+            var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Words" });
+            await dialog.GetByRole(AriaRole.Textbox, new() { Name = "Words" }).FillAsync(words);
+            await dialog.GetByRole(AriaRole.Button, new() { Name = "Insert", Exact = true }).ClickAsync();
+            await Assertions.Expect(dialog).ToHaveCountAsync(0);
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_write_a_dialog_s_text_over_the_canvas_s_selection_and_undo_and_redo_it_with_the_selection(string runtime)
+        {
+            // Arrange — "text" selected in the canvas
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            await canvas.ClickAsync();
+            await PressWhenEnabledAsync(canvas, "End");
+            for (var step = 0; step < 4; step++)
+            {
+                await PressWhenEnabledAsync(canvas, "Shift+ArrowLeft");
+            }
+
+            await WaitInPageAsync(page, "() => getSelection().toString() === 'text'", DescribeSelection, null, "The canvas's 'text' wasn't selected");
+            await GetCommand(page, "Plugin Commands", "check").ClickAsync();
+
+            // Act — words written as text through the dialog, then undone and redone
+            await AddWordsAsync(page, "check", "<b>words</b>");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft &lt;b&gt;words&lt;/b&gt;</p>");
+            await GetCommand(page, "Undo").ClickAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text</p>");
+            await GetCommand(page, "Redo").ClickAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft &lt;b&gt;words&lt;/b&gt;</p>");
+            await GetCommand(page, "Undo").ClickAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text</p>");
+
+            // Assert — the undo put the selection back over "text", where the next words go
+            await AddWordsAsync(page, "check", "again");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft again</p>");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_write_a_dialog_s_text_over_the_plain_text_s_selection_and_undo_and_redo_it_with_the_selection(string runtime)
+        {
+            // Arrange — "text" selected in the textarea
+            var (context, page) = await OpenAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            var editor = page.Locator("#plain textarea");
+            await WaitForInteractionAsync(page, "#plain textarea", "edits");
+            await FocusWhenEnabledAsync(editor);
+            await PressWhenEnabledAsync(editor, "End");
+            for (var step = 0; step < 4; step++)
+            {
+                await PressWhenEnabledAsync(editor, "Shift+ArrowLeft");
+            }
+
+            await WaitInPageAsync(page, "() => { const textarea = document.querySelector('#plain textarea'); return textarea.selectionStart === 6 && textarea.selectionEnd === 10; }", "() => { const textarea = document.querySelector('#plain textarea'); return `${textarea.selectionStart} to ${textarea.selectionEnd} of ${textarea.value}`; }", null, "The textarea's 'text' wasn't selected");
+            await GetCommand(page, "Plugin Commands", "plain").ClickAsync();
+
+            // Act — words written through the dialog, then undone and redone
+            await AddWordsAsync(page, "plain", "words");
+            await Assertions.Expect(page.Locator("#plain-result")).ToHaveTextAsync("Draft words");
+            await Assertions.Expect(editor).ToHaveValueAsync("Draft words");
+            await GetCommand(page, "Undo", "plain").ClickAsync();
+            await Assertions.Expect(editor).ToHaveValueAsync("Draft text");
+            await GetCommand(page, "Redo", "plain").ClickAsync();
+            await Assertions.Expect(editor).ToHaveValueAsync("Draft words");
+            await GetCommand(page, "Undo", "plain").ClickAsync();
+            await Assertions.Expect(page.Locator("#plain-result")).ToHaveTextAsync("Draft text");
+
+            // Assert — the undo put the selection back over "text", where the next words go
+            await AddWordsAsync(page, "plain", "again");
+            await Assertions.Expect(page.Locator("#plain-result")).ToHaveTextAsync("Draft again");
+        }
+    }
+
     // The page's composer, once its canvas answers input; a check that fails there ends, giving its runtime's turn to the next.
     private static async Task<(IBrowserContext Context, IPage Page, ILocator Canvas)> OpenComposerAsync(BrowserHost host, string runtime, string path = "composer", Func<IPage, Task>? prepare = null)
     {

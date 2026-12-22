@@ -1,0 +1,18 @@
+@using Forma.Framework.Composer.Dialogs
+@using Forma.Framework.Composer.Editing
+@implements IComposerInsertionDialog
+@inherits ComponentBase
+
+@* The words to write, in a field of the dialog's own, which takes the selection as the reader types in it. *@
+<input id="check-words" aria-label="Words" @bind="_words" @bind:event="oninput" />
+
+@code {
+    private string _words = string.Empty;
+
+    /// <inheritdoc />
+    public string Title => "Words";
+
+    /// <inheritdoc />
+    public ValueTask<ComposerInsertion?> TryConfirmAsync(CancellationToken cancellationToken = default)
+        => ValueTask.FromResult<ComposerInsertion?>(new TextInsertion { Text = _words });
+}

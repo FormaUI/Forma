@@ -12,8 +12,8 @@ public sealed class ComposerHistory : IComposerHistory
     private readonly long _maxCharacters;
 
     // The top of the undo stack is the state the document currently holds, so undoing needs a second entry beneath it.
-    private readonly List<(ComposerDocument Document, ComposerSelection? Selection)> _undoStack = [];
-    private readonly List<(ComposerDocument Document, ComposerSelection? Selection)> _redoStack = [];
+    private readonly List<ComposerHistoryState> _undoStack = [];
+    private readonly List<ComposerHistoryState> _redoStack = [];
 
     // The characters the states on both stacks hold.
     private long _characterCount;
@@ -51,11 +51,11 @@ public sealed class ComposerHistory : IComposerHistory
 
         if (_undoStack.Count > 0 && _undoStack[^1].Document == document)
         {
-            _undoStack[^1] = (document, selection);
+            _undoStack[^1] = new ComposerHistoryState(document, selection);
             return;
         }
 
-        _undoStack.Add((document, selection));
+        _undoStack.Add(new ComposerHistoryState(document, selection));
         _characterCount += document.Content.Length;
 
         // The oldest states go first, and the one the document holds stays.
@@ -67,7 +67,7 @@ public sealed class ComposerHistory : IComposerHistory
     }
 
     /// <inheritdoc />
-    public ComposerDocument? Undo()
+    public ComposerHistoryState? Undo()
     {
         if (!CanUndo)
         {
@@ -78,11 +78,11 @@ public sealed class ComposerHistory : IComposerHistory
         _redoStack.Add(_undoStack[index]);
         _undoStack.RemoveAt(index);
 
-        return _undoStack[^1].Document;
+        return _undoStack[^1];
     }
 
     /// <inheritdoc />
-    public ComposerDocument? Redo()
+    public ComposerHistoryState? Redo()
     {
         if (!CanRedo)
         {
@@ -94,7 +94,7 @@ public sealed class ComposerHistory : IComposerHistory
         _redoStack.RemoveAt(index);
         _undoStack.Add(redoEntry);
 
-        return redoEntry.Document;
+        return redoEntry;
     }
 
     /// <inheritdoc />

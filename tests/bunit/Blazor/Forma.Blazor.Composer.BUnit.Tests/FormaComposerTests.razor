@@ -45,6 +45,19 @@
 
     private sealed class NotAnInsertionDialog : ComponentBase;
 
+    // A body that answers the text it is given, and cancels its dialog itself as a body that has done its work does.
+    private sealed class TextInsertionDialog : ComponentBase, IComposerInsertionDialog
+    {
+        [CascadingParameter] public IComposerDialogInteraction? Dialog { get; set; }
+
+        [Parameter] public string Text { get; set; } = string.Empty;
+
+        public string Title => "Text Dialog";
+
+        public ValueTask<ComposerInsertion?> TryConfirmAsync(CancellationToken cancellationToken = default)
+            => ValueTask.FromResult<ComposerInsertion?>(new TextInsertion { Text = Text });
+    }
+
     // A body that answers an insertion once its gate is let go, confirming its dialog itself as a picker's activation does.
     private sealed class ConfirmingInsertionDialog : ComponentBase, IComposerInsertionDialog
     {
@@ -2763,6 +2776,97 @@
         }
 
         [Fact]
+        public async Task Should_close_the_dialog_with_no_insertion_once_its_body_cancels_it()
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            var editor = new InsertingEditorPlugin();
+            var cut = RenderComposer(ctx, new TestModel(), editor);
+            var body = await OpenConfirmingAsync(cut);
+
+            // Act
+            await cut.InvokeAsync(() => body.Dialog!.CancelAsync());
+
+            // Assert - the shell closed in place, so the focus goes back to what opened it
+            Assert.Multiple(
+                () => Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened),
+                () => Assert.Empty(cut.FindComponents<ConfirmingInsertionDialog>()),
+                () => Assert.Empty(editor.Insertions));
+        }
+
+        [Fact]
+        public async Task Should_insert_nothing_for_a_dialog_its_body_cancels_while_it_answers()
+        {
+            // Arrange - a body that holds its answer
+            using var ctx = new FormaComposerTests();
+            var editor = new InsertingEditorPlugin();
+            var cut = RenderComposer(ctx, new TestModel(), editor);
+            var body = await OpenConfirmingAsync(cut);
+            body.Gate = new TaskCompletionSource();
+            Task confirmation = Task.CompletedTask;
+            await cut.InvokeAsync(() => { confirmation = body.Dialog!.ConfirmAsync(); });
+
+            // Act - the body cancels, then answers
+            await cut.InvokeAsync(() => body.Dialog!.CancelAsync());
+            await cut.ReleaseAsync(() => body.Gate.SetResult());
+            await confirmation;
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.True(body.WasCancelled),
+                () => Assert.Empty(editor.Insertions),
+                () => Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened));
+        }
+
+        [Fact]
+        public async Task Should_insert_once_for_a_dialog_cancelled_while_the_editor_puts_its_insertion_in()
+        {
+            // Arrange - an editor that holds the insertion
+            using var ctx = new FormaComposerTests();
+            var editor = new HeldEditorPlugin();
+            var cut = RenderComposer(ctx, new TestModel(), editor);
+            var body = await OpenConfirmingAsync(cut);
+            Task confirmation = Task.CompletedTask;
+            await cut.InvokeAsync(() => { confirmation = body.Dialog!.ConfirmAsync(); });
+
+            // Act - the dialog dismissed while the editor holds the insertion, then the editor puts it in
+            Task cancellation = Task.CompletedTask;
+            await cut.InvokeAsync(() => { cancellation = cut.FindComponent<FormaComposerDialog>().Instance.OnCancel.InvokeAsync(); });
+            var isOpenWhileInserting = cut.FindComponent<FormaComposerDialog>().Instance.Opened;
+            await cut.ReleaseAsync(() => editor.Gate.SetResult(true));
+            await confirmation;
+            await cancellation;
+
+            // Assert - open until the insertion landed, inserted once, and closed
+            Assert.Multiple(
+                () => Assert.True(isOpenWhileInserting),
+                () => Assert.Single(editor.Insertions),
+                () => Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened));
+        }
+
+        [Fact]
+        public async Task Should_close_a_dialog_cancelled_while_the_editor_puts_its_insertion_in_once_the_editor_refuses_it()
+        {
+            // Arrange - an editor that holds the insertion
+            using var ctx = new FormaComposerTests();
+            var editor = new HeldEditorPlugin();
+            var cut = RenderComposer(ctx, new TestModel(), editor);
+            var body = await OpenConfirmingAsync(cut);
+            Task confirmation = Task.CompletedTask;
+            await cut.InvokeAsync(() => { confirmation = body.Dialog!.ConfirmAsync(); });
+            Task cancellation = Task.CompletedTask;
+            await cut.InvokeAsync(() => { cancellation = body.Dialog!.CancelAsync(); });
+
+            // Act
+            await cut.ReleaseAsync(() => editor.Gate.SetResult(false));
+            await confirmation;
+            await cancellation;
+
+            // Assert
+            Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened);
+        }
+
+        [Fact]
         public async Task Should_refuse_a_body_that_is_not_an_insertion_dialog()
         {
             // Arrange
@@ -2774,6 +2878,182 @@
             // Act & Assert
             await Assert.ThrowsAsync<ArgumentException>(
                 () => composer.OpenDialogAsync(new ComposerInsertionRequest { Body = typeof(NotAnInsertionDialog) }));
+        }
+    }
+
+    public sealed class TextInsertions
+    {
+        private const string TextEntryPath = "./_content/forma/browser/scripts/operations/TextEntry.js";
+
+        private sealed class TestModel
+        {
+            public ComposerDocument Body { get; set; } = new(ComposerDocumentFormat.PlainText, "Initial Content");
+        }
+
+        // The textarea's selection, which the editor reads as the dialog opens: "Content".
+        private static BunitJSModuleInterop SetUpSelection(FormaComposerTests ctx)
+        {
+            var textEntry = ctx.JSInterop.SetupModule(TextEntryPath);
+            textEntry.Setup<JsonElement>("readSelection", _ => true).SetResult(InteropAnswer.Of(new TextRange { Start = 8, End = 15 }));
+
+            return textEntry;
+        }
+
+        private static async Task OpenAsync(IRenderedComponent<ContainerFragment> cut, string text)
+        {
+            var composer = (IComposerInteraction)cut.FindComponent<FormaComposer>().Instance;
+
+            await cut.InvokeAsync(() => composer.OpenDialogAsync(new ComposerInsertionRequest
+            {
+                Body = typeof(TextInsertionDialog),
+                Parameters = new Dictionary<string, object?>(StringComparer.Ordinal) { ["Text"] = text },
+            }));
+        }
+
+        private static Task ConfirmAsync(IRenderedComponent<ContainerFragment> cut)
+            => cut.FindAll("button").Single(button => button.TextContent.Trim() == "Insert").ClickAsync(new MouseEventArgs());
+
+        private static IEnumerable<(int Start, int End)> GetWrittenSelections(BunitJSModuleInterop textEntry)
+            => textEntry.Invocations
+                .Where(invocation => invocation.Identifier == "writeSelection")
+                .Select(invocation => ((int)invocation.Arguments[1]!, (int)invocation.Arguments[2]!));
+
+        [Fact]
+        public async Task Should_put_a_text_into_the_plain_text_over_the_selection_it_held_as_the_dialog_opened()
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldProbe(ctx);
+            var textEntry = SetUpSelection(ctx);
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
+            await OpenAsync(cut, "<b>Text</b>");
+
+            // Act
+            await ConfirmAsync(cut);
+
+            // Assert - written as text, the caret after it, and the dialog closed
+            Assert.Multiple(
+                () => Assert.Equal("Initial <b>Text</b>", model.Body.Content),
+                () => Assert.Equal("Initial <b>Text</b>", fields.GetText(cut.Find("textarea"))),
+                () => Assert.Equal((19, 19), GetWrittenSelections(textEntry).Last()),
+                () => Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened));
+        }
+
+        [Fact]
+        public async Task Should_refuse_an_empty_text_and_keep_the_dialog_open_saying_so()
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            _ = new TextFieldProbe(ctx);
+            SetUpSelection(ctx);
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
+            await OpenAsync(cut, string.Empty);
+
+            // Act
+            await ConfirmAsync(cut);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("Initial Content", model.Body.Content),
+                () => Assert.Equal("This could not be inserted into the document.", cut.Find(".forma-composer-dialog-error[role=alert]").TextContent.Trim()),
+                () => Assert.True(cut.FindComponent<FormaComposerDialog>().Instance.Opened));
+        }
+
+        [Fact]
+        public async Task Should_refuse_a_text_once_the_host_replaced_the_document_while_its_dialog_was_open()
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            _ = new TextFieldProbe(ctx);
+            SetUpSelection(ctx);
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
+            await OpenAsync(cut, "Text");
+            var composer = cut.FindComponent<FormaComposer>();
+            composer.Render(parameters => parameters.Add(p => p.Value, new ComposerDocument(ComposerDocumentFormat.PlainText, "Replaced Content")));
+
+            // Act
+            await ConfirmAsync(cut);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("Replaced Content", composer.Instance.Value?.Content),
+                () => Assert.Equal("This could not be inserted into the document.", cut.Find(".forma-composer-dialog-error[role=alert]").TextContent.Trim()));
+        }
+
+        [Fact]
+        public async Task Should_undo_a_text_insertion_to_the_text_and_selection_before_it_and_redo_it_to_both_after_it()
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldProbe(ctx);
+            var textEntry = SetUpSelection(ctx);
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
+            var composer = cut.FindComponent<FormaComposer>().Instance;
+            await OpenAsync(cut, "Text");
+            await ConfirmAsync(cut);
+
+            // Act
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Undo));
+            var undone = (model.Body.Content, fields.GetText(cut.Find("textarea")), GetWrittenSelections(textEntry).Last());
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Redo));
+            var redone = (model.Body.Content, fields.GetText(cut.Find("textarea")), GetWrittenSelections(textEntry).Last());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(("Initial Content", "Initial Content", (8, 15)), undone),
+                () => Assert.Equal(("Initial Text", "Initial Text", (12, 12)), redone));
+        }
+
+        [Fact]
+        public async Task Should_put_a_text_into_the_rich_text_canvas_as_text_and_refuse_an_empty_one()
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            var canvas = ctx.JSInterop.SetupModule("./_content/Forma.Blazor.Composer/scripts/RichTextEditor.js").SetupModule("attach", _ => true);
+            canvas.Setup<JsonElement>("writeText", _ => true).SetResult(InteropAnswer.Parse("{}"));
+            var model = new TestModel { Body = new(ComposerDocumentFormat.Html, "<p>Initial Content</p>") };
+            var plugins = ComposerDefinition.Create(composer => composer.AddRichTextEditor());
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="plugins" />);
+            IComposerInteraction interaction = cut.FindComponent<FormaComposer>().Instance;
+            var isInserted = false;
+            var isEmptyInserted = true;
+
+            // Act
+            await cut.InvokeAsync(async () => isInserted = await interaction.TryInsertAsync(new TextInsertion { Text = "<b>Text</b>" }));
+            await cut.InvokeAsync(async () => isEmptyInserted = await interaction.TryInsertAsync(new TextInsertion { Text = string.Empty }));
+
+            // Assert - the text handed to the canvas to write as text, once
+            Assert.Multiple(
+                () => Assert.True(isInserted),
+                () => Assert.False(isEmptyInserted),
+                () => Assert.Equal("<b>Text</b>", Assert.Single(canvas.Invocations["writeText"]).Arguments[0]));
+        }
+
+        [Fact]
+        public async Task Should_freeze_the_canvas_s_selection_as_a_plugin_s_dialog_opens_and_release_it_as_the_dialog_closes()
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            var canvas = ctx.JSInterop.SetupModule("./_content/Forma.Blazor.Composer/scripts/RichTextEditor.js").SetupModule("attach", _ => true);
+            var model = new TestModel { Body = new(ComposerDocumentFormat.Html, "<p>Initial Content</p>") };
+            var plugins = ComposerDefinition.Create(composer => composer.AddRichTextEditor());
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="plugins" />);
+
+            // Act
+            await OpenAsync(cut, "Text");
+            var frozenOnOpen = canvas.Invocations.Count(invocation => invocation.Identifier == "freezeSelection");
+            var releasedOnOpen = canvas.Invocations.Count(invocation => invocation.Identifier == "releaseSelection");
+            await cut.InvokeAsync(() => cut.FindComponent<TextInsertionDialog>().Instance.Dialog!.CancelAsync());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(1, frozenOnOpen),
+                () => Assert.Equal(0, releasedOnOpen),
+                () => Assert.Single(canvas.Invocations, invocation => invocation.Identifier == "releaseSelection"));
         }
     }
 }

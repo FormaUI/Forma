@@ -71,8 +71,21 @@ public sealed partial class FormaComposer(
     // The confirmation of the open dialog under way, which a confirmation asked for before it ends is.
     private Task? _dialogConfirmation;
 
-    // Cancels what the open dialog's body does to answer a confirmation once the dialog closes.
+    // Cancels what the open dialog's body does to answer a confirmation once the dialog closes, and identifies the dialog's opening.
     private CancellationTokenSource? _dialogCancellation;
+
+    // Whether the open dialog's confirmation has handed the body's answer to the editor, which a cancel then lets land.
+    private bool _isDialogInserting;
+
+    // The selection the editor held as the open dialog opened, frozen there, and the revision of the document it was taken in.
+    private DialogSelection? _dialogSelection;
+
+    // The selection of the editor in the surface, which the composer freezes while a plugin's dialog is open and shows as the history restores a state.
+    private IEditorSelection? _editorSelection;
+
+    // The revision the composer's document stands at, which moves with each document the composer takes, its own or one the host binds.
+    private int _documentRevision;
+    private ComposerDocument? _revisedDocument;
 
     /// <summary>The options of the composer.</summary>
     [Parameter] public ComposerOptions Options { get; set; } = ComposerOptions.Default;
@@ -344,6 +357,7 @@ public sealed partial class FormaComposer(
         ArgumentNullException.ThrowIfNull(Options);
         ArgumentOutOfRangeException.ThrowIfLessThan(Options.MaxLength, 1, nameof(Options));
         SanitizeValue();
+        ReviseDocument();
 
         if (_isInitialized)
         {
@@ -528,9 +542,26 @@ public sealed partial class FormaComposer(
 
         var convertedDocument = Sanitize(new ComposerDocument(format, conversion.Content ?? string.Empty));
         _history.Record(convertedDocument, _selection);
-        CurrentValue = convertedDocument;
+        TakeDocument(convertedDocument);
 
         return true;
+    }
+
+    // The composer's document becomes the one given, at the next revision.
+    private void TakeDocument(ComposerDocument document)
+    {
+        CurrentValue = document;
+        ReviseDocument();
+    }
+
+    // The revision moves on as the document is another than the one it stood at.
+    private void ReviseDocument()
+    {
+        if (!ReferenceEquals(Value, _revisedDocument))
+        {
+            _revisedDocument = Value;
+            _documentRevision++;
+        }
     }
 
     Task IComposerInteraction.ChangeDocumentAsync(ComposerDocument document)
@@ -556,14 +587,35 @@ public sealed partial class FormaComposer(
                 nameof(request));
         }
 
-        CloseDialog();
+        return InvokeAsync(() => OpenDialogAsync(request));
+    }
+
+    // The dialog opens over the editor's selection as the reader left it, frozen there until the dialog closes.
+    private async Task OpenDialogAsync(ComposerInsertionRequest request)
+    {
+        await CloseDialogAsync();
+
+        await SettleEditorAsync();
+        var frozenSelection = _editorSelection is { } editorSelection ? await editorSelection.FreezeAsync() : null;
 
         _dialog = request;
         _dialogShellSize = request.Size;
         _dialogParameters = request.Parameters.ToDictionary(parameter => parameter.Key, parameter => parameter.Value!, StringComparer.Ordinal);
         _dialogCancellation = new CancellationTokenSource();
+        _dialogSelection = new DialogSelection(frozenSelection ?? _selection, _documentRevision);
 
-        return InvokeAsync(StateHasChanged);
+        StateHasChanged();
+    }
+
+    /// <summary>Takes the selection of the editor in the surface, which the composer freezes while a plugin's dialog is open and shows as its history restores a state.</summary>
+    /// <returns>The registration, which takes the selection out as it is disposed.</returns>
+    internal IDisposable JoinSelection(IEditorSelection editorSelection)
+    {
+        ArgumentNullException.ThrowIfNull(editorSelection);
+
+        _editorSelection = editorSelection;
+
+        return new SelectionRegistration(this, editorSelection);
     }
 
     IDisposable IComposerInteraction.JoinEdits(Func<Task<bool>> settleEditsAsync)
@@ -587,13 +639,42 @@ public sealed partial class FormaComposer(
     void IComposerInteraction.ReportTextFault(bool isFaulted, bool isRefused)
         => ReportTextFault(isFaulted, isRefused ? L["Your text is longer than this field accepts. Shorten it to try again."] : L["Your text couldn't be confirmed. Try again to send it as it is."]);
 
-    ValueTask<bool> IComposerInteraction.TryInsertAsync(ComposerInsertion insertion)
+    async ValueTask<bool> IComposerInteraction.TryInsertAsync(ComposerInsertion insertion)
     {
         ArgumentNullException.ThrowIfNull(insertion);
 
-        return Disabled || ReadOnly
-            ? ValueTask.FromResult(false)
-            : _activeEditor.TryInsertAsync(insertion);
+        var isInserted = false;
+        await InvokeAsync(async () => isInserted = await InsertAsync(insertion));
+
+        return isInserted;
+    }
+
+    // An insertion is one operation on the history: the reader's typing settles as a state of its own, the selection the insertion goes over
+    // is recorded with it, and the document the editor leaves is recorded with the selection after it. One a dialog collected goes where the
+    // editor's selection stood as the dialog opened, and nowhere once the document that selection was taken in is gone.
+    private async Task<bool> InsertAsync(ComposerInsertion insertion)
+    {
+        if (Disabled || ReadOnly || !await SettleEditorAsync())
+        {
+            return false;
+        }
+
+        if (_dialogSelection is { } dialogSelection && dialogSelection.Revision != _documentRevision)
+        {
+            ComposerLog.InsertionRefused(Context.Logger, Context.RuntimeId);
+            return false;
+        }
+
+        _history.Record(CurrentDocument, _dialogSelection?.Selection ?? _selection);
+
+        if (!await _activeEditor.TryInsertAsync(insertion))
+        {
+            return false;
+        }
+
+        _history.Record(CurrentDocument, _selection);
+
+        return true;
     }
 
     // The dialog's body, rendered by its type with its parameters, its instance held so the composer reaches it.
@@ -637,8 +718,32 @@ public sealed partial class FormaComposer(
     Task IComposerDialogInteraction.ConfirmAsync()
         => ConfirmDialogAsync();
 
+    // The body's cancel is the cancelling action's, which renders the dialog closed as the shell's event does.
+    async Task IComposerDialogInteraction.CancelAsync()
+    {
+        await CancelDialogAsync();
+        StateHasChanged();
+    }
+
     private Task HandleDialogConfirmAsync()
         => ConfirmDialogAsync();
+
+    // A cancel closes the dialog, its body's work cancelled and its answer dropped, unless the answer is in the editor's hands already, which
+    // then lands before the dialog closes, so the document holds it once.
+    private async Task CancelDialogAsync()
+    {
+        var cancellation = _dialogCancellation;
+
+        if (_isDialogInserting && _dialogConfirmation is { IsCompleted: false } confirmation)
+        {
+            await confirmation;
+        }
+
+        if (cancellation is not null && ReferenceEquals(_dialogCancellation, cancellation))
+        {
+            await CloseDialogAsync();
+        }
+    }
 
     // One confirmation of the open dialog runs at a time, whichever of its confirming action and its body asks for it.
     private Task ConfirmDialogAsync()
@@ -651,10 +756,11 @@ public sealed partial class FormaComposer(
         return _dialogConfirmation = RunDialogConfirmationAsync();
     }
 
-    // The body's answer goes into the document only while the dialog that asked for it is still open, and closes it once inserted.
+    // The body's answer goes into the document only while the opening of the dialog that asked for it is still open, and closes it once
+    // inserted. The dialog is open while its body answers, and inserting once the answer is in the editor's hands.
     private async Task RunDialogConfirmationAsync()
     {
-        if (_dialog is not { } dialog || DialogBody is not { } body || _dialogCancellation is not { } cancellation)
+        if (_dialog is null || DialogBody is not { } body || _dialogCancellation is not { } cancellation)
         {
             return;
         }
@@ -671,23 +777,33 @@ public sealed partial class FormaComposer(
             return;
         }
 
-        if (!ReferenceEquals(_dialog, dialog))
+        if (!ReferenceEquals(_dialogCancellation, cancellation))
         {
             return;
         }
 
         if (insertion is not null)
         {
-            var isInserted = await ((IComposerInteraction)this).TryInsertAsync(insertion);
+            bool isInserted;
+            _isDialogInserting = true;
 
-            if (!ReferenceEquals(_dialog, dialog))
+            try
+            {
+                isInserted = await InsertAsync(insertion);
+            }
+            finally
+            {
+                _isDialogInserting = false;
+            }
+
+            if (!ReferenceEquals(_dialogCancellation, cancellation))
             {
                 return;
             }
 
             if (isInserted)
             {
-                CloseDialog();
+                await CloseDialogAsync();
             }
             else
             {
@@ -698,7 +814,20 @@ public sealed partial class FormaComposer(
         StateHasChanged();
     }
 
-    private void CloseDialog()
+    // The dialog closes, and the editor's selection, frozen while it was open, follows the reader again.
+    private async Task CloseDialogAsync()
+    {
+        var wasOpen = _dialogSelection is not null;
+
+        ClearDialog();
+
+        if (wasOpen && _editorSelection is { } editorSelection)
+        {
+            await editorSelection.ReleaseAsync();
+        }
+    }
+
+    private void ClearDialog()
     {
         _dialog = null;
         _dialogParameters = null;
@@ -706,6 +835,7 @@ public sealed partial class FormaComposer(
         _isDialogBodyReady = false;
         _dialogRefusal = null;
         _dialogConfirmation = null;
+        _dialogSelection = null;
 
         _dialogCancellation?.Cancel();
         _dialogCancellation?.Dispose();
@@ -719,7 +849,7 @@ public sealed partial class FormaComposer(
         var sanitizedDocument = Sanitize(document);
 
         _history.Record(sanitizedDocument, _selection);
-        CurrentValue = sanitizedDocument;
+        TakeDocument(sanitizedDocument);
         StateHasChanged();
 
         return Task.CompletedTask;
@@ -762,7 +892,7 @@ public sealed partial class FormaComposer(
 
         if (sanitizedValue != Value)
         {
-            CurrentValue = sanitizedValue;
+            TakeDocument(sanitizedValue);
         }
     }
 
@@ -778,17 +908,29 @@ public sealed partial class FormaComposer(
     private Task HandleRedoAsync()
         => RestoreAsync(_history.Redo());
 
-    // A document the history holds becomes the composer's, shown by an editor that can show it.
-    private async Task RestoreAsync(ComposerDocument? restoredDocument)
+    // A state the history holds becomes the composer's, its document shown by an editor that can show it, with the selection recorded with it
+    // put back in the editor that showed it.
+    private async Task RestoreAsync(ComposerHistoryState? restoredState)
     {
-        if (restoredDocument is null)
+        if (restoredState is null)
         {
             return;
         }
 
-        CurrentValue = Sanitize(restoredDocument);
+        var editor = _activeEditor;
+        TakeDocument(Sanitize(restoredState.Document));
 
         await RealignEditorAsync();
+
+        if (restoredState.Selection is { } restoredSelection)
+        {
+            _selection = restoredSelection;
+
+            if (_activeEditor == editor)
+            {
+                _editorSelection?.Show(restoredSelection);
+            }
+        }
 
         StateHasChanged();
     }
@@ -853,7 +995,7 @@ public sealed partial class FormaComposer(
         _regionRegistry.Changed -= HandleRegionsChanged;
 
         await _inputRegistration.DisposeAsync();
-        CloseDialog();
+        ClearDialog();
         await _assetLoader.DisposeAsync();
         await _ownPlugins.DisposeAsync();
         await base.DisposeAsyncCore();
@@ -893,6 +1035,21 @@ public sealed partial class FormaComposer(
             }
         }
     }
+
+    /// <summary>The selection of the editor in the surface, joined to the composer until the editor leaves.</summary>
+    private sealed class SelectionRegistration(FormaComposer composer, IEditorSelection editorSelection) : IDisposable
+    {
+        public void Dispose()
+        {
+            if (composer._editorSelection == editorSelection)
+            {
+                composer._editorSelection = null;
+            }
+        }
+    }
+
+    /// <summary>The selection the editor held as a dialog opened, and the revision of the document it was taken in.</summary>
+    private readonly record struct DialogSelection(ComposerSelection Selection, int Revision);
 
     /// <summary>The edits of the editor in the surface, joined to the composer until the editor leaves.</summary>
     private sealed class EditsRegistration(FormaComposer composer, Func<Task<bool>> settleEditsAsync) : IDisposable

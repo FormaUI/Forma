@@ -26,6 +26,22 @@ internal sealed class RichTextEditor(IJSEnvironment js)
     public ValueTask<RichTextLinkTargetDto?> BeginLinkDialogAsync(bool isAnchor)
         => InvokeJsonAsync("beginLinkDialog", RichTextEditorJsonContext.Default.RichTextLinkTargetDto, isAnchor ? "a[name]" : "a[href]");
 
+    /// <summary>Freezes the selection a plugin's dialog will put its insertion at, and reports where it stands, where null means the canvas holds none.</summary>
+    public ValueTask<RichTextSelectionDto?> FreezeSelectionAsync()
+        => InvokeAsync("freezeSelection", RichTextEditorJsonContext.Default.RichTextSelectionDto);
+
+    /// <summary>Releases the selection a plugin's dialog froze.</summary>
+    public ValueTask<bool> ReleaseSelectionAsync()
+        => InvokeAsync("releaseSelection");
+
+    /// <summary>Puts the canvas's selection over the text between <paramref name="start"/> and <paramref name="end"/>, as the canvas counts its text.</summary>
+    public ValueTask<bool> SelectAsync(int start, int end)
+        => InvokeAsync("select", start, end);
+
+    /// <summary>Writes <paramref name="text"/>, as text, at the selection a dialog froze, or at the author's where none was frozen, answering null where the frozen selection no longer holds.</summary>
+    public ValueTask<RichTextCommandResult?> WriteTextAsync(string text)
+        => InvokeAsync("writeText", RichTextEditorJsonContext.Default.RichTextCommandResult, text);
+
     /// <summary>Executes a rich text formatting command on the active selection.</summary>
     public ValueTask<RichTextCommandResult?> ExecuteCommandAsync(string command, string? value = null)
         => InvokeAsync("exec", RichTextEditorJsonContext.Default.RichTextCommandResult, command, value);

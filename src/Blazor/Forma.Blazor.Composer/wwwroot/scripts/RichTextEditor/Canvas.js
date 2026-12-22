@@ -67,6 +67,40 @@ export class Canvas {
         return selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
     }
 
+    /** Where a range of the canvas starts and ends, counted in the characters of the text before each end. */
+    offsetsOf(range) {
+        const before = document.createRange();
+        before.selectNodeContents(this.#element);
+        before.setEnd(range.startContainer, range.startOffset);
+        const start = before.toString().length;
+
+        return { start, end: start + range.toString().length };
+    }
+
+    /** The range between two offsets counted as offsetsOf counts them, an offset past the text standing at its end. */
+    rangeAt(start, end) {
+        const range = document.createRange();
+        range.selectNodeContents(this.#element);
+        range.collapse(false);
+
+        const ends = [[start, bound => range.setStart(...bound)], [end, bound => range.setEnd(...bound)]];
+        const walker = document.createTreeWalker(this.#element, NodeFilter.SHOW_TEXT);
+        let passed = 0;
+
+        while (ends.length > 0 && walker.nextNode()) {
+            const node = walker.currentNode;
+
+            while (ends.length > 0 && ends[0][0] <= passed + node.length) {
+                const [offset, place] = ends.shift();
+                place([node, Math.max(0, offset - passed)]);
+            }
+
+            passed += node.length;
+        }
+
+        return range;
+    }
+
     /** The innermost block holding the selection's anchor, falling back to the canvas's first block. */
     closestBlock() {
         this.#holdLooseContent();

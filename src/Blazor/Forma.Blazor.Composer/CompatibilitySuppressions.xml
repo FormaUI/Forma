@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- https://learn.microsoft.com/dotnet/fundamentals/package-validation/diagnostic-ids -->
+<Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Forma.Blazor.Components.Composer.RichTextEditor.RichTextEditorPlugin.JoinInsertions(System.Func{Forma.Framework.Composer.Editing.ResourceInsertion,System.Threading.Tasks.Task{System.Boolean}})</Target>
+    <Left>lib/net11.0/Forma.Blazor.Composer.dll</Left>
+    <Right>lib/net11.0/Forma.Blazor.Composer.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+</Suppressions>

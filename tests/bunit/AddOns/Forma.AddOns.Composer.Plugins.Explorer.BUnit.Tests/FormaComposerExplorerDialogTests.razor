@@ -473,6 +473,15 @@
 
             public async Task ConfirmAsync()
                 => Confirmed.Add((await body().TryConfirmAsync() as ResourceInsertion)?.Source);
+
+            public int CancelCount { get; private set; }
+
+            public Task CancelAsync()
+            {
+                CancelCount++;
+
+                return Task.CompletedTask;
+            }
         }
 
         [Fact]

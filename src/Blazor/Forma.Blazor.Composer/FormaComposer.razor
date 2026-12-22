@@ -7,6 +7,7 @@
 <CascadingValue Value="Composer">
 <CascadingValue Value="Options">
 <CascadingValue Value="(IComposerInteraction)this" IsFixed="true">
+<CascadingValue Value="this" IsFixed="true">
 <CascadingValue Value="_keyShortcuts">
     <div id="@ElementId"
          data-rid="@Context.RuntimeId"
@@ -107,7 +108,7 @@
                              Notice="@DialogBody?.Notice"
                              Messages="DialogMessages"
                              OnConfirm="HandleDialogConfirmAsync"
-                             OnCancel="CloseDialog">
+                             OnCancel="CancelDialogAsync">
             @if (_dialog is { } dialog)
             {
                 <CascadingValue Value="(IComposerDialogInteraction)this" IsFixed="true">
@@ -117,6 +118,7 @@
         </FormaComposerDialog>
     }
     @DisabledReasonTooltip
+</CascadingValue>
 </CascadingValue>
 </CascadingValue>
 </CascadingValue>

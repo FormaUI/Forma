@@ -8,13 +8,14 @@ using Forma.Framework.Browser.Interop;
 using Forma.Framework.Browser.Interop.Operations;
 using Forma.Framework.Browser.Interop.Text;
 using Forma.Framework.Composer.Editing;
+using Forma.Framework.Composer.Plugins;
 using Forma.Framework.Input;
 using Forma.Framework.Input.Interop;
 
 using Microsoft.AspNetCore.Components;
 
 /// <summary>The canvas of the plain text editor.</summary>
-public sealed partial class FormaPlainTextEditor : FormaComponentBase
+public sealed partial class FormaPlainTextEditor : FormaComponentBase, IEditorSelection
 {
     // Keystrokes within this delay commit as one history state, and the selection they move is reported once they pause.
     private static readonly TimeSpan CommitDelay = TimeSpan.FromMilliseconds(400);
@@ -26,6 +27,12 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase
 
     /// <summary>The interaction the canvas invokes on the composer.</summary>
     [CascadingParameter] public IComposerInteraction? Interaction { get; set; }
+
+    /// <summary>The editor plugin cascaded by the composer surface.</summary>
+    [CascadingParameter] public IComposerEditorPlugin? Editor { get; set; }
+
+    // The composer the canvas fills the surface of, which freezes its selection while a dialog is open and shows a restored one.
+    [CascadingParameter] private FormaComposer? Owner { get; set; }
 
     /// <summary>The options of the composer the canvas belongs to.</summary>
     [CascadingParameter] public ComposerOptions? ComposerOptions { get; set; }
@@ -46,9 +53,17 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase
     private CancellationTokenSource? _selectionCancellation;
     private IDisposable? _editsRegistration;
     private IDisposable? _focusRegistration;
+    private IDisposable? _insertionsRegistration;
+    private IDisposable? _selectionRegistration;
     private IDomObservation<TextSelectionWatchOptions, TextSelection>? _selection;
     private string? _typedContent;
     private string? _committedContent;
+
+    // The selection frozen as a dialog opened, where its insertion goes.
+    private ComposerSelection? _frozenSelection;
+
+    // The selection the textarea takes once it shows the text it renders.
+    private ComposerSelection? _shownSelection;
 
     // Uncommitted typing renders ahead of the document's content.
     private string Content
@@ -86,6 +101,8 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase
 
         _editsRegistration = Interaction?.JoinEdits(SettleAsync);
         _focusRegistration = Interaction?.JoinFocus(FocusEditableAsync);
+        _insertionsRegistration = (Editor as PlainTextEditorPlugin)?.JoinInsertions(InsertAsync);
+        _selectionRegistration = Owner?.JoinSelection(this);
     }
 
     /// <inheritdoc />
@@ -107,6 +124,12 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase
             : Task.CompletedTask;
 
         await editsSync;
+
+        if (_shownSelection is { } shownSelection)
+        {
+            _shownSelection = null;
+            await _textEntry.TryWriteSelectionAsync(_textareaElement, shownSelection.Start, shownSelection.End);
+        }
 
         if (_selection is { } selection)
         {
@@ -284,6 +307,72 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase
         }
     }
 
+    // An insertion goes in on the renderer and is taken once the textarea's text holds it; the editor takes a text alone.
+    private async Task<bool> InsertAsync(ComposerInsertion insertion)
+    {
+        var isInserted = false;
+        await InvokeAsync(async () => isInserted = insertion is TextInsertion { Text.Length: > 0 } text && await InsertTextAsync(text.Text));
+
+        return isInserted;
+    }
+
+    // The text goes over the selection frozen as the dialog opened, or the textarea's own where none was, and commits at once with the caret
+    // after it; a selection outside the text, or a text the field hasn't room for, takes nothing.
+    private async Task<bool> InsertTextAsync(string text)
+    {
+        if (Composer is null || Interaction is null || IsDisabled || IsReadOnly || !await SettleAsync())
+        {
+            return false;
+        }
+
+        var content = Content;
+        var selection = _frozenSelection ?? await ReadSelectionAsync();
+
+        if (selection is null || selection.Start < 0 || selection.Start > selection.End || selection.End > content.Length
+            || content.Length - (selection.End - selection.Start) + text.Length > MaxLength)
+        {
+            return false;
+        }
+
+        // The commit may render before it returns, as WebAssembly's renderer does, and that render takes the shown selection.
+        var caret = selection.Start + text.Length;
+        var caretSelection = new ComposerSelection { Start = caret, End = caret };
+
+        _frozenSelection = null;
+        _typedContent = string.Concat(content.AsSpan(0, selection.Start), text, content.AsSpan(selection.End));
+        _shownSelection = caretSelection;
+
+        await CommitAsync();
+        await Interaction.ReportSelectionAsync(caretSelection);
+        StateHasChanged();
+
+        return true;
+    }
+
+    async Task<ComposerSelection?> IEditorSelection.FreezeAsync()
+        => _frozenSelection = await ReadSelectionAsync();
+
+    Task IEditorSelection.ReleaseAsync()
+    {
+        _frozenSelection = null;
+
+        return Task.CompletedTask;
+    }
+
+    void IEditorSelection.Show(ComposerSelection selection)
+    {
+        _shownSelection = selection;
+        StateHasChanged();
+    }
+
+    // The textarea's selection, where null means it holds none.
+    private async Task<ComposerSelection?> ReadSelectionAsync()
+    {
+        var range = _textareaElement.Id is null ? null : await _textEntry.ReadSelectionAsync(_textareaElement);
+
+        return range is null ? null : new ComposerSelection { Start = range.Start, End = range.End };
+    }
+
     private async Task CommitAsync()
     {
         if (Composer is null || Interaction is null || _typedContent is null || Composer.Document.Content == _typedContent)
@@ -301,6 +390,8 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase
     {
         _editsRegistration?.Dispose();
         _focusRegistration?.Dispose();
+        _insertionsRegistration?.Dispose();
+        _selectionRegistration?.Dispose();
 
         if (_commitCancellation is not null)
         {

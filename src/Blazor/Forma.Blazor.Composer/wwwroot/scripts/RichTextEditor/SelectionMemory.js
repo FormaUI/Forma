@@ -8,6 +8,12 @@ export class SelectionMemory {
     #savedRange = null;
     #frozenRange = null;
 
+    /** Whether a range was frozen and not yet consumed or released, so its going is told apart from none frozen. */
+    #isFrozen = false;
+
+    /** The text the frozen range covered as it froze, which a range still holding covers yet. */
+    #frozenText = '';
+
     constructor(canvas) {
         this.#canvas = canvas;
     }
@@ -27,6 +33,11 @@ export class SelectionMemory {
         }
     }
 
+    /** Remembers a range of the canvas as the selection the next edit lands on, consuming nothing frozen. */
+    remember(range) {
+        this.#savedRange = range.cloneRange();
+    }
+
     /**
      * Freezes the remembered selection for a dialog about to open. Closing a dialog returns a
      * collapsed caret to the canvas, which would overwrite the memory, so the frozen copy is
@@ -34,8 +45,33 @@ export class SelectionMemory {
      */
     freeze() {
         this.#frozenRange = this.#savedRange ? this.#savedRange.cloneRange() : null;
+        this.#isFrozen = this.#frozenRange !== null;
+        this.#frozenText = this.#frozenRange?.toString() ?? '';
 
         return this.#frozenRange;
+    }
+
+    /** Releases the frozen selection unconsumed, so the next edit lands on the remembered one again. */
+    release() {
+        this.#frozenRange = null;
+        this.#isFrozen = false;
+    }
+
+    /**
+     * Whether a frozen selection has gone before it was consumed: forgotten as the canvas was rewritten, its ends
+     * taken out of the canvas, or the text it covered changed, as the browser moves a range whose text is removed.
+     */
+    get isFrozenLost() {
+        if (!this.#isFrozen) {
+            return false;
+        }
+
+        const range = this.#frozenRange;
+
+        return !range
+            || !this.#canvas.contains(range.startContainer)
+            || !this.#canvas.contains(range.endContainer)
+            || range.toString() !== this.#frozenText;
     }
 
     /** The range the next edit will land on, without consuming it. */
@@ -47,6 +83,7 @@ export class SelectionMemory {
     restore() {
         const range = this.#frozenRange ?? this.#savedRange;
         this.#frozenRange = null;
+        this.#isFrozen = false;
 
         if (!range) {
             return;
@@ -59,7 +96,7 @@ export class SelectionMemory {
         }
     }
 
-    /** Forgets the remembered and frozen selections. */
+    /** Forgets the remembered and frozen selections; a frozen one counts as lost until it is released. */
     forget() {
         this.#savedRange = null;
         this.#frozenRange = null;

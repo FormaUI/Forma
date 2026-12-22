@@ -98,11 +98,7 @@ export class SelectionInspector {
             activeStyles.push(`line-height:${lineHeight}`);
         }
 
-        const preRange = document.createRange();
-        preRange.selectNodeContents(this.#canvas.element);
-        preRange.setEnd(range.startContainer, range.startOffset);
-        const start = preRange.toString().length;
-        const end = start + range.toString().length;
+        const { start, end } = this.#canvas.offsetsOf(range);
 
         return {
             start,

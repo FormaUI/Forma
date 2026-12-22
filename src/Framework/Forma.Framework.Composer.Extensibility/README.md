@@ -201,9 +201,30 @@ private Task HandleActivatedAsync(MyChoice choice)
 }
 ```
 
+`CancelAsync` does what the dialog's Cancel does: it closes the dialog and returns the focus to
+what opened it. A cancel while the body is still answering cancels the body's token and drops its
+answer, so the document stays as it was. A cancel once the answer is in the editor's hands lets it
+land first, so the document holds it once.
+
+The composer freezes the editor's selection as the dialog opens, so what the body's own controls
+select doesn't move where the insertion goes, and releases it as the dialog closes. An insertion is
+refused where that selection no longer holds, as where the host bound another document while the
+dialog was open.
+
 `ResourceInsertion` is the insertion of a stored file: its `Source`, `Name` and `Kind`, and
 whether it is embedded, linked or both. `MediaInsertMode` names those three choices, `Embed`,
-`Link` and `Both`, for a plugin's options.
+`Link` and `Both`, for a plugin's options. `TextInsertion` is text to put into the document at the
+selection the editor held as the dialog opened, written as text, never as markup, and an empty one
+is refused. The rich text editor takes both, and the plain text editor takes a `TextInsertion`:
+
+```csharp
+public ValueTask<ComposerInsertion?> TryConfirmAsync(CancellationToken cancellationToken = default)
+    => ValueTask.FromResult<ComposerInsertion?>(new TextInsertion { Text = _chosenText });
+```
+
+An insertion is one operation on the composer's history, so undo restores the text and the
+selection before it, and redo both after it. `IComposerHistory`'s `Undo` and `Redo` answer a
+`ComposerHistoryState`, the document with the selection recorded with it.
 
 ## The document
 

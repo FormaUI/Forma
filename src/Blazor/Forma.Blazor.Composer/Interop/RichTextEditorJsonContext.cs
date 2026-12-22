@@ -9,6 +9,7 @@ using Forma.Blazor.Components.Composer.Dialogs;
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(RichTextLinkTargetDto))]
 [JsonSerializable(typeof(RichTextCommandResult))]
+[JsonSerializable(typeof(RichTextSelectionDto))]
 [JsonSerializable(typeof(ImageDialogResult))]
 [JsonSerializable(typeof(VideoDialogResult))]
 [JsonSerializable(typeof(EmbedDialogResult))]

@@ -18,7 +18,7 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
 
 ## Text insertion and dialog cancellation
 
-1. **`TextInsertion`, `CancelAsync`, the frozen selection and the history's states.** The composer's half of
+1. **`TextInsertion`, `CancelAsync`, the frozen selection and the history's states.** ✅ The composer's half of
    [The composer](suggestions-design.md#the-composer):
    - `TextInsertion`, taken by both editors, written as text at the selection the editor held as the dialog opened,
      an empty one refused;

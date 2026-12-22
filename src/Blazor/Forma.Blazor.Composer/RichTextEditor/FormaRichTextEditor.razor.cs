@@ -22,10 +22,13 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
 /// <summary>The visual rich text canvas, filling the surface the engine gives its editor.</summary>
-public sealed partial class FormaRichTextEditor : FormaComponentBase
+public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSelection
 {
     /// <summary>The composer state cascaded from the parent shell.</summary>
     [CascadingParameter] public ComposerContext? Composer { get; set; }
+
+    // The composer the canvas fills the surface of, which freezes its selection while a dialog is open and shows a restored one.
+    [CascadingParameter] private FormaComposer? Owner { get; set; }
 
     /// <summary>The composer interaction cascaded from the parent shell.</summary>
     [CascadingParameter] public IComposerInteraction? Interaction { get; set; }
@@ -59,7 +62,11 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
     private IDisposable? _editsRegistration;
     private IDisposable? _focusRegistration;
     private IDisposable? _insertionsRegistration;
+    private IDisposable? _selectionRegistration;
     private InputRegistration _inputRegistration = default!;
+
+    // The selection a restored state was recorded with, which the canvas takes once it shows the restored document.
+    private ComposerSelection? _shownSelection;
 
     // The document the canvas shows: the one it last sent, until the composer's document departs from what the canvas committed.
     private string _canvasText = string.Empty;
@@ -122,7 +129,8 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
         _editsRegistration = Interaction?.JoinEdits(SettleAsync);
         _focusRegistration = Interaction?.JoinFocus(FocusEditableAsync);
 
-        _insertionsRegistration = _editorPlugin.JoinInsertions(InsertResourceAsync);
+        _insertionsRegistration = _editorPlugin.JoinInsertions(InsertAsync);
+        _selectionRegistration = Owner?.JoinSelection(this);
         _editorPlugin.CommandRequested += HandlePluginCommand;
         _editorPlugin.LinkDialogRequested += HandleLinkDialogRequested;
         _editorPlugin.TableDialogRequested += HandleTableDialogRequested;
@@ -172,6 +180,12 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
         if (_isAttached)
         {
             await _edits.SyncAsync(_editorElement, _canvasText, EditOptions);
+
+            if (_shownSelection is { } shownSelection)
+            {
+                _shownSelection = null;
+                await _canvas.SelectAsync(shownSelection.Start, shownSelection.End);
+            }
 
             if (!_hasEditsAnswered)
             {
@@ -494,16 +508,46 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
             _ => throw new UnreachableException($"The command '{command}' carries a {value.GetType()}."),
         });
 
-    // A resource goes in on the renderer, as the canvas builds it or as its name alone at an address the canvas doesn't allow, and is
-    // taken once the canvas has run the command.
-    private async Task<bool> InsertResourceAsync(ResourceInsertion resource)
+    // An insertion goes in on the renderer and is taken once the canvas has run it: a resource as the canvas builds it, or as its name alone
+    // at an address the canvas doesn't allow, and a text as text; the canvas takes no other kind.
+    private async Task<bool> InsertAsync(ComposerInsertion insertion)
     {
         var isInserted = false;
-        await InvokeAsync(async () => isInserted = IsAllowed(resource)
-            ? await ExecuteCommandAsync(InsertResourceCommand, resource)
-            : await ExecuteCommandAsync(InsertTextCommand, resource.Name));
+        await InvokeAsync(async () => isInserted = insertion switch
+        {
+            ResourceInsertion resource when IsAllowed(resource) => await ExecuteCommandAsync(InsertResourceCommand, resource),
+            ResourceInsertion resource => await ExecuteCommandAsync(InsertTextCommand, resource.Name),
+            TextInsertion { Text.Length: > 0 } text => await ApplyCommandAsync(InsertTextCommand, () => _canvas.WriteTextAsync(text.Text)),
+            _ => false,
+        });
 
         return isInserted;
+    }
+
+    async Task<ComposerSelection?> IEditorSelection.FreezeAsync()
+    {
+        if (!_isAttached)
+        {
+            return null;
+        }
+
+        var frozenSelection = await _canvas.FreezeSelectionAsync();
+
+        return frozenSelection is null ? null : new ComposerSelection { Start = frozenSelection.Start, End = frozenSelection.End };
+    }
+
+    async Task IEditorSelection.ReleaseAsync()
+    {
+        if (_isAttached)
+        {
+            await _canvas.ReleaseSelectionAsync();
+        }
+    }
+
+    void IEditorSelection.Show(ComposerSelection selection)
+    {
+        _shownSelection = selection;
+        StateHasChanged();
     }
 
     // A plugin's request runs on the renderer apart from the plugin's call, and its failure is the editor's own, as one from an event is.
@@ -613,6 +657,7 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase
         _editsRegistration?.Dispose();
         _focusRegistration?.Dispose();
         _insertionsRegistration?.Dispose();
+        _selectionRegistration?.Dispose();
         _selfReference?.Dispose();
 
         // The edits are made before the plugin is checked, so disposal after a missing cascade finds none.

@@ -21,4 +21,7 @@ internal static partial class ComposerLog
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "The editor {Editor} wasn't switched to for {RuntimeId}, since the document couldn't be converted from {Format} to {TargetFormat}.")]
     public static partial void DocumentNotConverted(ILogger logger, string editor, ComposerDocumentFormat format, ComposerDocumentFormat targetFormat, Guid runtimeId);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "An insertion wasn't put into the document of {RuntimeId}, since the document was replaced after its dialog opened.")]
+    public static partial void InsertionRefused(ILogger logger, Guid runtimeId);
 }
