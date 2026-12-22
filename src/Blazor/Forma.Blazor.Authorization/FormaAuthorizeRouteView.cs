@@ -137,7 +137,9 @@ public sealed class FormaAuthorizeRouteView : FormaComponentBase
 
         if (FocusSelector is { } focusSelector && _displayedRoute is { } displayedRoute)
         {
+            // Keyed by the authentication context too, so its first commit moves the focus as a new FocusOnNavigate does.
             builder.OpenComponent<FocusOnNavigate>(5);
+            builder.SetKey(new FocusKey(_authenticationGeneration));
             builder.AddComponentParameter(6, nameof(FocusOnNavigate.RouteData), displayedRoute);
             builder.AddComponentParameter(7, nameof(FocusOnNavigate.Selector), focusSelector);
             builder.CloseComponent();
@@ -260,4 +262,7 @@ public sealed class FormaAuthorizeRouteView : FormaComponentBase
         Task<AuthenticationState> AuthenticationStateTask,
         int RequestGeneration,
         int AuthenticationGeneration);
+
+    // The key of the focus frame, apart from the layout's, which takes the generation itself.
+    private readonly record struct FocusKey(int AuthenticationGeneration);
 }

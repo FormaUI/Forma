@@ -749,6 +749,41 @@
         }
 
         [Fact]
+        public void Should_move_the_focus_for_the_next_person_admitted_at_once_to_the_same_page()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.SeniorStaff, focusSelector: "h1");
+
+            // Act — the page is built anew for the next person, so the element that held the focus is gone
+            SignIn(cut, People.OtherStaff);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("Dan", cut.Find(".viewer").TextContent),
+                () => ctx.JSInterop.VerifyInvoke(FocusIdentifier, calledTimes: 2));
+        }
+
+        [Fact]
+        public async Task Should_move_the_focus_for_the_next_person_admitted_to_the_same_page_once_their_check_completes()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.SeniorStaff, focusSelector: "h1");
+            checks.IsHolding = true;
+
+            // Act
+            SignIn(cut, People.OtherStaff);
+            await cut.ReleaseAsync(checks.Authorizations[^1].Admit);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("Dan", cut.Find(".viewer").TextContent),
+                () => ctx.JSInterop.VerifyInvoke(FocusIdentifier, calledTimes: 2));
+        }
+
+        [Fact]
         public void Should_move_no_focus_for_a_move_that_changes_only_the_pages_parameters()
         {
             // Arrange
