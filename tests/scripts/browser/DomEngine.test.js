@@ -194,12 +194,19 @@ describe('DomEngine', () => {
 
         it('keeps the element shown while a later generation takes it over, showing it again above what was shown since', async () => {
             const popover = stubPopover();
+            const shownAfterHiding = [];
+            const hide = popover.hidePopover;
+            popover.hidePopover = () => {
+                hide();
+                // Waits on time: whether the element is shown again once the run hiding it ends is what the test checks.
+                queueMicrotask(() => shownAfterHiding.push(popover.matches(':popover-open')));
+            };
             await show(1, popover);
 
             await show(2, popover);
 
             expect(popover.calls).toEqual(['show', 'hide', 'show']);
-            expect(popover.shownAfterHiding).toEqual([true]);
+            expect(shownAfterHiding).toEqual([true]);
         });
 
         it('leaves an element pressed inside shown as a later generation takes it over, showing it again once the press ends', async () => {

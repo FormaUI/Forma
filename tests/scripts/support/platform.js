@@ -174,15 +174,11 @@ export function stubPointerCapture(element) {
     return captured;
 }
 
-/**
- * A manual popover in the document, its showings recorded in the order they are asked for and its open state following them,
- * with whether it is shown again once the code hiding it has run recorded each time it is hidden.
- */
+/** A manual popover in the document, its showings recorded in the order they are asked for and its open state following them. */
 export function stubPopover() {
     const popover = document.createElement('div');
     popover.setAttribute('popover', 'manual');
     popover.calls = [];
-    popover.shownAfterHiding = [];
     let isOpen = false;
     popover.showPopover = () => {
         popover.calls.push('show');
@@ -191,7 +187,6 @@ export function stubPopover() {
     popover.hidePopover = () => {
         popover.calls.push('hide');
         isOpen = false;
-        queueMicrotask(() => popover.shownAfterHiding.push(isOpen));
     };
     const matches = popover.matches.bind(popover);
     popover.matches = selector => selector === ':popover-open' ? isOpen : matches(selector);
