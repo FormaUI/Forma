@@ -2,7 +2,7 @@
  * RegistrationTable — an owner's registrations by token and generation
  */
 
-/** @typedef {{ dispose(isReplaced?: boolean): void }} Resource A resource, released with whether a later generation of its token replaced it. */
+/** @typedef {{ dispose(isReplaced?: boolean): void }} Resource A resource, released with whether its token's next generation began. */
 
 export class RegistrationTable {
     /** @type {Map<string, { generation: number, resource: Resource | null }>} */

@@ -41,7 +41,14 @@ export class TopLayer {
     dispose(isReplaced = false) {
         this.#listeners.abort();
 
-        if (!isReplaced && this.#element.matches(':popover-open')) {
+        if (isReplaced) {
+            return;
+        }
+
+        // Released for good, it holds no press for a later interaction to take over, since it no longer hears the press end.
+        this.#isPressed = false;
+
+        if (this.#element.matches(':popover-open')) {
             this.#element.hidePopover();
         }
     }

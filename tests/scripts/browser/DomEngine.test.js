@@ -196,12 +196,10 @@ describe('DomEngine', () => {
             const popover = stubPopover();
             await show(1, popover);
 
-            const takingOver = show(2, popover);
-            const isOpenMeanwhile = popover.matches(':popover-open');
-            await takingOver;
+            await show(2, popover);
 
-            expect(isOpenMeanwhile).toBe(true);
             expect(popover.calls).toEqual(['show', 'hide', 'show']);
+            expect(popover.shownAfterHiding).toEqual([true]);
         });
 
         it('leaves an element pressed inside shown as a later generation takes it over, showing it again once the press ends', async () => {
@@ -247,7 +245,7 @@ describe('DomEngine', () => {
     });
 
     describe('edits', () => {
-        const edits =(generation = 1, target = document.querySelector('#notes')) => ({ token: '4', generation, capability: 'edits', target, options: { sendsOnInput: true, text: 'Ada', revision: 0 } });
+        const edits = (generation = 1, target = document.querySelector('#notes')) => ({ token: '4', generation, capability: 'edits', target, options: { sendsOnInput: true, text: 'Ada', revision: 0 } });
 
         // A reader types into the field holding the focus.
         const type = (value, field = document.querySelector('#notes')) => {

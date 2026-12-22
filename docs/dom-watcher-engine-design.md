@@ -397,7 +397,7 @@ Configuration is latest-wins; actions are each kept. Two explicit dispatches or 
 
 Generation invalidation guards every registration, because setup, parameter changes and disposal race: DOMQL.NET drops what an earlier generation of a handle delivered. Disposal invalidates queued work immediately, and a disposed registration never comes back.
 
-A behavior's next generation replaces the one before it in one step. The browser loads the next generation's code first, then releases the one before it as replaced and makes the next from it, so nothing between them finds the registration with neither in place. A behavior whose release undoes what its successor would redo leaves that in place when it is replaced, as the top layer leaves its element shown.
+An engine interaction's next generation replaces the one before it in one step. The browser loads the next interaction first, then releases the one before it as replaced and makes the next from it, so nothing between them finds the registration with neither in place. An interaction released as replaced may leave in place what its successor takes over, as the top layer leaves its element shown.
 
 ### Cleanup and reconnection
 

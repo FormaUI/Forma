@@ -82,6 +82,17 @@ describe('TopLayer', () => {
         expect(popover.calls).toEqual(['show', 'hide', 'show']);
     });
 
+    it('hands over no press from an interaction released for good, which no longer hears the press end', () => {
+        const released = attach(null);
+        popover.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        released.dispose();
+        const next = attach(released);
+
+        replace(next);
+
+        expect(popover.calls).toEqual(['show', 'hide', 'show', 'hide', 'show']);
+    });
+
     it('shows an element pressed inside again as the browser window loses the focus', () => {
         const first = attach(null);
         popover.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
