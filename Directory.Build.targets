@@ -50,6 +50,11 @@
     <!-- A release's pack compares each package it publishes with its own previous version, where the file of each package's previous version names one. -->
     <Import Project="$(FormaPackageBaselines)" Condition="'$(FormaPackageBaselines)' != ''" />
 
+    <!-- A pack with no previous version compares nothing, so a break's baseline suppressions answer nothing; one against a baseline still fails a suppression it no longer needs. -->
+    <PropertyGroup Condition="'$(PackageValidationBaselineVersion)' == ''">
+        <ApiCompatPermitUnnecessarySuppressions>true</ApiCompatPermitUnnecessarySuppressions>
+    </PropertyGroup>
+
     <!-- A package links the changelog at the tag of the release that published it, which its own version names. The version is final only once every file the project imports is read, a release pass's versions file among them, so a target reads it as the package's manifest is written. -->
     <Target Name="SetPackageReleaseNotes" BeforeTargets="GenerateNuspec">
         <PropertyGroup>

@@ -1086,17 +1086,23 @@ calls for it, as
 [the decision record](decisions.md#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it) sets out,
 and a deliberate break passes validation this way:
 
-1. **The change generates its package's suppressions,** packing the package against its previous version:
+1. **The change generates its package's suppressions,** removing the project's `obj` and packing the package against
+   its previous version:
 
    ```shell
    dotnet pack <project> -c Release -p:PackageValidationBaselineVersion=<previous version> -p:ApiCompatGenerateSuppressionFile=true
    ```
 
-   The previous version is the package's version in the latest release's release manifest.
+   The previous version is the package's version in the latest release's release manifest. The `obj` goes first since
+   the SDK reruns package validation only where the package's inputs or its suppression files changed, and the
+   baseline isn't among those inputs.
 2. **It commits the project's `CompatibilitySuppressions.xml`** with the change and the changelog line that says how
    to migrate, so the break is reviewed with both. Any break the file doesn't name still fails the pack.
 3. **The first change landed after the release that carries the break removes the file,** since that release is then
    the baseline, and an unnecessary suppression fails the pack.
+
+A pack without a previous version, such as the comparison pass's or a run's examples pack that isn't a release's,
+permits unnecessary suppressions, since it compares nothing and a break's suppressions answer nothing there.
 
 The validator doesn't find every break, such as an interface member losing its default implementation, or a change of
 behavior, so the changelog and the change's review are the record of what breaks.
