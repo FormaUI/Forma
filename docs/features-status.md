@@ -31,7 +31,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [A host's requests](#a-hosts-requests) | Nine components implemented, forty-five changes fixed and one already met |
 | [A second host's requests](#a-second-hosts-requests) | Three answered for `1.0.0-rc.3`: a route view keeping the page's layout while the next page is authorized, a data view's item a press acts on taking the pointer, and a toast standing above an open modal dialog; a composer dialog writing text implemented for `1.0.0-rc.4`; suggestions on a typed character designed and approved, with [their plan](suggestions-implementation-plan.md) open |
 | [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, fixed in `1.0.0-preview.31`; another format's locale files embedded by the build, a lookup answered from them, a pack referenced as a project read, the emoji picker's count in Hebrew and Spanish, and a `.resx` locale file embedded as written, fixed in `1.0.0-preview.32` |
-| [Package versions](#package-versions) | Turned on with Dev-Workflows `1.0.0-rc.3`, first released in `1.0.0-rc.1`; every step in place |
+| [Package versions](#package-versions) | Turned on with Dev-Workflows `1.0.0-rc.3`, first released in `1.0.0-rc.1`; step 11 open, taken with Dev-Workflows `1.0.0-rc.4` |
 | [A security check](#a-security-check) | Every step in place |
 | [A stability check](#a-stability-check) | Done: fixed in `1.0.0-preview.32` and on `dev` for `1.0.0-rc.1`, its two costs and a large selection's measured and cut, a long chart's render open for the maintainer |
 | [Themes](#themes) | Steps 1 to 11 landed, and 12 and 13 on every platform but iOS and Mac Catalyst, which wait on a Mac |
@@ -464,6 +464,12 @@ The steps:
    [Branches and releases](repository-structure.md#branches-and-releases) sets out.
 9. ✅ The README's install section points a host at the upgrade command for upgrading.
 10. ✅ The root `dev-workflows.json` sets `"packageVersioning": "individual"`.
+11. Every pack has a baseline for each package. A release's pack compares a package with its previous release
+    candidate or stable version, and every other pack, a CI check's or one run by hand, with the latest release's.
+    A package with no such version declares it has none, and only the comparison pass packs without a baseline, so a
+    pack with neither fails. It replaces the permit a pack without a previous version takes. This is the safeguard
+    Dev-Workflows' packages document sets out in `1.0.0-rc.4`, answering its request 24; Forma takes it with that
+    release and verifies it in the release's pre-test.
 
 <a id="a-security-check"></a>
 
