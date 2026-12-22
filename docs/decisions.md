@@ -7,6 +7,21 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The authorize route view is built now, on a branch of its own until `1.0.0` is released
+
+*December 22, 2026, by the maintainer, lifting the hold on new components for `FormaAuthorizeRouteView` alone, with
+its placement a session's, under the rules for branches and versions. Supersedes
+[no new component starts for now](#no-new-component-starts-for-now) for `FormaAuthorizeRouteView` alone.*
+
+- **Decided:** `FormaAuthorizeRouteView` is built now, as [its design](authorize-route-view-design.md) states, on the
+  branch `feature/authorize-route-view`. The branch lands on `dev` once `1.0.0` is released, and the component opens
+  `1.1.0`. Every other component stays held.
+- **Why:** every release comes from `dev`'s history, as Dev-Workflows' rule for stabilizing a candidate sets out, and
+  `1.0.0-rc.1` froze the contract, so a release candidate and `1.0.0` take compatible fixes alone. A new public
+  component on `dev` before `1.0.0` would leave no release that could carry it.
+- **Turned down:** landing it on `dev` now, which would hold every compatible fix behind it until `1.1.0`; and waiting
+  to start until `1.0.0` is released, which would leave the work idle.
+
 ## The authorize route view is built as its design states
 
 *December 22, 2026, by the maintainer, approving a session's proposal with the amendments of a review and three

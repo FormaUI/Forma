@@ -1,8 +1,9 @@
 # Forma Authorize Route View Implementation Plan
 
-This plan carries out [the authorize route view design](authorize-route-view-design.md) for `1.1.0`. A step starts only
-once the maintainer lifts the hold on new components, as
-[the decision record](decisions.md#no-new-component-starts-for-now) sets out.
+This plan carries out [the authorize route view design](authorize-route-view-design.md) for `1.1.0`, on the branch
+`feature/authorize-route-view`, which lands on `dev` once `1.0.0` is released, as
+[the decision record](decisions.md#the-authorize-route-view-is-built-now-on-a-branch-of-its-own-until-100-is-released)
+sets out.
 
 ## Steps
 
@@ -19,4 +20,4 @@ once the maintainer lifts the hold on new components, as
 
 ## Open
 
-- The hold on new components, which the maintainer lifts.
+- The release of `1.0.0`, after which the branch lands.
