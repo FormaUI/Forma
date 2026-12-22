@@ -19,6 +19,9 @@ public static partial class AndroidDevice
     private const string ShareSheetPackage = "com.android.intentresolver";
     private const int ShareSheetDismissalCount = 10;
 
+    // How many of the input focus's last moves a description of where it went names.
+    private const int FocusMoveCount = 12;
+
     private static readonly TimeSpan CommandTimeout = TimeSpan.FromMinutes(5);
     private static readonly SemaphoreSlim InstallLock = new(1, 1);
     private static readonly HashSet<string> InstalledBuilds = new(StringComparer.Ordinal);
@@ -180,6 +183,18 @@ public static partial class AndroidDevice
         => (await RunAdbAsync(["shell", "dumpsys", "window", "displays"], cancellationToken).ConfigureAwait(false))
             .Split('\n')
             .FirstOrDefault(line => line.Contains("mCurrentFocus", StringComparison.Ordinal))?.Trim() ?? string.Empty;
+
+    /// <summary>The device's last moves of its input focus, as its event log records them: each window the focus entered or left and why, and each window's taking or losing it.</summary>
+    /// <param name="cancellationToken">The token that ends the wait for adb.</param>
+    /// <returns>The moves, the last one last, or an empty string where the log holds none.</returns>
+    public static async Task<string> GetFocusMovesAsync(CancellationToken cancellationToken = default)
+        => string.Join(
+            Environment.NewLine,
+            (await RunAdbAsync(["logcat", "-d", "-b", "events", "-t", "500"], cancellationToken).ConfigureAwait(false))
+                .Split('\n')
+                .Where(line => line.Contains("input_focus", StringComparison.Ordinal))
+                .TakeLast(FocusMoveCount)
+                .Select(line => line.Trim()));
 
     /// <summary>What the application, its web view's console among it, last wrote to the device's log.</summary>
     /// <param name="package">The application's package name.</param>

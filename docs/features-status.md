@@ -25,7 +25,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [The DOM watcher and engine](#the-dom-watcher-and-engine) | Steps 5 to 11 open |
 | [The composer's later phases](#the-composers-later-phases) | Planned |
 | [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own, the examples' locale lint, the check loop, the affected-checks command, CI's full run in 15 minutes on four occasions alone, and the SDK's pin following Microsoft's patches daily |
-| [Deterministic checks](#deterministic-checks) | All eight steps landed in `1.0.0-preview.28`; two intermittent failures left to name |
+| [Deterministic checks](#deterministic-checks) | All eight steps landed in `1.0.0-preview.28`; three intermittent failures left to name |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
 | [A host's requests](#a-hosts-requests) | Nine components implemented, forty-five changes fixed and one already met |
@@ -267,6 +267,17 @@ where each depends on timing, on load or on the tests before it, and
   it, and what stopped reads or writes the disk, which points at the machine rather than Forma, though nothing records
   the machine's state to show it. It is the one time in some 160 runs of the Windows shares that several lanes stalled
   together.
+- **Left.** A label typed into the select on the Android emulator that never acted, on December 22, in
+  [run 51092384113](https://github.com/FormaUI/Forma/actions/runs/51092384113): the check focused the trigger and typed
+  "ca" through the device's input, and the list stayed closed, its value unchanged, while the page answered scripts in
+  3 ms and drew its frames. The select's other type-ahead checks had passed on the device just before it, typing the
+  same way, and the previous full run on the same code passed every Android check. The device's input reports nothing
+  where no window holds the device's focus, as an emulator's does for seconds while an activity comes to the front, so
+  keys typed then go unseen. Typing on Android now fails at once where the check host's window doesn't hold the
+  device's focus or no element holds the page's, and otherwise once the page stops changing without taking every key,
+  naming the keys it took, where both focuses stand and the device focus's last moves from its event log, so the next
+  occurrence tells keys that never reached the page, and what took the focus, from keys the select took and didn't
+  answer.
 
 <a id="the-input-routers-host-routes"></a>
 

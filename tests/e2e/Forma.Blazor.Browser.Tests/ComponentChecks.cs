@@ -11,6 +11,9 @@ public static partial class ComponentChecks
     /// <summary>The query a check page's address carries to give its type-ahead a pause of an hour, which no check outlasts, so the keys of a label build one prefix however far apart the page takes them, as WebKit, which stamps each key as it arrives, takes them on a busy machine.</summary>
     public const string LongTypeAheadPause = "type-ahead-pause=3600000";
 
+    // A script declaring describe, which names an element by its tag, its id, and its role and label where it has them.
+    private const string DescribeElement = "const describe = element => element === null ? 'nothing' : [element.localName, element.id ? `#${element.id}` : '', element.getAttribute('role') ? ` role=${element.getAttribute('role')}` : '', element.getAttribute('aria-label') ? ` \"${element.getAttribute('aria-label')}\"` : ''].join('');";
+
     // The time from one key's press to the next one's, a quick typist's.
     private static readonly TimeSpan KeyInterval = TimeSpan.FromMilliseconds(40);
 
@@ -695,8 +698,7 @@ public static partial class ComponentChecks
         switch (runtime)
         {
             case "android":
-                // The device's input writes a space as its own %s.
-                await AndroidDevice.RunAdbAsync(["shell", "input", "text", text.Replace(" ", "%s", StringComparison.Ordinal)], TestContext.Current.CancellationToken).ConfigureAwait(false);
+                await TypeOnDeviceAsync(page, text).ConfigureAwait(false);
                 break;
             case "webkit":
                 await page.Keyboard.TypeAsync(text).ConfigureAwait(false);
@@ -704,6 +706,43 @@ public static partial class ComponentChecks
             default:
                 await TypeStampedKeysAsync(page, text).ConfigureAwait(false);
                 break;
+        }
+    }
+
+    // The device's input types into the window holding the device's focus, and reports nothing where no window holds it, and the page
+    // takes the keys on the element holding its own, so typing fails at once, naming what holds the focus and where it last moved, where
+    // the check host's window doesn't hold the device's or no element holds the page's. The page records each key it takes, and typing goes
+    // on once every key has reached it, or fails, once the page stops changing, with the keys that did, where both focuses stand and where
+    // the device's last moved, so keys lost on their way fail as lost rather than as what they didn't do.
+    private static async Task TypeOnDeviceAsync(IPage page, string text)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var window = await AndroidDevice.GetFocusedWindowAsync(cancellationToken).ConfigureAwait(false);
+
+        if (!window.Contains($"{AndroidCheckApplication.PackageName}/", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"The device's input focus isn't on the check host's window, so the keys typed would reach another or none; the window manager names {window}, and the focus last moved:{Environment.NewLine}{await AndroidDevice.GetFocusMovesAsync(cancellationToken).ConfigureAwait(false)}");
+        }
+
+        var focused = await page.EvaluateAsync<string?>($"() => {{ {DescribeElement} return document.activeElement === null || document.activeElement === document.body ? null : describe(document.activeElement); }}").ConfigureAwait(false)
+            ?? throw new InvalidOperationException("No element of the page holds its focus, so the keys typed would reach none.");
+        await page.EvaluateAsync("() => { if (!globalThis.formaKeysTaken) { addEventListener('keydown', event => globalThis.formaKeysTaken.push(event.key), { capture: true }); } globalThis.formaKeysTaken = []; }").ConfigureAwait(false);
+
+        // The device's input writes a space as its own %s.
+        await AndroidDevice.RunAdbAsync(["shell", "input", "text", text.Replace(" ", "%s", StringComparison.Ordinal)], cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            await WaitInPageAsync(
+                page,
+                "count => globalThis.formaKeysTaken.filter(key => key.length === 1).length >= count",
+                $"count => {{ {DescribeElement} return `it took ${{globalThis.formaKeysTaken.length === 0 ? 'none' : globalThis.formaKeysTaken.join(', ')}} of the ${{count}} keys, its focus on ${{describe(document.activeElement)}}`; }}",
+                text.Length,
+                $"The keys of \"{text}\" the device typed into the page didn't all reach it, typed with the device's focus on {window} and the page's on {focused}").ConfigureAwait(false);
+        }
+        catch (PageStallException exception)
+        {
+            throw new PageStallException($"{exception.Message} The window manager names {await AndroidDevice.GetFocusedWindowAsync(cancellationToken).ConfigureAwait(false)} now, and the device's focus last moved:{Environment.NewLine}{await AndroidDevice.GetFocusMovesAsync(cancellationToken).ConfigureAwait(false)}", exception);
         }
     }
 

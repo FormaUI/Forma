@@ -6,7 +6,8 @@ using System.Text.Json;
 /// <remarks>A check's connection carries what the check adds to its page, a script run before the page or a route its requests take, so closing it at the check's end takes them back, as closing a web view does under WebView2.</remarks>
 public sealed class AndroidCheckApplication : IAsyncDisposable
 {
-    private const string PackageName = "com.formaui.checks.android";
+    /// <summary>The application's package name, which names its window where the device's focus is on it.</summary>
+    public const string PackageName = "com.formaui.checks.android";
 
     // The size a check lays its page out at.
     private const int PageWidth = 1280;
