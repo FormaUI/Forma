@@ -27,6 +27,7 @@ builder.Services.AddFormaComposer(composer => composer
         .AddFeaturePlugin<ExplorerPlugin>())
     .TryAddDefaultPlugins());
 builder.Services.AddFormaShareNetworks();
+builder.Services.AddAuthorizationCore();
 builder.Services.AddScoped<IResourceProvider, MarkdownResourceProvider>();
 builder.Services.AddScoped<IResourceProvider, OfficeResourceProvider>();
 await builder.Build().RunAsync().ConfigureAwait(false);

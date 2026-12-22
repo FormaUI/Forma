@@ -1,0 +1,29 @@
+@page "/{Runtime}/authorize-route-view"
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using Forma.Blazor.Components.Authorization
+@inject AuthorizationGate Gate
+
+@* Two pages of one layout behind a policy that waits on a gate, the first shown as the page opens. The check moves between them
+   with the gate shut and opens it, and the layout shows its instance's ordinal, which stays one while the moves keep it. *@
+<div data-check-scaffold>
+    <button id="to-first" type="button" @onclick="ShowFirst">First Page</button>
+    <button id="to-second" type="button" @onclick="ShowSecond">Second Page</button>
+    <button id="shut-gate" type="button" @onclick="Gate.Shut">Shut the Gate</button>
+    <button id="open-gate" type="button" @onclick="Gate.Open">Open the Gate</button>
+</div>
+<CascadingValue Value="AuthenticationState">
+    <FormaAuthorizeRouteView RouteData="_route" FocusSelector=".check-destination" />
+</CascadingValue>
+
+@code {
+    private static readonly Task<AuthenticationState> AuthenticationState = Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Check")], "Check"))));
+
+    private RouteData _route = new(typeof(AuthorizeRouteViewFirstPage), new Dictionary<string, object?>());
+
+    private void ShowFirst()
+        => _route = new(typeof(AuthorizeRouteViewFirstPage), new Dictionary<string, object?>());
+
+    private void ShowSecond()
+        => _route = new(typeof(AuthorizeRouteViewSecondPage), new Dictionary<string, object?>());
+}

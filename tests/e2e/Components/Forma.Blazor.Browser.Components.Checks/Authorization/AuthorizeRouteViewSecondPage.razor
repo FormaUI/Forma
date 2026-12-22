@@ -1,0 +1,6 @@
+@inherits ComponentBase
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = AuthorizationGate.Policy)]
+@layout AuthorizeRouteViewCheckLayout
+
+@* The second page behind the gated policy. *@
+<h2 class="check-destination">Second Page</h2>

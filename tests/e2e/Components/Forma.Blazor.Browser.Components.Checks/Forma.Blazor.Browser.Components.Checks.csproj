@@ -2,13 +2,16 @@
 
     <!-- The component checks' pages: every component in a check page, its router and the services the checked components need, which the components host and its client, the WebView check host and the Android check host render. -->
     <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.Authorization" />
         <PackageReference Include="Microsoft.AspNetCore.Components" />
+        <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" />
         <PackageReference Include="Microsoft.AspNetCore.Components.Forms" />
         <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
     </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\..\..\..\src\Blazor\Forma.Blazor\Forma.Blazor.csproj" />
+        <ProjectReference Include="..\..\..\..\src\Blazor\Forma.Blazor.Authorization\Forma.Blazor.Authorization.csproj" />
         <ProjectReference Include="..\..\..\..\src\Blazor\Forma.Blazor.Charts\Forma.Blazor.Charts.csproj" />
         <ProjectReference Include="..\..\..\..\src\Blazor\Forma.Blazor.DataView\Forma.Blazor.DataView.csproj" />
         <ProjectReference Include="..\..\..\..\src\Blazor\Forma.Blazor.Composer\Forma.Blazor.Composer.csproj" />

@@ -1,0 +1,23 @@
+@* The layout of the route view's demonstration pages, which names the instance of itself that stands. *@
+<div class="route-view-demo-layout">
+    <span class="demo-note">@L["Layout instance {Instance}", _instance]</span>
+    @Body
+</div>
+
+@code {
+    private int _instance;
+
+    /// <summary>The page the layout stands around.</summary>
+    [Parameter] public RenderFragment? Body { get; set; }
+
+    /// <summary>The demonstration that counts the layout's instances.</summary>
+    [CascadingParameter] public RouteViewDemo Demo { get; set; } = default!;
+
+    /// <inheritdoc />
+    protected override Type LocaleSourceType
+        => typeof(FormaAuthorizeRouteViewPage);
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+        => _instance = Demo.AddLayoutInstance();
+}

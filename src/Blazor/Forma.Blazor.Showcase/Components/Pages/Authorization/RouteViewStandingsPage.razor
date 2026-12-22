@@ -1,0 +1,12 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = SlowPolicyRequirement.Policy)]
+@layout RouteViewDemoLayout
+
+@* The standings, a demonstration page behind the slow policy. *@
+<h3 class="route-view-demo-destination">@L["Standings"]</h3>
+<p>@L["The riders, from the most points to the fewest."]</p>
+
+@code {
+    /// <inheritdoc />
+    protected override Type LocaleSourceType
+        => typeof(FormaAuthorizeRouteViewPage);
+}

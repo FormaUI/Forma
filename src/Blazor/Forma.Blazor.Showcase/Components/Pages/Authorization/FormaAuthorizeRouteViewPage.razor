@@ -1,0 +1,37 @@
+@page "/authorize-route-view"
+@attribute [ShowcasePage("FormaAuthorizeRouteView")]
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Components.Authorization
+@using Forma.Blazor.Components.Authorization
+
+<h1>FormaAuthorizeRouteView</h1>
+<p class="description">@L["The route view a router draws in place of Blazor's, which admits each page as Blazor's does and keeps the displayed page and its layout on screen while the next page is authorized."]</p>
+
+<div class="demo-section">
+    <h2>@L["Two Pages Behind a Slow Policy"]</h2>
+    <p class="description">@L["Each page's policy takes a moment to answer. While it does, the page before it stays on screen, and the layout keeps its instance, so its count stays at one from move to move."]</p>
+    <div class="demo-box">
+        <FormaButton OnClick="() => _movingRoute = ScheduleRoute">@L["Schedule"]</FormaButton>
+        <FormaButton OnClick="() => _movingRoute = StandingsRoute">@L["Standings"]</FormaButton>
+        <CascadingValue Value="_movingDemo" IsFixed="true">
+            <CascadingValue Value="StaffState">
+                <FormaAuthorizeRouteView RouteData="_movingRoute" FocusSelector=".route-view-demo-destination" />
+            </CascadingValue>
+        </CascadingValue>
+    </div>
+</div>
+
+<div class="demo-section">
+    <h2>@L["Another Person Signing In"]</h2>
+    <p class="description">@L["A change of the person signed in withdraws the page at once, and the layout and the page are built anew for the next person, who may be refused."]</p>
+    <div class="demo-box">
+        <FormaButton OnClick="() => _personState = StaffState">@L["Sign In as Staff"]</FormaButton>
+        <FormaButton OnClick="() => _personState = VisitorState">@L["Sign In as a Visitor"]</FormaButton>
+        <FormaButton OnClick="() => _personState = SignedOutState">@L["Sign Out"]</FormaButton>
+        <CascadingValue Value="_personDemo" IsFixed="true">
+            <CascadingValue Value="_personState">
+                <FormaAuthorizeRouteView RouteData="ScheduleRoute" />
+            </CascadingValue>
+        </CascadingValue>
+    </div>
+</div>

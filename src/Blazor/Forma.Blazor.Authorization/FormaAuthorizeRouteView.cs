@@ -16,8 +16,8 @@ using Microsoft.AspNetCore.Components.Routing;
 /// Each set of parameters starts an authorization attempt, which captures the route, the resource, the authentication state, its
 /// own request generation and the authentication generation before it first waits. The attempt commits its destination, the page
 /// it admitted or the refusal of it, only while its request is the latest, its authentication generation is the current one and
-/// the route view isn't disposed. Until then the route view doesn't render, so the displayed page and its layout keep what they
-/// were last given.
+/// the route view isn't disposed. Until then a displayed page and its layout keep what they were last given, as the route view
+/// doesn't render while a destination is checked.
 /// </para>
 /// <para>
 /// A new authentication state task advances the authentication generation and withdraws what was committed, so the destination's
@@ -32,9 +32,6 @@ using Microsoft.AspNetCore.Components.Routing;
 [CacheBehavior(CacheBehavior.Throw)]
 public sealed class FormaAuthorizeRouteView : FormaComponentBase
 {
-    private readonly RenderFragment _renderRouteView;
-    private readonly RenderFragment _renderContent;
-
     // The authentication context the committed destination belongs to, and its generation, which keys the layout's subtree.
     private Task<AuthenticationState>? _authenticationStateTask;
     private int _authenticationGeneration;
@@ -48,13 +45,6 @@ public sealed class FormaAuthorizeRouteView : FormaComponentBase
 
     // Whether what the route view draws changed since it last rendered.
     private bool _isRenderDue;
-
-    /// <summary>Creates the route view.</summary>
-    public FormaAuthorizeRouteView()
-    {
-        _renderRouteView = RenderRouteView;
-        _renderContent = RenderContent;
-    }
 
     /// <summary>The page the router found, with the values its address gave.</summary>
     [Parameter, EditorRequired] public RouteData RouteData { get; set; } = default!;
@@ -132,7 +122,7 @@ public sealed class FormaAuthorizeRouteView : FormaComponentBase
         if (ExistingCascadedAuthenticationState is null)
         {
             builder.OpenComponent<CascadingAuthenticationState>(0);
-            builder.AddComponentParameter(1, nameof(CascadingAuthenticationState.ChildContent), _renderRouteView);
+            builder.AddComponentParameter(1, nameof(CascadingAuthenticationState.ChildContent), (RenderFragment)RenderRouteView);
             builder.CloseComponent();
 
             return;
@@ -142,7 +132,7 @@ public sealed class FormaAuthorizeRouteView : FormaComponentBase
         builder.OpenComponent<LayoutView>(2);
         builder.SetKey(_authenticationGeneration);
         builder.AddComponentParameter(3, nameof(LayoutView.Layout), layoutRoute.PageType.GetCustomAttribute<LayoutAttribute>()?.LayoutType ?? DefaultLayout);
-        builder.AddComponentParameter(4, nameof(LayoutView.ChildContent), _renderContent);
+        builder.AddComponentParameter(4, nameof(LayoutView.ChildContent), (RenderFragment)RenderContent);
         builder.CloseComponent();
 
         if (FocusSelector is { } focusSelector && _displayedRoute is { } displayedRoute)

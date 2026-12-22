@@ -1,6 +1,7 @@
 using Forma.Blazor;
 using Forma.Blazor.Components.DataView;
 using Forma.Blazor.Showcase;
+using Forma.Blazor.Showcase.Components.Pages.Authorization;
 using Forma.Blazor.Showcase.Components.Pages.Menus;
 using Forma.Blazor.Showcase.Components.Pages.Themes;
 using Forma.Blazor.Showcase.Features.Media;
@@ -25,6 +26,8 @@ using Forma.Framework.Resources.Markdown;
 using Forma.Framework.Resources.Office;
 using Forma.Framework.Share;
 using Forma.Framework.Share.Targets;
+
+using Microsoft.AspNetCore.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
@@ -56,6 +59,10 @@ builder.Services.AddScoped<IShareConnections>(services => services.GetRequiredSe
 builder.Services.AddFormaMastodonSharing();
 builder.Services.AddScoped<ShowcaseShareTarget>();
 builder.Services.AddScoped<IShareTarget>(services => services.GetRequiredService<ShowcaseShareTarget>());
+
+// The slow policy the authorize route view's demonstration pages name.
+builder.Services.AddAuthorizationCore(options => options.AddPolicy(SlowPolicyRequirement.Policy, policy => policy.AddRequirements(new SlowPolicyRequirement())));
+builder.Services.AddScoped<IAuthorizationHandler, SlowPolicyHandler>();
 
 // The stored images and the file store uploads are written to.
 builder.Services.AddScoped<ICatalogProvider>(_ => new ShowcaseImageLibrary());

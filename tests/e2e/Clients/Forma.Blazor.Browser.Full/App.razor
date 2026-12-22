@@ -1,8 +1,11 @@
 @* Every package a client can load, each in use, so a trimmed publish keeps what a host using it downloads, with what the culture checks read and press on a standalone app's page: its state, a string of its own and one of the host's, both in its root .locales, and a switch. *@
 @inherits FormaComponentBase
 @using System.Globalization
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Web
 @using Forma.Blazor.Components
+@using Forma.Blazor.Components.Authorization
 @using Forma.Blazor.Components.Charts
 @using Forma.Blazor.Components.Composer
 @using Forma.Blazor.Components.DataView
@@ -35,6 +38,10 @@
 
 <FormaWorldMap Title="Rows" Values="_values" />
 
+<CascadingValue Value="_authenticationState">
+    <FormaAuthorizeRouteView RouteData="_signedInRoute" />
+</CascadingValue>
+
 @code {
     private ComposerDocument? _document;
 
@@ -43,6 +50,10 @@
     private readonly IReadOnlyList<ChartSeries> _series = [new("Rows", [new(DateTimeOffset.UtcNow, 2)])];
 
     private readonly Dictionary<string, double> _values = new(StringComparer.Ordinal) { ["FR"] = 1, ["IL"] = 2 };
+
+    private readonly Task<AuthenticationState> _authenticationState = Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity())));
+
+    private readonly RouteData _signedInRoute = new(typeof(SignedInPage), new Dictionary<string, object?>());
 
     [Inject] private ICultureSwitch CultureSwitch { get; set; } = default!;
 

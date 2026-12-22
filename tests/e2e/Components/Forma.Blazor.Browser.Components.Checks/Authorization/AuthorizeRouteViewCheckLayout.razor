@@ -1,0 +1,16 @@
+@inherits LayoutComponentBase
+@inject LayoutInstances Instances
+
+@* The layout of the authorize route view check's pages, which shows the ordinal of its own instance. *@
+<section class="authorize-route-view-layout">
+    <output id="layout-instance">@_instance</output>
+    <div id="layout-body">@Body</div>
+</section>
+
+@code {
+    private int _instance;
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+        => _instance = Instances.Add();
+}

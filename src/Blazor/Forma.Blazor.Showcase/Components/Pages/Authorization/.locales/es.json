@@ -1,0 +1,18 @@
+{
+  "$localization": "SchemaVersion: 1.0.0; Culture: es;",
+  "FormaAuthorizeRouteViewPage": {
+    "The route view a router draws in place of Blazor's, which admits each page as Blazor's does and keeps the displayed page and its layout on screen while the next page is authorized.": "La vista de ruta que un enrutador dibuja en lugar de la de Blazor, que admite cada página como lo hace la de Blazor y mantiene en pantalla la página mostrada y su diseño mientras se autoriza la siguiente.",
+    "Two Pages Behind a Slow Policy": "Dos Páginas Detrás de una Política Lenta",
+    "Each page's policy takes a moment to answer. While it does, the page before it stays on screen, and the layout keeps its instance, so its count stays at one from move to move.": "La política de cada página tarda un momento en responder. Mientras tanto, la página anterior sigue en pantalla y el diseño conserva su instancia, así que su cuenta se queda en uno de un cambio a otro.",
+    "Schedule": "Calendario",
+    "Standings": "Clasificación",
+    "Another Person Signing In": "Otra Persona Inicia Sesión",
+    "A change of the person signed in withdraws the page at once, and the layout and the page are built anew for the next person, who may be refused.": "Un cambio de la persona que inició sesión retira la página de inmediato, y el diseño y la página se construyen de nuevo para la siguiente persona, a quien se le puede negar el acceso.",
+    "Sign In as Staff": "Iniciar Sesión como Personal",
+    "Sign In as a Visitor": "Iniciar Sesión como Visitante",
+    "Sign Out": "Cerrar Sesión",
+    "Layout instance {Instance}": "Instancia del diseño {Instance}",
+    "The stages of the season, in the order they are raced.": "Las etapas de la temporada, en el orden en que se corren.",
+    "The riders, from the most points to the fewest.": "Los ciclistas, del que tiene más puntos al que tiene menos."
+  }
+}
