@@ -64,15 +64,17 @@ export class OwnerEngine {
             throw new Error(`The capability '${capability}' has no interaction.`);
         }
 
-        const predecessor = this.#lastInteractions.get(token) ?? null;
+        // Loaded before the generation begins, so the interaction the token holds is replaced as its successor is made, and stays in place until then.
+        const Interaction = await load();
 
-        if (!this.#registrations.begin(token, generation)) {
+        if (!(target instanceof Element)) {
+            this.#registrations.remove(token, generation);
             return false;
         }
 
-        const Interaction = await load();
+        const predecessor = this.#lastInteractions.get(token) ?? null;
 
-        if (!(target instanceof Element) || !this.#registrations.isCurrent(token, generation)) {
+        if (!this.#registrations.begin(token, generation)) {
             return false;
         }
 
@@ -87,9 +89,9 @@ export class OwnerEngine {
         installedCapabilities.add(target, capability);
         const isInstalled = this.#registrations.install(token, generation, {
             interaction,
-            dispose() {
+            dispose(isReplaced = false) {
                 hold.dispose();
-                interaction.dispose();
+                interaction.dispose(isReplaced);
                 installedCapabilities.remove(target, capability);
             },
         });

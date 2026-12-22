@@ -1,42 +1,29 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { disposeEach } from '#support/cleanup.js';
+import { stubPopover } from '#support/platform.js';
 import { TopLayer } from '#browser/presentation/TopLayer.js';
-
-// A manual popover whose showings are recorded, in the order the top layer asked for them.
-function createPopover() {
-    const popover = document.createElement('div');
-    popover.setAttribute('popover', 'manual');
-    popover.calls = [];
-    let isOpen = false;
-    popover.showPopover = () => {
-        popover.calls.push('show');
-        isOpen = true;
-    };
-    popover.hidePopover = () => {
-        popover.calls.push('hide');
-        isOpen = false;
-    };
-    const matches = popover.matches.bind(popover);
-    popover.matches = selector => selector === ':popover-open' ? isOpen : matches(selector);
-    document.body.append(popover);
-
-    return popover;
-}
 
 describe('TopLayer', () => {
     let popover;
 
     // The top layers attached in a test, whose listeners stay until they are released after it.
     const topLayers = [];
-    const attach = predecessor => {
-        const topLayer = new TopLayer(popover, {}, { predecessor });
+    const attach = (predecessor, element = popover) => {
+        const topLayer = new TopLayer(element, {}, { predecessor });
         topLayers.push(topLayer);
 
         return topLayer;
     };
 
+    // A later generation of the registration, which releases its predecessor as replaced before it is made, as the engine does.
+    const replace = (predecessor, element = popover) => {
+        predecessor.dispose(true);
+
+        return attach(predecessor, element);
+    };
+
     beforeEach(() => {
-        popover = createPopover();
+        popover = stubPopover();
     });
 
     afterEach(() => disposeEach(topLayers.splice(0)));
@@ -50,7 +37,7 @@ describe('TopLayer', () => {
     it('shows an element already shown again, so it stands above everything shown since', () => {
         const first = attach(null);
 
-        attach(first);
+        replace(first);
 
         expect(popover.calls).toEqual(['show', 'hide', 'show']);
     });
@@ -64,20 +51,30 @@ describe('TopLayer', () => {
         expect(popover.matches(':popover-open')).toBe(false);
     });
 
-    it('leaves the element shown as an interaction it handed over to is released', () => {
-        const first = attach(null);
-        attach(first);
+    it('leaves the element shown as it is released for an interaction replacing it', () => {
+        const topLayer = attach(null);
 
-        first.dispose();
+        topLayer.dispose(true);
 
+        expect(popover.calls).toEqual(['show']);
         expect(popover.matches(':popover-open')).toBe(true);
+    });
+
+    it('hides the element of an interaction it replaces on another element', () => {
+        const first = attach(null);
+        const other = stubPopover();
+
+        replace(first, other);
+
+        expect(popover.matches(':popover-open')).toBe(false);
+        expect(other.matches(':popover-open')).toBe(true);
     });
 
     it('shows an element pressed inside again once the press ends, so the press keeps its pointer capture', () => {
         const first = attach(null);
         popover.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
 
-        attach(first);
+        replace(first);
         const callsWhilePressed = [...popover.calls];
         globalThis.dispatchEvent(new PointerEvent('pointerup'));
 
@@ -89,7 +86,7 @@ describe('TopLayer', () => {
         const first = attach(null);
         popover.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
 
-        attach(first);
+        replace(first);
         globalThis.dispatchEvent(new Event('blur'));
 
         expect(popover.calls).toEqual(['show', 'hide', 'show']);

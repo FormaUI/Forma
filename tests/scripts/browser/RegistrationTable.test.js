@@ -21,14 +21,14 @@ describe('RegistrationTable', () => {
         expect(registrations.get('1')).toBe(held);
     });
 
-    it('releases what an earlier generation holds as a later one begins', () => {
+    it('releases what an earlier generation holds as replaced as a later one begins', () => {
         const earlier = resource();
         registrations.begin('1', 1);
         registrations.install('1', 1, earlier);
 
         registrations.begin('1', 2);
 
-        expect(earlier.dispose).toHaveBeenCalledOnce();
+        expect(earlier.dispose).toHaveBeenCalledExactlyOnceWith(true);
         expect(registrations.get('1')).toBeNull();
     });
 
@@ -66,7 +66,7 @@ describe('RegistrationTable', () => {
 
         registrations.remove('1', 1);
 
-        expect(held.dispose).toHaveBeenCalledOnce();
+        expect(held.dispose).toHaveBeenCalledExactlyOnceWith();
         expect(registrations.get('1')).toBeNull();
     });
 
@@ -90,8 +90,8 @@ describe('RegistrationTable', () => {
 
         registrations.dispose();
 
-        expect(first.dispose).toHaveBeenCalledOnce();
-        expect(second.dispose).toHaveBeenCalledOnce();
+        expect(first.dispose).toHaveBeenCalledExactlyOnceWith();
+        expect(second.dispose).toHaveBeenCalledExactlyOnceWith();
         expect(registrations.begin('3', 1)).toBe(false);
     });
 

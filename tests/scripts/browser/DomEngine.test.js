@@ -3,7 +3,7 @@ import { attach, delivered, describe as describeElement, detach, invoke, release
 import { attach as watch, detach as unwatch, refresh } from '#browser/DomWatcher.js';
 import { describe as describeScope } from '#input/InputRouter.js';
 import { fakeOwner } from '#support/owner.js';
-import { sizeScroller, stubAnimationFrames, stubMutationObserver, stubResizeObserver } from '#support/platform.js';
+import { sizeScroller, stubAnimationFrames, stubMutationObserver, stubPopover, stubResizeObserver } from '#support/platform.js';
 import { whenCalled } from '#support/spies.js';
 
 describe('DomEngine', () => {
@@ -189,8 +189,65 @@ describe('DomEngine', () => {
         expect(resizes.latest().isConnected).toBe(false);
     });
 
+    describe('topLayer', () => {
+        const show = (generation, target) => attach(runtimeKey, null, { token: '5', generation, capability: 'topLayer', target, options: {} });
+
+        it('keeps the element shown while a later generation takes it over, showing it again above what was shown since', async () => {
+            const popover = stubPopover();
+            await show(1, popover);
+
+            const takingOver = show(2, popover);
+            const isOpenMeanwhile = popover.matches(':popover-open');
+            await takingOver;
+
+            expect(isOpenMeanwhile).toBe(true);
+            expect(popover.calls).toEqual(['show', 'hide', 'show']);
+        });
+
+        it('leaves an element pressed inside shown as a later generation takes it over, showing it again once the press ends', async () => {
+            const popover = stubPopover();
+            await show(1, popover);
+            popover.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+
+            await show(2, popover);
+            const callsWhilePressed = [...popover.calls];
+            globalThis.dispatchEvent(new PointerEvent('pointerup'));
+
+            expect(callsWhilePressed).toEqual(['show']);
+            expect(popover.calls).toEqual(['show', 'hide', 'show']);
+        });
+
+        it('hides the element a later generation moves from, showing the one it moves to', async () => {
+            const first = stubPopover();
+            const second = stubPopover();
+            await show(1, first);
+
+            await show(2, second);
+
+            expect(first.matches(':popover-open')).toBe(false);
+            expect(second.matches(':popover-open')).toBe(true);
+        });
+
+        it('hides the element for a later generation whose target has gone', async () => {
+            const popover = stubPopover();
+            await show(1, popover);
+
+            expect(await show(2, null)).toBe(false);
+            expect(popover.matches(':popover-open')).toBe(false);
+        });
+
+        it('hides the element once detached', async () => {
+            const popover = stubPopover();
+            await show(1, popover);
+
+            detach(runtimeKey, '5', 1);
+
+            expect(popover.matches(':popover-open')).toBe(false);
+        });
+    });
+
     describe('edits', () => {
-        const edits = (generation = 1, target = document.querySelector('#notes')) => ({ token: '4', generation, capability: 'edits', target, options: { sendsOnInput: true, text: 'Ada', revision: 0 } });
+        const edits =(generation = 1, target = document.querySelector('#notes')) => ({ token: '4', generation, capability: 'edits', target, options: { sendsOnInput: true, text: 'Ada', revision: 0 } });
 
         // A reader types into the field holding the focus.
         const type = (value, field = document.querySelector('#notes')) => {

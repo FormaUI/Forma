@@ -2,14 +2,14 @@
  * RegistrationTable — an owner's registrations by token and generation
  */
 
-/** @typedef {{ dispose(): void }} Resource */
+/** @typedef {{ dispose(isReplaced?: boolean): void }} Resource A resource, released with whether a later generation of its token replaced it. */
 
 export class RegistrationTable {
     /** @type {Map<string, { generation: number, resource: Resource | null }>} */
     #entries = new Map();
     #isDisposed = false;
 
-    /** Begins the token's generation, returning whether it began. */
+    /** Begins the token's generation, which replaces what the token holds, returning whether it began. */
     begin(token, generation) {
         if (this.#isDisposed) {
             return false;
@@ -21,7 +21,7 @@ export class RegistrationTable {
             return false;
         }
 
-        entry?.resource?.dispose();
+        entry?.resource?.dispose(true);
         this.#entries.set(token, { generation, resource: null });
 
         return true;

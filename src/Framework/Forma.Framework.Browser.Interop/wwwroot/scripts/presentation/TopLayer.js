@@ -7,8 +7,6 @@
 export class TopLayer {
     #element;
     #listeners = new AbortController();
-    /** Whether a later interaction shows the element, so this one's release leaves it shown. */
-    #isSuperseded = false;
     #isPressed = false;
     #showsAfterRelease = false;
 
@@ -20,9 +18,11 @@ export class TopLayer {
     constructor(element, options, { predecessor }) {
         this.#element = element;
 
-        if (predecessor) {
-            predecessor.#isSuperseded = true;
+        // A predecessor replaced on the same element hands over its press; one on another element leaves that element to be hidden.
+        if (predecessor?.#element === element) {
             this.#isPressed = predecessor.#isPressed;
+        } else if (predecessor?.#element.matches(':popover-open')) {
+            predecessor.#element.hidePopover();
         }
 
         // A press inside is observed, neither prevented nor stopped, and stays with what owns it.
@@ -37,10 +37,11 @@ export class TopLayer {
         this.#show();
     }
 
-    dispose() {
+    /** @param {boolean} [isReplaced] Whether the registration's next interaction replaces this one, taking the element over shown. */
+    dispose(isReplaced = false) {
         this.#listeners.abort();
 
-        if (!this.#isSuperseded && this.#element.matches(':popover-open')) {
+        if (!isReplaced && this.#element.matches(':popover-open')) {
             this.#element.hidePopover();
         }
     }

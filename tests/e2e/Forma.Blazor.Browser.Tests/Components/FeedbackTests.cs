@@ -267,6 +267,47 @@ public sealed class FeedbackTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_keep_the_container_shown_as_a_toast_arrives(string runtime)
+        {
+            // Arrange — the container in the top layer, and whether it is shown once the code hiding it has run recorded each time it is hidden
+            var (context, page) = await OpenAsync(host, runtime, "toast-container");
+            await using var _ = context;
+            await ReleaseScriptsAsync(page);
+            await PageStates.WaitUntilAsync(
+                page,
+                "() => document.querySelector('.forma-toast-container').matches(':popover-open')",
+                "() => `open: ${document.querySelector('.forma-toast-container').matches(':popover-open')}`",
+                null,
+                "the toast container in the top layer");
+            await page.EvaluateAsync("""
+                () => {
+                    const container = document.querySelector('.forma-toast-container');
+                    container.shownAfterHiding = [];
+                    container.addEventListener('beforetoggle', event => {
+                        if (event.newState === 'closed') {
+                            queueMicrotask(() => container.shownAfterHiding.push(container.matches(':popover-open')));
+                        }
+                    });
+                }
+                """);
+
+            // Act — a toast arriving, which shows the container again
+            await page.Locator("#save").ClickAsync();
+            await Assertions.Expect(page.Locator("#toasts").GetByText("Draft saved.")).ToBeVisibleAsync();
+            await PageStates.WaitUntilAsync(
+                page,
+                "() => document.querySelector('.forma-toast-container').shownAfterHiding.length > 0",
+                "() => `hidden ${document.querySelector('.forma-toast-container').shownAfterHiding.length} times`",
+                null,
+                "the toast container shown again");
+
+            // Assert — shown again in the same run of code that hid it, so nothing after it finds the container hidden
+            var shownAfterHiding = await page.EvaluateAsync<bool[]>("() => document.querySelector('.forma-toast-container').shownAfterHiding");
+            Assert.Equal([true], shownAfterHiding);
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_keep_the_focus_on_a_toast_as_another_arrives(string runtime)
         {
             // Arrange — on the page's clock, held so the second toast stays, the focus on a toast's dismiss button

@@ -174,6 +174,27 @@ export function stubPointerCapture(element) {
     return captured;
 }
 
+/** A manual popover in the document, its showings recorded in the order they are asked for and its open state following them. */
+export function stubPopover() {
+    const popover = document.createElement('div');
+    popover.setAttribute('popover', 'manual');
+    popover.calls = [];
+    let isOpen = false;
+    popover.showPopover = () => {
+        popover.calls.push('show');
+        isOpen = true;
+    };
+    popover.hidePopover = () => {
+        popover.calls.push('hide');
+        isOpen = false;
+    };
+    const matches = popover.matches.bind(popover);
+    popover.matches = selector => selector === ':popover-open' ? isOpen : matches(selector);
+    document.body.append(popover);
+
+    return popover;
+}
+
 /** A pointer event carrying the fields a gesture reads, on a plain Event whose fields can be assigned. */
 export function pointerEvent(type, { pointerId = 1, pointerType = 'mouse', button = 0, clientX = 0, clientY = 0 } = {}) {
     const event = new Event(type, { bubbles: true, cancelable: true });
