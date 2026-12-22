@@ -7,6 +7,21 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A toast stands above a modal dialog and outside its boundary
+
+*December 22, 2026, by the maintainer, approving for `1.0.0-rc.3` the toast container a host's request 58 asked for.*
+
+- **Decided:** `FormaToastContainer` stands in the browser's top layer, shown there again as each toast arrives, so a
+  toast raised while a modal dialog is open shows above it. The dialog keeps its interaction boundary: the toast stays
+  inert, out of reach of the keyboard, the pointer and a screen reader, until the dialog closes. An operation that
+  leaves its dialog open reports its result inside the dialog. A toast with a duration can leave before the dialog
+  closes, so a host never makes such a toast the only means of feedback that matters, as
+  [the feedback README](../src/Framework/Forma.Framework.Feedback/README.md#toasts) says.
+- **Why:** a modal dialog holds the reader's attention and input inside it, so what an action taken in it did belongs
+  there, where the reader looks and where assistive technology reaches.
+- **Turned down:** drawing the toasts inside the topmost modal dialog, which would make them reachable while it is
+  open but would breach the dialog's boundary.
+
 ## Forma's release candidates add compatibly
 
 *December 22, 2026, by the maintainer, revising Dev-Workflows' release candidate stage across all his projects, as

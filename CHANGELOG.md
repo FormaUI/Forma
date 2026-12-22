@@ -23,7 +23,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   [the data view design](docs/data-view-design.md#selection) sets out.
 - `FormaToastContainer` stands in the browser's top layer, shown there again as each toast arrives, so a toast raised
   while a modal dialog is open shows above the dialog rather than under it. The dialog keeps the page outside it inert,
-  so that toast is reached once the dialog closes, as
+  so that toast can't be reached until the dialog closes, and one with a duration can leave before then, as
   [the feedback README](src/Framework/Forma.Framework.Feedback/README.md#toasts) says. The DOM engine's element gains
   `TopLayer`, which shows a manual popover in the top layer and shows it there again at each new
   `TopLayerOptions.Revision`.

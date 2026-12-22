@@ -71,8 +71,9 @@ removes one early, and `Toasts` lists those showing, each a `ToastMessage` with 
 `FormaToastContainer` stands in the browser's top layer, and shows itself there again as each toast
 arrives, so a toast raised while a modal dialog is open shows above the dialog. A modal dialog makes
 the page outside it inert, so until the dialog closes that toast can't be reached by the keyboard or
-the pointer, and a screen reader doesn't hear it. Report what an action that keeps its dialog open
-did inside the dialog, and keep toasts for what closes it.
+the pointer, and a screen reader doesn't hear it, and a toast with a duration can leave before then.
+Report what an action that keeps its dialog open did inside the dialog, keep toasts for what closes
+it, and never make a toast the only place a reader learns something they need to know.
 
 ### A toast's action
 
