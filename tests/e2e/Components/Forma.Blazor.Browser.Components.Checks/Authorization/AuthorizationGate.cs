@@ -31,9 +31,10 @@ public sealed class AuthorizationGate
 /// <summary>The requirement of the gated policy.</summary>
 public sealed class GatedRequirement : IAuthorizationRequirement;
 
-/// <summary>Admits a person to a page of the gated policy once the gate is open, always after a turn, so its check completes asynchronously.</summary>
+/// <summary>Admits a person to a page of the gated policy once the gate is open, and the gate of the token the page passes as its resource where it passes one, always after a turn, so its check completes asynchronously.</summary>
 /// <param name="gate">The gate the check waits on.</param>
-public sealed class GatedRequirementHandler(AuthorizationGate gate) : AuthorizationHandler<GatedRequirement>
+/// <param name="tokenGates">The gates of the tokens a statically rendered page names.</param>
+public sealed class GatedRequirementHandler(AuthorizationGate gate, AuthorizationGates tokenGates) : AuthorizationHandler<GatedRequirement>
 {
     /// <inheritdoc />
     protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, GatedRequirement requirement)
@@ -41,6 +42,12 @@ public sealed class GatedRequirementHandler(AuthorizationGate gate) : Authorizat
         ArgumentNullException.ThrowIfNull(context);
 
         await gate.WaitAsync().ConfigureAwait(false);
+
+        if (context.Resource is string token)
+        {
+            await tokenGates.WaitAsync(token).ConfigureAwait(false);
+        }
+
         await Task.Yield();
         context.Succeed(requirement);
     }

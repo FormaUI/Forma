@@ -1,6 +1,6 @@
 namespace Forma.Blazor.Browser.Tests.Components;
 
-/// <summary>The authorize route view keeping its layout's instance across moves between two of its pages while the next page is authorized, moving the focus once the destination is shown, in every runtime, and writing the committed page statically.</summary>
+/// <summary>The authorize route view keeping its layout's instance across moves between two of its pages while the next page is authorized, moving the focus once the destination is shown, in every runtime, and writing the committed page statically, streaming the authorizing state before it.</summary>
 public sealed class AuthorizationTests
 {
     public sealed class AuthorizeRouteView(BrowserHost host)
@@ -69,5 +69,52 @@ public sealed class AuthorizationTests
             await Assertions.Expect(page.Locator("#layout-instance")).ToHaveTextAsync("1");
             await Assertions.Expect(page.Locator("#layout-body")).Not.ToContainTextAsync("Authorizing");
         }
+
+        [Fact]
+        public async Task Should_stream_the_authorizing_state_before_the_page_its_check_commits_when_rendered_statically()
+        {
+            // Arrange — the page rendered statically, streaming, its policy waiting on the host's gate for a token of the check's own
+            var cancellationToken = TestContext.Current.CancellationToken;
+            var token = Guid.NewGuid().ToString("N");
+            using var client = new HttpClient { BaseAddress = await host.GetComponentsAddressAsync() };
+            using var response = await client.GetAsync(new Uri($"static/authorize-route-view?gate={token}", UriKind.Relative), HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            response.EnsureSuccessStatusCode();
+            using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(cancellationToken));
+            var streamedFirst = await ReadUntilAsync(reader, ["Authorizing", Destination], cancellationToken);
+
+            // Act
+            using var opened = await client.PostAsync(new Uri($"_check/authorization-gates/{token}", UriKind.Relative), content: null, cancellationToken);
+            var streamedAfter = await reader.ReadToEndAsync(cancellationToken);
+
+            // Assert — the authorizing state streamed while the check waited, and the page once the gate opened
+            Assert.Multiple(
+                () => Assert.Contains("Authorizing", streamedFirst, StringComparison.Ordinal),
+                () => Assert.DoesNotContain(Destination, streamedFirst, StringComparison.Ordinal),
+                () => Assert.Equal(System.Net.HttpStatusCode.NoContent, opened.StatusCode),
+                () => Assert.Contains($"{Destination}>First Page", streamedAfter, StringComparison.Ordinal));
+        }
+    }
+
+    // The markup of the destination's heading, which the page draws once its check commits.
+    private const string Destination = "class=\"check-destination\"";
+
+    // Reads the response as it streams until it holds one of the markers, returning what it read.
+    private static async Task<string> ReadUntilAsync(StreamReader reader, string[] markers, CancellationToken cancellationToken)
+    {
+        var text = new System.Text.StringBuilder();
+        var buffer = new char[4096];
+
+        while (!markers.Any(marker => text.ToString().Contains(marker, StringComparison.Ordinal)))
+        {
+            var count = await reader.ReadAsync(buffer, cancellationToken);
+            if (count == 0)
+            {
+                break;
+            }
+
+            text.Append(buffer, 0, count);
+        }
+
+        return text.ToString();
     }
 }

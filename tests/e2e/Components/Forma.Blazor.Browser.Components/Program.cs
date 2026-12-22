@@ -3,6 +3,7 @@ using System.Globalization;
 using Forma.Blazor;
 using Forma.Blazor.Browser.Components;
 using Forma.Blazor.Browser.Components.Checks;
+using Forma.Blazor.Browser.Components.Checks.Authorization;
 using Forma.Blazor.Browser.Components.Components;
 using Forma.Framework.Themes;
 using Forma.Framework.Themes.Blazor.Server;
@@ -58,6 +59,14 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapFormaThemes();
 app.MapGet("/_check/ready", () => "ready");
+
+// Opens the gate a statically rendered page's policy waits on for the token its address names, which nothing on the page can open.
+app.MapPost("/_check/authorization-gates/{token}", (string token, AuthorizationGates gates) =>
+{
+    gates.Open(token);
+
+    return Results.NoContent();
+});
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()
     .AddInteractiveWebAssemblyRenderMode()

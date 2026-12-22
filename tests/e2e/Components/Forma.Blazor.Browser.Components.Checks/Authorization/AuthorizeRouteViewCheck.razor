@@ -1,11 +1,13 @@
 @page "/{Runtime}/authorize-route-view"
+@attribute [StreamRendering]
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Components.Authorization
 @using Forma.Blazor.Components.Authorization
 @inject AuthorizationGate Gate
 
 @* Two pages of one layout behind a policy that waits on a gate, the first shown as the page opens. The check moves between them
-   with the gate shut and opens it, and the layout shows its instance's ordinal, which stays one while the moves keep it. *@
+   with the gate shut and opens it, and the layout shows its instance's ordinal, which stays one while the moves keep it. Rendered
+   statically, the page streams, and its policy waits on the host's gate for the token its gate query names, as its resource. *@
 <div data-check-scaffold>
     <button id="to-first" type="button" @onclick="ShowFirst">First Page</button>
     <button id="to-second" type="button" @onclick="ShowSecond">Second Page</button>
@@ -13,11 +15,14 @@
     <button id="open-gate" type="button" @onclick="Gate.Open">Open the Gate</button>
 </div>
 <CascadingValue Value="AuthenticationState">
-    <FormaAuthorizeRouteView RouteData="_route" FocusSelector=".check-destination" />
+    <FormaAuthorizeRouteView RouteData="_route" Resource="GateToken" FocusSelector=".check-destination" />
 </CascadingValue>
 
 @code {
     private static readonly Task<AuthenticationState> AuthenticationState = Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Check")], "Check"))));
+
+    /// <summary>The token of the host's gate the policy waits on, which a statically rendered check names.</summary>
+    [SupplyParameterFromQuery(Name = "gate")] public string? GateToken { get; set; }
 
     private RouteData _route = new(typeof(AuthorizeRouteViewFirstPage), new Dictionary<string, object?>());
 
