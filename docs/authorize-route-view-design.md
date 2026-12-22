@@ -3,8 +3,7 @@
 ## Scope
 
 `FormaAuthorizeRouteView`, the route view a host's `Router` draws in place of Blazor's `AuthorizeRouteView`, which keeps
-the page on screen, and its layout, while the next page is authorized. [Its implementation
-plan](authorize-route-view-implementation-plan.md) carries out this design.
+the page on screen, and its layout, while the next page is authorized.
 
 ## Purpose
 

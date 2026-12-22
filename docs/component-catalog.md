@@ -2,7 +2,7 @@
 
 The components Forma ships and those in progress, each with what it is, the pattern it replaces in the legacy application, and where it is used. The components still to build, and the order they are built in, are in [the component roadmap](component-roadmap.md).
 
-**89 components implemented, one in progress.** In the structure, ✅ marks an implemented component and ◐ one in progress.
+**90 components implemented, none in progress.** In the structure, ✅ marks an implemented component and ◐ one in progress.
 
 ## Components Structure
 
@@ -100,8 +100,8 @@ Forma.Blazor/Components/
     └── ✅ FormaWindow
 
 src/Blazor/
-├── (0 / 1) Forma.Blazor.Authorization/
-│   └── ◐ FormaAuthorizeRouteView
+├── (1 / 1) Forma.Blazor.Authorization/
+│   └── ✅ FormaAuthorizeRouteView
 ├── (2 / 2) Forma.Blazor.Charts/
 │   ├── ✅ FormaBarChart
 │   └── ✅ FormaLineChart
@@ -128,6 +128,15 @@ src/Blazor/
 ```
 
 ## Components
+
+### `FormaAuthorizeRouteView`
+
+The route view a host's router draws in place of Blazor's `AuthorizeRouteView`, keeping the page on screen, and its layout, while the next page is authorized, as [the authorize route view design](authorize-route-view-design.md) sets out.
+
+| | |
+|---|---|
+| **Old pattern** | None |
+| **Used in** | A host's `Router`, in place of `AuthorizeRouteView`, where its pages' layouts hold state |
 
 ### `FormaBackdrop`
 
