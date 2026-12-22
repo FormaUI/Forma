@@ -3090,6 +3090,38 @@
                 () => Assert.Equal("<b>Text</b>", Assert.Single(canvas.Invocations["writeText"]).Arguments[0]));
         }
 
+        // A canvas whose selection, frozen as a dialog opens, is "Content" of "Initial Content".
+        private static BunitJSModuleInterop SetUpCanvas(FormaComposerTests ctx)
+        {
+            var canvas = ctx.JSInterop.SetupModule("./_content/Forma.Blazor.Composer/scripts/RichTextEditor.js").SetupModule("attach", _ => true);
+            canvas.Setup<JsonElement>("freezeSelection", _ => true).SetResult(InteropAnswer.Parse("""{ "start": 8, "end": 15, "blockType": "p", "activeStyles": [] }"""));
+
+            return canvas;
+        }
+
+        [Fact]
+        public async Task Should_hand_a_dialog_s_text_to_the_canvas_over_the_selection_it_froze_and_close_the_dialog()
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            var canvas = SetUpCanvas(ctx);
+            canvas.Setup<JsonElement>("writeText", _ => true).SetResult(InteropAnswer.Parse("""{ "selection": { "start": 12, "end": 12, "blockType": "p", "activeStyles": [] } }"""));
+            var model = new TestModel { Body = new(ComposerDocumentFormat.Html, "<p>Initial Content</p>") };
+            var plugins = ComposerDefinition.Create(composer => composer.AddRichTextEditor());
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="plugins" />);
+            await OpenAsync(cut, "<b>Text</b>");
+
+            // Act
+            await ConfirmAsync(cut);
+
+            // Assert - the canvas froze its selection, wrote the text over it as text and released it as the dialog closed
+            var calls = canvas.Invocations.Select(invocation => invocation.Identifier).Where(identifier => identifier is "freezeSelection" or "writeText" or "releaseSelection").ToArray();
+            Assert.Multiple(
+                () => Assert.Equal(["freezeSelection", "writeText", "releaseSelection"], calls),
+                () => Assert.Equal("<b>Text</b>", Assert.Single(canvas.Invocations["writeText"]).Arguments[0]),
+                () => Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened));
+        }
+
         [Fact]
         public async Task Should_freeze_the_canvas_s_selection_as_a_plugin_s_dialog_opens_and_release_it_as_the_dialog_closes()
         {

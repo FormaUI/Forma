@@ -509,6 +509,41 @@
         }
 
         [Fact]
+        public async Task Should_select_in_its_canvas_the_selection_an_undo_or_a_redo_restores()
+        {
+            // Arrange — two edits, each committed with the caret the canvas reported ahead of it
+            using var ctx = new FormaRichTextEditorTests();
+            var fields = new TextFieldProbe(ctx);
+            var canvas = ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichText" />);
+            var editor = cut.FindComponent<FormaRichTextEditor>();
+            var composer = cut.FindComponent<FormaComposer>().Instance;
+            await editor.InvokeAsync(() => editor.Instance.HandleSelectionChangedAsync(new RichTextSelectionDto { Start = 18, End = 18, BlockType = "p", ActiveStyles = [] }));
+            await fields.ChangeAsync(GetCanvas(cut), "<p>Initial Text, edited</p>");
+            await editor.InvokeAsync(() => editor.Instance.HandleSelectionChangedAsync(new RichTextSelectionDto { Start = 3, End = 3, BlockType = "p", ActiveStyles = [] }));
+            await fields.ChangeAsync(GetCanvas(cut), "<p>Initial Text, edited twice</p>");
+
+            // Act
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Undo));
+            var undone = (model.Body.Content, fields.GetText(GetCanvas(cut)), SelectedRange());
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Redo));
+            var redone = (model.Body.Content, fields.GetText(GetCanvas(cut)), SelectedRange());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(("<p>Initial Text, edited</p>", "<p>Initial Text, edited</p>", (18, 18)), undone),
+                () => Assert.Equal(("<p>Initial Text, edited twice</p>", "<p>Initial Text, edited twice</p>", (3, 3)), redone));
+
+            (int Start, int End) SelectedRange()
+            {
+                var selected = canvas.Invocations.Last(invocation => invocation.Identifier == "select");
+
+                return ((int)selected.Arguments[0]!, (int)selected.Arguments[1]!);
+            }
+        }
+
+        [Fact]
         public async Task Should_commit_its_canvas_ahead_of_a_command_the_composer_runs()
         {
             // Arrange
