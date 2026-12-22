@@ -31,51 +31,18 @@ requests 59 and 60.*
   - the anchored popover measures against the visual viewport as a fix of its own;
   - `ComposerInputTrigger` stays separate, its missing editor integration recorded in the features status;
   - no `execCommand` and no second undo stack for a text field, while the composer records an accepted suggestion and
-    a text insertion as one operation each, undo restoring the text and selection before it.
+    a text insertion as one operation each, undo restoring the text and selection before it;
+  - three breaks under [Forma's contract changes before `1.0.0`](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it),
+    as [the composer design's decisions](composer-design.md#10-decisions) C24 to C26 state them:
+    `IComposerDialogInteraction.CancelAsync` has no default, on the maintainer's word;
+    `RichTextEditorPlugin.JoinInsertions` takes a `ComposerInsertion`, on the maintainer's word that it may where
+    that is cleaner; and `IComposerHistory.Undo` and `Redo` answer the selection with the document.
 - **Why:** a host's text fields and composer need the same suggestions, and a stale answer that wrote over the
   reader's later typing would make them unsafe to offer at all.
 - **Turned down:** a public list component; a .NET `Regex` over the serialized markup, which matches inside attributes;
-  a space appended after a suggestion; Tab accepting a suggestion; the first option active as the list opens; and a
-  round-trip for each arrow key.
-
-## `IComposerDialogInteraction.CancelAsync` has no default
-
-*December 22, 2026, by the maintainer, a break under
-[Forma's contract changes before `1.0.0`](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it).*
-
-- **Decided:** `IComposerDialogInteraction` declares `CancelAsync` beside `ConfirmAsync`, with no default
-  implementation, and every implementation and test double implements it. The changelog says how to migrate.
-- **Why:** a default that throws says nothing of what cancelling does, and leaves an implementation that compiles
-  failing at run time.
-- **Turned down:** a default member throwing `NotSupportedException`, which the proposal had, to keep an outside
-  implementation compiling.
-
-## An editor's canvas joins its plugin for every insertion
-
-*December 22, 2026, by a session, on the maintainer's word that `RichTextEditorPlugin.JoinInsertions` may take a
-`ComposerInsertion` where that is cleaner, a break under
-[Forma's contract changes before `1.0.0`](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it).*
-
-- **Decided:** `RichTextEditorPlugin.JoinInsertions` takes `Func<ComposerInsertion, Task<bool>>`, and the canvas
-  answers for each kind of insertion, refusing a kind it doesn't take, as
-  [the composer design](composer-design.md#34a-dialogs-and-insertion) sets out. The plain text editor's plugin joins
-  its editor the same way.
-- **Why:** a delegate for each kind grows the plugin with every kind, while the editor deciding what it takes is the
-  compatibility check the composer already has.
-- **Turned down:** a second delegate for `TextInsertion` beside the resource's.
-
-## The composer's history hands back the selection with the document
-
-*December 22, 2026, by a session, carrying out the maintainer's requirement that undoing an accepted suggestion
-restores the text and selection before it, a break under
-[Forma's contract changes before `1.0.0`](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it).*
-
-- **Decided:** `IComposerHistory.Undo` and `Redo` answer a `ComposerHistoryState`, the document with the selection
-  recorded with it, and the composer restores both, as [the suggestions design](suggestions-design.md#history) sets
-  out.
-- **Why:** the history recorded each state's selection and handed back the document alone, so an undo left the caret
-  wherever the restored document put it.
-- **Turned down:** a second history for selections beside the documents', which would have to stay in step with it.
+  a space appended after a suggestion; Tab accepting a suggestion; the first option active as the list opens; a
+  round-trip for each arrow key; a `CancelAsync` default throwing `NotSupportedException`; a second insertion delegate
+  for `TextInsertion`; and a second history for selections beside the documents'.
 
 ## Forma's contract changes before `1.0.0` wherever a better design calls for it
 
@@ -96,16 +63,17 @@ restores the text and selection before it, a break under
   The compatibility guarantee begins at `1.0.0`. From then on, Semantic Versioning applies: a patch fixes, a minor
   release adds compatibly, and only a major release breaks.
   [Dev-Workflows' `1.0.0-rc.3` stages](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/versions.md#stages)
-  freeze a release candidate's contract. Its request 22, planned for its `1.0.0-rc.4`, lets a release candidate break
-  on the maintainer's decision recorded in the project's decision record, one for each break. Forma's request to
-  Dev-Workflows, its request 24, asks that this decision stand for every break that meets it until `1.0.0`. Until
-  that's answered, each break a release candidate carries has an entry of its own here, naming the break and the
-  maintainer's word on it, and this decision sets the criteria each such entry applies.
+  freeze a release candidate's contract. Its `1.0.0-rc.4` plans its request 22, which lets a release candidate break
+  on the maintainer's recorded decision, and its maintainer approved for that release Forma's request to it, its
+  request 24, which lets a project's maintainer record once that its release candidates before the first stable
+  release take deliberate breaks. This decision is that record, so it is each break's explicit decision, and a break
+  needs no entry of its own. The changelog line, the documents it updates and its review still record each break.
 - **Package validation keeps every break a reviewed one:** a release's pack still compares each package with its
   previous release candidate or stable version, so a break the validator finds fails the pack. A deliberate break
   passes through the package project's `CompatibilitySuppressions.xml`, committed with the change and its changelog
   line, and any other break still fails. Once the release carrying a break is the baseline, its suppression is
-  unnecessary, which fails the pack too, so the first change landed after that release removes the file. The
+  unnecessary, which fails the pack too, so the first change landed after that release removes the file. A pack with
+  no previous version to compare against, as every run's but a release's is, permits a suppression it can't use. The
   validator doesn't find every break, such as an interface member losing its default implementation, or a change of
   behavior, so the changelog and the change's review remain the record of what breaks.
 - **Why:** before `1.0.0`, a better design costs each consumer one migration, while an inferior one costs every
