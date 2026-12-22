@@ -130,7 +130,8 @@ on a different country than the others.
   into clusters at a phone's width, hiding their shades. The table and the range control reach every country, which
   WCAG 2.5.8 accepts in place of a target.
 - **Clusters where dots would overlap.** Dots whose targets would overlap at the map's width are drawn as one cluster,
-  which shows how many countries it holds. Activating a cluster opens a native popover listing its countries, each with
+  which shows how many countries it holds after a plus sign, as "+21", so on a map of counts the cluster never reads
+  as a value. Activating a cluster opens a native popover listing its countries, each with
   its value, and each a button that selects it. The popover stands at the viewport's center, where the browser places
   one.
 - **Clusters for each width.** The clusters are formed ahead of time for maps 320, 640 and 1,280 pixels wide, and a

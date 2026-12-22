@@ -21,6 +21,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   on it does something: it selects or checks the item, opens a folder, or reaches the host's `OnItemClick`. Every item
   kept the arrow. A view of a host's own reads the same answer from `IDataView<TItem>.RespondsToPress`, as
   [the data view design](docs/data-view-design.md#selection) sets out.
+- `FormaWorldMap`'s cluster writes how many countries it holds after a plus sign, as "+21", so on a map of counts it
+  never reads as a value, as [the world map design](docs/world-map-design.md) sets out.
 
 ## `1.0.0-rc.2`
 

@@ -370,10 +370,9 @@ state, and, from those after `1.0.0-preview.27`, the release that answers it.
 | 49 | A world map | Forma had no map. The host asks for the world's countries, each shaded by a value it gives for the country's ISO 3166-1 alpha-2 code, on a scale drawn from the theme's tokens with a legend, a country without a value drawn plain. Hovering or focusing a country shows its name and its value in the host's format, the keyboard moves through the countries that hold a value, and assistive technology reads the values as a table, as the charts give theirs. It draws as SVG without a script, fills its container's width in every theme and scheme, and raises an event when a country is chosen. `FormaWorldMap`, which [the world map design](world-map-design.md) states, in [the catalog](component-catalog.md), is that component | Fixed in `1.0.0-preview.32` |
 | 51 | A count chart's whole-number steps | `FormaLineChart` and `FormaBarChart` stepped their value axis by a quarter of its span, so counts drawn with `ValueFormat="#,0"` that stayed at 0 had gridlines at 0, 0.25, 0.5, 0.75 and 1, labelled `0, 0, 1, 1, 1`. A scale's step is a whole multiple of the smallest power of ten the format writes apart from zero now, as [the charts design](charts-design.md#decision-summary) sets out, so a format of whole numbers steps by whole numbers: counts that stay at 0 read 0 and 1, and counts below four read 0, 1, 2 and 3 | Fixed in `1.0.0-preview.32` |
 
-The host's pre-test of `1.0.0-preview.32` found one thing open for the maintainer. On `FormaWorldMap`, a cluster shows
-how many countries it holds, as [the world map design](world-map-design.md) states, so on a map of counts a reader can
-take a cluster's "21" in the Caribbean, where no country has a value, for a value. The proposal is to write the count
-with a plus sign, "+21", so it reads as countries gathered, and keep the cluster's accessible name as it is.
+The host's pre-test of `1.0.0-preview.32` found that on `FormaWorldMap` a reader could take a cluster's count, "21" in
+the Caribbean, where no country has a value, for a value. For `1.0.0-rc.3` a cluster writes its count after a plus
+sign, "+21", so it reads as countries gathered, as [the world map design](world-map-design.md) states.
 
 <a id="a-second-hosts-requests"></a>
 

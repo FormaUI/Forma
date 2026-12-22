@@ -478,7 +478,7 @@
         }
 
         [Fact]
-        public async Task Should_name_each_of_a_cluster_s_countries_in_its_readout()
+        public async Task Should_count_a_cluster_s_countries_after_a_plus_sign_and_name_each_in_its_readout()
         {
             // Arrange
             using var ctx = await CreateContextAsync();
@@ -486,12 +486,12 @@
             // Act
             var cut = ctx.Render(@<FormaWorldMap Title="Visitors" Values="new Dictionary<string, double>()" />);
 
-            // Assert — a cluster names as many countries as it counts
+            // Assert — a cluster writes how many countries it names, after a plus sign
             var clusters = cut.FindAll(".forma-world-map-cluster-group");
             Assert.NotEmpty(clusters);
             Assert.All(clusters, cluster => Assert.Equal(
-                int.Parse(cluster.QuerySelector(".forma-world-map-cluster")!.TextContent, CultureInfo.InvariantCulture),
-                cluster.QuerySelectorAll(".forma-world-map-readout-name").Length));
+                $"+{cluster.QuerySelectorAll(".forma-world-map-readout-name").Length}",
+                cluster.QuerySelector(".forma-world-map-cluster")!.TextContent));
         }
 
         [Fact]

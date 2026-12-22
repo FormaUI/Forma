@@ -137,9 +137,9 @@
                     var cluster = tier.Clusters[clusterIndex];
                     var countries = GetClusterCountries(cluster).ToArray();
 
-                    @* A cluster is a mark that opens the browser's own popover listing its countries. *@
+                    @* A cluster is a mark that opens the browser's own popover listing its countries, its count after a plus sign so it never reads as a value. *@
                     <span class="@GetClusterClass(tier.Width, cluster)">
-                        <button type="button" class="forma-world-map-cluster" style="@GetPlaceStyle(cluster.X, cluster.Y)" tabindex="-1" popovertarget="@GetClusterPopoverId(tier.Width, clusterIndex)">@cluster.Codes.Count</button>
+                        <button type="button" class="forma-world-map-cluster" style="@GetPlaceStyle(cluster.X, cluster.Y)" tabindex="-1" popovertarget="@GetClusterPopoverId(tier.Width, clusterIndex)">+@cluster.Codes.Count</button>
                         <span class="forma-world-map-readout" dir="@TextDirection">
                             @for (var index = 0; index < countries.Length; index++)
                             {
