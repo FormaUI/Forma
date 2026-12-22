@@ -40,14 +40,14 @@
                                      IsAnchor="_isLinkAnchorMode"
                                      ReopeningResult="_dialog.ExistingResult"
                                      OnInsert="HandleLinkInsertedAsync"
-                                     OnCancel="CloseDialog" />
+                                     OnCancel="CancelDialogAsync" />
         }
 
         @if (_dialog.Kind == RichTextDialogKind.Table)
         {
             <FormaComposerTableDialog Opened="true"
                                       OnInsert="HandleTableInsertedAsync"
-                                      OnCancel="CloseDialog" />
+                                      OnCancel="CancelDialogAsync" />
         }
 
         @if (_dialog.Kind == RichTextDialogKind.Video)
@@ -55,7 +55,7 @@
             <FormaComposerVideoDialog Opened="true"
                                       ReopeningResult="_dialog.ExistingResult"
                                       OnInsert="HandleVideoInsertedAsync"
-                                      OnCancel="CloseDialog" />
+                                      OnCancel="CancelDialogAsync" />
         }
 
         @if (_dialog.Kind == RichTextDialogKind.Image)
@@ -63,7 +63,7 @@
             <FormaComposerImageDialog Opened="true"
                                       ReopeningResult="_dialog.ExistingResult"
                                       OnInsert="HandleImageInsertedAsync"
-                                      OnCancel="CloseDialog" />
+                                      OnCancel="CancelDialogAsync" />
         }
 
         @if (_dialog.Kind == RichTextDialogKind.Embed)
@@ -71,7 +71,7 @@
             <FormaComposerEmbedDialog Opened="true"
                                       ReopeningResult="_dialog.ExistingResult"
                                       OnInsert="HandleEmbedInsertedAsync"
-                                      OnCancel="CloseDialog" />
+                                      OnCancel="CancelDialogAsync" />
         }
     }
 </div>

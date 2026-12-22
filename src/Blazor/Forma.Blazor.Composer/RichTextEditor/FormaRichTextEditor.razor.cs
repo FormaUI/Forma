@@ -425,6 +425,17 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
     private void CloseDialog()
         => _dialog = RichTextDialogState.None;
 
+    // A cancelled dialog releases the selection the canvas froze as it opened, so the next command lands on the selection the author makes.
+    private async Task CancelDialogAsync()
+    {
+        CloseDialog();
+
+        if (_isAttached)
+        {
+            await _canvas.ReleaseSelectionAsync();
+        }
+    }
+
     private async Task HandleLinkInsertedAsync(LinkDialogResult result)
     {
         CloseDialog();

@@ -51,6 +51,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
         Show(state.Document, state.Selection);
     }
     ```
+- Cancelling the rich text editor's link dialog, or the image, video or embed dialog a double-click on one opened,
+  releases the selection the canvas froze as it opened. The canvas kept it, so the next command landed on it: a link
+  dialog opened over "foo" and cancelled left Bold to make "foo" bold wherever the author had moved the selection
+  since.
 
 ## `1.0.0-rc.3`
 

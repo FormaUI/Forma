@@ -677,6 +677,29 @@
             Assert.Equal(text, reopened.Name);
         }
 
+        [Fact]
+        public async Task Should_release_the_selection_the_link_dialog_froze_once_it_is_cancelled()
+        {
+            // Arrange — the link dialog open over the selection it froze
+            using var ctx = new FormaRichTextEditorTests();
+            var canvas = ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
+            canvas.Setup<JSTransfer>("beginLinkDialog", _ => true).SetResult(new JSTransfer { Value = InteropAnswer.Parse("""{ "text": "foo", "href": null, "name": null, "opensInNewTab": false, "count": 0 }""") });
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichText" />);
+            var plugin = Assert.IsType<RichTextEditorPlugin>(cut.FindComponent<FormaRichTextEditor>().Instance.Editor);
+            await cut.InvokeAsync(() => plugin.RequestLinkDialog());
+            var releasedWhileOpen = canvas.Invocations.Count(invocation => invocation.Identifier == "releaseSelection");
+
+            // Act
+            await cut.InvokeAsync(() => cut.FindComponent<FormaComposerLinkDialog>().Instance.OnCancel.InvokeAsync());
+
+            // Assert — the next command lands on the selection the author makes, rather than the one frozen
+            Assert.Multiple(
+                () => Assert.Equal(0, releasedWhileOpen),
+                () => Assert.Single(canvas.Invocations, invocation => invocation.Identifier == "releaseSelection"),
+                () => Assert.Empty(cut.FindComponents<FormaComposerLinkDialog>()));
+        }
+
         [Theory]
         [InlineData("""{ "text": 4, "count": 0 }""")]
         [InlineData("""{ "text": "Read more", "count": "1" }""")]
