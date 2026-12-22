@@ -388,6 +388,10 @@ public interface IComposerHistory
 public sealed record ComposerHistoryState(ComposerDocument Document, ComposerSelection? Selection);
 ```
 
+**Each state carries the selection its editor left:** a state the reader's typing committed, the caret the commit
+left, and an operation's, the selection after it. A state recorded with no selection restores the document alone, the
+caret staying where the reader has it.
+
 **A restored state shows its selection only in the editor that recorded it.** A selection is in the terms of its
 editor, offsets into the canvas's text or into the textarea's, so an undo or a redo that changes the active editor
 restores the document alone.

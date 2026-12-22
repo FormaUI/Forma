@@ -843,13 +843,23 @@ public sealed partial class FormaComposer(
         _dialogCancellation = null;
     }
 
+    /// <summary>Takes the document the rich text canvas committed, whose state records no selection, since the canvas's edits send no offsets
+    /// and the selection last reported may stand anywhere in the text typed since.</summary>
+    /// <param name="document">The document the canvas committed.</param>
+    /// <returns>A task that completes once the document is the composer's.</returns>
+    internal Task TakeCanvasCommitAsync(ComposerDocument document)
+        => HandleDocumentChangedAsync(document, recordedSelection: null);
+
     private Task HandleDocumentChangedAsync(ComposerDocument document)
+        => HandleDocumentChangedAsync(document, _selection);
+
+    private Task HandleDocumentChangedAsync(ComposerDocument document, ComposerSelection? recordedSelection)
     {
         ArgumentNullException.ThrowIfNull(document);
 
         var sanitizedDocument = Sanitize(document);
 
-        _history.Record(sanitizedDocument, _selection);
+        _history.Record(sanitizedDocument, recordedSelection);
         TakeDocument(sanitizedDocument);
         StateHasChanged();
 

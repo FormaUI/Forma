@@ -509,9 +509,9 @@
         }
 
         [Fact]
-        public async Task Should_select_in_its_canvas_the_selection_an_undo_or_a_redo_restores()
+        public async Task Should_restore_typed_canvas_text_on_undo_and_redo_without_moving_the_selection()
         {
-            // Arrange — two edits, each committed with the caret the canvas reported ahead of it
+            // Arrange — a click put the caret at 5, and typing went on in the paragraph across two commits, which report no offsets
             using var ctx = new FormaRichTextEditorTests();
             var fields = new TextFieldProbe(ctx);
             var canvas = ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
@@ -519,10 +519,41 @@
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichText" />);
             var editor = cut.FindComponent<FormaRichTextEditor>();
             var composer = cut.FindComponent<FormaComposer>().Instance;
-            await editor.InvokeAsync(() => editor.Instance.HandleSelectionChangedAsync(new RichTextSelectionDto { Start = 18, End = 18, BlockType = "p", ActiveStyles = [] }));
+            await editor.InvokeAsync(() => editor.Instance.HandleSelectionChangedAsync(new RichTextSelectionDto { Start = 5, End = 5, BlockType = "p", ActiveStyles = [] }));
             await fields.ChangeAsync(GetCanvas(cut), "<p>Initial Text, edited</p>");
-            await editor.InvokeAsync(() => editor.Instance.HandleSelectionChangedAsync(new RichTextSelectionDto { Start = 3, End = 3, BlockType = "p", ActiveStyles = [] }));
             await fields.ChangeAsync(GetCanvas(cut), "<p>Initial Text, edited twice</p>");
+
+            // Act
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Undo));
+            var undone = (model.Body.Content, fields.GetText(GetCanvas(cut)));
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Redo));
+            var redone = (model.Body.Content, fields.GetText(GetCanvas(cut)));
+
+            // Assert — the documents come back, and the caret the click left stays where the author has it
+            Assert.Multiple(
+                () => Assert.Equal(("<p>Initial Text, edited</p>", "<p>Initial Text, edited</p>"), undone),
+                () => Assert.Equal(("<p>Initial Text, edited twice</p>", "<p>Initial Text, edited twice</p>"), redone),
+                () => Assert.DoesNotContain(canvas.Invocations, invocation => invocation.Identifier == "select"));
+        }
+
+        [Fact]
+        public async Task Should_select_in_its_canvas_the_selection_an_undo_or_a_redo_of_a_text_insertion_restores()
+        {
+            // Arrange — "Text" written over the selection 8 to 15, the canvas committing it ahead of answering with the caret after it
+            using var ctx = new FormaRichTextEditorTests();
+            var fields = new TextFieldProbe(ctx);
+            var canvas = ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
+            var written = canvas.Setup<JsonElement>("writeText", _ => true);
+            var model = new TestModel { Body = new(ComposerDocumentFormat.Html, "<p>Initial Content</p>") };
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichText" />);
+            var editor = cut.FindComponent<FormaRichTextEditor>();
+            var composer = cut.FindComponent<FormaComposer>().Instance;
+            IComposerInteraction interaction = composer;
+            await editor.InvokeAsync(() => editor.Instance.HandleSelectionChangedAsync(new RichTextSelectionDto { Start = 8, End = 15, BlockType = "p", ActiveStyles = [] }));
+            var insertion = cut.InvokeAsync(async () => await interaction.TryInsertAsync(new TextInsertion { Text = "Text" }));
+            await fields.ChangeAsync(GetCanvas(cut), "<p>Initial Text</p>");
+            await cut.ReleaseAsync(() => written.SetResult(InteropAnswer.Parse("""{ "selection": { "start": 12, "end": 12, "blockType": "p", "activeStyles": [] } }""")));
+            Assert.True(await insertion);
 
             // Act
             await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Undo));
@@ -532,8 +563,8 @@
 
             // Assert
             Assert.Multiple(
-                () => Assert.Equal(("<p>Initial Text, edited</p>", "<p>Initial Text, edited</p>", (18, 18)), undone),
-                () => Assert.Equal(("<p>Initial Text, edited twice</p>", "<p>Initial Text, edited twice</p>", (3, 3)), redone));
+                () => Assert.Equal(("<p>Initial Content</p>", "<p>Initial Content</p>", (8, 15)), undone),
+                () => Assert.Equal(("<p>Initial Text</p>", "<p>Initial Text</p>", (12, 12)), redone));
 
             (int Start, int End) SelectedRange()
             {
