@@ -10,7 +10,7 @@ decision goes to the maintainer first. The entries whose date no record shows fo
 ## Forma's release candidates add compatibly
 
 *December 22, 2026, by the maintainer, revising Dev-Workflows' release candidate stage across all his projects, as
-Forma's request to Dev-Workflows carries. Supersedes what
+Forma's request to Dev-Workflows carries, filed there as its request 22 and planned for its `1.0.0-rc.4`. Supersedes what
 [Forma's next release is its first release candidate](#formas-next-release-is-its-first-release-candidate-100-rc1)
 allows its contract, the release of
 [the authorize route view is built as its design states](#the-authorize-route-view-is-built-as-its-design-states), and
