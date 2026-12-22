@@ -29,7 +29,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
 | [A host's requests](#a-hosts-requests) | Nine components implemented, forty-five changes fixed and one already met |
-| [A second host's requests](#a-second-hosts-requests) | Two answered for `1.0.0-rc.3`: a route view keeping the page's layout while the next page is authorized, and a data view's item a press acts on taking the pointer |
+| [A second host's requests](#a-second-hosts-requests) | Three answered for `1.0.0-rc.3`: a route view keeping the page's layout while the next page is authorized, a data view's item a press acts on taking the pointer, and a toast standing above an open modal dialog |
 | [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, fixed in `1.0.0-preview.31`; another format's locale files embedded by the build, a lookup answered from them, a pack referenced as a project read, the emoji picker's count in Hebrew and Spanish, and a `.resx` locale file embedded as written, fixed in `1.0.0-preview.32` |
 | [Package versions](#package-versions) | Turned on with Dev-Workflows `1.0.0-rc.3`, first released in `1.0.0-rc.1`; every step in place |
 | [A security check](#a-security-check) | Every step in place |
@@ -378,13 +378,14 @@ sign, "+21", so it reads as countries gathered, as [the world map design](world-
 
 ## A second host's requests
 
-A second host asked Forma for two changes, listed here under Forma's number for each, with what the code does and its
+A second host asked Forma for three changes, listed here under Forma's number for each, with what the code does and its
 state.
 
 | # | Request | What the code does | State |
 | --- | --- | --- | --- |
 | 56 | A route view that keeps the page's layout while the next page is authorized | Blazor's `AuthorizeRouteView` draws its authorizing state and a refusal in its `DefaultLayout`, so in an interactive application whose page policies wait, as one reading a database does, each move between two pages of one layout takes the layout away and builds it again, losing its state. The host asks for a route view its `Router` draws in its place: it admits a page as ASP.NET Core authorizes the request for it, keeps the page on screen until the next is admitted, so an authorization a later one overtook changes nothing, draws a refusal in the layout the refused page names, and moves the focus once a page of another kind shows | Implemented for `1.0.0-rc.3` as `FormaAuthorizeRouteView`, in `formaui-net.Blazor.Authorization`, as [the authorize route view design](authorize-route-view-design.md) sets out |
 | 57 | A data view's item that a press opens shown as one | Every item of a data view kept the arrow, so a row a press opens, as a list of requests does, read as text. An item a press acts on now takes the pointer: one it selects or checks, a folder it opens, or one whose press reaches the host's `OnItemClick`, as [the data view design](data-view-design.md#selection) sets out | Fixed for `1.0.0-rc.3` |
+| 58 | A toast seen above an open modal dialog | A modal dialog stands in the browser's top layer, above every z-index, so a toast raised while one was open, as by a dialog's Test that keeps it open, stood under it, and on a phone, where the dialog fills the screen, couldn't be seen. `FormaToastContainer` stands in the top layer now, shown there again as each toast arrives, so the toast shows above the dialog. The dialog keeps the page outside it inert, the toast included, so the keyboard, the pointer and a screen reader reach that toast once the dialog closes, as [the feedback README](../src/Framework/Forma.Framework.Feedback/README.md#toasts) says | Fixed for `1.0.0-rc.3` |
 
 <a id="localis-requests"></a>
 

@@ -237,6 +237,57 @@ public sealed class FeedbackTests
     {
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_show_the_container_again_above_a_modal_dialog_as_a_toast_arrives_from_it(string runtime)
+        {
+            // Arrange — a modal dialog open, and each time the container is shown or hidden from then on recorded on it
+            var (context, page) = await OpenAsync(host, runtime, "toast-container");
+            await using var _ = context;
+            await page.Locator("#open-dialog").ClickAsync();
+            await Assertions.Expect(page.Locator("#test-connection")).ToBeVisibleAsync();
+            await page.EvaluateAsync("""
+                () => {
+                    const container = document.querySelector('.forma-toast-container');
+                    container.toggles = [];
+                    container.addEventListener('toggle', event => container.toggles.push(event.newState));
+                }
+                """);
+
+            // Act — a toast raised from inside the dialog
+            await page.Locator("#test-connection").ClickAsync();
+
+            // Assert — the toast shown, and the container shown into the top layer since the dialog was, which stands it above the dialog
+            await Assertions.Expect(page.Locator("#toasts").GetByText("Connection works.")).ToBeVisibleAsync();
+            await PageStates.WaitUntilAsync(
+                page,
+                "() => { const container = document.querySelector('.forma-toast-container'); return container.matches(':popover-open') && container.toggles.at(-1) === 'open'; }",
+                "() => { const container = document.querySelector('.forma-toast-container'); return `open: ${container.matches(':popover-open')}, toggles: ${container.toggles.join(', ') || 'none'}`; }",
+                null,
+                "the toast container shown again above the dialog");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_keep_the_focus_on_a_toast_as_another_arrives(string runtime)
+        {
+            // Arrange — on the page's clock, held so the second toast stays, the focus on a toast's dismiss button
+            var (context, page) = await OpenAsync(host, runtime, "toast-container");
+            await using var _ = context;
+            await HoldClockAsync(page);
+            var toasts = page.Locator("#toasts");
+            await page.Locator("#save").ClickAsync();
+            var dismiss = toasts.Locator(".forma-toast", new() { HasText = "Draft saved." }).GetByRole(AriaRole.Button, new() { Name = "Dismiss" });
+            await FocusWhenEnabledAsync(dismiss);
+
+            // Act — a second toast raised by a click that takes no focus, showing the container again
+            await page.Locator("#publish").DispatchEventAsync("click");
+            await Assertions.Expect(toasts.GetByText("Published.")).ToBeVisibleAsync();
+
+            // Assert
+            await Assertions.Expect(dismiss).ToBeFocusedAsync();
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_show_a_raised_toast_until_it_is_dismissed(string runtime)
         {
             // Arrange — a toast raised through the toast service

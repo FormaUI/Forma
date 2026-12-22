@@ -1,13 +1,21 @@
 /*
     FormaToastContainer — scoped styles
-    Stacked toast notifications, positioned at the top-end corner, as far from the viewport's
-    block-start and inline-end edges as --forma-toast-container-inset-block-start and
-    --forma-toast-container-inset-inline-end set, a toast never wider than the viewport between them,
-    each with its message, the action it offers and its dismiss control in one row.
+    Stacked toast notifications in the browser's top layer, positioned at the top-end corner, as far
+    from the viewport's block-start and inline-end edges as --forma-toast-container-inset-block-start
+    and --forma-toast-container-inset-inline-end set, a toast never wider than the viewport between
+    them, each with its message, the action it offers and its dismiss control in one row.
 */
 
+/* A manual popover, its own frame and the browser's popover look set aside; it stays drawn where a script never shows it. */
 .forma-toast-container {
     position: fixed;
+    inset: auto;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+    color: inherit;
     inset-block-start: var(--forma-toast-container-inset-block-start, var(--space-5));
     inset-inline-end: var(--forma-toast-container-inset-inline-end, var(--space-5));
     z-index: var(--z-index-toast);

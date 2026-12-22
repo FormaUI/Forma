@@ -3,6 +3,8 @@ namespace Forma.Blazor.Components.Feedback;
 using System.Diagnostics.CodeAnalysis;
 
 using Forma.Blazor.Components.Buttons;
+using Forma.Framework.Browser;
+using Forma.Framework.Browser.Interop;
 using Forma.Framework.Css;
 using Forma.Framework.Feedback;
 using Forma.Framework.Icons;
@@ -13,13 +15,20 @@ using Microsoft.AspNetCore.Components;
 /// <remarks>
 /// A toast with a duration leaves once it passes, and a toast with an action stays until it is dismissed or its action is
 /// used, which removes it before the action goes to its address or runs. A toast the reader dismisses or acts on hands the
-/// focus to the toast after it, else the one before it, so a reader working through the toasts stays among them.
+/// focus to the toast after it, else the one before it, so a reader working through the toasts stays among them. The container
+/// stands in the browser's top layer, shown there again as each toast arrives, so a toast stands above a modal dialog opened since.
 /// </remarks>
 public sealed partial class FormaToastContainer : FormaElementBase
 {
     private readonly Dictionary<string, ITimer> _timers = [];
     private readonly Dictionary<string, FormaButton> _actionButtons = [];
     private readonly Dictionary<string, FormaCloseButton> _closeButtons = [];
+
+    // The toasts the container has stood in the top layer for, so a toast that arrives shows it there again.
+    private readonly HashSet<string> _raisedToastIds = [];
+    private DomInteraction<TopLayerOptions>? _topLayer;
+    private bool _isTopLayerClaimed;
+    private int _topLayerRevision;
 
     [Inject] private IToastService ToastService { get; set; } = default!;
 
@@ -32,6 +41,27 @@ public sealed partial class FormaToastContainer : FormaElementBase
 
         // A toast shown before the container was there leaves on time as one shown after does.
         ScheduleAutoRemoval();
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var toastIds = ToastService.Toasts.Select(toast => toast.Id).ToList();
+        var hasArrival = toastIds.Any(id => !_raisedToastIds.Contains(id));
+        _raisedToastIds.IntersectWith(toastIds);
+        _raisedToastIds.UnionWith(toastIds);
+
+        // Claimed before the await, so a render arriving while the container attaches cannot attach it twice.
+        if (!_isTopLayerClaimed)
+        {
+            _isTopLayerClaimed = true;
+            _topLayer = await Context.DomEngine.GetElement(RootElement).TopLayer.AttachAsync(new TopLayerOptions { Revision = _topLayerRevision });
+        }
+        else if (hasArrival && _topLayer is { } topLayer)
+        {
+            _topLayerRevision++;
+            await topLayer.SyncAsync(RootElement, new TopLayerOptions { Revision = _topLayerRevision });
+        }
     }
 
     private static Glyph GetMarker(ToastType type)
@@ -166,6 +196,12 @@ public sealed partial class FormaToastContainer : FormaElementBase
         }
 
         _timers.Clear();
+
+        if (_topLayer is not null)
+        {
+            await _topLayer.DisposeAsync();
+        }
+
         await base.DisposeAsyncCore();
     }
 }

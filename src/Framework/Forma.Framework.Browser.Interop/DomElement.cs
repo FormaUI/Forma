@@ -2,6 +2,7 @@ namespace Forma.Framework.Browser.Interop;
 
 using Forma.Framework.Browser.Interop.Focus;
 using Forma.Framework.Browser.Interop.Geometry;
+using Forma.Framework.Browser.Interop.Presentation;
 using Forma.Framework.Browser.Interop.Scrolling;
 using Forma.Framework.Browser.Interop.Text;
 
@@ -38,6 +39,10 @@ public sealed class DomElement : IDomElementObservation
     /// <summary>The element's text entry.</summary>
     public DomText Text
         => field ??= new DomText(_watcher, Element);
+
+    /// <summary>The element's place in the browser's top layer.</summary>
+    public DomTopLayer TopLayer
+        => field ??= new DomTopLayer(_watcher, _engine, Element);
 
     /// <summary>The element's geometry.</summary>
     public DomGeometry Geometry

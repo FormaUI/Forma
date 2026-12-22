@@ -33,6 +33,7 @@ const Interactions = {
     scroll: () => import('./scrolling/ScrollInteraction.js').then(module => module.ScrollInteraction),
     focus: () => import('./focus/FocusInteraction.js').then(module => module.FocusInteraction),
     edits: () => import('./text/TextEdits.js').then(module => module.TextEdits),
+    topLayer: () => import('./presentation/TopLayer.js').then(module => module.TopLayer),
 };
 
 export class OwnerEngine {

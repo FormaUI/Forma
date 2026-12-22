@@ -1,4 +1,5 @@
 @inherits FormaBunitContext
+@using Forma.Framework.Browser
 @code {
     // Longer than any test runs, so no toast expires under a check that isn't about expiry.
     private static readonly TimeSpan Held = TimeSpan.FromHours(1);
@@ -248,6 +249,24 @@
             // Assert
             Assert.True(ctx.Renderer.UnhandledException.IsCompletedSuccessfully);
             Assert.Contains("A subscriber failed.", (await ctx.Renderer.UnhandledException).ToString(), StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public async Task Should_stand_in_the_top_layer_and_show_there_again_for_each_toast_that_arrives()
+        {
+            // Arrange
+            using var ctx = new FormaToastContainerTests();
+            var probe = new DomProbe<FocusState>(ctx);
+            var cut = ctx.Render(@<FormaToastContainer />);
+            var service = ctx.Services.GetRequiredService<IToastService>();
+
+            // Act — two toasts arriving, then the first dismissed
+            await service.ShowAsync("First", duration: Held, cancellationToken: TestContext.Current.CancellationToken);
+            await service.ShowAsync("Second", duration: Held, cancellationToken: TestContext.Current.CancellationToken);
+            await cut.FindAll("[aria-label='Dismiss']")[0].ClickAsync(new());
+
+            // Assert — attached as it first rendered, then attached again, showing it again, for each arrival and for no departure
+            Assert.Equal(3, probe.Interactions.Count(attach => DomProbe<FocusState>.GetRequestField(attach, "capability") is "topLayer"));
         }
     }
 

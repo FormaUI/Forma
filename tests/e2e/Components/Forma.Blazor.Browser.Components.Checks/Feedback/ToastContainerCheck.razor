@@ -2,10 +2,16 @@
 @using Forma.Framework.Feedback
 @inject IToastService ToastService
 
-@* Toasts raised through the toast service from buttons, one held until dismissed, one leaving on its own, and two offering an action, one that runs and one that goes to the tooltip's page, drawn by the container the page places after them. *@
+@* Toasts raised through the toast service from buttons, one held until dismissed, one leaving on its own, two offering an action, one that runs and one that goes to the tooltip's page, and one raised from a modal dialog, drawn by the container the page places after them; Archive Draft is the last button before it. *@
 <FormaButton Id="save" OnClick="SaveAsync">Save Draft</FormaButton>
 <FormaButton Id="publish" OnClick="PublishAsync">Publish</FormaButton>
 <FormaButton Id="request" OnClick="RequestAsync">Send Request</FormaButton>
+<FormaButton Id="open-dialog" OnClick="() => _isDialogOpen = true">Open Settings</FormaButton>
+<FormaDialog Opened="_isDialogOpen" OnClose="() => _isDialogOpen = false" Title="Settings">
+    <Body>
+        <FormaButton Id="test-connection" OnClick="TestAsync">Test Connection</FormaButton>
+    </Body>
+</FormaDialog>
 <FormaButton Id="archive" OnClick="ArchiveAsync">Archive Draft</FormaButton>
 <p id="opened">@_opened</p>
 <div id="toasts">
@@ -14,6 +20,7 @@
 
 @code {
     private string _opened = "closed";
+    private bool _isDialogOpen;
 
     // Long enough that the toast leaves only when the check dismisses it.
     private Task SaveAsync()
@@ -33,6 +40,10 @@
                 StateHasChanged();
             }),
         });
+
+    // A toast raised while the dialog stays open, which stands above it.
+    private Task TestAsync()
+        => ToastService.ShowAsync("Connection works.", ToastType.Success, TimeSpan.FromMinutes(5));
 
     // A toast whose action goes to another check page.
     private Task ArchiveAsync()

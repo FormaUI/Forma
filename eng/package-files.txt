@@ -292,6 +292,7 @@ formaui-net.Framework.Browser.Interop
     staticwebassets/scripts/operations/TextEntry.js
     staticwebassets/scripts/OwnerEngine.js
     staticwebassets/scripts/OwnerWatcher.js
+    staticwebassets/scripts/presentation/TopLayer.js
     staticwebassets/scripts/RegistrationTable.js
     staticwebassets/scripts/ResizeObserverPool.js
     staticwebassets/scripts/scrolling/IntersectionStateObserver.js

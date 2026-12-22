@@ -73,6 +73,7 @@ it started moving.
 | `Intersection` | `WatchAsync`: whether the element is in view of its root, or of the viewport, grown by a margin | |
 | `Scroll` | `WatchAsync`: whether the content can still move each way, how far its frozen parts reach, and its visible extent where asked for | `AttachAsync`: a wheel route moving the content along its inline axis, and buttons stepping it, both run in the browser; `StepAsync`: one step to the next stop |
 | `Text` | `WatchSelectionAsync`: the range a text field's selection spans, as the reader moves it; `WatchAutofillAsync`: whether the browser filled the field without the reader typing | |
+| `TopLayer` | | `AttachAsync`: the element, a manual popover, shown in the browser's top layer, and shown there again at each new revision, so it stands above everything shown there since, a modal dialog among them; a press inside defers that until it ends |
 
 A text field's edits are a `DomTextEdits`, made over the component's engine as it initializes, from the
 text it first shows: .NET applies the edits the field sends, in revision order, as each is typed or as
