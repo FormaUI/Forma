@@ -421,9 +421,8 @@ The mechanism is Dev-Workflows', and Locali's check follows it:
   sets out. Dev-Workflows `1.0.0-rc.3` answered Forma's request 16 with
   [individual package versions](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/README.md#individual-package-versions):
   `"packageVersioning": "individual"`, `Update-ProductRelease`, `Test-PackageResolution` and `New-CandidateFeed`.
-- **Locali** is to check each localization package it bundles, not the core alone, as its request 4 records. That
-  waits for Forma's first release under the new versions, `1.0.0-rc.1`, and Locali's check of the core's version holds
-  until Locali takes it.
+- **Locali** checks each localization package it bundles, not the core alone, as its request 4 asked, answered in
+  Locali `1.0.0-rc.1`, which Forma takes.
 
 The steps:
 
