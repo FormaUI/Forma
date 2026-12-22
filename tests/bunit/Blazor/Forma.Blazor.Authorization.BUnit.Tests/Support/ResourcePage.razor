@@ -1,0 +1,12 @@
+@page "/resource/{Name}"
+@attribute [Authorize(Policy = People.OpenResourcePolicy)]
+@layout FrameLayout
+
+@* A page whose policy reads the resource it is checked against. *@
+<h1 class="page">Resource Page</h1>
+<p class="name">@Name</p>
+
+@code {
+    /// <summary>The name of the resource the page shows.</summary>
+    [Parameter] public string? Name { get; set; }
+}

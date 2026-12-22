@@ -1,0 +1,12 @@
+@page "/second/{Section}"
+@attribute [Authorize(Policy = People.StaffPolicy)]
+@layout FrameLayout
+
+@* Another page open to the staff alone, showing the section its address names. *@
+<h1 class="page">Second Page</h1>
+<p class="section">@Section</p>
+
+@code {
+    /// <summary>The section the page's address names.</summary>
+    [Parameter] public string? Section { get; set; }
+}

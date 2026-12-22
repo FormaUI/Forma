@@ -7,6 +7,17 @@ that breaks what the release before it allowed says how to migrate, as
 [Dev-Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/releases.md#the-release-record)
 set out. What Forma gained before its first release, month by month, is in [the feature history](FEATURE-HISTORY.md).
 
+## `1.0.0-rc.3`
+
+*Unreleased*
+
+- `FormaAuthorizeRouteView`, in the new package `formaui-net.Blazor.Authorization`, the route view a router draws in
+  place of Blazor's `AuthorizeRouteView`, with its parameters and a `FocusSelector` for the `FocusOnNavigate` beside
+  it. It admits each page as `AuthorizeRouteView` does, and keeps the displayed page and its layout's instance on
+  screen while the next page is authorized, drawing a refusal in the layout the refused page names. A change of the
+  authentication state withdraws the page at once and builds the layout and the page anew for the next person, as
+  [the authorize route view design](docs/authorize-route-view-design.md) sets out.
+
 ## `1.0.0-rc.2`
 
 *December 22, 2026*

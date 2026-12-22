@@ -1,0 +1,29 @@
+@* The route view beneath the authentication state the test cascades, as a router draws it in an application. *@
+<CascadingValue Value="AuthenticationState">
+    <FormaAuthorizeRouteView RouteData="RouteData"
+                             DefaultLayout="typeof(DefaultLayout)"
+                             NotAuthorized="NotAuthorized"
+                             Authorizing="Authorizing"
+                             Resource="Resource"
+                             FocusSelector="@FocusSelector" />
+</CascadingValue>
+
+@code {
+    /// <summary>The authentication state the route view authorizes under.</summary>
+    [Parameter, EditorRequired] public Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    /// <summary>The page the route view is given.</summary>
+    [Parameter, EditorRequired] public RouteData RouteData { get; set; } = default!;
+
+    /// <summary>What a refused page draws.</summary>
+    [Parameter] public RenderFragment<AuthenticationState>? NotAuthorized { get; set; } = state => @<p class="refused">Refused @state.User.Identity?.Name</p>;
+
+    /// <summary>What stands while nothing admitted can be shown.</summary>
+    [Parameter] public RenderFragment? Authorizing { get; set; } = @<p class="authorizing">Authorizing</p>;
+
+    /// <summary>The resource the page's policy is checked against.</summary>
+    [Parameter] public object? Resource { get; set; }
+
+    /// <summary>The element the focus moves to.</summary>
+    [Parameter] public string? FocusSelector { get; set; }
+}

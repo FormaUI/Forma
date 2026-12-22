@@ -1,0 +1,7 @@
+@page "/level"
+@attribute [Authorize(Policy = People.StaffPolicy)]
+@attribute [MinimumLevel(2)]
+@layout FrameLayout
+
+@* A page open to the staff whose level reaches 2, its requirement combined with its policy. *@
+<h1 class="page">Level Page</h1>

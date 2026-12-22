@@ -1,0 +1,6 @@
+@page "/open"
+@attribute [Authorize(Policy = People.StaffPolicy)]
+@attribute [AllowAnonymous]
+
+@* A page open to anyone, though it names a policy too, in the layout of a page that names none. *@
+<h1 class="page">Open Page</h1>

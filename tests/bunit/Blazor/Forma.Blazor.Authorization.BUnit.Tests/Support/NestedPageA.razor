@@ -1,0 +1,6 @@
+@page "/nested-a"
+@attribute [Authorize(Policy = People.StaffPolicy)]
+@layout NestedLayoutA
+
+@* A page in the first nested layout. *@
+<h1 class="page">Nested Page A</h1>

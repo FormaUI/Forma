@@ -1,0 +1,739 @@
+@inherits FormaBunitContext
+
+@code {
+    private const string FocusIdentifier = "Blazor._internal.domWrapper.focusBySelector";
+
+    private static readonly RenderFragment<AuthenticationState> Refusal = _ => @<p class="refused">Refused</p>;
+
+    // A context with the pages' policies, the fallback policy where one is given.
+    private static FormaAuthorizeRouteViewTests CreateContext(AuthorizationPolicy? fallbackPolicy = null)
+    {
+        var ctx = new FormaAuthorizeRouteViewTests();
+        People.AddPolicies(ctx.Services, fallbackPolicy);
+        ctx.JSInterop.SetupVoid(FocusIdentifier, _ => true).SetVoidResult();
+
+        return ctx;
+    }
+
+    private static RouteData GetRoute(Type pageType, params (string Name, object? Value)[] routeValues)
+        => new(pageType, routeValues.ToDictionary(routeValue => routeValue.Name, routeValue => routeValue.Value));
+
+    private static IRenderedComponent<RouteHost> RenderRoute(BunitContext ctx, RouteData route, ClaimsPrincipal user, object? resource = null, string? focusSelector = null)
+        => ctx.Render<RouteHost>(parameters => parameters
+            .Add(host => host.AuthenticationState, People.GetState(user))
+            .Add(host => host.RouteData, route)
+            .Add(host => host.Resource, resource)
+            .Add(host => host.FocusSelector, focusSelector));
+
+    private static void Move(IRenderedComponent<RouteHost> cut, RouteData route, object? resource = null)
+        => cut.Render(parameters => parameters.Add(host => host.RouteData, route).Add(host => host.Resource, resource));
+
+    private static void SignIn(IRenderedComponent<RouteHost> cut, ClaimsPrincipal user)
+        => cut.Render(parameters => parameters.Add(host => host.AuthenticationState, People.GetState(user)));
+
+    // The page's heading, or what stands in its place: the refusal, the authorizing state or nothing.
+    private static string ReadShown(IRenderedComponent<RouteHost> cut)
+        => cut.FindAll(".page, .refused, .authorizing").SingleOrDefault()?.TextContent.Trim() ?? string.Empty;
+
+    // Whether Blazor's route view and Forma's admit the person to the page alike, and what both answer.
+    private static bool IsAdmittedAlike(Type pageType, ClaimsPrincipal user, object? resource = null, AuthorizationPolicy? fallbackPolicy = null)
+    {
+        using var blazorContext = CreateContext(fallbackPolicy);
+        var blazorView = blazorContext.Render(
+            @<CascadingValue Value="People.GetState(user)">
+                <AuthorizeRouteView RouteData="GetRoute(pageType)" DefaultLayout="typeof(DefaultLayout)" Resource="resource" NotAuthorized="Refusal" />
+            </CascadingValue>);
+        using var formaContext = CreateContext(fallbackPolicy);
+        var formaView = formaContext.Render(
+            @<CascadingValue Value="People.GetState(user)">
+                <FormaAuthorizeRouteView RouteData="GetRoute(pageType)" DefaultLayout="typeof(DefaultLayout)" Resource="resource" NotAuthorized="Refusal" />
+            </CascadingValue>);
+
+        var isAdmittedByBlazor = blazorView.FindAll(".page").Count == 1;
+        var isAdmittedByForma = formaView.FindAll(".page").Count == 1;
+        Assert.Multiple(
+            () => Assert.Equal(isAdmittedByBlazor, isAdmittedByForma),
+            () => Assert.Equal(!isAdmittedByForma, formaView.FindAll(".refused").Count == 1));
+
+        return isAdmittedByForma;
+    }
+
+    // The exception the route view raises rendering the page, alongside the one Blazor's raises.
+    private static (Exception? Blazor, Exception? Forma) GetRenderFailures(Type pageType, ClaimsPrincipal user)
+    {
+        using var blazorContext = CreateContext();
+        var blazorFailure = Record.Exception(() => blazorContext.Render(
+            @<CascadingValue Value="People.GetState(user)">
+                <AuthorizeRouteView RouteData="GetRoute(pageType)" />
+            </CascadingValue>));
+        using var formaContext = CreateContext();
+        var formaFailure = Record.Exception(() => formaContext.Render(
+            @<CascadingValue Value="People.GetState(user)">
+                <FormaAuthorizeRouteView RouteData="GetRoute(pageType)" />
+            </CascadingValue>));
+
+        return (blazorFailure, formaFailure);
+    }
+
+    public static TheoryData<Type, string, bool> AdmissionCases { get; } = new()
+    {
+        { typeof(OpenPage), nameof(People.Anonymous), true },
+        { typeof(MemberPage), nameof(People.Anonymous), false },
+        { typeof(MemberPage), nameof(People.Member), true },
+        { typeof(FirstPage), nameof(People.Member), false },
+        { typeof(FirstPage), nameof(People.Staff), true },
+        { typeof(LevelPage), nameof(People.Member), false },
+        { typeof(LevelPage), nameof(People.Staff), false },
+        { typeof(LevelPage), nameof(People.SeniorStaff), true },
+        { typeof(PlainPage), nameof(People.Anonymous), true },
+    };
+
+    private static ClaimsPrincipal GetPerson(string name)
+        => name switch
+        {
+            nameof(People.Anonymous) => People.Anonymous,
+            nameof(People.Member) => People.Member,
+            nameof(People.Staff) => People.Staff,
+            nameof(People.SeniorStaff) => People.SeniorStaff,
+            _ => throw new ArgumentOutOfRangeException(nameof(name), name, "Not one of the tests' people."),
+        };
+
+    public sealed class Admission
+    {
+        [Theory]
+        [MemberData(nameof(AdmissionCases), MemberType = typeof(FormaAuthorizeRouteViewTests))]
+        public void Should_admit_a_page_alike_to_blazors_route_view(Type pageType, string person, bool isAdmitted)
+        {
+            // Act
+            var isAdmittedByForma = IsAdmittedAlike(pageType, GetPerson(person));
+
+            // Assert
+            Assert.Equal(isAdmitted, isAdmittedByForma);
+        }
+
+        [Theory]
+        [InlineData(nameof(People.Anonymous), false)]
+        [InlineData(nameof(People.Member), true)]
+        public void Should_check_a_page_without_authorization_attributes_against_a_configured_fallback_policy(string person, bool isAdmitted)
+        {
+            // Arrange
+            var fallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+
+            // Act
+            var isAdmittedByForma = IsAdmittedAlike(typeof(PlainPage), GetPerson(person), fallbackPolicy: fallbackPolicy);
+
+            // Assert
+            Assert.Equal(isAdmitted, isAdmittedByForma);
+        }
+
+        [Fact]
+        public void Should_admit_a_page_open_to_anyone_whatever_the_fallback_policy()
+        {
+            // Arrange
+            var fallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+
+            // Act
+            var isAdmittedByForma = IsAdmittedAlike(typeof(OpenPage), People.Anonymous, fallbackPolicy: fallbackPolicy);
+
+            // Assert
+            Assert.True(isAdmittedByForma);
+        }
+
+        [Theory]
+        [InlineData(People.OpenResource, true)]
+        [InlineData("closed", false)]
+        public void Should_check_the_page_against_its_resource_alike_to_blazors_route_view(string resource, bool isAdmitted)
+        {
+            // Act
+            var isAdmittedByForma = IsAdmittedAlike(typeof(ResourcePage), People.Member, resource);
+
+            // Assert
+            Assert.Equal(isAdmitted, isAdmittedByForma);
+        }
+
+        [Fact]
+        public void Should_refuse_a_page_naming_an_authentication_scheme_as_blazors_route_view_does()
+        {
+            // Act
+            var (blazorFailure, formaFailure) = GetRenderFailures(typeof(SchemePage), People.Member);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.IsType<NotSupportedException>(blazorFailure),
+                () => Assert.IsType<NotSupportedException>(formaFailure),
+                () => Assert.Equal(blazorFailure?.Message, formaFailure?.Message));
+        }
+
+        [Fact]
+        public void Should_ask_no_policy_of_a_page_open_to_anyone()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+
+            // Act
+            var cut = RenderRoute(ctx, GetRoute(typeof(OpenPage)), People.Anonymous);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("Open Page", cut.Find(".default-layout .page").TextContent),
+                () => Assert.Empty(ctx.Services.GetRequiredService<HeldAuthorizationService>().Authorizations));
+        }
+
+        [Fact]
+        public void Should_check_the_same_page_anew_for_a_different_protected_resource()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var cut = RenderRoute(ctx, GetRoute(typeof(ResourcePage), ("Name", "Schedule")), People.Member, People.OpenResource);
+            var layout = cut.FindComponent<FrameLayout>().Instance;
+
+            // Act
+            Move(cut, GetRoute(typeof(ResourcePage), ("Name", "Payroll")), "closed");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("Refused Ana", ReadShown(cut)),
+                () => Assert.Same(layout, cut.FindComponent<FrameLayout>().Instance),
+                () => Assert.Equal("closed", ctx.Services.GetRequiredService<HeldAuthorizationService>().Authorizations[^1].Resource));
+        }
+    }
+
+    public sealed class Layouts
+    {
+        [Fact]
+        public void Should_draw_an_admitted_page_in_the_layout_it_names()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+
+            // Act
+            var cut = RenderRoute(ctx, GetRoute(typeof(SecondPage), ("Section", "Results")), People.Staff);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("Second Page", cut.Find(".frame-layout .page").TextContent),
+                () => Assert.Equal("Results", cut.Find(".frame-layout .section").TextContent));
+        }
+
+        [Fact]
+        public void Should_draw_a_refusal_in_the_layout_the_refused_page_names()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+
+            // Act
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.Member);
+
+            // Assert
+            Assert.Equal("Refused Ana", cut.Find(".frame-layout .refused").TextContent);
+        }
+
+        [Fact]
+        public async Task Should_draw_the_authorizing_state_in_the_destinations_layout_before_the_first_page_is_admitted()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            checks.IsHolding = true;
+
+            // Act
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.Staff);
+
+            // Assert
+            Assert.Equal("Authorizing", cut.Find(".frame-layout .authorizing").TextContent);
+            await cut.ReleaseAsync(checks.Authorizations[0].Admit);
+            Assert.Equal("First Page", cut.Find(".frame-layout .page").TextContent);
+        }
+
+        [Fact]
+        public async Task Should_keep_the_page_and_its_layout_while_the_next_page_is_authorized()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.Staff);
+            var layout = cut.FindComponent<FrameLayout>().Instance;
+            checks.IsHolding = true;
+
+            // Act
+            Move(cut, GetRoute(typeof(SecondPage), ("Section", "Results")));
+
+            // Assert
+            Assert.Equal("First Page", ReadShown(cut));
+            await cut.ReleaseAsync(checks.Authorizations[^1].Admit);
+            Assert.Multiple(
+                () => Assert.Equal("Second Page", ReadShown(cut)),
+                () => Assert.Same(layout, cut.FindComponent<FrameLayout>().Instance));
+        }
+
+        [Fact]
+        public async Task Should_give_the_layout_nothing_while_the_next_page_is_authorized()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.Staff);
+            var layout = cut.FindComponent<FrameLayout>().Instance;
+            var parametersSetCount = layout.ParametersSetCount;
+            checks.IsHolding = true;
+
+            // Act
+            Move(cut, GetRoute(typeof(SecondPage), ("Section", "Results")));
+
+            // Assert
+            Assert.Equal(parametersSetCount, layout.ParametersSetCount);
+            await cut.ReleaseAsync(checks.Authorizations[^1].Admit);
+            Assert.Equal(parametersSetCount + 1, layout.ParametersSetCount);
+        }
+
+        [Fact]
+        public async Task Should_replace_the_layout_once_a_page_of_another_layout_is_committed()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.Staff);
+            checks.IsHolding = true;
+
+            // Act
+            Move(cut, GetRoute(typeof(OtherPage)));
+
+            // Assert
+            Assert.Equal("First Page", cut.Find(".frame-layout .page").TextContent);
+            await cut.ReleaseAsync(checks.Authorizations[^1].Admit);
+            Assert.Multiple(
+                () => Assert.Equal("Other Page", cut.Find(".other-layout .page").TextContent),
+                () => Assert.Empty(cut.FindAll(".frame-layout")));
+        }
+
+        [Fact]
+        public void Should_keep_the_shared_ancestor_of_two_nested_layouts()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var cut = RenderRoute(ctx, GetRoute(typeof(NestedPageA)), People.Staff);
+            var sharedLayout = cut.FindComponent<SharedLayout>().Instance;
+
+            // Act
+            Move(cut, GetRoute(typeof(NestedPageB)));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("Nested Page B", cut.Find(".shared-layout .nested-layout-b .page").TextContent),
+                () => Assert.Empty(cut.FindAll(".nested-layout-a")),
+                () => Assert.Same(sharedLayout, cut.FindComponent<SharedLayout>().Instance));
+        }
+
+        [Fact]
+        public void Should_keep_the_layout_from_a_refusal_to_an_admitted_page()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var cut = RenderRoute(ctx, GetRoute(typeof(LevelPage)), People.Staff);
+            var layout = cut.FindComponent<FrameLayout>().Instance;
+
+            // Act
+            Move(cut, GetRoute(typeof(FirstPage)));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("First Page", ReadShown(cut)),
+                () => Assert.Same(layout, cut.FindComponent<FrameLayout>().Instance));
+        }
+
+        [Fact]
+        public async Task Should_let_the_kept_page_take_a_new_query_while_the_next_page_is_authorized()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            var navigation = ctx.Services.GetRequiredService<NavigationManager>();
+            navigation.NavigateTo("query?term=riders");
+            var cut = RenderRoute(ctx, GetRoute(typeof(QueryPage)), People.Staff);
+            checks.IsHolding = true;
+
+            // Act
+            navigation.NavigateTo("second/results?term=teams");
+            Move(cut, GetRoute(typeof(SecondPage), ("Section", "Results")));
+
+            // Assert — the query reaches the kept page as Blazor gives it, while its route values stay committed
+            Assert.Multiple(
+                () => Assert.Equal("Query Page", ReadShown(cut)),
+                () => Assert.Equal("teams", cut.Find(".term").TextContent));
+            await cut.ReleaseAsync(checks.Authorizations[^1].Admit);
+            Assert.Equal("Second Page", ReadShown(cut));
+        }
+    }
+
+    public sealed class Attempts
+    {
+        [Fact]
+        public async Task Should_check_each_attempt_against_its_own_resource_and_commit_the_latest()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            var authenticationState = new TaskCompletionSource<AuthenticationState>();
+            var cut = ctx.Render<RouteHost>(parameters => parameters
+                .Add(host => host.AuthenticationState, authenticationState.Task)
+                .Add(host => host.RouteData, GetRoute(typeof(ResourcePage), ("Name", "Schedule")))
+                .Add(host => host.Resource, People.OpenResource));
+
+            // Act — route A waits on the authentication state as route B arrives with another resource, then both resume; the host
+            // cascading the state again as it renders starts one more attempt for route A, with route A's own inputs
+            Move(cut, GetRoute(typeof(ResourcePage), ("Name", "Payroll")), "closed");
+            await cut.ReleaseAsync(() => authenticationState.SetResult(new AuthenticationState(People.Member)));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("closed", checks.Authorizations[^1].Resource),
+                () => Assert.Equal(People.OpenResource, checks.Authorizations[0].Resource),
+                () => Assert.All(checks.Authorizations[..^1], check => Assert.Equal(People.OpenResource, check.Resource)),
+                () => Assert.Equal("Refused Ana", ReadShown(cut)),
+                () => Assert.Empty(cut.FindAll(".name")));
+        }
+
+        [Fact]
+        public async Task Should_keep_the_latest_of_three_overlapping_checks_completing_out_of_order()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.Staff);
+            checks.IsHolding = true;
+            Move(cut, GetRoute(typeof(SecondPage), ("Section", "First")));
+            Move(cut, GetRoute(typeof(SecondPage), ("Section", "Second")));
+            Move(cut, GetRoute(typeof(SecondPage), ("Section", "Third")));
+            var (first, second, third) = (checks.Authorizations[^3], checks.Authorizations[^2], checks.Authorizations[^1]);
+
+            // Act
+            await cut.ReleaseAsync(third.Admit);
+            await cut.ReleaseAsync(first.Refuse);
+            await cut.ReleaseAsync(second.Admit);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("Third", cut.Find(".section").TextContent),
+                () => Assert.Empty(cut.FindAll(".refused")));
+        }
+
+        [Fact]
+        public async Task Should_log_a_superseded_attempts_failure_and_change_nothing_on_screen()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<Microsoft.Extensions.Logging.ILoggerFactory>(loggerFactory);
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.Staff);
+            checks.IsHolding = true;
+            Move(cut, GetRoute(typeof(SecondPage), ("Section", "Superseded")));
+            var superseded = checks.Authorizations[^1];
+            Move(cut, GetRoute(typeof(SecondPage), ("Section", "Latest")));
+            await cut.ReleaseAsync(checks.Authorizations[^1].Admit);
+
+            // Act
+            await cut.ReleaseAsync(() => superseded.Fail(new InvalidOperationException("The roster couldn't be read.")));
+
+            // Assert
+            var entry = Assert.Single(loggerFactory.Entries, entry => entry.Category == typeof(FormaAuthorizeRouteView).FullName);
+            Assert.Multiple(
+                () => Assert.Equal(Microsoft.Extensions.Logging.LogLevel.Warning, entry.Level),
+                () => Assert.Equal("Latest", cut.Find(".section").TextContent),
+                () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted));
+        }
+
+        [Fact]
+        public async Task Should_hand_the_current_attempts_failure_to_the_renderer()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.Staff);
+            checks.IsHolding = true;
+            Move(cut, GetRoute(typeof(SecondPage), ("Section", "Results")));
+            var failure = new InvalidOperationException("The roster couldn't be read.");
+
+            // Act
+            await cut.ReleaseAsync(() => checks.Authorizations[^1].Fail(failure));
+
+            // Assert
+            Assert.Same(failure, await ctx.Renderer.UnhandledException);
+        }
+
+        [Fact]
+        public async Task Should_commit_nothing_once_the_route_view_is_disposed()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<Microsoft.Extensions.Logging.ILoggerFactory>(loggerFactory);
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.Staff);
+            checks.IsHolding = true;
+            Move(cut, GetRoute(typeof(SecondPage), ("Section", "Admitted")));
+            Move(cut, GetRoute(typeof(SecondPage), ("Section", "Failed")));
+            var (admitted, failed) = (checks.Authorizations[^2], checks.Authorizations[^1]);
+            await ctx.DisposeComponentsAsync();
+
+            // Act
+            await ctx.Renderer.Dispatcher.InvokeAsync(admitted.Admit);
+            await ctx.Renderer.Dispatcher.InvokeAsync(() => failed.Fail(new InvalidOperationException("The roster couldn't be read.")));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Single(loggerFactory.Entries, entry => entry.Category == typeof(FormaAuthorizeRouteView).FullName),
+                () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted));
+        }
+    }
+
+    public sealed class AuthenticationChanges
+    {
+        [Fact]
+        public async Task Should_withdraw_the_page_at_once_when_the_authentication_state_changes_while_a_destination_is_checked()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.Staff);
+            checks.IsHolding = true;
+            Move(cut, GetRoute(typeof(SecondPage), ("Section", "Results")));
+            var earlier = checks.Authorizations[^1];
+
+            // Act
+            SignIn(cut, People.Member);
+
+            // Assert
+            Assert.Equal("Authorizing", cut.Find(".frame-layout .authorizing").TextContent);
+            await cut.ReleaseAsync(earlier.Admit);
+            Assert.Equal("Authorizing", ReadShown(cut));
+            await cut.ReleaseAsync(checks.Authorizations[^1].Refuse);
+            Assert.Equal("Refused Ana", ReadShown(cut));
+        }
+
+        [Fact]
+        public void Should_make_the_layout_and_page_anew_for_the_next_person_even_where_they_are_admitted_at_once()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.SeniorStaff);
+            var layout = cut.FindComponent<FrameLayout>().Instance;
+            var page = cut.FindComponent<FirstPage>().Instance;
+
+            // Act
+            SignIn(cut, People.OtherStaff);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.NotSame(layout, cut.FindComponent<FrameLayout>().Instance),
+                () => Assert.NotSame(page, cut.FindComponent<FirstPage>().Instance),
+                () => Assert.Equal("Dan", cut.Find(".viewer").TextContent));
+        }
+
+        [Fact]
+        public async Task Should_make_the_layout_and_page_anew_for_the_next_person_admitted_once_their_check_completes()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.SeniorStaff);
+            var layout = cut.FindComponent<FrameLayout>().Instance;
+            var page = cut.FindComponent<FirstPage>().Instance;
+            checks.IsHolding = true;
+
+            // Act
+            SignIn(cut, People.OtherStaff);
+
+            // Assert
+            Assert.Equal("Authorizing", ReadShown(cut));
+            await cut.ReleaseAsync(checks.Authorizations[^1].Admit);
+            Assert.Multiple(
+                () => Assert.NotSame(layout, cut.FindComponent<FrameLayout>().Instance),
+                () => Assert.NotSame(page, cut.FindComponent<FirstPage>().Instance),
+                () => Assert.Equal("Dan", cut.Find(".viewer").TextContent));
+        }
+
+        [Fact]
+        public void Should_keep_the_layout_and_page_through_a_move_within_one_authentication_context()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var cut = RenderRoute(ctx, GetRoute(typeof(SecondPage), ("Section", "Results")), People.Staff);
+            var layout = cut.FindComponent<FrameLayout>().Instance;
+            var page = cut.FindComponent<SecondPage>().Instance;
+
+            // Act
+            Move(cut, GetRoute(typeof(SecondPage), ("Section", "Standings")));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Same(layout, cut.FindComponent<FrameLayout>().Instance),
+                () => Assert.Same(page, cut.FindComponent<SecondPage>().Instance),
+                () => Assert.Equal("Standings", cut.Find(".section").TextContent));
+        }
+    }
+
+    public sealed class Cascade
+    {
+        [Fact]
+        public void Should_supply_the_authentication_state_where_none_cascades()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            ctx.Services.AddSingleton<AuthenticationStateProvider>(new FixedAuthenticationStateProvider { User = People.Member });
+
+            // Act
+            var forma = ctx.Render(@<FormaAuthorizeRouteView RouteData="GetRoute(typeof(ViewerPage))" />);
+            var blazor = ctx.Render(@<AuthorizeRouteView RouteData="GetRoute(typeof(ViewerPage))" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("Ana", forma.Find(".viewer").TextContent),
+                () => Assert.Equal("Ana", blazor.Find(".viewer").TextContent));
+        }
+
+        [Fact]
+        public void Should_use_the_authentication_state_that_cascades()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            ctx.Services.AddSingleton<AuthenticationStateProvider>(new FixedAuthenticationStateProvider { User = People.Member });
+
+            // Act
+            var forma = ctx.Render(
+                @<CascadingValue Value="People.GetState(People.Staff)">
+                    <FormaAuthorizeRouteView RouteData="GetRoute(typeof(ViewerPage))" />
+                </CascadingValue>);
+            var blazor = ctx.Render(
+                @<CascadingValue Value="People.GetState(People.Staff)">
+                    <AuthorizeRouteView RouteData="GetRoute(typeof(ViewerPage))" />
+                </CascadingValue>);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("Ben", forma.Find(".viewer").TextContent),
+                () => Assert.Equal("Ben", blazor.Find(".viewer").TextContent));
+        }
+    }
+
+    public sealed class Focus
+    {
+        [Fact]
+        public async Task Should_move_the_focus_once_the_next_page_is_committed_and_not_while_it_is_checked()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.Staff, focusSelector: "h1");
+            checks.IsHolding = true;
+
+            // Act
+            Move(cut, GetRoute(typeof(SecondPage), ("Section", "Results")));
+
+            // Assert
+            ctx.JSInterop.VerifyInvoke(FocusIdentifier, calledTimes: 1);
+            await cut.ReleaseAsync(checks.Authorizations[^1].Admit);
+            ctx.JSInterop.VerifyInvoke(FocusIdentifier, calledTimes: 2);
+        }
+
+        [Fact]
+        public async Task Should_move_the_focus_once_a_refusal_is_committed()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.Staff, focusSelector: "h1");
+            checks.IsHolding = true;
+            Move(cut, GetRoute(typeof(OtherPage)));
+
+            // Act
+            await cut.ReleaseAsync(checks.Authorizations[^1].Refuse);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("Refused Ben", ReadShown(cut)),
+                () => ctx.JSInterop.VerifyInvoke(FocusIdentifier, calledTimes: 2));
+        }
+
+        [Fact]
+        public async Task Should_move_no_focus_for_an_attempt_that_can_no_longer_commit()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.Staff, focusSelector: "h1");
+            checks.IsHolding = true;
+            Move(cut, GetRoute(typeof(OtherPage)));
+            var superseded = checks.Authorizations[^1];
+            Move(cut, GetRoute(typeof(FirstPage)));
+
+            // Act
+            await cut.ReleaseAsync(superseded.Admit);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("First Page", ReadShown(cut)),
+                () => ctx.JSInterop.VerifyInvoke(FocusIdentifier, calledTimes: 1));
+        }
+
+        [Fact]
+        public void Should_move_no_focus_for_a_move_that_changes_only_the_pages_parameters()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var cut = RenderRoute(ctx, GetRoute(typeof(SecondPage), ("Section", "Results")), People.Staff, focusSelector: "h1");
+
+            // Act
+            Move(cut, GetRoute(typeof(SecondPage), ("Section", "Standings")));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("Standings", cut.Find(".section").TextContent),
+                () => ctx.JSInterop.VerifyInvoke(FocusIdentifier, calledTimes: 1));
+        }
+    }
+
+    public sealed class Texts
+    {
+        [Theory]
+        [InlineData("en-US", "Authorizing…", "Not authorized")]
+        [InlineData("he-IL", "בודק הרשאות…", "אין הרשאה")]
+        [InlineData("es-MX", "Autorizando…", "No autorizado")]
+        public async Task Should_write_its_own_texts_in_the_culture(string culture, string authorizingText, string notAuthorizedText)
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            await ctx.ChangeCultureAsync(culture);
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            checks.IsHolding = true;
+
+            // Act
+            var cut = ctx.Render<RouteHost>(parameters => parameters
+                .Add(host => host.AuthenticationState, People.GetState(People.Member))
+                .Add(host => host.RouteData, GetRoute(typeof(FirstPage)))
+                .Add(host => host.Authorizing, (RenderFragment?)null)
+                .Add(host => host.NotAuthorized, (RenderFragment<AuthenticationState>?)null));
+
+            // Assert
+            Assert.Equal(authorizingText, cut.Find(".frame-layout").TextContent);
+            await cut.ReleaseAsync(checks.Authorizations[^1].Refuse);
+            Assert.Equal(notAuthorizedText, cut.Find(".frame-layout").TextContent);
+        }
+    }
+
+    public sealed class Arguments
+    {
+        [Fact]
+        public void Should_refuse_a_blank_focus_selector()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+
+            // Act
+            var failure = Record.Exception(() => RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.Staff, focusSelector: " "));
+
+            // Assert
+            Assert.IsType<ArgumentException>(failure);
+        }
+    }
+}

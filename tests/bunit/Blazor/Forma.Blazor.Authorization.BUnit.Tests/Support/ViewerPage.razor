@@ -1,0 +1,16 @@
+@page "/viewer"
+@attribute [AllowAnonymous]
+
+@* A page showing the person the authentication state that reaches it names. *@
+<h1 class="page">Viewer Page</h1>
+<p class="viewer">@_viewer</p>
+
+@code {
+    private string? _viewer;
+
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+        => _viewer = (await AuthenticationState).User.Identity?.Name;
+}

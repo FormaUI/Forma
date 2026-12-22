@@ -74,6 +74,8 @@ in every runtime.
 builds on it. The product never references any of them, so the library stands complete without them.
 
 - One may depend on another when its own markup composes it.
+- One may carry a framework dependency no other assembly takes, as `Forma.Blazor.Authorization`, the authorize route
+  view, alone references Blazor's authorization, so a host that authorizes nothing inherits no reference to it.
 - A capability that joins two components which otherwise stand apart is an AddOn instead, so that neither depends on
   the other, as browsing stored files joins the composer to the explorer.
 

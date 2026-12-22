@@ -1,7 +1,7 @@
 # Forma.Blazor.Locales.Hebrew
 
 The Hebrew localization of Forma, as a locale pack: a package of locale files alone, carrying the
-Hebrew strings of `Forma.Blazor`, `Forma.Blazor.Charts`, `Forma.Blazor.Composer`,
+Hebrew strings of `Forma.Blazor`, `Forma.Blazor.Authorization`, `Forma.Blazor.Charts`, `Forma.Blazor.Composer`,
 `Forma.Blazor.DataView`, `Forma.Blazor.Explorer` and `Forma.Blazor.Maps`. Installing it is all an application does to show Forma's components in
 Hebrew.
 

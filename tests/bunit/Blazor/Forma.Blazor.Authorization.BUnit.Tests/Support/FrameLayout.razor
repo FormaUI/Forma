@@ -1,0 +1,13 @@
+@inherits LayoutComponentBase
+
+@* The layout the staff's pages name, which counts each time it is given a body. *@
+<div class="frame-layout">@Body</div>
+
+@code {
+    /// <summary>How many times the layout has been given its parameters.</summary>
+    public int ParametersSetCount { get; private set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+        => ParametersSetCount++;
+}

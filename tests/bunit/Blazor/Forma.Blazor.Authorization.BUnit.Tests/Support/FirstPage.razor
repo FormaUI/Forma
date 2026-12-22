@@ -1,0 +1,17 @@
+@page "/first"
+@attribute [Authorize(Policy = People.StaffPolicy)]
+@layout FrameLayout
+
+@* A page open to the staff alone, holding the name of the person it was built for. *@
+<h1 class="page">First Page</h1>
+<p class="viewer">@_viewer</p>
+
+@code {
+    private string? _viewer;
+
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+        => _viewer = (await AuthenticationState).User.Identity?.Name;
+}

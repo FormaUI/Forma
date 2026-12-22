@@ -1,0 +1,12 @@
+@page "/query"
+@attribute [Authorize(Policy = People.StaffPolicy)]
+@layout FrameLayout
+
+@* A page of the staff showing the term its query gives. *@
+<h1 class="page">Query Page</h1>
+<p class="term">@Term</p>
+
+@code {
+    /// <summary>The term the address's query gives.</summary>
+    [SupplyParameterFromQuery] public string? Term { get; set; }
+}

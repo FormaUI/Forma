@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <Description>The Hebrew localization of Forma, as a locale pack: a package of locale files alone, carrying the Hebrew strings of Forma.Blazor, Forma.Blazor.Charts, Forma.Blazor.Composer, Forma.Blazor.DataView, Forma.Blazor.Explorer and Forma.Blazor.Maps.</Description>
+        <Description>The Hebrew localization of Forma, as a locale pack: a package of locale files alone, carrying the Hebrew strings of Forma.Blazor, Forma.Blazor.Authorization, Forma.Blazor.Charts, Forma.Blazor.Composer, Forma.Blazor.DataView, Forma.Blazor.Explorer and Forma.Blazor.Maps.</Description>
         <IsPackable>true</IsPackable>
         <IsLocalePack>true</IsLocalePack>
         <LocalePackCulture>he</LocalePackCulture>

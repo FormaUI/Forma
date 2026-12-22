@@ -101,6 +101,12 @@ formaui-net.Blazor
     staticwebassets/forma-tokens.css
     staticwebassets/formaui-net.Blazor.{fingerprint}.bundle.scp.css
 
+formaui-net.Blazor.Authorization
+    lib/net11.0/Forma.Blazor.Authorization.dll
+    LICENSE
+    NOTICE
+    README.md
+
 formaui-net.Blazor.Charts
     build/formaui-net.Blazor.Charts.PackageAssets.json
     build/formaui-net.Blazor.Charts.targets
