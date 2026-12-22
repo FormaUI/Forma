@@ -7,6 +7,76 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## Suggestions, labeled text and text insertion are built as their design states
+
+*December 22, 2026, by the maintainer, approving a session's proposal with the maintainer's own amendments, for a host's
+requests 59 and 60.*
+
+- **Decided:** [the suggestions design](suggestions-design.md) states the area, and
+  [its implementation plan](suggestions-implementation-plan.md) the order it is built in, text insertion and dialog
+  cancellation first, releasable alone. In particular:
+  - the list part stays internal;
+  - the contract is its own assembly, `Forma.Framework.Suggestions`, independent of Blazor, ASP.NET Core and the
+    composer, so one provider serves a text box, a text area and the composer's editors with no adapter;
+  - a labeled text's pattern is an ECMAScript source, the browser's `RegExp` authoritative, from trusted host
+    configuration, matched only where an edit reached;
+  - an accepted suggestion writes its text with nothing added, white space ends the search, and the plain text editor
+    takes suggestions and text insertion as the rich text canvas does;
+  - each session is identified by its surface, revisions, trigger and range, the browser checks a replacement just
+    before writing it, and a stale answer or insertion never acts;
+  - the browser owns the stretch, the pause, the caret, the active option and writing a replacement, and C# owns the
+    providers, the models, localization and the document, so no key the list acts on makes a round-trip;
+  - Tab keeps its focus navigation, no option is active until an arrow makes one so, the first Escape is the list's,
+    and IME composition takes precedence;
+  - the anchored popover measures against the visual viewport as a fix of its own;
+  - `ComposerInputTrigger` stays separate, its missing editor integration recorded in the features status;
+  - no `execCommand` and no second undo stack for a text field, while the composer records an accepted suggestion and
+    a text insertion as one operation each, undo restoring the text and selection before it.
+- **Why:** a host's text fields and composer need the same suggestions, and a stale answer that wrote over the
+  reader's later typing would make them unsafe to offer at all.
+- **Turned down:** a public list component; a .NET `Regex` over the serialized markup, which matches inside attributes;
+  a space appended after a suggestion; Tab accepting a suggestion; the first option active as the list opens; and a
+  round-trip for each arrow key.
+
+## `IComposerDialogInteraction.CancelAsync` has no default
+
+*December 22, 2026, by the maintainer, a break under
+[Forma's contract changes before `1.0.0`](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it).*
+
+- **Decided:** `IComposerDialogInteraction` declares `CancelAsync` beside `ConfirmAsync`, with no default
+  implementation, and every implementation and test double implements it. The changelog says how to migrate.
+- **Why:** a default that throws says nothing of what cancelling does, and leaves an implementation that compiles
+  failing at run time.
+- **Turned down:** a default member throwing `NotSupportedException`, which the proposal had, to keep an outside
+  implementation compiling.
+
+## An editor's canvas joins its plugin for every insertion
+
+*December 22, 2026, by a session, on the maintainer's word that `RichTextEditorPlugin.JoinInsertions` may take a
+`ComposerInsertion` where that is cleaner, a break under
+[Forma's contract changes before `1.0.0`](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it).*
+
+- **Decided:** `RichTextEditorPlugin.JoinInsertions` takes `Func<ComposerInsertion, Task<bool>>`, and the canvas
+  answers for each kind of insertion, refusing a kind it doesn't take, as
+  [the composer design](composer-design.md#34a-dialogs-and-insertion) sets out. The plain text editor's plugin joins
+  its editor the same way.
+- **Why:** a delegate for each kind grows the plugin with every kind, while the editor deciding what it takes is the
+  compatibility check the composer already has.
+- **Turned down:** a second delegate for `TextInsertion` beside the resource's.
+
+## The composer's history hands back the selection with the document
+
+*December 22, 2026, by a session, carrying out the maintainer's requirement that undoing an accepted suggestion
+restores the text and selection before it, a break under
+[Forma's contract changes before `1.0.0`](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it).*
+
+- **Decided:** `IComposerHistory.Undo` and `Redo` answer a `ComposerHistoryState`, the document with the selection
+  recorded with it, and the composer restores both, as [the suggestions design](suggestions-design.md#history) sets
+  out.
+- **Why:** the history recorded each state's selection and handed back the document alone, so an undo left the caret
+  wherever the restored document put it.
+- **Turned down:** a second history for selections beside the documents', which would have to stay in step with it.
+
 ## Forma's contract changes before `1.0.0` wherever a better design calls for it
 
 *December 22, 2026, by the maintainer. Supersedes

@@ -1,0 +1,117 @@
+# Suggestions Implementation Plan
+
+The steps that carry out [the suggestions design](suggestions-design.md), in order, each landing with its tests and
+its gate. They answer two of a host's requests, which [the features status](features-status.md#a-second-hosts-requests)
+records:
+
+- **Request 60, text insertion and dialog cancellation,** is step 1. It is of use alone, so it lands and releases on
+  its own, ahead of the rest.
+- **Request 59, suggestions and labeled text,** is steps 2 to 8. Step 3, the visual viewport, is a fix of its own to every
+  anchored popover, and lands as soon as it passes its checks.
+
+Each step changes the READMEs, the features status and the changelog its change reaches in the commits that make it,
+and adds each term it introduces to [the vocabulary](repository-vocabulary.md) as its type lands. A step that breaks a
+contract lists the break in the changelog with what changed, why and how to migrate, with an example, and has an entry
+of its own in [the decision record](decisions.md), as
+[Forma's contract changes before `1.0.0`](decisions.md#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it)
+sets out. Its package's `CompatibilitySuppressions.xml` admits the break where package validation finds it.
+
+## Text insertion and dialog cancellation
+
+1. **`TextInsertion`, `CancelAsync`, the frozen selection and the history's states.** The composer's half of
+   [The composer](suggestions-design.md#the-composer):
+   - `TextInsertion`, taken by both editors, written as text at the selection the editor held as the dialog opened,
+     an empty one refused;
+   - `RichTextEditorPlugin.JoinInsertions` taking `Func<ComposerInsertion, Task<bool>>`, and the plain text editor's
+     plugin joining its editor the same way;
+   - `IComposerDialogInteraction.CancelAsync`, with no default, implemented by `FormaComposer` and the test doubles;
+   - the frozen selection carrying its document revision, released as its dialog closes or another replaces it, and an
+     insertion refused where it no longer holds;
+   - the dialog's three states, a cancel before the commit leaving the document unchanged;
+   - `IComposerHistory.Undo` and `Redo` handing back a `ComposerHistoryState`, and the composer restoring its
+     selection in the editor;
+   - a text insertion recorded as one operation.
+
+   The breaks are `CancelAsync`, `JoinInsertions`' delegate and the history's return type.
+   - Gate: bUnit proves an insertion taken by each editor and an empty one refused, `CancelAsync` closing with no
+     insertion, a cancel during the body's confirmation inserting nothing, a cancel during the insertion inserting
+     once, a document replaced while the dialog is open refusing the insertion, and undo and redo restoring the
+     document and the selection. Script tests prove the canvas writes the text as text at the frozen selection. A
+     browser check inserts from a dialog's body into each editor, in every interactive runtime, and undoes and redoes
+     it.
+
+## The shared contracts
+
+2. **`Forma.Framework.Suggestions`.** The assembly and its four types,
+   [The host's contract](suggestions-design.md#the-hosts-contract): a trigger checked as one character of the
+   punctuation or symbol categories, `Suggestion` refusing an empty text or label, and the merge of
+   [Several providers](suggestions-design.md#several-providers) as a type of the assembly's own, which the text
+   fields and the composer both use.
+   - Gate: unit tests prove the trigger rule over surrogate pairs, marks, letters, digits and white space, and the
+     merge: registration order, the same text from two providers, the same label for two texts, a mixed
+     `TotalCount`, answers arriving out of order and one provider failing.
+
+## Caret, placement and replacement
+
+3. **The anchored popover's visual viewport.** [The anchored popover and the visual viewport](suggestions-design.md#the-anchored-popover-and-the-visual-viewport),
+   for every popover the behavior places, landed on its own.
+   - Gate: script tests prove the room measured against the visual viewport's offsets and size. Browser checks prove
+     the combo box's list placed after the page and a scrolling ancestor scroll, a resize, a zoom, a direction change
+     and, on the Android emulator, a phone's keyboard opening; and the popover design states the viewport.
+4. **The caret's rectangle, the stretch and the replacement.** `CaretGeometry`, the text source's three members, and
+   `TextSuggestions` with its session, its pause, its routes, its dismissal and its checks before writing, as
+   [Where a stretch starts and ends](suggestions-design.md#where-a-stretch-starts-and-ends),
+   [A suggestion session](suggestions-design.md#a-suggestion-session) and
+   [Accepting a suggestion](suggestions-design.md#accepting-a-suggestion) set out.
+   - Gate: script tests prove every row of the design's table of stretches, the 64-character bound, a dismissed
+     stretch, `isComposing` and `compositionend`, a `beforeinput` Enter, each check before writing rejecting a stale
+     replacement, a replacement through a field's source and a provided one, and `CaretGeometry` against a mirror.
+
+## The text fields
+
+5. **`Suggestions` on `FormaTextBox` and `FormaTextArea`,** with the list part, `FormaSuggestionList`, its strings in
+   every language pack, and a suggestions tab on each field's Showcase page.
+   - Gate: bUnit proves the list rendered for a search's answer, each search asked once after the pause and the one
+     before it cancelled, a late answer dropped, an option too long for the field drawn unavailable, the ARIA of
+     [Accessibility](suggestions-design.md#accessibility), a static render inert, a bad trigger throwing, and an email
+     box refusing a provider. Browser checks, in every interactive runtime, WebKit and the web view, prove typing a
+     trigger, narrowing, accepting by Enter and by a click, Tab leaving, Escape, blur and a caret move dismissing, the
+     list placed in left-to-right and right-to-left text and after a line wraps, a composition typed through CDP's IME
+     events, an accepted suggestion reaching the bound value once with its validation and character count, a form
+     submitted after an acceptance, and each page rendered statically. They also check which input types take the
+     selection APIs in each engine, and record what each engine's undo does after an acceptance, which the fields'
+     README states.
+
+## The composer's editors
+
+6. **Suggestions in the rich text canvas and the plain text editor,** a plugin that is a provider offering its
+   suggestions in its scope, an acceptance recorded as one history operation, and a suggestions tab on the composer's
+   Showcase page.
+   - Gate: bUnit proves the providers in scope asked and merged, an acceptance recorded as one operation, and undo and
+     redo restoring the text and the selection on each side of it. Script tests prove a stretch read across inline
+     formatting and ended at a block's boundary and at non-text content, and a replacement through the canvas's
+     source. Browser checks prove each editor's suggestions as step 5's prove the fields', with an edit and an
+     acceptance made together.
+7. **Labeled text,** [Labeled text](suggestions-design.md#labeled-text): `IComposerTextLabelPlugin`, the canvas's
+   matching of the blocks an edit touched, its asks, its refresh on `TextLabelsChanged`, and `TextLabels.mjs`.
+   - Gate: bUnit proves labels asked once for each changed set, a refresh dropping an earlier one's answer and making
+     no history entry, a pattern that won't compile failing the component, and an accepted suggestion and a text
+     insertion labeled before they're written. Script tests prove the pattern's rules, labels drawn and serialized
+     away, a labeled text stepped over and deleted whole, copied, cut, pasted and dragged as its stored text, and the
+     Source view showing the stored text. Browser checks prove a delayed label, a refresh keeping the caret, and undo
+     and redo over labeled text.
+
+## Accessibility and integration
+
+8. **The screen reader, phone and integration checks,** across the fields and both editors:
+   - NVDA's speech of the list's name, its count and the active option, once each, in a text box, a text area and the
+     canvas, inside a modal dialog among them, which decides
+     [the active option's announcement](suggestions-design.md#accessibility);
+   - a phone's screen reader, its keyboard, and a touch that scrolls the list accepting nothing, on the Android
+     emulator;
+   - English, Spanish and Hebrew, mixed direction, zoom and forced colors;
+   - the regression cases: a delayed provider, a delayed label, an edit and an acceptance made together, a dismissal
+     while a search is under way, a cancel during a confirmation, and a document replaced while a dialog is open;
+   - a host's integration cases, `@@` and `@member:`, as a provider's search texts.
+   - Gate: each check passes in the runtimes it names, and the READMEs and the composer's design say what a host does
+     to offer suggestions and labels.
