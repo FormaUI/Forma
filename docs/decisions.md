@@ -7,6 +7,23 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The authorize route view is built as its design states
+
+*December 22, 2026, by the maintainer, approving a session's proposal with the amendments of a review and three
+clarifications of his own, for `1.1.0`.*
+
+- **Decided:** `FormaAuthorizeRouteView`, in `Forma.Blazor.Authorization`, is built as
+  [the authorize route view design](authorize-route-view-design.md) states, as the first component of `1.1.0`, once
+  the hold on new components is lifted. It admits a page exactly as Blazor's `AuthorizeRouteView` does, the fallback
+  policy and `IAuthorizationRequirementData` included, cascades the authentication state as it does, keeps the displayed
+  page and its layout while a later move is authorized within the same authentication context, and withdraws what was
+  admitted at once when that context changes, carrying no component instance across identities.
+- **Why:** a host's request 56 asks for it, and every host whose layout holds state meets the rebuild once a page's
+  policy waits. A drop-in replacement that answers exactly as Blazor does weakens nothing a host relies on.
+- **Turned down:** the session's proposal to admit a page without its fallback policy, which would have made it more
+  permissive than `AuthorizeRouteView`; and throwing where no authentication state cascades, which `AuthorizeRouteView`
+  supplies itself.
+
 ## A control not yet ready keeps its focus
 
 *December 22, 2026, by the maintainer, approving a session's proposal, for `1.0.0-rc.2`.*

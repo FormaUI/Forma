@@ -29,7 +29,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
 | [A host's requests](#a-hosts-requests) | Nine components implemented, forty-five changes fixed and one already met |
-| [A second host's requests](#a-second-hosts-requests) | One open: a route view keeping the page's layout while the next page is authorized |
+| [A second host's requests](#a-second-hosts-requests) | One open: a route view keeping the page's layout while the next page is authorized, designed for `1.1.0` |
 | [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, fixed in `1.0.0-preview.31`; another format's locale files embedded by the build, a lookup answered from them, a pack referenced as a project read, the emoji picker's count in Hebrew and Spanish, and a `.resx` locale file embedded as written, fixed in `1.0.0-preview.32` |
 | [Package versions](#package-versions) | Turned on with Dev-Workflows `1.0.0-rc.3`, first released in `1.0.0-rc.1`; every step in place |
 | [A security check](#a-security-check) | Every step in place |
@@ -132,7 +132,7 @@ Each feature, the document that states it, its state, and the month it first lan
 
 ## Components to build
 
-The maintainer holds every new component for now, as [the decision record](decisions.md#no-new-component-starts-for-now) states, so fixes come first. [The roadmap](component-roadmap.md) orders what is built once the hold ends, in `1.1.0` and later, since `1.0.0-rc.1` froze the contract: the notes editor, export button, design picker and font picker; the permission matrix, product options editor and filter editor; the remaining icon buttons; the context menu; the media picker; the launch bar; the gallery; and the image editor.
+The maintainer holds every new component for now, as [the decision record](decisions.md#no-new-component-starts-for-now) states, so fixes come first. [The roadmap](component-roadmap.md) orders what is built once the hold ends, in `1.1.0` and later, since `1.0.0-rc.1` froze the contract: the authorize route view; the notes editor, export button, design picker and font picker; the permission matrix, product options editor and filter editor; the remaining icon buttons; the context menu; the media picker; the launch bar; the gallery; and the image editor.
 
 <a id="blazor-hybrid-on-phones-and-macs"></a>
 
@@ -383,7 +383,7 @@ state.
 
 | # | Request | What the code does | State |
 | --- | --- | --- | --- |
-| 56 | A route view that keeps the page's layout while the next page is authorized | Blazor's `AuthorizeRouteView` draws its authorizing state and a refusal in its `DefaultLayout`, so in an interactive application whose page policies wait, as one reading a database does, each move between two pages of one layout takes the layout away and builds it again, losing its state. The host asks for a route view its `Router` draws in its place: it admits a page as ASP.NET Core authorizes the request for it, keeps the page on screen until the next is admitted, so an authorization a later one overtook changes nothing, draws a refusal in the layout the refused page names, and moves the focus once a page of another kind shows | Open. A new component adds to Forma's contract, which `1.0.0-rc.1` froze, so it comes in `1.1.0` or later, as [the decision](decisions.md#formas-next-release-is-its-first-release-candidate-100-rc1) sets out |
+| 56 | A route view that keeps the page's layout while the next page is authorized | Blazor's `AuthorizeRouteView` draws its authorizing state and a refusal in its `DefaultLayout`, so in an interactive application whose page policies wait, as one reading a database does, each move between two pages of one layout takes the layout away and builds it again, losing its state. The host asks for a route view its `Router` draws in its place: it admits a page as ASP.NET Core authorizes the request for it, keeps the page on screen until the next is admitted, so an authorization a later one overtook changes nothing, draws a refusal in the layout the refused page names, and moves the focus once a page of another kind shows | Designed for `1.1.0`, as `FormaAuthorizeRouteView` in [the authorize route view design](authorize-route-view-design.md), the first component on [the roadmap](component-roadmap.md) |
 
 <a id="localis-requests"></a>
 
