@@ -45,7 +45,7 @@ The components still to build, in the order dependency and reuse suggest. What i
 
 | Order | Components | Rationale |
 |---|---|---|
-| 1 | `FormaAuthorizeRouteView` | The first component of `1.1.0`, as a host's request 56 asks: a route view keeping a page's layout while the next page is authorized, which every host whose layout holds state needs once a page's policy waits — see [the authorize route view design](authorize-route-view-design.md) |
+| 1 | `FormaAuthorizeRouteView` | The first component, which `1.0.0-rc.3` carries, as a host's request 56 asks: a route view keeping a page's layout while the next page is authorized, which every host whose layout holds state needs once a page's policy waits — see [the authorize route view design](authorize-route-view-design.md) |
 | 2 | `FormaNotesEditor`, `FormaExportButton`, `FormaDesignPicker`, `FormaFontPicker` | Feature-specific components, built with their feature pages |
 | 3 | `FormaPermissionMatrix`, `FormaProductOptionsEditor`, `FormaFilterEditor` | Complex editors, built alongside their pages |
 | 4 | `FormaDeleteButton`, `FormaUpdateButton`, `FormaEditButton`, `FormaAddButton`, `FormaDuplicateButton`, `FormaRefreshButton`, `FormaShareButton`, `FormaPublishButton` | The rest of the icon-button vocabulary, so a row's actions stop being markup of each page's own |

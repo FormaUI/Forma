@@ -1,9 +1,8 @@
 # Forma Authorize Route View Implementation Plan
 
-This plan carries out [the authorize route view design](authorize-route-view-design.md) for `1.1.0`, on the branch
-`feature/authorize-route-view`, which lands on `dev` once `1.0.0` is released, as
-[the decision record](decisions.md#the-authorize-route-view-is-built-now-on-a-branch-of-its-own-until-100-is-released)
-sets out.
+This plan carries out [the authorize route view design](authorize-route-view-design.md) for `1.0.0-rc.3`, on the branch
+`feature/authorize-route-view`, which lands on `dev` through an integration run, as
+[the decision record](decisions.md#formas-release-candidates-add-compatibly) sets out.
 
 ## Steps
 
@@ -16,8 +15,5 @@ sets out.
    case by case.
 4. **The browser check and the Showcase.** The check page with a layout counting its instances behind a gated policy,
    in every render mode, and the Showcase page beside it.
-5. **The documents.** The catalog entry, the changelog item for `1.1.0`, and request 56 in the features status, answered.
+5. **The documents.** The catalog entry, the changelog item for `1.0.0-rc.3`, and request 56 in the features status, answered.
 
-## Open
-
-- The release of `1.0.0`, after which the branch lands.

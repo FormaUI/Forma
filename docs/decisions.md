@@ -7,10 +7,44 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## Forma's release candidates add compatibly
+
+*December 22, 2026, by the maintainer, revising Dev-Workflows' release candidate stage across all his projects, as
+Forma's request to Dev-Workflows carries. Supersedes what
+[Forma's next release is its first release candidate](#formas-next-release-is-its-first-release-candidate-100-rc1)
+allows its contract, the release of
+[the authorize route view is built as its design states](#the-authorize-route-view-is-built-as-its-design-states), and
+the placement of
+[the authorize route view is built now](#the-authorize-route-view-is-built-now-on-a-branch-of-its-own-until-100-is-released).*
+
+- **Decided:** from `1.0.0-rc.1` on, Forma's existing public contract is protected: until `2.0.0`, a release keeps its
+  public APIs, documented behavior and guarantees.
+
+  | Change | Preview | Release candidate | Stable patch | Stable minor |
+  | --- | :---: | :---: | :---: | :---: |
+  | Compatible fixes | ✅ | ✅ | ✅ | ✅ |
+  | New components | ✅ | ✅ | ❌ | ✅ |
+  | New compatible APIs | ✅ | ✅ | ❌ | ✅ |
+  | New optional parameters | ✅ | ✅ | ❌ | ✅ |
+  | Breaking existing behavior | ✅ | ❌ | ❌ | ❌ |
+  | Removing existing APIs | ✅ | ❌ | ❌ | ❌ |
+
+  An addition is held to the same guarantees from the release candidate that introduces it, and `1.0.0` introduces no
+  capability a release candidate hasn't carried. After `1.0.0`, Semantic Versioning applies: a patch fixes, a minor
+  release adds compatibly, and only a major release breaks. `FormaAuthorizeRouteView` lands on `dev` and ships in
+  `1.0.0-rc.3`, holding to these guarantees. The hold on every other new component stands.
+- **Why:** a preview differs from a release candidate in that it may break, with migration guidance, and a release
+  candidate never does. An addition a consumer needs, such as the route view a host's request 56 asks for, then ships
+  in a release candidate, rather than waiting through the stable release for the next minor one.
+- **Turned down:** a release candidate taking compatible fixes alone, as Dev-Workflows' stage stated until this
+  decision; and an exception for Forma alone, which would give a release candidate another meaning in Forma than in
+  the maintainer's other projects.
+
 ## The authorize route view is built now, on a branch of its own until `1.0.0` is released
 
 *December 22, 2026, by the maintainer, lifting the hold on new components for `FormaAuthorizeRouteView` alone, with
-its placement a session's, under the rules for branches and versions. Supersedes
+its placement a session's, under the rules for branches and versions. Its placement superseded the same day by
+[Forma's release candidates add compatibly](#formas-release-candidates-add-compatibly). Supersedes
 [no new component starts for now](#no-new-component-starts-for-now) for `FormaAuthorizeRouteView` alone.*
 
 - **Decided:** `FormaAuthorizeRouteView` is built now, as [its design](authorize-route-view-design.md) states, on the
@@ -25,7 +59,8 @@ its placement a session's, under the rules for branches and versions. Supersedes
 ## The authorize route view is built as its design states
 
 *December 22, 2026, by the maintainer, approving a session's proposal with the amendments of a review and three
-clarifications of his own, for `1.1.0`.*
+clarifications of his own, for `1.1.0`. Its release superseded the same day by
+[Forma's release candidates add compatibly](#formas-release-candidates-add-compatibly), under which it ships in `1.0.0-rc.3`.*
 
 - **Decided:** `FormaAuthorizeRouteView`, in `Forma.Blazor.Authorization`, is built as
   [the authorize route view design](authorize-route-view-design.md) states, as the first component of `1.1.0`, once
@@ -59,7 +94,8 @@ clarifications of his own, for `1.1.0`.*
 
 ## Forma's next release is its first release candidate, `1.0.0-rc.1`
 
-*December 21, 2026, by the maintainer.*
+*December 21, 2026, by the maintainer. What its contract allows superseded on December 22 by
+[Forma's release candidates add compatibly](#formas-release-candidates-add-compatibly).*
 
 - **Decided:** the release `dev` holds, planned as `1.0.0-preview.33`, is released as `1.0.0-rc.1`, Forma's first
   release candidate, once Forma has taken Dev-Workflows `1.0.0-rc.3`. From it, Forma's public contract is frozen: until
