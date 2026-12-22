@@ -9,7 +9,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 ## `1.0.0-rc.3`
 
-*Unreleased*
+*December 22, 2026*
 
 - `FormaAuthorizeRouteView`, in the new package `formaui-net.Blazor.Authorization`, the route view a router draws in
   place of Blazor's `AuthorizeRouteView`, with its parameters and a `FocusSelector` for the `FocusOnNavigate` beside
