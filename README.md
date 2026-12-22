@@ -15,10 +15,10 @@ itself out in either reading direction, and draws from one set of design tokens 
 - a standalone WebAssembly app;
 - a Blazor Hybrid application: WPF, Windows Forms or MAUI on Windows, or MAUI on Android, iOS or Mac Catalyst.
 
-**Availability.** Forma's packages are previews on nuget.org, so every install asks for a pre-release with
-`--prerelease`. A preview's contract can change from one release to the next, and
+**Availability.** Forma's packages are release candidates on nuget.org, so every install asks for a pre-release with
+`--prerelease`. Until `1.0.0`, a release can change the contract wherever a better design calls for it, and
 [the changelog](https://github.com/FormaUI/Forma/blob/main/CHANGELOG.md) says how to migrate from each change that
-breaks what the release before it allowed.
+breaks what the release before it allowed. From `1.0.0`, Forma follows Semantic Versioning.
 
 In this README:
 

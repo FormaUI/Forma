@@ -5592,11 +5592,12 @@ version, and returns the MSBuild argument that has a pack read it.
 
 .DESCRIPTION
 A package's previous version is its version in the release its pack job's comparison pass compared against, as that
-release's release manifest lists it. From the first release candidate on, a release changes Forma's contract by
-compatible fixes alone, so a package whose previous version is a release candidate or a stable release is compared
-with it. A package whose previous version is an earlier stage, which a release candidate may break, a package new since
-that release, and one the release carries forward, which it doesn't publish, are compared with none. A release with
-no release manifest, such as one before individual package versions or none at all, gives no previous version.
+release's release manifest lists it. From the first release candidate on, every break a release makes is a reviewed
+one, which the package project's CompatibilitySuppressions.xml names, so a package whose previous version is a release
+candidate or a stable release is compared with it. A package whose previous version is an earlier stage, whose breaks
+went unvalidated, a package new since that release, and one the release carries forward, which it doesn't publish,
+are compared with none. A release with no release manifest, such as one before individual package versions or none at
+all, gives no previous version.
 
 The release manifest is read through Dev-Workflows' Read-ReleaseManifest, which the caller imports, and which checks it
 against the digests attached to its GitHub release.
@@ -5647,13 +5648,13 @@ function Write-PackageBaselineFile {
         $previousVersions[$package.Name] = "$($package.Value)"
     }
 
-    # A release candidate or a stable release, whose contract a later release keeps.
-    $frozen = '^\d+\.\d+\.\d+(-rc\.\d+)?$'
+    # A release candidate or a stable release, which a later release is validated against.
+    $validatedStage = '^\d+\.\d+\.\d+(-rc\.\d+)?$'
     $groups = @(
         foreach ($package in @($pass.packages | Where-Object { $_.ecosystem -ceq 'NuGet' -and $_.published } | Sort-Object -Property id)) {
             $previous = $previousVersions["$($package.id)"]
 
-            if ($previous -and $previous -cmatch $frozen) {
+            if ($previous -and $previous -cmatch $validatedStage) {
                 "    <PropertyGroup Condition=`"'`$(PackageId)' == '$([System.Security.SecurityElement]::Escape("$($package.id)"))'`">"
                 "        <PackageValidationBaselineVersion>$([System.Security.SecurityElement]::Escape($previous))</PackageValidationBaselineVersion>"
                 '    </PropertyGroup>'

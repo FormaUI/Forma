@@ -7,6 +7,43 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## Forma's contract changes before `1.0.0` wherever a better design calls for it
+
+*December 22, 2026, by the maintainer. Supersedes
+[Forma's release candidates add compatibly](#formas-release-candidates-add-compatibly), and revises why
+[package validation compares a package with its previous release candidate or stable version](#package-validation-compares-a-package-with-its-previous-release-candidate-or-stable-version).*
+
+- **Decided:** until `1.0.0`, Forma puts correctness, consistency, maintainability and the quality of its public API
+  before compatibility. A release before `1.0.0`, a release candidate among them, may break what the release before it
+  allowed wherever the break makes a better design and its justification is clear. Where correctness and compatibility
+  conflict, correctness wins. Forma keeps no inferior abstraction, unnecessary overload, meaningless default
+  implementation or compatibility layer for compatibility's sake. Each break:
+  - is listed in the changelog entry of the release that carries it, with what changed, why, and how to migrate, with
+    examples;
+  - updates the design documents, READMEs, examples and tests it makes false;
+  - is verified against each consumer it reaches, which pre-tests the candidate that carries it.
+
+  The compatibility guarantee begins at `1.0.0`. From then on, Semantic Versioning applies: a patch fixes, a minor
+  release adds compatibly, and only a major release breaks.
+  [Dev-Workflows' `1.0.0-rc.3` stages](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/versions.md#stages)
+  freeze a release candidate's contract. Its request 22, planned for its `1.0.0-rc.4`, lets a release candidate break
+  on the maintainer's decision recorded in the project's decision record, one for each break. Forma's request to
+  Dev-Workflows, its request 24, asks that this decision stand for every break that meets it until `1.0.0`. Until
+  that's answered, each break a release candidate carries has an entry of its own here, naming the break and the
+  maintainer's word on it, and this decision sets the criteria each such entry applies.
+- **Package validation keeps every break a reviewed one:** a release's pack still compares each package with its
+  previous release candidate or stable version, so a break the validator finds fails the pack. A deliberate break
+  passes through the package project's `CompatibilitySuppressions.xml`, committed with the change and its changelog
+  line, and any other break still fails. Once the release carrying a break is the baseline, its suppression is
+  unnecessary, which fails the pack too, so the first change landed after that release removes the file. The
+  validator doesn't find every break, such as an interface member losing its default implementation, or a change of
+  behavior, so the changelog and the change's review remain the record of what breaks.
+- **Why:** before `1.0.0`, a better design costs each consumer one migration, while an inferior one costs every
+  consumer from `1.0.0` until `2.0.0`.
+- **Turned down:** protecting the contract from `1.0.0-rc.1`, as the decision this supersedes did, which keeps an
+  inferior design until `2.0.0`; and turning package validation off until `1.0.0`, which lets an accidental break
+  through.
+
 ## A toast stands above a modal dialog and outside its boundary
 
 *December 22, 2026, by the maintainer, approving for `1.0.0-rc.3` the toast container a host's request 58 asked for.*
@@ -30,7 +67,9 @@ Forma's request to Dev-Workflows carries, filed there as its request 22 and plan
 allows its contract, the release of
 [the authorize route view is built as its design states](#the-authorize-route-view-is-built-as-its-design-states), and
 the placement of
-[the authorize route view is built now](#the-authorize-route-view-is-built-now-on-a-branch-of-its-own-until-100-is-released).*
+[the authorize route view is built now](#the-authorize-route-view-is-built-now-on-a-branch-of-its-own-until-100-is-released).
+What it protects superseded the same day by
+[Forma's contract changes before `1.0.0` wherever a better design calls for it](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it).*
 
 - **Decided:** from `1.0.0-rc.1` on, Forma's existing public contract is protected: until `2.0.0`, a release keeps its
   public APIs, documented behavior and guarantees.
@@ -110,7 +149,8 @@ clarifications of his own, for `1.1.0`. Its release superseded the same day by
 ## Forma's next release is its first release candidate, `1.0.0-rc.1`
 
 *December 21, 2026, by the maintainer. What its contract allows superseded on December 22 by
-[Forma's release candidates add compatibly](#formas-release-candidates-add-compatibly).*
+[Forma's release candidates add compatibly](#formas-release-candidates-add-compatibly), and that the same day by
+[Forma's contract changes before `1.0.0` wherever a better design calls for it](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it).*
 
 - **Decided:** the release `dev` holds, planned as `1.0.0-preview.33`, is released as `1.0.0-rc.1`, Forma's first
   release candidate, once Forma has taken Dev-Workflows `1.0.0-rc.3`. From it, Forma's public contract is frozen: until
@@ -142,7 +182,9 @@ clarifications of his own, for `1.1.0`. Its release superseded the same day by
 
 *December 21, 2026, by a session, carrying out the package versions plan on the maintainer's decision of the same day
 that Forma's next release is `1.0.0-rc.1`, from which releases change Forma's contract by compatible fixes alone until
-`2.0.0`.*
+`2.0.0`. Its reason revised on December 22 by
+[Forma's contract changes before `1.0.0` wherever a better design calls for it](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it),
+under which a deliberate break passes through the package's compatibility suppressions.*
 
 - **Decided:** a release's pack validates each package it publishes against the package's own previous version, its
   version in the release manifest of the release the comparison pass compared against, where that version is a release
