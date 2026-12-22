@@ -365,32 +365,60 @@
         }
     }
 
+    public sealed class RouteValues
+    {
+        [Fact]
+        public async Task Should_keep_a_page_of_the_same_type_on_its_committed_values_while_the_next_values_are_checked()
+        {
+            // Arrange
+            using var ctx = CreateContext();
+            var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
+            var cut = RenderRoute(ctx, GetRoute(typeof(SecondPage), ("Section", "Results")), People.Staff);
+            var page = cut.FindComponent<SecondPage>().Instance;
+            var layout = cut.FindComponent<FrameLayout>().Instance;
+            checks.IsHolding = true;
+
+            // Act — the layout renders again of its own while the next values are checked, drawing its body anew
+            Move(cut, GetRoute(typeof(SecondPage), ("Section", "Standings")));
+            await layout.RenderAgainAsync();
+
+            // Assert — the page keeps its committed values, then takes the new ones in the same instance
+            Assert.Equal("Results", cut.Find(".section").TextContent);
+            await cut.ReleaseAsync(checks.Authorizations[^1].Admit);
+            Assert.Multiple(
+                () => Assert.Equal("Standings", cut.Find(".section").TextContent),
+                () => Assert.Same(page, cut.FindComponent<SecondPage>().Instance));
+        }
+    }
+
     public sealed class Attempts
     {
         [Fact]
         public async Task Should_check_each_attempt_against_its_own_resource_and_commit_the_latest()
         {
-            // Arrange
+            // Arrange — route A's check held on the authorization service
             using var ctx = CreateContext();
             var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
-            var authenticationState = new TaskCompletionSource<AuthenticationState>();
-            var cut = ctx.Render<RouteHost>(parameters => parameters
-                .Add(host => host.AuthenticationState, authenticationState.Task)
-                .Add(host => host.RouteData, GetRoute(typeof(ResourcePage), ("Name", "Schedule")))
-                .Add(host => host.Resource, People.OpenResource));
+            checks.IsHolding = true;
+            var cut = RenderRoute(ctx, GetRoute(typeof(ResourcePage), ("Name", "Schedule")), People.Member, People.OpenResource);
 
-            // Act — route A waits on the authentication state as route B arrives with another resource, then both resume; the host
-            // cascading the state again as it renders starts one more attempt for route A, with route A's own inputs
+            // Act — route B arrives with another resource and its check completes, then route A's resumes; the host cascading the
+            // state again as it renders starts one more attempt for route A, with route A's own inputs
             Move(cut, GetRoute(typeof(ResourcePage), ("Name", "Payroll")), "closed");
-            await cut.ReleaseAsync(() => authenticationState.SetResult(new AuthenticationState(People.Member)));
+            var (routeA, routeB) = (checks.Authorizations[0], checks.Authorizations[^1]);
+            await cut.ReleaseAsync(routeB.Refuse);
+            foreach (var earlier in checks.Authorizations[..^1])
+            {
+                await cut.ReleaseAsync(earlier.Admit);
+            }
 
-            // Assert
+            // Assert — B's refusal stands, and each attempt was checked against its own resource
             Assert.Multiple(
-                () => Assert.Equal("closed", checks.Authorizations[^1].Resource),
-                () => Assert.Equal(People.OpenResource, checks.Authorizations[0].Resource),
-                () => Assert.All(checks.Authorizations[..^1], check => Assert.Equal(People.OpenResource, check.Resource)),
                 () => Assert.Equal("Refused Ana", ReadShown(cut)),
-                () => Assert.Empty(cut.FindAll(".name")));
+                () => Assert.Empty(cut.FindAll(".name")),
+                () => Assert.Equal(People.OpenResource, routeA.Resource),
+                () => Assert.Equal("closed", routeB.Resource),
+                () => Assert.All(checks.Authorizations[..^1], check => Assert.Equal(People.OpenResource, check.Resource)));
         }
 
         [Fact]
@@ -464,25 +492,23 @@
         [Fact]
         public async Task Should_commit_nothing_once_the_route_view_is_disposed()
         {
-            // Arrange
+            // Arrange — the first page's one check pending as the route view is disposed
             using var ctx = CreateContext();
             using var loggerFactory = new FakeLoggerFactory();
             ctx.Services.AddSingleton<Microsoft.Extensions.Logging.ILoggerFactory>(loggerFactory);
             var checks = ctx.Services.GetRequiredService<HeldAuthorizationService>();
-            var cut = RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.Staff);
             checks.IsHolding = true;
-            Move(cut, GetRoute(typeof(SecondPage), ("Section", "Admitted")));
-            Move(cut, GetRoute(typeof(SecondPage), ("Section", "Failed")));
-            var (admitted, failed) = (checks.Authorizations[^2], checks.Authorizations[^1]);
+            RenderRoute(ctx, GetRoute(typeof(FirstPage)), People.Staff);
+            var pending = Assert.Single(checks.Authorizations);
             await ctx.DisposeComponentsAsync();
 
             // Act
-            await ctx.Renderer.Dispatcher.InvokeAsync(admitted.Admit);
-            await ctx.Renderer.Dispatcher.InvokeAsync(() => failed.Fail(new InvalidOperationException("The roster couldn't be read.")));
+            await ctx.Renderer.Dispatcher.InvokeAsync(() => pending.Fail(new InvalidOperationException("The roster couldn't be read.")));
 
-            // Assert
+            // Assert — its failure is logged, never handed to the renderer
+            var entry = Assert.Single(loggerFactory.Entries, entry => entry.Category == typeof(FormaAuthorizeRouteView).FullName);
             Assert.Multiple(
-                () => Assert.Single(loggerFactory.Entries, entry => entry.Category == typeof(FormaAuthorizeRouteView).FullName),
+                () => Assert.Equal(Microsoft.Extensions.Logging.LogLevel.Warning, entry.Level),
                 () => Assert.False(ctx.Renderer.UnhandledException.IsCompleted));
         }
     }
@@ -570,6 +596,52 @@
                 () => Assert.Same(layout, cut.FindComponent<FrameLayout>().Instance),
                 () => Assert.Same(page, cut.FindComponent<SecondPage>().Instance),
                 () => Assert.Equal("Standings", cut.Find(".section").TextContent));
+        }
+    }
+
+    public sealed class ProviderChanges
+    {
+        [Fact]
+        public async Task Should_make_the_layout_and_page_anew_when_the_provider_reports_another_person_through_its_own_cascade()
+        {
+            // Arrange — no authentication state cascades, so the route view supplies its own
+            using var ctx = CreateContext();
+            var provider = new FixedAuthenticationStateProvider { User = People.SeniorStaff };
+            ctx.Services.AddSingleton<AuthenticationStateProvider>(provider);
+            var cut = ctx.Render(@<FormaAuthorizeRouteView RouteData="GetRoute(typeof(FirstPage))" />);
+
+            // Act and Assert
+            await ExpectRebuiltForNextPersonAsync(cut, provider);
+        }
+
+        [Fact]
+        public async Task Should_make_the_layout_and_page_anew_when_the_provider_reports_another_person_through_the_services_cascade()
+        {
+            // Arrange — the authentication state cascades from the services, as AddCascadingAuthenticationState sets it up
+            using var ctx = CreateContext();
+            var provider = new FixedAuthenticationStateProvider { User = People.SeniorStaff };
+            ctx.Services.AddSingleton<AuthenticationStateProvider>(provider);
+            ctx.Services.AddCascadingAuthenticationState();
+            var cut = ctx.Render(@<FormaAuthorizeRouteView RouteData="GetRoute(typeof(FirstPage))" />);
+
+            // Act and Assert
+            await ExpectRebuiltForNextPersonAsync(cut, provider);
+        }
+
+        // Signs the next person in through the provider, and expects the layout and the page built anew for them.
+        private static async Task ExpectRebuiltForNextPersonAsync(IRenderedComponent<ContainerFragment> cut, FixedAuthenticationStateProvider provider)
+        {
+            var layout = cut.FindComponent<FrameLayout>().Instance;
+            var page = cut.FindComponent<FirstPage>().Instance;
+            Assert.Equal("Cleo", cut.Find(".viewer").TextContent);
+
+            await cut.ReleaseAsync(() => provider.SignIn(People.OtherStaff));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.NotSame(layout, cut.FindComponent<FrameLayout>().Instance),
+                () => Assert.NotSame(page, cut.FindComponent<FirstPage>().Instance),
+                () => Assert.Equal("Dan", cut.Find(".viewer").TextContent));
         }
     }
 

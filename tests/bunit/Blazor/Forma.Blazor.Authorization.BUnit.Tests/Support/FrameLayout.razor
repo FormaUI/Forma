@@ -1,11 +1,16 @@
 @inherits LayoutComponentBase
 
-@* The layout the staff's pages name, which counts each time it is given a body. *@
+@* The layout the staff's pages name, which counts each time it is given a body, and renders again when the test asks. *@
 <div class="frame-layout">@Body</div>
 
 @code {
     /// <summary>How many times the layout has been given its parameters.</summary>
     public int ParametersSetCount { get; private set; }
+
+    /// <summary>Renders the layout again, drawing its body anew, as a layout's own state changing does.</summary>
+    /// <returns>A task that completes once the layout has rendered.</returns>
+    public Task RenderAgainAsync()
+        => InvokeAsync(StateHasChanged);
 
     /// <inheritdoc />
     protected override void OnParametersSet()
