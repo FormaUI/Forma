@@ -243,9 +243,9 @@ jobs:
           git clone --quiet --depth 1 --branch "v$release" https://github.com/AlonSoft-net/Dev-Workflows (Join-Path $HOME '.dev-workflows' "v$release")
           if ($LASTEXITCODE -ne 0) { throw "Dev-Workflows v$release could not be cloned." }
 
-      # Each package's baseline is its version in the latest release below the product version, since a tip version sorts
-      # below every release of its X.Y.Z. The token reads that release's manifest, and the pack, which runs without one,
-      # reads the file.
+      # Each package's baseline is its version in the latest release at or below the product version, which a tip version
+      # can't name, since it sorts below every release of its X.Y.Z. The token reads that release's manifest, and the pack,
+      # which runs without one, reads the file.
       - name: Write each package's baseline
         shell: pwsh
         env:
