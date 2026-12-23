@@ -7,6 +7,23 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## Leftovers are removed from the first listing on
+
+*December 23, 2026, by the maintainer, approving a session's proposal, the project's first run of Dev-Workflows
+`1.0.0-rc.4`'s `Remove-Leftover`.*
+
+- **Decided:** `Remove-Leftover` runs in this repository without `-WhatIf`. Its first listing with `-WhatIf` named 625
+  leftover items, 16 of them sensitive, 24 merged branches and the idle worktrees `hosts`, `perf` and `signals`, with
+  no fault, and the maintainer approved it.
+- **Decided:** the worktree slots `landing` and `gate-dev` are locked, beside `gate`, and `integrate` isn't.
+- **Decided:** the VS Code workspace lives in `.sandbox/workspace`, a kept folder, and `.sandbox/session-reclaim` keeps
+  its scripts alone, marked kept.
+- **Why:** every listed item is a finished task's, untouched for the window, and holds nothing unsaved. Sessions reuse
+  `landing` and `gate-dev`, so their builds stay incremental, and `integrate`'s branch has landed. A loose file can't
+  hold a `.keep`, so the workspace moved into a folder that does, and the reclaim's copy of a session's original
+  transcript took 2.1 GB nothing needs once the rewritten session opens.
+- **Turned down:** keeping `session-reclaim` whole, which keeps a session's whole transcript on disk for no task.
+
 ## Every pack validates each package against a baseline or declares it has none
 
 *December 23, 2026, by a session, taking as the package versions plan's step 11 the safeguard Dev-Workflows
