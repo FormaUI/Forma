@@ -33,8 +33,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `Suggestion` refuses an empty text or label, and `SuggestionMatches` a `TotalCount` below its count of suggestions.
   `CompositeSuggestionProvider` asks every provider naming the trigger typed and merges their answers in the order the
   providers are given, the first of the suggestions with the same text kept, as
-  [Several providers](docs/suggestions-design.md#several-providers) sets out. A provider's `Title` is the group
-  the merge lists its suggestions under, unless a `Suggestion` names its own `Group`.
+  [Several providers](docs/suggestions-design.md#several-providers) sets out. A provider's `Group` names the
+  group the merge lists its suggestions in, unless a `Suggestion` names its own, and neither is ever empty or white
+  space.
 
 ## `1.0.0-rc.4`
 

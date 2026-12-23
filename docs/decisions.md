@@ -312,19 +312,29 @@ to what opened it. Its rule for the rich text editor's own dialog superseded the
   default, which suits a dialog whose result isn't where the reader works next.
 ## Suggestions are listed under their source's heading
 
-*December 23, 2026, by the maintainer, amending the suggestions design before its contracts landed; the one row for a
-text kept by the session building it.*
+*December 23, 2026, by the maintainer, amending the suggestions design before its contracts landed; the member's name,
+the one row for a text, the order and the separator by the session building it.*
 
-- **Decided:** a provider can give a `Title`, and a suggestion its own `Group`. The list shows each group under its
-  heading, with every label and description aligned in two columns across the whole list, as
-  [The list's rows](suggestions-design.md#the-lists-rows) sets out.
-- **Decided:** the same text from two providers stays one row, under the first provider's group.
+- **Decided:** a provider can give the title the list shows over its suggestions, and a suggestion a title of its own.
+  The list shows each group under its heading, with every label and description aligned in two columns across the
+  whole list, as [The list's rows](suggestions-design.md#the-lists-rows) sets out.
+- **Decided:** the title is `Group` on both, `ISuggestionProvider.Group` and `Suggestion.Group`, and is never empty or
+  white space.
+- **Decided:** the same text from two providers stays one row, in the first provider's group. The list keeps the
+  merged order, repeating a group's heading where the group comes back, and a separator sets a suggestion of no group
+  apart from a group before it.
 - **Why:** where several providers answer, the reader sees where each suggestion comes from, and aligned columns let
-  them scan the labels and the descriptions apart. The document holds an accepted suggestion's text alone, so two rows
-  writing the same text would be a choice that changes nothing; a host whose sources share a text gives each its own,
-  such as `@team:design` beside `@member:design`.
-- **Turned down:** a row for each provider that gives the same text, for the reason above, and showing headings only
-  where the list holds more than one group, a rule the host's choice of a title already makes.
+  them scan the labels and the descriptions apart. One name keeps one concept. The document holds an accepted
+  suggestion's text alone, so two rows writing the same text would be a choice that changes nothing; a host whose
+  sources share a text gives each its own, such as `@team:design` beside `@member:design`. The merged order is the
+  order each provider chose.
+- **Turned down:**
+  - `ISuggestionProvider.Title`. A composer plugin that is also a provider already has a `Title`, an English
+    localization key, which would become an unlocalized heading.
+  - A row for each provider that gives the same text, for the reason above.
+  - Gathering a group's suggestions together, which would reorder what the providers gave.
+  - Showing headings only where the list holds more than one group, a rule the host's choice of a group already
+    makes.
 
 ## A host makes its suggestions distinct to the reader
 

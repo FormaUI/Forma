@@ -10,7 +10,7 @@ public sealed class HeldSuggestionProvider(params string[] triggers) : ISuggesti
     public IReadOnlyList<string> Triggers { get; } = triggers;
 
     /// <inheritdoc />
-    public string? Title { get; init; }
+    public string? Group { get; set; }
 
     /// <summary>The searches the provider was asked, in order.</summary>
     public IReadOnlyList<SuggestionSearch> Searches

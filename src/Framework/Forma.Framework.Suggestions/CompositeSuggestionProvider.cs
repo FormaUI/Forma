@@ -9,15 +9,17 @@ using System.Text;
 /// <para>
 /// Every provider asked is awaited before the merged answer is made, so its order never depends on which provider answers first. Each
 /// provider's suggestions keep their own order, after those of the providers before it. Of the suggestions with the same
-/// <see cref="Suggestion.Text"/>, the first stays, and every suggestion stays as its provider gave it, listed under its own
-/// <see cref="Suggestion.Group"/> or, where it names none, under its provider's <see cref="ISuggestionProvider.Title"/>. The merged
+/// <see cref="Suggestion.Text"/>, the first stays, with its label and description as its provider gave them, and in its own
+/// <see cref="Suggestion.Group"/> or, where it names none, in its provider's <see cref="ISuggestionProvider.Group"/>. The merged
 /// <see cref="SuggestionMatches.TotalCount"/> sums, for each provider, its total count or its count of suggestions, and is null where no
 /// provider gives a total count.
 /// </para>
 /// <para>
 /// A provider's failure cancels the token the other providers were handed, and once every provider asked has settled, the search throws the
-/// first failure. A failure a provider throws as it is asked leaves the providers after it unasked. The cancellation of the search's own
-/// token throws <see cref="OperationCanceledException"/> once every provider has settled, whatever each answered.
+/// first failure. A failure a provider throws as it is asked leaves the providers after it unasked. A provider whose
+/// <see cref="ISuggestionProvider.Group"/> is empty or white space fails the search with <see cref="InvalidOperationException"/>. The
+/// cancellation of the search's own token throws <see cref="OperationCanceledException"/> once every provider has settled, whatever each
+/// answered.
 /// </para>
 /// </remarks>
 public sealed class CompositeSuggestionProvider : ISuggestionProvider
@@ -137,7 +139,7 @@ public sealed class CompositeSuggestionProvider : ISuggestionProvider
         for (var index = 0; index < providerMatches.Length; index++)
         {
             var matches = providerMatches[index];
-            var title = askedProviders[index].Title;
+            var group = GroupOf(askedProviders[index]);
 
             totalCount += matches.TotalCount ?? matches.Suggestions.Count;
             hasTotalCount |= matches.TotalCount is not null;
@@ -146,7 +148,7 @@ public sealed class CompositeSuggestionProvider : ISuggestionProvider
             {
                 if (texts.Add(suggestion.Text))
                 {
-                    mergedSuggestions.Add(suggestion.Group is null && title is not null ? suggestion with { Group = title } : suggestion);
+                    mergedSuggestions.Add(suggestion.Group is null && group is not null ? suggestion with { Group = group } : suggestion);
                 }
             }
         }
@@ -155,6 +157,16 @@ public sealed class CompositeSuggestionProvider : ISuggestionProvider
         {
             TotalCount = hasTotalCount ? (int)Math.Min(totalCount, int.MaxValue) : null,
         };
+    }
+
+    private static string? GroupOf(ISuggestionProvider provider)
+    {
+        var group = provider.Group;
+
+        return group is not null && string.IsNullOrWhiteSpace(group)
+            ? throw new InvalidOperationException(
+                $"{provider.GetType()} names the {nameof(ISuggestionProvider.Group)} \"{group}\", which is empty or white space.")
+            : group;
     }
 
     private static bool IsTrigger(string? trigger)

@@ -53,8 +53,8 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
    fields and the composer both use.
    - Gate: unit tests prove the trigger rule over surrogate pairs, marks, letters, digits and white space, and the
      merge: registration order, the same text from two providers, the same label for two texts kept as given, each
-     suggestion listed under its own group or its provider's title, a mixed `TotalCount`, answers arriving out of
-     order and one provider failing.
+     suggestion listed in its own group or its provider's, an empty group refused, a mixed `TotalCount`, answers
+     arriving out of order and one provider failing.
    - The merge is `CompositeSuggestionProvider`, a provider made of the providers it merges. It checks each
      provider's triggers as it's given one, so a text field and the composer throw where each makes it, from its
      one provider or from the providers in an editor's scope. A provider's failure cancels the token the others
@@ -88,12 +88,11 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
      trigger throwing, and an email box refusing a provider. Browser checks, in every interactive runtime, WebKit and
      the web view, prove typing a trigger, narrowing, accepting by Enter and by a click, Tab leaving, Escape, blur and a
      caret move dismissing, the list placed in left-to-right and right-to-left text and after a line wraps, the rows of
-     [The list's rows](suggestions-design.md#the-lists-rows) aligned across groups and wrapped at a narrow width, a
-     composition typed through CDP's IME
-     events, an accepted suggestion reaching the bound value once with its validation and character count, a form
-     submitted after an acceptance, and each page rendered statically. They also check which input types take the
-     selection APIs in each engine, and record what each engine's undo does after an acceptance, which the fields'
-     README states.
+     [The list's rows](suggestions-design.md#the-lists-rows) aligned across groups, a separator after a group, and
+     wrapped at a narrow width, a composition typed through CDP's IME events, an accepted suggestion reaching the
+     bound value once with its validation and character count, a form submitted after an acceptance, and each page
+     rendered statically. They also check which input types take the selection APIs in each engine, and record what
+     each engine's undo does after an acceptance, which the fields' README states.
 
 ## The composer's editors
 

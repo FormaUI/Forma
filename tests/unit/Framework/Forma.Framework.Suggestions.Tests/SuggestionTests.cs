@@ -41,5 +41,29 @@ public sealed class SuggestionTests
             // Assert
             Assert.Equal("Label", exception.ParamName);
         }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData(" Members ")]
+        public void Should_keep_the_group_as_given(string? group)
+        {
+            // Act
+            var suggestion = new Suggestion("@ana", "Ana") { Group = group };
+
+            // Assert
+            Assert.Equal(group, suggestion.Group);
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("   ")]
+        public void Should_refuse_an_empty_group(string group)
+        {
+            // Act
+            var exception = Assert.Throws<ArgumentException>(() => new Suggestion("@ana", "Ana") { Group = group });
+
+            // Assert
+            Assert.Equal("Group", exception.ParamName);
+        }
     }
 }

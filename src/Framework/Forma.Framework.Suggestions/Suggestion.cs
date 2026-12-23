@@ -16,8 +16,13 @@ public sealed record Suggestion(string Text, string Label)
     /// <summary>What the list shows beside the label, in a column aligned across the list.</summary>
     public string? Description { get; init; }
 
-    /// <summary>The heading the list shows over the suggestion, which it shares with the suggestions listed under it.</summary>
-    public string? Group { get; init; }
+    /// <summary>The name of the group the list shows the suggestion in, which heads the group.</summary>
+    /// <exception cref="ArgumentException">The group is empty or white space.</exception>
+    public string? Group
+    {
+        get;
+        init => field = value is null ? null : ThrowIfNullOrWhiteSpace(value, nameof(Group));
+    }
 
     /// <summary>The glyph the list shows beside the label.</summary>
     public Icon? Icon { get; init; }
@@ -28,6 +33,13 @@ public sealed record Suggestion(string Text, string Label)
     private static string ThrowIfNullOrEmpty(string value, string parameterName)
     {
         ArgumentException.ThrowIfNullOrEmpty(value, parameterName);
+
+        return value;
+    }
+
+    private static string ThrowIfNullOrWhiteSpace(string value, string parameterName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(value, parameterName);
 
         return value;
     }
