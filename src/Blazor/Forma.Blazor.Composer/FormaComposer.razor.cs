@@ -930,8 +930,9 @@ public sealed partial class FormaComposer(
     private Task HandleRedoAsync()
         => RestoreAsync(_history.Redo());
 
-    // A state the history holds becomes the composer's, its document shown by an editor that can show it, and the editor that showed it takes
-    // the focus, as a command run from the toolbar gives it, with the selection recorded with the state put back.
+    // A state the history holds becomes the composer's, its document shown by an editor that can show it. Where the state records a
+    // selection and the editor that showed it still shows it, that editor takes the focus with the selection put back, as a command run from
+    // the toolbar gives it; a state without one leaves the focus where it was, since the editor has no caret to put back.
     private async Task RestoreAsync(ComposerHistoryState? restoredState)
     {
         if (restoredState is null)
@@ -947,21 +948,14 @@ public sealed partial class FormaComposer(
         if (restoredState.Selection is { } restoredSelection)
         {
             _selection = restoredSelection;
+
+            if (_activeEditor == editor)
+            {
+                _editorSelection?.Show(restoredSelection);
+            }
         }
 
         StateHasChanged();
-
-        if (_activeEditor == editor && _editorSelection is { } editorSelection)
-        {
-            if (restoredState.Selection is { } shownSelection)
-            {
-                editorSelection.Show(shownSelection);
-            }
-            else
-            {
-                editorSelection.Focus();
-            }
-        }
     }
 
     /// <inheritdoc />

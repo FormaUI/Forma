@@ -509,7 +509,7 @@
         }
 
         [Fact]
-        public async Task Should_restore_typed_canvas_text_on_undo_and_redo_without_moving_the_selection_and_give_the_canvas_the_focus()
+        public async Task Should_restore_typed_canvas_text_on_undo_and_redo_without_moving_the_selection_or_the_focus()
         {
             // Arrange — a click put the caret at 5, and typing went on in the paragraph across two commits, which report no offsets
             using var ctx = new FormaRichTextEditorTests();
@@ -529,13 +529,12 @@
             await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Redo));
             var redone = (model.Body.Content, fields.GetText(GetCanvas(cut)));
 
-            // Assert — the documents come back, the caret the click left stays where the author has it, and the canvas takes the focus each
-            // time, as from a command the toolbar runs
+            // Assert — the documents come back, and the caret the click left and the focus stay where the author has them, since the states
+            // the canvas's typing committed record no caret to put back
             Assert.Multiple(
                 () => Assert.Equal(("<p>Initial Text, edited</p>", "<p>Initial Text, edited</p>"), undone),
                 () => Assert.Equal(("<p>Initial Text, edited twice</p>", "<p>Initial Text, edited twice</p>"), redone),
-                () => Assert.DoesNotContain(canvas.Invocations, invocation => invocation.Identifier == "select"),
-                () => Assert.Equal(2, canvas.Invocations.Count(invocation => invocation.Identifier == "focus")));
+                () => Assert.DoesNotContain(canvas.Invocations, invocation => invocation.Identifier is "select" or "focus"));
         }
 
         [Fact]

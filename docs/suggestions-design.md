@@ -374,8 +374,9 @@ An accepted suggestion, and a text insertion, are each one operation on the comp
    selection it left.
 
 Undo then restores the text and the selection before the operation, and redo restores the operation and its
-selection. The history hands back a state, the document with the selection recorded with it, and the composer puts
-the editor's caret there as the editor shows the restored document:
+selection. The history hands back a state, the document with the selection recorded with it, and the editor that
+shows the restored document, where it is the active one, takes the focus with its caret there, as a toolbar command
+gives it the focus:
 
 ```csharp
 public interface IComposerHistory
@@ -390,11 +391,11 @@ public sealed record ComposerHistoryState(ComposerDocument Document, ComposerSel
 
 **Each state carries the selection its editor left:** a state the reader's typing committed, the caret the commit
 left, and an operation's, the selection after it. A state recorded with no selection restores the document alone, the
-caret staying where the reader has it.
+caret and the focus staying where the reader has them.
 
 **A restored state shows its selection only in the editor that recorded it.** A selection is in the terms of its
 editor, offsets into the canvas's text or into the textarea's, so an undo or a redo that changes the active editor
-restores the document alone.
+restores the document alone, and no editor takes the focus.
 
 ### Text insertion
 
@@ -441,8 +442,10 @@ A dialog moves through three states: *open*, *confirming* while its body answers
 handed the body's answer to the editor. The insertion commits as it is handed over.
 
 - **The editor that takes the insertion takes the focus** once the dialog has closed, with its selection where the
-  insertion left it, so the reader types on there; a cancel, and a confirmation the editor refused, leave the focus
-  with what opened the dialog.
+  insertion left it, so the reader types on there. A dialog whose insertion the editor refused stays open with the
+  composer's refusal, the focus in it, and a cancel returns the focus to what opened the dialog. The rich text
+  editor's own dialogs close as the canvas tries their insertion, so one the canvas refused hands the focus back to
+  what opened it.
 - **A cancel before the insertion commits leaves the document unchanged.** It cancels the body's work through the
   dialog's token, drops whatever the body answers, closes the dialog and returns the focus to what opened it, as the
   cancelling action does.

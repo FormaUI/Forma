@@ -902,6 +902,90 @@ public sealed class ComposerTests
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft newX text</p>");
         }
 
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_leave_the_focus_where_it_was_once_the_toolbar_s_undo_restores_a_state_typing_committed(string runtime)
+        {
+            // Arrange — two keys typed after "Draft", each committed as a state of its own, which records no caret
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            await PlaceCanvasCaretAsync(page, canvas);
+            await page.Keyboard.TypeAsync("Y");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftY text</p>");
+            await page.Keyboard.TypeAsync("Z");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftYZ text</p>");
+
+            // Act — the toolbar's undo pressed from the keyboard, as a press focuses a button in some engines and not in WebKit, then a key
+            // typed at once
+            await FocusWhenEnabledAsync(GetCommand(page, "Undo"));
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftY text</p>");
+            await WaitInPageAsync(page, "() => !document.querySelector('#check .forma-composer-rich-text-canvas').contains(document.activeElement)", DescribeFocus, null, "The undo gave the canvas the focus");
+            await page.Keyboard.TypeAsync("X");
+
+            // Assert — the focus stayed with the undo rather than going to a caret the canvas lacks, so the key reached no document. WebKit
+            // writes a key into the canvas's selection whatever holds the focus, at the start of the text the undo rewrote, and takes the
+            // focus there, so in WebKit the focus before the key is all that is checked.
+            if (runtime != "webkit")
+            {
+                await Assertions.Expect(canvas).Not.ToContainTextAsync("X");
+                await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftY text</p>");
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_give_the_canvas_the_focus_after_the_link_dialog_s_link_so_typing_goes_on_after_it(string runtime)
+        {
+            // Arrange — "text" selected and the link dialog opened on it
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            await canvas.ClickAsync();
+            await PressWhenEnabledAsync(canvas, "End");
+            for (var step = 0; step < 4; step++)
+            {
+                await PressWhenEnabledAsync(canvas, "Shift+ArrowLeft");
+            }
+
+            await WaitInPageAsync(page, "() => getSelection().toString() === 'text'", DescribeSelection, null, "The canvas's 'text' wasn't selected");
+            await GetCommand(page, "Insert Link").ClickAsync();
+            var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Insert Link" });
+
+            // Act — the link inserted, then typed on at once
+            await dialog.GetByLabel("URL").FillAsync("https://example.com/docs");
+            await dialog.GetByRole(AriaRole.Button, new() { Name = "Insert", Exact = true }).ClickAsync();
+            await Assertions.Expect(dialog).ToHaveCountAsync(0);
+            await TypeInCanvasAsync(page, " more");
+
+            // Assert — the link holds "text", and what was typed follows it
+            await Assertions.Expect(canvas.Locator("a[href='https://example.com/docs']")).ToHaveTextAsync(new Regex("^text"));
+            await Assertions.Expect(canvas.Locator("p")).ToHaveTextAsync("Draft text more");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_hand_the_focus_back_to_what_opened_a_plugin_s_dialog_once_it_is_cancelled(string runtime)
+        {
+            // Arrange — the plugin's dialog opened from its command by the keyboard, as a press focuses a button in some engines and not in
+            // WebKit, so the command holds the focus the dialog hands back
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            await PlaceCanvasCaretAsync(page, canvas);
+            await GetCommand(page, "Plugin Commands", "check").ClickAsync();
+            await FocusWhenEnabledAsync(GetCommand(page, "Add Words", "check"));
+            await page.Keyboard.PressAsync("Enter");
+            var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Words" });
+            await dialog.GetByRole(AriaRole.Textbox, new() { Name = "Words" }).FillAsync("words");
+
+            // Act
+            await dialog.GetByRole(AriaRole.Button, new() { Name = "Cancel", Exact = true }).ClickAsync();
+
+            // Assert — nothing went in, and the focus is back on the command that opened the dialog
+            await Assertions.Expect(dialog).ToHaveCountAsync(0);
+            await Assertions.Expect(GetCommand(page, "Add Words", "check")).ToBeFocusedAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text</p>");
+        }
+
         // The textarea's caret placed after "Draft" of "Draft text".
         private static async Task<ILocator> PlacePlainCaretAsync(IPage page)
         {
@@ -927,7 +1011,7 @@ public sealed class ComposerTests
         }
 
         // Where the textarea's selection stands, and what it holds.
-        private const string DescribePlainSelection = "() => { const textarea = document.querySelector('#plain textarea'); return ${textarea.selectionStart} to  of ; }";
+        private const string DescribePlainSelection = "() => { const textarea = document.querySelector('#plain textarea'); return `${textarea.selectionStart} to ${textarea.selectionEnd} of ${textarea.value}`; }";
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]

@@ -126,6 +126,12 @@
         }
     }
 
+    // The elements given the focus, by their element references.
+    private static List<string> GetFocused(BunitJSInterop js)
+        => [.. js.Invocations
+            .Where(invocation => invocation.Identifier == "Blazor._internal.domWrapper.focus")
+            .Select(invocation => Assert.IsType<ElementReference>(invocation.Arguments[0]).Id)];
+
     /// <summary>The count of how many times a plugin was built.</summary>
     public sealed class Tally
     {
@@ -2746,12 +2752,6 @@
                 () => Assert.DoesNotContain("Confirming Dialog", cut.Markup, StringComparison.Ordinal));
         }
 
-        // The elements given the focus, by their element references.
-        private static List<string> GetFocused(BunitJSInterop js)
-            => [.. js.Invocations
-                .Where(invocation => invocation.Identifier == "Blazor._internal.domWrapper.focus")
-                .Select(invocation => Assert.IsType<ElementReference>(invocation.Arguments[0]).Id)];
-
         [Fact]
         public async Task Should_take_the_dialog_s_shell_away_and_give_the_editor_the_focus_once_the_editor_takes_the_insertion()
         {
@@ -3108,12 +3108,6 @@
                 () => Assert.Equal((1, (8, 15)), undone),
                 () => Assert.Equal((1, (12, 12)), redone));
         }
-
-        // The elements given the focus, by their element references.
-        private static List<string> GetFocused(BunitJSInterop js)
-            => [.. js.Invocations
-                .Where(invocation => invocation.Identifier == "Blazor._internal.domWrapper.focus")
-                .Select(invocation => Assert.IsType<ElementReference>(invocation.Arguments[0]).Id)];
 
         [Fact]
         public async Task Should_put_a_text_into_the_rich_text_canvas_as_text_and_refuse_an_empty_one()

@@ -11,9 +11,11 @@ decision goes to the maintainer first. The entries whose date no record shows fo
 
 *December 23, 2026, by the primary session, from a host's pre-test of `1.0.0-rc.4`.*
 
-- **Decided:** once the editor takes the insertion a dialog confirmed, the composer's own dialog's or the rich text
-  editor's own, that editor takes the focus, with its selection where the insertion left it. A cancel, and a
-  confirmation whose insertion the editor refused, return the focus to what opened the dialog. The rule is in
+- **Decided:** once the editor takes the insertion a dialog confirmed, a plugin's dialog's or the rich text editor's
+  own, that editor takes the focus, with its selection where the insertion left it. A cancel returns the focus to what
+  opened the dialog. A plugin's dialog whose insertion the editor refused stays open with the composer's refusal, the
+  focus in it. The rich text editor's own dialog closes as the canvas tries its insertion, so one the canvas refused
+  hands the focus back to what opened it. The rule is in
   [Confirming and cancelling](suggestions-design.md#confirming-and-cancelling).
 - **Why:** a writer who chose a piece of text to insert goes on typing after it. With the focus back on the toolbar
   button that opened the dialog, the next keystroke went to the button, and a space pressed it again, as the host
