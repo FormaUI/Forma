@@ -4,7 +4,7 @@ Each release of Forma's packages, newest first. A change an entry lists is carri
 published, each at the release's version, and its release manifest lists every package's version. An entry is dated
 when its release is cut, and reads *Unreleased* until then. It lists every change a consumer can notice, and a change
 that breaks what the release before it allowed says how to migrate, as
-[Dev-Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/releases.md#the-release-record)
+[Dev-Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/docs/releases.md#the-release-record)
 set out. What Forma gained before its first release, month by month, is in [the feature history](FEATURE-HISTORY.md).
 
 ## `1.0.0-rc.4`
