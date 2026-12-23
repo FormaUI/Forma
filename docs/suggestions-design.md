@@ -20,6 +20,7 @@ In this document:
 - [A suggestion session](#a-suggestion-session)
 - [Accepting a suggestion](#accepting-a-suggestion)
 - [Several providers](#several-providers)
+- [The list's rows](#the-lists-rows)
 - [Keyboard, pointer and composition](#keyboard-pointer-and-composition)
 - [Accessibility](#accessibility)
 - [The text fields](#the-text-fields)
@@ -39,6 +40,7 @@ In this document:
 | What the reader typed after the trigger, up to the caret | **search text**, `SuggestionSearch.Text` | What a provider matches, as the combo box's search text is |
 | The trigger and the search text, as they stand in the field | **stretch** | The run of text an accepted suggestion replaces |
 | What finds suggestions | **suggestion provider**, `ISuggestionProvider` | The host's source of suggestions |
+| A heading the list shows over the suggestions that share it | **suggestion group**, `Suggestion.Group` | Where the suggestions under it come from, a provider's `Title` unless a suggestion names its own |
 | One open list, from the stretch that opens it to its close | **suggestion session** | The unit every answer and every acceptance is checked against |
 | A stretch of the composer's text shown by a host's label | **labeled text**, `ComposerTextLabel` | The document holds the text, and the canvas shows the label |
 | Text a dialog puts into the document | **text insertion**, `TextInsertion` | A `ComposerInsertion` beside `ResourceInsertion` |
@@ -55,7 +57,7 @@ Five values stay distinct, and none is derived from another:
 | The text inserted | `Suggestion.Text` | The canonical value an accepted suggestion writes, exactly as given |
 | The list's label | `Suggestion.Label` | What the list shows for the suggestion |
 | The composer's label | `ComposerTextLabel.Label` | What the canvas shows in place of a stored text |
-| The description and icon | `Suggestion.Description`, `Suggestion.Icon` | A second line and a glyph the list shows beside the label |
+| The description and icon | `Suggestion.Description`, `Suggestion.Icon` | A column and a glyph the list shows beside the label |
 
 ## The host's contract
 
@@ -69,6 +71,9 @@ public interface ISuggestionProvider
     /// <summary>The characters that open the list.</summary>
     IReadOnlyList<string> Triggers { get; }
 
+    /// <summary>The heading the list shows over the provider's suggestions.</summary>
+    string? Title => null;
+
     /// <summary>Finds the suggestions for what the reader typed after a trigger.</summary>
     Task<SuggestionMatches> FindSuggestionsAsync(SuggestionSearch search, CancellationToken cancellationToken);
 }
@@ -80,6 +85,7 @@ public sealed record Suggestion(string Text, string Label)
     public string? Description { get; init; }
     public Icon? Icon { get; init; }
     public string? IconLabel { get; init; }
+    public string? Group { get; init; }
 }
 
 public sealed record SuggestionMatches(IReadOnlyList<Suggestion> Suggestions)
@@ -96,7 +102,8 @@ public sealed record SuggestionMatches(IReadOnlyList<Suggestion> Suggestions)
   fails where it builds one.
 - **`TotalCount` is how many suggestions match in all,** at least as many as `Suggestions` holds, as
   `SelectOptionMatches.TotalCount` is. Null means the list shows them all.
-- **The host localizes `Text`, `Label` and `Description`.** Forma writes `Text` and shows the others as given.
+- **The host localizes `Text`, `Label`, `Description`, a suggestion's `Group` and a provider's `Title`.** Forma
+  writes `Text` and shows the others as given.
 - **A provider that throws fails the component** through `DispatchExceptionAsync`, as the combo box's `OptionSearch`
   does. An `OperationCanceledException` for a search Forma cancelled is the cancellation, never a failure.
 
@@ -243,7 +250,11 @@ trigger typed. Their answers merge in registration order, and the result is the 
 - **Every provider asked is awaited** before the answer is rendered, so the merged order never depends on which
   provider answers first.
 - **Each provider's suggestions keep their own order,** after those of the providers registered before it.
-- **The same `Text` from two providers is one suggestion:** the first, since accepting either writes the same text.
+- **The same `Text` from two providers is one suggestion:** the first, since accepting either writes the same text,
+  and the document can't hold which provider gave it. A host whose sources share a text gives each its own, such as
+  `@team:design` beside `@member:design`.
+- **Each suggestion is listed under its group:** the `Group` it names, or else its provider's `Title`, which the merge
+  writes into its `Group`. A suggestion that names neither is listed under no group.
 - **Each suggestion shows its label and description as its provider gives them.** Suggestions are never merged by
   label, and making each one distinct to the reader is the host's: its provider gives each a label or a description
   of its own, as a member's unique username.
@@ -251,6 +262,28 @@ trigger typed. Their answers merge in registration order, and the result is the 
   any provider gives one, and null where none does.
 - **A provider that throws fails the component,** as a single provider's failure does, and the others' answers to
   that search aren't shown.
+
+## The list's rows
+
+The list shows the suggestions in the merged order, under a heading for each group, with their labels and
+descriptions in two columns:
+
+```text
+Members
+  Ana Levi       Design
+  Ana Cohen      Sales
+Dynamic tags
+  Year           2026
+  Date           December 23, 2026
+```
+
+- **A group's heading stands above the first suggestion of the group,** and again wherever the group changes from the
+  suggestion before it. A suggestion of no group stands outside every group, under no
+  heading.
+- **Labels and descriptions stand in two columns, aligned across the whole list,** groups included: every label starts
+  at one edge and every description at another, the label column as wide as the widest label the list shows.
+- **The icon stands before the label,** in a column of its own wherever any suggestion has one.
+- **A list too narrow for both columns wraps a description under its label,** so neither is cut short.
 
 ## Keyboard, pointer and composition
 
@@ -320,6 +353,9 @@ APG has no pattern for a list opened inside a multi-line field, so the text area
 - **The list is a `listbox` named *Suggestions*.** Each suggestion is an `option` with `aria-setsize` and
   `aria-posinset`, and its description is its `aria-describedby`. The active option carries `aria-selected` and a mark
   beside its tint, never the tint alone, which forced colors draw in `Highlight`.
+- **Each group is a `group` within the listbox,** named by its heading through `aria-labelledby`, and the heading is
+  never an option, so the arrow keys move from suggestion to suggestion past it. `aria-setsize` and `aria-posinset`
+  count the suggestions of the whole list.
 - **The browser sets the active state,** `aria-activedescendant` and `aria-selected`, since it owns the active option.
   C# never renders them, so a render never undoes what the browser set.
 - **A status region, in the page from the field's first render,** says what the list holds as it opens and narrows:

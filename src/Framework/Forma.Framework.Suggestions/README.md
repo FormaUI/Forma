@@ -51,9 +51,9 @@ of members can read `@ana`, where `@@ana` was typed.
 
 | Type | What it is |
 | --- | --- |
-| `ISuggestionProvider` | `Triggers`, the characters that open the list, and `FindSuggestionsAsync(search, cancellationToken)`, which answers a search. |
+| `ISuggestionProvider` | `Triggers`, the characters that open the list; `Title`, the heading the list shows over its suggestions, null by default; and `FindSuggestionsAsync(search, cancellationToken)`, which answers a search. |
 | `SuggestionSearch` | `Trigger`, the trigger typed, and `Text`, the search text, what the reader typed after the trigger up to the caret. |
-| `Suggestion` | `Text`, what an accepted suggestion writes, exactly as given; `Label`, what the list shows; and the optional `Description`, a second line beneath the label, `Icon` and `IconLabel`, the icon's accessible name. |
+| `Suggestion` | `Text`, what an accepted suggestion writes, exactly as given; `Label`, what the list shows; and the optional `Description`, shown beside the label in a column aligned across the list, `Icon`, `IconLabel`, the icon's accessible name, and `Group`, the heading it is listed under. |
 | `SuggestionMatches` | `Suggestions`, the suggestions found, and the optional `TotalCount`, how many match in all. |
 
 - **A trigger is one character of Unicode's punctuation or symbol categories,** a character being
@@ -65,8 +65,8 @@ of members can read `@ana`, where `@@ana` was typed.
   constructed.
 - **`TotalCount` is at least as many as `Suggestions` holds,** and `SuggestionMatches` refuses a
   smaller one with `ArgumentOutOfRangeException`. Null means the list shows every suggestion found.
-- **The host localizes `Text`, `Label` and `Description`.** Forma writes `Text` and shows the
-  others as given.
+- **The host localizes `Text`, `Label`, `Description`, `Group` and a provider's `Title`.** Forma
+  writes `Text` and shows the others as given.
 - **A cancelled search ends in its cancellation.** A provider passes the token to the work it does,
   and the `OperationCanceledException` it throws for a cancelled search is the cancellation, never
   a failure. Any other exception a provider throws is the search's failure.
@@ -82,13 +82,38 @@ using Forma.Framework.Suggestions;
 var provider = new CompositeSuggestionProvider(members, tags, emoji);
 ```
 
+Where several providers answer, give each a `Title`, so the reader sees where each suggestion
+comes from. The list shows each group under its heading, with every label and description
+aligned in two columns across the list:
+
+```text
+Members
+  Ana Levi       Design
+  Ana Cohen      Sales
+Dynamic tags
+  Year           2026
+```
+
+```csharp
+public sealed class MemberSuggestions(IMemberDirectory directory, IStringLocale locale) : ISuggestionProvider
+{
+    public string? Title => locale["Members"];
+
+    // Triggers and FindSuggestionsAsync as above
+}
+```
+
 - **Each provider's triggers are checked as it is given,** and one naming a trigger that breaks the
   rule above throws `ArgumentException`. `Triggers` lists the providers' triggers, each once.
 - **Every provider asked is awaited** before the merged answer is made, so its order is the same
   however the answers arrive.
 - **Each provider's suggestions keep their own order,** after those of the providers before it.
 - **The same `Text` from two providers is one suggestion,** the first, since accepting either
-  writes the same text.
+  writes the same text. A host whose sources share a text gives each its own, such as
+  `@team:design` beside `@member:design`.
+- **Each suggestion is listed under its group:** the `Group` it names, or else its provider's
+  `Title`, which the merge writes into its `Group`. A suggestion naming neither is listed under
+  no group, outside every heading.
 - **Each suggestion shows its `Label` and `Description` as its provider gives them,** and
   suggestions are never merged by label. Making each one distinct to the reader is the host's:
   give two suggestions that share a label descriptions of their own, such as each member's

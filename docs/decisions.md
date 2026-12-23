@@ -310,6 +310,22 @@ to what opened it. Its rule for the rich text editor's own dialog superseded the
   found walking the candidate.
 - **Turned down:** returning the focus to the opener after a confirmation too, as the APG dialog pattern does by
   default, which suits a dialog whose result isn't where the reader works next.
+## Suggestions are listed under their source's heading
+
+*December 23, 2026, by the maintainer, amending the suggestions design before its contracts landed; the one row for a
+text kept by the session building it.*
+
+- **Decided:** a provider can give a `Title`, and a suggestion its own `Group`. The list shows each group under its
+  heading, with every label and description aligned in two columns across the whole list, as
+  [The list's rows](suggestions-design.md#the-lists-rows) sets out.
+- **Decided:** the same text from two providers stays one row, under the first provider's group.
+- **Why:** where several providers answer, the reader sees where each suggestion comes from, and aligned columns let
+  them scan the labels and the descriptions apart. The document holds an accepted suggestion's text alone, so two rows
+  writing the same text would be a choice that changes nothing; a host whose sources share a text gives each its own,
+  such as `@team:design` beside `@member:design`.
+- **Turned down:** a row for each provider that gives the same text, for the reason above, and showing headings only
+  where the list holds more than one group, a rule the host's choice of a title already makes.
+
 ## A host makes its suggestions distinct to the reader
 
 *December 23, 2026, by the maintainer, amending the suggestions design before its contracts landed.*

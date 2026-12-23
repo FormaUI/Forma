@@ -9,7 +9,8 @@ using System.Text;
 /// <para>
 /// Every provider asked is awaited before the merged answer is made, so its order never depends on which provider answers first. Each
 /// provider's suggestions keep their own order, after those of the providers before it. Of the suggestions with the same
-/// <see cref="Suggestion.Text"/>, the first stays, and every suggestion stays as its provider gave it. The merged
+/// <see cref="Suggestion.Text"/>, the first stays, and every suggestion stays as its provider gave it, listed under its own
+/// <see cref="Suggestion.Group"/> or, where it names none, under its provider's <see cref="ISuggestionProvider.Title"/>. The merged
 /// <see cref="SuggestionMatches.TotalCount"/> sums, for each provider, its total count or its count of suggestions, and is null where no
 /// provider gives a total count.
 /// </para>
@@ -68,12 +69,14 @@ public sealed class CompositeSuggestionProvider : ISuggestionProvider
 
         using var searchCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         ExceptionDispatchInfo? firstFailure = null;
+        var askedProviders = new List<ISuggestionProvider>(_providers.Length);
         var answers = new List<Task<SuggestionMatches>>(_providers.Length);
 
         for (var index = 0; index < _providers.Length && !searchCancellation.IsCancellationRequested; index++)
         {
             if (_providerTriggers[index].Contains(search.Trigger, StringComparer.Ordinal))
             {
+                askedProviders.Add(_providers[index]);
                 answers.Add(AskAsync(_providers[index]));
             }
         }
@@ -94,7 +97,7 @@ public sealed class CompositeSuggestionProvider : ISuggestionProvider
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        return Merge(providerMatches);
+        return Merge(askedProviders, providerMatches);
 
         async Task<SuggestionMatches> AskAsync(ISuggestionProvider provider)
         {
@@ -124,15 +127,18 @@ public sealed class CompositeSuggestionProvider : ISuggestionProvider
         }
     }
 
-    private static SuggestionMatches Merge(SuggestionMatches[] providerMatches)
+    private static SuggestionMatches Merge(List<ISuggestionProvider> askedProviders, SuggestionMatches[] providerMatches)
     {
         var texts = new HashSet<string>(StringComparer.Ordinal);
         var mergedSuggestions = new List<Suggestion>();
         long totalCount = 0;
         var hasTotalCount = false;
 
-        foreach (var matches in providerMatches)
+        for (var index = 0; index < providerMatches.Length; index++)
         {
+            var matches = providerMatches[index];
+            var title = askedProviders[index].Title;
+
             totalCount += matches.TotalCount ?? matches.Suggestions.Count;
             hasTotalCount |= matches.TotalCount is not null;
 
@@ -140,7 +146,7 @@ public sealed class CompositeSuggestionProvider : ISuggestionProvider
             {
                 if (texts.Add(suggestion.Text))
                 {
-                    mergedSuggestions.Add(suggestion);
+                    mergedSuggestions.Add(suggestion.Group is null && title is not null ? suggestion with { Group = title } : suggestion);
                 }
             }
         }

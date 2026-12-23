@@ -9,6 +9,9 @@ public sealed class HeldSuggestionProvider(params string[] triggers) : ISuggesti
     /// <inheritdoc />
     public IReadOnlyList<string> Triggers { get; } = triggers;
 
+    /// <inheritdoc />
+    public string? Title { get; init; }
+
     /// <summary>The searches the provider was asked, in order.</summary>
     public IReadOnlyList<SuggestionSearch> Searches
         => [.. _searches.Select(search => search.Search)];

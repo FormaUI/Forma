@@ -13,8 +13,11 @@ public sealed record Suggestion(string Text, string Label)
     /// <summary>What the list shows for the suggestion.</summary>
     public string Label { get; } = ThrowIfNullOrEmpty(Label, nameof(Label));
 
-    /// <summary>A second line the list shows beneath the label.</summary>
+    /// <summary>What the list shows beside the label, in a column aligned across the list.</summary>
     public string? Description { get; init; }
+
+    /// <summary>The heading the list shows over the suggestion, which it shares with the suggestions listed under it.</summary>
+    public string? Group { get; init; }
 
     /// <summary>The glyph the list shows beside the label.</summary>
     public Icon? Icon { get; init; }

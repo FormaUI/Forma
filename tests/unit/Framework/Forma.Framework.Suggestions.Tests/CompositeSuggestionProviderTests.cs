@@ -238,6 +238,76 @@ public sealed class CompositeSuggestionProviderTests
         }
 
         [Fact]
+        public async Task Should_list_each_suggestion_under_its_providers_title()
+        {
+            // Arrange
+            var members = new HeldSuggestionProvider("@") { Title = "Members" };
+            var tags = new HeldSuggestionProvider("@") { Title = "Dynamic tags" };
+            var provider = CreateProvider(members, tags);
+
+            // Act
+            var search = provider.FindSuggestionsAsync(MemberSearch, TestContext.Current.CancellationToken);
+            members.Answer(new Suggestion("@ana.levi", "Ana Levi"), new Suggestion("@ana.cohen", "Ana Cohen"));
+            tags.Answer(new Suggestion("@now:year", "Year"));
+            var matches = await search;
+
+            // Assert
+            Assert.Equal(
+                [("@ana.levi", "Members"), ("@ana.cohen", "Members"), ("@now:year", "Dynamic tags")],
+                matches.Suggestions.Select(suggestion => (suggestion.Text, suggestion.Group)));
+        }
+
+        [Fact]
+        public async Task Should_list_a_suggestion_two_providers_answer_under_the_first_ones_title()
+        {
+            // Arrange
+            var first = new HeldSuggestionProvider("@") { Title = "Members" };
+            var second = new HeldSuggestionProvider("@") { Title = "Teams" };
+            var provider = CreateProvider(first, second);
+
+            // Act
+            var search = provider.FindSuggestionsAsync(MemberSearch, TestContext.Current.CancellationToken);
+            first.Answer(new Suggestion("@ana", "Ana"));
+            second.Answer(new Suggestion("@ana", "Ana"));
+            var matches = await search;
+
+            // Assert
+            Assert.Equal([("@ana", "Members")], matches.Suggestions.Select(suggestion => (suggestion.Text, suggestion.Group)));
+        }
+
+        [Fact]
+        public async Task Should_keep_the_group_a_suggestion_names()
+        {
+            // Arrange
+            var people = new HeldSuggestionProvider("@") { Title = "Members" };
+            var provider = CreateProvider(people);
+
+            // Act
+            var search = provider.FindSuggestionsAsync(MemberSearch, TestContext.Current.CancellationToken);
+            people.Answer(new Suggestion("@ana", "Ana"), new Suggestion("@design", "Design") { Group = "Teams" });
+            var matches = await search;
+
+            // Assert
+            Assert.Equal(["Members", "Teams"], matches.Suggestions.Select(suggestion => suggestion.Group));
+        }
+
+        [Fact]
+        public async Task Should_list_a_suggestion_under_no_group_where_neither_it_nor_its_provider_names_one()
+        {
+            // Arrange
+            var members = new HeldSuggestionProvider("@");
+            var provider = CreateProvider(members);
+
+            // Act
+            var search = provider.FindSuggestionsAsync(MemberSearch, TestContext.Current.CancellationToken);
+            members.Answer(new Suggestion("@ana", "Ana"));
+            var matches = await search;
+
+            // Assert
+            Assert.Null(Assert.Single(matches.Suggestions).Group);
+        }
+
+        [Fact]
         public async Task Should_keep_each_suggestion_sharing_a_label_as_its_provider_gave_it()
         {
             // Arrange
