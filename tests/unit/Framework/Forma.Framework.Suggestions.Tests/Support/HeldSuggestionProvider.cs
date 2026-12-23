@@ -34,6 +34,15 @@ public sealed class HeldSuggestionProvider(params string[] triggers) : ISuggesti
     public void Answer(SuggestionMatches matches)
         => _searches[^1].Answer.SetResult(matches);
 
+    /// <summary>Answers each search not yet settled with no suggestions.</summary>
+    public void AnswerEach()
+    {
+        foreach (var (_, _, answer) in _searches)
+        {
+            answer.TrySetResult(new SuggestionMatches([]));
+        }
+    }
+
     /// <summary>Fails the latest search with the exception.</summary>
     public void Fail(Exception exception)
         => _searches[^1].Answer.SetException(exception);

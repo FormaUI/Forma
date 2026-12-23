@@ -29,10 +29,11 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - The new package `formaui-net.Framework.Suggestions` holds the contract of a host's source of suggestions, offered as a
   trigger is typed: `ISuggestionProvider`, its `SuggestionSearch`, the `Suggestion` it finds and the
   `SuggestionMatches` it answers, as [the suggestions design](docs/suggestions-design.md#the-hosts-contract) sets out.
-  A trigger is one character of Unicode's punctuation or symbol categories, a surrogate pair counting as one, and a
-  `Suggestion` refuses an empty text or label. `CompositeSuggestionProvider` asks every provider naming the trigger
-  typed and merges their answers in the order the providers are given, the first of the suggestions with the same text
-  kept, as [Several providers](docs/suggestions-design.md#several-providers) sets out.
+  A trigger is one character of Unicode's punctuation or symbol categories, a surrogate pair counting as one. A
+  `Suggestion` refuses an empty text or label, and `SuggestionMatches` a `TotalCount` below its count of suggestions.
+  `CompositeSuggestionProvider` asks every provider naming the trigger typed and merges their answers in the order the
+  providers are given, the first of the suggestions with the same text kept, as
+  [Several providers](docs/suggestions-design.md#several-providers) sets out.
 
 ## `1.0.0-rc.4`
 

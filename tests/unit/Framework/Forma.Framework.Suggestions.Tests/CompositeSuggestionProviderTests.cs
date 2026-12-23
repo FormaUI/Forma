@@ -77,6 +77,28 @@ public sealed class CompositeSuggestionProviderTests
         }
 
         [Fact]
+        public void Should_refuse_a_provider_naming_no_triggers()
+        {
+            // Act
+            var exception = Assert.Throws<ArgumentException>(() => CreateProvider(new HeldSuggestionProvider(null!)));
+
+            // Assert
+            Assert.Equal("providers", exception.ParamName);
+        }
+
+        [Fact]
+        public void Should_refuse_a_provider_naming_a_null_trigger()
+        {
+            // Act
+            var exception = Assert.Throws<ArgumentException>(() => CreateProvider(new HeldSuggestionProvider("@", null!)));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("providers", exception.ParamName),
+                () => Assert.Contains("a null trigger", exception.Message, StringComparison.Ordinal));
+        }
+
+        [Fact]
         public void Should_refuse_a_null_provider()
         {
             // Act
@@ -259,6 +281,24 @@ public sealed class CompositeSuggestionProviderTests
         }
 
         [Fact]
+        public async Task Should_keep_the_description_of_a_suggestion_two_providers_answer_alike()
+        {
+            // Arrange
+            var first = new HeldSuggestionProvider("@");
+            var second = new HeldSuggestionProvider("@");
+            var provider = CreateProvider(first, second);
+
+            // Act
+            var search = provider.FindSuggestionsAsync(MemberSearch, TestContext.Current.CancellationToken);
+            first.Answer(new Suggestion("@ana", "Ana") { Description = "Design" });
+            second.Answer(new Suggestion("@ana", "Ana") { Description = "Design" });
+            var matches = await search;
+
+            // Assert
+            Assert.Equal([("@ana", "Ana", "Design")], matches.Suggestions.Select(suggestion => (suggestion.Text, suggestion.Label, suggestion.Description)));
+        }
+
+        [Fact]
         public async Task Should_sum_each_providers_total_count_or_count_of_suggestions()
         {
             // Arrange
@@ -399,6 +439,52 @@ public sealed class CompositeSuggestionProviderTests
             Assert.Multiple(
                 () => Assert.True(isHeldTokenCancelled),
                 () => Assert.Same(failure, exception));
+        }
+
+        [Fact]
+        public async Task Should_ask_none_of_the_providers_after_one_that_throws_as_it_is_asked()
+        {
+            // Arrange
+            var failure = new InvalidOperationException("The directory is unreachable.");
+            var held = new HeldSuggestionProvider("@");
+            var provider = CreateProvider(new ThrowingSuggestionProvider(failure), held);
+
+            // Act
+            var search = provider.FindSuggestionsAsync(MemberSearch, TestContext.Current.CancellationToken);
+            var heldSearches = held.Searches;
+            held.AnswerEach();
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => search);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Same(failure, exception),
+                () => Assert.Empty(heldSearches));
+        }
+
+        [Fact]
+        public async Task Should_refuse_an_answer_holding_no_task()
+        {
+            // Arrange
+            var provider = CreateProvider(new TasklessSuggestionProvider());
+
+            // Act
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => provider.FindSuggestionsAsync(MemberSearch, TestContext.Current.CancellationToken));
+
+            // Assert
+            Assert.Contains(nameof(TasklessSuggestionProvider), exception.Message, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public async Task Should_refuse_a_null_search()
+        {
+            // Arrange
+            var provider = CreateProvider(new HeldSuggestionProvider("@"));
+
+            // Act
+            var exception = await Assert.ThrowsAsync<ArgumentNullException>(() => provider.FindSuggestionsAsync(null!, TestContext.Current.CancellationToken));
+
+            // Assert
+            Assert.Equal("search", exception.ParamName);
         }
 
         [Fact]

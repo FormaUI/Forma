@@ -15,9 +15,9 @@ using System.Text;
 /// provider gives a total count.
 /// </para>
 /// <para>
-/// A provider's failure cancels the token the other providers were handed, and once every provider has settled, the search throws the
-/// first failure. The cancellation of the search's own token throws <see cref="OperationCanceledException"/> once every provider has
-/// settled, whatever each answered.
+/// A provider's failure cancels the token the other providers were handed, and once every provider asked has settled, the search throws the
+/// first failure. A failure a provider throws as it is asked leaves the providers after it unasked. The cancellation of the search's own
+/// token throws <see cref="OperationCanceledException"/> once every provider has settled, whatever each answered.
 /// </para>
 /// </remarks>
 public sealed class CompositeSuggestionProvider : ISuggestionProvider
@@ -47,7 +47,7 @@ public sealed class CompositeSuggestionProvider : ISuggestionProvider
                 if (!IsTrigger(trigger))
                 {
                     throw new ArgumentException(
-                        $"{provider.GetType()} names the trigger \"{trigger}\", which isn't one character of Unicode's punctuation or symbol categories.",
+                        $"{provider.GetType()} names {(trigger is null ? "a null trigger" : $"the trigger \"{trigger}\"")}, which isn't one character of Unicode's punctuation or symbol categories.",
                         nameof(providers));
                 }
             }
@@ -71,7 +71,7 @@ public sealed class CompositeSuggestionProvider : ISuggestionProvider
         ExceptionDispatchInfo? firstFailure = null;
         var answers = new List<Task<SuggestionMatches>>(_providers.Length);
 
-        for (var index = 0; index < _providers.Length; index++)
+        for (var index = 0; index < _providers.Length && !searchCancellation.IsCancellationRequested; index++)
         {
             if (_providerTriggers[index].Contains(search.Trigger, StringComparer.Ordinal))
             {

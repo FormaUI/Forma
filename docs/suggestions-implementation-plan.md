@@ -57,7 +57,8 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
    - The merge is `CompositeSuggestionProvider`, a provider made of the providers it merges. It checks each
      provider's triggers as it's given one, so a text field and the composer throw where each makes it, from its
      one provider or from the providers in an editor's scope. A provider's failure cancels the token the others
-     were handed, and the search throws it once every provider asked has settled.
+     were handed, and the search throws it once every provider asked has settled. A failure a provider throws as
+     it is asked leaves the providers after it unasked.
    - `SuggestionMatches` refuses a `TotalCount` below its count of suggestions, which the design's contract states.
 
 ## Caret, placement and replacement

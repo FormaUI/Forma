@@ -95,7 +95,7 @@ var provider = new CompositeSuggestionProvider(members, tags, emoji);
   suggestions,** where any provider gives a `TotalCount`, and null where none does.
 - **A provider's failure fails the search.** It cancels the other providers' token, and once every
   provider asked has settled, the search throws the first failure and answers none of the others'
-  suggestions.
+  suggestions. A failure a provider throws as it is asked leaves the providers after it unasked.
 - **Cancelling the search** cancels every provider's token, and the search throws its
   `OperationCanceledException` once every provider has settled, whatever each answered.
 
