@@ -139,7 +139,7 @@ public sealed class CompositeSuggestionProvider : ISuggestionProvider
         for (var index = 0; index < providerMatches.Length; index++)
         {
             var matches = providerMatches[index];
-            var group = GroupOf(askedProviders[index]);
+            var group = GetGroup(askedProviders[index]);
 
             totalCount += matches.TotalCount ?? matches.Suggestions.Count;
             hasTotalCount |= matches.TotalCount is not null;
@@ -159,7 +159,7 @@ public sealed class CompositeSuggestionProvider : ISuggestionProvider
         };
     }
 
-    private static string? GroupOf(ISuggestionProvider provider)
+    private static string? GetGroup(ISuggestionProvider provider)
     {
         var group = provider.Group;
 
