@@ -485,8 +485,8 @@ public interface IComposerDialogInteraction
 A dialog moves through three states: *open*, *confirming* while its body answers, and *inserting* once the composer has
 handed the body's answer to the editor. The insertion commits as it is handed over.
 
-- **The editor that takes the insertion takes the focus** once the dialog has closed, with its selection where the
-  insertion left it, so the reader types on there. A dialog whose insertion the editor refused stays open with the
+- **The editor that takes the insertion takes the focus** in the step that closes the dialog, with its selection where
+  the insertion left it, so the reader types on there. A dialog whose insertion the editor refused stays open with the
   composer's refusal, the focus in it, and a cancel returns the focus to what opened the dialog. The rich text
   editor's own dialogs close as the canvas tries their insertion, so one the canvas refused hands the focus back to
   what opened it.

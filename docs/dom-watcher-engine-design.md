@@ -327,6 +327,13 @@ A native dialog element uses the engine's native dialog presentation object and 
 
 The component owns its `Opened` parameter, its confirmation and cancellation callbacks, and its close policy. A browser close can originate from a routed request, a dialog form or native behavior; these paths converge on one component close transition, so `OnClose` is raised once. The engine never interprets a native close as approval of an application-level confirmation.
 
+A dialog that closes hands the focus back to what held it as the dialog opened, as the browser does. An owner that knows where the reader goes on names that element instead, through `FormaDialog.CloseAsync(ElementReference focusTarget)`:
+
+- **The dialog's script closes the dialog and focuses `focusTarget` in one step**, so no element outside the dialog takes the focus first, the opener included. The script takes the dialog out of the top layer before it closes it, since the browser's own close hands the focus to the opener first.
+- **The owner closed it, so `OnClose` isn't raised.**
+- **An owner taking the dialog away calls it first**, before the render that removes the dialog, so the dialog's content still holds the focus until the step that moves it.
+- **An owner that names nothing keeps the hand-back** to what held the focus as the dialog opened, on a cancel, Escape and every other close.
+
 Closing on a scrim click is an opt-in presentation behavior, `scrimClose`, which the component establishes only where its close policy asks for it. A dialog's scrim is the dialog element's own box around its content:
 
 - A click whose original target is the dialog element itself closes the dialog during that click, and the close converges on the component's one close transition.
