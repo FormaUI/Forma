@@ -57,6 +57,38 @@ describe('RichTextEditor', () => {
         expect(source.commitsUnchanged).toBe(false);
     });
 
+    it('provides the selection in its canvas, in the offsets it reports its selection in', () => {
+        attach(editor, { owner });
+        const range = document.createRange();
+        range.setStart(editor.querySelector('p').firstChild, 5);
+        range.setEnd(editor.querySelector('p').firstChild, 11);
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(range);
+
+        expect(TextSources.of(editor).selection()).toEqual({ start: 5, end: 11 });
+    });
+
+    it('provides the selection the author last made in its canvas once the document\'s selection is elsewhere, and none before any', () => {
+        document.body.insertAdjacentHTML('beforeend', '<p id="outside">Outside</p>');
+        attach(editor, { owner });
+        const source = TextSources.of(editor);
+        const outside = document.createRange();
+        outside.selectNodeContents(document.querySelector('#outside'));
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(outside);
+        const before = source.selection();
+        const caret = document.createRange();
+        caret.setStart(editor.querySelector('p').firstChild, 5);
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(caret);
+        editor.dispatchEvent(new Event('keyup'));
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(outside);
+
+        expect(before).toBeNull();
+        expect(source.selection()).toEqual({ start: 5, end: 5 });
+    });
+
     it('writes a document of its owner through its source', () => {
         attach(editor, { owner });
 

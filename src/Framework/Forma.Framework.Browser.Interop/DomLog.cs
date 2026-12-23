@@ -23,6 +23,9 @@ internal static partial class DomLog
     [LoggerMessage(Level = LogLevel.Debug, Message = "The edit of registration {Token} at revision {Revision} falls outside the text {RuntimeId} holds; its field sends its whole text in its place.")]
     public static partial void EditMisplaced(ILogger logger, string token, int revision, Guid runtimeId);
 
+    [LoggerMessage(Level = LogLevel.Debug, Message = "The edit of registration {Token} at revision {Revision} carries a selection that starts before its text or ends before it starts; {RuntimeId} takes the edit without it.")]
+    public static partial void SelectionMisplaced(ILogger logger, string token, int revision, Guid runtimeId);
+
     [LoggerMessage(Level = LogLevel.Debug, Message = "The edit of registration {Token} at revision {Revision} lengthens the text {RuntimeId} holds past its field's maximum length; its field sends its whole text in its place.")]
     public static partial void EditTooLong(ILogger logger, string token, int revision, Guid runtimeId);
 

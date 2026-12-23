@@ -28,17 +28,17 @@ public sealed class DomReceiver
         return _session.DeliverAsync(token, generation, state);
     }
 
-    /// <summary>Delivers the edit the text field whose edits <paramref name="token"/> holds made at <paramref name="revision"/>: from <paramref name="startIndex"/>, <paramref name="removedLength"/> characters removed and <paramref name="insertedText"/> put in their place.</summary>
+    /// <summary>Delivers the edit the text field whose edits <paramref name="token"/> holds made at <paramref name="revision"/>: from <paramref name="startIndex"/>, <paramref name="removedLength"/> characters removed and <paramref name="insertedText"/> put in their place, with <paramref name="selection"/>, the selection the field held after it, where it held one.</summary>
     /// <returns>A task that completes as the field's edits take the edit.</returns>
     [JSInvokable]
-    public Task EditAsync(string token, int revision, int startIndex, int removedLength, JSTransfer insertedText, bool isCommit)
+    public Task EditAsync(string token, int revision, int startIndex, int removedLength, JSTransfer insertedText, bool isCommit, TextRange? selection)
     {
         if (token is null || insertedText is null)
         {
             return RefuseAsync("edit", insertedText);
         }
 
-        return _session.TryGetEditTarget(token, out var edits) ? edits.ReceiveEditAsync(revision, startIndex, removedLength, insertedText, isCommit) : insertedText.DiscardAsync().AsTask();
+        return _session.TryGetEditTarget(token, out var edits) ? edits.ReceiveEditAsync(revision, startIndex, removedLength, insertedText, isCommit, selection) : insertedText.DiscardAsync().AsTask();
     }
 
     /// <summary>Delivers the whole text of the field whose edits <paramref name="token"/> holds, at <paramref name="revision"/>, in place of the edits that led to it.</summary>

@@ -511,7 +511,8 @@
         [Fact]
         public async Task Should_restore_typed_canvas_text_on_undo_and_redo_without_moving_the_selection_or_the_focus()
         {
-            // Arrange — a click put the caret at 5, and typing went on in the paragraph across two commits, which report no offsets
+            // Arrange — a click put the caret at 5, and typing went on in the paragraph across two commits, which carry no selection, as a
+            // canvas holding none sends them
             using var ctx = new FormaRichTextEditorTests();
             var fields = new TextFieldProbe(ctx);
             var canvas = ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
@@ -530,11 +531,46 @@
             var redone = (model.Body.Content, fields.GetText(GetCanvas(cut)));
 
             // Assert — the documents come back, and the caret the click left and the focus stay where the author has them, since the states
-            // the canvas's typing committed record no caret to put back
+            // those commits made record no caret to put back
             Assert.Multiple(
                 () => Assert.Equal(("<p>Initial Text, edited</p>", "<p>Initial Text, edited</p>"), undone),
                 () => Assert.Equal(("<p>Initial Text, edited twice</p>", "<p>Initial Text, edited twice</p>"), redone),
                 () => Assert.DoesNotContain(canvas.Invocations, invocation => invocation.Identifier is "select" or "focus"));
+        }
+
+        [Fact]
+        public async Task Should_give_its_canvas_the_focus_at_the_caret_each_typed_commit_left_as_an_undo_or_a_redo_restores_it()
+        {
+            // Arrange — typing went on in the paragraph across two commits, each carrying the caret it left in the canvas's text
+            using var ctx = new FormaRichTextEditorTests();
+            var fields = new TextFieldProbe(ctx);
+            var canvas = ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichText" />);
+            var composer = cut.FindComponent<FormaComposer>().Instance;
+            fields.Select(GetCanvas(cut), 20, 20);
+            await fields.ChangeAsync(GetCanvas(cut), "<p>Initial Text, edited</p>");
+            fields.Select(GetCanvas(cut), 26, 26);
+            await fields.ChangeAsync(GetCanvas(cut), "<p>Initial Text, edited twice</p>");
+
+            // Act
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Undo));
+            var undone = (model.Body.Content, SelectedRange());
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Redo));
+            var redone = (model.Body.Content, SelectedRange());
+
+            // Assert — each restored state selects the caret its commit left, which gives the canvas the focus
+            Assert.Multiple(
+                () => Assert.Equal(("<p>Initial Text, edited</p>", (20, 20)), undone),
+                () => Assert.Equal(("<p>Initial Text, edited twice</p>", (26, 26)), redone),
+                () => Assert.Equal(2, canvas.Invocations.Count(invocation => invocation.Identifier == "select")));
+
+            (int Start, int End) SelectedRange()
+            {
+                var selected = canvas.Invocations.Last(invocation => invocation.Identifier == "select");
+
+                return ((int)selected.Arguments[0]!, (int)selected.Arguments[1]!);
+            }
         }
 
         [Fact]

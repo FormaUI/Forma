@@ -7,6 +7,7 @@ using AngleSharp.Dom;
 
 using Bunit;
 
+using Forma.Framework.Browser;
 using Forma.Framework.Browser.Interop;
 using Forma.Framework.JavaScript.Interop;
 using Forma.Tests.Browser;
@@ -68,6 +69,10 @@ public sealed class TextFieldProbe
         return field.SendsOnInput ? SendAsync(field, isCommit: false) : Task.CompletedTask;
     }
 
+    /// <summary>Leaves the selection of <paramref name="fieldElement"/> between <paramref name="start"/> and <paramref name="end"/>, in the offsets the field counts its text in, which each edit it sends from then on carries.</summary>
+    public void Select(IElement fieldElement, int start, int end)
+        => GetField(fieldElement).Selection = new TextRange { Start = start, End = end };
+
     /// <summary>Commits the edit of <paramref name="fieldElement"/>, as the field does losing the focus.</summary>
     public Task CommitAsync(IElement fieldElement)
         => SendAsync(GetField(fieldElement), isCommit: true);
@@ -93,7 +98,7 @@ public sealed class TextFieldProbe
         var revision = ++field.Revision;
         var stream = new HeldJSStreamReference(Encoding.UTF8.GetBytes(inserted));
         var transfer = new JSTransfer { Stream = stream, IsText = true };
-        var delivery = _context.Renderer.Dispatcher.InvokeAsync(() => field.Receiver.EditAsync(field.Token, revision, start, removed, transfer, isCommit: true));
+        var delivery = _context.Renderer.Dispatcher.InvokeAsync(() => field.Receiver.EditAsync(field.Token, revision, start, removed, transfer, isCommit: true, field.Selection));
 
         return new HeldEdit(stream, delivery);
     }
@@ -112,7 +117,7 @@ public sealed class TextFieldProbe
         var revision = ++field.Revision;
         field.BreaksNextReplacement = true;
 
-        return _context.Renderer.Dispatcher.InvokeAsync(() => field.Receiver.EditAsync(field.Token, revision, start, removed, CreateBrokenTransfer(inserted), isCommit: true));
+        return _context.Renderer.Dispatcher.InvokeAsync(() => field.Receiver.EditAsync(field.Token, revision, start, removed, CreateBrokenTransfer(inserted), isCommit: true, field.Selection));
     }
 
     /// <summary>Has <paramref name="fieldElement"/> take no text of the owner's own from then on, as a field whose script the owner's writes don't reach.</summary>
@@ -217,7 +222,7 @@ public sealed class TextFieldProbe
         field.IsCommitted = isCommit;
         var revision = ++field.Revision;
 
-        return _context.Renderer.Dispatcher.InvokeAsync(() => field.Receiver.EditAsync(field.Token, revision, start, removed, InlineTransfer.Of(inserted), isCommit));
+        return _context.Renderer.Dispatcher.InvokeAsync(() => field.Receiver.EditAsync(field.Token, revision, start, removed, InlineTransfer.Of(inserted), isCommit, field.Selection));
     }
 
     /// <summary>An edit whose text is streamed and held on its way.</summary>
@@ -242,7 +247,7 @@ public sealed class TextFieldProbe
         }
     }
 
-    /// <summary>A field's edits as the browser keeps them: the text it holds, the text it last sent, the revision it stands at, whether they listen and whether the last edit sent committed.</summary>
+    /// <summary>A field's edits as the browser keeps them: the text it holds, the text it last sent, the selection it sends with each edit, the revision it stands at, whether they listen and whether the last edit sent committed.</summary>
     internal sealed class Field(string runtimeKey, string token, DomReceiver receiver)
     {
         public string RuntimeKey { get; } = runtimeKey;
@@ -260,6 +265,8 @@ public sealed class TextFieldProbe
         public string Value { get; set; } = string.Empty;
 
         public string Sent { get; set; } = string.Empty;
+
+        public TextRange? Selection { get; set; }
 
         public int Revision { get; set; }
 

@@ -904,9 +904,9 @@ public sealed class ComposerTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
-        public async Task Should_leave_the_focus_where_it_was_once_the_toolbar_s_undo_restores_a_state_typing_committed(string runtime)
+        public async Task Should_give_the_canvas_the_focus_where_the_typing_the_toolbar_s_undo_undid_began(string runtime)
         {
-            // Arrange — two keys typed after "Draft", each committed as a state of its own, which records no caret
+            // Arrange — two keys typed after "Draft", each committed as a state of its own with the caret it left
             var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text");
             await using var _ = context;
             await PlaceCanvasCaretAsync(page, canvas);
@@ -915,22 +915,41 @@ public sealed class ComposerTests
             await page.Keyboard.TypeAsync("Z");
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftYZ text</p>");
 
-            // Act — the toolbar's undo pressed from the keyboard, as a press focuses a button in some engines and not in WebKit, then a key
-            // typed at once
+            // Act — the toolbar's undo pressed from the keyboard, so the focus leaves the canvas in every engine, as a press focuses a button
+            // in some engines and not in WebKit, then typed on at once
             await FocusWhenEnabledAsync(GetCommand(page, "Undo"));
             await page.Keyboard.PressAsync("Enter");
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftY text</p>");
-            await WaitInPageAsync(page, "() => !document.querySelector('#check .forma-composer-rich-text-canvas').contains(document.activeElement)", DescribeFocus, null, "The undo gave the canvas the focus");
-            await page.Keyboard.TypeAsync("X");
+            await TypeInCanvasAsync(page, "X");
 
-            // Assert — the focus stayed with the undo rather than going to a caret the canvas lacks, so the key reached no document. WebKit
-            // writes a key into the canvas's selection whatever holds the focus, at the start of the text the undo rewrote, and takes the
-            // focus there, so in WebKit the focus before the key is all that is checked.
-            if (runtime != "webkit")
-            {
-                await Assertions.Expect(canvas).Not.ToContainTextAsync("X");
-                await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftY text</p>");
-            }
+            // Assert — typed where the undone "Z" began
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftYX text</p>");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_give_the_canvas_the_focus_where_the_typing_the_toolbar_s_redo_redid_ended(string runtime)
+        {
+            // Arrange — two keys typed after "Draft", each committed as a state of its own with the caret it left, and the second undone
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            await PlaceCanvasCaretAsync(page, canvas);
+            await page.Keyboard.TypeAsync("Y");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftY text</p>");
+            await page.Keyboard.TypeAsync("Z");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftYZ text</p>");
+            await FocusWhenEnabledAsync(GetCommand(page, "Undo"));
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftY text</p>");
+
+            // Act — the toolbar's redo pressed from the keyboard, so the focus leaves the canvas in every engine, then typed on at once
+            await FocusWhenEnabledAsync(GetCommand(page, "Redo"));
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftYZ text</p>");
+            await TypeInCanvasAsync(page, "X");
+
+            // Assert — typed where the redone "Z" left the caret
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftYZX text</p>");
         }
 
         [Theory]

@@ -390,8 +390,10 @@ public sealed record ComposerHistoryState(ComposerDocument Document, ComposerSel
 ```
 
 **Each state carries the selection its editor left:** a state the reader's typing committed, the caret the commit
-left, and an operation's, the selection after it. A state recorded with no selection restores the document alone, the
-caret and the focus staying where the reader has them.
+left, and an operation's, the selection after it. The rich text canvas's commit carries its caret in the text edits
+that bring the typing to .NET, in the offsets the canvas reports its selection in, as
+[the DOM watcher and engine design](dom-watcher-engine-design.md#formas-needs-as-queries) sets out. A state recorded
+with no selection restores the document alone, the caret and the focus staying where the reader has them.
 
 **A restored state shows its selection only in the editor that recorded it.** A selection is in the terms of its
 editor, offsets into the canvas's text or into the textarea's, so an undo or a redo that changes the active editor

@@ -78,6 +78,7 @@ class RichTextEditor {
             commitsUnchanged: false,
             read: () => InlineFormatter.stripMarkers(this.#canvas.html),
             write: html => this.#write(html),
+            selection: () => this.#selectionOffsets(),
             holdsFocus: () => target.contains(target.ownerDocument.activeElement),
             listen: (onInput, onCommit, signal) => {
                 this.#commit = onCommit;
@@ -515,6 +516,17 @@ class RichTextEditor {
         } else {
             this.#isCommitUnheard = true;
         }
+    }
+
+    /**
+     * Where the canvas's selection stands, in the offsets it reports its selection in: the document's where it lies in the canvas, as
+     * typing leaves it, or the one the author last made, which a commit as the focus leaves still holds, and null where it holds none.
+     */
+    #selectionOffsets() {
+        const currentRange = this.#canvas.currentRange();
+        const range = currentRange && this.#canvas.contains(currentRange.startContainer) ? currentRange : this.#memory.peek();
+
+        return range ? this.#canvas.offsetsOf(range) : null;
     }
 
     #handleSelectionChange() {

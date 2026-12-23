@@ -43,11 +43,6 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
      dialog's insertion, joined to them through an internal contract, since the design names no public one. A host's
      own editor has nothing frozen, so its dialog's insertion goes to the last selection the editor reported, and the
      focus returns to what opened the dialog.
-   - Departure: a state the rich text canvas's typing commits carries no selection, so an undo or a redo to it restores
-     the document and leaves the focus where it was, with no caret put back. The canvas commits through the text edits,
-     which send no offsets, and the selection it last reported may stand anywhere in the text typed since. A text
-     insertion records its state again with the selection after it, and an accepted suggestion is to do the same.
-     Typed canvas states carry a selection once the text edits carry the canvas's offsets.
 
 ## The shared contracts
 

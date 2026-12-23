@@ -710,7 +710,7 @@ public sealed class DomObservationTests
             // Act
             await receiver.NotifyAsync(null!, 1, new JSTransfer { Stream = stream });
             await receiver.NotifyAsync((string)FakeDomBrowser.GetRequestField(attach, "token")!, 1, null!);
-            await receiver.EditAsync(null!, 1, 0, 0, null!, isCommit: true);
+            await receiver.EditAsync(null!, 1, 0, 0, null!, isCommit: true, selection: null);
             await receiver.ReplaceAsync("1", 1, null!);
 
             // Assert

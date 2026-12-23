@@ -6,6 +6,8 @@
  * @typedef {object} TextSource
  * @property {() => string} read The text the element holds.
  * @property {(text: string) => void} write Writes a text of the owner's own into the element.
+ * @property {() => { start: number, end: number } | null} [selection] The selection the element holds, as offsets in the text it counts, or
+ *   null where it holds none; a source whose element has no selection leaves it out.
  * @property {() => boolean} holdsFocus Whether the reader is in the element.
  * @property {(onInput: () => void, onCommit: () => void, signal: AbortSignal) => void} listen Hears each input and each commit the
  *   element makes, until the signal aborts.
@@ -62,6 +64,13 @@ class FieldSource {
 
     write(text) {
         this.#field.value = text;
+    }
+
+    // A field of a type that has no selection, as a number field, holds none.
+    selection() {
+        const { selectionStart: start, selectionEnd: end } = this.#field;
+
+        return typeof start === 'number' && typeof end === 'number' ? { start, end } : null;
     }
 
     holdsFocus() {

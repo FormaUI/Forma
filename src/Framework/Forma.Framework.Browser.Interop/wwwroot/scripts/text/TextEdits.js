@@ -205,7 +205,7 @@ export class TextEdits {
         this.#text = text;
         this.#isCommitted = isCommit;
 
-        this.#deliver(this.#report('EditAsync', ++this.#revision, startIndex, removedLength, Transfer.of(insertedText), isCommit));
+        this.#deliver(this.#report('EditAsync', ++this.#revision, startIndex, removedLength, Transfer.of(insertedText), isCommit, this.#source.selection?.() ?? null));
     }
 
     // A send is on its way until the owner has taken it or it failed, which is reported.

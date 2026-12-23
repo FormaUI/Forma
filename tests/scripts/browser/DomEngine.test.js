@@ -272,7 +272,7 @@ describe('DomEngine', () => {
 
             type('Ada L');
 
-            expect(receiver.invokeMethodAsync).toHaveBeenCalledExactlyOnceWith('EditAsync', '4', 1, 3, 0, { value: ' L' }, false);
+            expect(receiver.invokeMethodAsync).toHaveBeenCalledExactlyOnceWith('EditAsync', '4', 1, 3, 0, { value: ' L' }, false, { start: 5, end: 5 });
         });
 
         it('goes on from the generation it replaces, revision by revision', async () => {
@@ -284,7 +284,7 @@ describe('DomEngine', () => {
             type('Ada Lo', document.querySelector('#redrawn'));
 
             expect(document.querySelector('#redrawn').value).toBe('Ada Lo');
-            expect(receiver.invokeMethodAsync).toHaveBeenLastCalledWith('EditAsync', '4', 2, 5, 0, { value: 'o' }, false);
+            expect(receiver.invokeMethodAsync).toHaveBeenLastCalledWith('EditAsync', '4', 2, 5, 0, { value: 'o' }, false, { start: 6, end: 6 });
         });
 
         it('goes on from the registration its owner detached, sending what the field holds beyond it', async () => {
@@ -298,7 +298,7 @@ describe('DomEngine', () => {
             await attach(runtimeKey, receiver, edits(2));
 
             expect(document.querySelector('#notes').value).toBe('Ada Lo');
-            expect(receiver.invokeMethodAsync).toHaveBeenCalledExactlyOnceWith('EditAsync', '4', 2, 5, 0, { value: 'o' }, false);
+            expect(receiver.invokeMethodAsync).toHaveBeenCalledExactlyOnceWith('EditAsync', '4', 2, 5, 0, { value: 'o' }, false, { start: 6, end: 6 });
         });
 
         it('goes on from a registration whose field left the document, taking the text the reader left there', async () => {
@@ -315,7 +315,7 @@ describe('DomEngine', () => {
             type('Ada Lo', redrawn);
 
             expect(redrawn.value).toBe('Ada Lo');
-            expect(receiver.invokeMethodAsync).toHaveBeenLastCalledWith('EditAsync', '4', 2, 5, 0, { value: 'o' }, false);
+            expect(receiver.invokeMethodAsync).toHaveBeenLastCalledWith('EditAsync', '4', 2, 5, 0, { value: 'o' }, false, { start: 6, end: 6 });
         });
 
         it('runs a command the interaction offers, answering its result', async () => {

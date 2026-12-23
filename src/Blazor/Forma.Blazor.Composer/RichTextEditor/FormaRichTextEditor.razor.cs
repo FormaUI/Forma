@@ -229,10 +229,11 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
             var sanitizedText = Composer.Sanitizer.Sanitize(change.Text);
             _committedContent = sanitizedText;
 
-            // A commit carries no offsets, so the composer records its state with no selection; an operation that knows its selection, as a
-            // text insertion does, records the state again with it.
+            // The composer records the state with the selection the commit left, in the offsets the canvas reports its selection in; an
+            // operation that knows its selection, as a text insertion does, records the state again with it.
             var committedDocument = Composer.Document with { Content = sanitizedText };
-            await (Owner is { } owner ? owner.TakeCanvasCommitAsync(committedDocument) : Interaction.ChangeDocumentAsync(committedDocument));
+            var committedSelection = change.Selection is { } selection ? new ComposerSelection { Start = selection.Start, End = selection.End } : null;
+            await (Owner is { } owner ? owner.TakeCanvasCommitAsync(committedDocument, committedSelection) : Interaction.ChangeDocumentAsync(committedDocument));
         }
         finally
         {

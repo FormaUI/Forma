@@ -40,6 +40,11 @@ function sent(report) {
         : { replaces: revision, text: rest[0].value });
 }
 
+// The selection each edit a report carried holds, in the order sent.
+function sentSelections(report) {
+    return report.mock.calls.filter(([method]) => method === 'EditAsync').map(([, , , , , , selection]) => selection);
+}
+
 // Two characters past the Basic Multilingual Plane that share their low surrogate.
 const grinning = String.fromCharCode(0xD83D, 0xDE00);
 const sharingItsLow = String.fromCharCode(0xD83E, 0xDE00);
@@ -106,6 +111,30 @@ describe('TextEdits', () => {
             commit();
 
             expect(sent(report)).toEqual([{ revision: 1, start: 3, removed: 0, inserted: ' Lovelace', isCommit: true }]);
+        });
+
+        it('sends the selection the field holds after each edit', () => {
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({}, { report });
+            const field = document.querySelector('#field');
+
+            type('Ada');
+            field.value = 'Axda';
+            field.setSelectionRange(2, 2);
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+
+            expect(sentSelections(report)).toEqual([{ start: 3, end: 3 }, { start: 2, end: 2 }]);
+        });
+
+        it('sends no selection from a field whose type has none', () => {
+            document.body.insertAdjacentHTML('beforeend', '<input id="number" type="number">');
+            const field = document.querySelector('#number');
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({}, { report }, field);
+
+            type('42', field);
+
+            expect(sentSelections(report)).toEqual([null]);
         });
 
         it('sends a commit that changed nothing as an empty edit', () => {
@@ -358,6 +387,10 @@ describe('TextEdits', () => {
                 write(text) {
                     this.html = text;
                 },
+                caret: null,
+                selection() {
+                    return this.caret;
+                },
                 holdsFocus: () => false,
                 listen(onInput, onCommit, signal) {
                     this.commit = onCommit;
@@ -384,6 +417,33 @@ describe('TextEdits', () => {
                 { revision: 1, start: 0, removed: 0, inserted: '<p>Ada</p>', isCommit: true },
                 { revision: 2, start: 6, removed: 0, inserted: ' Lovelace', isCommit: true },
             ]);
+        });
+
+        it('sends the selection its source holds with each commit, and none where it holds none', () => {
+            const { canvas, source } = provideCanvas();
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({ sendsOnInput: false }, { report }, canvas);
+
+            source.html = '<p>Ada</p>';
+            source.caret = { start: 3, end: 3 };
+            source.commit();
+            source.html = '<p>Ada Lovelace</p>';
+            source.caret = null;
+            source.commit();
+
+            expect(sentSelections(report)).toEqual([{ start: 3, end: 3 }, null]);
+        });
+
+        it('sends no selection from a source that has none', () => {
+            const { canvas, source } = provideCanvas();
+            delete source.selection;
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({ sendsOnInput: false }, { report }, canvas);
+
+            source.html = '<p>Ada</p>';
+            source.commit();
+
+            expect(sentSelections(report)).toEqual([null]);
         });
 
         it('sends nothing for a commit that left its source as it was sent', () => {

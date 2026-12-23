@@ -21,8 +21,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   focus back to what opened the dialog. An insertion is one operation on the history, so undo puts back the text and
   the selection before it, and redo both after it. Undo and Redo pressed on the toolbar give the editor that shows the
   state, where it is the active one, the focus with the selection the state holds, as the toolbar's other commands
-  give it the focus; a state that holds no selection, as one the rich text canvas's typing committed, leaves the focus
-  where it was. Three changes break what `1.0.0-rc.3` allowed:
+  give it the focus; a state that holds no selection leaves the focus where it was. Three changes break what
+  `1.0.0-rc.3` allowed:
   - **`IComposerDialogInteraction` declares `CancelAsync`, with no default implementation.** A default would say
     nothing of what cancelling does. An implementation of the interface, a test double among them, implements it:
 
@@ -55,6 +55,19 @@ set out. What Forma gained before its first release, month by month, is in [the 
         Show(state.Document, state.Selection);
     }
     ```
+- Each edit a text field's edits send carries the selection the field holds after it, which `TextChange` hands on as
+  its new `Selection`, a `TextRange` in the offsets of the text the field counts, as
+  [the DOM watcher and engine design](docs/dom-watcher-engine-design.md#formas-needs-as-queries) sets out. A script
+  that provides an element's text through `TextSources.provide` provides its `selection` too, where the element has
+  one. The rich text editor records that selection with each state the canvas's typing commits, so Undo and Redo of
+  typing put the caret back where the typing left it and give the canvas the focus, for the writer to type on there.
+  `DomReceiver.EditAsync`, which the edits' script calls, takes the selection as its last parameter, so the selection
+  arrives with the edit it follows, which breaks what `1.0.0-rc.3` allowed. A caller of its own, as a test double
+  sending a field's edits, passes the selection the field holds, or null where it holds none:
+
+  ```csharp
+  await receiver.EditAsync(token, revision, startIndex, removedLength, insertedText, isCommit, new TextRange { Start = 5, End = 5 });
+  ```
 - Cancelling the rich text editor's link dialog, or the image, video or embed dialog a double-click on one opened,
   releases the selection the canvas froze as it opened. The canvas kept it, so the next command landed on it: a link
   dialog opened over "foo" and cancelled left Bold to make "foo" bold wherever the author had moved the selection

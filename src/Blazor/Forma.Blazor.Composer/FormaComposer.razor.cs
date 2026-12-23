@@ -854,12 +854,13 @@ public sealed partial class FormaComposer(
         _dialogCancellation = null;
     }
 
-    /// <summary>Takes the document the rich text canvas committed, whose state records no selection, since the canvas's edits send no offsets
-    /// and the selection last reported may stand anywhere in the text typed since.</summary>
+    /// <summary>Takes the document the rich text canvas committed, whose state records the selection the commit carries, rather than the
+    /// selection last reported, which may stand anywhere in the text typed since.</summary>
     /// <param name="document">The document the canvas committed.</param>
+    /// <param name="selection">The selection the canvas held after the commit, in the offsets it reports its selection in, or null where it held none.</param>
     /// <returns>A task that completes once the document is the composer's.</returns>
-    internal Task TakeCanvasCommitAsync(ComposerDocument document)
-        => HandleDocumentChangedAsync(document, recordedSelection: null);
+    internal Task TakeCanvasCommitAsync(ComposerDocument document, ComposerSelection? selection)
+        => HandleDocumentChangedAsync(document, selection);
 
     private Task HandleDocumentChangedAsync(ComposerDocument document)
         => HandleDocumentChangedAsync(document, _selection);
