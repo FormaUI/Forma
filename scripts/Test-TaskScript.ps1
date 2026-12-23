@@ -237,6 +237,10 @@ Test-Case -Name 'the build watcher describes the page it would serve' -Script 'W
 Test-Case -Name 'a watcher port below the registered range is refused' -Script 'Watch-Build.ps1' `
     -Arguments @('-Port', '80', '-WhatIf') -Fails
 
+# The package validation proof packs for minutes and reads the latest release, so what runs here is what it describes.
+Test-Case -Name 'the package validation proof describes the packs it would make' -Script 'Test-PackageValidation.ps1' `
+    -Arguments @('-WhatIf') -Expect @('a package of its own as a baseline', 'formaui-net.Framework.Culture', "the theme's MAUI part") -Reject @('The breaks')
+
 # Held rather than described, because what is being checked is that something else on the port is
 # recognized as something else, which only a real listener can show.
 $stranger = New-BoundPort

@@ -730,9 +730,9 @@ doesn't ignore, past the sandbox, the build output and the installed packages:
   or later runs, installed into `.sandbox/tools` the first time.
 
 A machine without that checkout fails the step, naming the command that makes it, and so does every script that takes
-one of the machine's run slots through its tooling: `linux.ps1`, `loop.ps1`, `Start-Showcase.ps1` and
-`Invoke-SecurityScan.ps1`. In CI each workflow's `documents` job
-runs the release's `actions/documents` on the same documents, and a CI machine's gate leaves the step to that job.
+one of the machine's run slots through its tooling: `linux.ps1`, `loop.ps1`, `Start-Showcase.ps1`,
+`Invoke-SecurityScan.ps1` and `Test-PackageValidation.ps1`. In CI each workflow's `documents` job runs the release's
+`actions/documents` on the same documents, and a CI machine's gate leaves the step to that job.
 
 **The full gate runs every check the machine can.** On Windows that includes WebView2's checks. Where the Android
 environment is installed as `.config/android.json` declares it and the `maui-android` workload is installed, it
@@ -1007,6 +1007,22 @@ each package, its version, the advisory and its severity. The full gate runs it 
 them, as [the security design](security-design.md#dependencies) sets out. `-NuGetReport` and `-NpmReport` read a report
 already written in place of listing the packages.
 
+**`Test-PackageValidation.ps1`** proves with real packs each behavior of the SDK's package validation that Forma's packs
+rest on, as [Branches and releases](#branches-and-releases) sets out:
+
+- a break fails, a suppressed one passes, one beside a suppressed one still fails, and an obsolete suppression fails;
+- a pack given a new baseline, over the same build output, validates against it;
+- the comparison pack and a package that declares it has no baseline pass, a pack with neither fails, and a pack with
+  validation off passes;
+- a baseline that can't be found fails, and a package passes against its version in the latest release;
+- the theme's MAUI part, packed for each platform alone and, on Windows, for both, passes against the latest release,
+  and a one-platform pack still fails a break in the target it builds.
+
+It makes the breaks with a package of its own, written into the temporary folder, so they don't depend on what the
+repository's packages break. It takes one of the machine's run slots, needs the `maui-android` workload, and on Windows
+`maui-windows` too, and reads the latest release through `gh`. The full gate's package validation job runs it on every
+run, on Windows.
+
 **`Invoke-SecurityScan.ps1`** scans the running Showcase with OWASP ZAP, as
 [the security design](security-design.md#a-scan-of-the-running-showcase) sets out. It's a check made by hand, which
 needs Docker and runs for hours:
@@ -1099,6 +1115,8 @@ candidate or a stable release, through the file `Write-PackageBaselineFile` writ
 - **A consumer's pack of Forma's source,** which only builds packages to build against, turns validation off with
   `-p:EnablePackageValidation=false`, and so needs no baseline. It publishes nothing, and every pack Forma makes
   validates.
+- **`scripts/Test-PackageValidation.ps1` proves the validator's behaviors these rest on** with real packs, and the
+  full gate's package validation job runs it on every run, so another .NET SDK that changes one fails there.
 
 Until `1.0.0`, a release may break the contract wherever a better design calls for it, as
 [the decision record](decisions.md#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it) sets out,

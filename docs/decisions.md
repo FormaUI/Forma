@@ -29,6 +29,8 @@ gives a pack with no previous version.*
 - **Decided:** the Linux tier's host writes the file, and its container's pack reads it, mounted read-only.
 - **Decided:** the theme's MAUI part, packed for one platform, leaves the baseline's target for the other platform out
   of validation, and validates the target it builds.
+- **Decided:** `scripts/Test-PackageValidation.ps1` proves each behavior of the SDK's validator these rest on with real
+  packs, and the full gate's package validation job runs it on every run.
 - **Decided:** a pack that only builds packages to build against, as a consumer packing Forma from source into a local
   feed does, turns validation off with the SDK's `-p:EnablePackageValidation=false`, and needs no baseline.
 - **Why:** a pack without a baseline passed a break and an obsolete suppression alike, so either reached the release's
@@ -38,6 +40,8 @@ gives a pack with no previous version.*
   release published. A baseline whose manifest can't be read would compare nothing, and pass every break.
 - **Why:** a pack of the theme's MAUI part for one platform builds that platform's target alone, so it can't validate
   the other's.
+- **Why:** the SDK's package validation decides what a pack passes, so its behaviors are proven by packing, and a later
+  SDK that changes one fails the gate rather than a release.
 - **Why:** a consumer's pack publishes nothing, so validating it checks nothing a release relies on, and it needs
   neither the tooling nor a token to read a release manifest. The Linux tier's container needs neither for the same
   reason.
@@ -51,7 +55,8 @@ gives a pack with no previous version.*
     validated baseline;
   - comparing a package a release carries forward with the version it's carried at, which its pack rebuilds at that
     same version and doesn't publish;
-  - the Linux tier's container reading the latest release itself, which would take the tooling and a token into it.
+  - the Linux tier's container reading the latest release itself, which would take the tooling and a token into it;
+  - the proofs kept as a by-hand run, which a later SDK could change without any check failing.
 
 ## Suggestions, labeled text and text insertion are built as their design states
 

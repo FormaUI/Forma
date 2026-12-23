@@ -469,7 +469,8 @@ The steps:
     A package with no such version declares it has none, and only the comparison pass packs without a baseline, so a
     pack with neither fails, as
     [the decision](decisions.md#every-pack-validates-each-package-against-a-baseline-or-declares-it-has-none) sets out.
-    This is the safeguard Dev-Workflows' packages document sets out in `1.0.0-rc.4`, answering its request 24.
+    `scripts/Test-PackageValidation.ps1` proves the validator's behaviors this rests on, on every full run. This is the
+    safeguard Dev-Workflows' packages document sets out in `1.0.0-rc.4`, answering its request 24.
 
 <a id="a-security-check"></a>
 

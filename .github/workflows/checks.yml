@@ -552,6 +552,65 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # Each behavior of package validation the repository's packs rest on, proven by real packs on Windows, where the theme's
+  # MAUI part packs for both its platforms and for each alone, so a change of the SDK's validator fails here.
+  validation:
+    name: package validation
+    if: fromJSON(inputs.parts).checks
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+
+      # Exactly the SDK global.json pins, installed apart from the image's own, whose newer patch would otherwise stand in.
+      - name: Read the SDK pin
+        id: pin
+        shell: bash
+        run: |
+          version=$(jq -er .sdk.version global.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          dotnet-version: ${{ steps.pin.outputs.version }}
+
+      - name: Install the MAUI workloads
+        run: dotnet workload install maui-android maui-windows
+
+      - name: Take the Dev-Workflows release the repository follows
+        shell: pwsh
+        run: |
+          $release = (Get-Content -LiteralPath .claude/dev-workflows.json -Raw | ConvertFrom-Json).release
+          git clone --quiet --depth 1 --branch "v$release" https://github.com/AlonSoft-net/Dev-Workflows (Join-Path $HOME '.dev-workflows' "v$release")
+          if ($LASTEXITCODE -ne 0) { throw "Dev-Workflows v$release could not be cloned." }
+
+      # The token reads the latest release's manifest, which the proof's packs validate against.
+      - name: Prove package validation's behaviors
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pwsh ./scripts/Test-PackageValidation.ps1
+
+      # A behavior that no longer holds fails the job, which says so for the nightly report to file as a job failed outside
+      # its checks.
+      - name: Note the job's failure
+        if: failure() || cancelled()
+        shell: pwsh
+        run: New-Item -ItemType File -Force -Path 'artifacts/validation/job-failed' | Out-Null
+
+      - name: Keep the job's result
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: checks-validation-windows-1
+          path: artifacts/validation
+          if-no-files-found: ignore
+          retention-days: 14
+
   # The release's packages, the gate's and the MAUI part's, and the release manifest Dev-Workflows writes beside them from
   # every pack job's decisions, where the packages take versions of their own. A candidate's or a long-term line's are kept
   # as one for its release, beside the run's record of the commit it checked, the version that commit declares and each
@@ -921,7 +980,7 @@ jobs:
   # started it, and its summary says so.
   report:
     name: report
-    needs: [dependencies, gate, browser-linux, browser-windows, examples, maui-package, packages, mobile, android, early]
+    needs: [dependencies, gate, browser-linux, browser-windows, examples, maui-package, validation, packages, mobile, android, early]
     # A run cancelled as a whole files nothing; a job of it that ran out of time is reported as failed.
     if: always() && !cancelled() && fromJSON(inputs.parts).checks
     runs-on: ubuntu-latest
