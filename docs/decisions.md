@@ -7,9 +7,40 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The text edits carry the caret
+
+*December 23, 2026, by the maintainer, approving a session's proposal from a host's pre-test of `1.0.0-rc.4`, for that
+release.*
+
+- **Decided:** each edit a text source commits carries the caret it left, as offsets in the text the source counts,
+  through the edits' browser interop and the public `TextChange`. The rich text editor records that caret with each
+  state typing commits, so Undo and Redo put it back and give the canvas the focus, as they do for a state a command
+  recorded. The design is in [the DOM watcher and engine design](dom-watcher-engine-design.md).
+- **Why:** a state the canvas's typing committed recorded no selection, so a toolbar Undo or Redo of typing could put
+  neither the caret nor the focus back, as the host found. The canvas alone knows its caret as it commits, and an edit
+  carrying it can't be overtaken by a later one.
+- **Turned down:** the canvas reporting its caret on a channel of its own before each commit, which a long edit's
+  streamed transfer can arrive behind; and releasing `1.0.0-rc.4` with typed states recording no caret.
+
+## A closing dialog hands the focus to the element its owner names
+
+*December 23, 2026, by the maintainer, approving a session's proposal from a review of the fix for a host's pre-test of
+`1.0.0-rc.4`, for that release.*
+
+- **Decided:** an owner closing a dialog, or taking it away, can name the element that takes the focus as it goes, and
+  the dialog's script hands the focus to that element in the same step, in place of the element that held the focus
+  as it opened. The composer names its editor once the editor takes a dialog's insertion.
+- **Why:** in Interactive Server, the editor's own call for the focus reaches the browser a round trip after the
+  dialog goes, and the dialog's script hands the focus back to its opener on the next frame. The toolbar button that
+  opened the dialog held the focus for that round trip, so a screen reader could announce it and a space typed then
+  pressed it again.
+- **Turned down:** recording it as a gap of Interactive Server alone, to be built after `1.0.0-rc.4`.
+
 ## The editor that takes a dialog's insertion takes the focus
 
-*December 23, 2026, by the primary session, from a host's pre-test of `1.0.0-rc.4`.*
+*December 23, 2026, by the maintainer, approving a session's proposal from a host's pre-test of `1.0.0-rc.4`. It
+replaces the approved composer design's rule that the dialog's shell closes as a dialog does, handing the focus back
+to what opened it.*
 
 - **Decided:** once the editor takes the insertion a dialog confirmed, a plugin's dialog's or the rich text editor's
   own, that editor takes the focus, with its selection where the insertion left it. A cancel returns the focus to what
