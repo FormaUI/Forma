@@ -177,7 +177,8 @@ release.*
 
 - **Decided:** an owner closing a dialog, or taking it away, can name the element that takes the focus as it goes, and
   the dialog's script hands the focus to that element in the same step, in place of the element that held the focus
-  as it opened. The composer names its editor once the editor takes a dialog's insertion.
+  as it opened. The composer names its editor once the editor takes a dialog's insertion, and the rich text editor
+  names its canvas once the canvas takes the insertion of one of its own dialogs.
 - **Why:** in Interactive Server, the editor's own call for the focus reaches the browser a round trip after the
   dialog goes, and the dialog's script hands the focus back to its opener on the next frame. The toolbar button that
   opened the dialog held the focus for that round trip, so a screen reader could announce it and a space typed then

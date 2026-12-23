@@ -488,8 +488,9 @@ handed the body's answer to the editor. The insertion commits as it is handed ov
 - **The editor that takes the insertion takes the focus** in the step that closes the dialog, with its selection where
   the insertion left it, so the reader types on there. A dialog whose insertion the editor refused stays open with the
   composer's refusal, the focus in it, and a cancel returns the focus to what opened the dialog. The rich text
-  editor's own dialogs close as the canvas tries their insertion, so one the canvas refused hands the focus back to
-  what opened it.
+  editor's own dialogs stay open while the canvas tries their insertion. One the canvas took closes onto the canvas,
+  as a plugin's dialog closes onto its editor, and one the canvas refused closes handing the focus back to what opened
+  it.
 - **A cancel before the insertion commits leaves the document unchanged.** It cancels the body's work through the
   dialog's token, drops whatever the body answers, closes the dialog and returns the focus to what opened it, as the
   cancelling action does.
