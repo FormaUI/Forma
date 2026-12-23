@@ -581,6 +581,9 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
     void IEditorSelection.Focus()
         => FocusOnceRendered();
 
+    ElementReference IEditorSelection.Element
+        => _editorElement;
+
     // The canvas takes the focus as the render completes, so a dialog the render takes away no longer stands over it.
     private void FocusOnceRendered()
     {

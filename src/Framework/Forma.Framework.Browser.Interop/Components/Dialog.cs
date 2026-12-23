@@ -25,6 +25,11 @@ public sealed class Dialog(IJSEnvironment js)
     public ValueTask<bool> CloseAsync()
         => InvokeAsync("close");
 
+    /// <summary>Closes the dialog, handing the focus to <paramref name="focusTarget"/> in place of what held it as the dialog opened.</summary>
+    /// <param name="focusTarget">The element that takes the focus as the dialog closes.</param>
+    public ValueTask<bool> CloseAsync(ElementReference focusTarget)
+        => InvokeAsync("close", focusTarget);
+
     /// <summary>The options the script opens the dialog with.</summary>
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties)]
     private sealed record OpenOptions

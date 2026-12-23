@@ -394,6 +394,9 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase, IEditorSe
         StateHasChanged();
     }
 
+    ElementReference IEditorSelection.Element
+        => _textareaElement;
+
     // The textarea's selection, where null means it holds none.
     private async Task<ComposerSelection?> ReadSelectionAsync()
     {

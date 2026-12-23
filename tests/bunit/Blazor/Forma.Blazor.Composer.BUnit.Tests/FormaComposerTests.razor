@@ -3134,10 +3134,11 @@
         }
 
         [Fact]
-        public async Task Should_take_the_dialog_s_shell_away_and_give_the_editor_the_focus_once_the_editor_takes_the_insertion()
+        public async Task Should_close_the_dialog_s_shell_handing_the_focus_to_the_editor_once_the_editor_takes_the_insertion()
         {
             // Arrange
             using var ctx = new FormaComposerTests();
+            var dialogScript = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/components/Dialog.js").SetupModule("attach", _ => true);
             var cut = RenderComposer(ctx, new TestModel(), new InsertingEditorPlugin());
             var body = await OpenConfirmingAsync(cut);
             var focusedBefore = GetFocused(ctx.JSInterop).Count;
@@ -3145,9 +3146,11 @@
             // Act
             await cut.InvokeAsync(() => body.Dialog!.ConfirmAsync());
 
-            // Assert - the shell gone with the dialog, so nothing hands the focus back to what opened it, and the editor focused
+            // Assert - the shell closed in place, its script naming the element the editor's reader types into, and the editor focused
+            var close = Assert.Single(dialogScript.Invocations, invocation => invocation.Identifier == "close");
             Assert.Multiple(
-                () => Assert.Empty(cut.FindComponents<FormaComposerDialog>()),
+                () => Assert.IsType<ElementReference>(Assert.Single(close.Arguments)),
+                () => Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened),
                 () => Assert.Single(GetFocused(ctx.JSInterop).Skip(focusedBefore)));
         }
 
@@ -3267,7 +3270,7 @@
             Assert.Multiple(
                 () => Assert.True(isOpenWhileInserting),
                 () => Assert.Single(editor.Insertions),
-                () => Assert.Empty(cut.FindComponents<FormaComposerDialog>()));
+                () => Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened));
         }
 
         [Fact]
@@ -3367,7 +3370,7 @@
                 () => Assert.Equal("Initial <b>Text</b>", model.Body.Content),
                 () => Assert.Equal("Initial <b>Text</b>", fields.GetText(cut.Find("textarea"))),
                 () => Assert.Equal((19, 19), GetWrittenSelections(textEntry).Last()),
-                () => Assert.Empty(cut.FindComponents<FormaComposerDialog>()));
+                () => Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened));
         }
 
         [Fact]
@@ -3432,7 +3435,7 @@
             // Assert
             Assert.Multiple(
                 () => Assert.Equal("Initial Text", composer.Instance.Value?.Content),
-                () => Assert.Empty(cut.FindComponents<FormaComposerDialog>()));
+                () => Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened));
         }
 
         [Fact]
@@ -3661,7 +3664,7 @@
             Assert.Multiple(
                 () => Assert.Equal(["freezeSelection", "writeText", "releaseSelection", "focus"], calls),
                 () => Assert.Equal("<b>Text</b>", Assert.Single(canvas.Invocations["writeText"]).Arguments[0]),
-                () => Assert.Empty(cut.FindComponents<FormaComposerDialog>()));
+                () => Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened));
         }
 
         [Fact]

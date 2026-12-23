@@ -2,7 +2,8 @@
 @inherits FormaComponentBase
 @using Forma.Blazor.Components.Feedback
 
-<FormaDialog Opened="Opened"
+<FormaDialog @ref="_dialog"
+            Opened="Opened"
             Title="@Title"
             Size="Size"
             Options="StayOpenOnConfirm"

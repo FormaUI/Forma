@@ -9,6 +9,9 @@ public static class InteropHold
     /// <summary>The input router's registration of a scope on an element: <c>register</c>, called with the element's reference first.</summary>
     public static readonly (string Function, string ArgumentsPattern) ScopeRegistration = ("register", """^\[\{"__internalId":""");
 
+    /// <summary>The rich text canvas's script giving the canvas the focus: <c>focus</c>, called with no arguments.</summary>
+    public static readonly (string Function, string ArgumentsPattern) CanvasFocus = ("focus", """^\[\]$""");
+
     /// <summary>The .NET method a text field's edits are delivered to, which the DOM engine calls as the field's text changes or commits.</summary>
     public const string EditDelivery = "EditAsync";
 

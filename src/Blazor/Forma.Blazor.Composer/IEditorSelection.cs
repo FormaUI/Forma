@@ -2,6 +2,8 @@ namespace Forma.Blazor.Components.Composer;
 
 using Forma.Framework.Composer.Editing;
 
+using Microsoft.AspNetCore.Components;
+
 /// <summary>The selection of the editor in a composer's surface, which the composer freezes while a plugin's dialog is open, shows as its history restores a state, and gives the focus to once a dialog's insertion has gone in.</summary>
 internal interface IEditorSelection
 {
@@ -16,4 +18,7 @@ internal interface IEditorSelection
 
     /// <summary>Gives the editor the focus once it has rendered, with the selection its last edit left, so the reader types on where an insertion went.</summary>
     void Focus();
+
+    /// <summary>The element the reader types into, which a closing dialog hands the focus to.</summary>
+    ElementReference Element { get; }
 }

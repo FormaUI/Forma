@@ -48,6 +48,8 @@ public sealed partial class FormaComposerDialog : FormaComponentBase
 
     private readonly EditContext _editContext;
 
+    private FormaDialog? _dialog;
+
     /// <summary>Creates the dialog with the edit context its bound inputs use.</summary>
     public FormaComposerDialog()
     {
@@ -63,6 +65,12 @@ public sealed partial class FormaComposerDialog : FormaComponentBase
     /// <inheritdoc />
     protected override void OnParametersSet()
         => ArgumentNullException.ThrowIfNull(Messages);
+
+    /// <summary>Closes the dialog, handing the focus to <paramref name="focusTarget"/> in the step that closes it, as <see cref="FormaDialog.CloseAsync"/> does.</summary>
+    /// <param name="focusTarget">The element that takes the focus as the dialog closes.</param>
+    /// <returns>A task that completes once the dialog has closed.</returns>
+    internal Task CloseAsync(ElementReference focusTarget)
+        => _dialog?.CloseAsync(focusTarget) ?? Task.CompletedTask;
 
     // The confirming action sits outside the fields' edit context, so the dialog waits for their text itself.
     private async Task ConfirmAsync()

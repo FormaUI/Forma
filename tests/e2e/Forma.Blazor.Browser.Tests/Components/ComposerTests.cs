@@ -871,6 +871,45 @@ public sealed class ComposerTests
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft newer text</p>");
         }
 
+        // Notes the accessible name of each element outside a dialog that takes the focus from now on.
+        private const string RecordFocusOutsideDialogs = """
+            () => {
+                window.formaFocusedOutsideDialogs = [];
+                document.addEventListener('focusin', event => {
+                    if (!event.target.closest('dialog')) {
+                        window.formaFocusedOutsideDialogs.push(event.target.getAttribute('aria-label') ?? event.target.tagName);
+                    }
+                }, true);
+            }
+            """;
+
+        [Theory]
+        [InlineData("server")]
+        public async Task Should_hand_the_focus_from_a_dialog_s_insertion_to_the_canvas_while_the_canvas_s_own_call_is_late(string runtime)
+        {
+            // Arrange — the caret after "Draft", the plugin's dialog open with words in it, and the canvas's own call for the focus held, as
+            // a slow connection carries it late
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text", page => InteropHold.InstallAsync(page, InteropHold.CanvasFocus));
+            await using var _ = context;
+            await PlaceCanvasCaretAsync(page, canvas);
+            await GetCommand(page, "Plugin Commands", "check").ClickAsync();
+            await GetCommand(page, "Add Words", "check").ClickAsync();
+            var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Words" });
+            await dialog.GetByRole(AriaRole.Textbox, new() { Name = "Words" }).FillAsync(" new");
+            await page.EvaluateAsync(RecordFocusOutsideDialogs);
+
+            // Act — Insert pressed, until an element outside the dialog holds the focus
+            await dialog.GetByRole(AriaRole.Button, new() { Name = "Insert", Exact = true }).ClickAsync();
+            await WaitInPageAsync(page, "() => document.querySelector('dialog[open]') === null && document.activeElement !== document.body", DescribeFocus, null, "No element took the focus from the closed dialog");
+            var focusedOutsideDialogs = await page.EvaluateAsync<string[]>("() => window.formaFocusedOutsideDialogs");
+
+            // Assert — the canvas took the focus first, with the caret after the words, before its own call arrived
+            Assert.Equal(["Rich Text Document"], focusedOutsideDialogs);
+            await TypeInCanvasAsync(page, "er");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft newer text</p>");
+            await InteropHold.ReleaseAsync(page);
+        }
+
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_give_the_canvas_the_focus_at_the_selection_the_toolbar_s_undo_restores(string runtime)

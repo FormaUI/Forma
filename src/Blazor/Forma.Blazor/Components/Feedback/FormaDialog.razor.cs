@@ -133,6 +133,23 @@ public sealed partial class FormaDialog : FormaElementBase
         await _inputRegistration.SyncAsync(RootElement, ModalProfile, shouldRegister: _isOpen, isActive: _isOpen);
     }
 
+    /// <summary>Closes the dialog, handing the focus to <paramref name="focusTarget"/> in the step that closes it, in place of what held the
+    /// focus as the dialog opened, so no element outside the dialog takes the focus first.</summary>
+    /// <remarks>The owner closes the dialog, so <see cref="OnClose"/> isn't invoked; the owner sets <see cref="Opened"/> to false after, and
+    /// an owner taking the dialog away calls this before the render that removes it.</remarks>
+    /// <param name="focusTarget">The element that takes the focus as the dialog closes.</param>
+    /// <returns>A task that completes once the dialog's script has closed the dialog.</returns>
+    public async Task CloseAsync(ElementReference focusTarget)
+    {
+        if (!_isOpen)
+        {
+            return;
+        }
+
+        await SetClosedAsync();
+        await _dialog.CloseAsync(focusTarget);
+    }
+
     [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "The router hands every owner the action and the reason.")]
     private Task HandleDismissAsync(DismissBehavior action, DismissReason reason)
         => action switch

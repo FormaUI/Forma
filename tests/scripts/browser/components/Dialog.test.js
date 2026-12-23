@@ -250,4 +250,55 @@ describe('Dialog', () => {
             expect(document.activeElement).toBe(document.querySelector('#elsewhere'));
         });
     });
+
+    describe('handing the focus to the element its owner names', () => {
+        // The opener focused and the dialog open over it, with a control of its own holding the focus.
+        const openOverOpener = () => {
+            document.body.insertAdjacentHTML('afterbegin', '<button id="opener">Insert</button><div id="editor" tabindex="0"></div>');
+            document.querySelector('#opener').focus();
+            dialog.insertAdjacentHTML('beforeend', '<input id="field" />');
+            const handle = attach(dialog);
+            handle.open();
+            dialog.querySelector('#field').focus();
+
+            return handle;
+        };
+
+        it('closes the dialog with the focus on the element named, none other outside the dialog taking it first', () => {
+            const handle = openOverOpener();
+            const editor = document.querySelector('#editor');
+            const focused = [];
+            const record = event => focused.push(event.target.id);
+            document.addEventListener('focusin', record, true);
+            registrations.push({ dispose: () => document.removeEventListener('focusin', record, true) });
+
+            handle.close(editor);
+            dialog.dispatchEvent(new Event('close'));
+            frames.flush();
+
+            expect({ isOpen: dialog.open, active: document.activeElement, focused }).toEqual({ isOpen: false, active: editor, focused: ['editor'] });
+        });
+
+        it('keeps the dialog where it stood in the document', () => {
+            const handle = openOverOpener();
+            const next = document.createElement('p');
+            dialog.after(next);
+
+            handle.close(document.querySelector('#editor'));
+
+            expect({ isConnected: dialog.isConnected, nextSibling: dialog.nextElementSibling }).toEqual({ isConnected: true, nextSibling: next });
+        });
+
+        it('hands the focus to the element named once its owner took the dialog away', () => {
+            const handle = openOverOpener();
+            const editor = document.querySelector('#editor');
+            dialog.remove();
+
+            handle.close(editor);
+            handle.dispose();
+            frames.flush();
+
+            expect(document.activeElement).toBe(editor);
+        });
+    });
 });

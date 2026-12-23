@@ -79,6 +79,13 @@ set out. What Forma gained before its first release, month by month, is in [the 
   await receiver.EditAsync(token, revision, startIndex, removedLength, insertedText, isCommit,
       new TextRange { Start = 5, End = 5 }, new TextRange { Start = 3, End = 3 });
   ```
+- `FormaDialog.CloseAsync(ElementReference focusTarget)` closes the dialog and hands the focus to the element its owner
+  names in the same step, so no element outside the dialog takes the focus first, as
+  [native dialogs](docs/dom-watcher-engine-design.md#native-dialogs) set out. A dialog its owner closes without naming
+  an element hands the focus back to what opened it, as before. The composer closes a plugin's dialog this way once the
+  editor takes the insertion, so in Interactive Server the editor takes the focus as the dialog closes, where the
+  toolbar button that opened the dialog held it for a round trip first and a Space typed meanwhile opened the dialog
+  again.
 - The rich text canvas puts back the selection it remembers when it takes the focus while the document's selection lies
   outside it, as a Tab into it or a dialog handing it the focus leaves it, where WebKit put the caret at the canvas's
   start.

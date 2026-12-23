@@ -5,7 +5,8 @@
  * than on its content is a scrim click. A dialog closing hands the focus back to what held it as
  * the dialog opened, as the browser does, and where that has gone with a menu that closed, to its
  * nearest ancestor that can take the focus; where both have gone with what a surface took away, as
- * a list removing the item a command confirmed in the dialog, to the heir that surface names.
+ * a list removing the item a command confirmed in the dialog, to the heir that surface names. An owner closing the
+ * dialog can name the element that takes the focus instead, which takes it as the dialog closes.
  */
 
 import { FocusHeirs } from '../focus/FocusHeirs.js';
@@ -74,8 +75,34 @@ class Dialog {
         }, { signal });
     }
 
-    close() {
+    /**
+     * @param {HTMLElement | null} focusTarget The element that takes the focus as the dialog closes, in place of what held
+     * it as the dialog opened, or null to hand it back to that.
+     */
+    close(focusTarget = null) {
         this.#release();
+
+        if (focusTarget) {
+            this.#closeFocusing(focusTarget);
+        } else if (this.#dialog.open) {
+            this.#dialog.close();
+        }
+    }
+
+    // The browser's own close of a modal dialog focuses what held the focus as it opened, so the dialog leaves the top layer first,
+    // by going from the document and coming back, which moves the focus nowhere, and closes as a dialog that isn't modal once the
+    // target holds the focus. All of it runs in one step, so no element outside the dialog takes the focus before the target.
+    #closeFocusing(focusTarget) {
+        this.#focusReturn = null;
+
+        if (this.#dialog.open && this.#dialog.isConnected) {
+            const parent = this.#dialog.parentNode;
+            const nextSibling = this.#dialog.nextSibling;
+            this.#dialog.remove();
+            parent.insertBefore(this.#dialog, nextSibling);
+        }
+
+        focusTarget.focus();
 
         if (this.#dialog.open) {
             this.#dialog.close();

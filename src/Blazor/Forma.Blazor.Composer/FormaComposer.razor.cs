@@ -3,6 +3,7 @@ namespace Forma.Blazor.Components.Composer;
 using System.Diagnostics.CodeAnalysis;
 
 using Forma.Blazor.Components.Composer.Assets;
+using Forma.Blazor.Components.Composer.Dialogs;
 using Forma.Blazor.Components.Composer.PlainTextEditor;
 using Forma.Blazor.Components.Composer.Plugins;
 using Forma.Blazor.Components.Feedback;
@@ -67,6 +68,7 @@ public sealed partial class FormaComposer(
 
     // The room the last dialog opened was given, which its shell keeps once it has closed.
     private ComposerDialogSize? _dialogShellSize;
+    private FormaComposerDialog? _dialogShell;
 
     // The confirmation of the open dialog under way, which a confirmation asked for before it ends is.
     private Task? _dialogConfirmation;
@@ -815,8 +817,9 @@ public sealed partial class FormaComposer(
 
             if (isInserted)
             {
+                await CloseShellFocusingEditorAsync();
                 await CloseDialogAsync();
-                FocusEditorAfterDialog();
+                _editorSelection?.Focus();
             }
             else
             {
@@ -840,15 +843,13 @@ public sealed partial class FormaComposer(
         }
     }
 
-    // The editor that took a dialog's insertion takes the focus, so the reader types on where the insertion went. The dialog's shell goes
-    // with the dialog, rather than closing in place, since a closing dialog hands the focus back to what opened it, and the composer draws
-    // itself without it before the editor renders, so the editor takes the focus once no dialog stands over it.
-    private void FocusEditorAfterDialog()
-    {
-        _dialogShellSize = null;
-        StateHasChanged();
-        _editorSelection?.Focus();
-    }
+    // The editor that took a dialog's insertion takes the focus, so the reader types on where the insertion went: the shell closes handing
+    // the focus to the editor's element in the step that closes it, before the render that takes the dialog's body away, and the editor
+    // then puts its selection back as it renders.
+    private Task CloseShellFocusingEditorAsync()
+        => _dialogShell is { } dialogShell && _editorSelection is { } editorSelection
+            ? dialogShell.CloseAsync(editorSelection.Element)
+            : Task.CompletedTask;
 
     private void ClearDialog()
     {

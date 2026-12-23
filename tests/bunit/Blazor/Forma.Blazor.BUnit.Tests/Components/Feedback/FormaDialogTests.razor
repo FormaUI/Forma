@@ -338,6 +338,27 @@
         }
 
         [Fact]
+        public async Task Should_close_handing_the_focus_to_the_element_its_owner_names_without_raising_its_close()
+        {
+            // Arrange
+            using var ctx = new FormaDialogTests();
+            var closes = 0;
+            var cut = ctx.Render(
+                @<FormaDialog Opened="true" OnClose="@(() => closes++)" />);
+            var dialog = cut.FindComponent<FormaDialog>().Instance;
+            var focusTarget = new ElementReference("editor");
+
+            // Act
+            await cut.InvokeAsync(() => dialog.CloseAsync(focusTarget));
+
+            // Assert — the script closed it naming the element, and the owner heard of no close it didn't make
+            var close = Assert.Single(ctx.Dialog.Invocations, invocation => invocation.Identifier == "close");
+            Assert.Multiple(
+                () => Assert.Equal("editor", Assert.IsType<ElementReference>(Assert.Single(close.Arguments)).Id),
+                () => Assert.Equal(0, closes));
+        }
+
+        [Fact]
         public async Task Should_leave_the_dialog_open_when_the_router_ignores_the_request()
         {
             // Arrange
