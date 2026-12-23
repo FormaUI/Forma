@@ -258,10 +258,11 @@ A change with no UI, a service's or a script's that nothing renders, runs no bro
   reads a coordinator, a published host or a shared build property that may have moved beneath it.
 - **An authoritative gate runs on an immutable snapshot,** an export or a worktree of the commit, with its own build
   output and its own resources where they'd collide, never on the tree being edited, so the next change is made while
-  it runs. One gate worktree is kept for it and moved to each commit a gate closes, so its build is incremental rather
-  than the whole solution's from nothing, and the gate runs the steps its change set reaches: the build, the tests of
-  the affected projects, the format check where C# changed, the locale lint where strings changed, the build's own
-  tests where a build script changed and the task programs' tests where a task program did. The machine's one Android emulator is never shared by two runs.
+  it runs. One gate worktree is kept for it, locked so the cleanup keeps it, and moved to each commit a gate closes,
+  so its build is incremental rather than the whole solution's from nothing, and the gate runs the steps its change
+  set reaches: the build, the tests of the affected projects, the format check where C# changed, the locale lint where
+  strings changed, the build's own tests where a build script changed and the task programs' tests where a task
+  program did. The machine's one Android emulator is never shared by two runs.
 - **A failure outside the change is recorded and investigated independently,** preferably by another agent in a
   worktree of its own, and blocks the work only where it invalidates the change's verification.
 
@@ -331,9 +332,9 @@ sets out, and a text a field took before its edits listened reaches the componen
 
 ## Branches and releases
 
-Forma follows [Dev-Workflows `1.0.0-rc.3`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/README.md): its [branches](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/branches.md)
+Forma follows [Dev-Workflows `1.0.0-rc.4`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/README.md): its [branches](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/docs/branches.md)
 set out how work lands on `dev` and how a candidate is stabilized on `candidate`, and its
-[releases](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/releases.md) how the release command moves `main` to the candidate's tested commit and how its
+[releases](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/docs/releases.md) how the release command moves `main` to the candidate's tested commit and how its
 tag is released. What Forma adds is when each of its gates runs. CI runs the full gate on four occasions alone, and the fast
 gate on a fork's pull request; a push to `dev` or to a fix or feature branch runs nothing, since whoever pushes runs the
 fast gate first. Within a run, each job runs where the change reaches it, as Dev-Workflows' `actions/reach` works it out

@@ -36,11 +36,11 @@ beside it, as the repository's build documentation sets out with every command a
 - Do land a change set through an integration branch where `affected.ps1` says its checks don't run on one machine,
   and let CI's full gate be its broad run; where it's made, run its targeted checks, the probe proving a fix and the
   fast gate.
-- Do keep one gate worktree, `.sandbox/worktrees/gate`, and move it to each commit a gate closes, so its build is
-  incremental; run there the steps the set reaches, `compile.ps1`, `test.ps1 DotNet -Project <name> -NoBuild` for
-  each affected project, `format.ps1` where C# changed, the locale lint where strings changed, the build's own tests
-  where a build script changed and `tasks.ps1` where a task program did, rather than every step of `build.ps1
-  DotNet`.
+- Do keep one gate worktree, `.sandbox/worktrees/gate`, locked with the reason it's kept, and move it to each commit
+  a gate closes, so its build is incremental; run there the steps the set reaches, `compile.ps1`, `test.ps1 DotNet
+  -Project <name> -NoBuild` for each affected project, `format.ps1` where C# changed, the locale lint where strings
+  changed, the build's own tests where a build script changed and `tasks.ps1` where a task program did, rather than
+  every step of `build.ps1 DotNet`.
 - Don't run two checks on the one Android emulator at once.
 - Do run `loop.ps1`, `linux.ps1`, `Start-Showcase.ps1` and `Invoke-SecurityScan.ps1` as they are, never inside
   `Invoke-HeavyRun`: each takes one of the machine's run slots itself, for its heavy part alone, and a run that holds a

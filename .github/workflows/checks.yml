@@ -381,7 +381,7 @@ jobs:
       - name: Decide the packages' versions
         id: pass
         if: runner.os == 'Linux' && matrix.attempt == 1
-        uses: AlonSoft-net/Dev-Workflows/actions/comparison-pass@8f7169d35fdfd6b28659db93aa68084febf7bee2 # v1.0.0-rc.3
+        uses: AlonSoft-net/Dev-Workflows/actions/comparison-pass@1d302690f76fd9d919b5fbe70c044e3131612d84 # v1.0.0-rc.4
         with:
           commit: ${{ inputs.commit }}
           # The build reads the product version, a suffix or none.
@@ -480,7 +480,7 @@ jobs:
 
       - name: Decide the MAUI part's version
         id: pass
-        uses: AlonSoft-net/Dev-Workflows/actions/comparison-pass@8f7169d35fdfd6b28659db93aa68084febf7bee2 # v1.0.0-rc.3
+        uses: AlonSoft-net/Dev-Workflows/actions/comparison-pass@1d302690f76fd9d919b5fbe70c044e3131612d84 # v1.0.0-rc.4
         with:
           commit: ${{ inputs.commit }}
           earlier: ${{ runner.temp }}/earlier-decisions
@@ -560,7 +560,7 @@ jobs:
 
       - name: Write the release manifest
         id: manifest
-        uses: AlonSoft-net/Dev-Workflows/actions/release-manifest@8f7169d35fdfd6b28659db93aa68084febf7bee2 # v1.0.0-rc.3
+        uses: AlonSoft-net/Dev-Workflows/actions/release-manifest@1d302690f76fd9d919b5fbe70c044e3131612d84 # v1.0.0-rc.4
         with:
           packages: packages
           commit: ${{ inputs.commit }}
@@ -625,7 +625,7 @@ jobs:
 
       - name: Record the commit, its version and its packages
         if: github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/'))
-        uses: AlonSoft-net/Dev-Workflows/actions/gate-record@8f7169d35fdfd6b28659db93aa68084febf7bee2 # v1.0.0-rc.3
+        uses: AlonSoft-net/Dev-Workflows/actions/gate-record@1d302690f76fd9d919b5fbe70c044e3131612d84 # v1.0.0-rc.4
         with:
           commit: ${{ inputs.commit }}
           packages: packages
@@ -937,6 +937,6 @@ jobs:
           ref: ${{ inputs.commit }}
 
       - name: Check the documents' links
-        uses: AlonSoft-net/Dev-Workflows/actions/documents@8f7169d35fdfd6b28659db93aa68084febf7bee2 # v1.0.0-rc.3
+        uses: AlonSoft-net/Dev-Workflows/actions/documents@1d302690f76fd9d919b5fbe70c044e3131612d84 # v1.0.0-rc.4
         with:
           exclude: .git .sandbox node_modules artifacts bin obj

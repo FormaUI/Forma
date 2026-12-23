@@ -1,7 +1,7 @@
 # Decisions
 
 The decisions a later session must keep for Forma, newest first, as
-[What outlives a session](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/records.md#what-outlives-a-session)
+[What outlives a session](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/docs/records.md#what-outlives-a-session)
 sets out: each with what was decided, who decided it and when, why, and what was turned down. A decision that another
 document states, such as a design or a skill, is kept by that document, and its entry links it. A decision that
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
@@ -63,10 +63,11 @@ requests 59 and 60.*
   The compatibility guarantee begins at `1.0.0`. From then on, Semantic Versioning applies: a patch fixes, a minor
   release adds compatibly, and only a major release breaks.
   [Dev-Workflows' `1.0.0-rc.3` stages](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/versions.md#stages)
-  freeze a release candidate's contract. Its `1.0.0-rc.4` plans its request 22, which lets a release candidate break
-  on the maintainer's recorded decision, and its maintainer approved for that release Forma's request to it, its
-  request 24, which lets a project's maintainer record once that its release candidates before the first stable
-  release take deliberate breaks. This decision is that record, so it is each break's explicit decision, and a break
+  freeze a release candidate's contract. Its `1.0.0-rc.4` answers its request 22, which lets a release candidate
+  break on the maintainer's recorded decision, and Forma's request to it, its request 24, which lets a project's
+  maintainer record once that its release candidates before the first stable release take deliberate breaks, as
+  [A standing decision before the first stable release](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/docs/versions.md#a-standing-decision-before-the-first-stable-release)
+  sets out. This decision is that record, so it is each break's explicit decision, and a break
   needs no entry of its own. The changelog line, the documents it updates and its review still record each break.
 - **Package validation keeps every break a reviewed one:** a release's pack still compares each package with its
   previous release candidate or stable version, so a break the validator finds fails the pack. A deliberate break
@@ -100,7 +101,7 @@ requests 59 and 60.*
 ## Forma's release candidates add compatibly
 
 *December 22, 2026, by the maintainer, revising Dev-Workflows' release candidate stage across all his projects, as
-Forma's request to Dev-Workflows carries, filed there as its request 22 and planned for its `1.0.0-rc.4`. Supersedes what
+Forma's request to Dev-Workflows carries, filed there as its request 22 and answered in its `1.0.0-rc.4`. Supersedes what
 [Forma's next release is its first release candidate](#formas-next-release-is-its-first-release-candidate-100-rc1)
 allows its contract, the release of
 [the authorize route view is built as its design states](#the-authorize-route-view-is-built-as-its-design-states), and
@@ -1402,7 +1403,7 @@ declaration to its own package.*
   - a fix known before the release goes into it, unless the maintainer puts it later.
 
   A commit carries no closing keyword, such as `Fixes`.
-  [When a release is cut](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/releases.md#when-a-release-is-cut)
+  [When a release is cut](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/docs/releases.md#when-a-release-is-cut)
   states the general rule: a release carries every fix known when its candidate is cut.
 - **Why:** the nightly run opens an issue for each failing check, comments on it each night the check fails, and
   closes none. The open issues are where a flaky or failing check shows, so a release planned without them misses what

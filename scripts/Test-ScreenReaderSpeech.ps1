@@ -96,6 +96,9 @@ $nvdaHome = Join-Path $tools 'nvda'
 # programs holding it have since let go of.
 $heldFolder = Join-Path (Split-Path -Parent $tools) 'locked'
 
+# The marker that keeps the installed tools through the cleanup, its first line naming what needs them.
+$keepPath = Join-Path (Split-Path -Parent $tools) '.keep'
+
 function Remove-Tree {
     param([Parameter(Mandatory)] [string] $Path)
 
@@ -177,8 +180,13 @@ if ($Uninstall) {
         }
     }
 
-    if ((Test-Path -LiteralPath $tools) -and -not (Get-ChildItem -LiteralPath $tools -Force) -and $PSCmdlet.ShouldProcess($tools, 'remove the empty folder')) {
+    if ((Test-Path -LiteralPath $tools) -and -not (Get-ChildItem -LiteralPath $tools -Force) -and $PSCmdlet.ShouldProcess($tools, 'remove the empty folder and the marker that kept it')) {
         Remove-Item -LiteralPath $tools -Force
+
+        if (Test-Path -LiteralPath $keepPath) {
+            Remove-Item -LiteralPath $keepPath -Force
+        }
+
         Remove-EmptyParent -Path $tools
     }
 
@@ -192,6 +200,11 @@ if ($Uninstall) {
     }
 
     return
+}
+
+if (-not $WhatIfPreference -and -not (Test-Path -LiteralPath $keepPath)) {
+    New-Item -ItemType Directory -Force -Path $tools | Out-Null
+    Set-Content -LiteralPath $keepPath -Value 'the tools Test-ScreenReaderSpeech.ps1 installs and runs again: NVDA, its browsers and its .NET SDK' -Encoding utf8NoBOM
 }
 
 $recorder = Join-Path $PSScriptRoot 'nvda' 'formaSpeechRecorder.py'

@@ -51,6 +51,7 @@ $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $declarationPath = Join-Path $repositoryRoot '.config' 'android.json'
 $root = Join-Path $repositoryRoot '.sandbox' 'android'
 $recordPath = Join-Path $root 'environment.json'
+$keepPath = Join-Path $root '.keep'
 $avdHome = Join-Path $root 'avd'
 $extension = if ($IsWindows) { '.bat' } else { '' }
 
@@ -365,6 +366,12 @@ if (-not $sdk) {
 }
 
 $record = if ($record) { $record } else { @{ sdk = $sdk; jdk = $null; packagesAdded = @(); declaration = $null } }
+
+# The marker that keeps the environment through the cleanup, its first line naming what needs it.
+if (-not (Test-Path -LiteralPath $keepPath)) {
+    New-Item -ItemType Directory -Force -Path $root | Out-Null
+    Set-Content -LiteralPath $keepPath -Value 'the Android environment Install-Android.ps1 installs, which the Android checks run on' -Encoding utf8NoBOM
+}
 
 # The JDK, the release declared in place of any other the script installed.
 $jdk = Join-Path $root "jdk-$($declaration.jdk)"
