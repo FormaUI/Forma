@@ -244,8 +244,9 @@ trigger typed. Their answers merge in registration order, and the result is the 
   provider answers first.
 - **Each provider's suggestions keep their own order,** after those of the providers registered before it.
 - **The same `Text` from two providers is one suggestion:** the first, since accepting either writes the same text.
-- **Suggestions are never merged by label.** Two with the same label and description and different texts both stay,
-  and each then shows its `Text` as its description, so a reader can tell them apart.
+- **Each suggestion shows its label and description as its provider gives them.** Suggestions are never merged by
+  label, and making each one distinct to the reader is the host's: its provider gives each a label or a description
+  of its own, as a member's unique username.
 - **The merged `TotalCount` is the sum, for each provider, of its `TotalCount` or its count of suggestions,** where
   any provider gives one, and null where none does.
 - **A provider that throws fails the component,** as a single provider's failure does, and the others' answers to

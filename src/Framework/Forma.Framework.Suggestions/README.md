@@ -89,8 +89,10 @@ var provider = new CompositeSuggestionProvider(members, tags, emoji);
 - **Each provider's suggestions keep their own order,** after those of the providers before it.
 - **The same `Text` from two providers is one suggestion,** the first, since accepting either
   writes the same text.
-- **Suggestions are never merged by label.** Where two share a label and a description, each
-  takes its `Text` as its description, so a reader can tell them apart.
+- **Each suggestion shows its `Label` and `Description` as its provider gives them,** and
+  suggestions are never merged by label. Making each one distinct to the reader is the host's:
+  give two suggestions that share a label descriptions of their own, such as each member's
+  unique username, so the reader can tell which one they choose.
 - **The merged `TotalCount` is the sum, for each provider, of its `TotalCount` or its count of
   suggestions,** where any provider gives a `TotalCount`, and null where none does.
 - **A provider's failure fails the search.** It cancels the other providers' token, and once every

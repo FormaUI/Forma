@@ -238,7 +238,7 @@ public sealed class CompositeSuggestionProviderTests
         }
 
         [Fact]
-        public async Task Should_describe_each_suggestion_sharing_a_label_and_description_by_its_text()
+        public async Task Should_keep_each_suggestion_sharing_a_label_as_its_provider_gave_it()
         {
             // Arrange
             var first = new HeldSuggestionProvider("@");
@@ -247,55 +247,19 @@ public sealed class CompositeSuggestionProviderTests
 
             // Act
             var search = provider.FindSuggestionsAsync(MemberSearch, TestContext.Current.CancellationToken);
-            first.Answer(new Suggestion("@ana.levi", "Ana") { Description = "Design" }, new Suggestion("@anat", "Anat"));
-            second.Answer(
-                new Suggestion("@ana.cohen", "Ana") { Description = "Design" },
-                new Suggestion("@ana.mor", "Ana") { Description = "Sales" });
+            first.Answer(new Suggestion("@ana.levi", "Ana") { Description = "Design" }, new Suggestion("@ana.mor", "Ana"));
+            second.Answer(new Suggestion("@ana.cohen", "Ana") { Description = "Design" }, new Suggestion("@ana.ruiz", "Ana"));
             var matches = await search;
 
             // Assert
             Assert.Equal(
                 [
-                    ("@ana.levi", "Ana", "@ana.levi"),
-                    ("@anat", "Anat", null),
-                    ("@ana.cohen", "Ana", "@ana.cohen"),
-                    ("@ana.mor", "Ana", "Sales"),
+                    ("@ana.levi", "Ana", "Design"),
+                    ("@ana.mor", "Ana", null),
+                    ("@ana.cohen", "Ana", "Design"),
+                    ("@ana.ruiz", "Ana", null),
                 ],
                 matches.Suggestions.Select(suggestion => (suggestion.Text, suggestion.Label, suggestion.Description)));
-        }
-
-        [Fact]
-        public async Task Should_describe_each_suggestion_sharing_a_label_without_a_description_by_its_text()
-        {
-            // Arrange
-            var members = new HeldSuggestionProvider("@");
-            var provider = CreateProvider(members);
-
-            // Act
-            var search = provider.FindSuggestionsAsync(MemberSearch, TestContext.Current.CancellationToken);
-            members.Answer(new Suggestion("@ana.levi", "Ana"), new Suggestion("@ana.cohen", "Ana"));
-            var matches = await search;
-
-            // Assert
-            Assert.Equal(["@ana.levi", "@ana.cohen"], matches.Suggestions.Select(suggestion => suggestion.Description));
-        }
-
-        [Fact]
-        public async Task Should_keep_the_description_of_a_suggestion_two_providers_answer_alike()
-        {
-            // Arrange
-            var first = new HeldSuggestionProvider("@");
-            var second = new HeldSuggestionProvider("@");
-            var provider = CreateProvider(first, second);
-
-            // Act
-            var search = provider.FindSuggestionsAsync(MemberSearch, TestContext.Current.CancellationToken);
-            first.Answer(new Suggestion("@ana", "Ana") { Description = "Design" });
-            second.Answer(new Suggestion("@ana", "Ana") { Description = "Design" });
-            var matches = await search;
-
-            // Assert
-            Assert.Equal([("@ana", "Ana", "Design")], matches.Suggestions.Select(suggestion => (suggestion.Text, suggestion.Label, suggestion.Description)));
         }
 
         [Fact]

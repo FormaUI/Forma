@@ -9,8 +9,7 @@ using System.Text;
 /// <para>
 /// Every provider asked is awaited before the merged answer is made, so its order never depends on which provider answers first. Each
 /// provider's suggestions keep their own order, after those of the providers before it. Of the suggestions with the same
-/// <see cref="Suggestion.Text"/>, the first stays. Suggestions with the same <see cref="Suggestion.Label"/> and
-/// <see cref="Suggestion.Description"/> all stay, each taking its <see cref="Suggestion.Text"/> as its description. The merged
+/// <see cref="Suggestion.Text"/>, the first stays, and every suggestion stays as its provider gave it. The merged
 /// <see cref="SuggestionMatches.TotalCount"/> sums, for each provider, its total count or its count of suggestions, and is null where no
 /// provider gives a total count.
 /// </para>
@@ -146,13 +145,7 @@ public sealed class CompositeSuggestionProvider : ISuggestionProvider
             }
         }
 
-        var labelCounts = mergedSuggestions
-            .CountBy(suggestion => (suggestion.Label, suggestion.Description))
-            .ToDictionary();
-
-        return new SuggestionMatches([.. mergedSuggestions.Select(suggestion => labelCounts[(suggestion.Label, suggestion.Description)] > 1
-            ? suggestion with { Description = suggestion.Text }
-            : suggestion)])
+        return new SuggestionMatches(mergedSuggestions)
         {
             TotalCount = hasTotalCount ? (int)Math.Min(totalCount, int.MaxValue) : null,
         };

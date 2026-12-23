@@ -52,8 +52,8 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
    [Several providers](suggestions-design.md#several-providers) as a type of the assembly's own, which the text
    fields and the composer both use.
    - Gate: unit tests prove the trigger rule over surrogate pairs, marks, letters, digits and white space, and the
-     merge: registration order, the same text from two providers, the same label for two texts, a mixed
-     `TotalCount`, answers arriving out of order and one provider failing.
+     merge: registration order, the same text from two providers, the same label for two texts kept as given, a
+     mixed `TotalCount`, answers arriving out of order and one provider failing.
    - The merge is `CompositeSuggestionProvider`, a provider made of the providers it merges. It checks each
      provider's triggers as it's given one, so a text field and the composer throw where each makes it, from its
      one provider or from the providers in an editor's scope. A provider's failure cancels the token the others

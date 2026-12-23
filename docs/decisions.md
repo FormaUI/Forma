@@ -310,6 +310,19 @@ to what opened it. Its rule for the rich text editor's own dialog superseded the
   found walking the candidate.
 - **Turned down:** returning the focus to the opener after a confirmation too, as the APG dialog pattern does by
   default, which suits a dialog whose result isn't where the reader works next.
+## A host makes its suggestions distinct to the reader
+
+*December 23, 2026, by the maintainer, amending the suggestions design before its contracts landed.*
+
+- **Decided:** each suggestion shows its label and description as its provider gives them, and suggestions are never
+  merged by label. Making each one distinct to the reader is the host's: its provider gives two that share a label
+  descriptions of their own, such as each member's unique username. The same text from two providers stays one
+  suggestion, as [Several providers](suggestions-design.md#several-providers) states.
+- **Why:** a provider's suggestions refer to what the host keeps unique, such as a username, so the host knows how to
+  tell two apart, and a rule of Forma's can only guess.
+- **Turned down:** the approved design's rule, which gave each suggestion sharing a label and a description its text
+  as its description. It still left two rows alike where one suggestion's description was another's text, and making
+  it certain would take repeated passes for a case only a provider written that way meets.
 
 ## Leftovers are removed from the first listing on
 
