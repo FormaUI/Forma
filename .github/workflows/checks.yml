@@ -340,6 +340,15 @@ jobs:
         with:
           dotnet-version: ${{ steps.pin.outputs.version }}
 
+      # A pack outside a release validates each package against the latest release's, which the tooling of the Dev-Workflows
+      # release the repository follows finds, so the job holds that release's checkout where a machine does.
+      - name: Take the Dev-Workflows release the repository follows
+        shell: pwsh
+        run: |
+          $release = (Get-Content -LiteralPath .claude/dev-workflows.json -Raw | ConvertFrom-Json).release
+          git clone --quiet --depth 1 --branch "v$release" https://github.com/AlonSoft-net/Dev-Workflows (Join-Path $HOME '.dev-workflows' "v$release")
+          if ($LASTEXITCODE -ne 0) { throw "Dev-Workflows v$release could not be cloned." }
+
       - name: Install the WebView2 runtime
         if: runner.os == 'Windows'
         shell: pwsh
@@ -394,7 +403,8 @@ jobs:
       # Where the comparison pass decided, the examples' pack packs each package at its version, validates each one it
       # publishes against its previous version where that is a release candidate or a stable release, and drops the rebuild of
       # each one the release carries forward, which the example hosts restore from nuget.org as published; every other run
-      # packs every package at the product version. The token reads the previous release's release manifest.
+      # packs every package at the product version, validated against the latest release's. The token reads the release
+      # manifest compared against.
       - name: Run the examples' checks
         shell: pwsh
         env:

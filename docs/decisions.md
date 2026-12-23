@@ -7,6 +7,39 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## Every pack validates each package against a baseline or declares it has none
+
+*December 23, 2026, by a session, taking as the package versions plan's step 11 the safeguard Dev-Workflows
+`1.0.0-rc.4` sets out for Forma's request to it, its request 24, which the maintainer approved. Supersedes the permit
+that [Forma's contract changes before `1.0.0` wherever a better design calls for it](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it)
+gives a pack with no previous version.*
+
+- **Decided:** every pack compares each package with its own previous version where that version is a release
+  candidate or a stable release, through the file `Write-PackageBaselineFile` writes, as
+  [the repository document](repository-structure.md#branches-and-releases) sets out. A release's pack reads the
+  versions from its pack job's decisions, and every other pack, a CI check's or one on a machine, from the latest
+  release below the product version. The file declares that every other package has no baseline: one the release
+  manifest gives no such version, one new since that release among them, and in a release's pack one the release
+  carries forward. `Directory.Build.targets` fails a pack that names no baseline and declares none, unless it's the
+  comparison pass's, and permits unnecessary suppressions in those two alone, as
+  [Dev-Workflows' packages document](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/docs/packages.md#validating-from-the-first-release-candidate)
+  sets out.
+- **Decided:** a pack that only builds packages to build against, as a consumer packing Forma from source into a local
+  feed does, turns validation off with the SDK's `-p:EnablePackageValidation=false`, and needs no baseline.
+- **Why:** a pack without a baseline passed a break and an obsolete suppression alike, so either reached the release's
+  pack before anything failed. With a baseline in every pack, a break fails the first check that packs it, and a
+  missing baseline fails rather than passing as none. A consumer's pack publishes nothing, so validating it checks
+  nothing a release relies on, and it needs neither the tooling nor a token to read a release manifest.
+- **Turned down:**
+  - keeping the permit for every pack outside a release, which hides a break until the release;
+  - a consumer's pack declaring `PackageHasNoBaseline`, which says no release candidate or stable release published
+    the package, and so would be false of every package a release published;
+  - naming each package without a baseline one by one, which a pack outside a release can't, having no decisions that
+    list its packages; the latest release's manifest lists every package it holds, so one it gives no release
+    candidate or stable version has none;
+  - comparing a package a release carries forward with the version it's carried at, which its pack rebuilds at that
+    same version and doesn't publish.
+
 ## Suggestions, labeled text and text insertion are built as their design states
 
 *December 22, 2026, by the maintainer, approving a session's proposal with the maintainer's own amendments, for a host's
@@ -48,7 +81,9 @@ requests 59 and 60.*
 
 *December 22, 2026, by the maintainer. Supersedes
 [Forma's release candidates add compatibly](#formas-release-candidates-add-compatibly), and revises why
-[package validation compares a package with its previous release candidate or stable version](#package-validation-compares-a-package-with-its-previous-release-candidate-or-stable-version).*
+[package validation compares a package with its previous release candidate or stable version](#package-validation-compares-a-package-with-its-previous-release-candidate-or-stable-version).
+Its permit for a pack with no previous version superseded on December 23, 2026 by
+[every pack validates each package against a baseline or declares it has none](#every-pack-validates-each-package-against-a-baseline-or-declares-it-has-none).*
 
 - **Decided:** until `1.0.0`, Forma puts correctness, consistency, maintainability and the quality of its public API
   before compatibility. A release before `1.0.0`, a release candidate among them, may break what the release before it

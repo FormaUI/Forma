@@ -1078,40 +1078,49 @@ sets out. The root properties file holds the product version, which a commit on 
 final run. A release publishes each package that changed at that version, and carries every other one forward at the
 version of the release that published it. Its release manifest lists each package's version.
 
-**The pack validates each package it publishes against the package's own previous version,** where that version is a
-release candidate or a stable release, through the file `Write-PackageBaselineFile` writes from the pack job's
-decisions. Every full run's examples job packs this way, the integration run's included, so a break the validator
-finds fails the run that first carries it. Until `1.0.0`, a release may break the contract wherever a better design
-calls for it, as
+**Every pack validates each package against the package's own previous version,** where that version is a release
+candidate or a stable release, through the file `Write-PackageBaselineFile` writes:
+
+- **A release's pack** reads each package's previous version from the pack job's decisions, as the examples job of
+  every full run packs, the integration run's included.
+- **Every other pack** reads it from the latest release below the product version: the examples job's other runs, the
+  full workflow's tip build, and the browser and mobile checks' packs on a machine. A break the validator finds
+  therefore fails the first pack that carries it.
+- **A package with no such version declares in the file that it has none,** one new since that release among them,
+  and so does one a release carries forward, which its pack rebuilds at the version it's carried at.
+- **`Directory.Build.targets` fails a pack that names no baseline and declares none,** unless it's the comparison
+  pass's, so a missing baseline never passes as none. The stamp it touches is among validation's inputs, so each pack
+  validates again, against the baseline it was given.
+- **A pack that only builds packages to build against,** as a consumer packing Forma from source into a local feed
+  does, turns validation off with `-p:EnablePackageValidation=false`, and so needs no baseline. Such a pack publishes
+  nothing, and every pack that publishes validates.
+
+Until `1.0.0`, a release may break the contract wherever a better design calls for it, as
 [the decision record](decisions.md#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it) sets out,
 and a deliberate break passes validation this way:
 
-1. **The change generates its package's suppressions,** removing the project's `obj` and packing the package against
-   its previous version, which the file of each package's previous version names, as the release's pack does:
+1. **The change generates its package's suppressions,** packing the package against the latest release, as every pack
+   does:
 
    ```powershell
    Import-Module ~/.dev-workflows/v1.0.0-rc.4/modules/Dev-Workflows.psd1
    Import-Module ./scripts/build/Forma.Build.psd1
-   '{ "baseline": "<latest release>", "baselineManifest": "<latest release>", "packages": [{ "ecosystem": "NuGet", "id": "<package id>", "published": true }] }' |
-       Set-Content .sandbox/baselines/decisions.json
-   $baselines = Write-PackageBaselineFile -Decisions .sandbox/baselines/decisions.json -Repository FormaUI/Forma -Path .sandbox/baselines/package-baselines.props
+   $baselines = Write-PackageBaselineFile -Version (Initialize-BuildContext).Version -Repository FormaUI/Forma -Path .sandbox/baselines/package-baselines.props
    dotnet pack <project> -c Release $baselines -p:ApiCompatGenerateSuppressionFile=true
    ```
 
-   The decisions name the latest release and the package, as the pack job's comparison pass writes them, and
-   `Write-PackageBaselineFile` reads the package's previous version from that release's release manifest on its
-   GitHub release, answering the `-p:FormaPackageBaselines=<file>` the pack takes. The file sets the version for that
+   `Write-PackageBaselineFile` reads each package's previous version from the latest release's release manifest on its
+   GitHub release, answering the `-p:FormaPackageBaselines=<file>` the pack takes. The file sets each version for its
    package alone: a global `-p:PackageValidationBaselineVersion` reaches every project the package references, whose
-   restore then fails for a baseline version it never had. The `obj` goes first since the SDK reruns package
-   validation only where the package's inputs or its suppression files changed, and the baseline isn't among those
-   inputs.
+   restore then fails for a baseline version it never had.
 2. **It commits the project's `CompatibilitySuppressions.xml`** with the change and the changelog line that says how
    to migrate, so the break is reviewed with both. Any break the file doesn't name still fails the pack.
 3. **The first change landed after the release that carries the break removes the file,** since that release is then
    the baseline, and an unnecessary suppression fails the pack.
 
-A pack without a previous version, such as the comparison pass's or a run's examples pack that isn't a release's,
-permits unnecessary suppressions, since it compares nothing and a break's suppressions answer nothing there.
+A pack without a baseline, the comparison pass's or one for a package that declares it has none, permits unnecessary
+suppressions, since it compares nothing and a break's suppressions answer nothing there. A pack against a baseline
+fails on one.
 
 The validator doesn't find every break, such as an interface member losing its default implementation, or a change of
 behavior, so the changelog and the change's review are the record of what breaks.

@@ -2501,6 +2501,7 @@ function Test-BrowserCheck {
     $foundPackageFiles = Join-Path $Context.BrowserOutput 'package-files.txt'
     $testPackageFile = ${function:Test-PackageFile}
     $clearExamplePackage = ${function:Clear-ExamplePackage}
+    $writeLatestPackageBaselineFile = ${function:Write-LatestPackageBaselineFile}
     $version = $Context.Version
     $packageProperties = @($PackageProperties | Where-Object { $_ })
     $examplePackageVersions = Join-Path $Context.BrowserOutput 'package-versions.props'
@@ -2929,6 +2930,15 @@ function Test-BrowserCheck {
                 }
             }
 
+            # Every pack validates each package against its baseline: a release's through the file its pass wrote, and
+            # every other pack against the latest release's.
+            $baselineArguments = @($packageProperties | Where-Object { $_ -clike '-p:FormaPackageBaselines=*' })
+
+            if ($baselineArguments.Count -eq 0) {
+                $baselineArguments = @(& $writeLatestPackageBaselineFile -Context $Context)
+                $packageProperties += $baselineArguments
+            }
+
             # The packages are packed at the version a release would carry, so the examples are built from the packages a
             # release publishes.
             & $writeBuildPhase -Name 'packing the packages the examples are built from'
@@ -2971,7 +2981,7 @@ function Test-BrowserCheck {
             # The MAUI example on Windows takes the theme's MAUI part, which stands outside the solution and targets each platform, packed
             # for the platform it builds on here.
             if ($isWebViewPublished) {
-                dotnet pack $themesMaui -c Release -o $packagesOutput -p:FormaMauiPlatforms=windows --nologo -v:q
+                dotnet pack $themesMaui -c Release -o $packagesOutput -p:FormaMauiPlatforms=windows --nologo -v:q @baselineArguments
 
                 if ($LASTEXITCODE -ne 0) {
                     return
@@ -5040,6 +5050,7 @@ function Test-MobileExample {
     $writeCheckOutcome = ${function:Write-CheckOutcome}
     $writeBuildPhase = ${function:Write-BuildPhase}
     $convertXunitReport = ${function:ConvertFrom-XunitReport}
+    $writeLatestPackageBaselineFile = ${function:Write-LatestPackageBaselineFile}
 
     $description = "dotnet pack the solution and build the MAUI example host from it for $Platform"
 
@@ -5061,9 +5072,11 @@ function Test-MobileExample {
             Remove-Item -LiteralPath $packagesOutput -Recurse -Force
         }
 
-        # The packages are packed at the version a release would carry, as the browser step packs them.
+        # The packages are packed at the version a release would carry, each validated against the latest release's, as the
+        # browser step packs them.
+        $baselineArguments = @(& $writeLatestPackageBaselineFile -Context $Context)
         & $writeBuildPhase -Name 'packing the packages the example is built from'
-        dotnet pack $solution -c Release -o $packagesOutput --nologo -v:q
+        dotnet pack $solution -c Release -o $packagesOutput --nologo -v:q @baselineArguments
 
         if ($LASTEXITCODE -ne 0) {
             return
@@ -5071,7 +5084,7 @@ function Test-MobileExample {
 
         # The theme's MAUI part stands outside the solution and targets each platform; Android's example takes it, packed for Android.
         if ($platformName -eq 'android') {
-            $themesArguments = @($themesMaui, '-c', 'Release', '-o', $packagesOutput, '-p:FormaMauiPlatforms=android', '--nologo', '-v:q')
+            $themesArguments = @($themesMaui, '-c', 'Release', '-o', $packagesOutput, '-p:FormaMauiPlatforms=android', '--nologo', '-v:q') + $baselineArguments
 
             if ($androidEnvironment.IsReady) {
                 $themesArguments += "-p:JavaSdkDirectory=$($androidEnvironment.JavaHome)", "-p:AndroidSdkDirectory=$($androidEnvironment.Sdk)"
@@ -5587,23 +5600,32 @@ function Import-DevWorkflowsModule {
 
 <#
 .SYNOPSIS
-Writes the MSBuild file that has package validation compare each package a release publishes with its own previous
-version, and returns the MSBuild argument that has a pack read it.
+Writes the MSBuild file that gives package validation each package's baseline, its own previous version, and returns
+the MSBuild argument that has a pack read it.
 
 .DESCRIPTION
-A package's previous version is its version in the release its pack job's comparison pass compared against, as that
-release's release manifest lists it. From the first release candidate on, every break a release makes is a reviewed
-one, which the package project's CompatibilitySuppressions.xml names, so a package whose previous version is a release
-candidate or a stable release is compared with it. A package whose previous version is an earlier stage, whose breaks
-went unvalidated, a package new since that release, and one the release carries forward, which it doesn't publish,
-are compared with none. A release with no release manifest, such as one before individual package versions or none at
-all, gives no previous version.
+A package's previous version is its version in the release a pack compares against, as that release's release
+manifest lists it: for a release's pack, the release its pack job's comparison pass compared against, and for every
+other pack, the latest release below the version it packs at. From the first release candidate on, every break a
+release makes is a reviewed one, which the package project's CompatibilitySuppressions.xml names, so a package whose
+previous version is a release candidate or a stable release is compared with it.
 
-The release manifest is read through Dev-Workflows' Read-ReleaseManifest, which the caller imports, and which checks it
-against the digests attached to its GitHub release.
+Every other package declares that it has no baseline: one whose previous version is an earlier stage, whose breaks went
+unvalidated, one new since that release, and in a release's pack one the release carries forward, which it packs at
+its previous version and doesn't publish. A release with no release manifest, such as one before individual package
+versions, gives no package a previous version. The file always declares each package one way or the other, so a pack
+that reads it never fails for a missing baseline, and a pack that doesn't fails, unless it's the comparison pass's.
+
+The release manifest is read through Dev-Workflows' Read-ReleaseManifest, and the latest release's through its
+Read-BaselineManifest, which the caller imports, and which check the manifest against the digests attached to its
+GitHub release.
 
 .PARAMETER Decisions
-The package-decisions.json the pack job's comparison pass wrote.
+The package-decisions.json a release's pack job's comparison pass wrote.
+
+.PARAMETER Version
+The version a pack outside a release packs at, the product version, whose latest release below it the pack compares
+against.
 
 .PARAMETER Repository
 The repository whose GitHub releases hold the release manifests, as owner/name.
@@ -5612,64 +5634,92 @@ The repository whose GitHub releases hold the release manifests, as owner/name.
 The MSBuild file to write.
 
 .OUTPUTS
-The MSBuild argument that names the file, or nothing where no package is compared, and no file is written.
+The MSBuild argument that names the file.
 #>
 function Write-PackageBaselineFile {
-    [CmdletBinding()]
+    [CmdletBinding(DefaultParameterSetName = 'Decisions')]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory)] [string] $Decisions,
+        [Parameter(Mandatory, ParameterSetName = 'Decisions')] [string] $Decisions,
+        [Parameter(Mandatory, ParameterSetName = 'Version')] [string] $Version,
         [Parameter(Mandatory)] [ValidatePattern('^[\w.-]+/[\w.-]+$')] [string] $Repository,
         [Parameter(Mandatory)] [string] $Path
     )
 
-    $pass = try {
-        Get-Content -LiteralPath $Decisions -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
-    }
-    catch {
-        throw "The pack job's decisions in $Decisions can't be read: $($_.Exception.Message)"
-    }
-
-    if (-not "$($pass.baselineManifest)") {
-        return
-    }
-
     # .NET reads a relative path from the process's directory, so the path is resolved from PowerShell's location.
     $Path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
-    $manifest = Read-ReleaseManifest -Repository $Repository -Version "$($pass.baseline)" -Directory (Join-Path (Split-Path -Parent $Path) 'baseline-manifest')
+    $manifestFolder = Join-Path (Split-Path -Parent $Path) 'baseline-manifest'
+    $uncompared = @()
 
-    if (-not $manifest) {
-        throw "The decisions in $Decisions compare against $($pass.baseline)'s release manifest, which its GitHub release doesn't hold."
+    if ($PSCmdlet.ParameterSetName -eq 'Decisions') {
+        $pass = try {
+            Get-Content -LiteralPath $Decisions -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+        }
+        catch {
+            throw "The pack job's decisions in $Decisions can't be read: $($_.Exception.Message)"
+        }
+
+        $baseline = "$($pass.baseline)"
+        $manifest = $null
+
+        if ("$($pass.baselineManifest)") {
+            $manifest = Read-ReleaseManifest -Repository $Repository -Version $baseline -Directory $manifestFolder
+
+            if (-not $manifest) {
+                throw "The decisions in $Decisions compare against $baseline's release manifest, which its GitHub release doesn't hold."
+            }
+        }
+
+        # A package the release carries forward is packed at its previous version and dropped, and a package of another
+        # ecosystem isn't .NET's, so neither is compared.
+        $uncompared = @($pass.packages | Where-Object { $_.ecosystem -cne 'NuGet' -or -not $_.published } | ForEach-Object { "$($_.id)" })
     }
-
-    $previousVersions = @{}
-
-    foreach ($package in $manifest.packages.PSObject.Properties) {
-        $previousVersions[$package.Name] = "$($package.Value)"
+    else {
+        $latest = Read-BaselineManifest -Repository $Repository -Version $Version -Directory $manifestFolder
+        $baseline = "$($latest.Version)"
+        $manifest = $latest.Manifest
     }
 
     # A release candidate or a stable release, which a later release is validated against.
     $validatedStage = '^\d+\.\d+\.\d+(-rc\.\d+)?$'
-    $groups = @(
-        foreach ($package in @($pass.packages | Where-Object { $_.ecosystem -ceq 'NuGet' -and $_.published } | Sort-Object -Property id)) {
-            $previous = $previousVersions["$($package.id)"]
-
-            if ($previous -and $previous -cmatch $validatedStage) {
-                "    <PropertyGroup Condition=`"'`$(PackageId)' == '$([System.Security.SecurityElement]::Escape("$($package.id)"))'`">"
-                "        <PackageValidationBaselineVersion>$([System.Security.SecurityElement]::Escape($previous))</PackageValidationBaselineVersion>"
-                '    </PropertyGroup>'
-            }
+    $compared = @(
+        if ($manifest) {
+            $manifest.packages.PSObject.Properties |
+                Where-Object { "$($_.Value)" -cmatch $validatedStage -and $uncompared -cnotcontains $_.Name } |
+                Sort-Object -Property Name
         }
     )
-
-    if ($groups.Count -eq 0) {
-        return
-    }
+    $releaseName = [System.Security.SecurityElement]::Escape($(if ($baseline) { $baseline } else { 'no release' }))
+    $lines = @(
+        '<Project>'
+        "    <!-- Each package's previous version in $releaseName, which package validation compares it with. -->"
+        foreach ($package in $compared) {
+            "    <PropertyGroup Condition=`"'`$(PackageId)' == '$([System.Security.SecurityElement]::Escape($package.Name))'`">"
+            "        <PackageValidationBaselineVersion>$([System.Security.SecurityElement]::Escape("$($package.Value)"))</PackageValidationBaselineVersion>"
+            '    </PropertyGroup>'
+        }
+        "    <!-- A package $releaseName gives no release candidate or stable version to compare with has no baseline. -->"
+        "    <PropertyGroup Condition=`"'`$(PackageValidationBaselineVersion)' == ''`">"
+        '        <PackageHasNoBaseline>true</PackageHasNoBaseline>'
+        '    </PropertyGroup>'
+        '</Project>'
+    )
 
     $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path)
-    $lines = @('<Project>', "    <!-- Each package's previous version in $([System.Security.SecurityElement]::Escape("$($pass.baseline)")), which package validation compares it with. -->") + $groups + @('</Project>')
     [System.IO.File]::WriteAllText($Path, ($lines -join "`n") + "`n")
     "-p:FormaPackageBaselines=$Path"
+}
+
+# The repository whose GitHub releases hold Forma's release manifests.
+$script:ReleaseRepository = 'FormaUI/Forma'
+
+# Writes the file that gives a pack outside a release each package's baseline, from the latest release below the
+# product version, in the browser check's output, and returns the MSBuild argument that has the pack read it.
+function Write-LatestPackageBaselineFile {
+    param([Parameter(Mandatory)] [psobject] $Context)
+
+    $null = Import-DevWorkflowsModule -RepositoryRoot $Context.RepositoryRoot
+    Write-PackageBaselineFile -Version $Context.Version -Repository $script:ReleaseRepository -Path (Join-Path $Context.BrowserOutput 'package-baselines' 'package-baselines.props')
 }
 
 <#

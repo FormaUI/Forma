@@ -234,6 +234,28 @@ jobs:
       - name: Install the MAUI workloads
         run: dotnet workload install maui-android maui-windows
 
+      # The tip build validates each package against the latest release's, which the tooling of the Dev-Workflows release
+      # the repository follows finds, so the job holds that release's checkout where a machine does.
+      - name: Take the Dev-Workflows release the repository follows
+        shell: pwsh
+        run: |
+          $release = (Get-Content -LiteralPath .claude/dev-workflows.json -Raw | ConvertFrom-Json).release
+          git clone --quiet --depth 1 --branch "v$release" https://github.com/AlonSoft-net/Dev-Workflows (Join-Path $HOME '.dev-workflows' "v$release")
+          if ($LASTEXITCODE -ne 0) { throw "Dev-Workflows v$release could not be cloned." }
+
+      # Each package's baseline is its version in the latest release below the product version, since a tip version sorts
+      # below every release of its X.Y.Z. The token reads that release's manifest, and the pack, which runs without one,
+      # reads the file.
+      - name: Write each package's baseline
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Import-Module ./scripts/build/Forma.Build.psd1
+          $null = Import-DevWorkflowsModule -RepositoryRoot .
+          $baselines = Write-PackageBaselineFile -Version (Initialize-BuildContext).Version -Repository $env:GITHUB_REPOSITORY -Path (Join-Path $env:RUNNER_TEMP 'package-baselines' 'package-baselines.props')
+          "FORMA_PACKAGE_BASELINES=$baselines" >> $env:GITHUB_ENV
+
       # The action names the version, and each package it pushed or found the feed already held.
       - name: Pack and publish the tip build
         uses: AlonSoft-net/Dev-Workflows/actions/tip-build@1d302690f76fd9d919b5fbe70c044e3131612d84 # v1.0.0-rc.4
@@ -242,7 +264,7 @@ jobs:
             Import-Module ./scripts/build/Forma.Build.psd1
             (Initialize-BuildContext).Version
           pack-command: |
-            dotnet pack Forma.slnx -c Release -o $env:TIP_PACKAGES "-p:Version=$env:TIP_VERSION" --nologo -v:q
+            dotnet pack Forma.slnx -c Release -o $env:TIP_PACKAGES "-p:Version=$env:TIP_VERSION" $env:FORMA_PACKAGE_BASELINES --nologo -v:q
             if ($LASTEXITCODE -ne 0) { throw 'Packing the solution failed.' }
-            dotnet pack src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/Forma.Framework.Themes.Blazor.WebView.Maui.csproj -c Release -o $env:TIP_PACKAGES "-p:Version=$env:TIP_VERSION" -p:FormaMauiPlatforms=android%3Bwindows --nologo -v:q
+            dotnet pack src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/Forma.Framework.Themes.Blazor.WebView.Maui.csproj -c Release -o $env:TIP_PACKAGES "-p:Version=$env:TIP_VERSION" -p:FormaMauiPlatforms=android%3Bwindows $env:FORMA_PACKAGE_BASELINES --nologo -v:q
             if ($LASTEXITCODE -ne 0) { throw 'Packing the theme''s MAUI part failed.' }
