@@ -78,7 +78,9 @@ once the whole of it has arrived, and the page goes on answering while megabytes
 
 A text field sends .NET what its text undergoes, never its whole text on an event. Each **edit** carries the
 field's **revision**, the position it starts at, the length it removed and the text it inserted, computed
-against the text the field last sent, and .NET applies it to its copy, which then stands at that revision. An
+against the text the field last sent, with the caret the field holds after it, as
+[the DOM watcher and engine design](dom-watcher-engine-design.md#formas-needs-as-queries) sets out. .NET applies it
+to its copy, which then stands at that revision. An
 edit never parts a surrogate pair, which its inserted text couldn't carry. An edit .NET can't apply, its
 inserted text refused or broken on its way or its range outside the copy, is a disagreement, which .NET resolves
 by asking the field for its whole text, which arrives through the transfer as a **replacement** in the stream of
