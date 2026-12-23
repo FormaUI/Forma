@@ -57,6 +57,11 @@ export class SelectionMemory {
         this.#isFrozen = false;
     }
 
+    /** Whether a range is frozen and not yet consumed or released. */
+    get isFrozen() {
+        return this.#isFrozen;
+    }
+
     /**
      * Whether a frozen selection has gone before it was consumed: forgotten as the canvas was rewritten, its ends
      * taken out of the canvas, or the text it covered changed, as the browser moves a range whose text is removed.

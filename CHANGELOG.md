@@ -79,6 +79,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   await receiver.EditAsync(token, revision, startIndex, removedLength, insertedText, isCommit,
       new TextRange { Start = 5, End = 5 }, new TextRange { Start = 3, End = 3 });
   ```
+- The rich text canvas puts back the selection it remembers when it takes the focus while the document's selection lies
+  outside it, as a Tab into it or a dialog handing it the focus leaves it, where WebKit put the caret at the canvas's
+  start.
 - Cancelling the rich text editor's link dialog, or the image, video or embed dialog a double-click on one opened,
   releases the selection the canvas froze as it opened. The canvas kept it, so the next command landed on it: a link
   dialog opened over "foo" and cancelled left Bold to make "foo" bold wherever the author had moved the selection

@@ -99,6 +99,7 @@ class RichTextEditor {
         const { signal } = this.#controller;
 
         target.addEventListener('input', event => this.#handleInput(event), { signal });
+        target.addEventListener('focus', () => this.#handleFocus(), { signal });
         target.addEventListener('blur', () => this.#handleBlur(), { signal });
 
         // The input router commits the edit of the element holding the focus before it routes an action from it.
@@ -528,6 +529,20 @@ class RichTextEditor {
         selection.removeAllRanges();
         selection.addRange(this.#canvas.rangeAt(start, end));
         this.#scheduleCommit();
+    }
+
+    // A focus handed the canvas from outside, as a closing dialog hands it, finds the selection outside the canvas, where the
+    // browser would put the caret at the canvas's start; the remembered selection goes back first, as focus() puts it back. A
+    // selection a press already placed in the canvas, or one a dialog froze, stays as it is.
+    #handleFocus() {
+        // The selection's anchor says where it stands; WebKit can answer a range it no longer holds.
+        const anchor = Canvas.elementOf(window.getSelection()?.anchorNode);
+
+        if (this.#memory.isFrozen || (anchor && this.#canvas.contains(anchor))) {
+            return;
+        }
+
+        this.#memory.restore();
     }
 
     #handleBlur() {

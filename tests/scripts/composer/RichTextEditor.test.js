@@ -1602,6 +1602,44 @@ describe('RichTextEditor', () => {
             expect(document.activeElement).toBe(editor);
             expect([range.collapsed, textBefore.toString()]).toEqual([true, 'Hello, there']);
         });
+
+        it('puts the caret a dialog\'s insertion left back as the canvas takes the focus a closing dialog hands it', () => {
+            const handle = attach(editor, { owner });
+            selectInParagraph(5, 5);
+            handle.freezeSelection();
+            selectInDialog();
+            handle.writeText(', there');
+            selectInDialog();
+            // WebKit moves the document's selection into the field that takes the focus, out of the canvas.
+            const dialogText = document.createElement('p');
+            dialogText.textContent = 'Words';
+            document.body.append(dialogText);
+            const outside = document.createRange();
+            outside.setStart(dialogText.firstChild, 2);
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(outside);
+
+            editor.focus();
+            const range = window.getSelection().getRangeAt(0);
+            const textBefore = document.createRange();
+            textBefore.selectNodeContents(editor);
+            textBefore.setEnd(range.startContainer, range.startOffset);
+
+            expect([editor.contains(range.startContainer), range.collapsed, textBefore.toString()]).toEqual([true, true, 'Hello, there']);
+        });
+
+        it('keeps the selection a press placed in the canvas as the canvas takes the focus', () => {
+            attach(editor, { owner });
+            selectInParagraph(2, 2);
+            selectInDialog();
+            // A press moves the caret the canvas remembers before the browser tells of the change.
+            window.getSelection().getRangeAt(0).setStart(editor.querySelector('p').firstChild, 8);
+
+            editor.focus();
+            const range = window.getSelection().getRangeAt(0);
+
+            expect([range.startContainer.textContent, range.startOffset]).toEqual(['Hello world', 8]);
+        });
     });
 
     describe('inline formatting engine', () => {
