@@ -2746,21 +2746,28 @@
                 () => Assert.DoesNotContain("Confirming Dialog", cut.Markup, StringComparison.Ordinal));
         }
 
+        // The elements given the focus, by their element references.
+        private static List<string> GetFocused(BunitJSInterop js)
+            => [.. js.Invocations
+                .Where(invocation => invocation.Identifier == "Blazor._internal.domWrapper.focus")
+                .Select(invocation => Assert.IsType<ElementReference>(invocation.Arguments[0]).Id)];
+
         [Fact]
-        public async Task Should_close_the_dialog_s_shell_in_place_once_the_editor_takes_the_insertion()
+        public async Task Should_take_the_dialog_s_shell_away_and_give_the_editor_the_focus_once_the_editor_takes_the_insertion()
         {
             // Arrange
             using var ctx = new FormaComposerTests();
             var cut = RenderComposer(ctx, new TestModel(), new InsertingEditorPlugin());
             var body = await OpenConfirmingAsync(cut);
+            var focusedBefore = GetFocused(ctx.JSInterop).Count;
 
             // Act
             await cut.InvokeAsync(() => body.Dialog!.ConfirmAsync());
 
-            // Assert - the shell still drawn and closed, so the dialog hands the focus back as it closes, and its body gone
+            // Assert - the shell gone with the dialog, so nothing hands the focus back to what opened it, and the editor focused
             Assert.Multiple(
-                () => Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened),
-                () => Assert.Empty(cut.FindComponents<ConfirmingInsertionDialog>()));
+                () => Assert.Empty(cut.FindComponents<FormaComposerDialog>()),
+                () => Assert.Single(GetFocused(ctx.JSInterop).Skip(focusedBefore)));
         }
 
         [Fact]
@@ -2819,14 +2826,17 @@
             var cut = RenderComposer(ctx, new TestModel(), editor);
             var body = await OpenConfirmingAsync(cut);
 
+            var focusedBefore = GetFocused(ctx.JSInterop).Count;
+
             // Act
             await cut.InvokeAsync(() => body.Dialog!.CancelAsync());
 
-            // Assert - the shell closed in place, so the focus goes back to what opened it
+            // Assert - the shell closed in place, so the focus goes back to what opened it, and the editor given none
             Assert.Multiple(
                 () => Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened),
                 () => Assert.Empty(cut.FindComponents<ConfirmingInsertionDialog>()),
-                () => Assert.Empty(editor.Insertions));
+                () => Assert.Empty(editor.Insertions),
+                () => Assert.Empty(GetFocused(ctx.JSInterop).Skip(focusedBefore)));
         }
 
         [Fact]
@@ -2876,7 +2886,7 @@
             Assert.Multiple(
                 () => Assert.True(isOpenWhileInserting),
                 () => Assert.Single(editor.Insertions),
-                () => Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened));
+                () => Assert.Empty(cut.FindComponents<FormaComposerDialog>()));
         }
 
         [Fact]
@@ -2892,13 +2902,17 @@
             Task cancellation = Task.CompletedTask;
             await cut.InvokeAsync(() => { cancellation = body.Dialog!.CancelAsync(); });
 
+            var focusedBefore = GetFocused(ctx.JSInterop).Count;
+
             // Act
             await cut.ReleaseAsync(() => editor.Gate.SetResult(false));
             await confirmation;
             await cancellation;
 
-            // Assert
-            Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened);
+            // Assert - closed in place, the focus going back to what opened it, since the editor took nothing
+            Assert.Multiple(
+                () => Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened),
+                () => Assert.Empty(GetFocused(ctx.JSInterop).Skip(focusedBefore)));
         }
 
         [Fact]
@@ -2972,7 +2986,7 @@
                 () => Assert.Equal("Initial <b>Text</b>", model.Body.Content),
                 () => Assert.Equal("Initial <b>Text</b>", fields.GetText(cut.Find("textarea"))),
                 () => Assert.Equal((19, 19), GetWrittenSelections(textEntry).Last()),
-                () => Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened));
+                () => Assert.Empty(cut.FindComponents<FormaComposerDialog>()));
         }
 
         [Fact]
@@ -3037,7 +3051,7 @@
             // Assert
             Assert.Multiple(
                 () => Assert.Equal("Initial Text", composer.Instance.Value?.Content),
-                () => Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened));
+                () => Assert.Empty(cut.FindComponents<FormaComposerDialog>()));
         }
 
         [Fact]
@@ -3064,6 +3078,42 @@
                 () => Assert.Equal(("Initial Content", "Initial Content", (8, 15)), undone),
                 () => Assert.Equal(("Initial Text", "Initial Text", (12, 12)), redone));
         }
+
+        [Fact]
+        public async Task Should_give_the_plain_text_the_focus_with_the_caret_its_insertion_left_and_with_each_selection_undo_and_redo_restore()
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            _ = new TextFieldProbe(ctx);
+            var textEntry = SetUpSelection(ctx);
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
+            var composer = cut.FindComponent<FormaComposer>().Instance;
+            await OpenAsync(cut, "Text");
+
+            // Act
+            var focusedBefore = GetFocused(ctx.JSInterop).Count;
+            await ConfirmAsync(cut);
+            var inserted = (GetFocused(ctx.JSInterop).Count - focusedBefore, GetWrittenSelections(textEntry).Last());
+            focusedBefore = GetFocused(ctx.JSInterop).Count;
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Undo));
+            var undone = (GetFocused(ctx.JSInterop).Count - focusedBefore, GetWrittenSelections(textEntry).Last());
+            focusedBefore = GetFocused(ctx.JSInterop).Count;
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Redo));
+            var redone = (GetFocused(ctx.JSInterop).Count - focusedBefore, GetWrittenSelections(textEntry).Last());
+
+            // Assert - the textarea, the one editor, focused once each time, its selection written where the reader types on
+            Assert.Multiple(
+                () => Assert.Equal((1, (12, 12)), inserted),
+                () => Assert.Equal((1, (8, 15)), undone),
+                () => Assert.Equal((1, (12, 12)), redone));
+        }
+
+        // The elements given the focus, by their element references.
+        private static List<string> GetFocused(BunitJSInterop js)
+            => [.. js.Invocations
+                .Where(invocation => invocation.Identifier == "Blazor._internal.domWrapper.focus")
+                .Select(invocation => Assert.IsType<ElementReference>(invocation.Arguments[0]).Id)];
 
         [Fact]
         public async Task Should_put_a_text_into_the_rich_text_canvas_as_text_and_refuse_an_empty_one()
@@ -3114,12 +3164,13 @@
             // Act
             await ConfirmAsync(cut);
 
-            // Assert - the canvas froze its selection, wrote the text over it as text and released it as the dialog closed
-            var calls = canvas.Invocations.Select(invocation => invocation.Identifier).Where(identifier => identifier is "freezeSelection" or "writeText" or "releaseSelection").ToArray();
+            // Assert - the canvas froze its selection, wrote the text over it as text, released it as the dialog closed and took the focus
+            // once the dialog was gone
+            var calls = canvas.Invocations.Select(invocation => invocation.Identifier).Where(identifier => identifier is "freezeSelection" or "writeText" or "releaseSelection" or "focus").ToArray();
             Assert.Multiple(
-                () => Assert.Equal(["freezeSelection", "writeText", "releaseSelection"], calls),
+                () => Assert.Equal(["freezeSelection", "writeText", "releaseSelection", "focus"], calls),
                 () => Assert.Equal("<b>Text</b>", Assert.Single(canvas.Invocations["writeText"]).Arguments[0]),
-                () => Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened));
+                () => Assert.Empty(cut.FindComponents<FormaComposerDialog>()));
         }
 
         [Fact]

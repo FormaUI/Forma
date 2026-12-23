@@ -65,6 +65,10 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase, IEditorSe
     // The selection the textarea takes once it shows the text it renders.
     private ComposerSelection? _shownSelection;
 
+    // Whether the textarea takes the focus once it has rendered, with its selection, as it does showing a restored state or once the dialog
+    // whose insertion it took has gone.
+    private bool _isFocusPending;
+
     // Uncommitted typing renders ahead of the document's content.
     private string Content
         => _typedContent ?? Composer?.Document.Content ?? string.Empty;
@@ -129,6 +133,12 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase, IEditorSe
         {
             _shownSelection = null;
             await _textEntry.TryWriteSelectionAsync(_textareaElement, shownSelection.Start, shownSelection.End);
+        }
+
+        if (_isFocusPending)
+        {
+            _isFocusPending = false;
+            await FocusEditableAsync(preventScroll: false);
         }
 
         if (_selection is { } selection)
@@ -363,6 +373,14 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase, IEditorSe
     void IEditorSelection.Show(ComposerSelection selection)
     {
         _shownSelection = selection;
+        _isFocusPending = true;
+        StateHasChanged();
+    }
+
+    // The textarea takes the focus as the render completes, so a dialog the render takes away no longer stands over it.
+    void IEditorSelection.Focus()
+    {
+        _isFocusPending = true;
         StateHasChanged();
     }
 

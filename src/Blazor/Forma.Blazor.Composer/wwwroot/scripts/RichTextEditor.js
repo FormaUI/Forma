@@ -238,20 +238,26 @@ class RichTextEditor {
     }
 
     /**
-     * Puts the selection over the text between two offsets, as the canvas counts its text, where the next edit lands,
-     * and where the author's caret stands while the canvas holds the focus.
+     * Gives the canvas the focus with the selection over the text between two offsets, as the canvas counts its text, so
+     * the author's next keystroke and the next edit land there, as a command gives it the focus.
      */
     select(start, end) {
         if (this.#isDisposed) {
             return;
         }
 
-        const range = this.#canvas.rangeAt(start, end);
-        this.#memory.remember(range);
+        this.#memory.remember(this.#canvas.rangeAt(start, end));
+        this.focus();
+    }
 
-        if (this.#canvas.contains(this.#canvas.element.ownerDocument.activeElement)) {
-            this.#memory.restore();
+    /** Gives the canvas the focus with the selection the author last made in it, or the last edit left, where the next keystroke lands. */
+    focus() {
+        if (this.#isDisposed) {
+            return;
         }
+
+        this.#canvas.focus();
+        this.#memory.restore();
     }
 
     /**

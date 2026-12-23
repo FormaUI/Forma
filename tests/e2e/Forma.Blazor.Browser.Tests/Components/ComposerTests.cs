@@ -514,7 +514,7 @@ public sealed class ComposerTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
-        public async Task Should_insert_the_file_activated_once_while_insert_is_pressed_and_hand_the_focus_back(string runtime)
+        public async Task Should_insert_the_file_activated_once_while_insert_is_pressed_and_give_the_canvas_the_focus(string runtime)
         {
             // Arrange — first.svg chosen, the focus on second.svg's box
             var (context, page, dialog) = await OpenPickerAsync(host, runtime);
@@ -526,12 +526,12 @@ public sealed class ComposerTests
             // Act — Enter on second.svg, and Insert pressed while that confirmation is under way
             await page.EvaluateAsync(ActivateAndInsert);
 
-            // Assert — second.svg inserted once, first.svg not at all, and the focus back on the command that opened the dialog
+            // Assert — second.svg inserted once, first.svg not at all, and the focus in the canvas that took it
             await Assertions.Expect(dialog).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator("#result")).ToContainTextAsync("?name=second.svg");
             Assert.Equal(1, await page.EvaluateAsync<int>("() => document.querySelector('#result').textContent.split('?name=second.svg').length - 1"));
             await Assertions.Expect(page.Locator("#result")).Not.ToContainTextAsync("?name=first.svg");
-            await Assertions.Expect(GetCommand(page, "Browse Files")).ToBeFocusedAsync();
+            await Assertions.Expect(page.Locator("#check .forma-composer-rich-text-canvas")).ToBeFocusedAsync();
         }
 
         [Theory]
@@ -820,6 +820,173 @@ public sealed class ComposerTests
             // Assert — the undo put the selection back over "text", where the next words go
             await AddWordsAsync(page, "plain", "again");
             await Assertions.Expect(page.Locator("#plain-result")).ToHaveTextAsync("Draft again");
+        }
+
+        // The canvas's caret placed after "Draft" of "Draft text".
+        private static async Task PlaceCanvasCaretAsync(IPage page, ILocator canvas)
+        {
+            await canvas.ClickAsync();
+            await PressWhenEnabledAsync(canvas, "End");
+            for (var step = 0; step < 5; step++)
+            {
+                await PressWhenEnabledAsync(canvas, "ArrowLeft");
+            }
+
+            await WaitInPageAsync(page, "() => { const selection = getSelection(); return selection.isCollapsed && selection.anchorNode?.textContent === 'Draft text' && selection.anchorOffset === 5; }", DescribeSelection, null, "The canvas's caret didn't come after 'Draft'");
+        }
+
+        // Types where the focus is once the canvas holds it, as a writer typing on does.
+        private static async Task TypeInCanvasAsync(IPage page, string text)
+        {
+            await WaitInPageAsync(page, "() => document.querySelector('#check .forma-composer-rich-text-canvas') === document.activeElement", DescribeFocus, null, "The canvas didn't take the focus");
+            await page.Keyboard.TypeAsync(text);
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_give_the_canvas_the_focus_after_a_dialog_s_text_so_typing_goes_on_after_it(string runtime)
+        {
+            // Arrange — the caret after "Draft"
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            await PlaceCanvasCaretAsync(page, canvas);
+            await GetCommand(page, "Plugin Commands", "check").ClickAsync();
+
+            // Act — words written through the dialog, then typed on at once
+            await AddWordsAsync(page, "check", " new");
+            await TypeInCanvasAsync(page, "er");
+
+            // Assert
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft newer text</p>");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_give_the_canvas_the_focus_at_the_selection_the_toolbar_s_undo_restores(string runtime)
+        {
+            // Arrange — words written through the dialog after "Draft"
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            await PlaceCanvasCaretAsync(page, canvas);
+            await GetCommand(page, "Plugin Commands", "check").ClickAsync();
+            await AddWordsAsync(page, "check", " new");
+
+            // Act — the toolbar's undo pressed, then typed on at once
+            await GetCommand(page, "Undo").ClickAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text</p>");
+            await TypeInCanvasAsync(page, "X");
+
+            // Assert — typed where the caret stood before the words went in
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftX text</p>");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_give_the_canvas_the_focus_at_the_selection_the_toolbar_s_redo_restores(string runtime)
+        {
+            // Arrange — words written through the dialog after "Draft", then undone
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            await PlaceCanvasCaretAsync(page, canvas);
+            await GetCommand(page, "Plugin Commands", "check").ClickAsync();
+            await AddWordsAsync(page, "check", " new");
+            await GetCommand(page, "Undo").ClickAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text</p>");
+
+            // Act — the toolbar's redo pressed, then typed on at once
+            await GetCommand(page, "Redo").ClickAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft new text</p>");
+            await TypeInCanvasAsync(page, "X");
+
+            // Assert — typed where the words left the caret
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft newX text</p>");
+        }
+
+        // The textarea's caret placed after "Draft" of "Draft text".
+        private static async Task<ILocator> PlacePlainCaretAsync(IPage page)
+        {
+            var editor = page.Locator("#plain textarea");
+            await WaitForInteractionAsync(page, "#plain textarea", "edits");
+            await FocusWhenEnabledAsync(editor);
+            await PressWhenEnabledAsync(editor, "End");
+            for (var step = 0; step < 5; step++)
+            {
+                await PressWhenEnabledAsync(editor, "ArrowLeft");
+            }
+
+            await WaitInPageAsync(page, "() => { const textarea = document.querySelector('#plain textarea'); return textarea.selectionStart === 5 && textarea.selectionEnd === 5; }", DescribePlainSelection, null, "The textarea's caret didn't come after 'Draft'");
+
+            return editor;
+        }
+
+        // Types where the focus is once the textarea holds it, as a writer typing on does.
+        private static async Task TypeInPlainTextAsync(IPage page, string text)
+        {
+            await WaitInPageAsync(page, "() => document.querySelector('#plain textarea') === document.activeElement", DescribeFocus, null, "The textarea didn't take the focus");
+            await page.Keyboard.TypeAsync(text);
+        }
+
+        // Where the textarea's selection stands, and what it holds.
+        private const string DescribePlainSelection = "() => { const textarea = document.querySelector('#plain textarea'); return ${textarea.selectionStart} to  of ; }";
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_give_the_plain_text_the_focus_after_a_dialog_s_text_so_typing_goes_on_after_it(string runtime)
+        {
+            // Arrange — the caret after "Draft"
+            var (context, page) = await OpenAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            var editor = await PlacePlainCaretAsync(page);
+            await GetCommand(page, "Plugin Commands", "plain").ClickAsync();
+
+            // Act — words written through the dialog, then typed on at once
+            await AddWordsAsync(page, "plain", " new");
+            await TypeInPlainTextAsync(page, "er");
+
+            // Assert
+            await Assertions.Expect(editor).ToHaveValueAsync("Draft newer text");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_give_the_plain_text_the_focus_at_the_selection_the_toolbar_s_undo_restores(string runtime)
+        {
+            // Arrange — words written through the dialog after "Draft"
+            var (context, page) = await OpenAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            var editor = await PlacePlainCaretAsync(page);
+            await GetCommand(page, "Plugin Commands", "plain").ClickAsync();
+            await AddWordsAsync(page, "plain", " new");
+
+            // Act — the toolbar's undo pressed, then typed on at once
+            await GetCommand(page, "Undo", "plain").ClickAsync();
+            await Assertions.Expect(editor).ToHaveValueAsync("Draft text");
+            await TypeInPlainTextAsync(page, "X");
+
+            // Assert — typed where the caret stood before the words went in
+            await Assertions.Expect(editor).ToHaveValueAsync("DraftX text");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_give_the_plain_text_the_focus_at_the_selection_the_toolbar_s_redo_restores(string runtime)
+        {
+            // Arrange — words written through the dialog after "Draft", then undone
+            var (context, page) = await OpenAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            var editor = await PlacePlainCaretAsync(page);
+            await GetCommand(page, "Plugin Commands", "plain").ClickAsync();
+            await AddWordsAsync(page, "plain", " new");
+            await GetCommand(page, "Undo", "plain").ClickAsync();
+            await Assertions.Expect(editor).ToHaveValueAsync("Draft text");
+
+            // Act — the toolbar's redo pressed, then typed on at once
+            await GetCommand(page, "Redo", "plain").ClickAsync();
+            await Assertions.Expect(editor).ToHaveValueAsync("Draft new text");
+            await TypeInPlainTextAsync(page, "X");
+
+            // Assert — typed where the words left the caret
+            await Assertions.Expect(editor).ToHaveValueAsync("Draft newX text");
         }
     }
 

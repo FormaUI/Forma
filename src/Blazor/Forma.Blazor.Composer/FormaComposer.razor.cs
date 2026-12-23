@@ -805,6 +805,7 @@ public sealed partial class FormaComposer(
             if (isInserted)
             {
                 await CloseDialogAsync();
+                FocusEditorAfterDialog();
             }
             else
             {
@@ -826,6 +827,16 @@ public sealed partial class FormaComposer(
         {
             await editorSelection.ReleaseAsync();
         }
+    }
+
+    // The editor that took a dialog's insertion takes the focus, so the reader types on where the insertion went. The dialog's shell goes
+    // with the dialog, rather than closing in place, since a closing dialog hands the focus back to what opened it, and the composer draws
+    // itself without it before the editor renders, so the editor takes the focus once no dialog stands over it.
+    private void FocusEditorAfterDialog()
+    {
+        _dialogShellSize = null;
+        StateHasChanged();
+        _editorSelection?.Focus();
     }
 
     private void ClearDialog()
@@ -919,8 +930,8 @@ public sealed partial class FormaComposer(
     private Task HandleRedoAsync()
         => RestoreAsync(_history.Redo());
 
-    // A state the history holds becomes the composer's, its document shown by an editor that can show it, with the selection recorded with it
-    // put back in the editor that showed it.
+    // A state the history holds becomes the composer's, its document shown by an editor that can show it, and the editor that showed it takes
+    // the focus, as a command run from the toolbar gives it, with the selection recorded with the state put back.
     private async Task RestoreAsync(ComposerHistoryState? restoredState)
     {
         if (restoredState is null)
@@ -936,14 +947,21 @@ public sealed partial class FormaComposer(
         if (restoredState.Selection is { } restoredSelection)
         {
             _selection = restoredSelection;
-
-            if (_activeEditor == editor)
-            {
-                _editorSelection?.Show(restoredSelection);
-            }
         }
 
         StateHasChanged();
+
+        if (_activeEditor == editor && _editorSelection is { } editorSelection)
+        {
+            if (restoredState.Selection is { } shownSelection)
+            {
+                editorSelection.Show(shownSelection);
+            }
+            else
+            {
+                editorSelection.Focus();
+            }
+        }
     }
 
     /// <inheritdoc />

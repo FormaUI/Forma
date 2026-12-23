@@ -34,9 +34,13 @@ internal sealed class RichTextEditor(IJSEnvironment js)
     public ValueTask<bool> ReleaseSelectionAsync()
         => InvokeAsync("releaseSelection");
 
-    /// <summary>Puts the canvas's selection over the text between <paramref name="start"/> and <paramref name="end"/>, as the canvas counts its text.</summary>
+    /// <summary>Gives the canvas the focus with its selection over the text between <paramref name="start"/> and <paramref name="end"/>, as the canvas counts its text.</summary>
     public ValueTask<bool> SelectAsync(int start, int end)
         => InvokeAsync("select", start, end);
+
+    /// <summary>Gives the canvas the focus with the selection the author last made in it, or the last edit left.</summary>
+    public ValueTask<bool> FocusAsync()
+        => InvokeAsync("focus");
 
     /// <summary>Writes <paramref name="text"/>, as text, at the selection a dialog froze, or at the author's where none was frozen, answering null where the frozen selection no longer holds.</summary>
     public ValueTask<RichTextCommandResult?> WriteTextAsync(string text)

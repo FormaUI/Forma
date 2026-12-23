@@ -16,9 +16,12 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `IComposerDialogInteraction.CancelAsync`, as [the suggestions design](docs/suggestions-design.md#the-composer) sets
   out. The composer freezes the editor's selection while a plugin's dialog is open, and refuses an insertion once that
   selection no longer holds, as where the host bound another document meanwhile. A cancel before the body's answer is
-  handed to the editor leaves the document unchanged, and one after it lets the insertion land once. An insertion is
-  one operation on the history, so undo puts back the text and the selection before it, and redo both after it. Three
-  changes break what `1.0.0-rc.3` allowed:
+  handed to the editor leaves the document unchanged, and one after it lets the insertion land once. The editor that
+  takes the insertion takes the focus with the caret after it, so the writer types on there, while a cancel hands the
+  focus back to what opened the dialog. An insertion is one operation on the history, so undo puts back the text and
+  the selection before it, and redo both after it. Undo and Redo pressed on the toolbar give the editor the focus with
+  the selection they put back, as the toolbar's other commands give it the focus. Three changes break what
+  `1.0.0-rc.3` allowed:
   - **`IComposerDialogInteraction` declares `CancelAsync`, with no default implementation.** A default would say
     nothing of what cancelling does. An implementation of the interface, a test double among them, implements it:
 
@@ -55,6 +58,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   releases the selection the canvas froze as it opened. The canvas kept it, so the next command landed on it: a link
   dialog opened over "foo" and cancelled left Bold to make "foo" bold wherever the author had moved the selection
   since.
+- Confirming the rich text editor's link, table, image, video or embed dialog gives the canvas the focus with the caret
+  after what the dialog put in, where it gave the focus back to the toolbar button that opened the dialog, so the
+  author's next keystroke reached the button.
 
 ## `1.0.0-rc.3`
 

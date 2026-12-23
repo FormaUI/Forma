@@ -1349,6 +1349,38 @@ describe('RichTextEditor', () => {
 
             expect(editor.textContent).toBe('Hello world!');
         });
+
+        it('gives the canvas the focus with the selection between two offsets, where the author\'s next keystroke lands', () => {
+            editor.innerHTML = '<p>Hello <b>bold</b> world</p>';
+            const handle = attach(editor, { owner });
+            const toolbarButton = document.createElement('button');
+            document.body.append(toolbarButton);
+            toolbarButton.focus();
+
+            handle.select(7, 9);
+
+            const range = window.getSelection().getRangeAt(0);
+            expect(document.activeElement).toBe(editor);
+            expect([range.startContainer.textContent, range.startOffset, range.endContainer.textContent, range.endOffset]).toEqual(['bold', 1, 'bold', 3]);
+        });
+
+        it('gives the canvas the focus with the caret a dialog\'s insertion left, once the dialog\'s controls held it', () => {
+            const handle = attach(editor, { owner });
+            selectInParagraph(5, 5);
+            handle.freezeSelection();
+            selectInDialog();
+            handle.writeText(', there');
+            selectInDialog();
+
+            handle.focus();
+            const range = window.getSelection().getRangeAt(0);
+            const textBefore = document.createRange();
+            textBefore.selectNodeContents(editor);
+            textBefore.setEnd(range.startContainer, range.startOffset);
+
+            expect(document.activeElement).toBe(editor);
+            expect([range.collapsed, textBefore.toString()]).toEqual([true, 'Hello, there']);
+        });
     });
 
     describe('inline formatting engine', () => {

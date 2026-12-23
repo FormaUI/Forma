@@ -65,8 +65,12 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
     private IDisposable? _selectionRegistration;
     private InputRegistration _inputRegistration = default!;
 
-    // The selection a restored state was recorded with, which the canvas takes once it shows the restored document.
+    // The selection a restored state was recorded with, which the canvas takes with the focus once it shows the restored document.
     private ComposerSelection? _shownSelection;
+
+    // Whether the canvas takes the focus once it has rendered, with the selection it holds, as it does once the dialog whose insertion it
+    // took has gone.
+    private bool _isFocusPending;
 
     // The document the canvas shows: the one it last sent, until the composer's document departs from what the canvas committed.
     private string _canvasText = string.Empty;
@@ -185,6 +189,12 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
             {
                 _shownSelection = null;
                 await _canvas.SelectAsync(shownSelection.Start, shownSelection.End);
+            }
+
+            if (_isFocusPending)
+            {
+                _isFocusPending = false;
+                await _canvas.FocusAsync();
             }
 
             if (!_hasEditsAnswered)
@@ -439,34 +449,31 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
         }
     }
 
-    private async Task HandleLinkInsertedAsync(LinkDialogResult result)
-    {
-        CloseDialog();
-        await ExecuteCommandAsync("createLink", result);
-    }
+    private Task HandleLinkInsertedAsync(LinkDialogResult result)
+        => InsertFromDialogAsync("createLink", result);
 
-    private async Task HandleTableInsertedAsync(TableDialogResult result)
-    {
-        CloseDialog();
-        await ExecuteCommandAsync("insertTable", result);
-    }
+    private Task HandleTableInsertedAsync(TableDialogResult result)
+        => InsertFromDialogAsync("insertTable", result);
 
-    private async Task HandleVideoInsertedAsync(VideoDialogResult result)
-    {
-        CloseDialog();
-        await ExecuteCommandAsync("insertVideo", result);
-    }
+    private Task HandleVideoInsertedAsync(VideoDialogResult result)
+        => InsertFromDialogAsync("insertVideo", result);
 
-    private async Task HandleImageInsertedAsync(ImageDialogResult result)
-    {
-        CloseDialog();
-        await ExecuteCommandAsync("insertImage", result);
-    }
+    private Task HandleImageInsertedAsync(ImageDialogResult result)
+        => InsertFromDialogAsync("insertImage", result);
 
-    private async Task HandleEmbedInsertedAsync(EmbedDialogResult result)
+    private Task HandleEmbedInsertedAsync(EmbedDialogResult result)
+        => InsertFromDialogAsync("insertEmbed", result);
+
+    // A dialog's insertion closes the dialog, and the canvas then takes the focus with the selection the insertion left, so the author types
+    // on where it went, as the composer gives its editor the focus after a plugin's dialog.
+    private async Task InsertFromDialogAsync(string command, ComposerDialogResult result)
     {
         CloseDialog();
-        await ExecuteCommandAsync("insertEmbed", result);
+
+        if (await ExecuteCommandAsync(command, result))
+        {
+            FocusOnceRendered();
+        }
     }
 
     private Task<bool> ExecuteCommandAsync(string command, string? value = null)
@@ -561,6 +568,16 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
     void IEditorSelection.Show(ComposerSelection selection)
     {
         _shownSelection = selection;
+        StateHasChanged();
+    }
+
+    void IEditorSelection.Focus()
+        => FocusOnceRendered();
+
+    // The canvas takes the focus as the render completes, so a dialog the render takes away no longer stands over it.
+    private void FocusOnceRendered()
+    {
+        _isFocusPending = true;
         StateHasChanged();
     }
 

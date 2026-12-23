@@ -99,7 +99,7 @@
                                       OnCancel="() => _isShortcutsOpen = false" />
     }
 
-    @* The shell stays once a plugin's dialog has opened, so the dialog closes as a dialog does, handing the focus back to what opened it. *@
+    @* The shell stays once a plugin's dialog has opened, so a dialog closing without an insertion closes as a dialog does, handing the focus back to what opened it; one whose insertion the editor took goes, and the editor takes the focus. *@
     @if (_dialogShellSize is { } shellSize)
     {
         <FormaComposerDialog Opened="_dialog is not null"

@@ -509,7 +509,7 @@
         }
 
         [Fact]
-        public async Task Should_restore_typed_canvas_text_on_undo_and_redo_without_moving_the_selection()
+        public async Task Should_restore_typed_canvas_text_on_undo_and_redo_without_moving_the_selection_and_give_the_canvas_the_focus()
         {
             // Arrange — a click put the caret at 5, and typing went on in the paragraph across two commits, which report no offsets
             using var ctx = new FormaRichTextEditorTests();
@@ -529,11 +529,13 @@
             await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Redo));
             var redone = (model.Body.Content, fields.GetText(GetCanvas(cut)));
 
-            // Assert — the documents come back, and the caret the click left stays where the author has it
+            // Assert — the documents come back, the caret the click left stays where the author has it, and the canvas takes the focus each
+            // time, as from a command the toolbar runs
             Assert.Multiple(
                 () => Assert.Equal(("<p>Initial Text, edited</p>", "<p>Initial Text, edited</p>"), undone),
                 () => Assert.Equal(("<p>Initial Text, edited twice</p>", "<p>Initial Text, edited twice</p>"), redone),
-                () => Assert.DoesNotContain(canvas.Invocations, invocation => invocation.Identifier == "select"));
+                () => Assert.DoesNotContain(canvas.Invocations, invocation => invocation.Identifier == "select"),
+                () => Assert.Equal(2, canvas.Invocations.Count(invocation => invocation.Identifier == "focus")));
         }
 
         [Fact]
@@ -759,10 +761,36 @@
             // Act
             await cut.InvokeAsync(() => cut.FindComponent<FormaComposerLinkDialog>().Instance.OnCancel.InvokeAsync());
 
-            // Assert — the next command lands on the selection the author makes, rather than the one frozen
+            // Assert — the next command lands on the selection the author makes, rather than the one frozen, and the focus goes back to what
+            // opened the dialog
             Assert.Multiple(
                 () => Assert.Equal(0, releasedWhileOpen),
                 () => Assert.Single(canvas.Invocations, invocation => invocation.Identifier == "releaseSelection"),
+                () => Assert.Empty(cut.FindComponents<FormaComposerLinkDialog>()),
+                () => Assert.DoesNotContain(canvas.Invocations, invocation => invocation.Identifier == "focus"));
+        }
+
+        [Fact]
+        public async Task Should_give_its_canvas_the_focus_once_the_link_dialog_s_link_has_gone_in()
+        {
+            // Arrange — the link dialog open over "foo", which the link goes over, leaving the caret after it
+            using var ctx = new FormaRichTextEditorTests();
+            _ = new TextFieldProbe(ctx);
+            var canvas = ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
+            canvas.Setup<JSTransfer>("beginLinkDialog", _ => true).SetResult(new JSTransfer { Value = InteropAnswer.Parse("""{ "text": "foo", "href": null, "name": null, "opensInNewTab": false, "count": 0 }""") });
+            canvas.Setup<JsonElement>("exec", _ => true).SetResult(InteropAnswer.Parse("""{ "selection": { "start": 3, "end": 3, "blockType": "p", "activeStyles": [] } }"""));
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichText" />);
+            var plugin = Assert.IsType<RichTextEditorPlugin>(cut.FindComponent<FormaRichTextEditor>().Instance.Editor);
+            await cut.InvokeAsync(() => plugin.RequestLinkDialog());
+
+            // Act
+            await cut.InvokeAsync(() => cut.FindComponent<FormaComposerLinkDialog>().Instance.OnInsert.InvokeAsync(new LinkDialogResult { IsAnchor = false, Name = "foo", Href = "https://example.com/", OpenInNewTab = false }));
+
+            // Assert — the link put in, the dialog gone, and the canvas then focused with the selection the link left, where the author types on
+            var calls = canvas.Invocations.Select(invocation => invocation.Identifier).Where(identifier => identifier is "exec" or "focus").ToArray();
+            Assert.Multiple(
+                () => Assert.Equal(["exec", "focus"], calls),
                 () => Assert.Empty(cut.FindComponents<FormaComposerLinkDialog>()));
         }
 

@@ -7,6 +7,20 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The editor that takes a dialog's insertion takes the focus
+
+*December 23, 2026, by the primary session, from a host's pre-test of `1.0.0-rc.4`.*
+
+- **Decided:** once the editor takes the insertion a dialog confirmed, the composer's own dialog's or the rich text
+  editor's own, that editor takes the focus, with its selection where the insertion left it. A cancel, and a
+  confirmation whose insertion the editor refused, return the focus to what opened the dialog. The rule is in
+  [Confirming and cancelling](suggestions-design.md#confirming-and-cancelling).
+- **Why:** a writer who chose a piece of text to insert goes on typing after it. With the focus back on the toolbar
+  button that opened the dialog, the next keystroke went to the button, and a space pressed it again, as the host
+  found walking the candidate.
+- **Turned down:** returning the focus to the opener after a confirmation too, as the APG dialog pattern does by
+  default, which suits a dialog whose result isn't where the reader works next.
+
 ## Leftovers are removed from the first listing on
 
 *December 23, 2026, by the maintainer, approving a session's proposal, the project's first run of Dev-Workflows

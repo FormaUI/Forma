@@ -204,7 +204,8 @@ private Task HandleActivatedAsync(MyChoice choice)
 `CancelAsync` does what the dialog's Cancel does: it closes the dialog and returns the focus to
 what opened it. A cancel while the body is still answering cancels the body's token and drops its
 answer, so the document stays as it was. A cancel once the answer is in the editor's hands lets it
-land first, so the document holds it once.
+land first, so the document holds it once. Once the composer's own editor takes an insertion, that
+editor takes the focus, with the caret where the insertion left it, so the reader types on there.
 
 The composer freezes the editor's selection as the dialog opens, so what the body's own controls
 select doesn't move where the insertion goes, and releases it as the dialog closes. An insertion is
