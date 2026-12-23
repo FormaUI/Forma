@@ -1191,6 +1191,7 @@ Each package's README covers installing, registering and using it.
 | [`formaui-net.Framework.Culture.Router`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Culture.Router/README.md) | The culture in the URL |
 | [`formaui-net.Framework.Culture.Router.AspNetCore`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Culture.Router.AspNetCore/README.md) | The culture in the URL, on an ASP.NET Core server |
 | [`formaui-net.Framework.Localization.StringLocalizerAdapter`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Localization.StringLocalizerAdapter/README.md) | Forma's localization behind Microsoft's `IStringLocalizer`, for code written against it |
+| [`formaui-net.Framework.Suggestions`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Suggestions/README.md) | `ISuggestionProvider`, a host's source of the suggestions a field offers at the caret as a trigger is typed, and the provider that merges several providers' answers |
 
 ## Contributing
 

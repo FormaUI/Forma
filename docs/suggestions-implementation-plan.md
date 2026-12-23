@@ -46,7 +46,7 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
 
 ## The shared contracts
 
-2. **`Forma.Framework.Suggestions`.** The assembly and its four types,
+2. **`Forma.Framework.Suggestions`.** ✅ The assembly and its four types,
    [The host's contract](suggestions-design.md#the-hosts-contract): a trigger checked as one character of the
    punctuation or symbol categories, `Suggestion` refusing an empty text or label, and the merge of
    [Several providers](suggestions-design.md#several-providers) as a type of the assembly's own, which the text
@@ -54,6 +54,11 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
    - Gate: unit tests prove the trigger rule over surrogate pairs, marks, letters, digits and white space, and the
      merge: registration order, the same text from two providers, the same label for two texts, a mixed
      `TotalCount`, answers arriving out of order and one provider failing.
+   - The merge is `CompositeSuggestionProvider`, a provider made of the providers it merges. It checks each
+     provider's triggers as it's given one, so a text field and the composer throw where each makes it, from its
+     one provider or from the providers in an editor's scope. A provider's failure cancels the token the others
+     were handed, and the search throws it once every provider asked has settled.
+   - `SuggestionMatches` refuses a `TotalCount` below its count of suggestions, which the design's contract states.
 
 ## Caret, placement and replacement
 

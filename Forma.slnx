@@ -35,6 +35,7 @@
     <Project Path="src\Framework\Forma.Framework.Resources\Forma.Framework.Resources.csproj" />
     <Project Path="src\Framework\Forma.Framework.Sanitization\Forma.Framework.Sanitization.csproj" />
     <Project Path="src\Framework\Forma.Framework.Share\Forma.Framework.Share.csproj" />
+    <Project Path="src\Framework\Forma.Framework.Suggestions\Forma.Framework.Suggestions.csproj" />
     <Project Path="src\Framework\Forma.Framework.Toolbar\Forma.Framework.Toolbar.csproj" />
     <Project Path="src\Framework\Forma.Framework.Themes\Forma.Framework.Themes.csproj" />
     <Project Path="src\Framework\Forma.Framework.Themes.Blazor.Server\Forma.Framework.Themes.Blazor.Server.csproj" />
@@ -132,6 +133,7 @@
     <Project Path="tests\unit\Framework\Forma.Framework.Plugins.Tests\Forma.Framework.Plugins.Tests.csproj" />
     <Project Path="tests\unit\Framework\Forma.Framework.Composer.Tests\Forma.Framework.Composer.Tests.csproj" />
     <Project Path="tests\unit\Framework\Forma.Framework.Sanitization.Tests\Forma.Framework.Sanitization.Tests.csproj" />
+    <Project Path="tests\unit\Framework\Forma.Framework.Suggestions.Tests\Forma.Framework.Suggestions.Tests.csproj" />
     <Project Path="eng\Forma.Analyzers\Forma.Analyzers.csproj" />
     <Project Path="eng\Forma.Analyzers.Tests\Forma.Analyzers.Tests.csproj" />
     <Project Path="tests\bunit\AddOns\Forma.AddOns.Composer.Plugins.Explorer.BUnit.Tests\Forma.AddOns.Composer.Plugins.Explorer.BUnit.Tests.csproj" />

@@ -558,6 +558,12 @@ formaui-net.Framework.State.WebView
     NOTICE
     README.md
 
+formaui-net.Framework.Suggestions
+    lib/net11.0/Forma.Framework.Suggestions.dll
+    LICENSE
+    NOTICE
+    README.md
+
 formaui-net.Framework.Themes
     lib/net11.0/Forma.Framework.Themes.dll
     LICENSE
