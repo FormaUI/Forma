@@ -36,6 +36,7 @@
         'Test-SolutionLocale',
         'Write-BuildSummary',
         'Write-PackageBaselineFile',
+        'Write-LatestPackageBaselineFile',
         'Write-CheckReport'
     )
 

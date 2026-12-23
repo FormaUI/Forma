@@ -37,6 +37,12 @@
         <ProjectReference Include="..\Forma.Framework.Themes.WebView\Forma.Framework.Themes.WebView.csproj" />
     </ItemGroup>
 
+    <!-- A pack for one platform validates the target it builds against the baseline's, and leaves out the baseline's target for the platform it doesn't build, named as its folder in the package. -->
+    <ItemGroup>
+        <PackageValidationBaselineFrameworkToIgnore Include="net11.0-android37.0" Condition="!$(FormaMauiPlatforms.Contains('android'))" />
+        <PackageValidationBaselineFrameworkToIgnore Include="net11.0-windows10.0.19041" Condition="!$(FormaMauiPlatforms.Contains('windows'))" />
+    </ItemGroup>
+
     <!-- A MAUI project's default items leave its README out, which every package ships. -->
     <ItemGroup>
         <None Remove="README.md" />

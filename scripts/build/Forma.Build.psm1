@@ -2395,8 +2395,9 @@ examples publish, and runs the examples' smoke checks, the locale file format ch
 hosts, and does no more.
 
 .PARAMETER PackageProperties
-The MSBuild arguments the examples' pack of the solution takes, such as those Dev-Workflows' release pass gives to pack
-each package at the version its release decided. Only -Examples takes them.
+The MSBuild arguments the examples' pack of the solution takes, where the run packs it: those Dev-Workflows' release pass
+gives to pack each package at the version its release decided, or the one naming the file of each package's baseline
+the Linux tier's host writes.
 
 .PARAMETER PackageVersions
 The package-versions.json Dev-Workflows' comparison pass wrote, listing each package's version in the release. A
@@ -2447,8 +2448,8 @@ function Test-BrowserCheck {
         throw '-Examples runs the examples'' checks, every one of them, which a filter has nothing to narrow.'
     }
 
-    if (-not $Examples -and ($PackageProperties -or $PackageVersions)) {
-        throw '-PackageProperties and -PackageVersions give the examples'' pack its release''s versions, which only -Examples packs.'
+    if (-not $Examples -and $PackageVersions) {
+        throw '-PackageVersions gives the examples'' pack its release''s versions, which only -Examples packs.'
     }
 
     # Each package's version in the release, by id, read before anything is built, so a file that can't be read fails first.
@@ -5606,9 +5607,10 @@ the MSBuild argument that has a pack read it.
 .DESCRIPTION
 A package's previous version is its version in the release a pack compares against, as that release's release
 manifest lists it: for a release's pack, the release its pack job's comparison pass compared against, and for every
-other pack, the latest release below the version it packs at. From the first release candidate on, every break a
-release makes is a reviewed one, which the package project's CompatibilitySuppressions.xml names, so a package whose
-previous version is a release candidate or a stable release is compared with it.
+other pack, the latest release at or below the product version, which is the product version's own once it's
+released. From the first release candidate on, every break a release makes is a reviewed one, which the package
+project's CompatibilitySuppressions.xml names, so a package whose previous version is a release candidate or a stable
+release is compared with it. A baseline at that stage whose GitHub release holds no release manifest is refused.
 
 Every other package declares that it has no baseline: one whose previous version is an earlier stage, whose breaks went
 unvalidated, one new since that release, and in a release's pack one the release carries forward, which it packs at
@@ -5617,15 +5619,14 @@ versions, gives no package a previous version. The file always declares each pac
 that reads it never fails for a missing baseline, and a pack that doesn't fails, unless it's the comparison pass's.
 
 The release manifest is read through Dev-Workflows' Read-ReleaseManifest, and the latest release's through its
-Read-BaselineManifest, which the caller imports, and which check the manifest against the digests attached to its
-GitHub release.
+Get-ReleaseVersion and Read-BaselineManifest, which the caller imports, and which check the manifest against the
+digests attached to its GitHub release.
 
 .PARAMETER Decisions
 The package-decisions.json a release's pack job's comparison pass wrote.
 
 .PARAMETER Version
-The version a pack outside a release packs at, the product version, whose latest release below it the pack compares
-against.
+The product version a pack outside a release packs at, whose latest release at or below it the pack compares against.
 
 .PARAMETER Repository
 The repository whose GitHub releases hold the release manifests, as owner/name.
@@ -5674,6 +5675,11 @@ function Write-PackageBaselineFile {
         # ecosystem isn't .NET's, so neither is compared.
         $uncompared = @($pass.packages | Where-Object { $_.ecosystem -cne 'NuGet' -or -not $_.published } | ForEach-Object { "$($_.id)" })
     }
+    elseif (@(Get-ReleaseVersion -Repository $Repository) -ccontains $Version) {
+        # The product version is released already, so it's the latest release.
+        $baseline = $Version
+        $manifest = Read-ReleaseManifest -Repository $Repository -Version $Version -Directory $manifestFolder
+    }
     else {
         $latest = Read-BaselineManifest -Repository $Repository -Version $Version -Directory $manifestFolder
         $baseline = "$($latest.Version)"
@@ -5682,6 +5688,13 @@ function Write-PackageBaselineFile {
 
     # A release candidate or a stable release, which a later release is validated against.
     $validatedStage = '^\d+\.\d+\.\d+(-rc\.\d+)?$'
+
+    # Every Forma release from the first release candidate on attaches its release manifest, so a baseline at that stage
+    # without one is a release whose manifest can't be read, and a file that compared nothing would pass every break.
+    if ($baseline -cmatch $validatedStage -and -not $manifest) {
+        throw "The baseline $baseline is a release candidate or a stable release, whose GitHub release holds no release manifest to read each package's previous version from."
+    }
+
     $compared = @(
         if ($manifest) {
             $manifest.packages.PSObject.Properties |
@@ -5713,13 +5726,35 @@ function Write-PackageBaselineFile {
 # The repository whose GitHub releases hold Forma's release manifests.
 $script:ReleaseRepository = 'FormaUI/Forma'
 
-# Writes the file that gives a pack outside a release each package's baseline, from the latest release below the
-# product version, in the browser check's output, and returns the MSBuild argument that has the pack read it.
+<#
+.SYNOPSIS
+Writes the file that gives a pack outside a release each package's baseline, from the latest release at or below the
+product version, and returns the MSBuild argument that has the pack read it.
+
+.DESCRIPTION
+The file is Write-PackageBaselineFile's, read from Forma's own releases through the tooling of the Dev-Workflows
+release the repository follows, which the function imports from that release's checkout, and which reads GitHub
+through gh.
+
+.PARAMETER Context
+The build context, whose product version the pack packs at.
+
+.PARAMETER Path
+The MSBuild file to write, by default package-baselines.props in the browser check's output.
+
+.OUTPUTS
+The MSBuild argument that names the file.
+#>
 function Write-LatestPackageBaselineFile {
-    param([Parameter(Mandatory)] [psobject] $Context)
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)] [psobject] $Context,
+        [string] $Path = (Join-Path $Context.BrowserOutput 'package-baselines' 'package-baselines.props')
+    )
 
     $null = Import-DevWorkflowsModule -RepositoryRoot $Context.RepositoryRoot
-    Write-PackageBaselineFile -Version $Context.Version -Repository $script:ReleaseRepository -Path (Join-Path $Context.BrowserOutput 'package-baselines' 'package-baselines.props')
+    Write-PackageBaselineFile -Version $Context.Version -Repository $script:ReleaseRepository -Path $Path
 }
 
 <#
@@ -6100,7 +6135,8 @@ later run restores from it. The working tree is copied in as git lists it, uncom
 ignores left out, so nothing is built into the Windows build's output. It is synced into the copy the working tree's
 build volume keeps, which Sync-WorkingTreeCopy makes match it exactly, its build output left alone, so the build is
 incremental, and committed there to a repository of its own, since the build reads git. Google Chrome, which the
-browser checks drive, is installed for them. The run is the one a
+browser checks drive, is installed for them, and the file of each package's baseline the examples' pack validates
+against is written here, from the latest release, and mounted for them read-only. The run is the one a
 Windows run makes, browser.ps1, test.ps1 or build.ps1 Fast, and its progress is copied into this run's feed as it goes;
 the browser checks' results are copied to where a Windows run writes them. The container is removed however the run
 ends, and the volumes and the image are kept.
@@ -6151,7 +6187,8 @@ function Test-LinuxCheck {
     # The run inside is the Windows run's own script, given its arguments as words, so no shell reads them.
     $run = switch ($PSCmdlet.ParameterSetName) {
         'Browser' {
-            @('./scripts/build/browser.ps1') + @(if ($Filter) { '-Filter', $Filter }) + @(if ($Early) { '-Early' }) + @(if ($Times -gt 1) { '-Times', "$Times" })
+            @('./scripts/build/browser.ps1') + @(if ($Filter) { '-Filter', $Filter }) + @(if ($Early) { '-Early' }) + @(if ($Times -gt 1) { '-Times', "$Times" }) +
+                @('-PackageProperties', '-p:FormaPackageBaselines=/baselines/package-baselines.props')
         }
         'Project' {
             # A name that matches no project, or several, is refused here rather than in the container.
@@ -6170,6 +6207,7 @@ function Test-LinuxCheck {
     $importDevWorkflowsModule = ${function:Import-DevWorkflowsModule}
     $runSlotFolder = $script:RunSlotFolder
     $writeWorkingTreeArchive = ${function:Write-WorkingTreeArchive}
+    $writeLatestPackageBaselineFile = ${function:Write-LatestPackageBaselineFile}
     $copyProgressEvent = ${function:Copy-ProgressEvent}
     $writeBuildPhase = ${function:Write-BuildPhase}
     $image = $tier.Image
@@ -6234,7 +6272,7 @@ google-chrome --version
     $description += "with the .NET SDK $sdkVersion installed once into the volume $dotNetVolume and NuGet's packages kept in $nuGetVolume, "
     $description += "copy the working tree in, uncommitted changes among it, into the copy its build output is kept beside in $buildVolume, "
     $description += 'changing what changed and deleting what the tree no longer holds, '
-    $description += if ($isBrowser) { 'install Google Chrome, ' } elseif ($isFast) { "with Node $nodeVersion for the script tests and the task programs' builds kept in the build volume, " } else { '' }
+    $description += if ($isBrowser) { "install Google Chrome, with the file of each package's baseline, written here from the latest release, mounted for the examples' pack, " } elseif ($isFast) { "with Node $nodeVersion for the script tests and the task programs' builds kept in the build volume, " } else { '' }
     $description += if ($isFast) { "with the Dev-Workflows checkout $($devWorkflows.Checkout) mounted for the documents check, " } else { '' }
     $description += "and run $runText there, its progress copied into this run's feed"
     $description += if ($isBrowser) { ' and its results to artifacts/browser/results' } else { '' }
@@ -6265,8 +6303,16 @@ google-chrome --version
             }
 
             $progressFolder = Join-Path $runFolder 'progress'
+            $baselineFolder = Join-Path $runFolder 'package-baselines'
             $archive = Join-Path $runFolder 'source.tar'
             $null = New-Item -ItemType Directory -Path $progressFolder -Force
+
+            # The examples' pack validates each package against the latest release's, which the host reads through its
+            # own GitHub access, so the container takes the file alone, read-only, and no token.
+            if ($isBrowser) {
+                & $writeBuildPhase -Name "writing each package's baseline"
+                $null = & $writeLatestPackageBaselineFile -Context $Context -Path (Join-Path $baselineFolder 'package-baselines.props')
+            }
 
             & $writeBuildPhase -Name 'copying the working tree'
             & $writeWorkingTreeArchive -Root $root -Path $archive
@@ -6279,6 +6325,7 @@ google-chrome --version
                 '--mount', "type=volume,source=$buildVolume,target=/work"
                 '--mount', "type=bind,source=$progressFolder,target=/work/src/artifacts/progress"
                 if ($devWorkflows) { '--mount', "type=bind,source=$($devWorkflows.Checkout),target=$($devWorkflows.Target),readonly" }
+                if ($isBrowser) { '--mount', "type=bind,source=$baselineFolder,target=/baselines,readonly" }
                 '--env', 'DOTNET_CLI_TELEMETRY_OPTOUT=1', '--env', 'DOTNET_NOLOGO=1', '--env', 'XDG_DATA_HOME=/work/data'
                 $image, 'sleep', 'infinity'
             )

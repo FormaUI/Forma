@@ -169,10 +169,11 @@ $cases = @(
     @{ Name = 'a seed without a shuffle is refused'; Script = 'test.ps1'; Arguments = @('Scripts', '-Seed', '4'); Fails = $true; Expect = @('takes -Shuffle') }
 
     @{ Name = 'the Linux tier runs the browser checks in a container of the image the Playwright package names, once a run slot is free'; Script = 'linux.ps1'; Arguments = @('-Browser', '-Filter', 'FullyQualifiedName~TransferTests'); Expect = @('-- linux', "once one of the machine's run slots is free", "a container of $linuxImage", "four cores and 16 GB as CI's Linux runner", "browser.ps1 -Filter 'FullyQualifiedName~TransferTests'", 'install Google Chrome', 'results to artifacts/browser/results', 'then remove the container'); Reject = @('-- browser') }
+    @{ Name = 'the Linux tier''s browser checks pack the examples against the file of each package''s baseline its host writes from the latest release'; Script = 'linux.ps1'; Arguments = @('-Browser'); Expect = @("with the file of each package's baseline, written here from the latest release, mounted for the examples' pack", "-PackageProperties '-p:FormaPackageBaselines=/baselines/package-baselines.props'") }
     @{ Name = 'the Linux tier installs the SDK global.json pins into its volume once and keeps NuGet''s packages'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @("the .NET SDK $linuxSdk installed once into the volume forma-linux-dotnet-", "NuGet's packages kept in forma-linux-nuget") }
     @{ Name = 'the Linux tier copies the working tree in, uncommitted changes among it, into the copy it builds incrementally'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('copy the working tree in, uncommitted changes among it, into the copy its build output is kept beside in forma-linux-build-', 'changing what changed and deleting what the tree no longer holds') }
     @{ Name = 'the Linux tier runs the early runs and repeats them where asked'; Script = 'linux.ps1'; Arguments = @('-Browser', '-Early', '-Times', '3'); Expect = @('browser.ps1 -Early -Times 3') }
-    @{ Name = 'the Linux tier runs a test project as test.ps1 does, and installs no browser for it'; Script = 'linux.ps1'; Arguments = @('-Project', 'Sanitization', '-Filter', 'Name~Html'); Expect = @("test.ps1 DotNet -Project Sanitization -Filter 'Name~Html'"); Reject = @('Google Chrome', 'artifacts/browser/results') }
+    @{ Name = 'the Linux tier runs a test project as test.ps1 does, and installs no browser for it'; Script = 'linux.ps1'; Arguments = @('-Project', 'Sanitization', '-Filter', 'Name~Html'); Expect = @("test.ps1 DotNet -Project Sanitization -Filter 'Name~Html'"); Reject = @('Google Chrome', 'artifacts/browser/results', 'package-baselines') }
     @{ Name = 'the Linux tier runs the fast gate, on the Node the fast workflow sets up'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('build.ps1 Fast', "with Node $linuxNode for the script tests"); Reject = @('Google Chrome') }
     @{ Name = "the Linux tier's fast gate mounts the checkout of the Dev-Workflows release the repository follows, for the documents check"; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @("$devWorkflowsTag mounted for the documents check") }
     @{ Name = 'the Linux tier asked to run nothing is refused'; Script = 'linux.ps1'; Arguments = @(); Fails = $true; Expect = @('Parameter set cannot be resolved') }
@@ -1485,13 +1486,15 @@ finally {
 }
 
 # The file of each package's baseline is written from a pack job's decisions made for the purpose, and for a pack outside
-# a release from the latest release, against stand-ins for Dev-Workflows' Read-ReleaseManifest and Read-BaselineManifest
-# that answer the baseline's manifest. A package whose previous version is a release candidate or a stable release is
-# compared with it. A release's pack compares none it carries forward or that isn't NuGet's, and a pack outside a
-# release compares a carried-forward package with the version that last published it. Every file declares that the
-# packages it compares with nothing have no baseline, also where no release manifest gives any a previous version.
+# a release from the latest release at or below the product version, against stand-ins for Dev-Workflows'
+# Get-ReleaseVersion, Read-ReleaseManifest and Read-BaselineManifest that answer the releases and the baseline's manifest.
+# A package whose previous version is a release candidate or a stable release is compared with it. A release's pack
+# compares none it carries forward or that isn't NuGet's, and a pack outside a release compares a carried-forward package
+# with the version that last published it. Every file declares that the packages it compares with nothing have no
+# baseline, also where no release manifest gives any a previous version. A baseline that is a release candidate or a
+# stable release whose GitHub release holds no release manifest is refused, with no file written.
 $baselineFolder = Join-Path $temporaryFolder "forma-baselines-$([guid]::NewGuid().ToString('N'))"
-$baselineName = "the file of each package's baseline compares it with its previous release candidate or stable version, and declares the rest have none"
+$baselineName = "the file of each package's baseline compares it with its previous release candidate or stable version, declares the rest have none, and refuses such a baseline without its release manifest"
 
 try {
     $null = New-Item -ItemType Directory -Path $baselineFolder
@@ -1507,42 +1510,79 @@ try {
     )
     [System.IO.File]::WriteAllText($withManifest, ([ordered]@{ version = '1.0.0-rc.2'; baseline = '1.0.0-rc.1'; baselineManifest = 'sha256:manifest'; algorithm = 1; packages = $baselinePackages } | ConvertTo-Json -Depth 5))
     [System.IO.File]::WriteAllText($withoutManifest, ([ordered]@{ version = '1.0.0-rc.1'; baseline = '1.0.0-preview.32'; baselineManifest = ''; algorithm = 1; packages = $baselinePackages } | ConvertTo-Json -Depth 5))
+    $candidateWithoutManifest = Join-Path $baselineFolder 'candidate-without-manifest.json'
+    [System.IO.File]::WriteAllText($candidateWithoutManifest, ([ordered]@{ version = '1.0.0-rc.3'; baseline = '1.0.0-rc.2'; baselineManifest = ''; algorithm = 1; packages = $baselinePackages } | ConvertTo-Json -Depth 5))
     $paths = [ordered]@{}
 
-    foreach ($name in 'Release', 'ReleaseWithoutManifest', 'Latest', 'NoRelease') {
+    foreach ($name in 'Release', 'ReleaseWithoutManifest', 'Latest', 'Released', 'NoRelease') {
         $paths[$name] = Join-Path $baselineFolder $name 'baselines.props'
     }
 
+    $refusedPaths = [ordered]@{}
+
+    foreach ($name in 'ReleaseCandidateWithoutManifest', 'ReleasedCandidateWithoutManifest', 'LatestCandidateWithoutManifest') {
+        $refusedPaths[$name] = Join-Path $baselineFolder $name 'baselines.props'
+    }
+
     $outcome = & (Get-Module Forma.Build) {
-        param($WithManifest, $WithoutManifest, $Paths)
+        param($WithManifest, $WithoutManifest, $CandidateWithoutManifest, $Paths, $RefusedPaths)
 
         $standInManifest = [pscustomobject]@{ packages = [pscustomobject]@{ 'formaui-net.Candidate' = '1.0.0-rc.1'; 'formaui-net.Stable' = '1.0.0'; 'formaui-net.Preview' = '1.0.0-preview.32'; 'formaui-net.Carried' = '1.0.0-rc.1'; 'forma-script' = '1.0.0-rc.1' } }
 
         # The file looks the tooling's commands up from where it's called, so it finds these in place of Dev-Workflows'.
+        # The repository's releases are 1.0.0-rc.1, with its release manifest, and 1.0.0-rc.3, whose GitHub release holds none.
+        function Get-ReleaseVersion {
+            param([string] $Repository)
+
+            if ($Repository -cne 'FormaUI/Forma') { throw "the releases of $Repository were read" }
+            '1.0.0-rc.1'
+            '1.0.0-rc.3'
+        }
+
         function Read-ReleaseManifest {
             param([string] $Repository, [string] $Version, [string] $Directory)
 
-            if ($Repository -cne 'FormaUI/Forma' -or $Version -cne '1.0.0-rc.1') { throw "the release manifest of $Repository $Version was read" }
-            $standInManifest
+            if ($Repository -cne 'FormaUI/Forma') { throw "the release manifest of $Repository was read" }
+            if ($Version -ceq '1.0.0-rc.1') { $standInManifest }
+            elseif ($Version -cne '1.0.0-rc.3') { throw "the release manifest of $Version was read" }
         }
 
-        # The latest release below 1.0.0-rc.2 is 1.0.0-rc.1, with its release manifest, and none is below 1.0.0-rc.1.
+        # The latest release below 1.0.0-rc.2 is 1.0.0-rc.1, and below 1.0.0-rc.4 is 1.0.0-rc.3, and none is below
+        # 1.0.0-preview.1.
         function Read-BaselineManifest {
             param([string] $Repository, [string] $Version, [string] $Directory)
 
             if ($Repository -cne 'FormaUI/Forma') { throw "the latest release of $Repository was read" }
             if ($Version -ceq '1.0.0-rc.2') { [pscustomobject]@{ Version = '1.0.0-rc.1'; Manifest = $standInManifest; Digest = 'sha256:manifest' } }
-            elseif ($Version -ceq '1.0.0-rc.1') { [pscustomobject]@{ Version = $null; Manifest = $null; Digest = $null } }
+            elseif ($Version -ceq '1.0.0-rc.4') { [pscustomobject]@{ Version = '1.0.0-rc.3'; Manifest = $null; Digest = $null } }
+            elseif ($Version -ceq '1.0.0-preview.1') { [pscustomobject]@{ Version = $null; Manifest = $null; Digest = $null } }
             else { throw "the latest release below $Version was read" }
         }
 
-        [ordered]@{
-            Release                = @(Write-PackageBaselineFile -Decisions $WithManifest -Repository 'FormaUI/Forma' -Path $Paths.Release)
-            ReleaseWithoutManifest = @(Write-PackageBaselineFile -Decisions $WithoutManifest -Repository 'FormaUI/Forma' -Path $Paths.ReleaseWithoutManifest)
-            Latest                 = @(Write-PackageBaselineFile -Version '1.0.0-rc.2' -Repository 'FormaUI/Forma' -Path $Paths.Latest)
-            NoRelease              = @(Write-PackageBaselineFile -Version '1.0.0-rc.1' -Repository 'FormaUI/Forma' -Path $Paths.NoRelease)
+        # A refused file is given as the refusal's message.
+        function Get-Refusal {
+            param([scriptblock] $Write)
+
+            try {
+                $null = & $Write
+                'nothing was refused'
+            }
+            catch {
+                $_.Exception.Message
+            }
         }
-    } $withManifest $withoutManifest $paths
+
+        [ordered]@{
+            Release                          = @(Write-PackageBaselineFile -Decisions $WithManifest -Repository 'FormaUI/Forma' -Path $Paths.Release)
+            ReleaseWithoutManifest           = @(Write-PackageBaselineFile -Decisions $WithoutManifest -Repository 'FormaUI/Forma' -Path $Paths.ReleaseWithoutManifest)
+            Latest                           = @(Write-PackageBaselineFile -Version '1.0.0-rc.2' -Repository 'FormaUI/Forma' -Path $Paths.Latest)
+            Released                         = @(Write-PackageBaselineFile -Version '1.0.0-rc.1' -Repository 'FormaUI/Forma' -Path $Paths.Released)
+            NoRelease                        = @(Write-PackageBaselineFile -Version '1.0.0-preview.1' -Repository 'FormaUI/Forma' -Path $Paths.NoRelease)
+            ReleaseCandidateWithoutManifest  = Get-Refusal { Write-PackageBaselineFile -Decisions $CandidateWithoutManifest -Repository 'FormaUI/Forma' -Path $RefusedPaths.ReleaseCandidateWithoutManifest }
+            ReleasedCandidateWithoutManifest = Get-Refusal { Write-PackageBaselineFile -Version '1.0.0-rc.3' -Repository 'FormaUI/Forma' -Path $RefusedPaths.ReleasedCandidateWithoutManifest }
+            LatestCandidateWithoutManifest   = Get-Refusal { Write-PackageBaselineFile -Version '1.0.0-rc.4' -Repository 'FormaUI/Forma' -Path $RefusedPaths.LatestCandidateWithoutManifest }
+        }
+    } $withManifest $withoutManifest $candidateWithoutManifest $paths $refusedPaths
 
     # Each file's comparisons, by package, and whether its last group declares that every package it compares with
     # nothing has no baseline.
@@ -1570,7 +1610,7 @@ try {
             if (-not $read[$name].Declares) { "the $name file doesn't declare that the packages it compares with nothing have no baseline" }
         }
 
-        foreach ($name in 'Release', 'Latest') {
+        foreach ($name in 'Release', 'Latest', 'Released') {
             if ($read[$name].Compared['formaui-net.Candidate'] -cne '1.0.0-rc.1') { "the $name file compared the package at a release candidate with '$($read[$name].Compared['formaui-net.Candidate'])'" }
             if ($read[$name].Compared['formaui-net.Stable'] -cne '1.0.0') { "the $name file compared the package at a stable release with '$($read[$name].Compared['formaui-net.Stable'])'" }
             foreach ($id in 'formaui-net.Preview', 'formaui-net.New') {
@@ -1582,10 +1622,17 @@ try {
             if ($read.Release.Compared.ContainsKey($id)) { "the Release file compared $id with $($read.Release.Compared[$id])" }
         }
 
-        if ($read.Latest.Compared['formaui-net.Carried'] -cne '1.0.0-rc.1') { "the Latest file compared the carried-forward package with '$($read.Latest.Compared['formaui-net.Carried'])'" }
+        foreach ($name in 'Latest', 'Released') {
+            if ($read[$name].Compared['formaui-net.Carried'] -cne '1.0.0-rc.1') { "the $name file compared the carried-forward package with '$($read[$name].Compared['formaui-net.Carried'])'" }
+        }
 
         foreach ($name in 'ReleaseWithoutManifest', 'NoRelease') {
             if ($read[$name].Compared.Count -ne 0) { "the $name file compared $($read[$name].Compared.Keys -join ', ')" }
+        }
+
+        foreach ($name in $refusedPaths.Keys) {
+            if ("$($outcome[$name])" -notmatch 'is a release candidate or a stable release, whose GitHub release holds no release manifest') { "the $name file was refused with '$($outcome[$name])'" }
+            if (Test-Path -LiteralPath $refusedPaths[$name]) { "the $name file was written" }
         }
     )
     $packageBaselines = [pscustomobject]@{ Name = $baselineName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }

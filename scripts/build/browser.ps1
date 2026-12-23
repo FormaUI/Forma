@@ -55,8 +55,9 @@ Packs the solution, publishes the example hosts from its packages, lints their l
 examples publish, and runs the examples' smoke checks and the checks of the example hosts, and does no more.
 
 .PARAMETER PackageProperties
-The MSBuild arguments the examples' pack of the solution takes, such as those Dev-Workflows' release pass gives to pack
-each package at the version its release decided. Only -Examples takes them.
+The MSBuild arguments the examples' pack of the solution takes, where the run packs it: those Dev-Workflows' release pass
+gives to pack each package at the version its release decided, or the one naming the file of each package's baseline
+the Linux tier's host writes.
 
 .PARAMETER PackageVersions
 The package-versions.json Dev-Workflows' comparison pass wrote, listing each package's version in the release. A

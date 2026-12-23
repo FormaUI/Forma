@@ -502,7 +502,9 @@ jobs:
             dotnet pack src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/Forma.Framework.Themes.Blazor.WebView.Maui.csproj -c Release -o $env:PACKAGES_DIRECTORY -p:FormaMauiPlatforms=android%3Bwindows ($env:PACKAGE_PROPERTIES -split ' ') --nologo -v:q
 
       # Where the comparison pass decided, the part packs at its version, validated against its previous version as the
-      # examples' pack validates its packages, and its rebuild is dropped where the release carries it forward.
+      # examples' pack validates its packages, and its rebuild is dropped where the release carries it forward; where it
+      # decided nothing, as for a released version, the part packs at the product version, validated against the latest
+      # release's.
       - name: Pack the theme's MAUI part
         shell: pwsh
         env:
@@ -511,12 +513,15 @@ jobs:
           PACKAGE_VERSIONS: ${{ steps.pass.outputs.versions }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          $properties = @()
+          Import-Module $env:DEV_WORKFLOWS_MODULE
+          Import-Module ./scripts/build/Forma.Build.psd1
+          $baselines = Join-Path $env:RUNNER_TEMP 'package-baselines' 'package-baselines.props'
           if ($env:PACKAGE_DECISIONS) {
-              Import-Module $env:DEV_WORKFLOWS_MODULE
-              Import-Module ./scripts/build/Forma.Build.psd1
               $properties = @(Write-PackageVersionFile -Decisions $env:PACKAGE_DECISIONS -Versions $env:PACKAGE_VERSIONS -Path (Join-Path $env:RUNNER_TEMP 'package-versions.targets'))
-              $properties += @(Write-PackageBaselineFile -Decisions $env:PACKAGE_DECISIONS -Repository $env:GITHUB_REPOSITORY -Path (Join-Path $env:RUNNER_TEMP 'package-baselines' 'package-baselines.props'))
+              $properties += @(Write-PackageBaselineFile -Decisions $env:PACKAGE_DECISIONS -Repository $env:GITHUB_REPOSITORY -Path $baselines)
+          }
+          else {
+              $properties = @(Write-PackageBaselineFile -Version (Initialize-BuildContext).Version -Repository $env:GITHUB_REPOSITORY -Path $baselines)
           }
           dotnet pack src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/Forma.Framework.Themes.Blazor.WebView.Maui.csproj -c Release -o artifacts/maui-packages -p:FormaMauiPlatforms=android%3Bwindows @properties --nologo
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -735,7 +740,19 @@ jobs:
         if: matrix.platform == 'Android'
         uses: ./.github/actions/android-emulator
 
+      # The mobile step's pack validates each package against the latest release's, which the tooling of the Dev-Workflows
+      # release the repository follows finds, so the job holds that release's checkout where a machine does.
+      - name: Take the Dev-Workflows release the repository follows
+        shell: pwsh
+        run: |
+          $release = (Get-Content -LiteralPath .claude/dev-workflows.json -Raw | ConvertFrom-Json).release
+          git clone --quiet --depth 1 --branch "v$release" https://github.com/AlonSoft-net/Dev-Workflows (Join-Path $HOME '.dev-workflows' "v$release")
+          if ($LASTEXITCODE -ne 0) { throw "Dev-Workflows v$release could not be cloned." }
+
+      # The token reads the release manifest the step's pack validates against.
       - name: Build the MAUI example host for the platform
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: pwsh ./scripts/build/mobile.ps1 -Platform ${{ matrix.platform }}
 
       # The mobile step builds without driving where the Android environment isn't installed, as on a machine without it;

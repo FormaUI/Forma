@@ -17,28 +17,41 @@ gives a pack with no previous version.*
 - **Decided:** every pack compares each package with its own previous version where that version is a release
   candidate or a stable release, through the file `Write-PackageBaselineFile` writes, as
   [the repository document](repository-structure.md#branches-and-releases) sets out. A release's pack reads the
-  versions from its pack job's decisions, and every other pack, a CI check's or one on a machine, from the latest
-  release below the product version. The file declares that every other package has no baseline: one the release
-  manifest gives no such version, one new since that release among them, and in a release's pack one the release
-  carries forward. `Directory.Build.targets` fails a pack that names no baseline and declares none, unless it's the
+  versions from its pack job's decisions. Every other pack, a CI check's or one on a machine, reads them from the
+  latest release at or below the product version, which is the product version's own once it's released.
+- **Decided:** the file declares that every other package has no baseline: one the release manifest gives no such
+  version, one new since that release among them, and in a release's pack one the release carries forward. A baseline
+  that is a release candidate or a stable release whose GitHub release holds no release manifest is refused.
+- **Decided:** `Directory.Build.targets` fails a pack that names no baseline and declares none, unless it's the
   comparison pass's, and permits unnecessary suppressions in those two alone, as
   [Dev-Workflows' packages document](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/docs/packages.md#validating-from-the-first-release-candidate)
   sets out.
+- **Decided:** the Linux tier's host writes the file, and its container's pack reads it, mounted read-only.
+- **Decided:** the theme's MAUI part, packed for one platform, leaves the baseline's target for the other platform out
+  of validation, and validates the target it builds.
 - **Decided:** a pack that only builds packages to build against, as a consumer packing Forma from source into a local
   feed does, turns validation off with the SDK's `-p:EnablePackageValidation=false`, and needs no baseline.
 - **Why:** a pack without a baseline passed a break and an obsolete suppression alike, so either reached the release's
   pack before anything failed. With a baseline in every pack, a break fails the first check that packs it, and a
-  missing baseline fails rather than passing as none. A consumer's pack publishes nothing, so validating it checks
-  nothing a release relies on, and it needs neither the tooling nor a token to read a release manifest.
+  missing baseline fails rather than passing as none.
+- **Why:** a released product version is its own latest release, and a pack of it compares each package with what that
+  release published. A baseline whose manifest can't be read would compare nothing, and pass every break.
+- **Why:** a pack of the theme's MAUI part for one platform builds that platform's target alone, so it can't validate
+  the other's.
+- **Why:** a consumer's pack publishes nothing, so validating it checks nothing a release relies on, and it needs
+  neither the tooling nor a token to read a release manifest. The Linux tier's container needs neither for the same
+  reason.
 - **Turned down:**
   - keeping the permit for every pack outside a release, which hides a break until the release;
   - a consumer's pack declaring `PackageHasNoBaseline`, which says no release candidate or stable release published
     the package, and so would be false of every package a release published;
-  - naming each package without a baseline one by one, which a pack outside a release can't, having no decisions that
-    list its packages; the latest release's manifest lists every package it holds, so one it gives no release
-    candidate or stable version has none;
+  - naming each package without a baseline one by one, from the solution's packable projects, which adds a list to
+    keep in step with the solution and declares nothing the file's last group doesn't: the release manifest lists every
+    package its release holds, so one it doesn't list is new since, and one it lists at an earlier stage has no
+    validated baseline;
   - comparing a package a release carries forward with the version it's carried at, which its pack rebuilds at that
-    same version and doesn't publish.
+    same version and doesn't publish;
+  - the Linux tier's container reading the latest release itself, which would take the tooling and a token into it.
 
 ## Suggestions, labeled text and text insertion are built as their design states
 

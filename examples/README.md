@@ -41,11 +41,13 @@ and the browser check drives each one's culture. The gate's unit tests hold the 
 files. The MAUI example builds against the `maui-windows` workload. `scripts/build/mobile.ps1 -Platform` builds it
 for Android, iOS or Mac Catalyst instead, setting `FormaExamplePlatform` to `android`, `ios` or `maccatalyst`,
 against that platform's MAUI workload, packing the theme's MAUI part for Android there; Apple's platforms build on a
-Mac alone. By hand:
+Mac alone. By hand, each package validated against its version in the latest release, which `gh` reads:
 
 ```pwsh
-dotnet pack Forma.slnx -c Release -o artifacts/browser/packages
-dotnet pack src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui -c Release -o artifacts/browser/packages -p:FormaMauiPlatforms=windows
+Import-Module ./scripts/build/Forma.Build.psd1
+$baselines = Write-LatestPackageBaselineFile -Context (Initialize-BuildContext)
+dotnet pack Forma.slnx -c Release -o artifacts/browser/packages $baselines
+dotnet pack src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui -c Release -o artifacts/browser/packages -p:FormaMauiPlatforms=windows $baselines
 Remove-Item artifacts/r/formaui-net.* -Recurse -Force -ErrorAction Ignore
 dotnet publish examples/Forma.Examples.Coordinated -c Release -o artifacts/browser/examples/Coordinated
 ```
