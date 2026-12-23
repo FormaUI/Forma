@@ -1660,8 +1660,10 @@ try {
             if ($read[$name].Compared.Count -ne 0) { "the $name file compared $($read[$name].Compared.Keys -join ', ')" }
         }
 
+        # A tagged product version is refused for its own release, which may still be publishing.
         foreach ($name in $refusedPaths.Keys) {
-            if ("$($outcome[$name])" -notmatch 'is a release candidate or a stable release, whose GitHub release holds no release manifest') { "the $name file was refused with '$($outcome[$name])'" }
+            $refusal = if ($name -ceq 'ReleasedCandidateWithoutManifest') { 'is tagged, but its GitHub release holds no release manifest: the release is still publishing' } else { 'is a release candidate or a stable release, whose GitHub release holds no release manifest' }
+            if ("$($outcome[$name])" -notmatch $refusal) { "the $name file was refused with '$($outcome[$name])'" }
             if (Test-Path -LiteralPath $refusedPaths[$name]) { "the $name file was written" }
         }
     )

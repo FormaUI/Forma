@@ -5652,6 +5652,9 @@ function Write-PackageBaselineFile {
     $manifestFolder = Join-Path (Split-Path -Parent $Path) 'baseline-manifest'
     $uncompared = @()
 
+    # A release candidate or a stable release, which a later release is validated against.
+    $validatedStage = '^\d+\.\d+\.\d+(-rc\.\d+)?$'
+
     if ($PSCmdlet.ParameterSetName -eq 'Decisions') {
         $pass = try {
             Get-Content -LiteralPath $Decisions -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
@@ -5679,15 +5682,17 @@ function Write-PackageBaselineFile {
         # The product version is released already, so it's the latest release.
         $baseline = $Version
         $manifest = Read-ReleaseManifest -Repository $Repository -Version $Version -Directory $manifestFolder
+
+        # A release's tag is pushed before its GitHub release attaches the manifest.
+        if ($baseline -cmatch $validatedStage -and -not $manifest) {
+            throw "The product version $Version is tagged, but its GitHub release holds no release manifest: the release is still publishing, or failed before it attached one. A pack of $Version compares with that release once it holds its manifest."
+        }
     }
     else {
         $latest = Read-BaselineManifest -Repository $Repository -Version $Version -Directory $manifestFolder
         $baseline = "$($latest.Version)"
         $manifest = $latest.Manifest
     }
-
-    # A release candidate or a stable release, which a later release is validated against.
-    $validatedStage = '^\d+\.\d+\.\d+(-rc\.\d+)?$'
 
     # Every Forma release from the first release candidate on attaches its release manifest, so a baseline at that stage
     # without one is a release whose manifest can't be read, and a file that compared nothing would pass every break.
