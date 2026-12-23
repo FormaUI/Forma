@@ -6124,6 +6124,63 @@ function Copy-ProgressEvent {
 
 <#
 .SYNOPSIS
+Returns the run the Linux tier makes in its container: the Windows run's own script and its arguments, as the words
+pwsh -File takes, so no shell reads them.
+
+.DESCRIPTION
+pwsh -File reads a word that starts with a dash as a parameter's name, so a value that starts with one is joined to its
+parameter's name by a colon. The browser checks' examples pack reads the file of each package's baseline the Linux
+tier's host writes, mounted at /baselines.
+
+.PARAMETER Browser
+Runs the browser checks, through browser.ps1.
+
+.PARAMETER Project
+Runs the test project of that name, through test.ps1.
+
+.PARAMETER Fast
+Runs the fast gate, through build.ps1.
+
+.PARAMETER Filter
+Runs only the browser checks or tests the filter selects, as dotnet test takes it.
+
+.PARAMETER Early
+Also runs the component checks' early runs.
+
+.PARAMETER Times
+Repeats the browser checks on the hosts the run built once.
+
+.OUTPUTS
+The script's path from the repository's root, then each of its arguments.
+#>
+function Get-LinuxCheckRun {
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory, ParameterSetName = 'Browser')] [switch] $Browser,
+        [Parameter(Mandatory, ParameterSetName = 'Project')] [string] $Project,
+        [Parameter(Mandatory, ParameterSetName = 'Fast')] [switch] $Fast,
+        [Parameter(ParameterSetName = 'Browser')] [Parameter(ParameterSetName = 'Project')] [string] $Filter,
+        [Parameter(ParameterSetName = 'Browser')] [switch] $Early,
+        [Parameter(ParameterSetName = 'Browser')] [int] $Times = 1
+    )
+
+    switch ($PSCmdlet.ParameterSetName) {
+        'Browser' {
+            @('./scripts/build/browser.ps1') + @(if ($Filter) { '-Filter', $Filter }) + @(if ($Early) { '-Early' }) + @(if ($Times -gt 1) { '-Times', "$Times" }) +
+                @('-PackageProperties:-p:FormaPackageBaselines=/baselines/package-baselines.props')
+        }
+        'Project' {
+            @('./scripts/build/test.ps1', 'DotNet', '-Project', $Project) + @(if ($Filter) { '-Filter', $Filter })
+        }
+        'Fast' {
+            @('./build.ps1', 'Fast')
+        }
+    }
+}
+
+<#
+.SYNOPSIS
 Runs the browser checks, a test project or the fast gate on Linux, in a container, from the working tree as it stands.
 
 .DESCRIPTION
@@ -6184,19 +6241,17 @@ function Test-LinuxCheck {
     $browserOutput = $Context.BrowserOutput
     $isBrowser = $PSCmdlet.ParameterSetName -eq 'Browser'
 
-    # The run inside is the Windows run's own script, given its arguments as words, so no shell reads them.
     $run = switch ($PSCmdlet.ParameterSetName) {
         'Browser' {
-            @('./scripts/build/browser.ps1') + @(if ($Filter) { '-Filter', $Filter }) + @(if ($Early) { '-Early' }) + @(if ($Times -gt 1) { '-Times', "$Times" }) +
-                @('-PackageProperties', '-p:FormaPackageBaselines=/baselines/package-baselines.props')
+            Get-LinuxCheckRun -Browser -Filter $Filter -Early:$Early -Times $Times
         }
         'Project' {
             # A name that matches no project, or several, is refused here rather than in the container.
             $null = Resolve-TestProject -Context $Context -Name $Project
-            @('./scripts/build/test.ps1', 'DotNet', '-Project', $Project) + @(if ($Filter) { '-Filter', $Filter })
+            Get-LinuxCheckRun -Project $Project -Filter $Filter
         }
         'Fast' {
-            @('./build.ps1', 'Fast')
+            Get-LinuxCheckRun -Fast
         }
     }
 

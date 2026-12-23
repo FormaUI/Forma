@@ -169,7 +169,7 @@ $cases = @(
     @{ Name = 'a seed without a shuffle is refused'; Script = 'test.ps1'; Arguments = @('Scripts', '-Seed', '4'); Fails = $true; Expect = @('takes -Shuffle') }
 
     @{ Name = 'the Linux tier runs the browser checks in a container of the image the Playwright package names, once a run slot is free'; Script = 'linux.ps1'; Arguments = @('-Browser', '-Filter', 'FullyQualifiedName~TransferTests'); Expect = @('-- linux', "once one of the machine's run slots is free", "a container of $linuxImage", "four cores and 16 GB as CI's Linux runner", "browser.ps1 -Filter 'FullyQualifiedName~TransferTests'", 'install Google Chrome', 'results to artifacts/browser/results', 'then remove the container'); Reject = @('-- browser') }
-    @{ Name = 'the Linux tier''s browser checks pack the examples against the file of each package''s baseline its host writes from the latest release'; Script = 'linux.ps1'; Arguments = @('-Browser'); Expect = @("with the file of each package's baseline, written here from the latest release, mounted for the examples' pack", "-PackageProperties '-p:FormaPackageBaselines=/baselines/package-baselines.props'") }
+    @{ Name = 'the Linux tier''s browser checks pack the examples against the file of each package''s baseline its host writes from the latest release'; Script = 'linux.ps1'; Arguments = @('-Browser'); Expect = @("with the file of each package's baseline, written here from the latest release, mounted for the examples' pack", "'-PackageProperties:-p:FormaPackageBaselines=/baselines/package-baselines.props'") }
     @{ Name = 'the Linux tier installs the SDK global.json pins into its volume once and keeps NuGet''s packages'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @("the .NET SDK $linuxSdk installed once into the volume forma-linux-dotnet-", "NuGet's packages kept in forma-linux-nuget") }
     @{ Name = 'the Linux tier copies the working tree in, uncommitted changes among it, into the copy it builds incrementally'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('copy the working tree in, uncommitted changes among it, into the copy its build output is kept beside in forma-linux-build-', 'changing what changed and deleting what the tree no longer holds') }
     @{ Name = 'the Linux tier runs the early runs and repeats them where asked'; Script = 'linux.ps1'; Arguments = @('-Browser', '-Early', '-Times', '3'); Expect = @('browser.ps1 -Early -Times 3') }
@@ -1485,6 +1485,36 @@ finally {
     Remove-Item -LiteralPath $dockerFolder -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# The Linux tier runs its script in the container through pwsh -File, which reads its words as the command line does, so
+# each run it makes is run here the same way, described rather than made, and seen to bind to its script's parameters.
+$linuxRunsName = "every run the Linux tier makes in its container binds to its script's parameters as pwsh -File reads its words"
+
+try {
+    $linuxRuns = & (Get-Module Forma.Build) {
+        [pscustomobject]@{ Words = @(Get-LinuxCheckRun -Browser -Filter 'FullyQualifiedName~TransferTests' -Times 2) }
+        [pscustomobject]@{ Words = @(Get-LinuxCheckRun -Browser -Early) }
+        [pscustomobject]@{ Words = @(Get-LinuxCheckRun -Project 'Sanitization' -Filter 'Name~Html') }
+        [pscustomobject]@{ Words = @(Get-LinuxCheckRun -Fast) }
+    }
+
+    Push-Location -LiteralPath $repositoryRoot
+
+    try {
+        $wrong = @(foreach ($linuxRun in $linuxRuns) {
+                $described = pwsh -NoProfile -File @($linuxRun.Words) -WhatIf 2>&1 | Out-String
+                if ($LASTEXITCODE -ne 0) { "$($linuxRun.Words -join ' ') -WhatIf ended with $LASTEXITCODE`: $($described.Trim())" }
+            })
+    }
+    finally {
+        Pop-Location
+    }
+
+    $linuxRunWords = [pscustomobject]@{ Name = $linuxRunsName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $linuxRunWords = [pscustomobject]@{ Name = $linuxRunsName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
 # The file of each package's baseline is written from a pack job's decisions made for the purpose, and for a pack outside
 # a release from the latest release at or below the product version, against stand-ins for Dev-Workflows'
 # Get-ReleaseVersion, Read-ReleaseManifest and Read-BaselineManifest that answer the releases and the baseline's manifest.
@@ -1774,7 +1804,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $checkMap, $affected, $tree, $relayCheck, $linuxStep, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $checkMap, $affected, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
