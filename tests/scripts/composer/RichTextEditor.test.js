@@ -1283,10 +1283,11 @@ describe('RichTextEditor', () => {
         });
 
         it('gives the text a drag within the canvas moved back its markup as the drag ends, where the browser wrapped it in the styles of the place it left', () => {
-            editor.innerHTML = '<p>Dt text<span style="font-size: inherit; font-family: inherit">raf</span></p>';
+            editor.innerHTML = '<p>Draft text</p>';
             attach(editor, { owner });
             const paragraph = editor.querySelector('p');
             paragraph.dispatchEvent(new Event('dragstart', { bubbles: true }));
+            paragraph.innerHTML = 'Dt text<span style="font-size: inherit; font-family: inherit">raf</span>';
             const moved = editor.querySelector('span').firstChild;
             editor.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromDrop' }));
             selectWithin(moved, 0, moved, 3);
@@ -1300,10 +1301,11 @@ describe('RichTextEditor', () => {
         });
 
         it('takes off a mark a drag within the canvas moved whole the styles of the place it left, where the browser wrote them on the mark', () => {
-            editor.innerHTML = '<p><b style="font-size: inherit; font-family: inherit">text</b>Draft</p>';
+            editor.innerHTML = '<p>Draft <b>text</b></p>';
             attach(editor, { owner });
             const paragraph = editor.querySelector('p');
-            paragraph.dispatchEvent(new Event('dragstart', { bubbles: true }));
+            editor.querySelector('b').dispatchEvent(new Event('dragstart', { bubbles: true }));
+            paragraph.innerHTML = '<b style="font-size: inherit; font-family: inherit">text</b>Draft';
             const moved = editor.querySelector('b').firstChild;
             editor.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromDrop' }));
             selectWithin(moved, 0, moved, 4);
@@ -1386,6 +1388,23 @@ describe('RichTextEditor', () => {
 
             expect(drop.defaultPrevented).toBe(true);
             expect(editor.innerHTML).not.toContain('javascript:');
+        });
+
+        it('leaves the styles of the element a drag within the canvas dropped its text into as they were', () => {
+            editor.innerHTML = '<p>alpha beta</p><p style="font-size: inherit">gamma</p>';
+            attach(editor, { owner });
+            const [source, destination] = editor.querySelectorAll('p');
+            selectWithin(source.firstChild, 0, source.firstChild, 5);
+            source.dispatchEvent(new Event('dragstart', { bubbles: true }));
+            source.firstChild.data = ' beta';
+            destination.append('alpha');
+            const moved = destination.lastChild;
+            editor.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromDrop' }));
+            selectWithin(moved, 0, moved, 5);
+
+            editor.dispatchEvent(new Event('dragend', { bubbles: true }));
+
+            expect(editor.innerHTML).toBe('<p> beta</p><p style="font-size: inherit">gammaalpha</p>');
         });
 
         it('takes a drop as its own to put in once a drag started outside the canvas follows one whose end it never heard', () => {

@@ -171,11 +171,12 @@ export class InlineFormatter {
     }
 
     /**
-     * Takes out of each styled element a range touches the declarations that change nothing it shows, but for the
-     * properties kept, dropping a style left empty and a span left bare.
+     * Takes out of each styled element a range touches whose style differs from the one it held before the declarations that
+     * change nothing it shows, other than the properties kept, then drops a style left empty and a span left bare.
      */
-    dropRedundantStyles(range, keptProperties) {
-        const styledElements = [...this.#canvas.element.querySelectorAll('[style]')].filter(element => range.intersectsNode(element));
+    dropRedundantStyles(range, keptProperties, stylesBefore) {
+        const styledElements = [...this.#canvas.element.querySelectorAll('[style]')]
+            .filter(element => range.intersectsNode(element) && stylesBefore.get(element) !== element.getAttribute('style'));
 
         for (const styledElement of styledElements) {
             const declared = styledElement.getAttribute('style');

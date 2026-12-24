@@ -46,8 +46,8 @@ decision goes to the maintainer first. The entries whose date no record shows fo
   copies the text.
 - **Decided:** where the move put text into the canvas, the canvas takes out of the styled elements the moved text
   holds, as the drag ends, each declaration that changes nothing the text shows, then a style left empty and a span
-  left bare. A property the dragged text or the elements around it declared inline stays. WebKit selects the text it
-  moved only as the drag ends.
+  left bare. An element whose style is the one it held as the drag started stays as it is, and so does a property the
+  dragged text or the elements around it declared inline. WebKit selects the text it moved only as the drag ends.
 - **Why:** WebKit doesn't drop a drag within the canvas that carries a data kind of the page's own, so a marker left
   the drag moving nothing there. A move that takes the node a drag left from out of the canvas ends the drag at the
   canvas, never at that node, and a drag taken as the canvas's own past its end would leave the next drop from outside
@@ -56,7 +56,7 @@ decision goes to the maintainer first. The entries whose date no record shows fo
   which it can't match while they're tokens. They wrap part of a mark in a span, and write the styles on a mark they
   move whole. The document kept them, and the selection state the toolbar shows reads an element's background and
   font. An author's own declaration can match what the text would show without it, and it still holds where the host
-  renders the document.
+  renders the document, as it does on the element the text is dropped into.
 - **Turned down:** the canvas making the move itself, which takes over the selection, image and block handling the
   browser's move does; giving the canvas's typography to the element around it, which the selection bar, the gutter
   and the dialogs would inherit too; taking the transparent background out of the canvas's rule, which fixes Chrome

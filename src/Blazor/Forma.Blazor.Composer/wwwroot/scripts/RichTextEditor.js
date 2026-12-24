@@ -57,9 +57,9 @@ class RichTextEditor {
     #paste = Promise.resolve();
 
     /**
-     * The drag the canvas started, until it ends: the event that started it, the style properties what it drags declares, and
-     * whether the browser put what it carries into the canvas. Its drop, which moves what the canvas holds already, is left to
-     * the browser.
+     * The drag the canvas started, until it ends: the event that started it, the style properties what it drags declares, the
+     * style each styled element of the canvas held as it started, and whether the browser put what it carries into the canvas.
+     * Its drop, which moves what the canvas holds already, is left to the browser.
      */
     #drag = null;
 
@@ -511,7 +511,8 @@ class RichTextEditor {
 
     /**
      * Gives the text a drag within the canvas moved back the markup it had, where the browser wrapped it in the styles of the
-     * place it left, keeping the style properties the dragged text declared and the text selected as the move left it.
+     * place it left, keeping the style properties the dragged text declared, the styles the move left as they were, and the
+     * text selected as the move left it.
      */
     #keepMovedMarkup(drag) {
         const range = this.#canvas.currentRange();
@@ -520,7 +521,7 @@ class RichTextEditor {
         }
 
         const { start, end } = this.#canvas.offsetsOf(range);
-        this.#inline.dropRedundantStyles(range, drag.declaredProperties);
+        this.#inline.dropRedundantStyles(range, drag.declaredProperties, drag.stylesAtStart);
         this.#canvas.normalize();
 
         const selection = window.getSelection();
@@ -700,9 +701,10 @@ class RichTextEditor {
     }
 
     /**
-     * Takes a drag the canvas starts as its own, with the style properties what it drags declares, and ends any drag started
-     * before it. The browser tells the drag's end at the canvas where its move took the node the drag left from out of the
-     * canvas, and at that node alone where the node left the document, so its end is heard at both.
+     * Takes a drag the canvas starts as its own, with the style properties what it drags declares and the style each styled
+     * element of the canvas holds, and ends any drag started before it. The browser tells the drag's end at the canvas where
+     * its move took the node the drag left from out of the canvas, and at that node alone where the node left the document,
+     * so its end is heard at both.
      */
     #startDrag(event) {
         if (!this.#canvas.contains(event.target)) {
@@ -714,6 +716,7 @@ class RichTextEditor {
         const drag = {
             start: event,
             declaredProperties: range && this.#canvas.contains(range.startContainer) ? this.#inline.declaredPropertiesOf(range) : new Set(),
+            stylesAtStart: new Map(Array.from(this.#canvas.element.querySelectorAll('[style]'), element => [element, element.getAttribute('style')])),
             isDroppedHere: false,
         };
 
