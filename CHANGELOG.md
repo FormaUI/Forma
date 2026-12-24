@@ -16,20 +16,13 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `IComposerDialogInteraction.CancelAsync`, as [the suggestions design](docs/suggestions-design.md#the-composer) sets
   out. The composer freezes the editor's selection while a plugin's dialog is open, and refuses an insertion once that
   selection no longer holds, as where the host bound another document meanwhile. A cancel before the body's answer is
-  handed to the editor leaves the document unchanged, and one after it lets the insertion land once. The editor that
-  takes the insertion takes the focus with the caret after it, so the writer types on there, while a cancel hands the
-  focus back to what opened the dialog. An insertion is one operation on the history, so undo puts back the text and
-  the selection before it, and redo both after it. Undo and Redo pressed on the toolbar give the editor that shows the
-  state, where it is the active one, the focus with the selection the state holds, as the toolbar's other commands
-  give it the focus; a state that holds no selection leaves the focus where it was. Three changes break what
-  `1.0.0-rc.3` allowed:
   handed to the editor leaves the document unchanged, and a body's cancel after it lets the insertion land once. The
   editor that takes the insertion takes the focus with the caret after it, so the writer types on there, while a
   cancel hands the focus back to what opened the dialog. An insertion is one operation on the history, so undo puts
   back the text and the selection before it, and redo both after it. Undo and Redo pressed on the toolbar give the
   editor that shows the state, where it is the active one, the focus with the selection the state holds, as the
-  toolbar's other commands give it the focus; a state that holds no selection, as one the rich text canvas's typing
-  committed, leaves the focus where it was. Three changes break what `1.0.0-rc.3` allowed:
+  toolbar's other commands give it the focus; a state that holds no selection leaves the focus where it was. Three
+  changes break what `1.0.0-rc.3` allowed:
   - **`IComposerDialogInteraction` declares `CancelAsync`, with no default implementation.** A default would say
     nothing of what cancelling does. An implementation of the interface, a test double among them, implements it:
 
