@@ -87,8 +87,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   after what the dialog put in, where it gave the focus back to the toolbar button that opened the dialog, so the
   author's next keystroke reached the button.
 - A drag within `FormaRichTextEditor`'s canvas moves the text in WebKit, the engine of Safari, where it moved nothing,
-  and the text it moves keeps its markup, where Chrome and Edge wrapped it in a
-  `<span style="background-color: transparent">` the document kept.
+  and the text it moves keeps its markup, where Chrome and Edge gave it a `background-color: transparent` the document
+  kept, in a span around it or on a mark it moved whole.
 - The composer's Undo goes back to a document the host bound, where an undo of the typing, the editor switch or the
   insertion made after it went back past it to the document before, and an Undo right after the bind went back past
   the host's document, which a Redo then lost. A document the host binds since the history's last state becomes a

@@ -7,25 +7,33 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
-## The rich text canvas tells its own drag by its source and keeps what it moves as it was
+## The rich text canvas tells its own drag by its start and keeps what it moves as it was
 
 *December 24, 2026, by a session, from a browser check that drags text within the canvas, for `1.0.0-rc.4`.*
 
-- **Decided:** the rich text canvas takes a drag it started as its own from the drag's start until the drag ends at
-  its source, as
-  [the drop zone does](#a-page-drag-the-drop-lost-its-token-for-is-told-by-its-start), and writes nothing into the
-  drag's data. The drop of its own drag is the browser's move. Where that move put text into the canvas, the canvas
-  takes out of the styled spans the moved text holds, as the drag ends, each declaration that changes nothing the text
-  shows, and a span left bare. WebKit selects the text it moved only by then.
-- **Why:** WebKit doesn't drop a drag within the canvas that carries a data kind of the page's own, so the canvas's
-  marker left the drag moving nothing there. Both engines wrap the text they move in the styles the canvas's own rule
-  declares: Chrome in its `background: transparent`, WebKit in its `font-family` and `font-size`, which it can't match
-  while they're tokens. The document kept the span, and the selection state the toolbar shows reads a span's
-  background and font.
+- **Decided:** the rich text canvas takes a drag that starts in it as its own until that drag ends, and writes nothing
+  into the drag's data, much as
+  [the drop zone tells the page's own drag](#a-page-drag-the-drop-lost-its-token-for-is-told-by-its-start). It hears
+  the drag's start and end at the document, and the end at the node the drag left from too, and a drag that starts
+  anywhere else ends any drag of its own before it. The drop of its own drag is the browser's move. Every other drop
+  carrying content, one from another composer's canvas among them, is the canvas's to put in through its sanitizer.
+- **Decided:** where the move put text into the canvas, the canvas takes out of the styled elements the moved text
+  holds, as the drag ends, each declaration that changes nothing the text shows, then a style left empty and a span
+  left bare. A property the dragged text or the elements around it declared inline stays. WebKit selects the text it
+  moved only as the drag ends.
+- **Why:** WebKit doesn't drop a drag within the canvas that carries a data kind of the page's own, so a marker left
+  the drag moving nothing there. A move that takes the node a drag left from out of the canvas ends the drag at the
+  canvas, never at that node, and a drag taken as the canvas's own past its end would leave the next drop from outside
+  to the browser. Both engines give the text they move the styles the canvas's own rule declares, Chrome its
+  `background: transparent` and WebKit its `font-family` and `font-size`, which it can't match while they're tokens.
+  They wrap part of a mark in a span, and write the styles on a mark they move whole. The document kept them, and the
+  selection state the toolbar shows reads an element's background and font. An author's own declaration can match
+  what the text would show without it, and it still holds where the host renders the document.
 - **Turned down:** the canvas making the move itself, which takes over the selection, image and block handling the
   browser's move does; giving the canvas's typography to the element around it, which the selection bar, the gutter
-  and the dialogs would inherit too; and taking the transparent background out of the canvas's rule, which fixes
-  Chrome alone.
+  and the dialogs would inherit too; taking the transparent background out of the canvas's rule, which fixes Chrome
+  alone; and a drag one composer's canvas starts counting as every canvas's own, which keeps a move between two
+  composers for state the canvases share.
 
 ## A check box no label encloses takes a finger's press around it
 

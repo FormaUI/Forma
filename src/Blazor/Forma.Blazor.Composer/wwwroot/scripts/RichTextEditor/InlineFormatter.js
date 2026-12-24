@@ -157,33 +157,51 @@ export class InlineFormatter {
         this.#reinsert(range, fragment);
     }
 
-    /** Takes out of each styled span a range touches the declarations that change nothing it shows, dropping a span left bare. */
-    dropRedundantStyles(range) {
-        const spans = [...this.#canvas.element.querySelectorAll('span[style]')].filter(span => range.intersectsNode(span));
+    /** The style properties declared inline on what a range holds and on the canvas's elements around it. */
+    declaredPropertiesOf(range) {
+        const elements = [...range.cloneContents().querySelectorAll('[style]')];
 
-        for (const span of spans) {
-            const declared = span.getAttribute('style');
+        for (const boundary of [range.startContainer, range.endContainer]) {
+            for (let element = Canvas.elementOf(boundary); element && element !== this.#canvas.element; element = element.parentElement) {
+                elements.push(element);
+            }
+        }
+
+        return new Set(elements.flatMap(element => InlineFormatter.#declaredPropertiesOn(element)));
+    }
+
+    /**
+     * Takes out of each styled element a range touches the declarations that change nothing it shows, but for the
+     * properties kept, dropping a style left empty and a span left bare.
+     */
+    dropRedundantStyles(range, keptProperties) {
+        const styledElements = [...this.#canvas.element.querySelectorAll('[style]')].filter(element => range.intersectsNode(element));
+
+        for (const styledElement of styledElements) {
+            const declared = styledElement.getAttribute('style');
             let isChanged = false;
 
-            for (const property of Array.from({ length: span.style.length }, (_, index) => span.style.item(index))) {
-                const shown = getComputedStyle(span).getPropertyValue(property);
-                const value = span.style.getPropertyValue(property);
-                const priority = span.style.getPropertyPriority(property);
-                span.style.removeProperty(property);
+            for (const property of InlineFormatter.#declaredPropertiesOn(styledElement).filter(property => !keptProperties.has(property))) {
+                const shown = getComputedStyle(styledElement).getPropertyValue(property);
+                const value = styledElement.style.getPropertyValue(property);
+                const priority = styledElement.style.getPropertyPriority(property);
+                styledElement.style.removeProperty(property);
 
-                if (getComputedStyle(span).getPropertyValue(property) === shown) {
+                if (getComputedStyle(styledElement).getPropertyValue(property) === shown) {
                     isChanged = true;
                 } else {
-                    span.style.setProperty(property, value, priority);
+                    styledElement.style.setProperty(property, value, priority);
                 }
             }
 
-            // A span whose every declaration shows keeps them as they were written.
+            // An element whose every declaration shows keeps them as they were written.
             if (!isChanged) {
-                span.setAttribute('style', declared);
+                styledElement.setAttribute('style', declared);
+            } else if (!styledElement.getAttribute('style')?.trim()) {
+                styledElement.removeAttribute('style');
             }
 
-            this.#dropIfBareSpan(span);
+            this.#dropIfBareSpan(styledElement);
         }
     }
 
@@ -334,6 +352,11 @@ export class InlineFormatter {
         for (const foundElement of root.querySelectorAll(selector)) {
             foundElement.replaceWith(...foundElement.childNodes);
         }
+    }
+
+    /** The style properties an element declares inline. */
+    static #declaredPropertiesOn(element) {
+        return Array.from({ length: element.style.length }, (_, index) => element.style.item(index));
     }
 
     /** Drops a span that lost its last style and carries nothing else, keeping its content. */

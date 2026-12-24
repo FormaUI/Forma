@@ -57,8 +57,8 @@ class RichTextEditor {
     #paste = Promise.resolve();
 
     /**
-     * The drag the canvas started, until it ends at its source: the node it left from, and whether the browser put what it
-     * carries into the canvas. Its drop, which moves what the canvas holds already, is left to the browser.
+     * The drag the canvas started, until it ends: the style properties what it drags declares, and whether the browser put
+     * what it carries into the canvas. Its drop, which moves what the canvas holds already, is left to the browser.
      */
     #drag = null;
 
@@ -106,8 +106,11 @@ class RichTextEditor {
         target.addEventListener('keyup', () => this.#reportSelection(), { signal });
         target.addEventListener('dblclick', event => this.#handleDoubleClick(event), { signal });
         target.addEventListener('paste', event => this.#handlePaste(event), { signal });
-        target.addEventListener('dragstart', event => this.#startDrag(event), { signal });
         target.addEventListener('drop', event => this.#handleDrop(event), { signal });
+
+        // Every drag the document starts or ends passes the document, the canvas's own among them, so no drag outlives its end there.
+        document.addEventListener('dragstart', event => this.#startDrag(event), { capture: true, signal });
+        document.addEventListener('dragend', () => this.#endDrag(), { capture: true, signal });
 
         // A drop's caret goes where it lands as the drop passes the document on its way to the canvas, ahead of any listener on the canvas,
         // so the canvas's edits read the start of the input it makes there.
@@ -506,16 +509,16 @@ class RichTextEditor {
 
     /**
      * Gives the text a drag within the canvas moved back the markup it had, where the browser wrapped it in the styles of the
-     * place it left, keeping it selected as the move left it.
+     * place it left, keeping the style properties the dragged text declared and the text selected as the move left it.
      */
-    #keepMovedMarkup() {
+    #keepMovedMarkup(declaredProperties) {
         const range = this.#canvas.currentRange();
         if (!range || !this.#canvas.contains(range.startContainer)) {
             return;
         }
 
         const { start, end } = this.#canvas.offsetsOf(range);
-        this.#inline.dropRedundantStyles(range);
+        this.#inline.dropRedundantStyles(range, declaredProperties);
         this.#canvas.normalize();
 
         const selection = window.getSelection();
@@ -689,23 +692,38 @@ class RichTextEditor {
         return this.#drag === null && RichTextEditor.#carriesContent(event.dataTransfer);
     }
 
-    // A drag ends at its source even where the source has left the document, so its end is heard there.
+    /**
+     * Takes a drag the canvas starts as its own, with the style properties what it drags declares, and ends any drag started
+     * before it. The browser tells the drag's end at the canvas where its move took the node the drag left from out of the
+     * canvas, and at that node alone where the node left the document, so its end is heard at both.
+     */
     #startDrag(event) {
-        const drag = { source: event.target, isDroppedHere: false };
-        this.#drag = drag;
-        drag.source.addEventListener('dragend', () => this.#endDrag(drag), { once: true, signal: this.#controller.signal });
-    }
-
-    // WebKit selects the text a drag moved only as the drag ends, so its markup is put right then.
-    #endDrag(drag) {
-        if (this.#drag !== drag) {
+        if (!this.#canvas.contains(event.target)) {
+            this.#drag = null;
             return;
         }
 
+        const range = this.#canvas.currentRange();
+        const drag = {
+            declaredProperties: range && this.#canvas.contains(range.startContainer) ? this.#inline.declaredPropertiesOf(range) : new Set(),
+            isDroppedHere: false,
+        };
+
+        this.#drag = drag;
+        event.target.addEventListener('dragend', () => {
+            if (this.#drag === drag) {
+                this.#endDrag();
+            }
+        }, { once: true, signal: this.#controller.signal });
+    }
+
+    // WebKit selects the text a drag moved only as the drag ends, so its markup is put right then.
+    #endDrag() {
+        const drag = this.#drag;
         this.#drag = null;
 
-        if (drag.isDroppedHere) {
-            this.#keepMovedMarkup();
+        if (drag?.isDroppedHere) {
+            this.#keepMovedMarkup(drag.declaredProperties);
         }
     }
 
