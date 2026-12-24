@@ -10,6 +10,9 @@ export class Canvas {
     /** The elements inline content cannot flow through, which a wrapping pass recurses into. */
     static BlockLikeSelector = `${Canvas.BlockSelector}, table, thead, tbody, tfoot, tr, td, th, caption, ul, ol, figure, figcaption, hr`;
 
+    /** The zero-width character carrying a pending format at a collapsed caret until something is typed into it, one no text holds. */
+    static PendingMarker = '\uFEFF';
+
     /** The element a node belongs to, stepping out of a text node onto its parent. */
     static elementOf(node) {
         return node?.nodeType === Node.TEXT_NODE ? node.parentElement : node;
@@ -67,14 +70,17 @@ export class Canvas {
         return selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
     }
 
-    /** Where a range of the canvas starts and ends, counted in the characters of the text before each end. */
+    /**
+     * Where a range of the canvas starts and ends, counted in the characters of the text before each end, the pending-format markers
+     * left out, so the offsets stand in the text the canvas commits.
+     */
     offsetsOf(range) {
         const before = document.createRange();
         before.selectNodeContents(this.#element);
         before.setEnd(range.startContainer, range.startOffset);
-        const start = before.toString().length;
+        const start = Canvas.#countOf(before.toString());
 
-        return { start, end: start + range.toString().length };
+        return { start, end: start + Canvas.#countOf(range.toString()) };
     }
 
     /** The range between two offsets counted as offsetsOf counts them, an offset past the text standing at its end. */
@@ -89,16 +95,35 @@ export class Canvas {
 
         while (ends.length > 0 && walker.nextNode()) {
             const node = walker.currentNode;
+            const count = Canvas.#countOf(node.data);
 
-            while (ends.length > 0 && ends[0][0] <= passed + node.length) {
+            while (ends.length > 0 && ends[0][0] <= passed + count) {
                 const [offset, place] = ends.shift();
-                place([node, Math.max(0, offset - passed)]);
+                place([node, Canvas.#indexAfter(node.data, Math.max(0, offset - passed))]);
             }
 
-            passed += node.length;
+            passed += count;
         }
 
         return range;
+    }
+
+    /** How many characters of a text the canvas counts, its pending-format markers left out. */
+    static #countOf(text) {
+        return text.replaceAll(Canvas.PendingMarker, '').length;
+    }
+
+    /** The index in a text just after the first characters the canvas counts in it, as many as given. */
+    static #indexAfter(text, count) {
+        let index = 0;
+
+        for (let counted = 0; counted < count && index < text.length; index++) {
+            if (text[index] !== Canvas.PendingMarker) {
+                counted++;
+            }
+        }
+
+        return index;
     }
 
     /** The innermost block holding the selection's anchor, falling back to the canvas's first block. */

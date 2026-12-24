@@ -1537,6 +1537,51 @@ describe('RichTextEditor', () => {
             expect(editor.querySelector('b')).toBeNull();
         });
 
+        // Typing into an armed mark leaves its marker before what was typed, until the focus leaves.
+        function typeIntoArmedMark(handle, typed) {
+            const text = editor.querySelector('p').firstChild;
+            select(text, 5, text, 5);
+            handle.exec('bold');
+            const carrier = editor.querySelector('b').firstChild;
+            carrier.appendData(typed);
+            select(carrier, carrier.length, carrier, carrier.length);
+
+            return carrier;
+        }
+
+        it('provides the selection after text typed into an armed mark in the offsets of the document its edits read', () => {
+            const handle = attach(editor, { owner });
+            typeIntoArmedMark(handle, 'X');
+
+            expect(TextSources.of(editor).read()).toBe('<p>Hello<b>X</b> world</p>');
+            expect(TextSources.of(editor).selection()).toEqual({ start: 6, end: 6 });
+        });
+
+        it('puts the selection between two offsets of the document its edits read while an armed mark holds its marker', () => {
+            const handle = attach(editor, { owner });
+            typeIntoArmedMark(handle, 'X');
+
+            handle.select(6, 6);
+            handle.writeText('Y');
+
+            expect(editor.textContent.replaceAll('\uFEFF', '')).toBe('HelloXY world');
+        });
+
+        it('puts a selection it provided back in the document its edits read', () => {
+            const handle = attach(editor, { owner });
+            typeIntoArmedMark(handle, 'X');
+            const source = TextSources.of(editor);
+            const { start, end } = source.selection();
+
+            const committedDocument = source.read();
+            source.write('<p></p>');
+            source.write(committedDocument);
+            handle.select(start, end);
+            handle.writeText('Y');
+
+            expect(editor.innerHTML).toBe('<p>Hello<b>XY</b> world</p>');
+        });
+
         it('strips marks and styles together, leaving links standing', () => {
             editor.innerHTML = '<p><b>bold</b> <span style="color: red;">red</span> <a href="https://a.test">link</a></p>';
             const handle = attach(editor, { owner });

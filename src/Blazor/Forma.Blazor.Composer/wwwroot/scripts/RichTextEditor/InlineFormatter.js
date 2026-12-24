@@ -9,8 +9,8 @@ import { Canvas } from './Canvas.js';
 import { Fragments } from './Fragments.js';
 
 export class InlineFormatter {
-    /** The zero-width character carrying a pending format at a collapsed caret until something is typed into it, one no text holds. */
-    static PendingMarker = '\uFEFF';
+    /** The pending-format marker, which the canvas leaves out of the offsets it counts. */
+    static PendingMarker = Canvas.PendingMarker;
 
     /** An inline wrapper holding pending-format markers alone, as markup. */
     static #ArmedWrapper = /<(b|strong|i|em|u|s|strike|del|sub|sup|code|span)(?:\s[^>]*)?>(\uFEFF+)<\/\1>/g;
