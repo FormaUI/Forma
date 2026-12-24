@@ -681,6 +681,41 @@ describe('TextEdits', () => {
             expect(sentPreviousSelections(report)).toEqual([null]);
         });
 
+        it('sends no start for a commit after an input nothing announced, once the beforeinput before it was cancelled', () => {
+            const { canvas, source } = provideCanvas();
+            source.html = '<p>Hello world</p>';
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({ sendsOnInput: false, text: '<p>Hello world</p>' }, { report }, canvas);
+            const announcement = new InputEvent('beforeinput', { bubbles: true, cancelable: true });
+
+            source.caret = { start: 0, end: 0 };
+            canvas.addEventListener('beforeinput', event => event.preventDefault(), { once: true });
+            canvas.dispatchEvent(announcement);
+            source.caret = { start: 6, end: 11 };
+            source.html = '<p>Hello <b>world</b></p>';
+            canvas.dispatchEvent(new Event('input', { bubbles: true }));
+            source.commit();
+
+            expect(announcement.defaultPrevented).toBe(true);
+            expect(sentPreviousSelections(report)).toEqual([null]);
+        });
+
+        it('sends no start for a commit after an input nothing announced, once a paste before it made nothing', () => {
+            const { canvas, source } = provideCanvas();
+            source.html = '<p>Hello world</p>';
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({ sendsOnInput: false, text: '<p>Hello world</p>' }, { report }, canvas);
+
+            source.caret = { start: 0, end: 0 };
+            canvas.dispatchEvent(new Event('paste', { bubbles: true, cancelable: true }));
+            source.caret = { start: 6, end: 11 };
+            source.html = '<p>Hello <b>world</b></p>';
+            canvas.dispatchEvent(new Event('input', { bubbles: true }));
+            source.commit();
+
+            expect(sentPreviousSelections(report)).toEqual([null]);
+        });
+
         it('sends no selection from a source that has none', () => {
             const { canvas, source } = provideCanvas();
             delete source.selection;

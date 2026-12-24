@@ -89,8 +89,8 @@ export class TextEdits {
 
         // The selection an edit's first input began at is read as the input is announced, before it changes the text: by the browser's
         // `beforeinput`, or by a paste or a drop, which a script owning the text may make in the browser's place. The next `input`
-        // takes it, ahead of the source's own listener, where the input changed the text, and drops it otherwise; a send the script
-        // makes while the announcing event is dispatched takes it too.
+        // takes it, ahead of the source's own listener, where the input changed the text and the announcement stands, and drops it
+        // otherwise; a send the script makes while the announcing event is dispatched takes it too.
         const { signal } = this.#controller;
         field.addEventListener('beforeinput', event => this.#announceInput(event), { capture: true, signal });
         field.addEventListener('paste', event => this.#announceInput(event), { capture: true, signal });
@@ -251,12 +251,20 @@ export class TextEdits {
 
     // An announced input is good for the next input alone, which begins the edit where it changed the text since the last edit.
     #takeAnnouncedInput() {
-        if (!this.#hasInputBegun && this.#announcingEvent !== null && this.#source.read() !== this.#text) {
+        if (!this.#hasInputBegun && this.#isInputAnnounced() && this.#source.read() !== this.#text) {
             this.#hasInputBegun = true;
             this.#previousSelection = this.#announcedSelection;
         }
 
         this.#forgetAnnouncedInput();
+    }
+
+    // Whether an input is announced: by an event still dispatched, which a script may make the input in place of, or by a `beforeinput`
+    // nothing cancelled, which the browser's input follows. The browser announces a paste or a drop it makes by a `beforeinput` of its own.
+    #isInputAnnounced() {
+        const event = this.#announcingEvent;
+
+        return event !== null && (event.eventPhase !== Event.NONE || (event.type === 'beforeinput' && !event.defaultPrevented));
     }
 
     // The selection of the input announced, where a script makes it as the announcing event is dispatched, or null.
