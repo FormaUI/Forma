@@ -700,6 +700,38 @@ describe('TextEdits', () => {
             expect(sentPreviousSelections(report)).toEqual([null]);
         });
 
+        it('sends no start for a commit after an input nothing announced, once the beforeinput before it led to no input', () => {
+            const { canvas, source } = provideCanvas();
+            source.html = '<p>Hello world</p>';
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({ sendsOnInput: false, text: '<p>Hello world</p>' }, { report }, canvas);
+
+            source.caret = { start: 0, end: 0 };
+            canvas.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'deleteContentBackward' }));
+            source.caret = { start: 6, end: 11 };
+            source.html = '<p>Hello <b>world</b></p>';
+            canvas.dispatchEvent(new Event('input', { bubbles: true }));
+            source.commit();
+
+            expect(sentPreviousSelections(report)).toEqual([null]);
+        });
+
+        it('sends with a commit the selection its source held as the beforeinput of its input\'s own type began', () => {
+            const { canvas, source } = provideCanvas();
+            source.html = '<p>Ada</p>';
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({ sendsOnInput: false, text: '<p>Ada</p>' }, { report }, canvas);
+
+            source.caret = { start: 3, end: 3 };
+            canvas.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertText', data: '!' }));
+            source.html = '<p>Ada!</p>';
+            canvas.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: '!' }));
+            source.caret = { start: 4, end: 4 };
+            source.commit();
+
+            expect(sentPreviousSelections(report)).toEqual([{ start: 3, end: 3 }]);
+        });
+
         it('sends no start for a commit after an input nothing announced, once a paste before it made nothing', () => {
             const { canvas, source } = provideCanvas();
             source.html = '<p>Hello world</p>';

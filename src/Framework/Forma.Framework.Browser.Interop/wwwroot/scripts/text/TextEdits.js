@@ -95,7 +95,7 @@ export class TextEdits {
         field.addEventListener('beforeinput', event => this.#announceInput(event), { capture: true, signal });
         field.addEventListener('paste', event => this.#announceInput(event), { capture: true, signal });
         field.addEventListener('drop', event => this.#announceInput(event), { capture: true, signal });
-        field.addEventListener('input', () => this.#takeAnnouncedInput(), { capture: true, signal });
+        field.addEventListener('input', event => this.#takeAnnouncedInput(event), { capture: true, signal });
 
         // What the reader typed before the edits listened is sent at once, as a commit where the reader has left the field, since its
         // change went unheard; a field still holding the focus updating on change commits as it is left.
@@ -250,8 +250,8 @@ export class TextEdits {
     }
 
     // An announced input is good for the next input alone, which begins the edit where it changed the text since the last edit.
-    #takeAnnouncedInput() {
-        if (!this.#hasInputBegun && this.#isInputAnnounced() && this.#source.read() !== this.#text) {
+    #takeAnnouncedInput(input) {
+        if (!this.#hasInputBegun && this.#isInputAnnounced(input) && this.#source.read() !== this.#text) {
             this.#hasInputBegun = true;
             this.#previousSelection = this.#announcedSelection;
         }
@@ -259,12 +259,14 @@ export class TextEdits {
         this.#forgetAnnouncedInput();
     }
 
-    // Whether an input is announced: by an event still dispatched, which a script may make the input in place of, or by a `beforeinput`
-    // nothing cancelled, which the browser's input follows. The browser announces a paste or a drop it makes by a `beforeinput` of its own.
-    #isInputAnnounced() {
+    // Whether an input is announced: by an event still dispatched, which a script may make the input in place of, or by a `beforeinput` of
+    // the input's own type that nothing cancelled, which the browser's input follows. The browser announces a paste or a drop it makes by a
+    // `beforeinput` of its own.
+    #isInputAnnounced(input) {
         const event = this.#announcingEvent;
 
-        return event !== null && (event.eventPhase !== Event.NONE || (event.type === 'beforeinput' && !event.defaultPrevented));
+        return event !== null && (event.eventPhase !== Event.NONE
+            || (event.type === 'beforeinput' && !event.defaultPrevented && (event.inputType ?? '') === (input.inputType ?? '')));
     }
 
     // The selection of the input announced, where a script makes it as the announcing event is dispatched, or null.
