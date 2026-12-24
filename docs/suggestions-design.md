@@ -370,13 +370,18 @@ An accepted suggestion, and a text insertion, are each one operation on the comp
 1. **The editor settles what the reader typed before it,** so the typing is a state of its own.
 2. **The editor writes the operation and commits it at once,** and the composer records the new document with the
    selection it left, and with the selection the editor held just before the operation as the state's previous
-   selection.
+   selection. An operation that left the document as it was records nothing, so the state the document holds keeps the
+   selection it was committed with.
 
-**A document the host bound since the history's last state becomes a state of its own** before the next state is
-recorded, whatever records it: typing, an editor switch or an operation. So an undo of that state goes back to the
-host's document, rather than past it. It is recorded with no selection, since none was committed with it. Two documents
-are the same where their format, their content and their attachments are, the attachments compared item by item, so a
-host binding back a copy of the document the composer raised, in a list of its own, adds no state.
+**A document the host bound since the history's last state becomes a state of its own** before the history records
+another state or moves, whatever records it or moves it: typing, an editor switch, an operation, an undo or a redo. So
+an undo of the state recorded next goes back to the host's document, rather than past it, an undo right after the bind
+goes back to the state the host's document replaced, and the toolbar offers that undo once such a document stands. It
+is recorded with no selection, since none was committed with it. A history holding only the state the composer started
+from, as before anything is recorded, takes the host's document in that state's place, so a host loading its document
+after the first render adds no undo step. Two documents are the same where their format, their content and their
+attachments are, the attachments compared item by item, so a host binding back a copy of the document the composer
+raised, in a list of its own, adds no state.
 
 **Each state keeps two selections:** its `Selection`, the caret as it stood when the state was committed, and its
 `PreviousSelection`, where the caret stood in the state below as the change to it began. A state the reader's typing
@@ -384,9 +389,9 @@ committed holds the caret its commit read and the one the typing began at, and a
 after it and the one before it. Undo answers the state below with the undone state's previous selection, where it has
 one, and redo answers the redone state as it stands. So undo puts the caret where the undone change began, and redo
 puts back the caret as it stood when the redone state was committed, and neither overwrites the other: a state's own
-selection stays the one recorded as it was committed, for a redo back to it. A record of the document the top state
-already holds replaces that state's selection, and its previous selection where the record names one, so a state
-stays one state.
+selection stays the one recorded as it was committed, for a redo back to it. A record of a document the same as the
+top state's, compared as above, replaces that state, its previous selection only where the record names one, so a
+state stays one state on every path, a canvas commit whose sanitized content is unchanged among them.
 
 The history hands back a state, the document with the selection recorded with it, and the editor that shows the
 restored document, where it is the active one, takes the focus with its caret there, as a toolbar command gives it the

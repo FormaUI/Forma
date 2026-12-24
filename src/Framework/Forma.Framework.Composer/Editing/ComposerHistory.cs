@@ -42,7 +42,7 @@ public sealed class ComposerHistory : IComposerHistory
         => Record(document, selection, previousSelection: null);
 
     /// <inheritdoc />
-    /// <remarks>A record of the document the top state holds replaces that state's selection, and its previous selection where <paramref name="previousSelection"/> names one, so the state keeps the caret its change began at.</remarks>
+    /// <remarks>A record of a document equal by value to the top state's, in its format, its content and its attachments, replaces that state, keeping its previous selection where <paramref name="previousSelection"/> names none, so the state keeps the caret its change began at.</remarks>
     public void Record(ComposerDocument document, ComposerSelection? selection, ComposerSelection? previousSelection)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -54,9 +54,9 @@ public sealed class ComposerHistory : IComposerHistory
 
         _redoStack.Clear();
 
-        if (_undoStack.Count > 0 && _undoStack[^1].Document == document)
+        if (_undoStack.Count > 0 && ComposerDocumentComparer.Instance.Equals(_undoStack[^1].Document, document))
         {
-            _undoStack[^1] = _undoStack[^1] with { Selection = selection, PreviousSelection = previousSelection ?? _undoStack[^1].PreviousSelection };
+            _undoStack[^1] = _undoStack[^1] with { Document = document, Selection = selection, PreviousSelection = previousSelection ?? _undoStack[^1].PreviousSelection };
             return;
         }
 

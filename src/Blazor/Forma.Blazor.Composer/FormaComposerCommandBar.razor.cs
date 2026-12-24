@@ -45,6 +45,9 @@ public sealed partial class FormaComposerCommandBar : FormaComponentBase, IDisab
     // The keys the input router binds the composer's commands to, which the bar names in place of the catalog's once the composer has them.
     [CascadingParameter] private ComposerKeyShortcuts? KeyShortcuts { get; set; }
 
+    // The composer the bar belongs to, which counts a document its host bound among the states to undo to.
+    [CascadingParameter] private FormaComposer? Owner { get; set; }
+
     [Inject] private InputRouterOptions InputRouterOptions { get; set; } = default!;
 
     bool IDisableable.IsDisabled
@@ -58,10 +61,10 @@ public sealed partial class FormaComposerCommandBar : FormaComponentBase, IDisab
         => typeof(FormaComposer);
 
     private bool CanUndo
-        => Composer?.History.CanUndo ?? false;
+        => Owner?.CanUndo ?? Composer?.History.CanUndo ?? false;
 
     private bool CanRedo
-        => Composer?.History.CanRedo ?? false;
+        => Owner?.CanRedo ?? Composer?.History.CanRedo ?? false;
 
     /// <summary>The items the bar renders: the history group where shown, then the items with their shortcuts.</summary>
     private IReadOnlyList<ToolbarItem> RenderedItems

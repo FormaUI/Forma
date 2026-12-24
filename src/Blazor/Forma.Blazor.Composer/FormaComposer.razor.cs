@@ -677,7 +677,11 @@ public sealed partial class FormaComposer(
             return false;
         }
 
-        Record(CurrentDocument, _selection, IsSameDocument(CurrentDocument, documentBefore) ? null : insertedOver);
+        // An insertion that changed nothing records nothing, so the state the document holds keeps the selection it was committed with.
+        if (!IsSameDocument(CurrentDocument, documentBefore))
+        {
+            Record(CurrentDocument, _selection, insertedOver);
+        }
 
         return true;
     }
@@ -915,26 +919,49 @@ public sealed partial class FormaComposer(
         return Task.CompletedTask;
     }
 
-    // Every state goes on the history through here. A document the host bound since the history's last state becomes a state of its own
-    // first, with no selection, since none was committed with it, so an undo of the change recorded next goes back to the host's document.
+    // Every state goes on the history through here, once the document the host bound since the history's last state is a state of its own.
     private void Record(ComposerDocument document, ComposerSelection? selection, ComposerSelection? previousSelection = null)
     {
-        if (_recordedDocument is { } recordedDocument && !IsSameDocument(CurrentDocument, recordedDocument))
-        {
-            _history.Record(CurrentDocument);
-        }
+        RecordBoundDocument();
 
         _history.Record(document, selection, previousSelection);
         _recordedDocument = document;
     }
 
-    // Two documents are the same where their format, their content and their attachments are, the attachments compared item by item, since a
-    // host binding back a copy of the document the composer raised holds the same attachments in a list of its own.
+    // A document the host bound since the history's last state becomes a state of its own, with no selection, since none was committed with
+    // it, so an undo of the change recorded next, or an undo or a redo the reader asks for, goes back to the host's document. A history
+    // holding only the state the composer started from takes it in that state's place, so a host loading its document after the first render
+    // adds no undo step.
+    private void RecordBoundDocument()
+    {
+        if (!IsBoundDocumentStanding)
+        {
+            return;
+        }
+
+        if (!_history.CanUndo && !_history.CanRedo)
+        {
+            _history.Clear();
+        }
+
+        _history.Record(CurrentDocument);
+        _recordedDocument = CurrentDocument;
+    }
+
+    // Whether the host bound a document other than the history's last state, which the next record or move of the history records first.
+    private bool IsBoundDocumentStanding
+        => _recordedDocument is { } recordedDocument && !IsSameDocument(CurrentDocument, recordedDocument);
+
+    /// <summary>Whether a state is available to undo to, a document the host bound since the history's last state counting as one.</summary>
+    internal bool CanUndo
+        => _history.CanUndo || (IsBoundDocumentStanding && _history.CanRedo);
+
+    /// <summary>Whether a state is available to redo to, which none is once the host bound a document since the history's last state.</summary>
+    internal bool CanRedo
+        => _history.CanRedo && !IsBoundDocumentStanding;
+
     private static bool IsSameDocument(ComposerDocument? document, ComposerDocument? otherDocument)
-        => ReferenceEquals(document, otherDocument)
-            || (document is not null && otherDocument is not null && document.Format == otherDocument.Format
-                && string.Equals(document.Content, otherDocument.Content, StringComparison.Ordinal)
-                && document.Attachments.SequenceEqual(otherDocument.Attachments));
+        => ComposerDocumentComparer.Instance.Equals(document, otherDocument);
 
     /// <summary>Sanitizes the document the host bound.</summary>
     private void SanitizeValue()
@@ -960,10 +987,18 @@ public sealed partial class FormaComposer(
             : document;
 
     private Task HandleUndoAsync()
-        => RestoreAsync(_history.Undo());
+    {
+        RecordBoundDocument();
+
+        return RestoreAsync(_history.Undo());
+    }
 
     private Task HandleRedoAsync()
-        => RestoreAsync(_history.Redo());
+    {
+        RecordBoundDocument();
+
+        return RestoreAsync(_history.Redo());
+    }
 
     // A state the history holds becomes the composer's, its document shown by an editor that can show it. Where the state records a
     // selection and the editor that showed it still shows it, that editor takes the focus with the selection put back, as a command run from

@@ -2,6 +2,7 @@ namespace Forma.Framework.Composer.Tests.Editing;
 
 using Forma.Framework.Composer.Documents;
 using Forma.Framework.Composer.Editing;
+using Forma.Framework.Resources;
 
 using Xunit;
 
@@ -150,6 +151,29 @@ public sealed class ComposerHistoryTests
         Assert.Multiple(
             () => Assert.Equal(began, undone?.Selection),
             () => Assert.Equal(new ComposerHistoryState(CreateDocument("v2"), left) { PreviousSelection = began }, redone));
+    }
+
+    [Fact]
+    public void Should_replace_the_top_state_for_a_copy_of_its_document_holding_its_attachments_in_a_list_of_its_own()
+    {
+        // Arrange — the top state's document carries an attachment, and a copy of it, its attachments in a list of its own, is recorded
+        var history = new ComposerHistory();
+        var document = CreateDocument("v2") with { Attachments = [new ResourceInfo("/files/brief.pdf")] };
+        var copy = document with { Attachments = [.. document.Attachments] };
+        var left = new ComposerSelection { Start = 2, End = 2 };
+        history.Record(CreateDocument("v1"));
+        history.Record(document, new ComposerSelection { Start = 1, End = 1 });
+
+        // Act
+        history.Record(copy, left);
+        var undone = history.Undo();
+        var redone = history.Redo();
+
+        // Assert — the copy took the top state's place, so one undo goes back to the state below
+        Assert.Multiple(
+            () => Assert.Equal("v1", undone?.Document.Content),
+            () => Assert.False(history.CanRedo),
+            () => Assert.Equal((copy, left), (redone?.Document, redone?.Selection)));
     }
 
     [Fact]

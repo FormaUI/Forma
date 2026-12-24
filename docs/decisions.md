@@ -35,8 +35,21 @@ decision goes to the maintainer first. The entries whose date no record shows fo
   approved design already records the host's document as a state for an insertion, and one rule should cover every
   record. An undo step that changes nothing is a defect of its own, so an equal copy adds none, and
   `ComposerDocument`'s own equality compares its attachments by reference.
+- **Decided:** the rule applies before an Undo and a Redo too, so an Undo right after the host bound a document goes
+  back to the state the host's document replaced, and a Redo comes back to the host's document. The toolbar offers
+  that Undo once such a document stands, and no Redo, since recording the host's document drops what was undone. A
+  composer that has recorded nothing yet, whose history holds only the state it started from, takes a bound document
+  as that starting state, so a host loading its document after the first render adds no undo step. `ComposerHistory`
+  compares documents the same way, so a record of a document equal to the top state's replaces that state on every
+  path, a canvas commit whose sanitized content is unchanged among them; the comparison is internal to
+  `Forma.Framework.Composer`, which `Forma.Blazor.Composer` sees, and `ComposerDocument`'s own equality stays as it
+  is. The design is in [the suggestions design](suggestions-design.md#history). *By the session, December 24, 2026.*
+- **Why:** an Undo right after a bind went back past the host's document, and a Redo then lost it. A host loading its
+  document once the composer has rendered would otherwise leave an undo step back to the empty document.
 - **Turned down:** clearing the history as the host binds a document, since the approved design already records the
-  host's document as a state for an insertion, and one rule should cover every record.
+  host's document as a state for an insertion, and one rule should cover every record; and recording the host's
+  document as it's bound, which makes each of several binds in a row a step of its own, *by the session, December 24,
+  2026*.
 
 ## One type for a range of text, after `1.0.0-rc.4`
 
