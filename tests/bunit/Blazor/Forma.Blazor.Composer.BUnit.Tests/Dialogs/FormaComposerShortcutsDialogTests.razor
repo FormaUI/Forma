@@ -1,0 +1,21 @@
+@inherits FormaBunitContext
+@using Forma.Blazor.Components.Composer.Dialogs
+@using Forma.Blazor.Components.Composer.PlainTextEditor
+
+@code {
+    public sealed class Component
+    {
+        [Fact]
+        public void Should_mark_its_dialog_busy_while_busy()
+        {
+            // Arrange
+            using var ctx = new FormaComposerShortcutsDialogTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaComposerShortcutsDialog Opened="true" Busy="true" Editor="new PlainTextEditorPlugin()" />);
+
+            // Assert
+            Assert.Equal("true", cut.Find("dialog").GetAttribute("aria-busy"));
+        }
+    }
+}

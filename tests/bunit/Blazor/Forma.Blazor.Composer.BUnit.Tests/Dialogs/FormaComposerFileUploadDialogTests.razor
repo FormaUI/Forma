@@ -36,5 +36,19 @@
             // Assert
             Assert.Equal(20L * 1024 * 1024, cut.FindComponent<FormaFileUploader>().Instance.Options.MaxFileSize);
         }
+
+        [Fact]
+        public void Should_mark_its_dialog_busy_while_busy()
+        {
+            // Arrange
+            using var ctx = new FormaComposerFileUploadDialogTests();
+            ctx.Services.AddSingleton<IFileStore>(new FakeFileStore());
+
+            // Act
+            var cut = ctx.Render(@<FormaComposerFileUploadDialog Opened="true" Busy="true" />);
+
+            // Assert
+            Assert.Equal("true", cut.Find("dialog").GetAttribute("aria-busy"));
+        }
     }
 }
