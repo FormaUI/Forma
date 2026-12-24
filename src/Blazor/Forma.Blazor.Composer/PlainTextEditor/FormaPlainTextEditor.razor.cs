@@ -355,15 +355,18 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase, IEditorSe
             return false;
         }
 
-        // The commit may render before it returns, as WebAssembly's renderer does, and that render takes the shown selection.
         var caret = selection.Start + text.Length;
         var caretSelection = new ComposerSelection { Start = caret, End = caret };
 
         _frozenSelection = null;
         _typedContent = string.Concat(content.AsSpan(0, selection.Start), text, content.AsSpan(selection.End));
-        _shownSelection = caretSelection;
 
         await CommitAsync();
+
+        // The textarea holds the text and the caret after it before the insertion returns, ahead of the composer closing the dialog onto
+        // it, so a key typed as the focus arrives lands after the text, and no write a render makes later replaces what was typed.
+        await _edits.SyncAsync(_textareaElement, Content, EditOptions);
+        await _textEntry.TryWriteSelectionAsync(_textareaElement, caret, caret);
         await Interaction.ReportSelectionAsync(caretSelection);
         StateHasChanged();
 

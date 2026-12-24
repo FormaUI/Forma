@@ -138,6 +138,97 @@ public static class InteropHold
         return page.AddInitScriptAsync($"{HoldingCalls}('script', ['Blazor._internal.sendJSDataStream', 'Blazor._internal.getJSDataStreamChunk'], '');");
     }
 
+    // Wraps the page's sockets' send, so from now on each message naming the circuit's acknowledgement of a render waits until the release,
+    // and every other message, as a script's answer to a call, goes on at once. The connection batches the messages queued together into
+    // one frame, each the binary protocol's prefixed by its length as a variable-length integer, each the text protocol's ended by a record
+    // separator, so a frame is split into its messages and only an acknowledgement among them is held. The release sends what was held, in
+    // order.
+    private const string HoldingRenderAcknowledgements = """
+        () => {
+            const name = 'OnRenderCompleted';
+            const nameBytes = new TextEncoder().encode(name);
+            const recordSeparator = '\x1e';
+            const isNamedIn = bytes => bytes.some((_, start) => nameBytes.every((byte, offset) => bytes[start + offset] === byte));
+            const splitBinary = bytes => {
+                const messages = [];
+                let offset = 0;
+
+                while (offset < bytes.length) {
+                    const start = offset;
+                    let length = 0;
+                    let shift = 0;
+                    let byte;
+
+                    do {
+                        byte = bytes[offset++];
+                        length += (byte & 0x7f) * 2 ** shift;
+                        shift += 7;
+                    } while (byte & 0x80);
+
+                    offset += length;
+                    messages.push(bytes.slice(start, offset));
+                }
+
+                return messages;
+            };
+            const joinBinary = messages => {
+                const joined = new Uint8Array(messages.reduce((total, message) => total + message.length, 0));
+                messages.reduce((offset, message) => { joined.set(message, offset); return offset + message.length; }, 0);
+
+                return joined;
+            };
+            const send = WebSocket.prototype.send;
+            const held = [];
+            let isHolding = true;
+            WebSocket.prototype.send = function (data) {
+                if (!isHolding) {
+                    send.call(this, data);
+
+                    return;
+                }
+
+                if (typeof data === 'string') {
+                    const messages = data.split(recordSeparator).filter(message => message !== '').map(message => message + recordSeparator);
+                    held.push(...messages.filter(message => message.includes(name)).map(message => [this, message]));
+                    const passing = messages.filter(message => !message.includes(name)).join('');
+
+                    if (passing !== '') {
+                        send.call(this, passing);
+                    }
+
+                    return;
+                }
+
+                const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+                const messages = splitBinary(bytes);
+                held.push(...messages.filter(isNamedIn).map(message => [this, message]));
+                const passing = messages.filter(message => !isNamedIn(message));
+
+                if (passing.length > 0) {
+                    send.call(this, joinBinary(passing));
+                }
+            };
+            globalThis.formaReleaseInterop = () => {
+                isHolding = false;
+
+                for (const [socket, message] of held.splice(0)) {
+                    send.call(socket, message);
+                }
+            };
+        }
+        """;
+
+    /// <summary>Holds from now on each acknowledgement <paramref name="page"/> makes to its Server circuit of a render it applied, until <see cref="ReleaseAsync"/>, as a slow connection carries it late, so the work a component does once it has rendered waits while the page goes on.</summary>
+    /// <param name="page">The page, open on the check.</param>
+    /// <returns>A task that completes once the page holds the acknowledgements.</returns>
+    /// <remarks>The circuit runs a component's work after its render only once the page has acknowledged that render, and a script's answer to a call reaches .NET unheld, even one the connection sends in the same frame as an acknowledgement. A page rendering in WebAssembly or a web view acknowledges no render over a connection, so the hold holds nothing there.</remarks>
+    public static Task HoldRenderAcknowledgementsAsync(IPage page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return page.EvaluateAsync(HoldingRenderAcknowledgements);
+    }
+
     /// <summary>Makes <paramref name="act"/>, then waits until .NET has answered a call <paramref name="page"/>'s scripts made from its start on to <paramref name="call"/>'s method with arguments its pattern matches, which .NET does once the method has done its work.</summary>
     /// <param name="page">The page, which holds a .NET method's calls through <see cref="InstallDeliveryAsync"/>.</param>
     /// <param name="call">The method and the pattern the JSON of its arguments matches, as <see cref="FocusLeaving"/>.</param>

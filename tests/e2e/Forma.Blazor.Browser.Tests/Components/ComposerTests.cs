@@ -1480,6 +1480,46 @@ public sealed class ComposerTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_give_the_plain_text_the_focus_with_its_caret_after_a_dialog_s_text_already_there(string runtime)
+        {
+            // Arrange — the caret after "Draft", the dialog's words typed into its field, and the textarea's text and selection noted as the
+            // step that next gives it the focus ends, before a key can reach it; WebKit answers the selection it held before during the focus
+            // event itself
+            var (context, page) = await OpenAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            var editor = await PlacePlainCaretAsync(page);
+            await GetCommand(page, "Plugin Commands", "plain").ClickAsync();
+            await GetCommand(page, "Add Words", "plain").ClickAsync();
+            var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Words" });
+            await dialog.GetByRole(AriaRole.Textbox, new() { Name = "Words" }).FillAsync(" new");
+            await page.EvaluateAsync($$"""
+                () => {
+                    const textarea = document.querySelector('#plain textarea');
+                    const describe = {{DescribePlainSelection}};
+                    window.formaPlainSelectionOnFocus = null;
+                    textarea.addEventListener('focus', () => queueMicrotask(() => window.formaPlainSelectionOnFocus ??= describe()));
+                }
+                """);
+
+            // Act — the page settled, so the dialog has opened whole, then the words inserted while the circuit's acknowledgements of the
+            // renders after them are held, as a slow connection carries them late, so what the editor does once it has rendered waits until
+            // the textarea takes the focus; then typed on at once
+            await SettleAsync(page);
+            await InteropHold.HoldRenderAcknowledgementsAsync(page);
+            await dialog.GetByRole(AriaRole.Button, new() { Name = "Insert", Exact = true }).ClickAsync();
+            await WaitInPageAsync(page, "() => window.formaPlainSelectionOnFocus !== null", DescribeFocus, null, "The textarea didn't take the focus");
+            var selectionOnFocus = await page.EvaluateAsync<string>("() => window.formaPlainSelectionOnFocus");
+            await InteropHold.ReleaseAsync(page);
+            await TypeInPlainTextAsync(page, "er");
+
+            // Assert — the textarea held the words and the caret after them as the focus arrived, so what was typed at once follows them
+            Assert.Equal("9 to 9 of Draft new text", selectionOnFocus);
+            await Assertions.Expect(dialog).ToHaveCountAsync(0);
+            await Assertions.Expect(editor).ToHaveValueAsync("Draft newer text");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_give_the_plain_text_the_focus_at_the_selection_the_toolbar_s_undo_restores(string runtime)
         {
             // Arrange — words written through the dialog after "Draft"
