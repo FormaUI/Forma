@@ -271,15 +271,22 @@ class RichTextEditor {
         }
 
         this.#memory.remember(this.#canvas.rangeAt(start, end));
-        this.focus();
+        this.#focusRemembered();
     }
 
-    /** Gives the canvas the focus with the selection the author last made in it, or the last edit left, where the next keystroke lands. */
+    /**
+     * Gives the canvas the focus with the selection the author last made in it, or the last edit left, where the next keystroke
+     * lands. A canvas that already holds the focus keeps its selection as it stands, so a caret the author moved since stays.
+     */
     focus() {
-        if (this.#isDisposed) {
+        if (this.#isDisposed || document.activeElement === this.#canvas.element) {
             return;
         }
 
+        this.#focusRemembered();
+    }
+
+    #focusRemembered() {
         this.#canvas.focus();
         this.#memory.restore();
     }

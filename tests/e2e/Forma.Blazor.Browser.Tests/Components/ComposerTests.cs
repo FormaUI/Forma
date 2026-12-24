@@ -912,6 +912,33 @@ public sealed class ComposerTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_type_where_the_caret_moved_once_the_canvas_holds_the_focus_its_own_late_call_asks_for(string runtime)
+        {
+            // Arrange — the caret after "Draft", words inserted through the plugin's dialog, which hands the canvas the focus, and the canvas's
+            // own call for the focus held until it is on its way
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text", page => InteropHold.InstallAsync(page, InteropHold.CanvasFocus));
+            await using var _ = context;
+            await PlaceCanvasCaretAsync(page, canvas);
+            await GetCommand(page, "Plugin Commands", "check").ClickAsync();
+            await GetCommand(page, "Add Words", "check").ClickAsync();
+            var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Words" });
+            await dialog.GetByRole(AriaRole.Textbox, new() { Name = "Words" }).FillAsync(" new");
+            var heldBefore = await InteropHold.CountHeldScriptCallsAsync(page);
+            await dialog.GetByRole(AriaRole.Button, new() { Name = "Insert", Exact = true }).ClickAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft new text</p>");
+            await WaitInPageAsync(page, "since => document.querySelector('dialog[open]') === null && globalThis.formaCountHeldScriptCalls() > since", DescribeFocus, heldBefore, "The canvas's own call for the focus wasn't made");
+
+            // Act — the caret moved back a character, as an arrow key moves it, in the task the canvas's own call arrives in, before the
+            // browser tells of the move
+            await page.EvaluateAsync("() => { getSelection().modify('move', 'backward', 'character'); globalThis.formaReleaseInterop(); }");
+            await TypeInCanvasAsync(page, "X");
+
+            // Assert — typed where the caret moved to
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft neXw text</p>");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_give_the_canvas_the_focus_at_the_selection_the_toolbar_s_undo_restores(string runtime)
         {
             // Arrange — words written through the dialog after "Draft"

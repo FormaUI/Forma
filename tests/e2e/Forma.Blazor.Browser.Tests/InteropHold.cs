@@ -50,6 +50,8 @@ public static class InteropHold
             let release;
             const released = new Promise(resolve => { release = resolve; });
             globalThis.formaReleaseInterop = () => release();
+            let heldScriptCallCount = 0;
+            globalThis.formaCountHeldScriptCalls = () => heldScriptCallCount;
             const dotNetCalls = [];
             globalThis.formaCountDotNetCalls = () => dotNetCalls.length;
             globalThis.formaIsDotNetCallAnswered = (method, pattern, since) => {
@@ -68,9 +70,13 @@ public static class InteropHold
                         const dispatcher = attachDispatcher.apply(this, args);
                         const beginInvoke = dispatcher.beginInvokeJSFromDotNet;
                         dispatcher.beginInvokeJSFromDotNet = function (asyncHandle, identifier, argsJson, ...rest) {
-                            return isScriptCallHeld(identifier, argsJson)
-                                ? released.then(() => beginInvoke.call(this, asyncHandle, identifier, argsJson, ...rest))
-                                : beginInvoke.call(this, asyncHandle, identifier, argsJson, ...rest);
+                            if (!isScriptCallHeld(identifier, argsJson)) {
+                                return beginInvoke.call(this, asyncHandle, identifier, argsJson, ...rest);
+                            }
+
+                            heldScriptCallCount++;
+
+                            return released.then(() => beginInvoke.call(this, asyncHandle, identifier, argsJson, ...rest));
                         };
                         const invokeDotNet = dispatcher.invokeDotNetMethodAsync;
 
@@ -281,6 +287,16 @@ public static class InteropHold
         ArgumentNullException.ThrowIfNull(page);
 
         return page.EvaluateAsync<int>("() => globalThis.formaCountHeldRenderAcknowledgements()");
+    }
+
+    /// <summary>The number of calls into a script <paramref name="page"/>'s runtime made that <see cref="InstallAsync"/> or <see cref="InstallOnceInteractiveAsync"/> held, released or not.</summary>
+    /// <param name="page">The page, holding calls into its scripts.</param>
+    /// <returns>A task whose result is the number held.</returns>
+    public static Task<int> CountHeldScriptCallsAsync(IPage page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return page.EvaluateAsync<int>("() => globalThis.formaCountHeldScriptCalls()");
     }
 
     /// <summary>Makes <paramref name="act"/>, then waits until .NET has answered a call <paramref name="page"/>'s scripts made from its start on to <paramref name="call"/>'s method with arguments its pattern matches, which .NET does once the method has done its work.</summary>

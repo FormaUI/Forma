@@ -1688,6 +1688,30 @@ describe('RichTextEditor', () => {
             expect([range.startContainer.textContent, range.startOffset]).toEqual(['Hello world', 8]);
         });
 
+        it('keeps the caret the author moved as the editor gives the focus to a canvas that already holds it', () => {
+            const handle = attach(editor, { owner });
+            editor.focus();
+            selectInParagraph(5, 5);
+            // An arrow key moves the caret before the browser tells of the change.
+            placeCaretUntold(8);
+
+            handle.focus();
+            const range = window.getSelection().getRangeAt(0);
+
+            expect([range.startContainer.textContent, range.startOffset]).toEqual(['Hello world', 8]);
+        });
+
+        it('puts the selection between two offsets on a canvas that already holds the focus', () => {
+            const handle = attach(editor, { owner });
+            editor.focus();
+            selectInParagraph(2, 2);
+
+            handle.select(6, 9);
+            const range = window.getSelection().getRangeAt(0);
+
+            expect([range.startOffset, range.endOffset, range.toString()]).toEqual([6, 9, 'wor']);
+        });
+
         it('keeps the caret an edit left as the canvas takes the focus again before the browser tells of the change', () => {
             attach(editor, { owner });
             selectInParagraph(5, 5);

@@ -105,7 +105,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - The rich text canvas that takes the focus any way but a press on it, on a Tab into it, through a script's focus or
   as a dialog hands it on, puts back the caret it remembers, the one a dialog froze as it opened among them, so a
   dialog cancelled hands the author back to where they were typing, in Chromium and Firefox as in WebKit. A press on
-  the canvas keeps the caret where it was pressed.
+  the canvas keeps the caret where it was pressed. The editor's own call for the focus, which arrives a round trip
+  after a dialog's insertion, leaves the caret of a canvas that already holds the focus where the author moved it.
 - Cancelling the rich text editor's link dialog, or the image, video or embed dialog a double-click on one opened,
   releases the selection the canvas froze as it opened. The canvas kept it, so the next command landed on it: a link
   dialog opened over "foo" and cancelled left Bold to make "foo" bold wherever the author had moved the selection

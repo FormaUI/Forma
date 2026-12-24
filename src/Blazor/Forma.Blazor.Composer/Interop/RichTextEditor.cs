@@ -38,7 +38,7 @@ internal sealed class RichTextEditor(IJSEnvironment js)
     public ValueTask<bool> SelectAsync(int start, int end)
         => InvokeAsync("select", start, end);
 
-    /// <summary>Gives the canvas the focus with the selection the author last made in it, or the last edit left.</summary>
+    /// <summary>Gives the canvas the focus with the selection the author last made in it, or the last edit left; a canvas that already holds the focus keeps its selection as it stands.</summary>
     public ValueTask<bool> FocusAsync()
         => InvokeAsync("focus");
 
