@@ -205,6 +205,34 @@ describe('TextEdits', () => {
             expect(sentPreviousSelections(report)).toEqual([{ start: 3, end: 3 }]);
         });
 
+        it('begins an edit it sends on commit at the first input that changed its text, rather than at one that changed nothing', () => {
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({ sendsOnInput: false, text: 'Ada' }, { report });
+            const field = document.querySelector('#field');
+
+            field.focus();
+            field.setSelectionRange(0, 1);
+            field.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true }));
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+            typeAt('Ada!', 3);
+            commit();
+
+            expect(sentPreviousSelections(report)).toEqual([{ start: 3, end: 3 }]);
+        });
+
+        it('begins the typing after a paste that changed nothing where the typing began', () => {
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({ text: 'Ada' }, { report });
+            const field = document.querySelector('#field');
+
+            field.focus();
+            field.setSelectionRange(0, 0);
+            field.dispatchEvent(new Event('paste', { bubbles: true, cancelable: true }));
+            typeAt('Ada!', 3);
+
+            expect(sentPreviousSelections(report)).toEqual([{ start: 3, end: 3 }]);
+        });
+
         it('sends no selection from a field whose type has none', () => {
             document.body.insertAdjacentHTML('beforeend', '<input id="number" type="number">');
             const field = document.querySelector('#number');
@@ -521,15 +549,50 @@ describe('TextEdits', () => {
 
             source.caret = { start: 3, end: 3 };
             canvas.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true }));
+            source.html = '<p>Ada!</p>';
             canvas.dispatchEvent(new Event('input', { bubbles: true }));
             source.caret = { start: 4, end: 4 };
             canvas.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true }));
-            canvas.dispatchEvent(new Event('input', { bubbles: true }));
             source.html = '<p>Ada!?</p>';
+            canvas.dispatchEvent(new Event('input', { bubbles: true }));
             source.caret = { start: 5, end: 5 };
             source.commit();
 
             expect(sentPreviousSelections(report)).toEqual([{ start: 3, end: 3 }]);
+        });
+
+        it('begins an edit at the first input that changed its text, rather than at one that changed nothing', () => {
+            const { canvas, source } = provideCanvas();
+            source.html = '<p>Ada</p>';
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({ sendsOnInput: false, text: '<p>Ada</p>' }, { report }, canvas);
+
+            source.caret = { start: 0, end: 1 };
+            canvas.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true }));
+            canvas.dispatchEvent(new Event('input', { bubbles: true }));
+            source.caret = { start: 3, end: 3 };
+            canvas.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true }));
+            source.html = '<p>Ada!</p>';
+            canvas.dispatchEvent(new Event('input', { bubbles: true }));
+            source.commit();
+
+            expect(sentPreviousSelections(report)).toEqual([{ start: 3, end: 3 }]);
+        });
+
+        it('sends no start for a commit once the input announced before it was taken by an input that changed nothing', () => {
+            const { canvas, source } = provideCanvas();
+            source.html = '<p>Hello world</p>';
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({ sendsOnInput: false, text: '<p>Hello world</p>' }, { report }, canvas);
+
+            source.caret = { start: 0, end: 0 };
+            canvas.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true }));
+            source.caret = { start: 6, end: 11 };
+            canvas.dispatchEvent(new Event('input', { bubbles: true }));
+            source.html = '<p>Hello <b>world</b></p>';
+            source.commit();
+
+            expect(sentPreviousSelections(report)).toEqual([null]);
         });
 
         it('forgets where an input began once its owner writes its text', () => {
@@ -556,12 +619,14 @@ describe('TextEdits', () => {
 
             source.caret = { start: 3, end: 3 };
             canvas.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true }));
+            source.html = '<p>Ada!</p>';
             canvas.dispatchEvent(new Event('input', { bubbles: true }));
+            source.html = '<p>Ada</p>';
             source.commit();
             source.caret = { start: 0, end: 0 };
             canvas.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true }));
-            canvas.dispatchEvent(new Event('input', { bubbles: true }));
             source.html = '<p>!Ada</p>';
+            canvas.dispatchEvent(new Event('input', { bubbles: true }));
             source.caret = { start: 1, end: 1 };
             source.commit();
 
@@ -573,14 +638,47 @@ describe('TextEdits', () => {
             source.html = '<p>Ada</p>';
             const report = vi.fn().mockResolvedValue(undefined);
             follow({ sendsOnInput: false, text: '<p>Ada</p>' }, { report }, canvas);
+            canvas.addEventListener(eventType, () => {
+                source.html = '<p>Alan Ada</p>';
+                source.caret = { start: 6, end: 6 };
+                source.commit();
+            });
 
             source.caret = { start: 1, end: 1 };
             canvas.dispatchEvent(new Event(eventType, { bubbles: true, cancelable: true }));
-            source.html = '<p>Alan Ada</p>';
-            source.caret = { start: 6, end: 6 };
-            source.commit();
 
             expect(sentPreviousSelections(report)).toEqual([{ start: 1, end: 1 }]);
+        });
+
+        it('begins the typing after a paste its script made nothing of where the typing began', () => {
+            const { canvas, source } = provideCanvas();
+            source.html = '<p>Ada</p>';
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({ sendsOnInput: false, text: '<p>Ada</p>' }, { report }, canvas);
+
+            source.caret = { start: 0, end: 0 };
+            canvas.dispatchEvent(new Event('paste', { bubbles: true, cancelable: true }));
+            source.caret = { start: 3, end: 3 };
+            canvas.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true }));
+            source.html = '<p>Ada!</p>';
+            canvas.dispatchEvent(new Event('input', { bubbles: true }));
+            source.commit();
+
+            expect(sentPreviousSelections(report)).toEqual([{ start: 3, end: 3 }]);
+        });
+
+        it('sends no start for a commit its script makes after a paste it made nothing of', () => {
+            const { canvas, source } = provideCanvas();
+            source.html = '<p>Ada</p>';
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({ sendsOnInput: false, text: '<p>Ada</p>' }, { report }, canvas);
+
+            source.caret = { start: 0, end: 0 };
+            canvas.dispatchEvent(new Event('paste', { bubbles: true, cancelable: true }));
+            source.html = '<p><b>Ada</b></p>';
+            source.commit();
+
+            expect(sentPreviousSelections(report)).toEqual([null]);
         });
 
         it('sends no selection from a source that has none', () => {

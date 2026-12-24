@@ -46,6 +46,8 @@ export class TextEdits {
      * announced can be cancelled, or null where none is waiting.
      */
     #announcedSelection = null;
+    /** The event that announced the input waiting, which a script may make the input in place of while it is dispatched. */
+    #announcingEvent = null;
 
     /**
      * @param {HTMLElement} field The field edited, or an element whose script provides the text its edits read and write.
@@ -85,14 +87,15 @@ export class TextEdits {
 
         this.#source.listen(() => this.#sendsOnInput && this.#send(false), () => this.#send(true), this.#controller.signal);
 
-        // The selection an edit's first input began at is read before the input changes the text, as the browser announces it, and taken
-        // once the input arrives, ahead of the source's own listener; a paste or a drop, which a script owning its text may make in its
-        // place, begins where the selection stood as it happens.
+        // The selection an edit's first input began at is read as the input is announced, before it changes the text: by the browser's
+        // `beforeinput`, or by a paste or a drop, which a script owning the text may make in the browser's place. The next `input`
+        // takes it, ahead of the source's own listener, where the input changed the text, and drops it otherwise; a send the script
+        // makes while the announcing event is dispatched takes it too.
         const { signal } = this.#controller;
-        field.addEventListener('beforeinput', () => this.#announceInput(), { capture: true, signal });
+        field.addEventListener('beforeinput', event => this.#announceInput(event), { capture: true, signal });
+        field.addEventListener('paste', event => this.#announceInput(event), { capture: true, signal });
+        field.addEventListener('drop', event => this.#announceInput(event), { capture: true, signal });
         field.addEventListener('input', () => this.#takeAnnouncedInput(), { capture: true, signal });
-        field.addEventListener('paste', () => this.#noteInputBegun(this.#readSelection()), { capture: true, signal });
-        field.addEventListener('drop', () => this.#noteInputBegun(this.#readSelection()), { capture: true, signal });
 
         // What the reader typed before the edits listened is sent at once, as a commit where the reader has left the field, since its
         // change went unheard; a field still holding the focus updating on change commits as it is left.
@@ -223,8 +226,8 @@ export class TextEdits {
 
         const { startIndex, removedLength, insertedText } = TextEdits.diff(this.#text, text);
 
-        // A commit of the text as it was sent began no input of its own.
-        const previousSelection = text === this.#text ? null : this.#previousSelection;
+        // A commit of the text as it was sent began no input of its own, and one a script makes in place of an input announced begins there.
+        const previousSelection = text === this.#text ? null : this.#hasInputBegun ? this.#previousSelection : this.#takeScriptedInput();
         this.#forgetInputBegun();
 
         if (text !== this.#text) {
@@ -239,31 +242,37 @@ export class TextEdits {
     }
 
     // An input announced again before it arrived replaces the one that never came.
-    #announceInput() {
+    #announceInput(event) {
         if (!this.#hasInputBegun) {
             this.#announcedSelection = this.#readSelection();
+            this.#announcingEvent = event;
         }
     }
 
+    // An announced input is good for the next input alone, which begins the edit where it changed the text since the last edit.
     #takeAnnouncedInput() {
-        if (this.#announcedSelection !== null) {
-            this.#noteInputBegun(this.#announcedSelection);
+        if (!this.#hasInputBegun && this.#announcingEvent !== null && this.#source.read() !== this.#text) {
+            this.#hasInputBegun = true;
+            this.#previousSelection = this.#announcedSelection;
         }
+
+        this.#forgetAnnouncedInput();
     }
 
-    #noteInputBegun(selection) {
-        if (!this.#hasInputBegun) {
-            this.#hasInputBegun = true;
-            this.#previousSelection = selection;
-        }
+    // The selection of the input announced, where a script makes it as the announcing event is dispatched, or null.
+    #takeScriptedInput() {
+        return this.#announcingEvent !== null && this.#announcingEvent.eventPhase !== Event.NONE ? this.#announcedSelection : null;
+    }
 
+    #forgetAnnouncedInput() {
         this.#announcedSelection = null;
+        this.#announcingEvent = null;
     }
 
     #forgetInputBegun() {
         this.#hasInputBegun = false;
         this.#previousSelection = null;
-        this.#announcedSelection = null;
+        this.#forgetAnnouncedInput();
     }
 
     // A source whose element has no selection leaves its member out.
