@@ -336,6 +336,14 @@ A dialog that closes hands the focus back to what held it as the dialog opened, 
 - **An owner taking the dialog away calls it first**, before the render that removes the dialog, so the dialog's content still holds the focus until the step that moves it.
 - **An owner that names nothing keeps the hand-back** to what held the focus as the dialog opened, on a cancel, Escape and every other close.
 
+An owner sets `FormaDialog.Busy` while it does work the dialog asked for that a dismissal mustn't cut short, as an editor taking a dialog's insertion. While it's set, the dialog takes no dismissal:
+
+- **Escape and a close request**, which the input router consumes and hands .NET, are dropped there, so the browser never closes the dialog for them.
+- **Its close button and its cancel action are disabled,** and their handlers do nothing.
+- **A click on its scrim leaves it open.** The dialog carries `aria-busy="true"`, which tells a screen reader its content is changing, and which its script reads to leave the click alone.
+- **Its owner still closes it,** through `CloseAsync` or by setting `Opened` to false.
+- **A close the browser made before the busy state reached it** still raises `OnClose`, since the dialog has gone; its owner takes it as a cancel.
+
 Closing on a scrim click is an opt-in presentation behavior, `scrimClose`, which the component establishes only where its close policy asks for it. A dialog's scrim is the dialog element's own box around its content:
 
 - A click whose original target is the dialog element itself closes the dialog during that click, and the close converges on the component's one close transition.

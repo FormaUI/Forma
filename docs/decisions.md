@@ -136,6 +136,20 @@ decision goes to the maintainer first. The entries whose date no record shows fo
 - **Why:** one concept keeps one name. Merging them breaks contracts that hosts' text fields reach, and `1.0.0-rc.4`
   carries a host's findings alone.
 - **Turned down:** merging them in `1.0.0-rc.4`.
+## A busy dialog takes no dismissal
+
+*December 23, 2026, by the maintainer, approving a session's proposal from a review of the dialog focus handoff for
+`1.0.0-rc.4`, for that release.*
+
+- **Decided:** `FormaDialog` takes `Busy`, and while it's set the dialog takes no dismissal: Escape, its close button,
+  its cancel action and a click on its scrim. Its owner still closes it. The composer and the rich text editor set it
+  while an insertion they already hold runs. Once the editor takes the insertion, the dialog closes onto the editor.
+  Once it's refused, the dialog follows the rule for a refusal: a plugin's dialog stays open with the composer's
+  refusal, and the rich text editor's own closes onto its opener.
+- **Why:** a cancel pressed while an insertion ran closed the dialog onto the button that opened it, and the editor
+  took the focus back a round trip later, though the insertion landed.
+- **Turned down:** a dialog ignoring every dismissal while its confirmation runs, which would stop a plugin body's slow
+  confirmation from being cancelled; and leaving the race in `1.0.0-rc.4`.
 
 ## The text edits carry the caret
 

@@ -494,8 +494,12 @@ handed the body's answer to the editor. The insertion commits as it is handed ov
 - **A cancel before the insertion commits leaves the document unchanged.** It cancels the body's work through the
   dialog's token, drops whatever the body answers, closes the dialog and returns the focus to what opened it, as the
   cancelling action does.
-- **A cancel once the insertion has committed** completes as the insertion lands and closes the dialog, so the
-  document holds the insertion once.
+- **The dialog is busy while it inserts,** through `FormaDialog.Busy`, so it takes no dismissal: Escape, its close
+  button, its cancel action and a click on its scrim leave it open. It closes as the insertion lands, onto the editor
+  that took it, or follows the rule for a refusal. The rich text editor's own dialogs are busy while the canvas tries
+  their insertion.
+- **A body's own cancel once the insertion has committed** completes as the insertion lands and closes the dialog, so
+  the document holds the insertion once.
 - **One confirmation runs at a time,** whichever of the confirming action and the body asks for it, so a confirmation
   never inserts twice.
 - **`FormaComposer` implements `CancelAsync`** through the path its cancelling action takes. The interface declares it
