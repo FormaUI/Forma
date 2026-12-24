@@ -96,7 +96,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   [the suggestions design](docs/suggestions-design.md#history) sets out. A document the host binds before anything is
   recorded takes the place of the one the composer started from, so a host loading its document after the first render
   adds no undo step. A host binding back a copy of the document the composer raised, its attachments in a list of its
-  own, adds no state, whatever records it, and a dialog open over the document still puts its text in. An insertion
+  own, adds no state, whatever records it, and a dialog open over the document still puts its text in. A host binding
+  back what it makes of the document the composer raised, as a host normalizing what it takes does, puts its document
+  in the place of the state the change recorded, so the change takes one Undo. An insertion
   that changes nothing records nothing, so a Redo back to the state before it puts back the caret that state was
   committed with.
 - A finger's pan along a `FormaFreezePane`'s axis scrolls it, so the strips of `FormaTabs`, `FormaLinkTabs` and

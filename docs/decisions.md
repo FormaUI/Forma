@@ -7,6 +7,20 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A host's answer to the composer's change takes that change's place in its history
+
+*December 24, 2026, by the maintainer, approving a session's proposal, for `1.0.0-rc.4`.*
+
+- **Decided:** the first document a host binds after the composer raised a change of its own answers that change. An
+  answer other than the change's document, as a host normalizing what it takes binds, replaces the state the change
+  recorded, keeping that state's selections, so an undo of the change takes one step and a redo comes back to the
+  host's document. The design is in [the suggestions design](suggestions-design.md#history).
+- **Why:** under a host that normalizes each document it takes, each change left a bound document the history held no
+  state of, which the next record made a state of its own, so every change took two Undos. A host that binds the
+  composer renders it again once the change reaches it, so its first bind after the change is its answer.
+- **Turned down:** releasing `1.0.0-rc.4` with two Undos to each change under such a host, and building the rule after
+  it; and, *by the session*, telling the answer by how soon it arrives, which a host's asynchronous handler outlasts.
+
 ## An Undo's restore takes the focus where the reader moved it in the meantime
 
 *December 24, 2026, by the maintainer, accepting what a session found, for `1.0.0-rc.4`.*

@@ -90,6 +90,9 @@ public sealed partial class FormaComposer(
     // The document of the history's top state, as the composer last recorded or restored it, which a document the host binds leaves behind.
     private ComposerDocument? _recordedDocument;
 
+    // The state the composer's own change recorded as it raised the change to the host, until the host's next bind answers it.
+    private ComposerHistoryState? _raisedState;
+
     /// <summary>The options of the composer.</summary>
     [Parameter] public ComposerOptions Options { get; set; } = ComposerOptions.Default;
 
@@ -360,6 +363,7 @@ public sealed partial class FormaComposer(
         ArgumentNullException.ThrowIfNull(Options);
         ArgumentOutOfRangeException.ThrowIfLessThan(Options.MaxLength, 1, nameof(Options));
         SanitizeValue();
+        TakeAnswer();
         ReviseDocument();
 
         if (_isInitialized)
@@ -544,8 +548,7 @@ public sealed partial class FormaComposer(
         }
 
         var convertedDocument = Sanitize(new ComposerDocument(format, conversion.Content ?? string.Empty));
-        Record(convertedDocument, _selection);
-        TakeDocument(convertedDocument);
+        RaiseChange(convertedDocument, _selection);
 
         return true;
     }
@@ -886,10 +889,7 @@ public sealed partial class FormaComposer(
     {
         ArgumentNullException.ThrowIfNull(document);
 
-        var sanitizedDocument = Sanitize(document);
-
-        Record(sanitizedDocument, recordedSelection, previousSelection);
-        TakeDocument(sanitizedDocument);
+        RaiseChange(Sanitize(document), recordedSelection, previousSelection);
         StateHasChanged();
 
         return Task.CompletedTask;
@@ -917,6 +917,44 @@ public sealed partial class FormaComposer(
         StateHasChanged();
 
         return Task.CompletedTask;
+    }
+
+    // The composer's own change goes on the history and, where it differs from the document bound, to the host, whose next bind answers it.
+    private void RaiseChange(ComposerDocument document, ComposerSelection? selection, ComposerSelection? previousSelection = null)
+    {
+        Record(document, selection, previousSelection);
+        _raisedState = document != Value ? new ComposerHistoryState(document, selection) { PreviousSelection = previousSelection } : null;
+        TakeDocument(document);
+    }
+
+    // The first document the host binds after the composer raised its own change answers that change. One other than the change's, as a host
+    // normalizing what it takes binds, takes the place of the state the change recorded, with its selections, so an undo of the change
+    // takes one step.
+    private void TakeAnswer()
+    {
+        if (_raisedState is not { } raisedState)
+        {
+            return;
+        }
+
+        _raisedState = null;
+
+        if (!IsBoundDocumentStanding || !IsSameDocument(_recordedDocument, raisedState.Document))
+        {
+            return;
+        }
+
+        if (_history.CanUndo)
+        {
+            _history.Undo();
+        }
+        else
+        {
+            _history.Clear();
+        }
+
+        _history.Record(CurrentDocument, raisedState.Selection, raisedState.PreviousSelection);
+        _recordedDocument = CurrentDocument;
     }
 
     // Every state goes on the history through here, once the document the host bound since the history's last state is a state of its own.
@@ -1011,6 +1049,7 @@ public sealed partial class FormaComposer(
         }
 
         var editor = _activeEditor;
+        _raisedState = null;
         TakeDocument(Sanitize(restoredState.Document));
         _recordedDocument = CurrentDocument;
 

@@ -1714,9 +1714,35 @@
         }
 
         [Fact]
+        public async Task Should_undo_typing_in_one_step_under_a_host_normalizing_each_document()
+        {
+            // Arrange — the host binds back each document the composer raises with the white space it ends in trimmed, and "hello!  " is
+            // typed and committed
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldProbe(ctx);
+            ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js").Setup<JsonElement>("readSelection", _ => true).SetResult(InteropAnswer.Of(new TextRange { Start = 8, End = 8 }));
+            var history = new ComposerHistory();
+            var cut = ctx.Render<NormalizingHost>(parameters => parameters
+                .Add(p => p.Initial, new ComposerDocument(ComposerDocumentFormat.PlainText, "hello"))
+                .Add(p => p.Normalize, NormalizingHost.TrimEnd)
+                .Add(p => p.Options, new ComposerOptions { PlainTextUpdateOn = TextUpdate.Change })
+                .Add(p => p.History, history));
+            var composer = cut.FindComponent<FormaComposer>();
+            await fields.ChangeAsync(cut.Find("textarea"), "hello!  ");
+            var committed = composer.Instance.Value?.Content;
+
+            // Act
+            await cut.InvokeAsync(() => composer.Instance.HandleCommandAsync(ComposerCommands.Undo));
+
+            // Assert — one undo goes back to the document before the typing, and the document the typing raised left no step behind it
+            Assert.Equal(("hello!", "hello", false), (committed, composer.Instance.Value?.Content, history.CanUndo));
+        }
+
+        [Fact]
         public async Task Should_undo_to_the_document_the_host_replaced_and_redo_to_the_host_s_once_the_host_binds_one_over_typing()
         {
-            // Arrange — "hello!" typed and committed, then the host binds another document over it
+            // Arrange — "hello!" typed and committed, the host answering it with the document it raised, then the host binds another
+            // document over it
             using var ctx = new FormaComposerTests();
             var fields = new TextFieldProbe(ctx);
             ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js").Setup<JsonElement>("readSelection", _ => true).SetResult(InteropAnswer.Of(new TextRange { Start = 6, End = 6 }));
@@ -1724,6 +1750,7 @@
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Options="@(new ComposerOptions { PlainTextUpdateOn = TextUpdate.Change })" />);
             var composer = cut.FindComponent<FormaComposer>();
             await fields.ChangeAsync(cut.Find("textarea"), "hello!");
+            composer.Render(parameters => parameters.Add(p => p.Value, model.Body));
             composer.Render(parameters => parameters.Add(p => p.Value, new ComposerDocument(ComposerDocumentFormat.PlainText, "other")));
 
             // Act
@@ -1779,7 +1806,8 @@
         [Fact]
         public async Task Should_undo_an_editor_switch_to_the_document_the_host_bound_before_it()
         {
-            // Arrange — "hello!" typed and committed, the host binds another document, and the reader switches to the HTML editor
+            // Arrange — "hello!" typed and committed, the host answering it with the document it raised, then the host binds another
+            // document, and the reader switches to the HTML editor
             using var ctx = new FormaComposerTests();
             ctx.Services.AddSingleton<IComposerDocumentConverter>(new TextToHtmlConverter());
             var fields = new TextFieldProbe(ctx);
@@ -1790,6 +1818,7 @@
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="plugins" Options="@(new ComposerOptions { PlainTextUpdateOn = TextUpdate.Change })" />);
             var composer = cut.FindComponent<FormaComposer>();
             await fields.ChangeAsync(cut.Find("textarea"), "hello!");
+            composer.Render(parameters => parameters.Add(p => p.Value, model.Body));
             composer.Render(parameters => parameters.Add(p => p.Value, new ComposerDocument(ComposerDocumentFormat.PlainText, "other")));
             await cut.InvokeAsync(() => composer.Instance.SwitchEditorAsync("html"));
 
@@ -3399,8 +3428,9 @@
             _ = new TextFieldProbe(ctx);
             SetUpSelection(ctx);
             var history = new ComposerHistory();
-            var cut = ctx.Render<CopyingHost>(parameters => parameters
+            var cut = ctx.Render<NormalizingHost>(parameters => parameters
                 .Add(p => p.Initial, new ComposerDocument(ComposerDocumentFormat.PlainText, "Initial Content") { Attachments = [new ResourceInfo("/files/brief.pdf")] })
+                .Add(p => p.Normalize, NormalizingHost.Copy)
                 .Add(p => p.History, history));
             var composer = cut.FindComponent<FormaComposer>();
             await cut.InvokeAsync(async () => await ((IComposerInteraction)composer.Instance).TryInsertAsync(new TextInsertion { Text = "Text" }));
@@ -3411,6 +3441,33 @@
 
             // Assert — one undo goes back to the document before the insertion, and the copy the host bound left no step behind it
             Assert.Equal(("Initial Text", "Initial Content", false), (inserted, composer.Instance.Value?.Content, history.CanUndo));
+        }
+
+        [Fact]
+        public async Task Should_undo_a_text_insertion_in_one_step_and_redo_it_to_the_host_s_document_under_a_host_normalizing_each_document()
+        {
+            // Arrange — the host binds back each document the composer raises with the white space it ends in trimmed, and "Text  " goes over
+            // "Content"
+            using var ctx = new FormaComposerTests();
+            _ = new TextFieldProbe(ctx);
+            var textEntry = SetUpSelection(ctx);
+            var history = new ComposerHistory();
+            var cut = ctx.Render<NormalizingHost>(parameters => parameters
+                .Add(p => p.Initial, new ComposerDocument(ComposerDocumentFormat.PlainText, "Initial Content"))
+                .Add(p => p.Normalize, NormalizingHost.TrimEnd)
+                .Add(p => p.History, history));
+            var composer = cut.FindComponent<FormaComposer>();
+            await cut.InvokeAsync(async () => await ((IComposerInteraction)composer.Instance).TryInsertAsync(new TextInsertion { Text = "Text  " }));
+            var inserted = composer.Instance.Value?.Content;
+
+            // Act
+            await cut.InvokeAsync(() => composer.Instance.HandleCommandAsync(ComposerCommands.Undo));
+            var undone = (composer.Instance.Value?.Content, history.CanUndo, GetWrittenSelections(textEntry).Last());
+            await cut.InvokeAsync(() => composer.Instance.HandleCommandAsync(ComposerCommands.Redo));
+
+            // Assert — one undo goes back to the document before the insertion with "Content" selected again, and the redo comes back to
+            // the host's document, rather than to the one the insertion raised
+            Assert.Equal(("Initial Text", ("Initial Content", false, (8, 15)), "Initial Text"), (inserted, undone, composer.Instance.Value?.Content));
         }
 
         [Fact]

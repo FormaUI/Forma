@@ -43,14 +43,26 @@ public sealed partial class FormaComposerTests
             => _history.Clear();
     }
 
-    /// <summary>A host that binds back a copy of each document the composer raises, its attachments in a list of its own.</summary>
-    public sealed class CopyingHost : ComponentBase
+    /// <summary>A host that binds back what its normalization makes of each document the composer raises.</summary>
+    public sealed class NormalizingHost : ComponentBase
     {
         [Parameter] public ComposerDocument Initial { get; set; } = default!;
+
+        [Parameter] public Func<ComposerDocument, ComposerDocument> Normalize { get; set; } = default!;
+
+        [Parameter] public ComposerOptions Options { get; set; } = ComposerOptions.Default;
 
         [Parameter] public IComposerHistory? History { get; set; }
 
         public ComposerDocument Document { get; private set; } = default!;
+
+        /// <summary>A copy of a document, its attachments in a list of its own.</summary>
+        public static ComposerDocument Copy(ComposerDocument document)
+            => document with { Attachments = [.. document.Attachments] };
+
+        /// <summary>A document with the white space its content ends in trimmed.</summary>
+        public static ComposerDocument TrimEnd(ComposerDocument document)
+            => document with { Content = document.Content.TrimEnd() };
 
         protected override void OnInitialized()
             => Document = Initial;
@@ -60,9 +72,10 @@ public sealed partial class FormaComposerTests
             Expression<Func<ComposerDocument>> valueExpression = () => Document;
             builder.OpenComponent<FormaComposer>(0);
             builder.AddComponentParameter(1, nameof(FormaComposer.Value), Document);
-            builder.AddComponentParameter(2, nameof(FormaComposer.ValueChanged), EventCallback.Factory.Create<ComposerDocument>(this, document => Document = document with { Attachments = [.. document.Attachments] }));
+            builder.AddComponentParameter(2, nameof(FormaComposer.ValueChanged), EventCallback.Factory.Create<ComposerDocument>(this, document => Document = Normalize(document)));
             builder.AddComponentParameter(3, nameof(FormaComposer.ValueExpression), valueExpression);
-            builder.AddComponentParameter(4, nameof(FormaComposer.History), History);
+            builder.AddComponentParameter(4, nameof(FormaComposer.Options), Options);
+            builder.AddComponentParameter(5, nameof(FormaComposer.History), History);
             builder.CloseComponent();
         }
     }
