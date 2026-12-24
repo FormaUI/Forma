@@ -111,6 +111,44 @@ public sealed class LocalizedFormatTests
     }
 
     [Fact]
+    public void Should_write_one_period_where_a_formatted_value_ends_in_one_and_the_text_goes_on_with_one()
+    {
+        // Arrange
+        var culture = (CultureInfo)CultureInfo.GetCultureInfo("es").Clone();
+        culture.DateTimeFormat.AMDesignator = "a. m.";
+
+        // Act
+        var rendered = LocalizedFormat.Render("Confirmado hasta las {Time:h:mm tt}.", [new LocalizedArgument("Time", new DateTime(2026, 12, 23, 5, 19, 0, DateTimeKind.Unspecified))], culture, culture);
+
+        // Assert
+        Assert.Equal("Confirmado hasta las 5:19 a. m.", rendered);
+    }
+
+    [Fact]
+    public void Should_write_one_period_where_a_text_value_ends_in_one_and_the_text_goes_on_with_one()
+    {
+        // Act
+        var rendered = LocalizedFormat.Render("Sold to {Buyer}.", [new LocalizedArgument("Buyer", "Acme Inc.")], CultureInfo.InvariantCulture, CultureInfo.InvariantCulture);
+
+        // Assert
+        Assert.Equal("Sold to Acme Inc.", rendered);
+    }
+
+    [Theory]
+    [InlineData("¿A las {Time}?", "5 p. m.", "¿A las 5 p. m.?")]
+    [InlineData("Stored {Count}.", "3", "Stored 3.")]
+    [InlineData("{Time} . Done", "5 p. m.", "5 p. m. . Done")]
+    [InlineData("[{Time,-8}.]", "5 p. m.", "[5 p. m. .]")]
+    public void Should_write_every_other_character_after_a_hole_as_it_stands(string format, string value, string expected)
+    {
+        // Act
+        var rendered = LocalizedFormat.Render(format, [new LocalizedArgument("Time", value), new LocalizedArgument("Count", value)], CultureInfo.InvariantCulture, CultureInfo.InvariantCulture);
+
+        // Assert
+        Assert.Equal(expected, rendered);
+    }
+
+    [Fact]
     public void Should_format_a_value_by_the_culture_rather_than_a_formatter_it_offers()
     {
         // Arrange

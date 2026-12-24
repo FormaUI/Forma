@@ -100,6 +100,12 @@ throws `ArgumentException`. A localized string refers to the holes by name, so i
 and it may choose its own specifier. A literal brace is doubled, `{{`, in keys and localized strings
 alike.
 
+Where the text a hole writes ends in a period and the string goes on with one right after the hole, the
+two are written as one period. A time on a 12-hour clock ends in its designator's period in Spanish, so
+`"Confirmado hasta las {Time}."` reads "Confirmado hasta las 5:19 a. m.", and a value ending in an
+abbreviation, such as "Acme Inc.", ends a sentence the same way in any language. Every other character
+after a hole is written as it stands, so `"¿A las {Time}?"` reads "¿A las 5 p. m.?".
+
 A localized string that can't be filled, as one whose specifier its value refuses, whose expression
 names no argument where its key names one, or whose plural expression counts an argument its key
 doesn't name, shows the key's own text in its place, in the source language, and the mistake is logged once as a warning naming the key and the culture. A key whose own

@@ -65,7 +65,11 @@ public static class LocalizedFormat
     /// <param name="arguments">The values the holes name.</param>
     /// <param name="culture">The culture the values are rendered in.</param>
     /// <param name="uiCulture">The UI culture in force while a value that takes no culture of its own writes itself.</param>
-    /// <remarks>A hole naming an argument that was not supplied is written as its own text.</remarks>
+    /// <remarks>
+    /// A hole naming an argument that was not supplied is written as its own text. Where the text a hole writes ends in
+    /// a period and the format's text right after the hole starts with one, the two are written as one period, as a
+    /// sentence ending in a time on a 12-hour clock, "5:19 a. m.", ends.
+    /// </remarks>
     /// <exception cref="FormatException">A value refuses its hole's format specifier, or a hole pads its value past the million characters composite formatting allows.</exception>
     public static string Render(string format, IReadOnlyList<LocalizedArgument> arguments, CultureInfo culture, CultureInfo uiCulture)
     {
@@ -81,17 +85,19 @@ public static class LocalizedFormat
 
         // Each value is formatted in the culture before it is written, so the builder is given none to format with.
         var builder = new DefaultInterpolatedStringHandler(0, 0, null, stackalloc char[StackLength]);
+        var holeEndsInPeriod = false;
 
         foreach (var segment in LocalizedSegment.Parse(format))
         {
             if (!segment.IsHole)
             {
-                builder.AppendFormatted(segment.Text);
+                builder.AppendFormatted(holeEndsInPeriod && segment.Text.StartsWith('.') ? segment.Text[1..] : segment.Text);
+                holeEndsInPeriod = false;
 
                 continue;
             }
 
-            Append(ref builder, segment, arguments, culture, uiCulture);
+            holeEndsInPeriod = Append(ref builder, segment, arguments, culture, uiCulture);
         }
 
         return builder.ToStringAndClear();
@@ -148,14 +154,15 @@ public static class LocalizedFormat
         }
     }
 
-    // A value is written in the culture it is rendered in, padded to the hole's alignment.
-    private static void Append(ref DefaultInterpolatedStringHandler builder, LocalizedSegment segment, IReadOnlyList<LocalizedArgument> arguments, CultureInfo culture, CultureInfo uiCulture)
+    // A value is written in the culture it is rendered in, padded to the hole's alignment, and whether what the hole
+    // wrote ends in a period returned.
+    private static bool Append(ref DefaultInterpolatedStringHandler builder, LocalizedSegment segment, IReadOnlyList<LocalizedArgument> arguments, CultureInfo culture, CultureInfo uiCulture)
     {
         if (!TryFind(segment.Name, arguments, out var value))
         {
             Restate(ref builder, segment);
 
-            return;
+            return false;
         }
 
         if (segment.Alignment is >= AlignmentLimit or <= -AlignmentLimit)
@@ -163,41 +170,42 @@ public static class LocalizedFormat
             throw new FormatException($"The hole {{{segment.Name}}} pads its value to {segment.Alignment} characters, and composite formatting allows fewer than {AlignmentLimit}.");
         }
 
-        switch (value)
+        return value switch
         {
-            case null or string:
-                builder.AppendFormatted((string?)value, segment.Alignment);
-                break;
-
-            case ISpanFormattable formattable:
-                AppendFormatted(ref builder, formattable, segment, culture);
-                break;
-
-            case IFormattable formattable:
-                builder.AppendFormatted(formattable.ToString(GetFormat(segment), culture), segment.Alignment);
-                break;
+            null or string => AppendText(ref builder, (string?)value, segment.Alignment),
+            ISpanFormattable formattable => AppendFormatted(ref builder, formattable, segment, culture),
+            IFormattable formattable => AppendText(ref builder, formattable.ToString(GetFormat(segment), culture), segment.Alignment),
 
             // A value that takes no culture, such as a record printing its members, reads the ambient one.
-            default:
-                builder.AppendFormatted(AmbientCulture.Run(culture, uiCulture, () => value.ToString()) ?? string.Empty, segment.Alignment);
-                break;
-        }
+            _ => AppendText(ref builder, AmbientCulture.Run(culture, uiCulture, () => value.ToString()), segment.Alignment),
+        };
     }
 
     // A value is formatted where the hole writes it, through the hole's format, so it needs no string of its own.
-    private static void AppendFormatted(ref DefaultInterpolatedStringHandler builder, ISpanFormattable value, LocalizedSegment segment, CultureInfo culture)
+    private static bool AppendFormatted(ref DefaultInterpolatedStringHandler builder, ISpanFormattable value, LocalizedSegment segment, CultureInfo culture)
     {
         Span<char> formatted = stackalloc char[FormattedLength];
 
-        if (value.TryFormat(formatted, out var charsWritten, segment.Format, culture))
+        if (!value.TryFormat(formatted, out var charsWritten, segment.Format, culture))
         {
-            builder.AppendFormatted(formatted[..charsWritten], segment.Alignment);
+            return AppendText(ref builder, value.ToString(GetFormat(segment), culture), segment.Alignment);
         }
-        else
-        {
-            builder.AppendFormatted(value.ToString(GetFormat(segment), culture), segment.Alignment);
-        }
+
+        builder.AppendFormatted(formatted[..charsWritten], segment.Alignment);
+
+        return EndsInPeriod(formatted[..charsWritten], segment.Alignment);
     }
+
+    private static bool AppendText(ref DefaultInterpolatedStringHandler builder, string? text, int alignment)
+    {
+        builder.AppendFormatted(text ?? string.Empty, alignment);
+
+        return EndsInPeriod(text, alignment);
+    }
+
+    // A negative alignment pads a shorter value on its right, so what the hole writes ends in a space.
+    private static bool EndsInPeriod(ReadOnlySpan<char> text, int alignment)
+        => text.EndsWith('.') && (alignment >= 0 || text.Length >= -alignment);
 
     private static string? GetFormat(LocalizedSegment segment)
         => segment.Format.IsEmpty ? null : segment.Format.ToString();

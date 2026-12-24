@@ -7,6 +7,17 @@ that breaks what the release before it allowed says how to migrate, as
 [Dev-Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/docs/releases.md#the-release-record)
 set out. What Forma gained before its first release, month by month, is in [the feature history](FEATURE-HISTORY.md).
 
+## `1.0.0-rc.5`
+
+*Unreleased*
+
+- A string locale writes one period where the text a hole writes ends in a period and the text right after the hole
+  starts with one, where it wrote both, as
+  [the localization README](src/Framework/Forma.Framework.Localization/README.md#holes) sets out. A time on a 12-hour
+  clock ends in its designator's period in Spanish, so `"Confirmed until {Time}."` reads
+  "Confirmado hasta las 5:19 a. m." there. Every other character after a hole is written as it stands. This answers
+  [a second host's request 61](docs/features-status.md#a-second-hosts-requests).
+
 ## `1.0.0-rc.4`
 
 *December 24, 2026*
