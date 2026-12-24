@@ -532,17 +532,17 @@ class RichTextEditor {
     }
 
     // A focus handed the canvas from outside, as a closing dialog hands it, finds the selection outside the canvas, where the
-    // browser would put the caret at the canvas's start; the remembered selection goes back first, as focus() puts it back. A
-    // selection a press already placed in the canvas, or one a dialog froze, stays as it is.
+    // browser would put the caret at the canvas's start; the selection the next edit lands on goes back first, the one a dialog
+    // froze among them, which stays frozen for the edit. A selection a press already placed in the canvas stays as it is.
     #handleFocus() {
         // The selection's anchor says where it stands; WebKit can answer a range it no longer holds.
         const anchor = Canvas.elementOf(window.getSelection()?.anchorNode);
 
-        if (this.#memory.isFrozen || (anchor && this.#canvas.contains(anchor))) {
+        if (anchor && this.#canvas.contains(anchor)) {
             return;
         }
 
-        this.#memory.restore();
+        this.#memory.show();
     }
 
     #handleBlur() {

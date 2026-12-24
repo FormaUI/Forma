@@ -1628,6 +1628,31 @@ describe('RichTextEditor', () => {
             expect([editor.contains(range.startContainer), range.collapsed, textBefore.toString()]).toEqual([true, true, 'Hello, there']);
         });
 
+        it('puts the selection a dialog froze back as the canvas takes the focus the dialog\'s cancel hands back, still frozen for the next edit', () => {
+            const handle = attach(editor, { owner });
+            selectInParagraph(5, 5);
+            handle.freezeSelection();
+            selectInDialog();
+            // WebKit moves the document's selection into the field that takes the focus, out of the canvas.
+            const dialogText = document.createElement('p');
+            dialogText.textContent = 'Words';
+            document.body.append(dialogText);
+            const outside = document.createRange();
+            outside.setStart(dialogText.firstChild, 2);
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(outside);
+
+            editor.focus();
+            const range = window.getSelection().getRangeAt(0);
+            const textBefore = document.createRange();
+            textBefore.selectNodeContents(editor);
+            textBefore.setEnd(range.startContainer, range.startOffset);
+            const placed = [editor.contains(range.startContainer), range.collapsed, textBefore.toString()];
+            handle.writeText(',');
+
+            expect({ placed, text: editor.textContent }).toEqual({ placed: [true, true, 'Hello'], text: 'Hello, world' });
+        });
+
         it('keeps the selection a press placed in the canvas as the canvas takes the focus', () => {
             attach(editor, { owner });
             selectInParagraph(2, 2);

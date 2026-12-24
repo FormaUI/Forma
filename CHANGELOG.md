@@ -87,9 +87,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   what opened it, as before. The composer closes a plugin's dialog this way once the editor takes the insertion, so in
   Interactive Server the editor takes the focus as the dialog closes, where the toolbar button that opened the dialog
   held it for a round trip first and a Space typed meanwhile opened the dialog again.
-- The rich text canvas puts back the selection it remembers when it takes the focus while the document's selection lies
-  outside it, as a Tab into it or a dialog handing it the focus leaves it, where WebKit put the caret at the canvas's
-  start.
+- The rich text canvas that takes the focus from outside, on a Tab into it or as a dialog hands it on, puts back the
+  caret it remembers, the one a dialog froze as it opened among them, so a dialog cancelled hands the author back to
+  where they were typing.
 - Cancelling the rich text editor's link dialog, or the image, video or embed dialog a double-click on one opened,
   releases the selection the canvas froze as it opened. The canvas kept it, so the next command landed on it: a link
   dialog opened over "foo" and cancelled left Bold to make "foo" bold wherever the author had moved the selection

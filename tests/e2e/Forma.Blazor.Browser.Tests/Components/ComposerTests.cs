@@ -1272,6 +1272,26 @@ public sealed class ComposerTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_type_where_the_caret_stood_once_the_link_dialog_its_shortcut_opened_is_cancelled(string runtime)
+        {
+            // Arrange — the caret after "Draft", and the link dialog opened over it by its shortcut
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            await PlaceCanvasCaretAsync(page, canvas);
+            await PressWhenEnabledAsync(canvas, "Control+k");
+            var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Insert Link" });
+
+            // Act — the dialog cancelled from the keyboard, which hands the focus back to the canvas, then typed on at once
+            await PressWhenEnabledAsync(dialog.GetByLabel("URL"), "Escape");
+            await Assertions.Expect(dialog).ToHaveCountAsync(0);
+            await TypeInCanvasAsync(page, "X");
+
+            // Assert — typed where the caret stood as the dialog opened
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftX text</p>");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_hand_the_focus_back_to_what_opened_a_plugin_s_dialog_once_it_is_cancelled(string runtime)
         {
             // Arrange — the plugin's dialog opened from its command by the keyboard, as a press focuses a button in some engines and not in

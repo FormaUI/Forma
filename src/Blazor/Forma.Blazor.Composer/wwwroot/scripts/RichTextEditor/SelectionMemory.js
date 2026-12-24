@@ -57,11 +57,6 @@ export class SelectionMemory {
         this.#isFrozen = false;
     }
 
-    /** Whether a range is frozen and not yet consumed or released. */
-    get isFrozen() {
-        return this.#isFrozen;
-    }
-
     /**
      * Whether a frozen selection has gone before it was consumed: forgotten as the canvas was rewritten, its ends
      * taken out of the canvas, or the text it covered changed, as the browser moves a range whose text is removed.
@@ -82,6 +77,20 @@ export class SelectionMemory {
     /** The range the next edit will land on, without consuming it. */
     peek() {
         return this.#frozenRange ?? this.#savedRange;
+    }
+
+    /**
+     * Makes the range the next edit lands on the current selection, a copy of it, so the selection moving after leaves the range
+     * where it stands, and consumes nothing frozen.
+     */
+    show() {
+        const range = this.peek();
+        const selection = window.getSelection();
+
+        if (range && selection) {
+            selection.removeAllRanges();
+            selection.addRange(range.cloneRange());
+        }
     }
 
     /** Makes the remembered selection current again, consuming any frozen copy. */
