@@ -2,10 +2,13 @@
 
 /* The menu opens wide enough for five of the primary row's columns beside the bar's arrows:
    5 × 4rem + 4 × 0.25rem gaps + 2 × 1.5rem arrows + 1rem padding = 25rem; more scroll within the bar.
-   The popover in the top layer inherits the width from this wrapper. */
+   It opens tall enough for the item header, the primary row and the four commands outside More at their touch height,
+   about 21rem, so only the actions behind More scroll it. The popover in the top layer inherits both limits from this
+   wrapper. */
 .forma-share-menu {
     display: inline-flex;
     --forma-dropdown-menu-max-inline-size: 25rem;
+    --forma-dropdown-menu-max-block-size: 22rem;
 }
 
 .forma-share-menu-item {

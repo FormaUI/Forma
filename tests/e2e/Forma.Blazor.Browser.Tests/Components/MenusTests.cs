@@ -376,6 +376,54 @@ public sealed class MenusTests
             Assert.Equal(heldTop, await archive.EvaluateAsync<double>("action => action.getBoundingClientRect().top"));
         }
 
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_open_on_its_whole_header_and_commands_without_scrolling(string runtime)
+        {
+            // Arrange
+            var (context, page) = await OpenAsync(host, runtime, "share-menu");
+            await using var _ = context;
+            var menu = page.GetByRole(AriaRole.Menu);
+
+            // Act
+            await page.Locator("#share").ClickAsync();
+            await WaitForLayerAsync(page.Locator("[popover]").Filter(new() { Has = menu }));
+
+            // Assert
+            Assert.Equal("header whole, menu unscrolled", await menu.EvaluateAsync<string>(DescribeFit));
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_scroll_rather_than_clip_its_header_once_more_shows_more_than_it_holds(string runtime)
+        {
+            // Arrange — the menu open, with More's opening held
+            var (context, page) = await OpenAsync(host, runtime, "share-menu");
+            await using var _ = context;
+            var menu = page.GetByRole(AriaRole.Menu);
+            await page.Locator("#share").ClickAsync();
+            await WaitForLayerAsync(page.Locator("[popover]").Filter(new() { Has = menu }));
+            await page.EvaluateAsync(HoldOpening);
+            await menu.GetByRole(AriaRole.Menuitem, new() { Name = "More", Exact = true }).ClickAsync();
+            await WaitInPageAsync(page, "() => (window.formaHeldOpening?.length ?? 0) > 0", "() => `the page held ${window.formaHeldOpening?.length ?? 0} transitions of the opening`", null, "More's opening wasn't held");
+
+            // Act — the opening runs to its end
+            await page.EvaluateAsync("() => Promise.all(window.formaHeldOpening.map(transition => { transition.finish(); return transition.finished; }))");
+
+            // Assert
+            Assert.Equal("header whole, menu scrolled", await menu.EvaluateAsync<string>(DescribeFit));
+        }
+
+        // Whether the menu's header shows all of its height, and whether the menu scrolls along its block axis to show the rest.
+        private const string DescribeFit = """
+            menu => {
+                const header = menu.querySelector('.forma-dropdown-menu-header');
+                const isHeaderWhole = header.scrollHeight <= header.clientHeight;
+                const isScrolled = menu.scrollHeight > menu.clientHeight;
+                return `${isHeaderWhole ? 'header whole' : `header clipped to ${header.clientHeight} of ${header.scrollHeight}`}, ${isScrolled ? 'menu scrolled' : 'menu unscrolled'}`;
+            }
+            """;
+
         // Holds the transitions of the opening of the actions behind More 50 ms in, from the class change that starts them.
         private const string HoldOpening = """
             () => {

@@ -149,6 +149,11 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - Content a `FormaVisibility` holds stays where it shows while it opens, when the focus or a scroll into view reaches
   it. It scrolled within its clipped box and moved back as the opening went on, so in WebKit a press on an action
   behind the share menu's More could land on the action and be released beside it, running nothing.
+- A `FormaDropDownMenu` taller than its limit scrolls with its header whole. The header shrank instead, clipping the
+  name of what the menu acts on, as in a share menu with More open.
+- A `FormaDropDownMenu`'s height limit is `--forma-dropdown-menu-max-block-size`, 20rem unless set, beside
+  `--forma-dropdown-menu-max-inline-size`. `FormaShareMenu` sets it to 22rem, so it opens on its header, its networks
+  and its commands without scrolling, and only the actions behind More scroll it.
 
 ## `1.0.0-rc.3`
 

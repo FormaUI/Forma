@@ -26,7 +26,7 @@
     gap: var(--space-1);
     min-inline-size: var(--forma-dropdown-menu-min-inline-size, 11rem);
     max-inline-size: var(--forma-dropdown-menu-max-inline-size, 20rem);
-    max-block-size: 20rem;
+    max-block-size: var(--forma-dropdown-menu-max-block-size, 20rem);
     overflow-y: auto;
     border: 1px solid var(--popover-border-color);
     border-radius: var(--radius-md);
@@ -35,7 +35,9 @@
 }
 
 /* ---------- header ---------- */
+/* Keeps its height, so a menu taller than its limit scrolls rather than clipping the header. */
 .forma-dropdown-menu-header {
+    flex-shrink: 0;
     padding-block: var(--space-2);
     padding-inline: var(--space-3);
     margin-block-end: var(--space-1);
