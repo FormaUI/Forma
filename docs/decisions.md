@@ -7,6 +7,26 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## Three composer fixes wait for `1.0.0-rc.5`
+
+*December 24, 2026, by the maintainer, taking a session's recommendation, for `1.0.0-rc.4`.*
+
+- **Decided:** `1.0.0-rc.4` ships without three composer fixes, which `1.0.0-rc.5` carries, as
+  [the features status](features-status.md#the-composers-later-phases) lists them:
+  - an asynchronous host's answer to an undo or a redo;
+  - a refused change's selections carried into the host's next bind;
+  - the markup a paste or a drop brings, which the registered policy doesn't reach before the canvas takes it.
+
+  The browser's sanitizer goes on parsing markup in the page, though some versions of Chromium report an inline
+  handler it drops as a violation of the page's `script-src-attr`, as
+  [the security design](security-design.md#a-content-security-policy) states.
+- **Why:** each was already in `1.0.0-rc.3`, and none lets a document run script or reach what it shouldn't. The
+  first two need the composer to know when the host's handler completes, a change to how it takes a host's answer,
+  and the third reaches every paste and drop, so each takes a design and a review of its own rather than holding the
+  release. The Chromium reports come from a parse that runs nothing.
+- **Turned down:** holding `1.0.0-rc.4` for the three fixes; and parsing a transfer's markup away from the page, in a
+  document of its own, to spare a host those reports.
+
 ## The composer's canvas and preview hold what their document positions
 
 *December 24, 2026, by a session, for `1.0.0-rc.4`, under the maintainer's standing word that a fix found before a

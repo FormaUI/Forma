@@ -23,7 +23,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [Components to build](#components-to-build) | Every new component held by the maintainer |
 | [Blazor Hybrid on phones and Macs](#blazor-hybrid-on-phones-and-macs) | The component suite on iOS and Mac Catalyst |
 | [The DOM watcher and engine](#the-dom-watcher-and-engine) | Steps 5 to 11 open, and one type for a range of text after `1.0.0-rc.4` |
-| [The composer's later phases](#the-composers-later-phases) | Planned |
+| [The composer's later phases](#the-composers-later-phases) | Planned, and three fixes for `1.0.0-rc.5`: an asynchronous host's answer to an undo or a redo, a refused change's selections, and the markup a paste or a drop brings |
 | [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own, the examples' locale lint, the check loop, the affected-checks command, CI's full run in 15 minutes on four occasions alone, and the SDK's pin following Microsoft's patches daily |
 | [Deterministic checks](#deterministic-checks) | All eight steps landed in `1.0.0-preview.28`; three intermittent failures left to name |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
@@ -168,6 +168,17 @@ DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has
 
 [Its plan](composer-implementation-plan.md) leaves three phases open: the Markdown and code editors with `Forma.AddOns.Composer.Markdown`; the satellite capabilities, `Forma.AddOns.Composer.TextMate`, `.KaTeX` and a hardened sanitizer; and the page designer, with its palette, canvas, widget tree and the text widget hosting the rich text editor, which lands last since it composes everything else.
 
+- **Three fixes are planned for `1.0.0-rc.5`**, as [the decision record](decisions.md#three-composer-fixes-wait-for-100-rc5) sets out:
+  - *An asynchronous host's answer to an undo or a redo.* A host whose handler completes after it renders first renders
+    the composer back with the document it held before the undo or the redo. Fixing it has the composer know when the
+    host's handler completes.
+  - *A refused change's selections.* A host refusing a change binds back the document before it, so the change waits
+    for an answer, and the next document the host binds for another reason takes the change's place with the
+    change's selections. The same knowledge of when the handler completes fixes it.
+  - *The markup a paste or a drop brings.* The canvas keeps the style declarations the browser's sanitizer keeps, which
+    the registered policy drops from the document, so the canvas shows what the document doesn't hold, and the inline
+    styles a browser copies with a page's text reach the document. Fixing it passes that markup through the registered
+    policy before the canvas takes it, and drops the declarations that change nothing the canvas shows.
 - **An input trigger fires nothing yet.** A plugin declares a `ComposerInputTrigger`, and the command registry routes its command, but no editor watches its text for one. Before an editor does, the work examines whether it can share the text observation and matching that [the suggestions design](suggestions-design.md#concepts) sets out.
 
 <a id="the-build"></a>
