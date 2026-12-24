@@ -18,19 +18,20 @@ public sealed class ComposerTests
         // An element fixed to the whole window and above everything, as markup can position one.
         private const string Cover = "<span class=\"cover\" style=\"position: fixed; inset: 0; z-index: 2147483647; background-color: red\">cover</span>";
 
-        // Where the cover a surface holds draws: "inside" where its box stays within the surface's and the page's corner, outside the
-        // composer, doesn't show it, and otherwise both boxes and what the corner shows.
+        // Where the cover a surface holds draws: "inside" where it is still fixed, its box stays within the surface's and the page's
+        // corner, outside the composer, doesn't show it, and otherwise how it is positioned, both boxes and what the corner shows.
         private const string ReadCover = """
             surface => {
                 const cover = surface.querySelector('.cover');
+                const position = getComputedStyle(cover).position;
                 const drawn = cover.getBoundingClientRect();
                 const box = surface.getBoundingClientRect();
                 const corner = document.elementFromPoint(1, 1);
                 const isInside = drawn.left >= box.left && drawn.top >= box.top && drawn.right <= box.right && drawn.bottom <= box.bottom;
                 const describe = rect => `${rect.left},${rect.top} ${rect.width}x${rect.height}`;
-                return isInside && corner !== cover
+                return position === 'fixed' && isInside && corner !== cover
                     ? 'inside'
-                    : `the cover draws at ${describe(drawn)} over the surface at ${describe(box)}, the page's corner showing ${corner === cover ? 'the cover' : corner?.localName}`;
+                    : `the cover, positioned ${position}, draws at ${describe(drawn)} over the surface at ${describe(box)}, the page's corner showing ${corner === cover ? 'the cover' : corner?.localName}`;
             }
             """;
 
