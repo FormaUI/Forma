@@ -14,7 +14,7 @@
         {
             <header class="forma-dialog-header">
                 <h5 id="@TitleId">@Title</h5>
-                <FormaCloseButton Label="@L["Close"]" Disabled="Busy" OnClick="HandleCloseAsync" />
+                <FormaCloseButton Label="@L["Close"]" Disabled="Busy" DisabledReason="@BusyReason" OnClick="HandleCloseAsync" />
             </header>
         }
 
@@ -36,7 +36,7 @@
                     <div class="forma-dialog-footer-actions">
                         @if (Options.ShowCancelAction)
                         {
-                            <FormaButton Variant="ButtonVariant.Secondary" Disabled="Busy" OnClick="HandleDefaultCancelAsync">
+                            <FormaButton Variant="ButtonVariant.Secondary" Disabled="Busy" DisabledReason="@BusyReason" OnClick="HandleDefaultCancelAsync">
                                 @CancelLabel
                             </FormaButton>
                         }

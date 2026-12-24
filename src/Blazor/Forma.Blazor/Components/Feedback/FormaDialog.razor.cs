@@ -169,6 +169,11 @@ public sealed partial class FormaDialog : FormaElementBase
             _ => Task.CompletedTask,
         };
 
+    // The close button and the cancel action stay reachable while busy, as a button disabled with a reason does, so a focus either held
+    // stays in the dialog, and the reason says why they wait.
+    private string? BusyReason
+        => Busy ? L["This dialog closes once its work is done."].Value : null;
+
     // The close button and a routed dismissal close the dialog, except while it is busy.
     private Task HandleCloseAsync()
         => Busy ? Task.CompletedTask : RequestCloseAsync();

@@ -339,7 +339,7 @@ A dialog that closes hands the focus back to what held it as the dialog opened, 
 An owner sets `FormaDialog.Busy` while it does work the dialog asked for that a dismissal mustn't cut short, as an editor taking a dialog's insertion. While it's set, the dialog takes no dismissal:
 
 - **Escape and a close request**, which the input router consumes and hands .NET, are dropped there, so the browser never closes the dialog for them.
-- **Its close button and its cancel action are disabled,** and their handlers do nothing.
+- **Its close button and its cancel action are unavailable,** announced through `aria-disabled` with the reason the dialog waits, and their handlers do nothing. They stay reachable, as a button disabled with a reason does, so a focus either holds stays in the dialog.
 - **A click on its scrim leaves it open.** The dialog carries `aria-busy="true"`, which tells a screen reader its content is changing, and which its script reads to leave the click alone.
 - **Its owner still closes it,** through `CloseAsync` or by setting `Opened` to false.
 - **A close the browser made before the busy state reached it** still raises `OnClose`, since the dialog has gone; its owner takes it as a cancel.

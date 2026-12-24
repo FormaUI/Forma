@@ -377,7 +377,7 @@
         }
 
         [Fact]
-        public void Should_mark_itself_busy_and_disable_its_close_button_and_cancel_action_while_busy()
+        public void Should_mark_itself_busy_and_make_its_close_button_and_cancel_action_unavailable_and_reachable_while_busy()
         {
             // Arrange
             using var ctx = new FormaDialogTests();
@@ -386,12 +386,15 @@
             var cut = ctx.Render(
                 @<FormaDialog Opened="true" Busy="true" OnClose="@(() => { })" Title="Test" />);
 
-            // Assert — the confirming action stays the reader's
+            // Assert — unavailable without the disabled attribute, which would drop a focus either held, and the confirming action stays the
+            // reader's
+            var closeButton = cut.Find(".forma-dialog-header button");
+            var cancelAction = cut.Find(".forma-dialog-footer-actions button:first-child");
             Assert.Multiple(
                 () => Assert.Equal("true", cut.Find("dialog").GetAttribute("aria-busy")),
-                () => Assert.True(cut.Find(".forma-dialog-header button").HasAttribute("disabled")),
-                () => Assert.True(cut.Find(".forma-dialog-footer-actions button:first-child").HasAttribute("disabled")),
-                () => Assert.False(cut.Find(".forma-dialog-footer-actions button:last-child").HasAttribute("disabled")));
+                () => Assert.Equal(["true", "true"], new[] { closeButton.GetAttribute("aria-disabled"), cancelAction.GetAttribute("aria-disabled") }),
+                () => Assert.Equal([false, false], new[] { closeButton.HasAttribute("disabled"), cancelAction.HasAttribute("disabled") }),
+                () => Assert.False(cut.Find(".forma-dialog-footer-actions button:last-child").HasAttribute("aria-disabled")));
         }
 
         [Fact]

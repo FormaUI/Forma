@@ -109,6 +109,34 @@ public sealed class FeedbackTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_keep_the_focus_its_close_button_holds_in_it_while_it_turns_busy(string runtime)
+        {
+            // Arrange — the dialog opened, its close button holding the focus
+            var (context, page) = await OpenAsync(host, runtime, "dialog");
+            await using var _ = context;
+            var dialog = page.Locator("#dialog");
+            await page.Locator("#open").ClickAsync();
+            await WaitForLayerAsync(dialog);
+            var closeButton = dialog.GetByRole(AriaRole.Button, new() { Name = "Close", Exact = true });
+            await FocusWhenEnabledAsync(closeButton);
+
+            // Act — the dialog made busy by the switch beside it, pressed through an event of its own, so the focus stays where it is
+            await page.Locator("#busy").DispatchEventAsync("click");
+            await Assertions.Expect(dialog).ToHaveAttributeAsync("aria-busy", "true");
+            var isFocusInDialog = await dialog.EvaluateAsync<bool>("dialog => dialog.contains(document.activeElement)");
+            await page.Keyboard.PressAsync("Enter");
+            await SettleAsync(page);
+            var isOpenAfterPress = await dialog.EvaluateAsync<bool>("dialog => dialog.open");
+
+            // Assert — the close button kept the focus, announced unavailable, and a press on it left the dialog open
+            Assert.True(isFocusInDialog);
+            await Assertions.Expect(closeButton).ToBeFocusedAsync();
+            await Assertions.Expect(closeButton).ToHaveAttributeAsync("aria-disabled", "true");
+            Assert.True(isOpenAfterPress);
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_focus_its_body_as_it_opens_and_close_on_a_close_request_and_on_a_press_on_its_scrim(string runtime)
         {
             // Arrange — the dialog opened on the field in its body and closed once by the platform's own request, as a back gesture makes it

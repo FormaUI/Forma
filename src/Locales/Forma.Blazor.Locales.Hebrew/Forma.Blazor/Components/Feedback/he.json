@@ -13,7 +13,8 @@
   "FormaDialog": {
     "Close": "סגור",
     "Cancel": "ביטול",
-    "Confirm": "אישור"
+    "Confirm": "אישור",
+    "This dialog closes once its work is done.": "תיבת הדו-שיח תיסגר כשהעבודה שלה תסתיים."
   },
   "FormaToastContainer": {
     "Dismiss": "סגור"

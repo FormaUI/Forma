@@ -1,8 +1,10 @@
 @page "/{Runtime}/dialog"
 
-@* A dialog the page opens from a button, focusing the field in its body, the times it closed counted where the check reads them. *@
+@* A dialog the page opens from a button, focusing the field in its body, the times it closed counted where the check reads them, and a
+   switch beside it that makes it busy, which a check presses with an event of its own while the dialog holds the focus. *@
 <FormaButton Id="open" OnClick="@(() => _isOpened = true)">Show Order</FormaButton>
-<FormaDialog Id="dialog" Title="Order Details" Opened="_isOpened" OnClose="HandleClose">
+<FormaButton Id="busy" OnClick="@(() => _isBusy = !_isBusy)">Busy</FormaButton>
+<FormaDialog Id="dialog" Title="Order Details" Opened="_isOpened" Busy="_isBusy" OnClose="HandleClose">
     <Body>
         <p>Shipped on Monday.</p>
         <input id="note" aria-label="Note" />
@@ -12,6 +14,7 @@
 
 @code {
     private bool _isOpened;
+    private bool _isBusy;
     private int _closeCount;
 
     private void HandleClose()

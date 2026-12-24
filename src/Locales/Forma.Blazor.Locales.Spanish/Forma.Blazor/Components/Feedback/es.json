@@ -13,7 +13,8 @@
   "FormaDialog": {
     "Close": "Cerrar",
     "Cancel": "Cancelar",
-    "Confirm": "Confirmar"
+    "Confirm": "Confirmar",
+    "This dialog closes once its work is done.": "Este diálogo se cierra cuando termina su trabajo."
   },
   "FormaToastContainer": {
     "Dismiss": "Descartar"
