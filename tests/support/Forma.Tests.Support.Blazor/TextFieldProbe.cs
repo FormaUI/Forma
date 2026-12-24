@@ -58,13 +58,19 @@ public sealed class TextFieldProbe
     public HeldAttach HoldAttach()
         => _heldAttach = new HeldAttach(this);
 
-    /// <summary>Leaves <paramref name="text"/> in <paramref name="fieldElement"/> as the reader types it, sending the edit at once where the field's edits listen and send each edit as it is typed.</summary>
+    /// <summary>Leaves <paramref name="text"/> in <paramref name="fieldElement"/> as the reader types it, sending the edit at once where the field's edits listen and send each edit as it is typed. The first typing since the field's last edit takes the selection it held as the edit's previous one.</summary>
     public Task TypeAsync(IElement fieldElement, string text)
     {
         ArgumentNullException.ThrowIfNull(text);
 
         var field = GetField(fieldElement);
         field.Value = text;
+
+        if (!field.HasInputBegun)
+        {
+            field.HasInputBegun = true;
+            field.PreviousSelection = field.Selection;
+        }
 
         return field.SendsOnInput ? SendAsync(field, isCommit: false) : Task.CompletedTask;
     }
@@ -98,7 +104,7 @@ public sealed class TextFieldProbe
         var revision = ++field.Revision;
         var stream = new HeldJSStreamReference(Encoding.UTF8.GetBytes(inserted));
         var transfer = new JSTransfer { Stream = stream, IsText = true };
-        var delivery = _context.Renderer.Dispatcher.InvokeAsync(() => field.Receiver.EditAsync(field.Token, revision, start, removed, transfer, isCommit: true, field.Selection));
+        var delivery = _context.Renderer.Dispatcher.InvokeAsync(() => field.Receiver.EditAsync(field.Token, revision, start, removed, transfer, isCommit: true, field.Selection, TakePreviousSelection(field)));
 
         return new HeldEdit(stream, delivery);
     }
@@ -117,7 +123,7 @@ public sealed class TextFieldProbe
         var revision = ++field.Revision;
         field.BreaksNextReplacement = true;
 
-        return _context.Renderer.Dispatcher.InvokeAsync(() => field.Receiver.EditAsync(field.Token, revision, start, removed, CreateBrokenTransfer(inserted), isCommit: true, field.Selection));
+        return _context.Renderer.Dispatcher.InvokeAsync(() => field.Receiver.EditAsync(field.Token, revision, start, removed, CreateBrokenTransfer(inserted), isCommit: true, field.Selection, TakePreviousSelection(field)));
     }
 
     /// <summary>Has <paramref name="fieldElement"/> take no text of the owner's own from then on, as a field whose script the owner's writes don't reach.</summary>
@@ -131,6 +137,16 @@ public sealed class TextFieldProbe
     // A text's stream that breaks as it is read.
     private static JSTransfer CreateBrokenTransfer(string text)
         => new() { Stream = new FakeJSStreamReference(Encoding.UTF8.GetBytes(text), new IOException("The stream broke on its way.")), IsText = true };
+
+    // The selection the field held as its next edit's first typing began, which goes with that edit.
+    private static TextRange? TakePreviousSelection(Field field)
+    {
+        var previousSelection = field.PreviousSelection;
+        field.PreviousSelection = null;
+        field.HasInputBegun = false;
+
+        return previousSelection;
+    }
 
     private static BunitJSModuleInterop SetupEngine(BunitContext context)
     {
@@ -222,7 +238,7 @@ public sealed class TextFieldProbe
         field.IsCommitted = isCommit;
         var revision = ++field.Revision;
 
-        return _context.Renderer.Dispatcher.InvokeAsync(() => field.Receiver.EditAsync(field.Token, revision, start, removed, InlineTransfer.Of(inserted), isCommit, field.Selection));
+        return _context.Renderer.Dispatcher.InvokeAsync(() => field.Receiver.EditAsync(field.Token, revision, start, removed, InlineTransfer.Of(inserted), isCommit, field.Selection, TakePreviousSelection(field)));
     }
 
     /// <summary>An edit whose text is streamed and held on its way.</summary>
@@ -267,6 +283,10 @@ public sealed class TextFieldProbe
         public string Sent { get; set; } = string.Empty;
 
         public TextRange? Selection { get; set; }
+
+        public TextRange? PreviousSelection { get; set; }
+
+        public bool HasInputBegun { get; set; }
 
         public int Revision { get; set; }
 

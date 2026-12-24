@@ -101,7 +101,8 @@ protected override Task OnAfterRenderAsync(bool firstRender)
 
 `TextEditOptions` also names the most the field accepts, and where it shows a running count of its
 characters, which the browser keeps as the reader types. Each `TextChange` an edit makes carries the
-selection the field held after it, in the offsets of the text it counts. An element whose script owns its
+selection the field held after it, in the offsets of the text it counts, and the one it held as the edit's
+first input began, in the offsets of the text before it. An element whose script owns its
 text, as a rich text editor's canvas, follows the same edits: the script provides the text they read and
 write, and the selection it holds where it has one, through `TextSources.provide`, and commits it at its
 own pace. A form's submission waits in the browser while an edit of a field in it is still on its way, and is made again, by the same submitter, once the edit has

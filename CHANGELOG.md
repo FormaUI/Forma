@@ -55,19 +55,29 @@ set out. What Forma gained before its first release, month by month, is in [the 
         Show(state.Document, state.Selection);
     }
     ```
-- Each edit a text field's edits send carries the selection the field holds after it, which `TextChange` hands on as
-  its new `Selection`, a `TextRange` in the offsets of the text the field counts, as
+- Each edit a text field's edits send carries the selection the field holds after it, and the one it held as the
+  edit's first input began, which `TextChange` hands on as its new `Selection` and `PreviousSelection`, each a
+  `TextRange` in the offsets of the text the field counts, as
   [the DOM watcher and engine design](docs/dom-watcher-engine-design.md#formas-needs-as-queries) sets out. A script
   that provides an element's text through `TextSources.provide` provides its `selection` too, where the element has
-  one. The rich text editor records that selection with each state the canvas commits, a state of Bold, a list, an
-  alignment, a paste or a drop among them, so Undo and Redo put the caret back where the commit left it and give the
-  canvas the focus, for the writer to type on there.
-  `DomReceiver.EditAsync`, which the edits' script calls, takes the selection as its last parameter, so the selection
-  arrives with the edit it follows, which breaks what `1.0.0-rc.3` allowed. A caller of its own, as a test double
-  sending a field's edits, passes the selection the field holds, or null where it holds none:
+  one. The rich text editor records with each state the canvas commits the selection the canvas holds as it commits
+  it, a state of Bold, a list, an alignment, a paste or a drop among them. The rich text and plain text editors
+  record each state their typing commits with the caret the typing began at too, and the composer records a text
+  insertion with the selection it went over. So Undo puts the caret where the undone change began, Redo puts back the
+  caret as it stood when the redone state was committed, and either gives the editor the focus, for the writer to type
+  on there. For that, `ComposerHistoryState` gains `PreviousSelection`, the selection the state below held as the
+  change to the state began, and `IComposerHistory` gains
+  `Record(document, selection, previousSelection)`, whose default records the state with its selection alone, so a
+  history of a host's own still builds and runs. `ComposerHistory` keeps both selections and answers an undo with the
+  undone state's previous selection, as [the suggestions design](docs/suggestions-design.md#history) sets out.
+  `DomReceiver.EditAsync`, which the edits' script calls, takes the two selections as its last parameters, so they
+  arrive with the edit they belong to, which breaks what `1.0.0-rc.3` allowed. A caller of its own, as a test double
+  sending a field's edits, passes the selection the field holds after the edit and the one it held as the edit's first
+  input began, each null where it held none:
 
   ```csharp
-  await receiver.EditAsync(token, revision, startIndex, removedLength, insertedText, isCommit, new TextRange { Start = 5, End = 5 });
+  await receiver.EditAsync(token, revision, startIndex, removedLength, insertedText, isCommit,
+      new TextRange { Start = 5, End = 5 }, new TextRange { Start = 3, End = 3 });
   ```
 - Cancelling the rich text editor's link dialog, or the image, video or embed dialog a double-click on one opened,
   releases the selection the canvas froze as it opened. The canvas kept it, so the next command landed on it: a link

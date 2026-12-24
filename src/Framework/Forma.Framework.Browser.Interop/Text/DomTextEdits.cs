@@ -17,7 +17,7 @@ using Microsoft.AspNetCore.Components;
 /// one lost or still being read among them, with what they committed. A
 /// write the field has not taken is made once it is attached, and again as the connection comes back. Each change is handed to the
 /// handler in turn, the next edit applied once the handler has finished with the last, so a change's work is done before the next arrives.
-/// A change an edit makes carries the selection the field held after that edit.
+/// A change an edit makes carries the selection the field held after that edit, and the one it held as the edit's first input began.
 /// The browser sends a field's edits in the order they happen and ahead of any action raised after them, so an action that settles the edits
 /// before it reads the text sees every edit made before it; a field whose edits were attaching as the action began commits what it holds once
 /// they land, since what the reader typed before they listened went unsent. An edit received after the action began, which a whole text asked
@@ -224,9 +224,9 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
     public ValueTask DisposeAsync()
         => _registration.DisposeAsync();
 
-    /// <summary>Takes the edit the field made at <paramref name="revision"/>, with the selection it held after it.</summary>
-    internal Task ReceiveEditAsync(int revision, int startIndex, int removedLength, JSTransfer insertedText, bool isCommit, TextRange? selection)
-        => ReceiveAsync(new Arrival(revision, insertedText, startIndex, removedLength, isCommit, Selection: selection));
+    /// <summary>Takes the edit the field made at <paramref name="revision"/>, with the selection it held after it and the one it held as the edit's first input began.</summary>
+    internal Task ReceiveEditAsync(int revision, int startIndex, int removedLength, JSTransfer insertedText, bool isCommit, TextRange? selection, TextRange? previousSelection)
+        => ReceiveAsync(new Arrival(revision, insertedText, startIndex, removedLength, isCommit, Selection: selection, PreviousSelection: previousSelection));
 
     /// <summary>Takes the field's whole text at <paramref name="revision"/>, in place of the edits that led to it.</summary>
     internal Task ReceiveReplacementAsync(int revision, JSTransfer text)
@@ -515,6 +515,8 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
         // An edit replacing the whole text, as a paste into an empty field does, leaves the text it inserted, and one that removes and inserts
         // nothing, as a commit of what the field already sent does, leaves the very string the component holds, which a render then compares
         // with its own at once rather than character by character.
+        var previousLength = _text.Length;
+
         if (edit.RemovedLength == _text.Length)
         {
             _text = insertedText;
@@ -524,18 +526,25 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
             _text = string.Concat(_text.AsSpan(0, edit.StartIndex), insertedText, _text.AsSpan(edit.StartIndex + edit.RemovedLength));
         }
 
-        // A selection starting before the text, ending before it starts or ending past it is refused, and the edit stands without it; each
-        // character a source counts takes at least one in the text, so none ends past it.
-        var selection = edit.Selection;
-
-        if (selection is not null && (selection.Start < 0 || selection.End < selection.Start || selection.End > _text.Length))
-        {
-            DomLog.SelectionMisplaced(_session.Logger, _registration.Token, edit.Revision, _session.RuntimeId);
-            selection = null;
-        }
+        // The selection after the edit stands in the text it leaves, and the one its first input began at in the text before it.
+        var selection = TakeSelection(edit.Selection, _text.Length, edit.Revision);
+        var previousSelection = TakeSelection(edit.PreviousSelection, previousLength, edit.Revision);
 
         _revision = edit.Revision;
-        await NotifyAsync(edit.IsCommit, selection);
+        await NotifyAsync(edit.IsCommit, selection, previousSelection);
+    }
+
+    // A selection starting before its text, ending before it starts or ending past its text is refused, and the edit stands without it;
+    // each character a source counts takes at least one in the text, so none ends past it.
+    private TextRange? TakeSelection(TextRange? selection, int textLength, int revision)
+    {
+        if (selection is not null && (selection.Start < 0 || selection.End < selection.Start || selection.End > textLength))
+        {
+            DomLog.SelectionMisplaced(_session.Logger, _registration.Token, revision, _session.RuntimeId);
+            return null;
+        }
+
+        return selection;
     }
 
     private async Task ReplaceAsync(Arrival replacement)
@@ -633,13 +642,13 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
     }
 
     [SuppressMessage("Design", "CA1031", Justification = "A handler's failure is the owner's, logged under it, and leaves later edits to be applied.")]
-    private async Task NotifyAsync(bool isCommit, TextRange? selection = null)
+    private async Task NotifyAsync(bool isCommit, TextRange? selection = null, TextRange? previousSelection = null)
     {
         try
         {
             _isFaultReported = IsFaulted;
             _isRefusalReported = IsRefused;
-            await _handler(new TextChange { Text = _text, IsCommit = isCommit, Selection = selection, IsFaulted = _isFaultReported, IsRefused = _isRefusalReported });
+            await _handler(new TextChange { Text = _text, IsCommit = isCommit, Selection = selection, PreviousSelection = previousSelection, IsFaulted = _isFaultReported, IsRefused = _isRefusalReported });
         }
         catch (Exception ex)
         {
@@ -664,8 +673,8 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
         }
     }
 
-    /// <summary>What arrived from the field: an edit at its revision, with the selection the field held after it, or the field's whole text at the revision it stands at.</summary>
-    private sealed record Arrival(int Revision, JSTransfer Transfer, int StartIndex = 0, int RemovedLength = 0, bool IsCommit = false, bool IsReplacement = false, TextRange? Selection = null)
+    /// <summary>What arrived from the field: an edit at its revision, with the selections the field held after it and as its first input began, or the field's whole text at the revision it stands at.</summary>
+    private sealed record Arrival(int Revision, JSTransfer Transfer, int StartIndex = 0, int RemovedLength = 0, bool IsCommit = false, bool IsReplacement = false, TextRange? Selection = null, TextRange? PreviousSelection = null)
     {
         public Arrival(int revision, JSTransfer text)
             : this(revision, text, IsReplacement: true)

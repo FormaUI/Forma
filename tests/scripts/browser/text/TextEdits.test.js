@@ -45,6 +45,21 @@ function sentSelections(report) {
     return report.mock.calls.filter(([method]) => method === 'EditAsync').map(([, , , , , , selection]) => selection);
 }
 
+// The selection each edit a report carried held as its first input began, in the order sent.
+function sentPreviousSelections(report) {
+    return report.mock.calls.filter(([method]) => method === 'EditAsync').map(([, , , , , , , previousSelection]) => previousSelection);
+}
+
+// A reader begins an input at the selection the field holds, then changes its text.
+function typeAt(value, start, field = document.querySelector('#field')) {
+    field.focus();
+    field.setSelectionRange(start, start);
+    field.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true }));
+    field.value = value;
+    field.setSelectionRange(start + 1, start + 1);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 // Two characters past the Basic Multilingual Plane that share their low surrogate.
 const grinning = String.fromCharCode(0xD83D, 0xDE00);
 const sharingItsLow = String.fromCharCode(0xD83E, 0xDE00);
@@ -124,6 +139,70 @@ describe('TextEdits', () => {
             field.dispatchEvent(new Event('input', { bubbles: true }));
 
             expect(sentSelections(report)).toEqual([{ start: 3, end: 3 }, { start: 2, end: 2 }]);
+        });
+
+        it('sends with each edit the selection the field held as its input began', () => {
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({ text: 'Ada' }, { report });
+
+            typeAt('Adxa', 2);
+            typeAt('yAdxa', 0);
+
+            expect(sentPreviousSelections(report)).toEqual([{ start: 2, end: 2 }, { start: 0, end: 0 }]);
+        });
+
+        it('sends with the edits it commits the selection the field held as the first input since its last commit began', () => {
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({ sendsOnInput: false, text: 'Ada' }, { report });
+
+            typeAt('Adxa', 2);
+            typeAt('Adxya', 3);
+            commit();
+            typeAt('zAdxya', 0);
+            commit();
+
+            expect(sentPreviousSelections(report)).toEqual([{ start: 2, end: 2 }, { start: 0, end: 0 }]);
+        });
+
+        it('sends no previous selection with an edit no input began', () => {
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({ sendsOnInput: false, text: 'Ada' }, { report });
+            const field = document.querySelector('#field');
+
+            typeAt('Adxa', 2);
+            commit();
+            field.value = 'Ada';
+            commit();
+
+            expect(sentPreviousSelections(report)).toEqual([{ start: 2, end: 2 }, null]);
+        });
+
+        it('begins the next edit anew after an input that left the text as it was', () => {
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({ text: 'Ada' }, { report });
+            const field = document.querySelector('#field');
+
+            field.focus();
+            field.setSelectionRange(0, 1);
+            field.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true }));
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+            typeAt('Ada!', 3);
+
+            expect(sentPreviousSelections(report)).toEqual([{ start: 3, end: 3 }]);
+        });
+
+        it('begins an edit where the input that arrived began, rather than where one announced and never made began', () => {
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({ sendsOnInput: false, text: 'Ada' }, { report });
+            const field = document.querySelector('#field');
+
+            field.focus();
+            field.setSelectionRange(0, 0);
+            field.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true }));
+            typeAt('Ada!', 3);
+            commit();
+
+            expect(sentPreviousSelections(report)).toEqual([{ start: 3, end: 3 }]);
         });
 
         it('sends no selection from a field whose type has none', () => {
@@ -432,6 +511,76 @@ describe('TextEdits', () => {
             source.commit();
 
             expect(sentSelections(report)).toEqual([{ start: 3, end: 3 }, null]);
+        });
+
+        it('sends with each commit the selection its source held as the first input since its last commit began', () => {
+            const { canvas, source } = provideCanvas();
+            source.html = '<p>Ada</p>';
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({ sendsOnInput: false, text: '<p>Ada</p>' }, { report }, canvas);
+
+            source.caret = { start: 3, end: 3 };
+            canvas.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true }));
+            canvas.dispatchEvent(new Event('input', { bubbles: true }));
+            source.caret = { start: 4, end: 4 };
+            canvas.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true }));
+            canvas.dispatchEvent(new Event('input', { bubbles: true }));
+            source.html = '<p>Ada!?</p>';
+            source.caret = { start: 5, end: 5 };
+            source.commit();
+
+            expect(sentPreviousSelections(report)).toEqual([{ start: 3, end: 3 }]);
+        });
+
+        it('forgets where an input began once its owner writes its text', () => {
+            const { canvas, source } = provideCanvas();
+            source.html = '<p>Ada</p>';
+            const report = vi.fn().mockResolvedValue(undefined);
+            const textEdits = follow({ sendsOnInput: false, text: '<p>Ada</p>' }, { report }, canvas);
+
+            source.caret = { start: 3, end: 3 };
+            canvas.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true }));
+            canvas.dispatchEvent(new Event('input', { bubbles: true }));
+            textEdits.write('<p>Alan</p>');
+            source.html = '<p>Alan!</p>';
+            source.commit();
+
+            expect(sentPreviousSelections(report)).toEqual([null]);
+        });
+
+        it('forgets where an input began once a commit leaves its text as it was sent', () => {
+            const { canvas, source } = provideCanvas();
+            source.html = '<p>Ada</p>';
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({ sendsOnInput: false, text: '<p>Ada</p>' }, { report }, canvas);
+
+            source.caret = { start: 3, end: 3 };
+            canvas.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true }));
+            canvas.dispatchEvent(new Event('input', { bubbles: true }));
+            source.commit();
+            source.caret = { start: 0, end: 0 };
+            canvas.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true }));
+            canvas.dispatchEvent(new Event('input', { bubbles: true }));
+            source.html = '<p>!Ada</p>';
+            source.caret = { start: 1, end: 1 };
+            source.commit();
+
+            expect(sentPreviousSelections(report)).toEqual([{ start: 0, end: 0 }]);
+        });
+
+        it.each(['paste', 'drop'])('sends with a commit the selection its source held as a %s its script makes in its place began', eventType => {
+            const { canvas, source } = provideCanvas();
+            source.html = '<p>Ada</p>';
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({ sendsOnInput: false, text: '<p>Ada</p>' }, { report }, canvas);
+
+            source.caret = { start: 1, end: 1 };
+            canvas.dispatchEvent(new Event(eventType, { bubbles: true, cancelable: true }));
+            source.html = '<p>Alan Ada</p>';
+            source.caret = { start: 6, end: 6 };
+            source.commit();
+
+            expect(sentPreviousSelections(report)).toEqual([{ start: 1, end: 1 }]);
         });
 
         it('sends no selection from a source that has none', () => {

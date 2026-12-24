@@ -87,6 +87,9 @@ public sealed partial class FormaComposer(
     private int _documentRevision;
     private ComposerDocument? _revisedDocument;
 
+    // The document of the history's top state, as the composer last recorded or restored it, which a document the host binds leaves behind.
+    private ComposerDocument? _recordedDocument;
+
     /// <summary>The options of the composer.</summary>
     [Parameter] public ComposerOptions Options { get; set; } = ComposerOptions.Default;
 
@@ -229,6 +232,7 @@ public sealed partial class FormaComposer(
         SanitizeValue();
 
         _history.Record(CurrentDocument, _selection);
+        _recordedDocument = CurrentDocument;
         _isInitialized = true;
     }
 
@@ -542,6 +546,7 @@ public sealed partial class FormaComposer(
 
         var convertedDocument = Sanitize(new ComposerDocument(format, conversion.Content ?? string.Empty));
         _history.Record(convertedDocument, _selection);
+        _recordedDocument = convertedDocument;
         TakeDocument(convertedDocument);
 
         return true;
@@ -650,9 +655,10 @@ public sealed partial class FormaComposer(
         return isInserted;
     }
 
-    // An insertion is one operation on the history: the reader's typing settles as a state of its own, the selection the insertion goes over
-    // is recorded with it, and the document the editor leaves is recorded with the selection after it. One a dialog collected goes where the
-    // editor's selection stood as the dialog opened, and nowhere once the document that selection was taken in is gone.
+    // An insertion is one operation on the history: the reader's typing settles as a state of its own, a document the host bound since is
+    // recorded as one too, and the document the editor leaves is recorded with the selection after it and the selection the insertion goes
+    // over, which an undo of it puts back. One a dialog collected goes where the editor's selection stood as the dialog opened, and nowhere
+    // once the document that selection was taken in is gone.
     private async Task<bool> InsertAsync(ComposerInsertion insertion)
     {
         if (Disabled || ReadOnly || !await SettleEditorAsync())
@@ -666,14 +672,22 @@ public sealed partial class FormaComposer(
             return false;
         }
 
-        _history.Record(CurrentDocument, _dialogSelection?.Selection ?? _selection);
+        var insertedOver = _dialogSelection?.Selection ?? _selection;
+        var documentBefore = CurrentDocument;
+
+        if (documentBefore != _recordedDocument)
+        {
+            _history.Record(documentBefore, insertedOver);
+            _recordedDocument = documentBefore;
+        }
 
         if (!await _activeEditor.TryInsertAsync(insertion))
         {
             return false;
         }
 
-        _history.Record(CurrentDocument, _selection);
+        _history.Record(CurrentDocument, _selection, CurrentDocument == documentBefore ? null : insertedOver);
+        _recordedDocument = CurrentDocument;
 
         return true;
     }
@@ -858,20 +872,30 @@ public sealed partial class FormaComposer(
     /// selection last reported, which may stand anywhere in the text typed since.</summary>
     /// <param name="document">The document the canvas committed.</param>
     /// <param name="selection">The selection the canvas held after the commit, in the offsets it reports its selection in, or null where it held none.</param>
+    /// <param name="previousSelection">The selection the canvas held as the typing the commit carries began, which an undo of it puts back, or null where none began it.</param>
     /// <returns>A task that completes once the document is the composer's.</returns>
-    internal Task TakeCanvasCommitAsync(ComposerDocument document, ComposerSelection? selection)
-        => HandleDocumentChangedAsync(document, selection);
+    internal Task TakeCanvasCommitAsync(ComposerDocument document, ComposerSelection? selection, ComposerSelection? previousSelection)
+        => HandleDocumentChangedAsync(document, selection, previousSelection);
+
+    /// <summary>Takes the document an editor's typing committed, whose state records the selection last reported and <paramref name="previousSelection"/>,
+    /// where the typing began, so an undo of the typing puts the caret back where it was.</summary>
+    /// <param name="document">The document the typing committed.</param>
+    /// <param name="previousSelection">The selection the editor held as the typing began, or null where it held none.</param>
+    /// <returns>A task that completes once the document is the composer's.</returns>
+    internal Task TakeTypingAsync(ComposerDocument document, ComposerSelection? previousSelection)
+        => HandleDocumentChangedAsync(document, _selection, previousSelection);
 
     private Task HandleDocumentChangedAsync(ComposerDocument document)
         => HandleDocumentChangedAsync(document, _selection);
 
-    private Task HandleDocumentChangedAsync(ComposerDocument document, ComposerSelection? recordedSelection)
+    private Task HandleDocumentChangedAsync(ComposerDocument document, ComposerSelection? recordedSelection, ComposerSelection? previousSelection = null)
     {
         ArgumentNullException.ThrowIfNull(document);
 
         var sanitizedDocument = Sanitize(document);
 
-        _history.Record(sanitizedDocument, recordedSelection);
+        _history.Record(sanitizedDocument, recordedSelection, previousSelection);
+        _recordedDocument = sanitizedDocument;
         TakeDocument(sanitizedDocument);
         StateHasChanged();
 
@@ -943,6 +967,7 @@ public sealed partial class FormaComposer(
 
         var editor = _activeEditor;
         TakeDocument(Sanitize(restoredState.Document));
+        _recordedDocument = CurrentDocument;
 
         await RealignEditorAsync();
 

@@ -22,6 +22,17 @@ decision goes to the maintainer first. The entries whose date no record shows fo
 - **Turned down:** the check box drawing a label around a bare box, which would nest a label inside each of the data
   view's target labels; and leaving a bare box's target to its host.
 
+## One type for a range of text, after `1.0.0-rc.4`
+
+*December 23, 2026, by the maintainer, from a review of the text edits' caret.*
+
+- **Decided:** `Forma.Framework.Browser`'s two public records for a range of text, `TextSelection`, which the selection
+  watch uses, and `TextRange`, which a selection read and `TextChange.Selection` use, become one type in a change of
+  its own after `1.0.0-rc.4`.
+- **Why:** one concept keeps one name. Merging them breaks contracts that hosts' text fields reach, and `1.0.0-rc.4`
+  carries a host's findings alone.
+- **Turned down:** merging them in `1.0.0-rc.4`.
+
 ## The text edits carry the caret
 
 *December 23, 2026, by the maintainer, approving a session's proposal from a host's pre-test of `1.0.0-rc.4`, for that
@@ -32,11 +43,24 @@ release.*
   state the canvas commits, so Undo and Redo put it back and give the canvas the focus, as they do for a state a
   command recorded. The design is in [the DOM watcher and engine design](dom-watcher-engine-design.md). *Worded by the
   session, December 23, 2026, to match the build.*
+- **Decided:** a commit also carries the caret the source held as the commit's first edit began, which Undo puts back,
+  so Undo puts the caret where the undone typing was. A state records the caret as it stood when the state was
+  committed, which is what Redo puts back. *By the maintainer, December 23, 2026. Worded by the session, December 24,
+  2026, to match the build.*
+- **Decided:** each state of the composer's history keeps the caret its change began at apart from the one it left, as
+  `ComposerHistoryState.PreviousSelection`, and an undo answers the state below with it, so a redo back to that state
+  still puts back the caret as it stood when that state was committed, which recording the caret its change began at
+  on the state below lost. The design is in [the suggestions design](suggestions-design.md#history). *By the session,
+  December 23, 2026.*
 - **Why:** a state the canvas's typing committed recorded no selection, so a toolbar Undo or Redo of typing could put
   neither the caret nor the focus back, as the host found. The canvas alone knows its caret as it commits, and an edit
   carrying it can't be overtaken by a later one.
 - **Turned down:** the canvas reporting its caret on a channel of its own before each commit, which a long edit's
-  streamed transfer can arrive behind; and releasing `1.0.0-rc.4` with typed states recording no caret.
+  streamed transfer can arrive behind; and releasing `1.0.0-rc.4` with typed states recording no caret; Undo putting
+  back the caret the state below recorded, which is where the previous typing ended, a place the writer may have left;
+  and Redo putting the caret where the redone typing ended once an arrow key moved it in the commit's pause, since
+  telling that move from a script's change after the last input, as Bold, a list or a paste makes, needs the canvas to
+  report its script changes, *by the maintainer, December 24, 2026*.
 
 ## A closing dialog hands the focus to the element its owner names
 

@@ -229,17 +229,23 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
             var sanitizedText = Composer.Sanitizer.Sanitize(change.Text);
             _committedContent = sanitizedText;
 
-            // The composer records the state with the selection the commit left, in the offsets the canvas reports its selection in; an
-            // operation that knows its selection, as a text insertion does, records the state again with it.
+            // The composer records the new state with the selection the commit left and the one its typing began at, each in the offsets
+            // the canvas reports its selection in, so an undo puts the caret where the typing was and a redo where the commit had it; an
+            // operation that knows its selections, as a text insertion does, records the state again with them.
             var committedDocument = Composer.Document with { Content = sanitizedText };
-            var committedSelection = change.Selection is { } selection ? new ComposerSelection { Start = selection.Start, End = selection.End } : null;
-            await (Owner is { } owner ? owner.TakeCanvasCommitAsync(committedDocument, committedSelection) : Interaction.ChangeDocumentAsync(committedDocument));
+            await (Owner is { } owner
+                ? owner.TakeCanvasCommitAsync(committedDocument, ToComposerSelection(change.Selection), ToComposerSelection(change.PreviousSelection))
+                : Interaction.ChangeDocumentAsync(committedDocument));
         }
         finally
         {
             Interaction?.ReportTextFault(change.IsFaulted, change.IsRefused);
         }
     }
+
+    // A selection the canvas sent, in the offsets it reports its selection in, as the composer records it.
+    private static ComposerSelection? ToComposerSelection(TextRange? range)
+        => range is null ? null : new ComposerSelection { Start = range.Start, End = range.End };
 
     // The canvas takes the focus the composer is given.
     private async ValueTask<bool> FocusEditableAsync(bool preventScroll)

@@ -93,6 +93,120 @@ public sealed class ComposerHistoryTests
     }
 
     [Fact]
+    public void Should_answer_the_state_below_with_the_selection_the_undone_change_began_at_and_keep_its_own_for_a_redo()
+    {
+        // Arrange — "hello" typed at 0, then "XY" typed at 2, each state recording where its typing ended and where it began
+        var history = new ComposerHistory();
+        var helloEnded = new ComposerSelection { Start = 5, End = 5 };
+        var typedEnded = new ComposerSelection { Start = 4, End = 4 };
+        var typedBegan = new ComposerSelection { Start = 2, End = 2 };
+        history.Record(CreateDocument(string.Empty));
+        history.Record(CreateDocument("hello"), helloEnded, previousSelection: new ComposerSelection { Start = 0, End = 0 });
+        history.Record(CreateDocument("heXYllo"), typedEnded, typedBegan);
+
+        // Act
+        var undone = history.Undo();
+        history.Undo();
+        var redone = history.Redo();
+
+        // Assert — the undo puts the caret where "XY" began, and the redo back to "hello" where "hello" ended
+        Assert.Multiple(
+            () => Assert.Equal((CreateDocument("hello"), typedBegan), (undone?.Document, undone?.Selection)),
+            () => Assert.Equal((CreateDocument("hello"), helloEnded), (redone?.Document, redone?.Selection)));
+    }
+
+    [Fact]
+    public void Should_answer_the_state_below_with_its_own_selection_where_the_undone_change_recorded_none_it_began_at()
+    {
+        // Arrange
+        var history = new ComposerHistory();
+        var recorded = new ComposerSelection { Start = 3, End = 3 };
+        history.Record(CreateDocument("v1"), recorded);
+        history.Record(CreateDocument("v2"), new ComposerSelection { Start = 4, End = 4 });
+
+        // Act
+        var undone = history.Undo();
+
+        // Assert
+        Assert.Equal(new ComposerHistoryState(CreateDocument("v1"), recorded), undone);
+    }
+
+    [Fact]
+    public void Should_replace_the_top_state_s_selection_for_its_own_document_and_keep_the_selection_its_change_began_at()
+    {
+        // Arrange — a second record of the top state's document, as a command that knows the selection it left makes, naming no start
+        var history = new ComposerHistory();
+        var began = new ComposerSelection { Start = 1, End = 1 };
+        var left = new ComposerSelection { Start = 6, End = 6 };
+        history.Record(CreateDocument("v1"));
+        history.Record(CreateDocument("v2"), new ComposerSelection { Start = 2, End = 2 }, began);
+
+        // Act
+        history.Record(CreateDocument("v2"), left);
+        var undone = history.Undo();
+        var redone = history.Redo();
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(began, undone?.Selection),
+            () => Assert.Equal(new ComposerHistoryState(CreateDocument("v2"), left) { PreviousSelection = began }, redone));
+    }
+
+    [Fact]
+    public void Should_take_the_selection_a_record_of_the_top_state_s_document_names_its_change_began_at()
+    {
+        // Arrange — an editor committed an insertion naming no start, and the composer records the selection it went over
+        var history = new ComposerHistory();
+        var insertedOver = new ComposerSelection { Start = 1, End = 3 };
+        history.Record(CreateDocument("v1"));
+        history.Record(CreateDocument("v2"), new ComposerSelection { Start = 5, End = 5 });
+
+        // Act
+        history.Record(CreateDocument("v2"), new ComposerSelection { Start = 5, End = 5 }, insertedOver);
+        var undone = history.Undo();
+
+        // Assert
+        Assert.Equal(insertedOver, undone?.Selection);
+    }
+
+    [Fact]
+    public void Should_record_a_state_with_its_selection_alone_through_a_history_that_keeps_no_previous_selection()
+    {
+        // Arrange — a host's own history implementing the record of a selection alone
+        IComposerHistory history = new SelectionOnlyHistory();
+
+        // Act
+        history.Record(CreateDocument("v1"), new ComposerSelection { Start = 2, End = 2 }, new ComposerSelection { Start = 0, End = 0 });
+
+        // Assert
+        Assert.Equal([new ComposerHistoryState(CreateDocument("v1"), new ComposerSelection { Start = 2, End = 2 })], ((SelectionOnlyHistory)history).Recorded);
+    }
+
+    // A history of a host's own, written before a record carried the selection its change began at.
+    private sealed class SelectionOnlyHistory : IComposerHistory
+    {
+        public List<ComposerHistoryState> Recorded { get; } = [];
+
+        public bool CanUndo
+            => false;
+
+        public bool CanRedo
+            => false;
+
+        public void Record(ComposerDocument document, ComposerSelection? selection = null)
+            => Recorded.Add(new ComposerHistoryState(document, selection));
+
+        public ComposerHistoryState? Undo()
+            => null;
+
+        public ComposerHistoryState? Redo()
+            => null;
+
+        public void Clear()
+            => Recorded.Clear();
+    }
+
+    [Fact]
     public void Should_step_back_one_state_per_undo()
     {
         // Arrange

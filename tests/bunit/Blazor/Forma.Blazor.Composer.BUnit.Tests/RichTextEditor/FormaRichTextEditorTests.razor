@@ -541,17 +541,21 @@
         [Fact]
         public async Task Should_give_its_canvas_the_focus_at_the_caret_each_typed_commit_left_as_an_undo_or_a_redo_restores_it()
         {
-            // Arrange — typing went on in the paragraph across two commits, each carrying the caret it left in the canvas's text
+            // Arrange — typing went on in the paragraph across two commits, each carrying the caret it began at and the one it left in the
+            // canvas's text
             using var ctx = new FormaRichTextEditorTests();
             var fields = new TextFieldProbe(ctx);
             var canvas = ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
             var model = new TestModel();
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichText" />);
             var composer = cut.FindComponent<FormaComposer>().Instance;
+            fields.Select(GetCanvas(cut), 12, 12);
+            await fields.TypeAsync(GetCanvas(cut), "<p>Initial Text, edited</p>");
             fields.Select(GetCanvas(cut), 20, 20);
-            await fields.ChangeAsync(GetCanvas(cut), "<p>Initial Text, edited</p>");
+            await fields.CommitAsync(GetCanvas(cut));
+            await fields.TypeAsync(GetCanvas(cut), "<p>Initial Text, edited twice</p>");
             fields.Select(GetCanvas(cut), 26, 26);
-            await fields.ChangeAsync(GetCanvas(cut), "<p>Initial Text, edited twice</p>");
+            await fields.CommitAsync(GetCanvas(cut));
 
             // Act
             await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Undo));
@@ -564,6 +568,44 @@
                 () => Assert.Equal(("<p>Initial Text, edited</p>", (20, 20)), undone),
                 () => Assert.Equal(("<p>Initial Text, edited twice</p>", (26, 26)), redone),
                 () => Assert.Equal(2, canvas.Invocations.Count(invocation => invocation.Identifier == "select")));
+
+            (int Start, int End) SelectedRange()
+            {
+                var selected = canvas.Invocations.Last(invocation => invocation.Identifier == "select");
+
+                return ((int)selected.Arguments[0]!, (int)selected.Arguments[1]!);
+            }
+        }
+
+        [Fact]
+        public async Task Should_give_its_canvas_the_focus_where_the_typing_an_undo_undid_began_and_where_the_typing_a_redo_redid_ended()
+        {
+            // Arrange — typing at the paragraph's end was committed, then a click put the caret at its start and typing there was committed
+            using var ctx = new FormaRichTextEditorTests();
+            var fields = new TextFieldProbe(ctx);
+            var canvas = ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichText" />);
+            var composer = cut.FindComponent<FormaComposer>().Instance;
+            fields.Select(GetCanvas(cut), 12, 12);
+            await fields.TypeAsync(GetCanvas(cut), "<p>Initial Text, edited</p>");
+            fields.Select(GetCanvas(cut), 20, 20);
+            await fields.CommitAsync(GetCanvas(cut));
+            fields.Select(GetCanvas(cut), 0, 0);
+            await fields.TypeAsync(GetCanvas(cut), "<p>So, Initial Text, edited</p>");
+            fields.Select(GetCanvas(cut), 4, 4);
+            await fields.CommitAsync(GetCanvas(cut));
+
+            // Act
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Undo));
+            var undone = (model.Body.Content, SelectedRange());
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Redo));
+            var redone = (model.Body.Content, SelectedRange());
+
+            // Assert — the undo selects where the undone typing began, rather than where the typing before it ended
+            Assert.Multiple(
+                () => Assert.Equal(("<p>Initial Text, edited</p>", (0, 0)), undone),
+                () => Assert.Equal(("<p>So, Initial Text, edited</p>", (4, 4)), redone));
 
             (int Start, int End) SelectedRange()
             {

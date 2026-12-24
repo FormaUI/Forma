@@ -62,6 +62,9 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase, IEditorSe
     // The selection frozen as a dialog opened, where its insertion goes.
     private ComposerSelection? _frozenSelection;
 
+    // The selection the textarea held as the typing the next commit records began, which an undo of that commit puts back.
+    private ComposerSelection? _typingStart;
+
     // The selection the textarea takes once it shows the text it renders.
     private ComposerSelection? _shownSelection;
 
@@ -199,9 +202,11 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase, IEditorSe
     {
         var documentContent = Composer?.Document.Content;
 
+        // A document changed beneath the editor drops what was typed toward the last one, and where that typing began.
         if (documentContent != _committedContent)
         {
             _typedContent = null;
+            _typingStart = null;
             _committedContent = documentContent;
         }
     }
@@ -227,6 +232,11 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase, IEditorSe
     private async Task TakeTextChangeAsync(TextChange change)
     {
         _typedContent = change.Text;
+
+        if (change.PreviousSelection is { } previousSelection)
+        {
+            _typingStart ??= new ComposerSelection { Start = previousSelection.Start, End = previousSelection.End };
+        }
 
         if (change.IsCommit)
         {
@@ -396,6 +406,10 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase, IEditorSe
     // selection the textarea holds.
     private async Task CommitAsync()
     {
+        // Typing that left the document as it was, or that nothing holds any longer, records nothing, and where it began goes with it.
+        var typingStart = _typingStart;
+        _typingStart = null;
+
         if (Composer is null || Interaction is null || _typedContent is null || Composer.Document.Content == _typedContent)
         {
             return;
@@ -403,7 +417,9 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase, IEditorSe
 
         _committedContent = _typedContent;
 
-        await Interaction.ChangeDocumentAsync(Composer.Document with { Content = _typedContent });
+        // The state records the selection the typing began at, so an undo of the typing puts the caret back where it was.
+        var typedDocument = Composer.Document with { Content = _typedContent };
+        await (Owner is { } owner ? owner.TakeTypingAsync(typedDocument, typingStart) : Interaction.ChangeDocumentAsync(typedDocument));
     }
 
     /// <inheritdoc />

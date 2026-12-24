@@ -34,6 +34,18 @@ export class TextEdits {
     #controller = new AbortController();
     /** The text the field held as the edits were released. */
     #textLeft = null;
+    /**
+     * The selection the field held as the first input since its last edit that changed its text began, which the next edit carries, or
+     * null where no input began since, as for a text of the owner's own.
+     */
+    #previousSelection = null;
+    /** Whether an input began since the field's last edit that changed its text. */
+    #hasInputBegun = false;
+    /**
+     * The selection the field held as an input was announced, which becomes where the input began once the input arrives, since an input
+     * announced can be cancelled, or null where none is waiting.
+     */
+    #announcedSelection = null;
 
     /**
      * @param {HTMLElement} field The field edited, or an element whose script provides the text its edits read and write.
@@ -72,6 +84,15 @@ export class TextEdits {
         this.#hold = SubmissionHold.track(this);
 
         this.#source.listen(() => this.#sendsOnInput && this.#send(false), () => this.#send(true), this.#controller.signal);
+
+        // The selection an edit's first input began at is read before the input changes the text, as the browser announces it, and taken
+        // once the input arrives, ahead of the source's own listener; a paste or a drop, which a script owning its text may make in its
+        // place, begins where the selection stood as it happens.
+        const { signal } = this.#controller;
+        field.addEventListener('beforeinput', () => this.#announceInput(), { capture: true, signal });
+        field.addEventListener('input', () => this.#takeAnnouncedInput(), { capture: true, signal });
+        field.addEventListener('paste', () => this.#noteInputBegun(this.#readSelection()), { capture: true, signal });
+        field.addEventListener('drop', () => this.#noteInputBegun(this.#readSelection()), { capture: true, signal });
 
         // What the reader typed before the edits listened is sent at once, as a commit where the reader has left the field, since its
         // change went unheard; a field still holding the focus updating on change commits as it is left.
@@ -144,6 +165,7 @@ export class TextEdits {
      */
     write(text) {
         this.#source.write(text);
+        this.#forgetInputBegun();
         this.#text = text;
         this.#count?.show();
 
@@ -193,10 +215,17 @@ export class TextEdits {
         const text = this.#source.read();
 
         if (text === this.#text && (!isCommit || !this.#source.commitsUnchanged)) {
+            // An input that left the text as it was sent changed nothing, so the next one that changes it begins anew.
+            this.#forgetInputBegun();
+
             return;
         }
 
         const { startIndex, removedLength, insertedText } = TextEdits.diff(this.#text, text);
+
+        // A commit of the text as it was sent began no input of its own.
+        const previousSelection = text === this.#text ? null : this.#previousSelection;
+        this.#forgetInputBegun();
 
         if (text !== this.#text) {
             this.#editCount++;
@@ -205,7 +234,41 @@ export class TextEdits {
         this.#text = text;
         this.#isCommitted = isCommit;
 
-        this.#deliver(this.#report('EditAsync', ++this.#revision, startIndex, removedLength, Transfer.of(insertedText), isCommit, this.#source.selection?.() ?? null));
+        this.#deliver(this.#report(
+            'EditAsync', ++this.#revision, startIndex, removedLength, Transfer.of(insertedText), isCommit, this.#readSelection(), previousSelection));
+    }
+
+    // An input announced again before it arrived replaces the one that never came.
+    #announceInput() {
+        if (!this.#hasInputBegun) {
+            this.#announcedSelection = this.#readSelection();
+        }
+    }
+
+    #takeAnnouncedInput() {
+        if (this.#announcedSelection !== null) {
+            this.#noteInputBegun(this.#announcedSelection);
+        }
+    }
+
+    #noteInputBegun(selection) {
+        if (!this.#hasInputBegun) {
+            this.#hasInputBegun = true;
+            this.#previousSelection = selection;
+        }
+
+        this.#announcedSelection = null;
+    }
+
+    #forgetInputBegun() {
+        this.#hasInputBegun = false;
+        this.#previousSelection = null;
+        this.#announcedSelection = null;
+    }
+
+    // A source whose element has no selection leaves its member out.
+    #readSelection() {
+        return this.#source.selection?.() ?? null;
     }
 
     // A send is on its way until the owner has taken it or it failed, which is reported.

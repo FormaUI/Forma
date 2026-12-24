@@ -39,6 +39,11 @@ public sealed class ComposerHistory : IComposerHistory
 
     /// <inheritdoc />
     public void Record(ComposerDocument document, ComposerSelection? selection = null)
+        => Record(document, selection, previousSelection: null);
+
+    /// <inheritdoc />
+    /// <remarks>A record of the document the top state holds replaces that state's selection, and its previous selection where <paramref name="previousSelection"/> names one, so the state keeps the caret its change began at.</remarks>
+    public void Record(ComposerDocument document, ComposerSelection? selection, ComposerSelection? previousSelection)
     {
         ArgumentNullException.ThrowIfNull(document);
 
@@ -51,11 +56,11 @@ public sealed class ComposerHistory : IComposerHistory
 
         if (_undoStack.Count > 0 && _undoStack[^1].Document == document)
         {
-            _undoStack[^1] = new ComposerHistoryState(document, selection);
+            _undoStack[^1] = _undoStack[^1] with { Selection = selection, PreviousSelection = previousSelection ?? _undoStack[^1].PreviousSelection };
             return;
         }
 
-        _undoStack.Add(new ComposerHistoryState(document, selection));
+        _undoStack.Add(new ComposerHistoryState(document, selection) { PreviousSelection = previousSelection });
         _characterCount += document.Content.Length;
 
         // The oldest states go first, and the one the document holds stays.
@@ -75,10 +80,12 @@ public sealed class ComposerHistory : IComposerHistory
         }
 
         var index = _undoStack.Count - 1;
-        _redoStack.Add(_undoStack[index]);
+        var undone = _undoStack[index];
+        _redoStack.Add(undone);
         _undoStack.RemoveAt(index);
 
-        return _undoStack[^1];
+        // The state below is answered with the caret the undone change began at, and kept with its own for a redo back to it.
+        return undone.PreviousSelection is { } previousSelection ? _undoStack[^1] with { Selection = previousSelection } : _undoStack[^1];
     }
 
     /// <inheritdoc />

@@ -1532,6 +1532,146 @@
             }
         }
 
+        [Theory]
+        [InlineData(TextUpdate.Input)]
+        [InlineData(TextUpdate.Change)]
+        public async Task Should_undo_plain_text_typed_elsewhere_to_where_the_typing_began_and_redo_it_to_where_it_ended(TextUpdate updateOn)
+        {
+            // Arrange — "hello" committed with the caret after it, then a click put the caret before it and "X" was typed there
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldProbe(ctx);
+            var textEntry = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js");
+            var selection = textEntry.Setup<JsonElement>("readSelection", _ => true);
+            var model = new TestModel { Body = new(ComposerDocumentFormat.PlainText, string.Empty) };
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Options="@(new ComposerOptions { PlainTextUpdateOn = updateOn })" />);
+            var composer = cut.FindComponent<FormaComposer>().Instance;
+            var textarea = cut.Find("textarea");
+            fields.Select(textarea, 0, 0);
+            selection.SetResult(InteropAnswer.Of(new TextRange { Start = 5, End = 5 }));
+            await fields.ChangeAsync(textarea, "hello");
+            fields.Select(textarea, 0, 0);
+            await fields.TypeAsync(textarea, "Xhello");
+            selection.SetResult(InteropAnswer.Of(new TextRange { Start = 1, End = 1 }));
+            await fields.CommitAsync(textarea);
+
+            // Act
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Undo));
+            var undone = (model.Body.Content, WrittenSelection(textEntry));
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Redo));
+            var redone = (model.Body.Content, WrittenSelection(textEntry));
+
+            // Assert — the undo puts the caret where "X" was typed, rather than where "hello" left it
+            Assert.Multiple(
+                () => Assert.Equal(("hello", (0, 0)), undone),
+                () => Assert.Equal(("Xhello", (1, 1)), redone));
+
+            static (int Start, int End) WrittenSelection(BunitJSModuleInterop textEntry)
+            {
+                var written = textEntry.Invocations.Last(invocation => invocation.Identifier == "writeSelection");
+
+                return ((int)written.Arguments[1]!, (int)written.Arguments[2]!);
+            }
+        }
+
+        [Fact]
+        public async Task Should_redo_plain_text_to_where_its_typing_ended_once_typing_elsewhere_after_it_was_undone_twice()
+        {
+            // Arrange — "hello" typed at 0 and committed with the caret after it, then "XY" typed at 2 and committed
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldProbe(ctx);
+            var textEntry = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js");
+            var selection = textEntry.Setup<JsonElement>("readSelection", _ => true);
+            var model = new TestModel { Body = new(ComposerDocumentFormat.PlainText, string.Empty) };
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Options="@(new ComposerOptions { PlainTextUpdateOn = TextUpdate.Change })" />);
+            var composer = cut.FindComponent<FormaComposer>().Instance;
+            var textarea = cut.Find("textarea");
+            fields.Select(textarea, 0, 0);
+            selection.SetResult(InteropAnswer.Of(new TextRange { Start = 5, End = 5 }));
+            await fields.ChangeAsync(textarea, "hello");
+            fields.Select(textarea, 2, 2);
+            await fields.TypeAsync(textarea, "heXYllo");
+            selection.SetResult(InteropAnswer.Of(new TextRange { Start = 4, End = 4 }));
+            await fields.CommitAsync(textarea);
+
+            // Act
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Undo));
+            var undone = (model.Body.Content, WrittenSelection(textEntry));
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Undo));
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Redo));
+            var redone = (model.Body.Content, WrittenSelection(textEntry));
+
+            // Assert — the undo of "XY" puts the caret where "XY" began, and the redo of "hello" where "hello" ended
+            Assert.Multiple(
+                () => Assert.Equal(("hello", (2, 2)), undone),
+                () => Assert.Equal(("hello", (5, 5)), redone));
+
+            static (int Start, int End) WrittenSelection(BunitJSModuleInterop textEntry)
+            {
+                var written = textEntry.Invocations.Last(invocation => invocation.Identifier == "writeSelection");
+
+                return ((int)written.Arguments[1]!, (int)written.Arguments[2]!);
+            }
+        }
+
+        [Fact]
+        public async Task Should_undo_plain_text_through_a_history_of_the_host_s_own_that_records_a_selection_alone()
+        {
+            // Arrange — "hello" committed with the caret after it, then "X" typed at its start and committed, recorded by a history that keeps
+            // no selection a change began at
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldProbe(ctx);
+            var textEntry = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js");
+            var selection = textEntry.Setup<JsonElement>("readSelection", _ => true);
+            var history = new SelectionOnlyHistory();
+            var model = new TestModel { Body = new(ComposerDocumentFormat.PlainText, string.Empty) };
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" History="history" Options="@(new ComposerOptions { PlainTextUpdateOn = TextUpdate.Change })" />);
+            var composer = cut.FindComponent<FormaComposer>().Instance;
+            var textarea = cut.Find("textarea");
+            fields.Select(textarea, 0, 0);
+            selection.SetResult(InteropAnswer.Of(new TextRange { Start = 5, End = 5 }));
+            await fields.ChangeAsync(textarea, "hello");
+            fields.Select(textarea, 0, 0);
+            await fields.TypeAsync(textarea, "Xhello");
+            selection.SetResult(InteropAnswer.Of(new TextRange { Start = 1, End = 1 }));
+            await fields.CommitAsync(textarea);
+
+            // Act
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Undo));
+
+            // Assert — the document comes back with the selection its own state recorded
+            var written = textEntry.Invocations.Last(invocation => invocation.Identifier == "writeSelection");
+            Assert.Equal(("hello", 5, 5), (model.Body.Content, (int)written.Arguments[1]!, (int)written.Arguments[2]!));
+        }
+
+        [Fact]
+        public async Task Should_forget_where_plain_text_typing_began_once_the_host_binds_another_document_beneath_it()
+        {
+            // Arrange — "X" typed at the start, its commit pending, then the host binds another document, and "!" is typed at its end
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldProbe(ctx);
+            var clock = new FakeTimeProvider();
+            ctx.Services.AddSingleton<TimeProvider>(clock);
+            var textEntry = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js");
+            textEntry.Setup<JsonElement>("readSelection", _ => true).SetResult(InteropAnswer.Of(new TextRange { Start = 6, End = 6 }));
+            var model = new TestModel { Body = new(ComposerDocumentFormat.PlainText, "hello") };
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
+            var composer = cut.FindComponent<FormaComposer>();
+            fields.Select(cut.Find("textarea"), 0, 0);
+            await fields.TypeAsync(cut.Find("textarea"), "Xhello");
+            composer.Render(parameters => parameters.Add(p => p.Value, new ComposerDocument(ComposerDocumentFormat.PlainText, "other")));
+            fields.Select(cut.Find("textarea"), 5, 5);
+            await fields.TypeAsync(cut.Find("textarea"), "other!");
+            clock.Advance(CommitPause);
+            await cut.InvokeAsync(() => { });
+
+            // Act
+            await cut.InvokeAsync(() => composer.Instance.HandleCommandAsync(ComposerCommands.Undo));
+
+            // Assert — the undo puts the caret where "!" was typed, rather than where the dropped "X" was
+            var written = textEntry.Invocations.Last(invocation => invocation.Identifier == "writeSelection");
+            Assert.Equal((5, 5), ((int)written.Arguments[1]!, (int)written.Arguments[2]!));
+        }
+
         [Fact]
         public async Task Should_coalesce_rapid_keystrokes_into_one_undo_step()
         {
@@ -3077,6 +3217,27 @@
             Assert.Multiple(
                 () => Assert.Equal(("Initial Content", "Initial Content", (8, 15)), undone),
                 () => Assert.Equal(("Initial Text", "Initial Text", (12, 12)), redone));
+        }
+
+        [Fact]
+        public async Task Should_undo_a_text_insertion_to_the_document_the_host_bound_before_it()
+        {
+            // Arrange — the host binds another document, which the history holds no state of, and a text is inserted into it
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldProbe(ctx);
+            var textEntry = SetUpSelection(ctx);
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
+            var composer = cut.FindComponent<FormaComposer>();
+            composer.Render(parameters => parameters.Add(p => p.Value, new ComposerDocument(ComposerDocumentFormat.PlainText, "Changed Content")));
+            await OpenAsync(cut, "Text");
+            await ConfirmAsync(cut);
+
+            // Act
+            await cut.InvokeAsync(() => composer.Instance.HandleCommandAsync(ComposerCommands.Undo));
+
+            // Assert — the undo goes back to the host's document, rather than to the one before it
+            Assert.Equal(("Changed Content", "Changed Content", (8, 15)), (composer.Instance.Value?.Content, fields.GetText(cut.Find("textarea")), GetWrittenSelections(textEntry).Last()));
         }
 
         [Fact]

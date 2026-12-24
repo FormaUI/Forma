@@ -48,11 +48,11 @@ public sealed class DomTextEditsTests
         return (((DotNetObjectReference<DomReceiver>)attach.Arguments[1]!).Value, (string)FakeDomBrowser.GetRequestField(attach, "token")!);
     }
 
-    private static Task EditAsync(FakeDomBrowser browser, int revision, int start, int removed, string inserted, bool isCommit = false, Index? attachIndex = null, TextRange? selection = null)
+    private static Task EditAsync(FakeDomBrowser browser, int revision, int start, int removed, string inserted, bool isCommit = false, Index? attachIndex = null, TextRange? selection = null, TextRange? previousSelection = null)
     {
         var (receiver, token) = GetReceiver(browser, attachIndex);
 
-        return receiver.EditAsync(token, revision, start, removed, InlineTransfer.Of(inserted), isCommit, selection);
+        return receiver.EditAsync(token, revision, start, removed, InlineTransfer.Of(inserted), isCommit, selection, previousSelection);
     }
 
     // A whole text whose stream breaks on its way.
@@ -180,6 +180,62 @@ public sealed class DomTextEditsTests
         }
 
         [Fact]
+        public async Task Should_hand_its_handler_the_selection_each_edit_s_first_input_began_at_and_none_with_a_whole_text()
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            var browser = CreateBrowser();
+            await using var watcher = new DomWatcher(browser.CreateEnvironment(loggerFactory));
+            await using var engine = new DomEngine(watcher);
+            List<TextChange> changes = [];
+            await using var edits = await FollowAsync(engine, "Ada", Live, change =>
+            {
+                changes.Add(change);
+                return Task.CompletedTask;
+            });
+
+            // Act — an edit whose input began with a selection over the whole text, one sent without one, and a whole text
+            await EditAsync(browser, 1, 0, 3, "Al", previousSelection: new TextRange { Start = 0, End = 3 });
+            await EditAsync(browser, 2, 2, 0, "an", isCommit: true);
+            await ReplaceAsync(browser, 3, "Alan!");
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["Al", "Alan", "Alan!"], changes.Select(change => change.Text)),
+                () => Assert.Equal([new TextRange { Start = 0, End = 3 }, null, null], changes.Select(change => change.PreviousSelection)));
+        }
+
+        [Theory]
+        [InlineData(-1, 2)]
+        [InlineData(3, 2)]
+        [InlineData(0, 4)]
+        public async Task Should_take_an_edit_without_a_previous_selection_that_falls_outside_the_text_before_it(int start, int end)
+        {
+            // Arrange
+            using var loggerFactory = new FakeLoggerFactory();
+            var browser = CreateBrowser();
+            await using var watcher = new DomWatcher(browser.CreateEnvironment(loggerFactory));
+            await using var engine = new DomEngine(watcher);
+            List<TextChange> changes = [];
+            await using var edits = await FollowAsync(engine, "Ada", Live, change =>
+            {
+                changes.Add(change);
+                return Task.CompletedTask;
+            });
+
+            // Act — the text before the edit is "Ada", so its last offset is 3, though the text after it is longer
+            await EditAsync(browser, 1, 3, 0, "!", selection: new TextRange { Start = 4, End = 4 }, previousSelection: new TextRange { Start = start, End = end });
+
+            // Assert
+            var change = Assert.Single(changes);
+            Assert.Multiple(
+                () => Assert.Equal("Ada!", change.Text),
+                () => Assert.Equal(new TextRange { Start = 4, End = 4 }, change.Selection),
+                () => Assert.Null(change.PreviousSelection),
+                () => Assert.Contains(loggerFactory.Entries, entry => entry.Level == LogLevel.Debug && entry.Message.Contains("carries a selection that starts before its text", StringComparison.Ordinal)));
+        }
+
+        [Fact]
         public async Task Should_hold_an_edit_that_arrives_ahead_of_its_predecessor_until_the_predecessor_arrives()
         {
             // Arrange
@@ -219,7 +275,7 @@ public sealed class DomTextEditsTests
             var (receiver, token) = GetReceiver(browser);
 
             // Act
-            await receiver.EditAsync(token, 1, 3, 0, new JSTransfer { Stream = stale, IsText = true }, isCommit: false, selection: null);
+            await receiver.EditAsync(token, 1, 3, 0, new JSTransfer { Stream = stale, IsText = true }, isCommit: false, selection: null, previousSelection: null);
 
             // Assert
             Assert.Multiple(
@@ -242,7 +298,7 @@ public sealed class DomTextEditsTests
             var (receiver, token) = GetReceiver(browser);
 
             // Act
-            await receiver.EditAsync(token, 1, 0, 0, new JSTransfer { Stream = stream, IsText = true }, isCommit: false, selection: null);
+            await receiver.EditAsync(token, 1, 0, 0, new JSTransfer { Stream = stream, IsText = true }, isCommit: false, selection: null, previousSelection: null);
 
             // Assert
             Assert.Multiple(
@@ -263,7 +319,7 @@ public sealed class DomTextEditsTests
             var (receiver, token) = GetReceiver(browser);
 
             // Act
-            await receiver.EditAsync(token, 1, 0, 0, new JSTransfer { Stream = stream, IsText = true }, isCommit: false, selection: null);
+            await receiver.EditAsync(token, 1, 0, 0, new JSTransfer { Stream = stream, IsText = true }, isCommit: false, selection: null, previousSelection: null);
 
             // Assert
             Assert.Equal(3 * 280, stream.OpenedWith);
@@ -585,7 +641,7 @@ public sealed class DomTextEditsTests
             var (receiver, token) = GetReceiver(browser);
 
             // Act
-            await receiver.EditAsync(token, int.MaxValue, 3, 0, new JSTransfer { Stream = stream, IsText = true }, isCommit: false, selection: null);
+            await receiver.EditAsync(token, int.MaxValue, 3, 0, new JSTransfer { Stream = stream, IsText = true }, isCommit: false, selection: null, previousSelection: null);
 
             // Assert — the edit is released unread
             Assert.Multiple(
@@ -609,7 +665,7 @@ public sealed class DomTextEditsTests
             using var inserted = JsonDocument.Parse("\"\\ud800\"");
 
             // Act
-            await receiver.EditAsync(token, 1, 3, 0, new JSTransfer { Value = inserted.RootElement.Clone() }, isCommit: false, selection: null);
+            await receiver.EditAsync(token, 1, 3, 0, new JSTransfer { Value = inserted.RootElement.Clone() }, isCommit: false, selection: null, previousSelection: null);
             await ReplaceAsync(browser, 1, "Ada\uFFFD");
 
             // Assert
@@ -904,7 +960,7 @@ public sealed class DomTextEditsTests
             });
             var inserted = new HeldJSStreamReference(Encoding.UTF8.GetBytes(" Lovelace"));
             var (receiver, token) = GetReceiver(browser);
-            var editing = receiver.EditAsync(token, 1, 3, 0, new JSTransfer { Stream = inserted, IsText = true }, isCommit: false, selection: null);
+            var editing = receiver.EditAsync(token, 1, 3, 0, new JSTransfer { Stream = inserted, IsText = true }, isCommit: false, selection: null, previousSelection: null);
 
             // Act
             await edits.SyncAsync(Field, "Grace", Live);
@@ -1518,7 +1574,7 @@ public sealed class DomTextEditsTests
             var edits = await FollowAsync(engine, string.Empty, Live, _ => Task.CompletedTask);
             await using var waiting = new FakeJSStreamReference("b"u8.ToArray());
             var (receiver, token) = GetReceiver(browser);
-            await receiver.EditAsync(token, 2, 1, 0, new JSTransfer { Stream = waiting, IsText = true }, isCommit: false, selection: null);
+            await receiver.EditAsync(token, 2, 1, 0, new JSTransfer { Stream = waiting, IsText = true }, isCommit: false, selection: null, previousSelection: null);
 
             // Act
             await edits.DisposeAsync();
@@ -1542,7 +1598,7 @@ public sealed class DomTextEditsTests
             var (receiver, _) = GetReceiver(browser);
 
             // Act
-            await receiver.EditAsync("99", 1, 0, 0, new JSTransfer { Stream = stream, IsText = true }, isCommit: false, selection: null);
+            await receiver.EditAsync("99", 1, 0, 0, new JSTransfer { Stream = stream, IsText = true }, isCommit: false, selection: null, previousSelection: null);
 
             // Assert
             Assert.Multiple(

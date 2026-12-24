@@ -22,7 +22,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | --- | --- |
 | [Components to build](#components-to-build) | Every new component held by the maintainer |
 | [Blazor Hybrid on phones and Macs](#blazor-hybrid-on-phones-and-macs) | The component suite on iOS and Mac Catalyst |
-| [The DOM watcher and engine](#the-dom-watcher-and-engine) | Steps 5 to 11 open |
+| [The DOM watcher and engine](#the-dom-watcher-and-engine) | Steps 5 to 11 open, and one type for a range of text after `1.0.0-rc.4` |
 | [The composer's later phases](#the-composers-later-phases) | Planned |
 | [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own, the examples' locale lint, the check loop, the affected-checks command, CI's full run in 15 minutes on four occasions alone, and the SDK's pin following Microsoft's patches daily |
 | [Deterministic checks](#deterministic-checks) | All eight steps landed in `1.0.0-preview.28`; three intermittent failures left to name |
@@ -159,6 +159,8 @@ check reaches through Safari's remote inspector.
 [Its plan](dom-watcher-engine-implementation-plan.md) has landed the component context's disposal, the watcher and engine, intersection and focus, steps 0 to 4, and of step 11 the autofill and size observations. Steps 5 to 11 move the rest of the browser work onto them: DOMQL as the language a component's queries are written in, the input router's participation, and each remaining behavior, operation and component script, retiring the kind folders as each empties.
 
 DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has moved onto it in its own repository. C# reaches DOMQL through [DOMQL.NET](https://github.com/FormaUI/DOMQL.NET), DOMQL's own .NET host, which carries every request, snapshot and occurrence between them; step 5 builds on its first release, once it meets the four needs of Forma's [the order of the work](forma-javascripts-domql-replacement.md#the-order-of-the-work) lists. The queries [the DOM watcher and engine design](dom-watcher-engine-design.md) writes as examples predate the notation DOMQL took with Nexo, which [replacing Forma's JavaScript with DOMQL](forma-javascripts-domql-replacement.md) writes, and are brought up to it with the design.
+
+**One type for a range of text** waits for a change of its own after `1.0.0-rc.4`. `Forma.Framework.Browser` holds two public records for one: `TextSelection`, which the selection watch uses, and `TextRange`, which a selection read and `TextChange`'s `Selection` and `PreviousSelection` use. Merging them breaks contracts that hosts' text fields reach, as [the decision record](decisions.md#one-type-for-a-range-of-text-after-100-rc4) sets out.
 
 <a id="the-composers-later-phases"></a>
 
