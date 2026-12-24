@@ -22,6 +22,22 @@ decision goes to the maintainer first. The entries whose date no record shows fo
 - **Turned down:** the check box drawing a label around a bare box, which would nest a label inside each of the data
   view's target labels; and leaving a bare box's target to its host.
 
+## A document the host binds is a state of the composer's history
+
+*December 24, 2026, by the session, for `1.0.0-rc.4`.*
+
+- **Decided:** a document the host bound since the history's last state becomes a state of its own before the next
+  state is recorded, whether that state is typing, an editor switch or an insertion. Every record goes through one
+  place that applies this. Documents are compared by format, content and attachments, the attachments item by item,
+  so a host binding back a copy of the document the composer raised adds no state. The design is in
+  [the suggestions design](suggestions-design.md#history).
+- **Why:** an undo of typing after the host bound a document went back past that document to the one before. The
+  approved design already records the host's document as a state for an insertion, and one rule should cover every
+  record. An undo step that changes nothing is a defect of its own, so an equal copy adds none, and
+  `ComposerDocument`'s own equality compares its attachments by reference.
+- **Turned down:** clearing the history as the host binds a document, since the approved design already records the
+  host's document as a state for an insertion, and one rule should cover every record.
+
 ## One type for a range of text, after `1.0.0-rc.4`
 
 *December 23, 2026, by the maintainer, from a review of the text edits' caret.*

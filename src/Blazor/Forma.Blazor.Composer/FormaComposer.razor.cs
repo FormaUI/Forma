@@ -231,8 +231,7 @@ public sealed partial class FormaComposer(
         _converterRegistry = new DocumentConverterRegistry(RegisteredConverters);
         SanitizeValue();
 
-        _history.Record(CurrentDocument, _selection);
-        _recordedDocument = CurrentDocument;
+        Record(CurrentDocument, _selection);
         _isInitialized = true;
     }
 
@@ -545,8 +544,7 @@ public sealed partial class FormaComposer(
         }
 
         var convertedDocument = Sanitize(new ComposerDocument(format, conversion.Content ?? string.Empty));
-        _history.Record(convertedDocument, _selection);
-        _recordedDocument = convertedDocument;
+        Record(convertedDocument, _selection);
         TakeDocument(convertedDocument);
 
         return true;
@@ -563,7 +561,7 @@ public sealed partial class FormaComposer(
     // anew leaves it where it is.
     private void ReviseDocument()
     {
-        if (Value != _revisedDocument)
+        if (!IsSameDocument(Value, _revisedDocument))
         {
             _revisedDocument = Value;
             _documentRevision++;
@@ -655,10 +653,9 @@ public sealed partial class FormaComposer(
         return isInserted;
     }
 
-    // An insertion is one operation on the history: the reader's typing settles as a state of its own, a document the host bound since is
-    // recorded as one too, and the document the editor leaves is recorded with the selection after it and the selection the insertion goes
-    // over, which an undo of it puts back. One a dialog collected goes where the editor's selection stood as the dialog opened, and nowhere
-    // once the document that selection was taken in is gone.
+    // An insertion is one operation on the history: the reader's typing settles as a state of its own, and the document the editor leaves is
+    // recorded with the selection after it and the selection the insertion goes over, which an undo of it puts back. One a dialog collected
+    // goes where the editor's selection stood as the dialog opened, and nowhere once the document that selection was taken in is gone.
     private async Task<bool> InsertAsync(ComposerInsertion insertion)
     {
         if (Disabled || ReadOnly || !await SettleEditorAsync())
@@ -675,19 +672,12 @@ public sealed partial class FormaComposer(
         var insertedOver = _dialogSelection?.Selection ?? _selection;
         var documentBefore = CurrentDocument;
 
-        if (documentBefore != _recordedDocument)
-        {
-            _history.Record(documentBefore, insertedOver);
-            _recordedDocument = documentBefore;
-        }
-
         if (!await _activeEditor.TryInsertAsync(insertion))
         {
             return false;
         }
 
-        _history.Record(CurrentDocument, _selection, CurrentDocument == documentBefore ? null : insertedOver);
-        _recordedDocument = CurrentDocument;
+        Record(CurrentDocument, _selection, IsSameDocument(CurrentDocument, documentBefore) ? null : insertedOver);
 
         return true;
     }
@@ -894,8 +884,7 @@ public sealed partial class FormaComposer(
 
         var sanitizedDocument = Sanitize(document);
 
-        _history.Record(sanitizedDocument, recordedSelection, previousSelection);
-        _recordedDocument = sanitizedDocument;
+        Record(sanitizedDocument, recordedSelection, previousSelection);
         TakeDocument(sanitizedDocument);
         StateHasChanged();
 
@@ -925,6 +914,27 @@ public sealed partial class FormaComposer(
 
         return Task.CompletedTask;
     }
+
+    // Every state goes on the history through here. A document the host bound since the history's last state becomes a state of its own
+    // first, with no selection, since none was committed with it, so an undo of the change recorded next goes back to the host's document.
+    private void Record(ComposerDocument document, ComposerSelection? selection, ComposerSelection? previousSelection = null)
+    {
+        if (_recordedDocument is { } recordedDocument && !IsSameDocument(CurrentDocument, recordedDocument))
+        {
+            _history.Record(CurrentDocument);
+        }
+
+        _history.Record(document, selection, previousSelection);
+        _recordedDocument = document;
+    }
+
+    // Two documents are the same where their format, their content and their attachments are, the attachments compared item by item, since a
+    // host binding back a copy of the document the composer raised holds the same attachments in a list of its own.
+    private static bool IsSameDocument(ComposerDocument? document, ComposerDocument? otherDocument)
+        => ReferenceEquals(document, otherDocument)
+            || (document is not null && otherDocument is not null && document.Format == otherDocument.Format
+                && string.Equals(document.Content, otherDocument.Content, StringComparison.Ordinal)
+                && document.Attachments.SequenceEqual(otherDocument.Attachments));
 
     /// <summary>Sanitizes the document the host bound.</summary>
     private void SanitizeValue()

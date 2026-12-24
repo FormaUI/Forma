@@ -86,6 +86,11 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - Confirming the rich text editor's link, table, image, video or embed dialog gives the canvas the focus with the caret
   after what the dialog put in, where it gave the focus back to the toolbar button that opened the dialog, so the
   author's next keystroke reached the button.
+- The composer's Undo goes back to a document the host bound, where an undo of the typing or the editor switch made
+  after it went back past it to the document before. A document the host binds since the history's last state becomes
+  a state of its own before the next one is recorded, as [the suggestions design](docs/suggestions-design.md#history)
+  sets out. A host binding back a copy of the document the composer raised, its attachments in a list of its own, adds
+  no state, and a dialog open over the document still puts its text in.
 - A finger's pan along a `FormaFreezePane`'s axis scrolls it, so the strips of `FormaTabs`, `FormaLinkTabs` and
   `FormaCommandBar` scroll sideways under a touch screen, and a block pane up and down. The pane let a finger pan only
   across its axis, which left its content where it stood. A pan across a pane still scrolls the page, and a pinch over

@@ -367,11 +367,16 @@ is a `<textarea>`, so it renders the list part the text area renders.
 
 An accepted suggestion, and a text insertion, are each one operation on the composer's history:
 
-1. **The editor settles what the reader typed before it,** so the typing is a state of its own, and a document the host
-   bound since the history's last state becomes a state of its own too.
+1. **The editor settles what the reader typed before it,** so the typing is a state of its own.
 2. **The editor writes the operation and commits it at once,** and the composer records the new document with the
    selection it left, and with the selection the editor held just before the operation as the state's previous
    selection.
+
+**A document the host bound since the history's last state becomes a state of its own** before the next state is
+recorded, whatever records it: typing, an editor switch or an operation. So an undo of that state goes back to the
+host's document, rather than past it. It is recorded with no selection, since none was committed with it. Two documents
+are the same where their format, their content and their attachments are, the attachments compared item by item, so a
+host binding back a copy of the document the composer raised, in a list of its own, adds no state.
 
 **Each state keeps two selections:** its `Selection`, the caret as it stood when the state was committed, and its
 `PreviousSelection`, where the caret stood in the state below as the change to it began. A state the reader's typing

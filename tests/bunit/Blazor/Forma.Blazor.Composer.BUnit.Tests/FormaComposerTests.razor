@@ -1673,6 +1673,47 @@
         }
 
         [Fact]
+        public async Task Should_undo_typing_to_the_document_the_host_bound_before_it()
+        {
+            // Arrange — the host binds another document, which the history holds no state of, and typing into it is committed
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldProbe(ctx);
+            ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js").Setup<JsonElement>("readSelection", _ => true).SetResult(InteropAnswer.Of(new TextRange { Start = 6, End = 6 }));
+            var model = new TestModel { Body = new(ComposerDocumentFormat.PlainText, "hello") };
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Options="@(new ComposerOptions { PlainTextUpdateOn = TextUpdate.Change })" />);
+            var composer = cut.FindComponent<FormaComposer>();
+            composer.Render(parameters => parameters.Add(p => p.Value, new ComposerDocument(ComposerDocumentFormat.PlainText, "other")));
+            await fields.ChangeAsync(cut.Find("textarea"), "other!");
+
+            // Act
+            await cut.InvokeAsync(() => composer.Instance.HandleCommandAsync(ComposerCommands.Undo));
+
+            // Assert — the undo goes back to the host's document, rather than to the one before it
+            Assert.Equal(("other", "other"), (composer.Instance.Value?.Content, fields.GetText(cut.Find("textarea"))));
+        }
+
+        [Fact]
+        public async Task Should_add_no_state_for_a_copy_of_its_document_the_host_binds_back()
+        {
+            // Arrange — the host binds back a copy of the composer's document, its attachments in a list of its own, then typing is committed
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldProbe(ctx);
+            ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js").Setup<JsonElement>("readSelection", _ => true).SetResult(InteropAnswer.Of(new TextRange { Start = 6, End = 6 }));
+            var history = new ComposerHistory();
+            var model = new TestModel { Body = new(ComposerDocumentFormat.PlainText, "hello") { Attachments = [new ResourceInfo("/files/brief.pdf")] } };
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" History="history" Options="@(new ComposerOptions { PlainTextUpdateOn = TextUpdate.Change })" />);
+            var composer = cut.FindComponent<FormaComposer>();
+            composer.Render(parameters => parameters.Add(p => p.Value, model.Body with { Attachments = [.. model.Body.Attachments] }));
+            await fields.ChangeAsync(cut.Find("textarea"), "hello!");
+
+            // Act
+            await cut.InvokeAsync(() => composer.Instance.HandleCommandAsync(ComposerCommands.Undo));
+
+            // Assert — one undo goes back to the document as it was, and the copy left no step of its own behind it
+            Assert.Equal(("hello", false), (composer.Instance.Value?.Content, history.CanUndo));
+        }
+
+        [Fact]
         public async Task Should_coalesce_rapid_keystrokes_into_one_undo_step()
         {
             // Arrange
@@ -3192,6 +3233,26 @@
             Assert.Multiple(
                 () => Assert.Equal("Initial Text", composer.Instance.Value?.Content),
                 () => Assert.Empty(cut.FindComponents<FormaComposerDialog>()));
+        }
+
+        [Fact]
+        public async Task Should_put_a_text_in_once_the_host_bound_a_copy_of_the_document_with_its_attachments_while_its_dialog_was_open()
+        {
+            // Arrange — the host binds back a copy of the document the dialog opened over, its attachments in a list of its own
+            using var ctx = new FormaComposerTests();
+            _ = new TextFieldProbe(ctx);
+            SetUpSelection(ctx);
+            var model = new TestModel { Body = new(ComposerDocumentFormat.PlainText, "Initial Content") { Attachments = [new ResourceInfo("/files/brief.pdf")] } };
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
+            await OpenAsync(cut, "Text");
+            var composer = cut.FindComponent<FormaComposer>();
+            composer.Render(parameters => parameters.Add(p => p.Value, model.Body with { Attachments = [.. model.Body.Attachments] }));
+
+            // Act
+            await ConfirmAsync(cut);
+
+            // Assert
+            Assert.Equal("Initial Text", composer.Instance.Value?.Content);
         }
 
         [Fact]
