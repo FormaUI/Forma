@@ -35,7 +35,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   providers are given, the first of the suggestions with the same text kept, as
   [Several providers](docs/suggestions-design.md#several-providers) sets out. A provider's `Group` names the
   group the merge lists its suggestions in, unless a `Suggestion` names its own, and neither is ever empty or white
-  space.
+  space. It's the first part of [a second host's request 59](docs/features-status.md#a-second-hosts-requests).
 
 ## `1.0.0-rc.4`
 
