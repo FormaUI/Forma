@@ -3,7 +3,8 @@
 @using Forma.Blazor.Components.Inputs
 @inherits ComposerDialogBase
 
-<FormaComposerDialog Opened="Opened"
+<FormaComposerDialog @ref="Shell"
+                     Opened="Opened"
                      Title="@(IsAnchor ? L["Insert Anchor"] : L["Insert Link"])"
                      Size="DialogSize.Small"
                      Messages="Messages"

@@ -27,6 +27,9 @@ public abstract class ComposerDialogBase : FormaComponentBase
     protected override Type LocaleSourceType
         => typeof(FormaComposer);
 
+    /// <summary>The shell the dialog draws itself in.</summary>
+    private protected FormaComposerDialog? Shell { get; set; }
+
     /// <summary>The messages shown beneath the fields.</summary>
     private protected List<string> Messages { get; } = [];
 
@@ -51,6 +54,12 @@ public abstract class ComposerDialogBase : FormaComponentBase
 
         OnOpen();
     }
+
+    /// <summary>Closes the dialog, handing the focus to <paramref name="focusTarget"/> in the step that closes it, as <see cref="FormaComposerDialog.CloseAsync"/> does.</summary>
+    /// <param name="focusTarget">The element that takes the focus as the dialog closes.</param>
+    /// <returns>A task that completes once the dialog has closed.</returns>
+    internal Task CloseAsync(ElementReference focusTarget)
+        => Shell?.CloseAsync(focusTarget) ?? Task.CompletedTask;
 
     /// <summary>Fills the fields as the dialog first opens.</summary>
     private protected virtual void OnOpen()

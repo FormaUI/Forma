@@ -12,6 +12,7 @@
 @inherits FormaBunitContext
 @code {
     private const string CanvasPath = "./_content/Forma.Blazor.Composer/scripts/RichTextEditor.js";
+    private const string DialogPath = "./_content/forma/browser/scripts/components/Dialog.js";
 
     // The canvas the composer's document is edited in, whose edits the probe sends.
     private static AngleSharp.Dom.IElement GetCanvas(IRenderedComponent<IComponent> cut)
@@ -848,12 +849,14 @@
         }
 
         [Fact]
-        public async Task Should_give_its_canvas_the_focus_once_the_link_dialog_s_link_has_gone_in()
+        public async Task Should_close_the_link_dialog_onto_its_canvas_once_the_link_has_gone_in()
         {
             // Arrange — the link dialog open over "foo", which the link goes over, leaving the caret after it
             using var ctx = new FormaRichTextEditorTests();
             _ = new TextFieldProbe(ctx);
-            var canvas = ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
+            var canvasModule = ctx.JSInterop.SetupModule(CanvasPath);
+            var canvas = canvasModule.SetupModule("attach", _ => true);
+            var dialogScript = ctx.JSInterop.SetupModule(DialogPath).SetupModule("attach", _ => true);
             canvas.Setup<JSTransfer>("beginLinkDialog", _ => true).SetResult(new JSTransfer { Value = InteropAnswer.Parse("""{ "text": "foo", "href": null, "name": null, "opensInNewTab": false, "count": 0 }""") });
             canvas.Setup<JsonElement>("exec", _ => true).SetResult(InteropAnswer.Parse("""{ "selection": { "start": 3, "end": 3, "blockType": "p", "activeStyles": [] } }"""));
             var model = new TestModel();
@@ -864,11 +867,40 @@
             // Act
             await cut.InvokeAsync(() => cut.FindComponent<FormaComposerLinkDialog>().Instance.OnInsert.InvokeAsync(new LinkDialogResult { IsAnchor = false, Name = "foo", Href = "https://example.com/", OpenInNewTab = false }));
 
-            // Assert — the link put in, the dialog gone, and the canvas then focused with the selection the link left, where the author types on
-            var calls = canvas.Invocations.Select(invocation => invocation.Identifier).Where(identifier => identifier is "exec" or "focus").ToArray();
+            // Assert — the link put in with the dialog open, the dialog then closed naming the canvas its script attached to, gone, and the
+            // canvas focused with the selection the link left, where the author types on
+            var calls = ctx.JSInterop.Invocations.Select(invocation => invocation.Identifier).Where(identifier => identifier is "exec" or "close" or "focus").ToArray();
+            var attach = Assert.Single(canvasModule.Invocations, invocation => invocation.Identifier == "attach");
+            var close = Assert.Single(dialogScript.Invocations, invocation => invocation.Identifier == "close");
             Assert.Multiple(
-                () => Assert.Equal(["exec", "focus"], calls),
+                () => Assert.Equal(["exec", "close", "focus"], calls),
+                () => Assert.Equal(Assert.IsType<ElementReference>(attach.Arguments[0]).Id, Assert.IsType<ElementReference>(Assert.Single(close.Arguments)).Id),
                 () => Assert.Empty(cut.FindComponents<FormaComposerLinkDialog>()));
+        }
+
+        [Fact]
+        public async Task Should_take_the_link_dialog_away_without_naming_its_canvas_once_the_canvas_refuses_the_link()
+        {
+            // Arrange — the link dialog open over "foo", and the canvas refusing the link
+            using var ctx = new FormaRichTextEditorTests();
+            _ = new TextFieldProbe(ctx);
+            var canvas = ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
+            var dialogScript = ctx.JSInterop.SetupModule(DialogPath).SetupModule("attach", _ => true);
+            canvas.Setup<JSTransfer>("beginLinkDialog", _ => true).SetResult(new JSTransfer { Value = InteropAnswer.Parse("""{ "text": "foo", "href": null, "name": null, "opensInNewTab": false, "count": 0 }""") });
+            canvas.Setup<JsonElement>("exec", _ => true).SetResult(InteropAnswer.Parse("null"));
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichText" />);
+            var plugin = Assert.IsType<RichTextEditorPlugin>(cut.FindComponent<FormaRichTextEditor>().Instance.Editor);
+            await cut.InvokeAsync(() => plugin.RequestLinkDialog());
+
+            // Act
+            await cut.InvokeAsync(() => cut.FindComponent<FormaComposerLinkDialog>().Instance.OnInsert.InvokeAsync(new LinkDialogResult { IsAnchor = false, Name = "foo", Href = "https://example.com/", OpenInNewTab = false }));
+
+            // Assert — the dialog gone with no element named, so its script hands the focus back to what opened it, and the canvas not focused
+            Assert.Multiple(
+                () => Assert.DoesNotContain(dialogScript.Invocations, invocation => invocation.Identifier == "close" && invocation.Arguments.Count > 0),
+                () => Assert.Empty(cut.FindComponents<FormaComposerLinkDialog>()),
+                () => Assert.DoesNotContain(canvas.Invocations, invocation => invocation.Identifier == "focus"));
         }
 
         [Theory]

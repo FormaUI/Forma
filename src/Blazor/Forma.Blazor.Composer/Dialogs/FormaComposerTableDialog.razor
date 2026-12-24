@@ -3,7 +3,8 @@
 @using Forma.Blazor.Components.Inputs
 @inherits ComposerDialogBase
 
-<FormaComposerDialog Opened="Opened"
+<FormaComposerDialog @ref="Shell"
+                     Opened="Opened"
                      Title="@L["Insert Table"]"
                      Size="DialogSize.Small"
                      Messages="Messages"

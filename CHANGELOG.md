@@ -84,9 +84,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   [native dialogs](docs/dom-watcher-engine-design.md#native-dialogs) set out. It refuses a reference that names no
   element with an `ArgumentException`, and an element that can't take the focus, as a disabled one, has the focus
   handed back to what opened the dialog. A dialog its owner closes without naming an element hands the focus back to
-  what opened it, as before. The composer closes a plugin's dialog this way once the editor takes the insertion, so in
-  Interactive Server the editor takes the focus as the dialog closes, where the toolbar button that opened the dialog
-  held it for a round trip first and a Space typed meanwhile opened the dialog again.
+  what opened it, as before. The composer closes a plugin's dialog this way once the editor takes the insertion, and
+  the rich text editor closes its own link, table, image, video and embed dialogs this way once the canvas takes
+  theirs, so in Interactive Server the editor takes the focus as the dialog closes, where the toolbar button that
+  opened the dialog held it for a round trip first and a Space typed meanwhile opened the dialog again.
 - The rich text canvas that takes the focus from outside, on a Tab into it or as a dialog hands it on, puts back the
   caret it remembers, the one a dialog froze as it opened among them, so a dialog cancelled hands the author back to
   where they were typing.

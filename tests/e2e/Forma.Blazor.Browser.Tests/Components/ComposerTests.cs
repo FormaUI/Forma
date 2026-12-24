@@ -884,7 +884,7 @@ public sealed class ComposerTests
             """;
 
         [Theory]
-        [InlineData("server")]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_hand_the_focus_from_a_dialog_s_insertion_to_the_canvas_while_the_canvas_s_own_call_is_late(string runtime)
         {
             // Arrange — the caret after "Draft", the plugin's dialog open with words in it, and the canvas's own call for the focus held, as
@@ -1288,6 +1288,39 @@ public sealed class ComposerTests
 
             // Assert — typed where the caret stood as the dialog opened
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftX text</p>");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_hand_the_focus_from_the_link_dialog_s_link_to_the_canvas_while_the_canvas_s_own_call_is_late(string runtime)
+        {
+            // Arrange — "text" selected, the link dialog opened on it with its address filled in, and the canvas's own call for the focus
+            // held, as a slow connection carries it late
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text", page => InteropHold.InstallAsync(page, InteropHold.CanvasFocus));
+            await using var _ = context;
+            await canvas.ClickAsync();
+            await PressWhenEnabledAsync(canvas, "End");
+            for (var step = 0; step < 4; step++)
+            {
+                await PressWhenEnabledAsync(canvas, "Shift+ArrowLeft");
+            }
+
+            await WaitInPageAsync(page, "() => getSelection().toString() === 'text'", DescribeSelection, null, "The canvas's 'text' wasn't selected");
+            await GetCommand(page, "Insert Link").ClickAsync();
+            var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Insert Link" });
+            await dialog.GetByLabel("URL").FillAsync("https://example.com/docs");
+            await page.EvaluateAsync(RecordFocusOutsideDialogs);
+
+            // Act — Insert pressed, until an element outside the dialog holds the focus
+            await dialog.GetByRole(AriaRole.Button, new() { Name = "Insert", Exact = true }).ClickAsync();
+            await WaitInPageAsync(page, "() => document.querySelector('dialog[open]') === null && document.activeElement !== document.body", DescribeFocus, null, "No element took the focus from the closed dialog");
+            var focusedOutsideDialogs = await page.EvaluateAsync<string[]>("() => window.formaFocusedOutsideDialogs");
+
+            // Assert — the canvas took the focus first, with the caret after the link, before its own call arrived
+            Assert.Equal(["Rich Text Document"], focusedOutsideDialogs);
+            await TypeInCanvasAsync(page, " more");
+            await Assertions.Expect(canvas.Locator("p")).ToHaveTextAsync("Draft text more");
+            await InteropHold.ReleaseAsync(page);
         }
 
         [Theory]

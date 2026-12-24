@@ -85,6 +85,12 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
     private RichTextDialogState _dialog = RichTextDialogState.None;
     private bool _isLinkAnchorMode;
 
+    // The open dialog, which closes onto the canvas once the canvas takes its insertion.
+    private ComposerDialogBase? _openDialog;
+
+    // Whether the open dialog's insertion is under way, so a confirm pressed again meanwhile inserts nothing more.
+    private bool _isDialogInserting;
+
     private RichTextEditorPlugin _editorPlugin = default!;
 
     private bool IsDisabled
@@ -471,15 +477,38 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
     private Task HandleEmbedInsertedAsync(EmbedDialogResult result)
         => InsertFromDialogAsync("insertEmbed", result);
 
-    // A dialog's insertion closes the dialog, and the canvas then takes the focus with the selection the insertion left, so the author types
-    // on where it went, as the composer gives its editor the focus after a plugin's dialog.
+    // The canvas tries a dialog's insertion with the dialog open. One it took closes the dialog onto the canvas, which takes the focus in the
+    // step that closes it and then the selection the insertion left as it renders, so the author types on where it went, as a plugin's
+    // dialog closes onto its editor; one it refused closes the dialog handing the focus back to what opened it.
     private async Task InsertFromDialogAsync(string command, ComposerDialogResult result)
     {
-        CloseDialog();
-
-        if (await ExecuteCommandAsync(command, result))
+        if (_isDialogInserting)
         {
-            FocusOnceRendered();
+            return;
+        }
+
+        _isDialogInserting = true;
+
+        try
+        {
+            if (await ExecuteCommandAsync(command, result))
+            {
+                if (_openDialog is { } openDialog)
+                {
+                    await openDialog.CloseAsync(_editorElement);
+                }
+
+                CloseDialog();
+                FocusOnceRendered();
+            }
+            else
+            {
+                CloseDialog();
+            }
+        }
+        finally
+        {
+            _isDialogInserting = false;
         }
     }
 

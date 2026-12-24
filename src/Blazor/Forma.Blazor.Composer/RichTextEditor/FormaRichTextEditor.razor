@@ -36,7 +36,8 @@
     {
         @if (_dialog.Kind == RichTextDialogKind.Link)
         {
-            <FormaComposerLinkDialog Opened="true"
+            <FormaComposerLinkDialog @ref="_openDialog"
+                                     Opened="true"
                                      IsAnchor="_isLinkAnchorMode"
                                      ReopeningResult="_dialog.ExistingResult"
                                      OnInsert="HandleLinkInsertedAsync"
@@ -45,14 +46,16 @@
 
         @if (_dialog.Kind == RichTextDialogKind.Table)
         {
-            <FormaComposerTableDialog Opened="true"
+            <FormaComposerTableDialog @ref="_openDialog"
+                                      Opened="true"
                                       OnInsert="HandleTableInsertedAsync"
                                       OnCancel="CancelDialogAsync" />
         }
 
         @if (_dialog.Kind == RichTextDialogKind.Video)
         {
-            <FormaComposerVideoDialog Opened="true"
+            <FormaComposerVideoDialog @ref="_openDialog"
+                                      Opened="true"
                                       ReopeningResult="_dialog.ExistingResult"
                                       OnInsert="HandleVideoInsertedAsync"
                                       OnCancel="CancelDialogAsync" />
@@ -60,7 +63,8 @@
 
         @if (_dialog.Kind == RichTextDialogKind.Image)
         {
-            <FormaComposerImageDialog Opened="true"
+            <FormaComposerImageDialog @ref="_openDialog"
+                                      Opened="true"
                                       ReopeningResult="_dialog.ExistingResult"
                                       OnInsert="HandleImageInsertedAsync"
                                       OnCancel="CancelDialogAsync" />
@@ -68,7 +72,8 @@
 
         @if (_dialog.Kind == RichTextDialogKind.Embed)
         {
-            <FormaComposerEmbedDialog Opened="true"
+            <FormaComposerEmbedDialog @ref="_openDialog"
+                                      Opened="true"
                                       ReopeningResult="_dialog.ExistingResult"
                                       OnInsert="HandleEmbedInsertedAsync"
                                       OnCancel="CancelDialogAsync" />

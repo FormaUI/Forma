@@ -3146,12 +3146,12 @@
             // Act
             await cut.InvokeAsync(() => body.Dialog!.ConfirmAsync());
 
-            // Assert - the shell closed in place, its script naming the element the editor's reader types into, and the editor focused
+            // Assert - the shell closed in place, its script naming the element the editor then focused, where its reader types
             var close = Assert.Single(dialogScript.Invocations, invocation => invocation.Identifier == "close");
+            var focused = Assert.Single(GetFocused(ctx.JSInterop).Skip(focusedBefore));
             Assert.Multiple(
-                () => Assert.IsType<ElementReference>(Assert.Single(close.Arguments)),
-                () => Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened),
-                () => Assert.Single(GetFocused(ctx.JSInterop).Skip(focusedBefore)));
+                () => Assert.Equal(focused, Assert.IsType<ElementReference>(Assert.Single(close.Arguments)).Id),
+                () => Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened));
         }
 
         [Fact]
