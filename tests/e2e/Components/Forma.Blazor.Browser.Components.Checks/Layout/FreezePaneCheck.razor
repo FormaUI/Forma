@@ -1,4 +1,5 @@
 @page "/{Runtime}/freeze-pane"
+@using Forma.Framework.Browser
 
 @* A narrow freeze pane over a row of months behind a frozen name, moved by its arrows. *@
 <FormaFreezePane Id="freeze-pane" Options="FreezePaneOptions.Arrows" Style="inline-size: 20rem;">
@@ -10,3 +11,33 @@
         }
     </div>
 </FormaFreezePane>
+
+@* The same pane right to left. *@
+<div dir="rtl">
+    <FormaFreezePane Id="rtl-freeze-pane" Options="FreezePaneOptions.Arrows" Style="inline-size: 20rem;">
+        <div style="display: flex; inline-size: max-content;">
+            <div class="@FormaFreezePane.FrozenClass" style="flex: none; inline-size: 6rem;">Name</div>
+            @for (var month = 1; month <= 12; month++)
+            {
+                <div class="@FormaFreezePane.StopClass" style="flex: none; inline-size: 6rem;">Month @month</div>
+            }
+        </div>
+    </FormaFreezePane>
+</div>
+
+@* A short freeze pane down a column of months. *@
+<div style="inline-size: 20rem; block-size: 10rem;">
+    <FormaFreezePane Id="block-freeze-pane" Options="_blockOptions">
+        @for (var month = 1; month <= 12; month++)
+        {
+            <div style="block-size: 3rem;">Month @month</div>
+        }
+    </FormaFreezePane>
+</div>
+
+@* Room below the panes, so a finger's pan across one has the page to scroll. *@
+<div style="block-size: 200vh;"></div>
+
+@code {
+    private readonly FreezePaneOptions _blockOptions = new() { Axis = ScrollAxis.Block };
+}

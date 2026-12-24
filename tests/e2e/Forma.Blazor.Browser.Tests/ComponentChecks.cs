@@ -27,6 +27,9 @@ public static partial class ComponentChecks
     /// <summary>The runtimes a check of what the browser's engine alone decides runs in: the Server in Chromium and in WebKit.</summary>
     public static TheoryData<string> EngineRuntimes { get; } = [.. ((string[])["server", "webkit"]).Select(runtime => new TheoryDataRow<string>(runtime).WithTrait("Runtime", runtime))];
 
+    /// <summary>The runtimes a finger's drag is checked in, through a <see cref="TouchScreen"/>: the Server in Chrome, its touch screen emulated.</summary>
+    public static TheoryData<string> TouchRuntimes { get; } = [.. ((string[])["server"]).Select(runtime => new TheoryDataRow<string>(runtime).WithTrait("Runtime", runtime))];
+
     /// <summary>The runtimes of Blazor Hybrid's web views, WebView2's and Android's, whose application draws its theme choice in their documents.</summary>
     public static TheoryData<string> HybridRuntimes { get; } = [.. ((string[])["webview", "android"]).Select(runtime => new TheoryDataRow<string>(runtime).WithTrait("Runtime", runtime))];
 

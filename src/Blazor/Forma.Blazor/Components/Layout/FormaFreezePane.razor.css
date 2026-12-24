@@ -18,27 +18,26 @@
     min-inline-size: 0;
     min-block-size: 0;
     scroll-behavior: smooth;
+    /* A finger pans either way and pinches, so the viewport takes the pan along the axis it scrolls and the page the rest. */
+    touch-action: manipulation;
 }
 
-/* The viewport claims its own axis alone; panning along the other stays with the page. */
+/* The viewport scrolls its own axis alone, so a pan along the other reaches the page. */
 .forma-freeze-pane-inline > .forma-freeze-pane-viewport {
     overflow-x: auto;
     overflow-y: hidden;
-    touch-action: pan-y;
     scroll-padding-inline-start: var(--forma-freeze-pane-frozen-extent);
 }
 
 .forma-freeze-pane-block > .forma-freeze-pane-viewport {
     overflow-x: hidden;
     overflow-y: auto;
-    touch-action: pan-x;
     scroll-padding-block-start: var(--forma-freeze-pane-frozen-extent);
 }
 
 /* A pane that scrolls its other axis too is the one scroll box for content that outgrows it both ways. */
 .forma-freeze-pane-cross-axis > .forma-freeze-pane-viewport {
     overflow: auto;
-    touch-action: pan-x pan-y;
 }
 
 /* Once the frozen region has been measured, scrolling comes to rest on the stops the content marks, each drawn up

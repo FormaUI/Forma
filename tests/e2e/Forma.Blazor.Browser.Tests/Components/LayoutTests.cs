@@ -241,10 +241,10 @@ public sealed class LayoutTests
             await WaitForInputScopeAsync(page, "#freeze-pane .forma-freeze-pane-arrow-forward");
             var isCoarse = await page.EvaluateAsync<bool>("() => matchMedia('(pointer: coarse)').matches");
 
-            // Act — a pointer presses the forward arrow; a finger, which has no arrows, swipes the viewport along
+            // Act — a pointer presses the forward arrow; a finger, which has no arrows, drags the viewport toward its end
             if (isCoarse)
             {
-                await viewport.EvaluateAsync("viewport => viewport.scrollBy({ left: 200 })");
+                await (await TouchScreen.OpenAsync(page)).DragAsync(viewport, -200, 0);
             }
             else
             {
@@ -260,6 +260,33 @@ public sealed class LayoutTests
             Assert.NotNull(viewportBox);
             Assert.NotNull(frozenBox);
             Assert.Equal(viewportBox.X, frozenBox.X, 1.0);
+        }
+
+        [Theory]
+        [MemberData(nameof(TouchRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_scroll_along_its_axis_under_a_finger_and_leave_a_pan_across_it_to_the_page(string runtime)
+        {
+            // Arrange
+            var (context, page) = await OpenAsync(host, runtime, "freeze-pane");
+            await using var _ = context;
+            await ReleaseScriptsAsync(page);
+            var touchScreen = await TouchScreen.OpenAsync(page);
+            var viewport = page.Locator("#freeze-pane .forma-freeze-pane-viewport");
+            var rightToLeftViewport = page.Locator("#rtl-freeze-pane .forma-freeze-pane-viewport");
+            var blockViewport = page.Locator("#block-freeze-pane .forma-freeze-pane-viewport");
+
+            // Act — a finger drags each pane toward its end, the row of months left, the right-to-left row right and the column up, and
+            // then drags the row of months up, across its axis
+            await touchScreen.DragAsync(viewport, -150, 0);
+            await touchScreen.DragAsync(rightToLeftViewport, 150, 0);
+            await touchScreen.DragAsync(blockViewport, 0, -60);
+            await touchScreen.DragAsync(viewport, 0, -60);
+
+            // Assert — each pane scrolled along its axis, and the page under the pan across the row
+            await Assertions.Expect(viewport).Not.ToHaveJSPropertyAsync("scrollLeft", 0);
+            await Assertions.Expect(rightToLeftViewport).Not.ToHaveJSPropertyAsync("scrollLeft", 0);
+            await Assertions.Expect(blockViewport).Not.ToHaveJSPropertyAsync("scrollTop", 0);
+            await Assertions.Expect(page.Locator("html")).Not.ToHaveJSPropertyAsync("scrollTop", 0);
         }
 
         [Theory]
