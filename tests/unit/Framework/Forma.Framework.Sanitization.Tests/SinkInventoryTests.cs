@@ -97,6 +97,8 @@ public sealed partial class SinkInventoryTests
         [$"{BrowserScripts}/operations/Print.js | frame.style.border = '0'"] = "The library's own declarations for the frame it prints in",
         [$"{BrowserScripts}/operations/Print.js | frame.style.visibility = 'hidden'"] = "The library's own declarations for the frame it prints in",
         ["src/Blazor/Forma.Blazor.DataView/wwwroot/scripts/HeightReservation.js | this.#target.style.minBlockSize = ''"] = "No height, which releases the one reserved",
+        [$"{Composer}/wwwroot/scripts/RichTextEditor/InlineFormatter.js | styledElement.style.setProperty(property, value, priority)"] = "A declaration the element held, put back as it was",
+        [$"{Composer}/wwwroot/scripts/RichTextEditor/InlineFormatter.js | setAttribute('style', declared)"] = "The style the element held, put back as it was",
     };
 
     // The style sinks data reaches only as a typed value, each with the value that carries it: a declaration whose value is a CSS length, a
