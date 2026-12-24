@@ -1048,6 +1048,30 @@ public sealed class ComposerTests
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>XDraftY text</p>");
         }
 
+        // Adds a box the check drags "Z" from, from outside any editor, as a drop from another page hands it.
+        private static async Task AddDragSourceAsync(IPage page)
+            => await page.EvaluateAsync("() => { const source = document.createElement('div'); source.id = 'drag-source'; source.draggable = true; source.textContent = 'Z'; source.style.cssText = 'position: fixed; inset-inline-end: 1rem; inset-block-end: 1rem; padding: 1rem; z-index: 1'; source.addEventListener('dragstart', event => event.dataTransfer.setData('text/plain', 'Z')); document.body.append(source); }");
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_give_the_canvas_the_focus_where_a_drop_an_undo_undid_landed(string runtime)
+        {
+            // Arrange — the caret after "Draft", then "Z" dragged from outside the canvas and dropped at the start of its text
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            await AddDragSourceAsync(page);
+            await PlaceCanvasCaretAsync(page, canvas);
+            await page.Locator("#drag-source").DragToAsync(canvas.Locator("p"), new() { TargetPosition = new() { X = 1, Y = 6 } });
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>ZDraft text</p>");
+
+            // Act
+            await GetCommand(page, "Undo").ClickAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text</p>");
+
+            // Assert — the caret where the drop landed, rather than where it stood as the drop began
+            await WaitForCanvasSelectionAsync(page, "Draft text", 0, 0);
+        }
+
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_give_the_canvas_the_focus_after_text_typed_into_a_format_armed_at_the_caret_once_an_undo_restores_it(string runtime)
@@ -1191,6 +1215,26 @@ public sealed class ComposerTests
 
         // Where the textarea's selection stands, and what it holds.
         private const string DescribePlainSelection = "() => { const textarea = document.querySelector('#plain textarea'); return `${textarea.selectionStart} to ${textarea.selectionEnd} of ${textarea.value}`; }";
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_give_the_plain_text_the_focus_where_a_drop_an_undo_undid_landed(string runtime)
+        {
+            // Arrange — the caret after "Draft", then "Z" dragged from outside the textarea and dropped at the start of its text
+            var (context, page) = await OpenAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            await AddDragSourceAsync(page);
+            var editor = await PlacePlainCaretAsync(page);
+            await page.Locator("#drag-source").DragToAsync(editor, new() { TargetPosition = new() { X = 4, Y = 8 } });
+            await Assertions.Expect(editor).ToHaveValueAsync("ZDraft text");
+
+            // Act
+            await GetCommand(page, "Undo", "plain").ClickAsync();
+            await Assertions.Expect(editor).ToHaveValueAsync("Draft text");
+
+            // Assert — the caret where the drop landed, rather than where it stood as the drop began
+            await WaitForPlainSelectionAsync(page, 0, 0);
+        }
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]

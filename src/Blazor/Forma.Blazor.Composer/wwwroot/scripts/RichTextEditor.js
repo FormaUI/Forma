@@ -106,6 +106,10 @@ class RichTextEditor {
         target.addEventListener('dragstart', event => event.dataTransfer?.setData(canvasDragType, 'true'), { signal });
         target.addEventListener('drop', event => this.#handleDrop(event), { signal });
 
+        // A drop's caret goes where it lands as the drop passes the document on its way to the canvas, ahead of any listener on the canvas,
+        // so the canvas's edits read the start of the input it makes there.
+        document.addEventListener('drop', event => this.#placeDropCaret(event), { capture: true, signal });
+
         document.addEventListener('selectionchange', () => this.#handleSelectionChange(), { signal });
     }
 
@@ -622,13 +626,20 @@ class RichTextEditor {
      * started moves what the canvas holds already, which the browser does.
      */
     #handleDrop(event) {
-        const transfer = event.dataTransfer;
-
-        if (transfer?.types?.includes(canvasDragType) || !RichTextEditor.#carriesContent(transfer)) {
+        if (!RichTextEditor.#takesDrop(event)) {
             return;
         }
 
         event.preventDefault();
+        this.#insertTransfer(event.dataTransfer);
+    }
+
+    /** Puts the caret where a drop the canvas takes lands, before the drop reaches the canvas. */
+    #placeDropCaret(event) {
+        if (this.#isDisposed || !(event.target instanceof Node) || !this.#canvas.contains(event.target) || !RichTextEditor.#takesDrop(event)) {
+            return;
+        }
+
         this.#memory.forget();
 
         const range = RichTextEditor.#caretRangeAt(event.clientX, event.clientY);
@@ -639,8 +650,13 @@ class RichTextEditor {
             selection.addRange(range);
             this.#memory.save();
         }
+    }
 
-        this.#insertTransfer(transfer);
+    // A drop from outside the canvas carrying content is the canvas's to put in; one of a drag the canvas started is the browser's.
+    static #takesDrop(event) {
+        const transfer = event.dataTransfer;
+
+        return !transfer?.types?.includes(canvasDragType) && RichTextEditor.#carriesContent(transfer);
     }
 
     #insertTransfer(transfer) {

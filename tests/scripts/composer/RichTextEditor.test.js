@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { attach as attachRichTextEditor } from '#composer/RichTextEditor.js';
+import { TextEdits } from '#browser/text/TextEdits.js';
 import { TextSources } from '#browser/text/TextSources.js';
 import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { fakeOwner } from '#support/owner.js';
@@ -1242,6 +1243,27 @@ describe('RichTextEditor', () => {
                 expect(editor.innerHTML).not.toContain('javascript:');
                 expect(editor.querySelector('i')?.textContent).toBe('it');
                 expect(editor.textContent).toBe('Hellolinkit world');
+            } finally {
+                delete document.caretRangeFromPoint;
+            }
+        });
+
+        it('sends with the edit a drop from outside the canvas makes the caret where the drop lands as where its input began', () => {
+            attach(editor, { owner });
+            const report = vi.fn().mockResolvedValue(undefined);
+            handles.push(new TextEdits(editor, { sendsOnInput: false, text: TextSources.of(editor).read(), revision: 0 }, { name: 'canvas', report, predecessor: null }));
+            const text = editor.querySelector('p').firstChild;
+            selectWithin(text, 11, text, 11);
+            const landing = document.createRange();
+            landing.setStart(text, 5);
+            landing.collapse(true);
+            Object.defineProperty(document, 'caretRangeFromPoint', { value: () => landing, configurable: true });
+
+            try {
+                dispatchDrop(createTransfer({ 'text/plain': 'Ada' }));
+
+                const [, , , , , , , previousSelection] = report.mock.calls.find(([method]) => method === 'EditAsync');
+                expect(previousSelection).toEqual({ start: 5, end: 5 });
             } finally {
                 delete document.caretRangeFromPoint;
             }
