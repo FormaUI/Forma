@@ -23,6 +23,26 @@ public sealed partial class NavigationTests
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("store");
             await Assertions.Expect(breadcrumb.Locator("[aria-current=page]")).ToHaveTextAsync("Orders");
         }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.TouchRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_stand_each_segment_a_finger_presses_a_touch_target_each_way_under_a_touch_screen(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "breadcrumb");
+            await using var _ = context;
+
+            // Act
+            await TouchScreen.OpenAsync(page);
+            var segments = await page.Locator("#breadcrumb button.forma-breadcrumb-item, #linked-breadcrumb a.forma-breadcrumb-item")
+                .EvaluateAllAsync<double[]>(ComponentChecks.ReadSmallestTarget);
+
+            // Assert — the first trail's three buttons and the second's two links, the single letter's among them, a touch target's 44
+            // pixels each way
+            Assert.Equal(5, segments[0]);
+            Assert.True(segments[1] >= 44 - 0.5, $"The narrowest segment stands {segments[1]}px wide.");
+            Assert.True(segments[2] >= 44 - 0.5, $"The shortest segment stands {segments[2]}px tall.");
+        }
     }
 
     public sealed class LinkTabs(BrowserHost host)

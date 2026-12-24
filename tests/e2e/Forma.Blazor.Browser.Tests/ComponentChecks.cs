@@ -11,6 +11,9 @@ public static partial class ComponentChecks
     /// <summary>The query a check page's address carries to give its type-ahead a pause of an hour, which no check outlasts, so the keys of a label build one prefix however far apart the page takes them, as WebKit, which stamps each key as it arrives, takes them on a busy machine.</summary>
     public const string LongTypeAheadPause = "type-ahead-pause=3600000";
 
+    /// <summary>A script reading the elements a locator finds: how many there are, the narrowest one's width and the shortest one's height.</summary>
+    public const string ReadSmallestTarget = "elements => [elements.length, Math.min(...elements.map(element => element.getBoundingClientRect().width)), Math.min(...elements.map(element => element.getBoundingClientRect().height))]";
+
     // A script declaring describe, which names an element by its tag, its id, and its role and label where it has them.
     private const string DescribeElement = "const describe = element => element === null ? 'nothing' : [element.localName, element.id ? `#${element.id}` : '', element.getAttribute('role') ? ` role=${element.getAttribute('role')}` : '', element.getAttribute('aria-label') ? ` \"${element.getAttribute('aria-label')}\"` : ''].join('');";
 

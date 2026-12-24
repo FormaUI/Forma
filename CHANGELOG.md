@@ -68,6 +68,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   one, a `FormaDataGrid`'s among them, now zooms the page.
 - A `FormaCheckBox`'s label stands a touch target tall under a coarse pointer, its box in the middle, as a
   `FormaRadioGroup`'s option does, where it stood as tall as its box, 24 pixels.
+- A `FormaBreadcrumb`'s link stands a touch target tall under a coarse pointer, its line in the middle, and as wide
+  where its name is shorter, as its buttons do, where it stood 32 pixels tall and as wide as its name.
 
 ## `1.0.0-rc.3`
 

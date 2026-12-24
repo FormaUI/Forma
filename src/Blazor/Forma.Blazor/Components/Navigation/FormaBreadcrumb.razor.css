@@ -70,6 +70,15 @@ span.forma-breadcrumb-item {
     color: var(--text-secondary-color);
 }
 
+/* Under a coarse pointer a segment is a finger's target, a touch target tall with its line in the middle, and as wide where its
+   name is shorter. */
+@media (pointer: coarse) {
+    .forma-breadcrumb-item {
+        min-inline-size: var(--target-size-touch);
+        padding-block: calc((var(--target-size-touch) - 1lh) / 2);
+    }
+}
+
 ::deep button.forma-breadcrumb-item {
     --forma-button-ghost-hover-color: var(--primary-ink-color);
 }
