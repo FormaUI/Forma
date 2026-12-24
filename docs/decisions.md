@@ -191,9 +191,7 @@ release.*
 
 - **Decided:** an owner closing a dialog, or taking it away, can name the element that takes the focus as it goes, and
   the dialog's script hands the focus to that element in the same step, in place of the element that held the focus
-  as it opened. The composer names its editor once the editor takes a dialog's insertion. The rich text editor names
-  its canvas once the canvas takes the insertion of one of its own dialogs. *By the session, December 23, 2026, so the
-  dialog can close onto the canvas.*
+  as it opened. The composer names its editor once the editor takes a dialog's insertion.
 - **Why:** in Interactive Server, the editor's own call for the focus reaches the browser a round trip after the
   dialog goes, and the dialog's script hands the focus back to its opener on the next frame. The toolbar button that
   opened the dialog held the focus for that round trip, so a screen reader could announce it and a space typed then
@@ -204,14 +202,14 @@ release.*
 
 *December 23, 2026, by the maintainer, approving a session's proposal from a host's pre-test of `1.0.0-rc.4`. It
 replaces the approved composer design's rule that the dialog's shell closes as a dialog does, handing the focus back
-to what opened it.*
+to what opened it. Its rule for the rich text editor's own dialog superseded the same day by
+[a busy dialog takes no dismissal](#a-busy-dialog-takes-no-dismissal).*
 
 - **Decided:** once the editor takes the insertion a dialog confirmed, a plugin's dialog's or the rich text editor's
   own, that editor takes the focus, with its selection where the insertion left it. A cancel returns the focus to what
   opened the dialog. A plugin's dialog whose insertion the editor refused stays open with the composer's refusal, the
-  focus in it. The rich text editor's own dialog stays open while the canvas tries its insertion, and one the canvas
-  refused closes handing the focus back to what opened it. *By the session, December 23, 2026, so the dialog can close
-  onto the canvas as "A closing dialog hands the focus to the element its owner names" sets out.* The rule is in
+  focus in it. The rich text editor's own dialog closes as the canvas tries its insertion, so one the canvas refused
+  hands the focus back to what opened it. The rule is in
   [Confirming and cancelling](suggestions-design.md#confirming-and-cancelling).
 - **Why:** a writer who chose a piece of text to insert goes on typing after it. With the focus back on the toolbar
   button that opened the dialog, the next keystroke went to the button, and a space pressed it again, as the host
