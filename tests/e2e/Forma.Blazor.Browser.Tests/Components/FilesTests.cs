@@ -317,6 +317,24 @@ public sealed partial class FilesTests
             await Assertions.Expect(page.Locator("#as-pdf iframe, #as-pdf object, #as-pdf embed")).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator("body")).Not.ToHaveAttributeAsync("data-hostile-ran", string.Empty);
         }
+
+        [Theory]
+        [MemberData(nameof(TouchRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_stand_the_download_it_offers_a_touch_target_tall_under_a_touch_screen(string runtime)
+        {
+            // Arrange — the PDF the viewer can't trust, which it offers as a download
+            var (context, page) = await OpenAsync(host, runtime, "file-viewer-documents");
+            await using var _ = context;
+            var download = page.Locator("#as-pdf .forma-file-viewer-unsupported-download");
+            await Assertions.Expect(download).ToBeVisibleAsync();
+
+            // Act
+            await TouchScreen.OpenAsync(page);
+            var link = await download.EvaluateAllAsync<double[]>(ReadSmallestTarget);
+
+            // Assert — a touch target's 44 pixels
+            Assert.True(link[2] >= 44 - 0.5, $"The download stands {link[2]}px tall.");
+        }
     }
 
     public sealed class ImagePicker(BrowserHost host)

@@ -76,6 +76,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   [the decision record](docs/decisions.md#a-check-box-no-label-encloses-takes-a-fingers-press-around-it) sets out.
 - A `FormaRadioGroup`'s option stands a touch target wide under a coarse pointer as well as tall, where an option
   named by a single letter stood 40 pixels wide.
+- The download a `FormaFileViewer` offers for a file it can't show stands a touch target tall under a coarse pointer,
+  its line in the middle, where it stood as tall as its line, 24 pixels.
 
 ## `1.0.0-rc.3`
 

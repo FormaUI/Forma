@@ -136,6 +136,13 @@
     color: var(--link-color);
 }
 
+/* Under a coarse pointer the link is a finger's target, a touch target tall with its line in the middle. */
+@media (pointer: coarse) {
+    .forma-file-viewer-unsupported-download {
+        padding-block: calc((var(--target-size-touch) - 1lh) / 2);
+    }
+}
+
 .forma-file-viewer-metadata {
     display: flex;
     justify-content: space-between;
