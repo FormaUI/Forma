@@ -57,8 +57,9 @@ class RichTextEditor {
     #paste = Promise.resolve();
 
     /**
-     * The drag the canvas started, until it ends: the style properties what it drags declares, and whether the browser put
-     * what it carries into the canvas. Its drop, which moves what the canvas holds already, is left to the browser.
+     * The drag the canvas started, until it ends: the event that started it, the style properties what it drags declares, and
+     * whether the browser put what it carries into the canvas. Its drop, which moves what the canvas holds already, is left to
+     * the browser.
      */
     #drag = null;
 
@@ -488,8 +489,9 @@ class RichTextEditor {
     }
 
     #handleInput(event) {
-        if (event.inputType === 'insertFromDrop' && this.#drag) {
-            this.#drag.isDroppedHere = true;
+        const drag = this.#ownDrag();
+        if (event.inputType === 'insertFromDrop' && drag) {
+            drag.isDroppedHere = true;
         }
 
         this.#scheduleCommit();
@@ -511,14 +513,14 @@ class RichTextEditor {
      * Gives the text a drag within the canvas moved back the markup it had, where the browser wrapped it in the styles of the
      * place it left, keeping the style properties the dragged text declared and the text selected as the move left it.
      */
-    #keepMovedMarkup(declaredProperties) {
+    #keepMovedMarkup(drag) {
         const range = this.#canvas.currentRange();
         if (!range || !this.#canvas.contains(range.startContainer)) {
             return;
         }
 
         const { start, end } = this.#canvas.offsetsOf(range);
-        this.#inline.dropRedundantStyles(range, declaredProperties);
+        this.#inline.dropRedundantStyles(range, drag.declaredProperties);
         this.#canvas.normalize();
 
         const selection = window.getSelection();
@@ -689,7 +691,12 @@ class RichTextEditor {
 
     // A drop from outside the canvas carrying content is the canvas's to put in; one of a drag the canvas started is the browser's.
     #takesDrop(event) {
-        return this.#drag === null && RichTextEditor.#carriesContent(event.dataTransfer);
+        return this.#ownDrag() === null && RichTextEditor.#carriesContent(event.dataTransfer);
+    }
+
+    // The drag the canvas started, while the event that started it stands: a start a listener cancelled starts no drag, which never ends.
+    #ownDrag() {
+        return this.#drag?.start.defaultPrevented === false ? this.#drag : null;
     }
 
     /**
@@ -705,6 +712,7 @@ class RichTextEditor {
 
         const range = this.#canvas.currentRange();
         const drag = {
+            start: event,
             declaredProperties: range && this.#canvas.contains(range.startContainer) ? this.#inline.declaredPropertiesOf(range) : new Set(),
             isDroppedHere: false,
         };
@@ -723,7 +731,7 @@ class RichTextEditor {
         this.#drag = null;
 
         if (drag?.isDroppedHere) {
-            this.#keepMovedMarkup(drag.declaredProperties);
+            this.#keepMovedMarkup(drag);
         }
     }
 

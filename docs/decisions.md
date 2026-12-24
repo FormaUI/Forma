@@ -40,8 +40,10 @@ decision goes to the maintainer first. The entries whose date no record shows fo
   into the drag's data, much as
   [the drop zone tells the page's own drag](#a-page-drag-the-drop-lost-its-token-for-is-told-by-its-start). It hears
   the drag's start and end at the document, and the end at the node the drag left from too, and a drag that starts
-  anywhere else ends any drag of its own before it. The drop of its own drag is the browser's move. Every other drop
-  carrying content, one from another composer's canvas among them, is the canvas's to put in through its sanitizer.
+  anywhere else ends any drag of its own before it. A drag whose start a listener cancelled is none of its own. The
+  drop of its own drag is the browser's move. Every other drop carrying content, one from another composer's canvas
+  among them, is the canvas's to put in through its sanitizer, so a drag from one composer's canvas into another's
+  copies the text.
 - **Decided:** where the move put text into the canvas, the canvas takes out of the styled elements the moved text
   holds, as the drag ends, each declaration that changes nothing the text shows, then a style left empty and a span
   left bare. A property the dragged text or the elements around it declared inline stays. WebKit selects the text it
@@ -49,16 +51,18 @@ decision goes to the maintainer first. The entries whose date no record shows fo
 - **Why:** WebKit doesn't drop a drag within the canvas that carries a data kind of the page's own, so a marker left
   the drag moving nothing there. A move that takes the node a drag left from out of the canvas ends the drag at the
   canvas, never at that node, and a drag taken as the canvas's own past its end would leave the next drop from outside
-  to the browser. Both engines give the text they move the styles the canvas's own rule declares, Chrome its
-  `background: transparent` and WebKit its `font-family` and `font-size`, which it can't match while they're tokens.
-  They wrap part of a mark in a span, and write the styles on a mark they move whole. The document kept them, and the
-  selection state the toolbar shows reads an element's background and font. An author's own declaration can match
-  what the text would show without it, and it still holds where the host renders the document.
+  to the browser; a cancelled start starts no drag, which never ends. Both engines give the text they move the styles
+  the canvas's own rule declares, Chrome its `background: transparent` and WebKit its `font-family` and `font-size`,
+  which it can't match while they're tokens. They wrap part of a mark in a span, and write the styles on a mark they
+  move whole. The document kept them, and the selection state the toolbar shows reads an element's background and
+  font. An author's own declaration can match what the text would show without it, and it still holds where the host
+  renders the document.
 - **Turned down:** the canvas making the move itself, which takes over the selection, image and block handling the
   browser's move does; giving the canvas's typography to the element around it, which the selection bar, the gutter
   and the dialogs would inherit too; taking the transparent background out of the canvas's rule, which fixes Chrome
-  alone; and a drag one composer's canvas starts counting as every canvas's own, which keeps a move between two
-  composers for state the canvases share.
+  alone; a drag one composer's canvas starts counting as every canvas's own, which keeps a move between two composers
+  for state the canvases share; and ending the canvas's own drag at the first drop the document hears, for a drag's end
+  a host stops before the document, since that drop can't be told from the drag's own.
 
 ## A check box no label encloses takes a finger's press around it
 

@@ -1377,6 +1377,17 @@ describe('RichTextEditor', () => {
             expect(editor.innerHTML).not.toContain('javascript:');
         });
 
+        it('takes a drop as its own to put in once a listener cancelled the start of a drag in the canvas, which starts no drag', () => {
+            attach(editor, { owner });
+            document.body.addEventListener('dragstart', event => event.preventDefault(), { once: true });
+            editor.querySelector('p').dispatchEvent(new Event('dragstart', { bubbles: true, cancelable: true }));
+
+            const drop = dispatchDrop(createTransfer({ 'text/html': '<a href="javascript:alert(1)">link</a>' }));
+
+            expect(drop.defaultPrevented).toBe(true);
+            expect(editor.innerHTML).not.toContain('javascript:');
+        });
+
         it('takes a drop as its own to put in once a drag started outside the canvas follows one whose end it never heard', () => {
             attach(editor, { owner });
             editor.querySelector('p').dispatchEvent(new Event('dragstart', { bubbles: true }));
