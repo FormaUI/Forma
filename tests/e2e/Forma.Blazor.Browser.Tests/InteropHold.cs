@@ -138,17 +138,52 @@ public static class InteropHold
         return page.AddInitScriptAsync($"{HoldingCalls}('script', ['Blazor._internal.sendJSDataStream', 'Blazor._internal.getJSDataStreamChunk'], '');");
     }
 
-    // Wraps the page's sockets' send, so from now on each message naming the circuit's acknowledgement of a render waits until the release,
-    // and every other message, as a script's answer to a call, goes on at once. The connection batches the messages queued together into
-    // one frame, each the binary protocol's prefixed by its length as a variable-length integer, each the text protocol's ended by a record
-    // separator, so a frame is split into its messages and only an acknowledgement among them is held. The release sends what was held, in
-    // order.
+    // Wraps the page's sockets' send, so from now on each message the Blazor circuit's connection sends that invokes the circuit's
+    // acknowledgement of a render waits until the release, and every other message, as a script's answer to a call, goes on at once.
+    // The connection batches the messages queued together into one frame, each the binary protocol's prefixed by its length as a
+    // variable-length integer, each the text protocol's ended by a record separator, so a frame is split into its messages and only an
+    // acknowledgement among them is held. Another socket's frames, and a frame that isn't the connection's messages, go on untouched.
+    // The release lets go of any hold the page held before this one, then sends what this one held, in order.
     private const string HoldingRenderAcknowledgements = """
         () => {
-            const name = 'OnRenderCompleted';
-            const nameBytes = new TextEncoder().encode(name);
+            const target = 'OnRenderCompleted';
+            const invocation = 1;
             const recordSeparator = '\x1e';
-            const isNamedIn = bytes => bytes.some((_, start) => nameBytes.every((byte, offset) => bytes[start + offset] === byte));
+            const decoder = new TextDecoder();
+
+            // The target of a binary invocation, an array of its type, its headers, its invocation's id and its target, as MessagePack
+            // writes them; null for any other message, or one whose headers aren't empty, which the circuit's connection never sends.
+            const binaryTargetOf = (bytes, start) => {
+                let offset = start;
+                const head = bytes[offset++];
+                const isArray = (head & 0xf0) === 0x90 || head === 0xdc || head === 0xdd;
+                offset += head === 0xdc ? 2 : head === 0xdd ? 4 : 0;
+
+                if (!isArray || bytes[offset++] !== invocation || bytes[offset++] !== 0x80) {
+                    return null;
+                }
+
+                const readString = () => {
+                    const kind = bytes[offset++];
+                    const length = (kind & 0xe0) === 0xa0 ? kind & 0x1f : kind === 0xd9 ? bytes[offset++] : kind === 0xda ? (bytes[offset++] << 8) | bytes[offset++] : -1;
+
+                    if (length < 0) {
+                        return null;
+                    }
+
+                    offset += length;
+
+                    return decoder.decode(bytes.subarray(offset - length, offset));
+                };
+
+                if (bytes[offset] === 0xc0) {
+                    offset++;
+                } else if (readString() === null) {
+                    return null;
+                }
+
+                return readString();
+            };
             const splitBinary = bytes => {
                 const messages = [];
                 let offset = 0;
@@ -165,11 +200,21 @@ public static class InteropHold
                         shift += 7;
                     } while (byte & 0x80);
 
+                    const payload = offset;
                     offset += length;
-                    messages.push(bytes.slice(start, offset));
+                    messages.push({ bytes: bytes.slice(start, offset), isAcknowledgement: binaryTargetOf(bytes, payload) === target });
                 }
 
                 return messages;
+            };
+            const textTargetOf = message => {
+                try {
+                    const parsed = JSON.parse(message.slice(0, -1));
+
+                    return parsed?.type === invocation ? parsed.target : null;
+                } catch {
+                    return null;
+                }
             };
             const joinBinary = messages => {
                 const joined = new Uint8Array(messages.reduce((total, message) => total + message.length, 0));
@@ -179,36 +224,35 @@ public static class InteropHold
             };
             const send = WebSocket.prototype.send;
             const held = [];
+            let heldCount = 0;
             let isHolding = true;
             WebSocket.prototype.send = function (data) {
-                if (!isHolding) {
+                const isCircuit = new URL(this.url).pathname.endsWith('/_blazor');
+                const isText = typeof data === 'string' && data.endsWith(recordSeparator);
+                const isBinary = data instanceof ArrayBuffer || ArrayBuffer.isView(data);
+
+                if (!isHolding || !isCircuit || !(isText || isBinary)) {
                     send.call(this, data);
 
                     return;
                 }
 
-                if (typeof data === 'string') {
-                    const messages = data.split(recordSeparator).filter(message => message !== '').map(message => message + recordSeparator);
-                    held.push(...messages.filter(message => message.includes(name)).map(message => [this, message]));
-                    const passing = messages.filter(message => !message.includes(name)).join('');
-
-                    if (passing !== '') {
-                        send.call(this, passing);
-                    }
-
-                    return;
-                }
-
-                const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
-                const messages = splitBinary(bytes);
-                held.push(...messages.filter(isNamedIn).map(message => [this, message]));
-                const passing = messages.filter(message => !isNamedIn(message));
+                const messages = isText
+                    ? data.split(recordSeparator).slice(0, -1).map(message => message + recordSeparator).map(message => ({ text: message, isAcknowledgement: textTargetOf(message) === target }))
+                    : splitBinary(data instanceof ArrayBuffer ? new Uint8Array(data) : new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
+                const acknowledgements = messages.filter(message => message.isAcknowledgement);
+                const passing = messages.filter(message => !message.isAcknowledgement);
+                held.push(...acknowledgements.map(message => [this, message.text ?? message.bytes]));
+                heldCount += acknowledgements.length;
 
                 if (passing.length > 0) {
-                    send.call(this, joinBinary(passing));
+                    send.call(this, isText ? passing.map(message => message.text).join('') : joinBinary(passing.map(message => message.bytes)));
                 }
             };
+            globalThis.formaCountHeldRenderAcknowledgements = () => heldCount;
+            const releaseBefore = globalThis.formaReleaseInterop;
             globalThis.formaReleaseInterop = () => {
+                releaseBefore?.();
                 isHolding = false;
 
                 for (const [socket, message] of held.splice(0)) {
@@ -221,12 +265,22 @@ public static class InteropHold
     /// <summary>Holds from now on each acknowledgement <paramref name="page"/> makes to its Server circuit of a render it applied, until <see cref="ReleaseAsync"/>, as a slow connection carries it late, so the work a component does once it has rendered waits while the page goes on.</summary>
     /// <param name="page">The page, open on the check.</param>
     /// <returns>A task that completes once the page holds the acknowledgements.</returns>
-    /// <remarks>The circuit runs a component's work after its render only once the page has acknowledged that render, and a script's answer to a call reaches .NET unheld, even one the connection sends in the same frame as an acknowledgement. A page rendering in WebAssembly or a web view acknowledges no render over a connection, so the hold holds nothing there.</remarks>
+    /// <remarks>The circuit runs a component's work after its render only once the page has acknowledged that render, and a script's answer to a call reaches .NET unheld, even one the connection sends in the same frame as an acknowledgement. A page rendering in WebAssembly or a web view acknowledges no render over a connection, so the hold holds nothing there, as <see cref="CountHeldRenderAcknowledgementsAsync"/> tells. The release lets go of a hold the page held before this one too.</remarks>
     public static Task HoldRenderAcknowledgementsAsync(IPage page)
     {
         ArgumentNullException.ThrowIfNull(page);
 
         return page.EvaluateAsync(HoldingRenderAcknowledgements);
+    }
+
+    /// <summary>The number of acknowledgements of a render <paramref name="page"/> has held since <see cref="HoldRenderAcknowledgementsAsync"/> started its hold.</summary>
+    /// <param name="page">The page, holding its render acknowledgements.</param>
+    /// <returns>A task whose result is the number held, released or not.</returns>
+    public static Task<int> CountHeldRenderAcknowledgementsAsync(IPage page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return page.EvaluateAsync<int>("() => globalThis.formaCountHeldRenderAcknowledgements()");
     }
 
     /// <summary>Makes <paramref name="act"/>, then waits until .NET has answered a call <paramref name="page"/>'s scripts made from its start on to <paramref name="call"/>'s method with arguments its pattern matches, which .NET does once the method has done its work.</summary>

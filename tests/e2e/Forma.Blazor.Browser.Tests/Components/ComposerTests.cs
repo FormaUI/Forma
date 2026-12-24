@@ -1559,10 +1559,14 @@ public sealed class ComposerTests
             await dialog.GetByRole(AriaRole.Button, new() { Name = "Insert", Exact = true }).ClickAsync();
             await WaitInPageAsync(page, "() => window.formaPlainSelectionOnFocus !== null", DescribeFocus, null, "The textarea didn't take the focus");
             var selectionOnFocus = await page.EvaluateAsync<string>("() => window.formaPlainSelectionOnFocus");
+            var heldAcknowledgements = await InteropHold.CountHeldRenderAcknowledgementsAsync(page);
+            var hasCircuit = (await page.Locator("#runtime").TextContentAsync())?.StartsWith("Server", StringComparison.Ordinal) == true;
             await InteropHold.ReleaseAsync(page);
             await TypeInPlainTextAsync(page, "er");
 
-            // Assert — the textarea held the words and the caret after them as the focus arrived, so what was typed at once follows them
+            // Assert — a circuit's renders went unacknowledged until the focus arrived, and the textarea held the words and the caret after
+            // them as it arrived, so what was typed at once follows them
+            Assert.True(!hasCircuit || heldAcknowledgements > 0, $"The circuit acknowledged every render before the focus arrived; the hold held {heldAcknowledgements}.");
             Assert.Equal("9 to 9 of Draft new text", selectionOnFocus);
             await Assertions.Expect(dialog).ToHaveCountAsync(0);
             await Assertions.Expect(editor).ToHaveValueAsync("Draft newer text");
