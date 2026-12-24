@@ -1281,6 +1281,86 @@ describe('RichTextEditor', () => {
             expect(drop.defaultPrevented).toBe(false);
             expect(editor.innerHTML).toBe('<p>Hello world</p>');
         });
+
+        it('gives the text a drag within the canvas moved back its markup as the drag ends, where the browser wrapped it in the styles of the place it left', () => {
+            editor.innerHTML = '<p>Dt text<span style="font-size: inherit; font-family: inherit">raf</span></p>';
+            attach(editor, { owner });
+            const paragraph = editor.querySelector('p');
+            paragraph.dispatchEvent(new Event('dragstart', { bubbles: true }));
+            const moved = editor.querySelector('span').firstChild;
+            editor.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromDrop' }));
+            selectWithin(moved, 0, moved, 3);
+
+            paragraph.dispatchEvent(new Event('dragend', { bubbles: true }));
+
+            expect(editor.innerHTML).toBe('<p>Dt textraf</p>');
+            const range = window.getSelection().getRangeAt(0);
+            expect(range.toString()).toBe('raf');
+            expect(range.startContainer.parentElement).toBe(paragraph);
+        });
+
+        it('keeps the styles text a drag within the canvas moved shows', () => {
+            editor.innerHTML = '<p>Dt text<span style="color: rgb(255, 0, 0)">raf</span></p>';
+            attach(editor, { owner });
+            const paragraph = editor.querySelector('p');
+            paragraph.dispatchEvent(new Event('dragstart', { bubbles: true }));
+            const moved = editor.querySelector('span').firstChild;
+            editor.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromDrop' }));
+            selectWithin(moved, 0, moved, 3);
+
+            paragraph.dispatchEvent(new Event('dragend', { bubbles: true }));
+
+            expect(editor.innerHTML).toBe('<p>Dt text<span style="color: rgb(255, 0, 0)">raf</span></p>');
+        });
+
+        it('leaves the markup of a drag the canvas started alone where the drag dropped nothing in the canvas', () => {
+            editor.innerHTML = '<p>Dt text<span style="font-size: inherit">raf</span></p>';
+            attach(editor, { owner });
+            const paragraph = editor.querySelector('p');
+            paragraph.dispatchEvent(new Event('dragstart', { bubbles: true }));
+            const moved = editor.querySelector('span').firstChild;
+            selectWithin(moved, 0, moved, 3);
+
+            paragraph.dispatchEvent(new Event('dragend', { bubbles: true }));
+
+            expect(editor.innerHTML).toBe('<p>Dt text<span style="font-size: inherit">raf</span></p>');
+        });
+
+        it('leaves the data a drag the canvas starts carries as the browser wrote it', () => {
+            attach(editor, { owner });
+            const transfer = createTransfer({ 'text/html': '<b>Hello</b>' });
+            const dragStart = new Event('dragstart', { bubbles: true });
+            Object.assign(dragStart, { dataTransfer: transfer });
+
+            editor.querySelector('p').dispatchEvent(dragStart);
+
+            expect([...transfer.types]).toEqual(['text/html']);
+        });
+
+        it('puts in the markup a drop carries once the drag the canvas started has ended, through the sanitizer', () => {
+            attach(editor, { owner });
+            const source = editor.querySelector('p');
+            source.dispatchEvent(new Event('dragstart', { bubbles: true }));
+            source.dispatchEvent(new Event('dragend', { bubbles: true }));
+
+            const drop = dispatchDrop(createTransfer({ 'text/html': '<a href="javascript:alert(1)">link</a>' }));
+
+            expect(drop.defaultPrevented).toBe(true);
+            expect(editor.innerHTML).not.toContain('javascript:');
+        });
+
+        it('hears the end of a drag the canvas started at its source, once the source has left the canvas', () => {
+            editor.innerHTML = '<p>Hello <b>bold</b> world</p>';
+            attach(editor, { owner });
+            const source = editor.querySelector('b');
+            source.dispatchEvent(new Event('dragstart', { bubbles: true }));
+            source.remove();
+            source.dispatchEvent(new Event('dragend', { bubbles: true }));
+
+            const drop = dispatchDrop(createTransfer({ 'text/plain': 'Ada' }));
+
+            expect(drop.defaultPrevented).toBe(true);
+        });
     });
 
     describe('a dialog\'s frozen selection', () => {

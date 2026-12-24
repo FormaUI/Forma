@@ -7,6 +7,26 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The rich text canvas tells its own drag by its source and keeps what it moves as it was
+
+*December 24, 2026, by a session, from a browser check that drags text within the canvas, for `1.0.0-rc.4`.*
+
+- **Decided:** the rich text canvas takes a drag it started as its own from the drag's start until the drag ends at
+  its source, as
+  [the drop zone does](#a-page-drag-the-drop-lost-its-token-for-is-told-by-its-start), and writes nothing into the
+  drag's data. The drop of its own drag is the browser's move. Where that move put text into the canvas, the canvas
+  takes out of the styled spans the moved text holds, as the drag ends, each declaration that changes nothing the text
+  shows, and a span left bare. WebKit selects the text it moved only by then.
+- **Why:** WebKit doesn't drop a drag within the canvas that carries a data kind of the page's own, so the canvas's
+  marker left the drag moving nothing there. Both engines wrap the text they move in the styles the canvas's own rule
+  declares: Chrome in its `background: transparent`, WebKit in its `font-family` and `font-size`, which it can't match
+  while they're tokens. The document kept the span, and the selection state the toolbar shows reads a span's
+  background and font.
+- **Turned down:** the canvas making the move itself, which takes over the selection, image and block handling the
+  browser's move does; giving the canvas's typography to the element around it, which the selection bar, the gutter
+  and the dialogs would inherit too; and taking the transparent background out of the canvas's rule, which fixes
+  Chrome alone.
+
 ## A check box no label encloses takes a finger's press around it
 
 *December 24, 2026, by a session, from measuring every Showcase page under a touch screen for `1.0.0-rc.4`.*

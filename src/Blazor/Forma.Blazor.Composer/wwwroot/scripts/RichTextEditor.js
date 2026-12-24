@@ -17,9 +17,6 @@ import { MediaMarkup } from './RichTextEditor/MediaMarkup.js';
 import { ContentWriter } from './RichTextEditor/ContentWriter.js';
 import { SelectionInspector } from './RichTextEditor/SelectionInspector.js';
 
-// The data kind a drag the canvas starts carries, so its drop, which moves what the canvas holds already, is left to the browser.
-const canvasDragType = 'application/x-forma-canvas-drag';
-
 export function attach(target, options = {}) {
     return new RichTextEditor(target, options);
 }
@@ -59,6 +56,12 @@ class RichTextEditor {
     /** The paste the last paste command started. */
     #paste = Promise.resolve();
 
+    /**
+     * The drag the canvas started, until it ends at its source: the node it left from, and whether the browser put what it
+     * carries into the canvas. Its drop, which moves what the canvas holds already, is left to the browser.
+     */
+    #drag = null;
+
     constructor(target, { owner, debounceDelay = 400 }) {
         this.#canvas = new Canvas(target);
         this.#memory = new SelectionMemory(this.#canvas);
@@ -94,7 +97,7 @@ class RichTextEditor {
 
         const { signal } = this.#controller;
 
-        target.addEventListener('input', () => this.#handleInput(), { signal });
+        target.addEventListener('input', event => this.#handleInput(event), { signal });
         target.addEventListener('blur', () => this.#handleBlur(), { signal });
 
         // The input router commits the edit of the element holding the focus before it routes an action from it.
@@ -103,7 +106,7 @@ class RichTextEditor {
         target.addEventListener('keyup', () => this.#reportSelection(), { signal });
         target.addEventListener('dblclick', event => this.#handleDoubleClick(event), { signal });
         target.addEventListener('paste', event => this.#handlePaste(event), { signal });
-        target.addEventListener('dragstart', event => event.dataTransfer?.setData(canvasDragType, 'true'), { signal });
+        target.addEventListener('dragstart', event => this.#startDrag(event), { signal });
         target.addEventListener('drop', event => this.#handleDrop(event), { signal });
 
         // A drop's caret goes where it lands as the drop passes the document on its way to the canvas, ahead of any listener on the canvas,
@@ -481,7 +484,16 @@ class RichTextEditor {
         this.#memory.save();
     }
 
-    #handleInput() {
+    #handleInput(event) {
+        if (event.inputType === 'insertFromDrop' && this.#drag) {
+            this.#drag.isDroppedHere = true;
+        }
+
+        this.#scheduleCommit();
+    }
+
+    // Commits what the canvas holds once its edits pause.
+    #scheduleCommit() {
         if (this.#debounceTimer !== null) {
             clearTimeout(this.#debounceTimer);
         }
@@ -490,6 +502,26 @@ class RichTextEditor {
             this.#debounceTimer = null;
             this.#flushContent();
         }, this.#debounceDelay);
+    }
+
+    /**
+     * Gives the text a drag within the canvas moved back the markup it had, where the browser wrapped it in the styles of the
+     * place it left, keeping it selected as the move left it.
+     */
+    #keepMovedMarkup() {
+        const range = this.#canvas.currentRange();
+        if (!range || !this.#canvas.contains(range.startContainer)) {
+            return;
+        }
+
+        const { start, end } = this.#canvas.offsetsOf(range);
+        this.#inline.dropRedundantStyles(range);
+        this.#canvas.normalize();
+
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(this.#canvas.rangeAt(start, end));
+        this.#scheduleCommit();
     }
 
     #handleBlur() {
@@ -626,7 +658,7 @@ class RichTextEditor {
      * started moves what the canvas holds already, which the browser does.
      */
     #handleDrop(event) {
-        if (!RichTextEditor.#takesDrop(event)) {
+        if (!this.#takesDrop(event)) {
             return;
         }
 
@@ -636,7 +668,7 @@ class RichTextEditor {
 
     /** Puts the caret where a drop the canvas takes lands, before the drop reaches the canvas. */
     #placeDropCaret(event) {
-        if (this.#isDisposed || !(event.target instanceof Node) || !this.#canvas.contains(event.target) || !RichTextEditor.#takesDrop(event)) {
+        if (this.#isDisposed || !(event.target instanceof Node) || !this.#canvas.contains(event.target) || !this.#takesDrop(event)) {
             return;
         }
 
@@ -653,10 +685,28 @@ class RichTextEditor {
     }
 
     // A drop from outside the canvas carrying content is the canvas's to put in; one of a drag the canvas started is the browser's.
-    static #takesDrop(event) {
-        const transfer = event.dataTransfer;
+    #takesDrop(event) {
+        return this.#drag === null && RichTextEditor.#carriesContent(event.dataTransfer);
+    }
 
-        return !transfer?.types?.includes(canvasDragType) && RichTextEditor.#carriesContent(transfer);
+    // A drag ends at its source even where the source has left the document, so its end is heard there.
+    #startDrag(event) {
+        const drag = { source: event.target, isDroppedHere: false };
+        this.#drag = drag;
+        drag.source.addEventListener('dragend', () => this.#endDrag(drag), { once: true, signal: this.#controller.signal });
+    }
+
+    // WebKit selects the text a drag moved only as the drag ends, so its markup is put right then.
+    #endDrag(drag) {
+        if (this.#drag !== drag) {
+            return;
+        }
+
+        this.#drag = null;
+
+        if (drag.isDroppedHere) {
+            this.#keepMovedMarkup();
+        }
     }
 
     #insertTransfer(transfer) {

@@ -1072,6 +1072,31 @@ public sealed class ComposerTests
             await WaitForCanvasSelectionAsync(page, "Draft text", 0, 0);
         }
 
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_give_the_canvas_the_focus_over_the_text_a_drag_within_it_moved_once_an_undo_undid_the_move(string runtime)
+        {
+            // Arrange — "raf" of "Draft text" selected, then dragged past the end of its line, which the canvas leaves to the browser
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            await PlaceCanvasCaretAsync(page, canvas);
+            await PressWhenEnabledAsync(canvas, "ArrowLeft");
+            for (var step = 0; step < 3; step++)
+            {
+                await PressWhenEnabledAsync(canvas, "Shift+ArrowLeft");
+            }
+
+            await DragWithinAsync(page, "() => { const text = document.querySelector('#check .forma-composer-rich-text-canvas p').firstChild; const rectOf = (start, end) => { const range = document.createRange(); range.setStart(text, start); range.setEnd(text, end); return range.getBoundingClientRect(); }; const from = rectOf(2, 3); const last = rectOf(text.length - 1, text.length); return [from.left + from.width / 2, from.top + from.height / 2, last.right + 12, from.top + from.height / 2]; }");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Dt textraf</p>");
+
+            // Act
+            await GetCommand(page, "Undo").ClickAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text</p>");
+
+            // Assert — the text the drag moved selected again, where the drag began
+            await WaitForCanvasSelectionAsync(page, "Draft text", 1, 4);
+        }
+
         // Drags with the mouse from one point of the page to another, the points the script answers as [fromX, fromY, toX, toY].
         private static async Task DragWithinAsync(IPage page, string points)
         {

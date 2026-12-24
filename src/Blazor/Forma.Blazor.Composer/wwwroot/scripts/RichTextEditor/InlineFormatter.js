@@ -157,6 +157,36 @@ export class InlineFormatter {
         this.#reinsert(range, fragment);
     }
 
+    /** Takes out of each styled span a range touches the declarations that change nothing it shows, dropping a span left bare. */
+    dropRedundantStyles(range) {
+        const spans = [...this.#canvas.element.querySelectorAll('span[style]')].filter(span => range.intersectsNode(span));
+
+        for (const span of spans) {
+            const declared = span.getAttribute('style');
+            let isChanged = false;
+
+            for (const property of Array.from({ length: span.style.length }, (_, index) => span.style.item(index))) {
+                const shown = getComputedStyle(span).getPropertyValue(property);
+                const value = span.style.getPropertyValue(property);
+                const priority = span.style.getPropertyPriority(property);
+                span.style.removeProperty(property);
+
+                if (getComputedStyle(span).getPropertyValue(property) === shown) {
+                    isChanged = true;
+                } else {
+                    span.style.setProperty(property, value, priority);
+                }
+            }
+
+            // A span whose every declaration shows keeps them as they were written.
+            if (!isChanged) {
+                span.setAttribute('style', declared);
+            }
+
+            this.#dropIfBareSpan(span);
+        }
+    }
+
     /** Removes every pending-format marker, dissolving wrappers nothing was ever typed into. */
     clearPendingMarkers() {
         const walker = document.createTreeWalker(this.#canvas.element, NodeFilter.SHOW_TEXT);
