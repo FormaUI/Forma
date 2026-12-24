@@ -54,11 +54,14 @@ decision goes to the maintainer first. The entries whose date no record shows fo
 *December 23, 2026, by the maintainer, approving a session's proposal from a host's pre-test of `1.0.0-rc.4`, for that
 release.*
 
-- **Decided:** each edit a text source sends carries the caret it left, as offsets in the text the source counts,
+- **Decided:** each edit a text source commits carries the caret it left, as offsets in the text the source counts,
   through the edits' browser interop and the public `TextChange`. The rich text editor records that caret with each
-  state the canvas commits, so Undo and Redo put it back and give the canvas the focus, as they do for a state a
-  command recorded. The design is in [the DOM watcher and engine design](dom-watcher-engine-design.md). *Worded by the
-  session, December 23, 2026, to match the build.*
+  state typing commits, so Undo and Redo put it back and give the canvas the focus, as they do for a state a command
+  recorded. The design is in [the DOM watcher and engine design](dom-watcher-engine-design.md).
+- **Decided:** every edit a text source sends carries the caret it left, an edit sent as it is typed and a commit
+  alike, and the rich text editor records that caret with each state the canvas commits, a state a toolbar command
+  made in the canvas among them, so Undo and Redo of any of them put the caret back and give the canvas the focus.
+  This supersedes the wording above where it's wider. *By the session, December 23, 2026, to match the build.*
 - **Decided:** a commit also carries the caret the source held as the commit's first edit began, which Undo puts back,
   so Undo puts the caret where the undone typing was. A state records the caret as it stood when the state was
   committed, which is what Redo puts back. *By the maintainer, December 23, 2026. Worded by the session, December 24,
