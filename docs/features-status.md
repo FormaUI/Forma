@@ -254,7 +254,7 @@ DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has
   dev", the two rulesets that ask `dev` for a pull request.
 - **A stalled CI job fails at a time limit.** Every job stops at 45 minutes, and the canary at 90, as
   [the decision record](decisions.md#a-ci-job-stops-at-a-time-limit-and-a-watchdog-finds-a-stall) sets out. Two
-  practices Forma asks of Dev-Workflows remain:
+  practices remain, which Forma's requests 33 and 34 to Dev-Workflows ask of it:
   - a watchdog for the machine, which every five minutes or so checks that each CI run, heavy run, background command
     and agent in flight is progressing, and tells the owner and the maintainer where one stopped;
   - a run caching what it downloads, keyed by what pins it, as the WebKit system packages a Linux browser job

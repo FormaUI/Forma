@@ -14,11 +14,11 @@ decision goes to the maintainer first. The entries whose date no record shows fo
 - **Decided:** every job of Forma's workflows stops at 45 minutes, and the canary at 90. The longest job of the full
   gate took 24 minutes over its last 13 runs, and the canary up to 44. `release.yml` stays Dev-Workflows' release
   workflow template, which the release command holds it to. The limit is the backstop for the hours nothing watches.
-- **Decided:** finding a stall as it happens is a watchdog's job, which Forma asks Dev-Workflows for: one for the
-  machine, which every five minutes or so checks that each CI run, heavy run, background command and agent in flight
-  is progressing. It tells the owner and the maintainer where one stopped, with what it was doing, and stops nothing
-  itself. Forma asks Dev-Workflows as well for a rule that a run caches what it downloads, keyed by what pins it, as
-  the WebKit system packages a Linux browser job installs.
+- **Decided:** finding a stall as it happens is a watchdog's job, which Forma's request 33 asks Dev-Workflows for: one
+  for the machine, which every five minutes or so checks that each CI run, heavy run, background command and agent in
+  flight is progressing. It tells the owner and the maintainer where one stopped, with what it was doing, and stops
+  nothing itself. Forma's request 34 asks Dev-Workflows for a rule that a run caches what it downloads, keyed by what
+  pins it, as the WebKit system packages a Linux browser job installs.
 - **Why:** a Linux browser job of an integration run stalled an hour in its WebKit package downloads, at a few
   kilobytes a second, and nothing failed it. GitHub stops a job at six hours unless a workflow sets less, and the CI
   watcher reads only a run that failed or didn't start. The job's log, which says where it stopped, could be read only
