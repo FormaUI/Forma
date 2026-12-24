@@ -21,6 +21,9 @@ public sealed class BrowserHost : IAsyncLifetime
     private static readonly string[] ChromeConnectionFailures = ["net::ERR_CONNECTION_", "net::ERR_ADDRESS_", "net::ERR_NO_BUFFER_SPACE"];
     private static readonly string[] WebKitConnectionFailures = ["Could not connect to server"];
 
+    // Whether the browsers open visible windows rather than headless ones.
+    private static readonly bool IsVisible = Environment.GetEnvironmentVariable("FORMA_BROWSER_VISIBLE") is not null;
+
     private readonly List<WebHostProcess> _hosts = [];
     private readonly Lock _hostsLock = new();
     private readonly Dictionary<string, SharedHost> _sharedHosts = [];
@@ -46,9 +49,8 @@ public sealed class BrowserHost : IAsyncLifetime
     /// <summary>Creates the fixture, its browsers launched as the checks first ask for them.</summary>
     public BrowserHost()
     {
-        var headless = Environment.GetEnvironmentVariable("FORMA_BROWSER_VISIBLE") is null;
-        _chrome = new SharedBrowser("Chrome", () => RunTimings.TimeAsync("launching Chrome", () => _playwright!.Chromium.LaunchAsync(new() { Channel = "chrome", Headless = headless, Args = [ChromiumArguments.NoSpellingDictionary] })));
-        _webKit = new SharedBrowser("WebKit", () => RunTimings.TimeAsync("launching WebKit", () => _playwright!.Webkit.LaunchAsync(new() { Headless = headless })));
+        _chrome = new SharedBrowser("Chrome", () => RunTimings.TimeAsync("launching Chrome", () => _playwright!.Chromium.LaunchAsync(new() { Channel = "chrome", Headless = !IsVisible, Args = [ChromiumArguments.NoSpellingDictionary] })));
+        _webKit = new SharedBrowser("WebKit", () => RunTimings.TimeAsync("launching WebKit", () => _playwright!.Webkit.LaunchAsync(new() { Headless = !IsVisible })));
     }
 
     /// <summary>The repository the checks run in.</summary>
@@ -563,6 +565,11 @@ public sealed class BrowserHost : IAsyncLifetime
             await PolicyViolations.WatchAsync(context).ConfigureAwait(false);
             var page = await context.NewPageAsync().ConfigureAwait(false);
             WatchConnectionFailures(page, connectionFailures);
+
+            if (IsVisible && context.Browser?.BrowserType.Name == BrowserType.Chromium)
+            {
+                await ChromiumWindows.MaximizeAsync(page).ConfigureAwait(false);
+            }
 
             return (CheckContext.Create(context, end), page);
         }

@@ -6,6 +6,9 @@ using Forma.Tests.Shared;
 /// <remarks>The gate's browser step publishes every example and names their folder in <c>FORMA_BROWSER_EXAMPLES</c>, the Blazor Hybrid ones on Windows alone, the one platform WebView2 runs on; <c>FORMA_BROWSER_VISIBLE</c> opens a visible window instead of a headless one. A Web App that exited, or the browser once it disconnected, starts anew for the next check that opens a page, whose output says so.</remarks>
 public sealed class ExampleHosts : IAsyncLifetime
 {
+    // Whether the browser opens visible windows rather than headless ones.
+    private static readonly bool IsVisible = Environment.GetEnvironmentVariable("FORMA_BROWSER_VISIBLE") is not null;
+
     private readonly Dictionary<string, WebHostProcess> _webApps = new(StringComparer.Ordinal);
     private IPlaywright? _playwright;
     private IBrowser? _browser;
@@ -55,6 +58,12 @@ public sealed class ExampleHosts : IAsyncLifetime
         try
         {
             var page = await context.NewPageAsync().ConfigureAwait(false);
+
+            if (IsVisible)
+            {
+                await ChromiumWindows.MaximizeAsync(page).ConfigureAwait(false);
+            }
+
             await PageNavigations.GotoAsync(page, string.Empty).ConfigureAwait(false);
 
             return (context, page);
@@ -111,7 +120,7 @@ public sealed class ExampleHosts : IAsyncLifetime
         => _playwright!.Chromium.LaunchAsync(new()
         {
             Channel = "chrome",
-            Headless = Environment.GetEnvironmentVariable("FORMA_BROWSER_VISIBLE") is null,
+            Headless = !IsVisible,
             Args = [ChromiumArguments.NoSpellingDictionary],
         });
 
