@@ -168,8 +168,11 @@ export class InlineFormatter {
             }
         }
 
+        // Each marker is deleted where it stands, so a range in the node, the selection among them, keeps its place in the text after it.
         for (const node of carriers) {
-            node.data = node.data.replaceAll(InlineFormatter.PendingMarker, '');
+            for (let index = node.data.indexOf(InlineFormatter.PendingMarker); index !== -1; index = node.data.indexOf(InlineFormatter.PendingMarker, index)) {
+                node.deleteData(index, 1);
+            }
 
             let shell = node.parentElement;
             if (node.data === '') {

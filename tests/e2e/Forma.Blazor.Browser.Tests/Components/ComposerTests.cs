@@ -982,6 +982,36 @@ public sealed class ComposerTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_give_the_canvas_the_focus_after_text_typed_into_a_format_armed_at_the_caret_once_a_redo_restores_its_commit_on_leaving(string runtime)
+        {
+            // Arrange — Bold armed after "Draft", "big" typed into it and the canvas left in the input of its last key, before the pause can
+            // commit, so the leaving drops the marker and commits
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            await WaitForInputRouteAsync(page, "#check .forma-composer-rich-text-canvas", "format.bold");
+            await PlaceCanvasCaretAsync(page, canvas);
+            await PressWhenEnabledAsync(canvas, "ControlOrMeta+b");
+            await WaitInPageAsync(page, "() => document.querySelector('#check .forma-composer-rich-text-canvas').textContent.includes('\\uFEFF')", DescribeSelection, null, "Bold wasn't armed at the canvas's caret");
+            await canvas.EvaluateAsync("canvas => { const leave = () => { if (canvas.textContent.replaceAll('\\uFEFF', '').startsWith('Draftbig')) { canvas.removeEventListener('input', leave); document.querySelector('#plain textarea').focus(); } }; canvas.addEventListener('input', leave); }");
+            await page.Keyboard.TypeAsync("big");
+            await WaitInPageAsync(page, "() => document.querySelector('#plain textarea') === document.activeElement", DescribeFocus, null, "The canvas wasn't left as its last key went in");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync(new Regex("^<p>Draft<(b|strong)>big</(b|strong)> text</p>$"));
+            await FocusWhenEnabledAsync(GetCommand(page, "Undo"));
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text</p>");
+
+            // Act — the toolbar's redo pressed from the keyboard, then typed on at once
+            await FocusWhenEnabledAsync(GetCommand(page, "Redo"));
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync(new Regex("^<p>Draft<(b|strong)>big</(b|strong)> text</p>$"));
+            await TypeInCanvasAsync(page, "X");
+
+            // Assert — typed after "big", where the commit as the canvas was left had the caret
+            await Assertions.Expect(canvas.Locator("p")).ToHaveTextAsync("DraftbigX text");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_give_the_canvas_the_focus_after_the_link_dialog_s_link_so_typing_goes_on_after_it(string runtime)
         {
             // Arrange — "text" selected and the link dialog opened on it
