@@ -7,6 +7,17 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## An Undo's restore takes the focus where the reader moved it in the meantime
+
+*December 24, 2026, by the maintainer, accepting what a session found, for `1.0.0-rc.4`.*
+
+- **Decided:** an Undo or a Redo that restores a state with a selection gives its editor the focus as the restore
+  lands, also where the reader moved the focus elsewhere between pressing the command and the restore landing.
+- **Why:** the restore lands a render's length after the command, a window the reader rarely moves the focus in, and
+  a toolbar command gives its editor the focus the same way.
+- **Turned down:** watching where the focus goes after the command, to leave it there, which adds a focus watch to
+  every restore for so short a window.
+
 ## The rich text canvas tells its own drag by its start and keeps what it moves as it was
 
 *December 24, 2026, by a session, from a browser check that drags text within the canvas, for `1.0.0-rc.4`.*
@@ -52,7 +63,7 @@ decision goes to the maintainer first. The entries whose date no record shows fo
 
 ## A document the host binds is a state of the composer's history
 
-*December 24, 2026, by the session, for `1.0.0-rc.4`.*
+*December 24, 2026, by the session, for `1.0.0-rc.4`, approved by the maintainer that day.*
 
 - **Decided:** a document the host bound since the history's last state becomes a state of its own before the next
   state is recorded, whether that state is typing, an editor switch or an insertion. Every record goes through one
@@ -111,7 +122,8 @@ release.*
   `ComposerHistoryState.PreviousSelection`, and an undo answers the state below with it, so a redo back to that state
   still puts back the caret as it stood when that state was committed, which recording the caret its change began at
   on the state below lost. The design is in [the suggestions design](suggestions-design.md#history). *By the session,
-  December 23, 2026.*
+  December 23, 2026. Approved by the maintainer, December 24, 2026, with
+  `IComposerHistory.Record(document, selection, previousSelection)`.*
 - **Why:** a state the canvas's typing committed recorded no selection, so a toolbar Undo or Redo of typing could put
   neither the caret nor the focus back, as the host found. The canvas alone knows its caret as it commits, and an edit
   carrying it can't be overtaken by a later one.
