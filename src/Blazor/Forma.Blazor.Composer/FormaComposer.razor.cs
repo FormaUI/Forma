@@ -930,8 +930,8 @@ public sealed partial class FormaComposer(
 
     // A document the host bound since the history's last state becomes a state of its own, with no selection, since none was committed with
     // it, so an undo of the change recorded next, or an undo or a redo the reader asks for, goes back to the host's document. A history
-    // holding only the state the composer started from takes it in that state's place, so a host loading its document after the first render
-    // adds no undo step.
+    // holding a single state, as before anything is recorded, takes it in that state's place, so a host loading its document after the first
+    // render adds no undo step.
     private void RecordBoundDocument()
     {
         if (!IsBoundDocumentStanding)

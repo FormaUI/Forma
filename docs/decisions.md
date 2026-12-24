@@ -38,8 +38,8 @@ decision goes to the maintainer first. The entries whose date no record shows fo
 - **Decided:** the rule applies before an Undo and a Redo too, so an Undo right after the host bound a document goes
   back to the state the host's document replaced, and a Redo comes back to the host's document. The toolbar offers
   that Undo once such a document stands, and no Redo, since recording the host's document drops what was undone. A
-  composer that has recorded nothing yet, whose history holds only the state it started from, takes a bound document
-  as that starting state, so a host loading its document after the first render adds no undo step. `ComposerHistory`
+  composer whose history holds a single state, as it does before it has recorded anything, takes a bound document as
+  that state, so a host loading its document after the first render adds no undo step. `ComposerHistory`
   compares documents the same way, so a record of a document equal to the top state's replaces that state on every
   path, a canvas commit whose sanitized content is unchanged among them; the comparison is internal to
   `Forma.Framework.Composer`, which `Forma.Blazor.Composer` sees, and `ComposerDocument`'s own equality stays as it

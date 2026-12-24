@@ -377,9 +377,9 @@ An accepted suggestion, and a text insertion, are each one operation on the comp
 another state or moves, whatever records it or moves it: typing, an editor switch, an operation, an undo or a redo. So
 an undo of the state recorded next goes back to the host's document, rather than past it, an undo right after the bind
 goes back to the state the host's document replaced, and the toolbar offers that undo once such a document stands. It
-is recorded with no selection, since none was committed with it. A history holding only the state the composer started
-from, as before anything is recorded, takes the host's document in that state's place, so a host loading its document
-after the first render adds no undo step. Two documents are the same where their format, their content and their
+is recorded with no selection, since none was committed with it. A history holding a single state, as it does before
+anything is recorded, takes the host's document in that state's place, so a host loading its document after the first
+render adds no undo step. Two documents are the same where their format, their content and their
 attachments are, the attachments compared item by item, so a host binding back a copy of the document the composer
 raised, in a list of its own, adds no state.
 
