@@ -367,31 +367,47 @@ is a `<textarea>`, so it renders the list part the text area renders.
 
 An accepted suggestion, and a text insertion, are each one operation on the composer's history:
 
-1. **The editor settles what the reader typed before it,** so the typing is a state of its own.
-2. **The composer records the document as it stands, with the selection it held just before the operation,** which
-   replaces the selection of the state on top where the document is the same.
-3. **The editor writes the operation and commits it at once,** and the composer records the new document with the
-   selection it left.
+1. **The editor settles what the reader typed before it,** so the typing is a state of its own, and a document the host
+   bound since the history's last state becomes a state of its own too.
+2. **The editor writes the operation and commits it at once,** and the composer records the new document with the
+   selection it left, and with the selection the editor held just before the operation as the state's previous
+   selection.
 
-Undo then restores the text and the selection before the operation, and redo restores the operation and its
-selection. The history hands back a state, the document with the selection recorded with it, and the editor that
-shows the restored document, where it is the active one, takes the focus with its caret there, as a toolbar command
-gives it the focus:
+**Each state keeps two selections:** its `Selection`, the caret as it stood when the state was committed, and its
+`PreviousSelection`, where the caret stood in the state below as the change to it began. A state the reader's typing
+committed holds the caret its commit read and the one the typing began at, and an operation's holds the selection
+after it and the one before it. Undo answers the state below with the undone state's previous selection, where it has
+one, and redo answers the redone state as it stands. So undo puts the caret where the undone change began, and redo
+puts back the caret as it stood when the redone state was committed, and neither overwrites the other: a state's own
+selection stays the one recorded as it was committed, for a redo back to it. A record of the document the top state
+already holds replaces that state's selection, and its previous selection where the record names one, so a state
+stays one state.
+
+The history hands back a state, the document with the selection recorded with it, and the editor that shows the
+restored document, where it is the active one, takes the focus with its caret there, as a toolbar command gives it the
+focus:
 
 ```csharp
 public interface IComposerHistory
 {
+    void Record(ComposerDocument document, ComposerSelection? selection, ComposerSelection? previousSelection)
+        => Record(document, selection);
     ComposerHistoryState? Undo();
     ComposerHistoryState? Redo();
-    // CanUndo, CanRedo, Record and Clear as before
+    // CanUndo, CanRedo, the two-parameter Record and Clear as before
 }
 
-public sealed record ComposerHistoryState(ComposerDocument Document, ComposerSelection? Selection);
+public sealed record ComposerHistoryState(ComposerDocument Document, ComposerSelection? Selection)
+{
+    public ComposerSelection? PreviousSelection { get; init; }
+}
 ```
 
-**Each state carries the selection its editor left:** a state the reader's typing committed, the caret the commit
-left, and an operation's, the selection after it. The rich text canvas's commit carries its caret in the text edits
-that bring the typing to .NET, in the offsets the canvas reports its selection in, as
+A history of a host's own that implements only the two-parameter `Record` keeps working: the new overload's default
+drops the previous selection, so its undo answers the state below with the selection that state recorded.
+
+The text edits that bring the typing to .NET carry the caret it began at, and the rich text canvas's commit the caret
+it left too, in the offsets the canvas reports its selection in, as
 [the DOM watcher and engine design](dom-watcher-engine-design.md#formas-needs-as-queries) sets out. A state recorded
 with no selection restores the document alone, the caret and the focus staying where the reader has them.
 
