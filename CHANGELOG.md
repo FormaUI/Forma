@@ -21,8 +21,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   cancel hands the focus back to what opened the dialog. An insertion is one operation on the history, so undo puts
   back the text and the selection before it, and redo both after it. Undo and Redo pressed on the toolbar give the
   editor that shows the state, where it is the active one, the focus with the selection the state holds, as the
-  toolbar's other commands give it the focus; a state that holds no selection leaves the focus where it was. Three
-  changes break what `1.0.0-rc.3` allowed:
+  toolbar's other commands give it the focus; a state that holds no selection leaves the focus where it was. This
+  answers [a second host's request 60](docs/features-status.md#a-second-hosts-requests). Three changes break what
+  `1.0.0-rc.3` allowed:
   - **`IComposerDialogInteraction` declares `CancelAsync`, with no default implementation.** A default would say
     nothing of what cancelling does. An implementation of the interface, a test double among them, implements it:
 
@@ -132,11 +133,14 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A finger's pan along a `FormaFreezePane`'s axis scrolls it, so the strips of `FormaTabs`, `FormaLinkTabs` and
   `FormaCommandBar` scroll sideways under a touch screen, and a block pane up and down. The pane let a finger pan only
   across its axis, which left its content where it stood. A pan across a pane still scrolls the page, and a pinch over
-  one, a `FormaDataGrid`'s among them, now zooms the page.
+  one, a `FormaDataGrid`'s among them, now zooms the page. This answers
+  [a second host's request 63](docs/features-status.md#a-second-hosts-requests).
 - A `FormaCheckBox`'s label stands a touch target tall under a coarse pointer, its box in the middle, as a
-  `FormaRadioGroup`'s option does, where it stood as tall as its box, 24 pixels.
+  `FormaRadioGroup`'s option does, where it stood as tall as its box, 24 pixels. This answers
+  [a second host's request 64](docs/features-status.md#a-second-hosts-requests).
 - A `FormaBreadcrumb`'s link stands a touch target tall under a coarse pointer, its line in the middle, and as wide
-  where its name is shorter, as its buttons do, where it stood 32 pixels tall and as wide as its name.
+  where its name is shorter, as its buttons do, where it stood 32 pixels tall and as wide as its name. This answers
+  [a second host's request 65](docs/features-status.md#a-second-hosts-requests).
 - A `FormaCheckBox` no label encloses takes a press anywhere in a square a touch target wide around its box under a
   coarse pointer, where a finger had the box's 24 pixels alone. A control standing within 10 pixels of such a box gives
   it the presses that land in the overlap, as
@@ -163,17 +167,20 @@ set out. What Forma gained before its first release, month by month, is in [the 
   it. It admits each page as `AuthorizeRouteView` does, and keeps the displayed page and its layout's instance on
   screen while the next page is authorized, drawing a refusal in the layout the refused page names. A change of the
   authentication state withdraws the page at once and builds the layout and the page anew for the next person, as
-  [the authorize route view design](docs/authorize-route-view-design.md) sets out.
+  [the authorize route view design](docs/authorize-route-view-design.md) sets out. This answers
+  [a second host's request 56](docs/features-status.md#a-second-hosts-requests).
 - An item of `FormaDataList`, `FormaDataCards`, `FormaDataGrid` or `FormaDataTree` takes the pointer where a press
   on it does something: it selects or checks the item, opens a folder, or reaches the host's `OnItemClick`. Every item
   kept the arrow. A view of a host's own reads the same answer from `IDataView<TItem>.RespondsToPress`, as
-  [the data view design](docs/data-view-design.md#selection) sets out.
+  [the data view design](docs/data-view-design.md#selection) sets out. This answers
+  [a second host's request 57](docs/features-status.md#a-second-hosts-requests).
 - `FormaToastContainer` stands in the browser's top layer, shown there again as each toast arrives, so a toast raised
   while a modal dialog is open shows above the dialog rather than under it. The dialog keeps the page outside it inert,
   so that toast can't be reached until the dialog closes, and one with a duration can leave before then, as
   [the feedback README](src/Framework/Forma.Framework.Feedback/README.md#toasts) says. The DOM engine's element gains
   `TopLayer`, which shows a manual popover in the top layer and shows it there again at each new
-  `TopLayerOptions.Revision`.
+  `TopLayerOptions.Revision`. This answers
+  [a second host's request 58](docs/features-status.md#a-second-hosts-requests).
 - `FormaWorldMap`'s cluster writes how many countries it holds after a plus sign, as "+21", so on a map of counts it
   never reads as a value, as [the world map design](docs/world-map-design.md) sets out.
 
@@ -360,7 +367,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   marked current by a bar and a weight as well as its color, as a tab of `FormaLinkTabs` is current. While the
   component is narrow, by its own width, its links fold into a disclosure above the page that names the current page
   and opens with no script. A host gives its links in `SideNavigationGroup` records of `SideNavigationLink` values,
-  each link carrying an optional icon and count.
+  each link carrying an optional icon and count. This answers
+  [a host's request 48](docs/features-status.md#a-hosts-requests).
 - A `FormaFrame`, and the `FormaChrome` or `FormaWindow` it moves, comes to rest where the reader lets go of a drag and
   tells its host once the drag ends, as [the window design](docs/window-design.md#formaframe) sets out. A measure
   landing part-way through a drag, as the frame's first can just after its script attaches, told the host where the
@@ -846,6 +854,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   repeats, border the two densest classes' countries in the surface, so neighbors stay apart, and leave a country
   without a value plain.
   `WorldMapCountries.Codes` lists the codes the map knows, and Forma's language packs carry the countries' names.
+  This answers [a host's request 49](docs/features-status.md#a-hosts-requests).
 - `ThemeContrast`, in `formaui-net.Framework.Themes.Testing`, holds a theme's map scale to its target: each of
   `--map-land-color` and `--map-scale-1-color` to `--map-scale-5-color` stands further from the flat backdrop in OKLab
   lightness than the one before it, by `ThemeContrastTargets.MapScaleStep`, 6 by default. The report lists each step
@@ -861,7 +870,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   language an editor shows. Each language is marked by how much of the editor's text is written in it, all, part or
   none, by a shape and a word as well as a color, can be marked read-only, and has its name drawn in its own language
   and direction. A host gives its languages as `LanguageOption<TValue>` values, each carrying the host's own value for
-  the language, and the picker raises `ValueChanged` with the value of the language chosen.
+  the language, and the picker raises `ValueChanged` with the value of the language chosen. This answers
+  [a host's request 43](docs/features-status.md#a-hosts-requests).
 - `FormaDropDownMenu` keeps the room of the chosen item's mark in every item of a set, so what an item draws at its
   end, as a `FormaLanguagePicker` language's state, lines up whichever item is chosen, and a menu holding a set keeps
   its width as the choice changes.
