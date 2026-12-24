@@ -7,9 +7,9 @@ Installs the Android environment the gate's Android checks run in, as .config/an
 
 .DESCRIPTION
 The environment is the JDK the Android build runs with, the Android SDK's packages the checks need and the emulator
-they run on. The JDK is an Eclipse Temurin release, downloaded from Adoptium, checked against the SHA-256 Adoptium
-publishes for it and unpacked into the repository's ignored .sandbox/android, beside the emulator's
-virtual device. A request to Adoptium that fails on the way, dropped, stalled or answered by a busy server, is made
+they run on. The JDK is an Eclipse Temurin release, downloaded from Adoptium's release on GitHub, checked against
+the SHA-256 the declaration pins for the machine's platform and unpacked into the repository's ignored
+.sandbox/android, beside the emulator's virtual device. A download that fails on the way, dropped, stalled or answered by a busy server, is made
 again, up to four times, each failure reported. The packages and the emulator's system image go into the Android SDK ANDROID_HOME or ANDROID_SDK_ROOT
 names, or the one at the platform's default place, which the maui-android workload installs; a machine with none is
 told how to install one.
@@ -61,6 +61,13 @@ function Read-Declaration {
     $emulator = $declaration.emulator
     $problems = @(
         if ($declaration.jdk -notmatch '^\d+(\.\d+)*\+\d+$') { "jdk '$($declaration.jdk)' isn't a Temurin release such as 21.0.13+9" }
+        if ($declaration['jdkChecksums'] -isnot [System.Collections.IDictionary] -or $declaration['jdkChecksums'].Count -eq 0) { 'jdkChecksums isn''t a map of platforms to the SHA-256 of the JDK''s package' }
+        else {
+            foreach ($platform in $declaration.jdkChecksums.Keys) {
+                if ($platform -cnotmatch '^(linux|mac|windows)-(x64|aarch64)\z') { "jdkChecksums names '$platform', which isn't a platform such as linux-x64" }
+                if ($declaration.jdkChecksums[$platform] -cnotmatch '^[0-9a-f]{64}\z') { "jdkChecksums.$platform isn't a SHA-256 in lower-case hexadecimal" }
+            }
+        }
         if (@($declaration.packages | Where-Object { $_ -isnot [string] -or $_ -notmatch '^[\w.;-]+$' }).Count -gt 0) { 'packages holds an entry that isn''t an SDK package path' }
         if ($emulator.name -notmatch '^[\w.-]+$') { "emulator.name '$($emulator.name)' isn't a virtual device's name" }
         if ($emulator.image -notmatch '^system-images;[\w.-]+;[\w.-]+;[\w.-]+$') { "emulator.image '$($emulator.image)' isn't a system image's package path" }
@@ -157,8 +164,9 @@ function Invoke-RequestWithRetry([string] $description, [scriptblock] $request) 
     }
 }
 
-# The release's package for this platform, downloaded, checked against Adoptium's checksum and unpacked under the root.
-function Install-Jdk([string] $release) {
+# The release's package for this platform, downloaded from Adoptium's release on GitHub, checked against the SHA-256 the
+# declaration pins for the platform and unpacked under the root.
+function Install-Jdk([string] $release, [System.Collections.IDictionary] $checksums) {
     $os = if ($IsWindows) { 'windows' } elseif ($IsMacOS) { 'mac' } else { 'linux' }
     $architecture = switch ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture) {
         'X64' { 'x64' }
@@ -166,21 +174,31 @@ function Install-Jdk([string] $release) {
         default { throw "Temurin's JDK isn't published for a $_ machine." }
     }
 
-    # A connection that sends nothing for a minute has stalled, and is made again.
-    $releaseAddress = "https://api.adoptium.net/v3/assets/release_name/eclipse/jdk-$([uri]::EscapeDataString($release))?architecture=$architecture&image_type=jdk&os=$os&jvm_impl=hotspot&heap_size=normal&project=jdk"
-    $answer = Invoke-RequestWithRetry "Reading Temurin $release's packages" { Invoke-RestMethod -Uri $releaseAddress -ConnectionTimeoutSeconds 60 -OperationTimeoutSeconds 60 }
-    $package = @($answer.binaries)[0].package
+    $platform = "$os-$architecture"
+    $expected = $checksums[$platform]
+
+    if (-not $expected) {
+        throw "$declarationPath pins no SHA-256 for Temurin $release's $platform package: add the one Adoptium publishes beside the release."
+    }
+
+    # The release's tag and its packages' names follow Adoptium's scheme, so jdk-21.0.13.1+2 holds
+    # OpenJDK21U-jdk_x64_linux_hotspot_21.0.13.1_2.tar.gz.
+    $major = ($release -split '[.+]')[0]
+    $name = "OpenJDK${major}U-jdk_${architecture}_${os}_hotspot_$($release.Replace('+', '_')).$(if ($IsWindows) { 'zip' } else { 'tar.gz' })"
+    $address = "https://github.com/adoptium/temurin$major-binaries/releases/download/jdk-$([uri]::EscapeDataString($release))/$name"
     $downloadFolder = Join-Path $repositoryRoot '.sandbox' 'tmp' "forma-jdk-$([guid]::NewGuid().ToString('N'))"
-    $download = Join-Path $downloadFolder $package.name
+    $download = Join-Path $downloadFolder $name
     New-Item -ItemType Directory -Force -Path $downloadFolder | Out-Null
-    Write-Host "Downloading $($package.link)"
-    Invoke-RequestWithRetry "Downloading $($package.name)" { Invoke-WebRequest -Uri $package.link -OutFile $download -ConnectionTimeoutSeconds 60 -OperationTimeoutSeconds 60 }
+    Write-Host "Downloading $address"
 
     try {
-        $checksum = (Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash
+        # A connection that sends nothing for a minute has stalled, and is made again.
+        Invoke-RequestWithRetry "Downloading $name" { Invoke-WebRequest -Uri $address -OutFile $download -ConnectionTimeoutSeconds 60 -OperationTimeoutSeconds 60 }
 
-        if ($checksum -ne $package.checksum) {
-            throw "$($package.name) doesn't match the SHA-256 Adoptium publishes for it: $checksum, where $($package.checksum) was expected."
+        $checksum = (Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash.ToLowerInvariant()
+
+        if ($checksum -ne $expected) {
+            throw "$name doesn't match the SHA-256 $declarationPath pins for it: $checksum, where $expected was expected."
         }
 
         $unpacked = Join-Path $root "unpacking-$release"
@@ -194,7 +212,7 @@ function Install-Jdk([string] $release) {
             tar -xzf $download -C $unpacked
 
             if ($LASTEXITCODE -ne 0) {
-                throw "tar couldn't unpack $($package.name)."
+                throw "tar couldn't unpack $name."
             }
         }
 
@@ -377,7 +395,7 @@ if (-not (Test-Path -LiteralPath $keepPath)) {
 $jdk = Join-Path $root "jdk-$($declaration.jdk)"
 
 if (-not (Test-Path -LiteralPath (Join-Path (Get-JavaHome $jdk) 'bin'))) {
-    $jdk = Install-Jdk $declaration.jdk
+    $jdk = Install-Jdk $declaration.jdk $declaration.jdkChecksums
 }
 
 if ($record.jdk -and $record.jdk -ne $jdk) {

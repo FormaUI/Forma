@@ -586,14 +586,15 @@ The Android checks and the MAUI example's smoke check on Android reach the devic
 The Android checks run in an environment the repository declares, on every machine alike, so they never depend on
 whatever JDK the Android tooling finds or whichever device another project left attached.
 
-- `.config/android.json` declares it: the Eclipse Temurin JDK the Android builds run with, the Android SDK's packages
-  the checks need beside the `maui-android` workload's, and the emulator they run on, its system image, its device
-  profile, its screen of 1280 by 800 points and its console port, which names its serial.
-- `scripts/Install-Android.ps1` installs it: the JDK, checked against the checksum its publisher gives, into the
-  repository's ignored `.sandbox/android`, beside the emulator's virtual device; and whichever declared
-  package the Android SDK lacks into that SDK, which the workload installs. It records what it installed, so `-Clean`
-  removes that and nothing else, and `-Upgrade` moves an environment installed from an earlier declaration to the
-  current one.
+- `.config/android.json` declares it: the Eclipse Temurin JDK the Android builds run with and the SHA-256 of its
+  package for each platform, the Android SDK's packages the checks need beside the `maui-android` workload's, and the
+  emulator they run on, its system image, its device profile, its screen of 1280 by 800 points and its console port,
+  which names its serial.
+- `scripts/Install-Android.ps1` installs it: the JDK, downloaded from Adoptium's release on GitHub and checked against
+  the SHA-256 the declaration pins for the machine's platform, into the repository's ignored `.sandbox/android`,
+  beside the emulator's virtual device; and whichever declared package the Android SDK lacks into that SDK, which the
+  workload installs. It records what it installed, so `-Clean` removes that and nothing else, and `-Upgrade` moves an
+  environment installed from an earlier declaration to the current one.
 - The browser and mobile steps build the Android projects with its JDK, boot its emulator where it isn't running, and
   run the Android checks on that emulator alone. An emulator a run boots is stopped once the run ends, passed or
   failed, since one left running holds a core of the machine however idle it stands; one the run found running is

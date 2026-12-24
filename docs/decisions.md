@@ -7,6 +7,26 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The Android JDK's checksums are pinned in the repository
+
+*December 25, 2026, by a session, as Adoptium took its API offline over a security incident.*
+
+- **Decided:** `.config/android.json` pins the SHA-256 of the JDK's package for each platform, and
+  `scripts/Install-Android.ps1` downloads the package from Adoptium's release on GitHub and refuses one whose SHA-256
+  differs from the pin. The pins are those Adoptium publishes beside the release on GitHub. Each package they name
+  carries a good signature from Adoptium's signing key, 3B04D753C9050D9A5D343F39843C48A565F8F04B, taken from
+  keyserver.ubuntu.com, and the Windows package holds, file for file, the JDK this machine installed earlier through
+  Adoptium's API, which checked it then.
+- **Decided:** a machine set up before the pins runs `./scripts/Install-Android.ps1 -Upgrade` once, which keeps its
+  JDK and rewrites its record, since the record holds the declaration it was installed from.
+- **Why:** the installer read both the package's address and its checksum from Adoptium's API, so the check was only
+  as sound as that one service. When Adoptium took the API offline, every Android job in CI failed before it started
+  its emulator.
+- **Turned down:** waiting for the API to return, which leaves the check resting on the service under investigation;
+  reading the checksum from GitHub at install time, which still trusts one source for both; the runner's own JDK,
+  which differs from the release every other machine installs; and leaving the pins out of the comparison with a
+  machine's record, which would add code to the installer and the build for the one machine set up before them.
+
 ## A CI job stops at a time limit, and a watchdog finds a stall
 
 *December 24, 2026, by the maintainer, taking a session's proposal and changing it.*
