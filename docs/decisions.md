@@ -18,11 +18,12 @@ release ships in it.*
   [the security design](security-design.md#what-forma-writes-into-a-page).
 - **Why:** the browser's sanitizer keeps every declaration that fetches nothing, so a paste or a drop from another
   page put an element fixed to the window, above everything, into the canvas, where it covered the host's page. The
-  registered sanitizer drops positioning from the committed document under the default policy, but the canvas holds
-  what it was given until it is rewritten, and a host's policy may keep positioning in what the preview shows.
+  registered sanitizer drops positioning declarations from the committed document under the default policy, but the
+  canvas holds what it was given until it is rewritten, a host's policy may keep those declarations in what the
+  preview shows, and under every policy a document keeps its classes, which the host's stylesheet can position.
 - **Turned down:** dropping positioning declarations in the browser's sanitizer, which leaves what the preview shows to
-  a host's policy, and gives that sanitizer, whose rule is to drop what fetches an address or runs an expression, a list
-  of properties to keep besides.
+  a host's policy and positioning by a class to the host's stylesheet, and gives that sanitizer, whose rule is to drop
+  what fetches an address or runs an expression, a list of properties to keep besides.
 
 ## A bind of the document before the composer's change undoes the change, which waits on for its answer
 

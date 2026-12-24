@@ -237,7 +237,9 @@ opens as the author left it.
 The library's `forma-prose.css`, which `FormaPageHead` links, styles an authored document:
 headings, quotes, code, lists, tables, figures and links. A host renders a document inside an
 element carrying the `forma-prose` class, so readers see it as the canvas and the preview showed
-it.
+it. That element takes `contain: layout paint`, as the canvas and the preview do, so an element the
+document positions, through a class the host's stylesheet positions or a style its policy keeps,
+draws inside it rather than over the host's page.
 
 The video and embed plugins write placeholders, which a host replaces with the player, form or
 widget each stands for:

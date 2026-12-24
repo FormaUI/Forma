@@ -120,7 +120,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaRichTextEditor`'s canvas and the composer's preview draw their document inside their own box, as
   `FormaFileViewer` draws a converted page, so an element the document positions covers nothing of the page around
   them. A paste or a drop from another page could put an element fixed to the window, above everything, into the
-  canvas, where it covered the page as long as the canvas held it.
+  canvas, where it covered the page as long as the canvas held it. [The composer's
+  README](src/Blazor/Forma.Blazor.Composer/README.md#rendering-the-document-to-readers) has a host's reader view hold
+  the document the same way.
 - The composer's Undo goes back to a document the host bound, where an undo of the typing, the editor switch or the
   insertion made after it went back past it to the document before, and an Undo right after the bind went back past
   the host's document, which a Redo then lost. A document the host binds since the history's last state becomes a
