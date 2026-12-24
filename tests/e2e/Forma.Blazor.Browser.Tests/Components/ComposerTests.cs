@@ -1064,9 +1064,9 @@ public sealed class ComposerTests
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_give_the_canvas_the_focus_after_text_typed_into_a_format_armed_at_the_caret_once_a_redo_restores_its_commit_on_leaving(string runtime)
         {
-            // Arrange — Bold armed after "Draft", "big" typed into it and the canvas left in the input of its last key, before the pause can
-            // commit, so the leaving drops the marker and commits
-            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text");
+            // Arrange — Bold armed after "Draft", "big" typed into it and the canvas left in the input of its last key, the canvas's pause
+            // held so it never commits between the keys, and the leaving drops the marker and commits
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text", page => TimerHold.InstallAsync(page, "RichTextEditor"));
             await using var _ = context;
             await WaitForInputRouteAsync(page, "#check .forma-composer-rich-text-canvas", "format.bold");
             await PlaceCanvasCaretAsync(page, canvas);
