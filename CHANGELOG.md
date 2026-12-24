@@ -146,6 +146,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   named by a single letter stood 40 pixels wide.
 - The download a `FormaFileViewer` offers for a file it can't show stands a touch target tall under a coarse pointer,
   its line in the middle, where it stood as tall as its line, 24 pixels.
+- Content a `FormaVisibility` holds stays where it shows while it opens, when the focus or a scroll into view reaches
+  it. It scrolled within its clipped box and moved back as the opening went on, so in WebKit a press on an action
+  behind the share menu's More could land on the action and be released beside it, running nothing.
 
 ## `1.0.0-rc.3`
 

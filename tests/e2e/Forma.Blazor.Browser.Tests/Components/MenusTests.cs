@@ -354,6 +354,49 @@ public sealed class MenusTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_keep_an_action_behind_more_where_it_shows_while_more_opens(string runtime)
+        {
+            // Arrange — the menu open, the opening of the actions behind More held 50 ms in, so the action the focus reaches is still clipped
+            var (context, page) = await OpenAsync(host, runtime, "share-menu");
+            await using var _ = context;
+            var menu = page.GetByRole(AriaRole.Menu);
+            await page.Locator("#share").ClickAsync();
+            await WaitForLayerAsync(page.Locator("[popover]").Filter(new() { Has = menu }));
+            await page.EvaluateAsync(HoldOpening);
+            await menu.GetByRole(AriaRole.Menuitem, new() { Name = "More", Exact = true }).ClickAsync();
+            await WaitInPageAsync(page, "() => (window.formaHeldOpening?.length ?? 0) > 0", "() => `the page held ${window.formaHeldOpening?.length ?? 0} transitions of the opening`", null, "More's opening wasn't held");
+            var archive = menu.GetByRole(AriaRole.Menuitem, new() { Name = "Archive", Exact = true });
+
+            // Act — the focus reaches the action, scrolling it into view as the keys do, and the opening then runs to its end
+            await FocusWhenEnabledAsync(archive);
+            var heldTop = await archive.EvaluateAsync<double>("action => action.getBoundingClientRect().top");
+            await page.EvaluateAsync("() => Promise.all(window.formaHeldOpening.map(transition => { transition.finish(); return transition.finished; }))");
+
+            // Assert
+            Assert.Equal(heldTop, await archive.EvaluateAsync<double>("action => action.getBoundingClientRect().top"));
+        }
+
+        // Holds the transitions of the opening of the actions behind More 50 ms in, from the class change that starts them.
+        private const string HoldOpening = """
+            () => {
+                const visibility = document.querySelector('[role=menu] .forma-visibility.is-animated');
+                const observer = new MutationObserver(() => {
+                    if (visibility.classList.contains('is-shown')) {
+                        observer.disconnect();
+                        const transitions = visibility.getAnimations({ subtree: true });
+                        for (const transition of transitions) {
+                            transition.pause();
+                            transition.currentTime = 50;
+                        }
+                        window.formaHeldOpening = transitions;
+                    }
+                });
+                observer.observe(visibility, { attributes: true, attributeFilter: ['class'] });
+            }
+            """;
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_offer_the_platform_s_share_surface_where_the_browser_has_one_and_hand_it_the_item(string runtime)
         {
             // Arrange — a share surface standing in for the platform's, which records what it was handed

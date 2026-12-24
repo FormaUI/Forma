@@ -29,6 +29,9 @@
     }
 }
 
+/* Clipped with no scroll, so content a focus reaches while the row opens stays where it shows, at no least size either way. */
 .forma-visibility-inner {
-    overflow: hidden;
+    min-block-size: 0;
+    min-inline-size: 0;
+    overflow: clip;
 }
