@@ -1688,6 +1688,26 @@ describe('RichTextEditor', () => {
             expect([range.startContainer.textContent, range.startOffset]).toEqual(['Hello world', 8]);
         });
 
+        it('keeps the caret an edit left as the canvas takes the focus again before the browser tells of the change', () => {
+            attach(editor, { owner });
+            selectInParagraph(5, 5);
+            placeCaretUntold(8);
+            editor.dispatchEvent(new Event('input', { bubbles: true }));
+            // The focus goes elsewhere and the selection with it, before the browser tells of the edit's caret.
+            const elsewhere = document.createElement('p');
+            elsewhere.textContent = 'Words';
+            document.body.append(elsewhere);
+            const outside = document.createRange();
+            outside.setStart(elsewhere.firstChild, 2);
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(outside);
+
+            editor.focus();
+            const range = window.getSelection().getRangeAt(0);
+
+            expect([range.startContainer.textContent, range.startOffset]).toEqual(['Hello world', 8]);
+        });
+
         it('puts the selection the next edit lands on back as the canvas takes the focus after a press let go outside it', () => {
             attach(editor, { owner });
             selectInParagraph(5, 5);

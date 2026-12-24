@@ -500,7 +500,11 @@ class RichTextEditor {
         this.#memory.save();
     }
 
+    // An edit remembers the caret it left at once, ahead of the selection change the browser tells of later, so a focus or a restore
+    // that comes between puts back where the author is typing.
     #handleInput(event) {
+        this.#memory.save();
+
         const drag = this.#ownDrag();
         if (event.inputType === 'insertFromDrop' && drag) {
             drag.isDroppedHere = true;
