@@ -9,6 +9,8 @@
     padding: var(--space-4);
     background-color: var(--muted-bg-color);
     overflow: auto;
+    /* The document draws inside the preview whatever it positions. */
+    contain: layout paint;
     box-sizing: border-box;
 }
 

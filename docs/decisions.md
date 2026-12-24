@@ -7,6 +7,23 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The composer's canvas and preview hold what their document positions
+
+*December 24, 2026, by a session, for `1.0.0-rc.4`, under the maintainer's standing word that a fix found before a
+release ships in it.*
+
+- **Decided:** the rich text canvas and the composer's preview contain their document's layout and paint, as
+  `FormaFileViewer` contains a converted page, so an element the document positions draws inside the surface. The
+  rule is in [the composer's design](composer-design.md#6-security) and
+  [the security design](security-design.md#what-forma-writes-into-a-page).
+- **Why:** the browser's sanitizer keeps every declaration that fetches nothing, so a paste or a drop from another
+  page put an element fixed to the window, above everything, into the canvas, where it covered the host's page. The
+  registered sanitizer drops positioning from the committed document under the default policy, but the canvas holds
+  what it was given until it is rewritten, and a host's policy may keep positioning in what the preview shows.
+- **Turned down:** dropping positioning declarations in the browser's sanitizer, which leaves what the preview shows to
+  a host's policy, and gives that sanitizer, whose rule is to drop what fetches an address or runs an expression, a list
+  of properties to keep besides.
+
 ## A bind of the document before the composer's change undoes the change, which waits on for its answer
 
 *December 24, 2026, by a session, from an independent review of the answer rule in the next entry, for `1.0.0-rc.4`.*

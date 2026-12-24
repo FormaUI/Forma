@@ -23,6 +23,8 @@
     font-size: var(--font-size-base);
     line-height: var(--line-height-prose);
     overflow-y: auto;
+    /* The document draws inside the canvas whatever it positions. */
+    contain: layout paint;
     word-break: break-word;
 }
 

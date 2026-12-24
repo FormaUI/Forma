@@ -15,6 +15,25 @@ public sealed class ComposerTests
         // The print a document's frame makes, recorded with what it was given to print.
         private const string RecordingFramePrint = "const contentWindow = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow'); Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', { configurable: true, get() { const framed = contentWindow.get.call(this); if (framed) { const frame = this; framed.print = () => { window.formaPrinted = { title: frame.contentDocument.title, html: frame.contentDocument.body.innerHTML }; }; } return framed; } });";
 
+        // An element fixed to the whole window and above everything, as markup can position one.
+        private const string Cover = "<span class=\"cover\" style=\"position: fixed; inset: 0; z-index: 2147483647; background-color: red\">cover</span>";
+
+        // Where the cover a surface holds draws: "inside" where its box stays within the surface's and the page's corner, outside the
+        // composer, doesn't show it, and otherwise both boxes and what the corner shows.
+        private const string ReadCover = """
+            surface => {
+                const cover = surface.querySelector('.cover');
+                const drawn = cover.getBoundingClientRect();
+                const box = surface.getBoundingClientRect();
+                const corner = document.elementFromPoint(1, 1);
+                const isInside = drawn.left >= box.left && drawn.top >= box.top && drawn.right <= box.right && drawn.bottom <= box.bottom;
+                const describe = rect => `${rect.left},${rect.top} ${rect.width}x${rect.height}`;
+                return isInside && corner !== cover
+                    ? 'inside'
+                    : `the cover draws at ${describe(drawn)} over the surface at ${describe(box)}, the page's corner showing ${corner === cover ? 'the cover' : corner?.localName}`;
+            }
+            """;
+
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_stand_its_bars_in_one_row_a_finger_swipes_under_a_coarse_pointer(string runtime)
@@ -292,6 +311,41 @@ public sealed class ComposerTests
             await Assertions.Expect(bar).ToBeVisibleAsync();
             await bar.GetByRole(AriaRole.Button, new() { Name = "Italic", Exact = true }).ClickAsync();
             await Assertions.Expect(canvas.Locator("i")).ToHaveTextAsync("Hello");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_draw_what_a_paste_positions_inside_the_canvas(string runtime)
+        {
+            // Arrange
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime);
+            await using var _ = context;
+            await SelectTypedAsync(page, canvas, "Hello");
+
+            // Act — a paste of the cover over "Hello", which the canvas puts in itself through its sanitizer
+            await canvas.EvaluateAsync("(canvas, cover) => { const transfer = new DataTransfer(); transfer.setData('text/html', cover); transfer.setData('text/plain', 'cover'); canvas.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true })); }", Cover);
+            await Assertions.Expect(canvas.Locator(".cover")).ToHaveTextAsync("cover");
+
+            // Assert
+            Assert.Equal("inside", await canvas.EvaluateAsync<string>(ReadCover));
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_draw_what_its_document_positions_inside_the_preview(string runtime)
+        {
+            // Arrange
+            var (context, page, _) = await OpenComposerAsync(host, runtime);
+            await using var __ = context;
+            await page.Locator("#check").GetByRole(AriaRole.Tab, new() { Name = "Preview", Exact = true }).ClickAsync();
+            var preview = page.Locator("#check .forma-composer-preview");
+            await Assertions.Expect(preview).ToBeVisibleAsync();
+
+            // Act — the cover put in the preview's page, as a document a host's markup policy keeps it in is drawn there
+            await preview.EvaluateAsync("(preview, cover) => preview.querySelector('article').insertAdjacentHTML('beforeend', cover)", Cover);
+
+            // Assert
+            Assert.Equal("inside", await preview.EvaluateAsync<string>(ReadCover));
         }
 
         [Theory]
