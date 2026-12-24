@@ -377,6 +377,115 @@
         }
 
         [Fact]
+        public void Should_mark_itself_busy_and_disable_its_close_button_and_cancel_action_while_busy()
+        {
+            // Arrange
+            using var ctx = new FormaDialogTests();
+
+            // Act
+            var cut = ctx.Render(
+                @<FormaDialog Opened="true" Busy="true" OnClose="@(() => { })" Title="Test" />);
+
+            // Assert — the confirming action stays the reader's
+            Assert.Multiple(
+                () => Assert.Equal("true", cut.Find("dialog").GetAttribute("aria-busy")),
+                () => Assert.True(cut.Find(".forma-dialog-header button").HasAttribute("disabled")),
+                () => Assert.True(cut.Find(".forma-dialog-footer-actions button:first-child").HasAttribute("disabled")),
+                () => Assert.False(cut.Find(".forma-dialog-footer-actions button:last-child").HasAttribute("disabled")));
+        }
+
+        [Fact]
+        public void Should_not_mark_itself_busy_while_it_is_not()
+        {
+            // Arrange
+            using var ctx = new FormaDialogTests();
+
+            // Act
+            var cut = ctx.Render(
+                @<FormaDialog Opened="true" OnClose="@(() => { })" Title="Test" />);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.False(cut.Find("dialog").HasAttribute("aria-busy")),
+                () => Assert.False(cut.Find(".forma-dialog-header button").HasAttribute("disabled")),
+                () => Assert.False(cut.Find(".forma-dialog-footer-actions button:first-child").HasAttribute("disabled")));
+        }
+
+        [Theory]
+        [InlineData(DismissBehavior.Dismiss, DismissReason.Escape)]
+        [InlineData(DismissBehavior.Cancel, DismissReason.CloseRequest)]
+        public async Task Should_take_no_dismissal_the_router_hands_it_while_busy(DismissBehavior action, DismissReason reason)
+        {
+            // Arrange
+            using var ctx = new FormaDialogTests();
+            var closes = 0;
+            var cancels = 0;
+            var cut = ctx.Render(
+                @<FormaDialog Opened="true" Busy="true" OnClose="@(() => closes++)" OnCancel="@(() => cancels++)" />);
+            Assert.Single(GetRegistrations(ctx));
+
+            // Act
+            await ctx.Router.DismissAsync(cut.FindComponent<FormaDialog>().Instance.RootElement, action, reason);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.DoesNotContain(ctx.Dialog.Invocations, invocation => invocation.Identifier == "close"),
+                () => Assert.Equal(0, closes),
+                () => Assert.Equal(0, cancels));
+        }
+
+        [Fact]
+        public async Task Should_take_a_dismissal_once_no_longer_busy()
+        {
+            // Arrange
+            using var ctx = new FormaDialogTests();
+            var cut = ctx.Render<FormaDialog>(parameters => parameters
+                .Add(p => p.Opened, true)
+                .Add(p => p.Busy, true)
+                .Add(p => p.OnClose, () => { }));
+            cut.Render(parameters => parameters.Add(p => p.Busy, false));
+
+            // Act
+            await ctx.Router.DismissAsync(cut.Instance.RootElement, DismissBehavior.Dismiss, DismissReason.Escape);
+
+            // Assert
+            Assert.Contains(ctx.Dialog.Invocations, invocation => invocation.Identifier == "close");
+        }
+
+        [Fact]
+        public async Task Should_close_handing_the_focus_to_the_element_its_owner_names_while_busy()
+        {
+            // Arrange
+            using var ctx = new FormaDialogTests();
+            var cut = ctx.Render(
+                @<FormaDialog Opened="true" Busy="true" OnClose="@(() => { })" />);
+            var dialog = cut.FindComponent<FormaDialog>().Instance;
+
+            // Act
+            await cut.InvokeAsync(() => dialog.CloseAsync(new ElementReference("editor")));
+
+            // Assert
+            var close = Assert.Single(ctx.Dialog.Invocations, invocation => invocation.Identifier == "close");
+            Assert.Equal("editor", Assert.IsType<ElementReference>(Assert.Single(close.Arguments)).Id);
+        }
+
+        [Fact]
+        public async Task Should_raise_its_close_for_a_close_the_browser_made_before_it_was_busy()
+        {
+            // Arrange — the browser closed the dialog on a scrim click before the busy render reached it
+            using var ctx = new FormaDialogTests();
+            var closes = 0;
+            var cut = ctx.Render(
+                @<FormaDialog Opened="true" Busy="true" OnClose="@(() => closes++)" />);
+
+            // Act
+            await cut.Find("dialog").TriggerEventAsync("onclose", new EventArgs());
+
+            // Assert — the dialog has gone, so its owner hears of it
+            Assert.Equal(1, closes);
+        }
+
+        [Fact]
         public async Task Should_leave_the_dialog_open_when_the_router_ignores_the_request()
         {
             // Arrange

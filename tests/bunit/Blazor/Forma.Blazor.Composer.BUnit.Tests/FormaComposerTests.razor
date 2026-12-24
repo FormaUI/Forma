@@ -3248,6 +3248,52 @@
         }
 
         [Fact]
+        public async Task Should_keep_the_dialog_busy_while_the_editor_puts_its_insertion_in()
+        {
+            // Arrange - an editor that holds the insertion
+            using var ctx = new FormaComposerTests();
+            var editor = new HeldEditorPlugin();
+            var cut = RenderComposer(ctx, new TestModel(), editor);
+            var body = await OpenConfirmingAsync(cut);
+            var isBusyWhileAnswering = cut.FindComponent<FormaDialog>().Instance.Busy;
+
+            // Act - the body answers, and the editor holds the insertion, then puts it in
+            Task confirmation = Task.CompletedTask;
+            await cut.InvokeAsync(() => { confirmation = body.Dialog!.ConfirmAsync(); });
+            var isBusyWhileInserting = cut.FindComponent<FormaDialog>().Instance.Busy;
+            await cut.ReleaseAsync(() => editor.Gate.SetResult(true));
+            await confirmation;
+
+            // Assert - busy only while the editor held the insertion, and closed once it went in
+            Assert.Multiple(
+                () => Assert.False(isBusyWhileAnswering),
+                () => Assert.True(isBusyWhileInserting),
+                () => Assert.False(cut.FindComponent<FormaComposerDialog>().Instance.Opened));
+        }
+
+        [Fact]
+        public async Task Should_keep_the_dialog_open_and_no_longer_busy_with_its_refusal_once_the_editor_refuses_the_insertion()
+        {
+            // Arrange - an editor that holds the insertion
+            using var ctx = new FormaComposerTests();
+            var editor = new HeldEditorPlugin();
+            var cut = RenderComposer(ctx, new TestModel(), editor);
+            var body = await OpenConfirmingAsync(cut);
+            Task confirmation = Task.CompletedTask;
+            await cut.InvokeAsync(() => { confirmation = body.Dialog!.ConfirmAsync(); });
+
+            // Act
+            await cut.ReleaseAsync(() => editor.Gate.SetResult(false));
+            await confirmation;
+
+            // Assert - open with the composer's refusal, and the reader free to dismiss it again
+            Assert.Multiple(
+                () => Assert.True(cut.FindComponent<FormaComposerDialog>().Instance.Opened),
+                () => Assert.False(cut.FindComponent<FormaDialog>().Instance.Busy),
+                () => Assert.Contains("This could not be inserted into the document.", cut.Markup, StringComparison.Ordinal));
+        }
+
+        [Fact]
         public async Task Should_insert_once_for_a_dialog_cancelled_while_the_editor_puts_its_insertion_in()
         {
             // Arrange - an editor that holds the insertion

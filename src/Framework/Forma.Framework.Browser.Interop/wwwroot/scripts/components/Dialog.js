@@ -58,7 +58,8 @@ class Dialog {
         this.#controller = new AbortController();
         const { signal } = this.#controller;
 
-        // A press dragged from the content onto the scrim clicks the dialog too, so the press says where the click began.
+        // A press dragged from the content onto the scrim clicks the dialog too, so the press says where the click began. A busy
+        // dialog, its owner's work under way, takes no dismissal, so it stays open.
         let isPressBesideContent = false;
 
         this.#dialog.addEventListener('pointerdown', event => {
@@ -69,7 +70,7 @@ class Dialog {
             const isBesideContent = event.target === this.#dialog && isPressBesideContent;
             isPressBesideContent = false;
 
-            if (isBesideContent) {
+            if (isBesideContent && this.#dialog.getAttribute('aria-busy') !== 'true') {
                 this.#dialog.close();
             }
         }, { signal });

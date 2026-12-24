@@ -76,7 +76,8 @@ public sealed partial class FormaComposer(
     // Cancels what the open dialog's body does to answer a confirmation once the dialog closes, and identifies the dialog's opening.
     private CancellationTokenSource? _dialogCancellation;
 
-    // Whether the open dialog's confirmation has handed the body's answer to the editor, which a cancel then lets land.
+    // Whether the open dialog's confirmation has handed the body's answer to the editor, which a body's cancel then lets land, and the
+    // dialog, busy, takes no dismissal.
     private bool _isDialogInserting;
 
     // The selection the editor held as the open dialog opened, frozen there, and the revision of the document it was taken in.
@@ -771,7 +772,8 @@ public sealed partial class FormaComposer(
     }
 
     // The body's answer goes into the document only while the opening of the dialog that asked for it is still open, and closes it once
-    // inserted. The dialog is open while its body answers, and inserting once the answer is in the editor's hands.
+    // inserted. The dialog is open while its body answers, and inserting once the answer is in the editor's hands, busy, so no dismissal
+    // closes it before the insertion lands.
     private async Task RunDialogConfirmationAsync()
     {
         if (_dialog is null || DialogBody is not { } body || _dialogCancellation is not { } cancellation)
@@ -800,6 +802,7 @@ public sealed partial class FormaComposer(
         {
             bool isInserted;
             _isDialogInserting = true;
+            StateHasChanged();
 
             try
             {

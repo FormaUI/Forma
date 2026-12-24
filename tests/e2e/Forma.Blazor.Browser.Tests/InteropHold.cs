@@ -12,6 +12,9 @@ public static class InteropHold
     /// <summary>The rich text canvas's script giving the canvas the focus: <c>focus</c>, called with no arguments.</summary>
     public static readonly (string Function, string ArgumentsPattern) CanvasFocus = ("focus", """^\[\]$""");
 
+    /// <summary>The rich text canvas's script putting a link dialog's link in: <c>exec</c>, called with <c>createLink</c> first.</summary>
+    public static readonly (string Function, string ArgumentsPattern) CanvasLink = ("exec", """^\["createLink",""");
+
     /// <summary>The .NET method a text field's edits are delivered to, which the DOM engine calls as the field's text changes or commits.</summary>
     public const string EditDelivery = "EditAsync";
 

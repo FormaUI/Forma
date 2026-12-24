@@ -15,6 +15,9 @@ public sealed partial class FormaComposerDialog : FormaComponentBase
     /// <summary>Whether the dialog is open.</summary>
     [Parameter, EditorRequired] public bool Opened { get; set; }
 
+    /// <summary>Whether the dialog's insertion is under way, during which the dialog takes no dismissal.</summary>
+    [Parameter] public bool Busy { get; set; }
+
     /// <summary>The title shown in the modal header.</summary>
     [Parameter, EditorRequired] public string? Title { get; set; }
 

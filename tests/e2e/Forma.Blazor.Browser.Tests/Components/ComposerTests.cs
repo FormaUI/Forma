@@ -1325,6 +1325,42 @@ public sealed class ComposerTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_keep_the_link_dialog_open_on_escape_while_the_canvas_puts_its_link_in(string runtime)
+        {
+            // Arrange — "text" selected, the link dialog opened on it with its address filled in, and the canvas's command putting the link in
+            // held, as a slow connection carries it late
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text", page => InteropHold.InstallAsync(page, InteropHold.CanvasLink));
+            await using var _ = context;
+            await canvas.ClickAsync();
+            await PressWhenEnabledAsync(canvas, "End");
+            for (var step = 0; step < 4; step++)
+            {
+                await PressWhenEnabledAsync(canvas, "Shift+ArrowLeft");
+            }
+
+            await WaitInPageAsync(page, "() => getSelection().toString() === 'text'", DescribeSelection, null, "The canvas's 'text' wasn't selected");
+            await GetCommand(page, "Insert Link").ClickAsync();
+            var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Insert Link" });
+            await dialog.GetByLabel("URL").FillAsync("https://example.com/docs");
+
+            // Act — Insert pressed and taken, Escape pressed while the canvas's command is held, then the command let through
+            await dialog.GetByRole(AriaRole.Button, new() { Name = "Insert", Exact = true }).ClickAsync();
+            await SettleAsync(page);
+            await page.Keyboard.PressAsync("Escape");
+            await SettleAsync(page);
+            var isOpenAfterEscape = await page.EvaluateAsync<bool>("() => document.querySelector('dialog[open]') !== null");
+            await InteropHold.ReleaseAsync(page);
+            await WaitInPageAsync(page, "() => document.querySelector('dialog[open]') === null && document.activeElement !== document.body", DescribeFocus, null, "No element took the focus from the closed dialog");
+
+            // Assert — the dialog stayed open through Escape, and closed onto the canvas once the link went in, the caret after it
+            Assert.True(isOpenAfterEscape);
+            await Assertions.Expect(canvas.Locator("a")).ToHaveAttributeAsync("href", "https://example.com/docs");
+            await TypeInCanvasAsync(page, " more");
+            await Assertions.Expect(canvas.Locator("p")).ToHaveTextAsync("Draft text more");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_hand_the_focus_back_to_what_opened_a_plugin_s_dialog_once_it_is_cancelled(string runtime)
         {
             // Arrange — the plugin's dialog opened from its command by the keyboard, as a press focuses a button in some engines and not in

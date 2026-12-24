@@ -13,6 +13,9 @@ public abstract class ComposerDialogBase : FormaComponentBase
     /// <summary>Whether the dialog is open.</summary>
     [Parameter] public bool Opened { get; set; }
 
+    /// <summary>Whether the dialog's insertion is under way, during which the dialog takes no dismissal.</summary>
+    [Parameter] public bool Busy { get; set; }
+
     /// <summary>Callback invoked when the dialog is dismissed.</summary>
     [Parameter] public EventCallback OnCancel { get; set; }
 

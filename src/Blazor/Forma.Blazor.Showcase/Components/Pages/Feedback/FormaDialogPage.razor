@@ -1,6 +1,7 @@
 @page "/dialog"
 @attribute [ShowcasePage("FormaDialog")]
 @rendermode InteractiveServer
+@using Forma.Blazor.Components.Inputs
 
 <h1>FormaDialog</h1>
 <p class="description">@L["A dialog that holds the page until it is answered. It is the browser's own dialog underneath, so focus stays inside it, Escape closes it and a screen reader treats it as modal without the library reimplementing any of that."]</p>
@@ -102,6 +103,19 @@
 </div>
 
 <div class="demo-section">
+    <h2>@L["Busy Dialog"]</h2>
+    <p class="description">@L["While its owner's work runs, the dialog takes no dismissal: Escape, a scrim click, the X button and Close leave it open, and its owner still closes it."]</p>
+    <div class="demo-box">
+        <FormaButton Variant="ButtonVariant.Primary" OnClick="() => _showBusy = true">@L["Open Busy Dialog"]</FormaButton>
+        <FormaDialog Opened="_showBusy" Busy="_isBusy" OnClose="() => _showBusy = false" Title="@L["Busy Dialog"]" Options="HideConfirmAction">
+            <Body>
+                <FormaCheckBox @bind-Value="_isBusy">@L["Busy"]</FormaCheckBox>
+            </Body>
+        </FormaDialog>
+    </div>
+</div>
+
+<div class="demo-section">
     <h2>@L["A Menu Inside"]</h2>
     <p class="description">@L["A menu opened inside the dialog closes on the first Escape and leaves the dialog open; the next Escape closes the dialog."]</p>
     <div class="demo-box">
@@ -135,6 +149,8 @@
     private bool _showNoHeader;
     private bool _showNoFooter;
     private bool _showNoScrim;
+    private bool _showBusy;
+    private bool _isBusy = true;
     private bool _showFooterOnly;
     private bool _showFooterWithActions;
     private bool _showWithMenu;

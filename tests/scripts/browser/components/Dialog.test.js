@@ -98,6 +98,19 @@ describe('Dialog', () => {
         expect(dialog.open).toBe(true);
     });
 
+    it('leaves a scrim click alone while the dialog is busy, and closes on one once it is no longer', () => {
+        const handle = attach(dialog);
+        handle.open({ closeOnScrimClick: true });
+        dialog.setAttribute('aria-busy', 'true');
+
+        clickScrim();
+        const isOpenWhileBusy = dialog.open;
+        dialog.removeAttribute('aria-busy');
+        clickScrim();
+
+        expect([isOpenWhileBusy, dialog.open]).toEqual([true, false]);
+    });
+
     it('closes on a scrim click when asked, however often it was opened since', () => {
         const handle = attach(dialog);
         handle.open({ closeOnScrimClick: true });

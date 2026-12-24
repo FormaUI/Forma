@@ -7,13 +7,14 @@
         @attributes="AdditionalAttributes"
         @ref="RootElement"
         aria-labelledby="@(ShowHeader ? TitleId : null)"
+        aria-busy="@(Busy ? "true" : null)"
         @onclose="HandleDialogClose">
     <div class="forma-dialog-dialog">
         @if (ShowHeader)
         {
             <header class="forma-dialog-header">
                 <h5 id="@TitleId">@Title</h5>
-                <FormaCloseButton Label="@L["Close"]" OnClick="RequestCloseAsync" />
+                <FormaCloseButton Label="@L["Close"]" Disabled="Busy" OnClick="HandleCloseAsync" />
             </header>
         }
 
@@ -35,7 +36,7 @@
                     <div class="forma-dialog-footer-actions">
                         @if (Options.ShowCancelAction)
                         {
-                            <FormaButton Variant="ButtonVariant.Secondary" OnClick="HandleDefaultCancelAsync">
+                            <FormaButton Variant="ButtonVariant.Secondary" Disabled="Busy" OnClick="HandleDefaultCancelAsync">
                                 @CancelLabel
                             </FormaButton>
                         }

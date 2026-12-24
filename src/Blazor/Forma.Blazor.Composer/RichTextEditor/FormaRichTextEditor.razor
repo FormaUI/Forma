@@ -38,6 +38,7 @@
         {
             <FormaComposerLinkDialog @ref="_openDialog"
                                      Opened="true"
+                                     Busy="_isDialogInserting"
                                      IsAnchor="_isLinkAnchorMode"
                                      ReopeningResult="_dialog.ExistingResult"
                                      OnInsert="HandleLinkInsertedAsync"
@@ -48,6 +49,7 @@
         {
             <FormaComposerTableDialog @ref="_openDialog"
                                       Opened="true"
+                                      Busy="_isDialogInserting"
                                       OnInsert="HandleTableInsertedAsync"
                                       OnCancel="CancelDialogAsync" />
         }
@@ -56,6 +58,7 @@
         {
             <FormaComposerVideoDialog @ref="_openDialog"
                                       Opened="true"
+                                      Busy="_isDialogInserting"
                                       ReopeningResult="_dialog.ExistingResult"
                                       OnInsert="HandleVideoInsertedAsync"
                                       OnCancel="CancelDialogAsync" />
@@ -65,6 +68,7 @@
         {
             <FormaComposerImageDialog @ref="_openDialog"
                                       Opened="true"
+                                      Busy="_isDialogInserting"
                                       ReopeningResult="_dialog.ExistingResult"
                                       OnInsert="HandleImageInsertedAsync"
                                       OnCancel="CancelDialogAsync" />
@@ -74,6 +78,7 @@
         {
             <FormaComposerEmbedDialog @ref="_openDialog"
                                       Opened="true"
+                                      Busy="_isDialogInserting"
                                       ReopeningResult="_dialog.ExistingResult"
                                       OnInsert="HandleEmbedInsertedAsync"
                                       OnCancel="CancelDialogAsync" />

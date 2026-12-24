@@ -88,7 +88,8 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
     // The open dialog, which closes onto the canvas once the canvas takes its insertion.
     private ComposerDialogBase? _openDialog;
 
-    // Whether the open dialog's insertion is under way, so a confirm pressed again meanwhile inserts nothing more.
+    // Whether the open dialog's insertion is under way, so a confirm pressed again meanwhile inserts nothing more, and the dialog, busy,
+    // takes no dismissal.
     private bool _isDialogInserting;
 
     private RichTextEditorPlugin _editorPlugin = default!;
@@ -477,9 +478,10 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
     private Task HandleEmbedInsertedAsync(EmbedDialogResult result)
         => InsertFromDialogAsync("insertEmbed", result);
 
-    // The canvas tries a dialog's insertion with the dialog open. One it took closes the dialog onto the canvas, which takes the focus in the
-    // step that closes it and then the selection the insertion left as it renders, so the author types on where it went, as a plugin's
-    // dialog closes onto its editor; one it refused closes the dialog handing the focus back to what opened it.
+    // The canvas tries a dialog's insertion with the dialog open and busy, so no dismissal closes it meanwhile. One it took closes the dialog
+    // onto the canvas, which takes the focus in the step that closes it and then the selection the insertion left as it renders, so the
+    // author types on where it went, as a plugin's dialog closes onto its editor; one it refused closes the dialog handing the focus back to
+    // what opened it.
     private async Task InsertFromDialogAsync(string command, ComposerDialogResult result)
     {
         if (_isDialogInserting)
@@ -488,6 +490,7 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
         }
 
         _isDialogInserting = true;
+        StateHasChanged();
 
         try
         {

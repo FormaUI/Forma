@@ -38,6 +38,10 @@ public sealed partial class FormaDialog : FormaElementBase
     /// <summary>The callback invoked when the dialog closes.</summary>
     [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
 
+    /// <summary>Whether the dialog is busy with work its owner does for it, during which it takes no dismissal: Escape, a close request, its close button, its cancel action or a click on its scrim.</summary>
+    /// <remarks>Its owner still closes it, through <see cref="CloseAsync"/> or <see cref="Opened"/>.</remarks>
+    [Parameter] public bool Busy { get; set; }
+
     /// <summary>The title shown in the header, where null hides the header.</summary>
     [Parameter] public string? Title { get; set; }
 
@@ -160,12 +164,17 @@ public sealed partial class FormaDialog : FormaElementBase
     private Task HandleDismissAsync(DismissBehavior action, DismissReason reason)
         => action switch
         {
-            DismissBehavior.Dismiss => RequestCloseAsync(),
+            DismissBehavior.Dismiss => HandleCloseAsync(),
             DismissBehavior.Cancel => HandleDefaultCancelAsync(),
             _ => Task.CompletedTask,
         };
 
+    // The close button and a routed dismissal close the dialog, except while it is busy.
+    private Task HandleCloseAsync()
+        => Busy ? Task.CompletedTask : RequestCloseAsync();
+
     /// <summary>Handles the native dialog's <c>close</c> event.</summary>
+    /// <remarks>A busy dialog raises its close too, since one the browser closed before the busy state reached it has gone.</remarks>
     private async Task HandleDialogClose()
     {
         if (_isOpen)
@@ -192,6 +201,11 @@ public sealed partial class FormaDialog : FormaElementBase
 
     private async Task HandleDefaultCancelAsync()
     {
+        if (Busy)
+        {
+            return;
+        }
+
         if (OnCancel.HasDelegate)
         {
             await OnCancel.InvokeAsync();

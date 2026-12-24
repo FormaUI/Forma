@@ -104,6 +104,7 @@
     {
         <FormaComposerDialog @ref="_dialogShell"
                              Opened="_dialog is not null"
+                             Busy="_isDialogInserting"
                              Title="@DialogBody?.Title"
                              Size="@GetDialogSize(shellSize)"
                              Notice="@DialogBody?.Notice"

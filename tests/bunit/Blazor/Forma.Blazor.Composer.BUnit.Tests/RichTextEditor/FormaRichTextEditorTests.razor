@@ -903,6 +903,37 @@
                 () => Assert.DoesNotContain(canvas.Invocations, invocation => invocation.Identifier == "focus"));
         }
 
+        [Fact]
+        public async Task Should_keep_the_link_dialog_busy_while_the_canvas_puts_the_link_in()
+        {
+            // Arrange — the link dialog open over "foo", and the canvas's command held in the browser
+            using var ctx = new FormaRichTextEditorTests();
+            _ = new TextFieldProbe(ctx);
+            var canvas = ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
+            ctx.JSInterop.SetupModule(DialogPath).SetupModule("attach", _ => true);
+            canvas.Setup<JSTransfer>("beginLinkDialog", _ => true).SetResult(new JSTransfer { Value = InteropAnswer.Parse("""{ "text": "foo", "href": null, "name": null, "opensInNewTab": false, "count": 0 }""") });
+            var exec = new HeldCallHandler<JsonElement>("exec");
+            canvas.AddInvocationHandler(exec);
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichText" />);
+            var plugin = Assert.IsType<RichTextEditorPlugin>(cut.FindComponent<FormaRichTextEditor>().Instance.Editor);
+            await cut.InvokeAsync(() => plugin.RequestLinkDialog());
+            var isBusyAsOpened = cut.FindComponent<FormaDialog>().Instance.Busy;
+
+            // Act — the link inserted, held, then put in
+            Task insertion = Task.CompletedTask;
+            await cut.InvokeAsync(() => { insertion = cut.FindComponent<FormaComposerLinkDialog>().Instance.OnInsert.InvokeAsync(new LinkDialogResult { IsAnchor = false, Name = "foo", Href = "https://example.com/", OpenInNewTab = false }); });
+            var isBusyWhileInserting = cut.FindComponent<FormaDialog>().Instance.Busy;
+            await cut.ReleaseAsync(() => exec.SetResult(InteropAnswer.Parse("""{ "selection": { "start": 3, "end": 3, "blockType": "p", "activeStyles": [] } }""")));
+            await insertion;
+
+            // Assert — busy only while the canvas held the link, and gone once it went in
+            Assert.Multiple(
+                () => Assert.False(isBusyAsOpened),
+                () => Assert.True(isBusyWhileInserting),
+                () => Assert.Empty(cut.FindComponents<FormaComposerLinkDialog>()));
+        }
+
         [Theory]
         [InlineData("""{ "text": 4, "count": 0 }""")]
         [InlineData("""{ "text": "Read more", "count": "1" }""")]
