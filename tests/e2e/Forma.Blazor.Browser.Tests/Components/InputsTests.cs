@@ -694,6 +694,24 @@ public sealed partial class InputsTests
     public sealed class RadioGroup(BrowserHost host)
     {
         [Theory]
+        [MemberData(nameof(ComponentChecks.TouchRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_stand_each_option_a_touch_target_each_way_under_a_touch_screen(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "radio-group");
+            await using var _ = context;
+
+            // Act
+            await TouchScreen.OpenAsync(page);
+            var options = await page.Locator(".forma-radio-group-option").EvaluateAllAsync<double[]>(ComponentChecks.ReadSmallestTarget);
+
+            // Assert — the three groups' nine options, those named by a single letter among them, a touch target's 44 pixels each way
+            Assert.Equal(9, options[0]);
+            Assert.True(options[1] >= 44 - 0.5, $"The narrowest option stands {options[1]}px wide.");
+            Assert.True(options[2] >= 44 - 0.5, $"The shortest option stands {options[2]}px tall.");
+        }
+
+        [Theory]
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_choose_by_a_press_and_move_on_by_the_arrow_keys_past_an_option_it_refuses(string runtime)
         {

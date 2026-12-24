@@ -74,6 +74,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   coarse pointer, where a finger had the box's 24 pixels alone. A control standing within 10 pixels of such a box gives
   it the presses that land in the overlap, as
   [the decision record](docs/decisions.md#a-check-box-no-label-encloses-takes-a-fingers-press-around-it) sets out.
+- A `FormaRadioGroup`'s option stands a touch target wide under a coarse pointer as well as tall, where an option
+  named by a single letter stood 40 pixels wide.
 
 ## `1.0.0-rc.3`
 

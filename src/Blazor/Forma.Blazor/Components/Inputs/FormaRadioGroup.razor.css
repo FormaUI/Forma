@@ -109,6 +109,7 @@
 
 @media (pointer: coarse) {
     .forma-radio-group-option {
+        min-inline-size: var(--target-size-touch);
         min-block-size: var(--target-size-touch);
     }
 

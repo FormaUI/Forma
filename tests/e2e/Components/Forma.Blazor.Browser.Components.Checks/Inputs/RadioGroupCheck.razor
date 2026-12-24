@@ -1,12 +1,13 @@
 @page "/{Runtime}/radio-group"
 @using System.ComponentModel.DataAnnotations
 
-@* A radio group bound in a form to Closed, one of whose options is disabled with a reason, and a required one the form validates,
-   the value chosen shown where the check reads it. *@
+@* A radio group bound in a form to Closed, one of whose options is disabled with a reason, a required one the form validates, and
+   one whose options are named by a single letter, the value chosen shown where the check reads it. *@
 <EditForm Model="_model">
     <DataAnnotationsValidator />
     <FormaRadioGroup TValue="int" Id="check" @bind-Value="_model.Status" Options="Statuses" Label="Status" Layout="RadioGroupLayout.Row" />
     <FormaRadioGroup TValue="int?" Id="priority" @bind-Value="_model.Priority" Options="Priorities" Label="Priority" Layout="RadioGroupLayout.Row" Required="true" />
+    <FormaRadioGroup TValue="int" Id="size" @bind-Value="_model.Size" Options="Sizes" Label="Size" Layout="RadioGroupLayout.Row" />
     <button id="submit" type="submit">Submit</button>
 </EditForm>
 <output id="result">@_model.Status</output>
@@ -22,6 +23,8 @@
 
     private static readonly IReadOnlyList<SelectOption<int?>> Priorities = [new(1, "Low"), new(2, "Urgent")];
 
+    private static readonly IReadOnlyList<SelectOption<int>> Sizes = [new(1, "S"), new(2, "M"), new(3, "L")];
+
     private readonly Entry _model = new();
 
     private sealed class Entry
@@ -30,5 +33,7 @@
 
         [Required(ErrorMessage = "Choose a priority.")]
         public int? Priority { get; set; }
+
+        public int Size { get; set; } = 2;
     }
 }
