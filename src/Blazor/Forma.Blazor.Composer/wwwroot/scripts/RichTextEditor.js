@@ -45,6 +45,9 @@ class RichTextEditor {
     #controller = new AbortController();
     #isDisposed = false;
 
+    /** Whether a press on the canvas is down, so the focus it gives the canvas keeps the caret where it was pressed. */
+    #isPressed = false;
+
     /** The canvas as the source its edits read and write, the commit they take from it, and whether one went unheard. */
     #textSource;
     #commit = null;
@@ -101,6 +104,14 @@ class RichTextEditor {
         target.addEventListener('input', event => this.#handleInput(event), { signal });
         target.addEventListener('focus', () => this.#handleFocus(), { signal });
         target.addEventListener('blur', () => this.#handleBlur(), { signal });
+
+        // A press goes down on the canvas before the focus it gives, and a touch's compatibility press after its pointer is up, so
+        // either marks the press; it ends wherever it is let go, as a drag out of the canvas lets it go outside.
+        target.addEventListener('pointerdown', () => { this.#isPressed = true; }, { signal });
+        target.addEventListener('mousedown', () => { this.#isPressed = true; }, { signal });
+        for (const type of ['pointerup', 'pointercancel', 'mouseup']) {
+            document.addEventListener(type, () => { this.#isPressed = false; }, { signal, capture: true });
+        }
 
         // The input router commits the edit of the element holding the focus before it routes an action from it.
         target.addEventListener('change', () => this.#commitNow(), { signal });
@@ -531,14 +542,11 @@ class RichTextEditor {
         this.#scheduleCommit();
     }
 
-    // A focus handed the canvas from outside, as a closing dialog hands it, finds the selection outside the canvas, where the
-    // browser would put the caret at the canvas's start; the selection the next edit lands on goes back first, the one a dialog
-    // froze among them, which stays frozen for the edit. A selection a press already placed in the canvas stays as it is.
+    // A focus that comes any way but a press on the canvas, a closing dialog handing it back, Tab or a script's focus, puts back
+    // the selection the next edit lands on, the one a dialog froze among them, which stays frozen for the edit, since the browser
+    // may already have put the caret at the canvas's start. A press keeps the caret where it was pressed.
     #handleFocus() {
-        // The selection's anchor says where it stands; WebKit can answer a range it no longer holds.
-        const anchor = Canvas.elementOf(window.getSelection()?.anchorNode);
-
-        if (anchor && this.#canvas.contains(anchor)) {
+        if (this.#isPressed) {
             return;
         }
 

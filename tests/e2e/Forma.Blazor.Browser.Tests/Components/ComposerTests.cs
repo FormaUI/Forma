@@ -1292,6 +1292,56 @@ public sealed class ComposerTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_type_where_the_caret_stood_once_shift_tab_brings_the_focus_back_from_a_cancelled_toolbar_dialog(string runtime)
+        {
+            // Arrange — the caret after "Draft", and the link dialog opened over it from the toolbar, then cancelled, which hands the focus
+            // back to the toolbar's command
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            await PlaceCanvasCaretAsync(page, canvas);
+            await GetCommand(page, "Insert Link").ClickAsync();
+            var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Insert Link" });
+            await PressWhenEnabledAsync(dialog.GetByLabel("URL"), "Escape");
+            await Assertions.Expect(dialog).ToHaveCountAsync(0);
+            await WaitInPageAsync(page, "() => document.activeElement?.closest('[role=toolbar]') !== null", DescribeFocus, null, "The cancelled dialog didn't hand the focus back to the toolbar");
+
+            // Act — the keyboard brings the focus back into the canvas, through the toolbar's controls before it, then typed on at once
+            for (var step = 0; step < 40 && !await page.EvaluateAsync<bool>("() => document.querySelector('#check .forma-composer-rich-text-canvas') === document.activeElement"); step++)
+            {
+                await page.Keyboard.PressAsync("Shift+Tab");
+            }
+
+            await TypeInCanvasAsync(page, "X");
+
+            // Assert — typed where the caret stood as the dialog opened
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftX text</p>");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_type_where_the_canvas_is_pressed_once_a_cancelled_toolbar_dialog_left_its_caret_elsewhere(string runtime)
+        {
+            // Arrange — the caret after "Draft", and the link dialog opened over it from the toolbar, then cancelled
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            await PlaceCanvasCaretAsync(page, canvas);
+            await GetCommand(page, "Insert Link").ClickAsync();
+            var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Insert Link" });
+            await PressWhenEnabledAsync(dialog.GetByLabel("URL"), "Escape");
+            await Assertions.Expect(dialog).ToHaveCountAsync(0);
+            var paragraph = canvas.Locator("p");
+            var box = await paragraph.BoundingBoxAsync() ?? throw new InvalidOperationException("The canvas's paragraph has no box.");
+
+            // Act — the canvas pressed past the paragraph's text, at its end, then typed on at once
+            await paragraph.ClickAsync(new() { Position = new() { X = box.Width - 2, Y = box.Height / 2 } });
+            await TypeInCanvasAsync(page, "X");
+
+            // Assert — typed where the press placed the caret
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft textX</p>");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_hand_the_focus_from_the_link_dialog_s_link_to_the_canvas_while_the_canvas_s_own_call_is_late(string runtime)
         {
             // Arrange — "text" selected, the link dialog opened on it with its address filled in, and the canvas's own call for the focus

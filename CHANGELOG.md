@@ -100,9 +100,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   dialog carries `aria-busy="true"`. Its owner still closes it. The composer and the rich text editor set it while the
   editor puts a dialog's insertion in, where a cancel pressed meanwhile closed the dialog onto the button that opened
   it, and the editor took the focus back a round trip later, though the insertion landed.
-- The rich text canvas that takes the focus from outside, on a Tab into it or as a dialog hands it on, puts back the
-  caret it remembers, the one a dialog froze as it opened among them, so a dialog cancelled hands the author back to
-  where they were typing.
+- The rich text canvas that takes the focus any way but a press on it, on a Tab into it, through a script's focus or
+  as a dialog hands it on, puts back the caret it remembers, the one a dialog froze as it opened among them, so a
+  dialog cancelled hands the author back to where they were typing, in Chromium and Firefox as in WebKit. A press on
+  the canvas keeps the caret where it was pressed.
 - Cancelling the rich text editor's link dialog, or the image, video or embed dialog a double-click on one opened,
   releases the selection the canvas froze as it opened. The canvas kept it, so the next command landed on it: a link
   dialog opened over "foo" and cancelled left Bold to make "foo" bold wherever the author had moved the selection

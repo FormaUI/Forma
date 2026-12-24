@@ -1463,6 +1463,13 @@ describe('RichTextEditor', () => {
             document.dispatchEvent(new Event('selectionchange'));
         }
 
+        // Moves the selection's range to a caret in the paragraph at the offset, as the browser moves it before it tells of the change.
+        function placeCaretUntold(offset) {
+            const range = window.getSelection().getRangeAt(0);
+            range.setStart(editor.querySelector('p').firstChild, offset);
+            range.collapse(true);
+        }
+
         /** Moves the selection into a control of a dialog, as a body's own field takes it. */
         function selectInDialog() {
             const field = document.createElement('input');
@@ -1653,10 +1660,25 @@ describe('RichTextEditor', () => {
             expect({ placed, text: editor.textContent }).toEqual({ placed: [true, true, 'Hello'], text: 'Hello, world' });
         });
 
+        it('puts the selection the next edit lands on back as the canvas takes the focus with the caret the browser put at its start', () => {
+            attach(editor, { owner });
+            selectInParagraph(5, 5);
+            selectInDialog();
+            // Chromium on Tab or a script's focus, and Firefox on every way in, put the caret at the canvas's start before the focus.
+            placeCaretUntold(0);
+
+            editor.focus();
+            const range = window.getSelection().getRangeAt(0);
+
+            expect([range.startContainer.textContent, range.startOffset, range.collapsed]).toEqual(['Hello world', 5, true]);
+        });
+
         it('keeps the selection a press placed in the canvas as the canvas takes the focus', () => {
             attach(editor, { owner });
             selectInParagraph(2, 2);
             selectInDialog();
+            editor.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+            editor.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
             // A press moves the caret the canvas remembers before the browser tells of the change.
             window.getSelection().getRangeAt(0).setStart(editor.querySelector('p').firstChild, 8);
 
@@ -1664,6 +1686,20 @@ describe('RichTextEditor', () => {
             const range = window.getSelection().getRangeAt(0);
 
             expect([range.startContainer.textContent, range.startOffset]).toEqual(['Hello world', 8]);
+        });
+
+        it('puts the selection the next edit lands on back as the canvas takes the focus after a press let go outside it', () => {
+            attach(editor, { owner });
+            selectInParagraph(5, 5);
+            selectInDialog();
+            editor.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+            document.body.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+            placeCaretUntold(0);
+
+            editor.focus();
+            const range = window.getSelection().getRangeAt(0);
+
+            expect([range.startContainer.textContent, range.startOffset]).toEqual(['Hello world', 5]);
         });
     });
 
