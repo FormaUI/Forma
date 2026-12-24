@@ -136,8 +136,7 @@
 }
 
 @media (pointer: coarse) {
-    .forma-multi-select-search,
-    .forma-multi-select-options ::deep .forma-checkbox-label {
+    .forma-multi-select-search {
         min-block-size: var(--target-size-touch);
     }
 }

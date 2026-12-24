@@ -66,6 +66,8 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `FormaCommandBar` scroll sideways under a touch screen, and a block pane up and down. The pane let a finger pan only
   across its axis, which left its content where it stood. A pan across a pane still scrolls the page, and a pinch over
   one, a `FormaDataGrid`'s among them, now zooms the page.
+- A `FormaCheckBox`'s label stands a touch target tall under a coarse pointer, its box in the middle, as a
+  `FormaRadioGroup`'s option does, where it stood as tall as its box, 24 pixels.
 
 ## `1.0.0-rc.3`
 

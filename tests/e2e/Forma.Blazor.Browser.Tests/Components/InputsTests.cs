@@ -7,6 +7,32 @@ public sealed partial class InputsTests
 {
     public sealed class CheckBox(BrowserHost host)
     {
+        // The height of the box's label, and how far the box's middle stands from the label's.
+        private const string ReadLabel = """
+            box => {
+                const label = box.closest('label').getBoundingClientRect();
+                const bounds = box.getBoundingClientRect();
+                return [label.height, Math.abs((bounds.top + bounds.bottom) / 2 - (label.top + label.bottom) / 2)];
+            }
+            """;
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.TouchRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_stand_its_label_a_finger_s_target_tall_with_its_box_in_the_middle_under_a_touch_screen(string runtime)
+        {
+            // Arrange
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "check-box");
+            await using var _ = context;
+
+            // Act
+            await TouchScreen.OpenAsync(page);
+            var label = await page.Locator("#check").EvaluateAsync<double[]>(ReadLabel);
+
+            // Assert — a touch target's 44 pixels, the box in its middle
+            Assert.True(label[0] >= 44 - 0.5, $"The label stands {label[0]}px tall.");
+            Assert.True(label[1] <= 0.5, $"The box's middle stands {label[1]}px from the label's.");
+        }
+
         [Theory]
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_check_by_click_and_uncheck_by_space(string runtime)
