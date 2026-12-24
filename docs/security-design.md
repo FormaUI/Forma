@@ -168,3 +168,9 @@ declaration of its own. The check pages are served under the policy, so a script
 block fails a check. Their policy also allows, by its hash, the empty rule Playwright adds to a page before each
 screenshot in WebKit, so a check that reads a screenshot's pixels there fails only for what Forma emits. The README
 states the policy a host can set and what Forma needs it to allow.
+
+A browser may report a violation of the policy as the sanitizer parses markup that carries an inline event handler, such
+as a page's content a reader pastes or drops into the composer: some versions of Chromium check the handler against
+`script-src-attr` as the markup is parsed, whichever document it is parsed in. Nothing runs, and the sanitizer removes
+the handler before the markup reaches the page, so a host collecting reports through `report-to` or `report-uri`
+receives these as reports of what the policy blocked.
