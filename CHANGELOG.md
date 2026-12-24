@@ -59,8 +59,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   its new `Selection`, a `TextRange` in the offsets of the text the field counts, as
   [the DOM watcher and engine design](docs/dom-watcher-engine-design.md#formas-needs-as-queries) sets out. A script
   that provides an element's text through `TextSources.provide` provides its `selection` too, where the element has
-  one. The rich text editor records that selection with each state the canvas's typing commits, so Undo and Redo of
-  typing put the caret back where the typing left it and give the canvas the focus, for the writer to type on there.
+  one. The rich text editor records that selection with each state the canvas commits, a state of Bold, a list, an
+  alignment, a paste or a drop among them, so Undo and Redo put the caret back where the commit left it and give the
+  canvas the focus, for the writer to type on there.
   `DomReceiver.EditAsync`, which the edits' script calls, takes the selection as its last parameter, so the selection
   arrives with the edit it follows, which breaks what `1.0.0-rc.3` allowed. A caller of its own, as a test double
   sending a field's edits, passes the selection the field holds, or null where it holds none:
