@@ -20,7 +20,8 @@ release ships in it.*
   page put an element fixed to the window, above everything, into the canvas, where it covered the host's page. The
   registered sanitizer drops positioning declarations from the committed document under the default policy, but the
   canvas holds what it was given until it is rewritten, a host's policy may keep those declarations in what the
-  preview shows, and under every policy a document keeps its classes, which the host's stylesheet can position.
+  preview shows, and the browser's sanitizer and the default policy keep a document's classes, which the host's
+  stylesheet can position.
 - **Turned down:** dropping positioning declarations in the browser's sanitizer, which leaves what the preview shows to
   a host's policy and positioning by a class to the host's stylesheet, and gives that sanitizer, whose rule is to drop
   what fetches an address or runs an expression, a list of properties to keep besides.
