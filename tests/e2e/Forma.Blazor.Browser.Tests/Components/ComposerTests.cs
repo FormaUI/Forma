@@ -777,10 +777,13 @@ public sealed class ComposerTests
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft &lt;b&gt;words&lt;/b&gt;</p>");
             await GetCommand(page, "Undo").ClickAsync();
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text</p>");
+            await WaitForCanvasSelectionAsync(page, "Draft text", 6, 10);
             await GetCommand(page, "Redo").ClickAsync();
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft &lt;b&gt;words&lt;/b&gt;</p>");
+            await WaitForCanvasSelectionAsync(page, "Draft <b>words</b>", 18, 18);
             await GetCommand(page, "Undo").ClickAsync();
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text</p>");
+            await WaitForCanvasSelectionAsync(page, "Draft text", 6, 10);
 
             // Assert — the undo put the selection back over "text", where the next words go
             await AddWordsAsync(page, "check", "again");
@@ -812,10 +815,13 @@ public sealed class ComposerTests
             await Assertions.Expect(editor).ToHaveValueAsync("Draft words");
             await GetCommand(page, "Undo", "plain").ClickAsync();
             await Assertions.Expect(editor).ToHaveValueAsync("Draft text");
+            await WaitForPlainSelectionAsync(page, 6, 10);
             await GetCommand(page, "Redo", "plain").ClickAsync();
             await Assertions.Expect(editor).ToHaveValueAsync("Draft words");
+            await WaitForPlainSelectionAsync(page, 11, 11);
             await GetCommand(page, "Undo", "plain").ClickAsync();
             await Assertions.Expect(page.Locator("#plain-result")).ToHaveTextAsync("Draft text");
+            await WaitForPlainSelectionAsync(page, 6, 10);
 
             // Assert — the undo put the selection back over "text", where the next words go
             await AddWordsAsync(page, "plain", "again");
@@ -841,6 +847,11 @@ public sealed class ComposerTests
             await WaitInPageAsync(page, "() => document.querySelector('#check .forma-composer-rich-text-canvas') === document.activeElement", DescribeFocus, null, "The canvas didn't take the focus");
             await page.Keyboard.TypeAsync(text);
         }
+
+        // Waits until the canvas holds the focus with its selection from start to end of that text, as a restore leaves it, since the
+        // restore lands after the render that shows its document.
+        private static Task WaitForCanvasSelectionAsync(IPage page, string text, int start, int end)
+            => WaitInPageAsync(page, "range => { const selection = getSelection(); const anchor = selection.anchorNode; return document.querySelector('#check .forma-composer-rich-text-canvas') === document.activeElement && anchor?.nodeType === Node.TEXT_NODE && anchor === selection.focusNode && anchor.data === range.text && selection.anchorOffset === range.start && selection.focusOffset === range.end; }", DescribeSelection, new { text, start, end }, $"The canvas didn't take the focus with its selection from {start} to {end} of '{text}'");
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
@@ -874,6 +885,7 @@ public sealed class ComposerTests
             // Act — the toolbar's undo pressed, then typed on at once
             await GetCommand(page, "Undo").ClickAsync();
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text</p>");
+            await WaitForCanvasSelectionAsync(page, "Draft text", 5, 5);
             await TypeInCanvasAsync(page, "X");
 
             // Assert — typed where the caret stood before the words went in
@@ -892,10 +904,12 @@ public sealed class ComposerTests
             await AddWordsAsync(page, "check", " new");
             await GetCommand(page, "Undo").ClickAsync();
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text</p>");
+            await WaitForCanvasSelectionAsync(page, "Draft text", 5, 5);
 
             // Act — the toolbar's redo pressed, then typed on at once
             await GetCommand(page, "Redo").ClickAsync();
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft new text</p>");
+            await WaitForCanvasSelectionAsync(page, "Draft new text", 9, 9);
             await TypeInCanvasAsync(page, "X");
 
             // Assert — typed where the words left the caret
@@ -941,6 +955,7 @@ public sealed class ComposerTests
             await FocusWhenEnabledAsync(GetCommand(page, "Undo"));
             await page.Keyboard.PressAsync("Enter");
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftY text</p>");
+            await WaitForCanvasSelectionAsync(page, "DraftY text", 6, 6);
 
             // Act — the toolbar's redo pressed from the keyboard, so the focus leaves the canvas in every engine, then typed on at once
             await FocusWhenEnabledAsync(GetCommand(page, "Redo"));
@@ -995,6 +1010,7 @@ public sealed class ComposerTests
             await TypeElsewhereInCanvasAsync(page, canvas);
             await PressWhenEnabledAsync(canvas, "ControlOrMeta+Z");
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftY text</p>");
+            await WaitForCanvasSelectionAsync(page, "DraftY text", 0, 0);
 
             // Act — the toolbar's redo pressed from the keyboard, so the focus leaves the canvas in every engine, then typed on at once
             await FocusWhenEnabledAsync(GetCommand(page, "Redo"));
@@ -1079,6 +1095,7 @@ public sealed class ComposerTests
             await FocusWhenEnabledAsync(GetCommand(page, "Undo"));
             await page.Keyboard.PressAsync("Enter");
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text</p>");
+            await WaitForCanvasSelectionAsync(page, "Draft text", 5, 5);
 
             // Act — the toolbar's redo pressed from the keyboard, then typed on at once
             await FocusWhenEnabledAsync(GetCommand(page, "Redo"));
@@ -1167,6 +1184,11 @@ public sealed class ComposerTests
             await page.Keyboard.TypeAsync(text);
         }
 
+        // Waits until the textarea holds the focus with its selection from start to end, as a restore leaves it, since the restore lands
+        // after the render that shows its text.
+        private static Task WaitForPlainSelectionAsync(IPage page, int start, int end)
+            => WaitInPageAsync(page, "range => { const textarea = document.querySelector('#plain textarea'); return textarea === document.activeElement && textarea.selectionStart === range.start && textarea.selectionEnd === range.end; }", DescribePlainSelection, new { start, end }, $"The textarea didn't take the focus with its selection from {start} to {end}");
+
         // Where the textarea's selection stands, and what it holds.
         private const string DescribePlainSelection = "() => { const textarea = document.querySelector('#plain textarea'); return `${textarea.selectionStart} to ${textarea.selectionEnd} of ${textarea.value}`; }";
 
@@ -1202,6 +1224,7 @@ public sealed class ComposerTests
             // Act — the toolbar's undo pressed, then typed on at once
             await GetCommand(page, "Undo", "plain").ClickAsync();
             await Assertions.Expect(editor).ToHaveValueAsync("Draft text");
+            await WaitForPlainSelectionAsync(page, 5, 5);
             await TypeInPlainTextAsync(page, "X");
 
             // Assert — typed where the caret stood before the words went in
@@ -1220,10 +1243,12 @@ public sealed class ComposerTests
             await AddWordsAsync(page, "plain", " new");
             await GetCommand(page, "Undo", "plain").ClickAsync();
             await Assertions.Expect(editor).ToHaveValueAsync("Draft text");
+            await WaitForPlainSelectionAsync(page, 5, 5);
 
             // Act — the toolbar's redo pressed, then typed on at once
             await GetCommand(page, "Redo", "plain").ClickAsync();
             await Assertions.Expect(editor).ToHaveValueAsync("Draft new text");
+            await WaitForPlainSelectionAsync(page, 9, 9);
             await TypeInPlainTextAsync(page, "X");
 
             // Assert — typed where the words left the caret
@@ -1268,13 +1293,15 @@ public sealed class ComposerTests
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_give_the_plain_text_the_focus_where_the_typing_a_redo_redid_ended_once_the_writer_typed_elsewhere(string runtime)
         {
-            // Arrange — the typing elsewhere undone
+            // Arrange — the typing elsewhere undone through the toolbar from the keyboard, so the undo's last step is the textarea taking the
+            // focus back, which the next step can wait for, where a shortcut would leave the focus in the textarea to be taken again unseen
             var (context, page) = await OpenAsync(host, runtime, "composer-text");
             await using var _ = context;
-            await WaitForInputRouteAsync(page, "#plain textarea", "composer.undo");
             var editor = await TypeElsewhereInPlainTextAsync(page);
-            await PressWhenEnabledAsync(editor, "ControlOrMeta+Z");
+            await FocusWhenEnabledAsync(GetCommand(page, "Undo", "plain"));
+            await page.Keyboard.PressAsync("Enter");
             await Assertions.Expect(editor).ToHaveValueAsync("DraftY text");
+            await WaitForPlainSelectionAsync(page, 0, 0);
 
             // Act — the toolbar's redo pressed from the keyboard, so the focus leaves the textarea, then typed on at once
             await FocusWhenEnabledAsync(GetCommand(page, "Redo", "plain"));
