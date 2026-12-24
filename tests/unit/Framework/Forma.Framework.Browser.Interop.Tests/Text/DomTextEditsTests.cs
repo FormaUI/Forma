@@ -153,7 +153,8 @@ public sealed class DomTextEditsTests
         [Theory]
         [InlineData(-1, 2)]
         [InlineData(4, 3)]
-        public async Task Should_take_an_edit_without_a_selection_that_starts_before_its_text_or_ends_before_it_starts(int start, int end)
+        [InlineData(0, 5)]
+        public async Task Should_take_an_edit_without_a_selection_that_starts_before_its_text_ends_before_it_starts_or_ends_past_it(int start, int end)
         {
             // Arrange
             using var loggerFactory = new FakeLoggerFactory();

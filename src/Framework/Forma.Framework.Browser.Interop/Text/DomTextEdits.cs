@@ -524,10 +524,11 @@ public sealed class DomTextEdits : IAsyncDisposable, IDomRegistrationHost<TextEd
             _text = string.Concat(_text.AsSpan(0, edit.StartIndex), insertedText, _text.AsSpan(edit.StartIndex + edit.RemovedLength));
         }
 
-        // A selection starting before the text or ending before it starts is refused, and the edit stands without it.
+        // A selection starting before the text, ending before it starts or ending past it is refused, and the edit stands without it; each
+        // character a source counts takes at least one in the text, so none ends past it.
         var selection = edit.Selection;
 
-        if (selection is not null && (selection.Start < 0 || selection.End < selection.Start))
+        if (selection is not null && (selection.Start < 0 || selection.End < selection.Start || selection.End > _text.Length))
         {
             DomLog.SelectionMisplaced(_session.Logger, _registration.Token, edit.Revision, _session.RuntimeId);
             selection = null;
