@@ -139,8 +139,14 @@ public sealed partial class FormaDialog : FormaElementBase
     /// an owner taking the dialog away calls this before the render that removes it.</remarks>
     /// <param name="focusTarget">The element that takes the focus as the dialog closes.</param>
     /// <returns>A task that completes once the dialog's script has closed the dialog.</returns>
+    /// <exception cref="ArgumentException"><paramref name="focusTarget"/> names no element, as the default reference does.</exception>
     public async Task CloseAsync(ElementReference focusTarget)
     {
+        if (focusTarget.Id is null)
+        {
+            throw new ArgumentException("The element a closing dialog hands the focus to must be one a render captured.", nameof(focusTarget));
+        }
+
         if (!_isOpen)
         {
             return;

@@ -300,5 +300,31 @@ describe('Dialog', () => {
 
             expect(document.activeElement).toBe(editor);
         });
+
+        it.each([
+            ['isn\'t in the document, so it can\'t take the focus', () => document.createElement('button')],
+            ['is disabled', () => {
+                document.body.insertAdjacentHTML('beforeend', '<button id="target" disabled>Go</button>');
+                return document.querySelector('#target');
+            }],
+        ])('closes the dialog and hands the focus back to what opened it where the element named %s', (_, createTarget) => {
+            const handle = openOverOpener();
+
+            handle.close(createTarget());
+            dialog.dispatchEvent(new Event('close'));
+            frames.flush();
+
+            expect({ isOpen: dialog.open, active: document.activeElement?.id }).toEqual({ isOpen: false, active: 'opener' });
+        });
+
+        it('closes the dialog, hands the focus back to what opened it and throws where what is named isn\'t an element', () => {
+            const handle = openOverOpener();
+
+            expect(() => handle.close(document.createTextNode('editor'))).toThrow(TypeError);
+            dialog.dispatchEvent(new Event('close'));
+            frames.flush();
+
+            expect({ isOpen: dialog.open, active: document.activeElement?.id }).toEqual({ isOpen: false, active: 'opener' });
+        });
     });
 });

@@ -331,6 +331,8 @@ A dialog that closes hands the focus back to what held it as the dialog opened, 
 
 - **The dialog's script closes the dialog and focuses `focusTarget` in one step**, so no element outside the dialog takes the focus first, the opener included. The script takes the dialog out of the top layer before it closes it, since the browser's own close hands the focus to the opener first.
 - **The owner closed it, so `OnClose` isn't raised.**
+- **A target that can't take the focus,** as a disabled one, has the focus handed back to what held it as the dialog opened, and the dialog closes whatever the target does. A reference that names no element is refused.
+- **The dialog leaves without its exit transition,** since a dialog fading out of the top layer would draw under the page's content and without its scrim.
 - **An owner taking the dialog away calls it first**, before the render that removes the dialog, so the dialog's content still holds the focus until the step that moves it.
 - **An owner that names nothing keeps the hand-back** to what held the focus as the dialog opened, on a cancel, Escape and every other close.
 

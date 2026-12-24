@@ -359,6 +359,24 @@
         }
 
         [Fact]
+        public async Task Should_refuse_to_close_handing_the_focus_to_a_reference_that_names_no_element()
+        {
+            // Arrange
+            using var ctx = new FormaDialogTests();
+            var cut = ctx.Render(
+                @<FormaDialog Opened="true" OnClose="@(() => { })" />);
+            var dialog = cut.FindComponent<FormaDialog>().Instance;
+
+            // Act
+            var exception = await Assert.ThrowsAsync<ArgumentException>(() => cut.InvokeAsync(() => dialog.CloseAsync(default)));
+
+            // Assert — refused before the script heard of it, so the dialog stays open
+            Assert.Multiple(
+                () => Assert.Equal("focusTarget", exception.ParamName),
+                () => Assert.DoesNotContain(ctx.Dialog.Invocations, invocation => invocation.Identifier == "close"));
+        }
+
+        [Fact]
         public async Task Should_leave_the_dialog_open_when_the_router_ignores_the_request()
         {
             // Arrange

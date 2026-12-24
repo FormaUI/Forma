@@ -82,30 +82,46 @@ class Dialog {
     close(focusTarget = null) {
         this.#release();
 
-        if (focusTarget) {
+        if (focusTarget instanceof Element) {
             this.#closeFocusing(focusTarget);
-        } else if (this.#dialog.open) {
+            return;
+        }
+
+        if (this.#dialog.open) {
             this.#dialog.close();
+        }
+
+        if (focusTarget !== null) {
+            throw new TypeError(`The target a closing dialog hands the focus to isn't an element: ${String(focusTarget)}.`);
         }
     }
 
     // The browser's own close of a modal dialog focuses what held the focus as it opened, so the dialog leaves the top layer first,
     // by going from the document and coming back, which moves the focus nowhere, and closes as a dialog that isn't modal once the
-    // target holds the focus. All of it runs in one step, so no element outside the dialog takes the focus before the target.
+    // target holds the focus. All of it runs in one step, so no element outside the dialog takes the focus before the target. The
+    // dialog closes whatever the target does, and a target that didn't take the focus, as a disabled one, has it handed back to what
+    // held it as the dialog opened, as a close naming nothing hands it.
     #closeFocusing(focusTarget) {
+        const focusReturn = this.#focusReturn;
         this.#focusReturn = null;
 
-        if (this.#dialog.open && this.#dialog.isConnected) {
-            const parent = this.#dialog.parentNode;
-            const nextSibling = this.#dialog.nextSibling;
-            this.#dialog.remove();
-            parent.insertBefore(this.#dialog, nextSibling);
-        }
+        try {
+            if (this.#dialog.open && this.#dialog.isConnected) {
+                const parent = this.#dialog.parentNode;
+                const nextSibling = this.#dialog.nextSibling;
+                this.#dialog.remove();
+                parent.insertBefore(this.#dialog, nextSibling);
+            }
 
-        focusTarget.focus();
+            focusTarget.focus();
+        } finally {
+            if (this.#dialog.open) {
+                this.#dialog.close();
+            }
 
-        if (this.#dialog.open) {
-            this.#dialog.close();
+            if (focusReturn && this.#dialog.ownerDocument.activeElement !== focusTarget) {
+                this.#returnFocus(focusReturn);
+            }
         }
     }
 
