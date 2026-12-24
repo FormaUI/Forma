@@ -3355,6 +3355,48 @@ function Get-WorkingTreeState {
 
 <#
 .SYNOPSIS
+Gives each file that changed since the check loop's last build, and is dated before that build, the current time.
+
+.DESCRIPTION
+A build compiles an input only where it's newer than the outputs it was built into, so a file put back with an earlier
+time, as a copy keeping its source's time leaves it, would stay uncompiled while the loop reads it as changed.
+Where the time of the last build isn't known, every changed file is given the current time.
+
+.PARAMETER Context
+The build context.
+
+.PARAMETER ChangedPath
+The changed files, relative to the repository's root with forward slashes, as Get-ChangedPath lists them.
+
+.PARAMETER BuiltAt
+When the last build ended, in UTC ticks.
+
+.OUTPUTS
+The paths of the files given the current time.
+#>
+function Update-ChangedFileTime {
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory)] [psobject] $Context,
+        [AllowNull()] [string[]] $ChangedPath,
+        [AllowNull()] [Nullable[long]] $BuiltAt
+    )
+
+    $now = [DateTime]::UtcNow
+
+    foreach ($path in $ChangedPath) {
+        $item = Get-Item -LiteralPath (Join-Path $Context.RepositoryRoot $path) -Force -ErrorAction SilentlyContinue
+
+        if ($item -is [System.IO.FileInfo] -and ($null -eq $BuiltAt -or $item.LastWriteTimeUtc.Ticks -lt $BuiltAt) -and $PSCmdlet.ShouldProcess($path, 'give the current time')) {
+            $item.LastWriteTimeUtc = $now
+            $path
+        }
+    }
+}
+
+<#
+.SYNOPSIS
 Lists the files that changed between two states of the working tree.
 
 .DESCRIPTION
@@ -3516,8 +3558,9 @@ function Get-CheckLoopBuild {
 
 <#
 .SYNOPSIS
-Reads the check loop's state: the working tree its last build was made from, where each kept project built to, the kept
-projects a change since reached that no run has needed built yet, and the components host it keeps.
+Reads the check loop's state: the working tree its last build was made from and when that build ended, where each kept
+project built to, the kept projects a change since reached that no run has needed built yet, and the components host it
+keeps.
 
 .PARAMETER Path
 The state's file.
@@ -3543,6 +3586,7 @@ function Read-CheckLoopState {
 
     [pscustomobject]@{
         Built   = if ($state['built']) { [pscustomobject]@{ Head = $state['built']['head']; Files = $state['built']['files'] ?? @{} } } else { $null }
+        BuiltAt = $state['builtAt']
         Targets = $state['targets'] ?? @{}
         Pending = @($state['pending'] ?? @())
         Host    = $state['host']
@@ -3568,7 +3612,7 @@ function Write-CheckLoopState {
 
     $null = New-Item -ItemType Directory -Path (Split-Path -Parent $Path) -Force
     $built = if ($State.Built) { [ordered]@{ head = $State.Built.Head; files = $State.Built.Files } } else { $null }
-    [ordered]@{ built = $built; targets = $State.Targets; pending = @($State.Pending); host = $State.Host } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $Path
+    [ordered]@{ built = $built; builtAt = $State.BuiltAt; targets = $State.Targets; pending = @($State.Pending); host = $State.Host } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $Path
 }
 
 <#
@@ -3859,6 +3903,7 @@ function Invoke-CheckLoop {
     $getProjectGraph = ${function:Get-ProjectGraph}
     $getWorkingTreeState = ${function:Get-WorkingTreeState}
     $getChangedPath = ${function:Get-ChangedPath}
+    $updateChangedFileTime = ${function:Update-ChangedFileTime}
     $getCheckLoopBuild = ${function:Get-CheckLoopBuild}
     $getBrowserCheckMap = ${function:Get-BrowserCheckMap}
     $testLoopServedCheck = ${function:Test-LoopServedCheck}
@@ -3922,12 +3967,19 @@ function Invoke-CheckLoop {
             $state = & $readState -Path $statePath
 
             if (-not $state) {
-                $state = [pscustomobject]@{ Built = $null; Targets = @{}; Pending = @(); Host = $null }
+                $state = [pscustomobject]@{ Built = $null; BuiltAt = $null; Targets = @{}; Pending = @(); Host = $null }
             }
 
             $graph = & $getProjectGraph -Context $Context
             $current = & $getWorkingTreeState -Context $Context
             $changed = & $getChangedPath -Context $Context -Previous $state.Built -Current $current
+
+            # A changed file dated before the last build is given the current time, so the build compiles it, and the tree is
+            # read again to record that time.
+            if (@(& $updateChangedFileTime -Context $Context -ChangedPath $changed -BuiltAt $state.BuiltAt).Count -gt 0) {
+                $current = & $getWorkingTreeState -Context $Context
+            }
+
             $plan = & $getCheckLoopBuild -Context $Context -Graph $graph -ChangedPath $changed
 
             # What a change since reached waits to be built until a run needs it, and a kept project is built once at least.
@@ -4052,6 +4104,7 @@ function Invoke-CheckLoop {
             }
 
             $state.Built = $current
+            $state.BuiltAt = [DateTime]::UtcNow.Ticks
             $state.Pending = @($pending)
             & $writeState -Path $statePath -State $state
 

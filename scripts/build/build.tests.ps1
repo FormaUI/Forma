@@ -1139,6 +1139,47 @@ catch {
     $loopBuild = [pscustomobject]@{ Name = $loopBuildName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
+# A build skips a file older than what it built, so the loop dates a changed file anew where it's older than its last
+# build, which runs for real here on files made for the purpose: one put back with an earlier time, one written since,
+# a folder and a file gone, and the same files where the state doesn't say when it was built.
+$loopTimeName = "the loop gives a changed file dated before its last build the current time, every changed file where that build's time isn't known, and leaves a newer file, a folder and a deleted file as they are"
+$loopTimeFolder = Join-Path $temporaryFolder "forma-loop-time-$([guid]::NewGuid().ToString('N'))"
+
+try {
+    $null = New-Item -ItemType Directory -Path (Join-Path $loopTimeFolder 'folder') -Force
+    $builtAt = [DateTime]::UtcNow.AddMinutes(-10)
+    $older = Join-Path $loopTimeFolder 'older.cs'
+    $newer = Join-Path $loopTimeFolder 'newer.cs'
+    Set-Content -LiteralPath $older -Value 'put back'
+    Set-Content -LiteralPath $newer -Value 'written since'
+    (Get-Item -LiteralPath $older).LastWriteTimeUtc = $builtAt.AddHours(-1)
+    (Get-Item -LiteralPath $newer).LastWriteTimeUtc = $builtAt.AddMinutes(5)
+    $context = [pscustomobject]@{ RepositoryRoot = $loopTimeFolder }
+    $paths = @('older.cs', 'newer.cs', 'folder', 'gone.cs')
+    $module = Get-Module Forma.Build
+    $update = { param($Context, $Paths, $BuiltAt) Update-ChangedFileTime -Context $Context -ChangedPath $Paths -BuiltAt $BuiltAt }
+    $started = [DateTime]::UtcNow
+    $dated = @(& $module $update $context $paths $builtAt.Ticks)
+    $olderTime = (Get-Item -LiteralPath $older).LastWriteTimeUtc
+    $newerTime = (Get-Item -LiteralPath $newer).LastWriteTimeUtc
+    $datedUnknown = @(& $module $update $context $paths $null)
+    $datedNone = @(& $module $update $context $null $builtAt.Ticks)
+    $wrong = @(
+        if (($dated -join ',') -ne 'older.cs') { "the files dated anew were $($dated -join ', ') rather than the one put back with an earlier time" }
+        if ($olderTime -lt $started) { "the file put back with an earlier time kept $olderTime" }
+        if ($newerTime -ne $builtAt.AddMinutes(5)) { "the file written since the build was dated $newerTime" }
+        if (($datedUnknown -join ',') -ne 'older.cs,newer.cs') { "with the build's time unknown, the files dated anew were $($datedUnknown -join ', ') rather than both files" }
+        if ($datedNone.Count -ne 0) { "with no file changed, $($datedNone -join ', ') was dated anew" }
+    )
+    $loopTime = [pscustomobject]@{ Name = $loopTimeName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $loopTime = [pscustomobject]@{ Name = $loopTimeName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+finally {
+    Remove-Item -LiteralPath $loopTimeFolder -Recurse -Force -ErrorAction SilentlyContinue
+}
+
 # What each browser check opens is read off the checks' own sources, so it runs for real here against them: a culture
 # check opening the host the culture checks start, a component's check opening the components host and the pages it names
 # by literal paths, a check naming its pages through a theory's data, and a download check reading the hosts' publishes;
@@ -1806,7 +1847,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $checkMap, $affected, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }

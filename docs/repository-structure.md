@@ -861,7 +861,9 @@ of the host the culture checks start, and the components host itself running fro
 own. Each run reads from Git what changed since its last build and builds the checks first where a change reaches
 them, their project alone, unrestored and without its references, where a check alone changed; it lists the checks the
 filter selects, reads off the checks' sources which hosts they open, and builds a host a change reached only where a
-check selected opens it, leaving the other waiting until a run needs it. Like the checks' project alone, the hosts build
+check selected opens it, leaving the other waiting until a run needs it. A build compiles a file only where it's newer
+than what it built, so the loop first gives the current time to each changed file dated before its last build, such as
+one a copy put back with its source's time. Like the checks' project alone, the hosts build
 in one build process, since a parallel build compiles the localization's build tasks and evaluates the projects again in
 each of its processes, unless the build restores, as the first does, which builds every project in parallel. It starts
 the components host again where its
