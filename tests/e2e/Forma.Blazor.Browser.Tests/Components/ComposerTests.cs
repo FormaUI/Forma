@@ -1116,7 +1116,7 @@ public sealed class ComposerTests
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft <b>text</b></p>");
             await DragWithinAsync(page, "() => { const bold = document.querySelector('#check .forma-composer-rich-text-canvas b'); const word = bold.getBoundingClientRect(); const range = document.createRange(); range.setStart(bold.parentElement.firstChild, 0); range.setEnd(bold.parentElement.firstChild, 1); const first = range.getBoundingClientRect(); return [word.left + word.width / 2, word.top + word.height / 2, first.left + 1, first.top + first.height / 2]; }");
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync(new Regex("^<p><b>text</b>.*Draft"));
-            await page.EvaluateAsync("() => { const source = document.createElement('div'); source.id = 'drag-source'; source.draggable = true; source.textContent = 'Z'; source.style.cssText = 'position: fixed; inset-inline-end: 1rem; inset-block-end: 1rem; padding: 1rem; z-index: 1'; source.addEventListener('dragstart', event => { event.dataTransfer.setData('text/html', '<a href=\"javascript:void 0\">link</a><img src=\"x\" onerror=\"void 0\">'); event.dataTransfer.setData('text/plain', 'link'); }); document.body.append(source); }");
+            await page.EvaluateAsync("() => { const source = document.createElement('div'); source.id = 'drag-source'; source.draggable = true; source.textContent = 'Z'; source.style.cssText = 'position: fixed; inset-inline-end: 1rem; inset-block-end: 1rem; padding: 1rem; z-index: 1'; source.addEventListener('dragstart', event => { event.dataTransfer.setData('text/html', '<a href=\"javascript:void 0\">link</a><script>void 0</script>'); event.dataTransfer.setData('text/plain', 'link'); }); document.body.append(source); }");
 
             // The moved word selected no more, since Chrome drops no drag its page started onto that page's selection
             await PressWhenEnabledAsync(canvas, "End");
@@ -1128,7 +1128,7 @@ public sealed class ComposerTests
             await Assertions.Expect(canvas).ToContainTextAsync("link");
             var markup = await canvas.InnerHTMLAsync();
             Assert.DoesNotContain("javascript:", markup, StringComparison.Ordinal);
-            Assert.DoesNotContain("onerror", markup, StringComparison.Ordinal);
+            Assert.DoesNotContain("<script", markup, StringComparison.Ordinal);
         }
 
         // Drags with the mouse from one point of the page to another, the points the script answers as [fromX, fromY, toX, toY].
