@@ -847,6 +847,38 @@ public sealed class ComposerTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_fill_a_phone_s_screen_with_its_own_dialog_and_a_plugin_s(string runtime)
+        {
+            // Arrange — the caret in the canvas
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            var viewport = page.ViewportSize!;
+            await PlaceCanvasCaretAsync(page, canvas);
+
+            // Act — the link dialog opened by its shortcut, then the viewport a phone's
+            await PressWhenEnabledAsync(canvas, "Control+k");
+            var link = page.GetByRole(AriaRole.Dialog, new() { Name = "Insert Link" });
+            await Assertions.Expect(link).ToBeVisibleAsync();
+            await page.SetViewportSizeAsync(390, 844);
+
+            // Assert
+            await WaitInPageAsync(page, OpenDialogFillsTheViewport, DescribeOpenDialog, null, "The composer's link dialog didn't fill a phone's screen");
+
+            // Act — the link dialog cancelled at the page's own size, a plugin's dialog opened, then the viewport a phone's
+            await page.SetViewportSizeAsync(viewport.Width, viewport.Height);
+            await PressWhenEnabledAsync(link.GetByLabel("URL"), "Escape");
+            await Assertions.Expect(link).ToHaveCountAsync(0);
+            await GetCommand(page, "Plugin Commands", "check").ClickAsync();
+            await GetCommand(page, "Add Words", "check").ClickAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Dialog, new() { Name = "Words" })).ToBeVisibleAsync();
+            await page.SetViewportSizeAsync(390, 844);
+
+            // Assert
+            await WaitInPageAsync(page, OpenDialogFillsTheViewport, DescribeOpenDialog, null, "A plugin's dialog didn't fill a phone's screen");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_write_a_dialog_s_text_over_the_plain_text_s_selection_and_undo_and_redo_it_with_the_selection(string runtime)
         {
             // Arrange — "text" selected in the textarea
@@ -1788,6 +1820,12 @@ public sealed class ComposerTests
 
     // What the page's selection holds and where it stands.
     private const string DescribeSelection = "() => { const selection = getSelection(); return `the selection ${selection.isCollapsed ? 'is collapsed' : `holds '${selection.toString()}'`} in ${selection.anchorNode?.parentElement?.outerHTML.slice(0, 120) ?? 'nothing'}`; }";
+
+    // Whether the open dialog stands at the viewport's corner, as wide and as tall as the viewport.
+    private const string OpenDialogFillsTheViewport = "() => { const box = document.querySelector('dialog.forma-dialog[open]')?.getBoundingClientRect(); return box !== undefined && Math.round(box.left) === 0 && Math.round(box.top) === 0 && Math.round(box.width) === innerWidth && Math.round(box.height) === innerHeight; }";
+
+    // Where the open dialog stands, and how large it and the viewport are.
+    private const string DescribeOpenDialog = "() => { const box = document.querySelector('dialog.forma-dialog[open]')?.getBoundingClientRect(); return box === undefined ? 'no dialog is open' : `the open dialog stands at ${box.left},${box.top}, ${box.width} by ${box.height}, in a viewport ${innerWidth} by ${innerHeight}`; }";
 
     // What the page copied.
     private const string DescribeCopies = "() => `the page copied ${JSON.stringify((window.formaCopied ?? []).map(text => text.slice(0, 120)))}`";

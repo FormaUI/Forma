@@ -2977,6 +2977,21 @@
         }
 
         [Fact]
+        public async Task Should_fill_a_phone_s_screen_with_the_dialog_a_plugin_asks_for()
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            var model = new TestModel();
+            var cut = RenderComposer(ctx, model, new InsertingEditorPlugin());
+
+            // Act
+            await OpenAsync(cut);
+
+            // Assert
+            Assert.Contains("is-full-screen-on-phone", cut.Find(".forma-composer-dialog-form").Closest("dialog")!.ClassList);
+        }
+
+        [Fact]
         public async Task Should_show_the_notice_the_body_reports()
         {
             // Arrange

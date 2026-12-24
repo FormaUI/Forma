@@ -34,6 +34,19 @@
         }
 
         [Fact]
+        public void Should_fill_a_phone_s_screen()
+        {
+            // Arrange
+            using var ctx = new FormaComposerLinkDialogTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaComposerLinkDialog Opened="true" />);
+
+            // Assert
+            Assert.Contains("is-full-screen-on-phone", cut.Find("dialog").ClassList);
+        }
+
+        [Fact]
         public void Should_ask_for_an_address_when_confirmed_empty()
         {
             // Arrange

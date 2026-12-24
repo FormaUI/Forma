@@ -165,7 +165,7 @@ These are not plugins, because a plugin can be absent and these cannot:
 
 A plugin that collects something from the author asks the engine for a dialog and supplies only its body; the engine owns the shell. Every composer dialog collects something to put into the document, so the contract says insertion rather than claiming to host any dialog at all.
 
-The engine renders `Body` by its type inside its own shell, which draws the header, the notice, the message list and the confirm and cancel controls, so every dialog looks the same however it arrived. A `Body` that does not implement the interface is rejected where the request is made rather than ignored at confirm time.
+The engine renders `Body` by its type inside its own shell, which draws the header, the notice, the message list and the confirm and cancel controls, so every dialog looks the same however it arrived. On a phone the shell fills the screen, through `FormaDialog`'s `FullScreenOnPhone`, so the form a dialog holds has the phone's whole width and height rather than scrolling inside an inset box. A `Body` that does not implement the interface is rejected where the request is made rather than ignored at confirm time.
 
 **The body resolves its own title, notice and messages**, rather than the request carrying them, because those strings belong to whichever package ships the body: a plugin never resolves a localizer, and the composer has no resources for a body it has never heard of. The request says which body and how much room it gets, and nothing about what it says.
 

@@ -17,6 +17,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   clock ends in its designator's period in Spanish, so `"Confirmed until {Time}."` reads
   "Confirmado hasta las 5:19 a. m." there. Every other character after a hole is written as it stands. This answers
   [a second host's request 61](docs/features-status.md#a-second-hosts-requests).
+- Every dialog [`FormaComposer`](docs/composer-design.md#34a-dialogs-and-insertion) opens fills a phone's screen, its
+  own link, image, table, video and embed dialogs and a plugin's alike, as a `FormaDialog` given `FullScreenOnPhone`
+  does. A host's stylesheet that gave a composer dialog the full screen can go. This answers
+  [a second host's request 66](docs/features-status.md#a-second-hosts-requests).
 
 ## `1.0.0-rc.4`
 

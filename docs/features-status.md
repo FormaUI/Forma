@@ -29,7 +29,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
 | [A host's requests](#a-hosts-requests) | Nine components implemented, forty-five changes fixed and one already met; a text field driver for a host's component tests, planned for `1.0.0-rc.5` |
-| [A second host's requests](#a-second-hosts-requests) | Three answered for `1.0.0-rc.3`: a route view keeping the page's layout while the next page is authorized, a data view's item a press acts on taking the pointer, and a toast standing above an open modal dialog; a composer dialog writing text implemented for `1.0.0-rc.4`; suggestions on a typed character designed and approved, with [their plan](suggestions-implementation-plan.md) open; one period where a hole's value and the text both bring one, fixed for `1.0.0-rc.5`; a freeze pane a finger pans along its axis, a check box's label a touch target tall and a breadcrumb's links a touch target each way, fixed for `1.0.0-rc.4` |
+| [A second host's requests](#a-second-hosts-requests) | Three answered for `1.0.0-rc.3`: a route view keeping the page's layout while the next page is authorized, a data view's item a press acts on taking the pointer, and a toast standing above an open modal dialog; a composer dialog writing text implemented for `1.0.0-rc.4`; suggestions on a typed character designed and approved, with [their plan](suggestions-implementation-plan.md) open; one period where a hole's value and the text both bring one, and a composer dialog filling a phone's screen, fixed for `1.0.0-rc.5`; a freeze pane a finger pans along its axis, a check box's label a touch target tall and a breadcrumb's links a touch target each way, fixed for `1.0.0-rc.4` |
 | [Locali's requests](#localis-requests) | A locale file inspected through the runtime's parser, fixed in `1.0.0-preview.31`; another format's locale files embedded by the build, a lookup answered from them, a pack referenced as a project read, the emoji picker's count in Hebrew and Spanish, and a `.resx` locale file embedded as written, fixed in `1.0.0-preview.32` |
 | [Package versions](#package-versions) | Turned on with Dev-Workflows `1.0.0-rc.3`, first released in `1.0.0-rc.1`, every pack validating each package against a baseline |
 | [A security check](#a-security-check) | Every step in place |
@@ -414,7 +414,7 @@ sign, "+21", so it reads as countries gathered, as [the world map design](world-
 
 ## A second host's requests
 
-A second host asked Forma for nine changes, listed here under Forma's number for each, with what the code does and its
+A second host asked Forma for ten changes, listed here under Forma's number for each, with what the code does and its
 state.
 
 | # | Request | What the code does | State |
@@ -428,6 +428,7 @@ state.
 | 63 | A freeze pane a finger pans along its axis | `FormaFreezePane`'s viewport took a finger's pan only across its axis: the inline pane's `touch-action: pan-y` left a sideways drag nothing to scroll, so a `FormaTabs`, `FormaLinkTabs` or `FormaCommandBar` strip too narrow for its items couldn't be scrolled under a touch screen, and the block pane's `pan-x` did the same to a drag up or down. Every pane's viewport takes `touch-action: manipulation` now, so a finger's pan along its axis scrolls it, a pan across it scrolls the page, and a pinch zooms the page; a check drags each pane, in both directions, with a touch screen's touches | Fixed for `1.0.0-rc.4` |
 | 64 | A check box's label a touch target tall | Under a coarse pointer `FormaCheckBox` grew its box to 24 pixels and gave its label no height of its own, so the row a finger taps stood 24 pixels high, where a `FormaRadioGroup`'s option and a `FormaToggleSwitch` stand a touch target's 44. The label stands `--target-size-touch` tall under a coarse pointer now, its box in the middle | Fixed for `1.0.0-rc.4` |
 | 65 | A breadcrumb's links a touch target each way | Under a coarse pointer `FormaBreadcrumb` kept a segment it draws as a link `--target-size-md` tall, 32 pixels, and as wide as its name, so a finger climbing back up a trail had 32 pixels to press, where a segment drawn as a button, a `FormaButton`, stands a touch target's 44. Each segment stands `--target-size-touch` tall under a coarse pointer now, its line in the middle, and as wide where its name is shorter | Fixed for `1.0.0-rc.4` |
+| 66 | A composer dialog that fills a phone's screen | `FormaComposerDialog`, the shell every dialog the composer opens is drawn in, its own link, image, table, video and embed dialogs and a plugin's alike, drew its `FormaDialog` without `FullScreenOnPhone`, so on a phone, at 390 by 844, each stood inset at 352 by 760 with its form scrolling inside it, where the host's other dialogs that hold a form fill the screen. The shell fills a phone's screen now, as [the composer design](composer-design.md#34a-dialogs-and-insertion) sets out | Fixed for `1.0.0-rc.5` |
 
 <a id="localis-requests"></a>
 
