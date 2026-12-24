@@ -9,7 +9,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 ## `1.0.0-rc.4`
 
-*December 23, 2026*
+*December 24, 2026*
 
 - A composer dialog's body can answer a `TextInsertion`, text the rich text editor and the plain text editor write
   as text at the selection they held as the dialog opened, and can close its dialog through
