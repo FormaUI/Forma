@@ -201,6 +201,17 @@ private Task HandleActivatedAsync(MyChoice choice)
 }
 ```
 
+A body whose pick is its confirmation, as a list writing the item a reader presses, can have its
+request leave Insert out with `ShowConfirmAction`, and the dialog offers Cancel alone:
+
+```csharp
+await interaction.OpenDialogAsync(new ComposerInsertionRequest
+{
+    Body = typeof(MyPickerDialog),
+    ShowConfirmAction = false,
+});
+```
+
 `CancelAsync` does what the dialog's Cancel does: it closes the dialog and returns the focus to
 what opened it. A cancel while the body is still answering cancels the body's token and drops its
 answer, so the document stays as it was. A cancel once the answer is in the editor's hands lets it

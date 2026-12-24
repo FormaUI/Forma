@@ -15,4 +15,7 @@ public sealed record ComposerInsertionRequest
 
     /// <summary>The room the body is given.</summary>
     public ComposerDialogSize Size { get; init; } = ComposerDialogSize.Medium;
+
+    /// <summary>Whether the dialog's footer shows its confirming action.</summary>
+    public bool ShowConfirmAction { get; init; } = true;
 }

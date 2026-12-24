@@ -21,6 +21,11 @@ set out. What Forma gained before its first release, month by month, is in [the 
   own link, image, table, video and embed dialogs and a plugin's alike, as a `FormaDialog` given `FullScreenOnPhone`
   does. A host's stylesheet that gave a composer dialog the full screen can go. This answers
   [a second host's request 66](docs/features-status.md#a-second-hosts-requests).
+- A plugin's `ComposerInsertionRequest` can leave its dialog's Insert out with `ShowConfirmAction`, which
+  `FormaComposerDialog` takes too, so the dialog of a body whose pick is its confirmation offers Cancel alone, as
+  [the composer's extensibility README](src/Framework/Forma.Framework.Composer.Extensibility/README.md#dialogs-and-insertion)
+  sets out. A host's stylesheet that hid the Insert can go. This answers
+  [a second host's request 67](docs/features-status.md#a-second-hosts-requests).
 
 ## `1.0.0-rc.4`
 

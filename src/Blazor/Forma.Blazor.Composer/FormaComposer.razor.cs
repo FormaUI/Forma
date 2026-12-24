@@ -66,8 +66,9 @@ public sealed partial class FormaComposer(
     private bool _isDialogBodyReady;
     private string? _dialogRefusal;
 
-    // The room the last dialog opened was given, which its shell keeps once it has closed.
+    // The room and the confirming action the last dialog opened with, which its shell keeps once it has closed.
     private ComposerDialogSize? _dialogShellSize;
+    private bool _isDialogShellConfirmActionShown = true;
     private FormaComposerDialog? _dialogShell;
 
     // The confirmation of the open dialog under way, which a confirmation asked for before it ends is.
@@ -610,6 +611,7 @@ public sealed partial class FormaComposer(
 
         _dialog = request;
         _dialogShellSize = request.Size;
+        _isDialogShellConfirmActionShown = request.ShowConfirmAction;
         _dialogParameters = request.Parameters.ToDictionary(parameter => parameter.Key, parameter => parameter.Value!, StringComparer.Ordinal);
         _dialogCancellation = new CancellationTokenSource();
         _dialogSelection = new DialogSelection(frozenSelection ?? _selection, _documentRevision);

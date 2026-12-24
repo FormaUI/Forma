@@ -3098,14 +3098,21 @@
             Assert.Empty(editor.Insertions);
         }
 
-        private static async Task<ConfirmingInsertionDialog> OpenConfirmingAsync(IRenderedComponent<ContainerFragment> cut)
+        private static async Task<ConfirmingInsertionDialog> OpenConfirmingAsync(IRenderedComponent<ContainerFragment> cut, bool showConfirmAction = true)
         {
             var composer = (IComposerInteraction)cut.FindComponent<FormaComposer>().Instance;
 
-            await cut.InvokeAsync(() => composer.OpenDialogAsync(new ComposerInsertionRequest { Body = typeof(ConfirmingInsertionDialog) }));
+            await cut.InvokeAsync(() => composer.OpenDialogAsync(new ComposerInsertionRequest
+            {
+                Body = typeof(ConfirmingInsertionDialog),
+                ShowConfirmAction = showConfirmAction,
+            }));
 
             return cut.FindComponent<ConfirmingInsertionDialog>().Instance;
         }
+
+        private static IEnumerable<string> GetFooterActions(IRenderedComponent<ContainerFragment> cut)
+            => cut.FindAll(".forma-dialog-footer-actions button").Select(button => button.TextContent.Trim());
 
         private static AngleSharp.Dom.IElement FindButton(IRenderedComponent<ContainerFragment> cut, string text)
             => cut.FindAll("button").Single(button => button.TextContent.Trim() == text);
@@ -3122,6 +3129,83 @@
 
             // Assert
             Assert.Same(cut.FindComponent<FormaComposer>().Instance, body.Dialog);
+        }
+
+        [Fact]
+        public async Task Should_offer_insert_and_cancel_where_the_request_names_neither()
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            var cut = RenderComposer(ctx, new TestModel(), new InsertingEditorPlugin());
+
+            // Act
+            await OpenConfirmingAsync(cut);
+
+            // Assert
+            Assert.Equal(["Cancel", "Insert"], GetFooterActions(cut));
+        }
+
+        [Fact]
+        public async Task Should_leave_insert_out_where_the_request_asks()
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            var cut = RenderComposer(ctx, new TestModel(), new InsertingEditorPlugin());
+
+            // Act
+            await OpenConfirmingAsync(cut, showConfirmAction: false);
+
+            // Assert
+            Assert.Equal(["Cancel"], GetFooterActions(cut));
+        }
+
+        [Fact]
+        public async Task Should_offer_insert_in_a_dialog_opened_after_one_that_left_it_out()
+        {
+            // Arrange - a dialog without Insert, cancelled by its body
+            using var ctx = new FormaComposerTests();
+            var cut = RenderComposer(ctx, new TestModel(), new InsertingEditorPlugin());
+            var body = await OpenConfirmingAsync(cut, showConfirmAction: false);
+            await cut.InvokeAsync(() => body.Dialog!.CancelAsync());
+
+            // Act
+            await OpenConfirmingAsync(cut);
+
+            // Assert
+            Assert.Equal(["Cancel", "Insert"], GetFooterActions(cut));
+        }
+
+        [Fact]
+        public async Task Should_offer_insert_in_a_dialog_opened_in_place_of_one_that_left_it_out()
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            var cut = RenderComposer(ctx, new TestModel(), new InsertingEditorPlugin());
+            await OpenConfirmingAsync(cut, showConfirmAction: false);
+
+            // Act
+            await OpenConfirmingAsync(cut);
+
+            // Assert
+            Assert.Equal(["Cancel", "Insert"], GetFooterActions(cut));
+        }
+
+        [Fact]
+        public async Task Should_insert_what_the_body_confirms_where_the_request_leaves_insert_out()
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            var editor = new InsertingEditorPlugin();
+            var cut = RenderComposer(ctx, new TestModel(), editor);
+            var body = await OpenConfirmingAsync(cut, showConfirmAction: false);
+
+            // Act
+            await cut.InvokeAsync(() => body.Dialog!.ConfirmAsync());
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Single(editor.Insertions),
+                () => Assert.DoesNotContain("Confirming Dialog", cut.Markup, StringComparison.Ordinal));
         }
 
         [Fact]

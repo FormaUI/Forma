@@ -27,6 +27,22 @@ decision goes to the maintainer first. The entries whose date no record shows fo
   which differs from the release every other machine installs; and leaving the pins out of the comparison with a
   machine's record, which would add code to the installer and the build for the one machine set up before them.
 
+## A plugin's request leaves its dialog's Insert out
+
+*December 25, 2026, by a session, answering a second host's request 67.*
+
+- **Decided:** `ComposerInsertionRequest` takes `ShowConfirmAction`, true unless the plugin sets it, which the shell
+  hands to `FormaDialog` as `DialogOptions.ShowConfirmAction`, so the dialog of a body whose pick is its
+  confirmation offers Cancel alone. The lone action keeps the name Cancel, where a `FormaDialog` with no confirming
+  action names it Close, since leaving an insertion dialog inserts nothing.
+- **Why:** a body confirming on its own pick left the shell's Insert nothing to do but refuse, pressed with nothing
+  picked. Whether the shell offers Insert is the shell's layout, as the room it gets is, which the request carries;
+  the body carries what it says.
+- **Turned down:** a member of `IComposerInsertionDialog` the body declares, which every body would have to implement
+  or inherit as a default for a setting about the shell; `DialogOptions` itself, which the extensibility package
+  can't name, since it belongs to the components library built on it; and an options record for the shell's
+  settings, which one more beside `Size` doesn't need.
+
 ## A CI job stops at a time limit, and a watchdog finds a stall
 
 *December 24, 2026, by the maintainer, taking a session's proposal and changing it.*

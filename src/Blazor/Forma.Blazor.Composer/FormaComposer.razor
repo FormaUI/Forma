@@ -107,6 +107,7 @@
                              Busy="_isDialogInserting"
                              Title="@DialogBody?.Title"
                              Size="@GetDialogSize(shellSize)"
+                             ShowConfirmAction="_isDialogShellConfirmActionShown"
                              Notice="@DialogBody?.Notice"
                              Messages="DialogMessages"
                              OnConfirm="HandleDialogConfirmAsync"

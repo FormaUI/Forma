@@ -12,6 +12,9 @@ public sealed partial class FormaComposerDialog : FormaComponentBase
     // The modal stays open on confirm, so confirming can fail.
     private static readonly DialogOptions StayOpenOnConfirm = new() { CloseOnConfirm = false };
 
+    // The same modal for a body that confirms on its own, without the confirming action.
+    private static readonly DialogOptions StayOpenOnConfirmWithoutAction = StayOpenOnConfirm with { ShowConfirmAction = false };
+
     /// <summary>Whether the dialog is open.</summary>
     [Parameter, EditorRequired] public bool Opened { get; set; }
 
@@ -32,6 +35,9 @@ public sealed partial class FormaComposerDialog : FormaComponentBase
 
     /// <summary>The messages shown beneath the fields.</summary>
     [Parameter] public IReadOnlyList<string> Messages { get; set; } = [];
+
+    /// <summary>Whether the footer shows the confirming action.</summary>
+    [Parameter] public bool ShowConfirmAction { get; set; } = true;
 
     /// <summary>The text of the confirming action.</summary>
     [Parameter] public string? ConfirmText { get; set; }
@@ -58,6 +64,9 @@ public sealed partial class FormaComposerDialog : FormaComponentBase
     {
         _editContext = new EditContext(this);
     }
+
+    private DialogOptions DialogOptions
+        => ShowConfirmAction ? StayOpenOnConfirm : StayOpenOnConfirmWithoutAction;
 
     private string ConfirmLabel
         => ConfirmText ?? L["Insert"];
