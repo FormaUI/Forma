@@ -732,6 +732,26 @@ describe('TextEdits', () => {
             expect(sentPreviousSelections(report)).toEqual([{ start: 3, end: 3 }]);
         });
 
+        it('sends with a commit the selection a drag within the field began at, where both its inputs are announced before either arrives', () => {
+            const { canvas, source } = provideCanvas();
+            source.html = '<p>alpha beta</p>';
+            const report = vi.fn().mockResolvedValue(undefined);
+            follow({ sendsOnInput: false, text: '<p>alpha beta</p>' }, { report }, canvas);
+
+            source.caret = { start: 0, end: 5 };
+            canvas.dispatchEvent(new Event('drop', { bubbles: true, cancelable: true }));
+            canvas.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'deleteByDrag' }));
+            source.caret = { start: 0, end: 0 };
+            canvas.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertFromDrop' }));
+            source.html = '<p> beta</p>';
+            canvas.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'deleteByDrag' }));
+            source.html = '<p> betaalpha</p>';
+            canvas.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromDrop' }));
+            source.commit();
+
+            expect(sentPreviousSelections(report)).toEqual([{ start: 0, end: 5 }]);
+        });
+
         it('sends no start for a commit after an input nothing announced, once a paste before it made nothing', () => {
             const { canvas, source } = provideCanvas();
             source.html = '<p>Hello world</p>';

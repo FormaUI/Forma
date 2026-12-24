@@ -1072,6 +1072,20 @@ public sealed class ComposerTests
             await WaitForCanvasSelectionAsync(page, "Draft text", 0, 0);
         }
 
+        // Drags with the mouse from one point of the page to another, the points the script answers as [fromX, fromY, toX, toY].
+        private static async Task DragWithinAsync(IPage page, string points)
+        {
+            var (fromX, fromY, toX, toY) = await page.EvaluateAsync<double[]>(points) switch
+            {
+                [var x1, var y1, var x2, var y2] => (x1, y1, x2, y2),
+                var answered => throw new InvalidOperationException($"The page answered {answered.Length} coordinates for a drag, where it takes four."),
+            };
+            await page.Mouse.MoveAsync((float)fromX, (float)fromY);
+            await page.Mouse.DownAsync();
+            await page.Mouse.MoveAsync((float)toX, (float)toY, new() { Steps = 8 });
+            await page.Mouse.UpAsync();
+        }
+
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_give_the_canvas_the_focus_after_text_typed_into_a_format_armed_at_the_caret_once_an_undo_restores_it(string runtime)
@@ -1234,6 +1248,31 @@ public sealed class ComposerTests
 
             // Assert — the caret where the drop landed, rather than where it stood as the drop began
             await WaitForPlainSelectionAsync(page, 0, 0);
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_give_the_plain_text_the_focus_over_the_text_a_drag_within_it_moved_once_an_undo_undid_the_move(string runtime)
+        {
+            // Arrange — "raf" of "Draft text" selected, then dragged past the end of its line
+            var (context, page) = await OpenAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            var editor = await PlacePlainCaretAsync(page);
+            await PressWhenEnabledAsync(editor, "ArrowLeft");
+            for (var step = 0; step < 3; step++)
+            {
+                await PressWhenEnabledAsync(editor, "Shift+ArrowLeft");
+            }
+
+            await DragWithinAsync(page, "() => { const textarea = document.querySelector('#plain textarea'); const style = getComputedStyle(textarea); const box = textarea.getBoundingClientRect(); const measure = document.createElement('span'); measure.style.cssText = 'position: absolute; visibility: hidden; white-space: pre'; for (const property of ['fontStyle', 'fontWeight', 'fontSize', 'fontFamily', 'letterSpacing']) { measure.style[property] = style[property]; } document.body.append(measure); const widthOf = text => { measure.textContent = text; return measure.getBoundingClientRect().width; }; const left = box.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft); const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2; const y = box.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop) + lineHeight / 2; const points = [left + widthOf('Dr') + widthOf('a') / 2, y, left + widthOf(textarea.value) + 12, y]; measure.remove(); return points; }");
+            await Assertions.Expect(editor).ToHaveValueAsync("Dt textraf");
+
+            // Act
+            await GetCommand(page, "Undo", "plain").ClickAsync();
+            await Assertions.Expect(editor).ToHaveValueAsync("Draft text");
+
+            // Assert — the text the drag moved selected again, where the drag began
+            await WaitForPlainSelectionAsync(page, 1, 4);
         }
 
         [Theory]

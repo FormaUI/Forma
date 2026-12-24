@@ -42,12 +42,11 @@ export class TextEdits {
     /** Whether an input began since the field's last edit that changed its text. */
     #hasInputBegun = false;
     /**
-     * The selection the field held as an input was announced, which becomes where the input began once the input arrives, since an input
-     * announced can be cancelled, or null where none is waiting.
+     * The inputs announced since the last input, the latest of each kind by its kind, each with the event that announced it, which a script
+     * may make the input in place of while it is dispatched, and the selection the field held as it was announced, which becomes where the
+     * input began once the input arrives, since an input announced can be cancelled.
      */
-    #announcedSelection = null;
-    /** The event that announced the input waiting, which a script may make the input in place of while it is dispatched. */
-    #announcingEvent = null;
+    #announcements = new Map();
 
     /**
      * @param {HTMLElement} field The field edited, or an element whose script provides the text its edits read and write.
@@ -241,42 +240,53 @@ export class TextEdits {
             'EditAsync', ++this.#revision, startIndex, removedLength, Transfer.of(insertedText), isCommit, this.#readSelection(), previousSelection));
     }
 
-    // An input announced again before it arrived replaces the one that never came.
+    // An input of a kind announced again before it arrived replaces the one of that kind that never came.
     #announceInput(event) {
         if (!this.#hasInputBegun) {
-            this.#announcedSelection = this.#readSelection();
-            this.#announcingEvent = event;
+            const kind = TextEdits.#kindOf(event);
+            this.#announcements.delete(kind);
+            this.#announcements.set(kind, { event, selection: this.#readSelection() });
         }
     }
 
-    // An announced input is good for the next input alone, which begins the edit where it changed the text since the last edit.
+    // The inputs announced are good until the next input, which begins the edit where it changed the text since the last edit.
     #takeAnnouncedInput(input) {
-        if (!this.#hasInputBegun && this.#isInputAnnounced(input) && this.#source.read() !== this.#text) {
+        const announcement = this.#announcementOf(input);
+
+        if (!this.#hasInputBegun && announcement && this.#source.read() !== this.#text) {
             this.#hasInputBegun = true;
-            this.#previousSelection = this.#announcedSelection;
+            this.#previousSelection = announcement.selection;
         }
 
         this.#forgetAnnouncedInput();
     }
 
-    // Whether an input is announced: by an event still dispatched, which a script may make the input in place of, or by a `beforeinput` of
-    // the input's own type that nothing cancelled, which the browser's input follows. The browser announces a paste or a drop it makes by a
-    // `beforeinput` of its own.
-    #isInputAnnounced(input) {
-        const event = this.#announcingEvent;
+    // The announcement an input takes: the latest whose event is still dispatched, which a script may make the input in place of, or the
+    // latest `beforeinput` of the input's own type that nothing cancelled, which the browser's input follows, whatever other `beforeinput`
+    // came between them, as WebKit announces both inputs of a drag within the field before either arrives. The browser announces a paste or
+    // a drop it makes by a `beforeinput` of its own.
+    #announcementOf(input) {
+        const announcement = this.#announcements.get(TextEdits.#kindOf(input));
 
-        return event !== null && (event.eventPhase !== Event.NONE
-            || (event.type === 'beforeinput' && !event.defaultPrevented && (event.inputType ?? '') === (input.inputType ?? '')));
+        return this.#dispatchedAnnouncement() ?? (announcement && !announcement.event.defaultPrevented ? announcement : null);
+    }
+
+    #dispatchedAnnouncement() {
+        return [...this.#announcements.values()].findLast(({ event }) => event.eventPhase !== Event.NONE) ?? null;
     }
 
     // The selection of the input announced, where a script makes it as the announcing event is dispatched, or null.
     #takeScriptedInput() {
-        return this.#announcingEvent !== null && this.#announcingEvent.eventPhase !== Event.NONE ? this.#announcedSelection : null;
+        return this.#dispatchedAnnouncement()?.selection ?? null;
     }
 
     #forgetAnnouncedInput() {
-        this.#announcedSelection = null;
-        this.#announcingEvent = null;
+        this.#announcements.clear();
+    }
+
+    // An input announcement's kind: a `beforeinput` and an input of the same input type are of one kind, and a paste or a drop of its own.
+    static #kindOf(event) {
+        return event.type === 'beforeinput' || event.type === 'input' ? `input ${event.inputType ?? ''}` : event.type;
     }
 
     #forgetInputBegun() {
