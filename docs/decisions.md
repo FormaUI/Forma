@@ -7,6 +7,21 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A check box no label encloses takes a finger's press around it
+
+*December 24, 2026, by a session, from measuring every Showcase page under a touch screen for `1.0.0-rc.4`.*
+
+- **Decided:** under a coarse pointer, a `FormaCheckBox` no label encloses takes a press anywhere in a square a touch
+  target wide around its box. The box's own `::before` is that square, drawn unseen and taking no room. A box a label
+  encloses, the check box's own or a host's, as the data view's are, takes its presses from that label, and has no
+  square.
+- **Why:** a bare box is the root a host places, with no element of its own around it. Padding the box would enlarge
+  the box a reader sees, and a wrapper would have to be a label for a press on it to reach the box.
+- **Consequence:** a control standing closer to the box than the square's edge, 10 pixels, gives the box the presses
+  that land in the overlap, so a host keeps that room beside a bare box, as a table cell's padding does.
+- **Turned down:** the check box drawing a label around a bare box, which would nest a label inside each of the data
+  view's target labels; and leaving a bare box's target to its host.
+
 ## The text edits carry the caret
 
 *December 23, 2026, by the maintainer, approving a session's proposal from a host's pre-test of `1.0.0-rc.4`, for that

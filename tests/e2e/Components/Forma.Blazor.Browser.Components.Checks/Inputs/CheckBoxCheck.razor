@@ -1,8 +1,12 @@
 @page "/{Runtime}/check-box"
 
-@* A checkbox bound in a form, which a button shows mixed, its Boolean shown where the check reads it. *@
+@* A checkbox bound in a form, which a button shows mixed, its Boolean shown where the check reads it, and a box no label encloses,
+   named by its attribute alone, with room around it. *@
 <EditForm Model="_model">
     <FormaCheckBox Id="check" @bind-Value="_model.IsAccepted" Indeterminate="_isMixed">Accept the terms</FormaCheckBox>
+    <div style="padding: 3rem;">
+        <FormaCheckBox Id="bare" @bind-Value="_model.IsMarked" aria-label="Mark the row" />
+    </div>
 </EditForm>
 <FormaButton Id="mix" OnClick="@(() => _isMixed = !_isMixed)">Mix</FormaButton>
 <output id="result">@_model.IsAccepted</output>
@@ -14,5 +18,7 @@
     private sealed class Entry
     {
         public bool IsAccepted { get; set; }
+
+        public bool IsMarked { get; set; }
     }
 }

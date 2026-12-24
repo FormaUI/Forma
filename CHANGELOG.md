@@ -70,6 +70,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `FormaRadioGroup`'s option does, where it stood as tall as its box, 24 pixels.
 - A `FormaBreadcrumb`'s link stands a touch target tall under a coarse pointer, its line in the middle, and as wide
   where its name is shorter, as its buttons do, where it stood 32 pixels tall and as wide as its name.
+- A `FormaCheckBox` no label encloses takes a press anywhere in a square a touch target wide around its box under a
+  coarse pointer, where a finger had the box's 24 pixels alone. A control standing within 10 pixels of such a box gives
+  it the presses that land in the overlap, as
+  [the decision record](docs/decisions.md#a-check-box-no-label-encloses-takes-a-fingers-press-around-it) sets out.
 
 ## `1.0.0-rc.3`
 

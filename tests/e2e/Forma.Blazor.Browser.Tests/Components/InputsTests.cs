@@ -34,6 +34,28 @@ public sealed partial class InputsTests
         }
 
         [Theory]
+        [MemberData(nameof(ComponentChecks.TouchRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_take_a_press_beside_a_box_no_label_encloses_within_a_finger_s_target_under_a_touch_screen(string runtime)
+        {
+            // Arrange — the box's middle, its 24 pixels the target of a fine pointer
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "check-box");
+            await using var _ = context;
+            var box = page.Locator("#bare");
+            await Assertions.Expect(box).ToBeEnabledAsync();
+            await TouchScreen.OpenAsync(page);
+            var bounds = await box.BoundingBoxAsync() ?? throw new InvalidOperationException("The box isn't drawn.");
+            var (middleX, middleY) = (bounds.X + (bounds.Width / 2), bounds.Y + (bounds.Height / 2));
+
+            // Act — a press 20 pixels before its middle and one 20 pixels below, past the box and within a touch target's 44
+            await page.Mouse.ClickAsync(middleX - 20, middleY);
+            await Assertions.Expect(box).ToBeCheckedAsync();
+            await page.Mouse.ClickAsync(middleX, middleY + 20);
+
+            // Assert
+            await Assertions.Expect(box).Not.ToBeCheckedAsync();
+        }
+
+        [Theory]
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_check_by_click_and_uncheck_by_space(string runtime)
         {

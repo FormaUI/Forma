@@ -116,6 +116,17 @@
         min-block-size: var(--target-size-touch);
     }
 
+    /* A box no label encloses takes a finger's target of its own, an unseen square around it that a press lands on as on the box. */
+    .forma-checkbox::before {
+        content: "";
+        position: absolute;
+        inset: calc((1.5rem - var(--target-size-touch)) / 2);
+    }
+
+    label .forma-checkbox::before {
+        content: none;
+    }
+
     .forma-checkbox-label + .forma-checkbox-description {
         padding-inline-start: calc(1.5rem + var(--space-2));
     }
