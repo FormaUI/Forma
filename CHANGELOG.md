@@ -95,13 +95,13 @@ set out. What Forma gained before its first release, month by month, is in [the 
   the rich text editor closes its own link, table, image, video and embed dialogs this way once the canvas takes
   theirs, so in Interactive Server the editor takes the focus as the dialog closes, where the toolbar button that
   opened the dialog held it for a round trip first and a Space typed meanwhile opened the dialog again.
-- `FormaDialog.Busy` keeps a dialog open while its owner does work for it: Escape, a close request, its close button,
-  its cancel action and a click on its scrim leave it open, its close button and cancel action are unavailable, keeping
-  a focus they hold and saying why, and the dialog carries `aria-busy="true"`. Its owner still closes it.
-  `FormaComposerDialog.Busy` and `ComposerDialogBase.Busy`, which every composer dialog takes, pass it on to the dialog
-  they show. The composer and the rich text editor set it while the editor puts a dialog's insertion in, where a cancel
-  pressed meanwhile closed the dialog onto the button that opened it, and the editor took the focus back a round trip
-  later, though the insertion landed.
+- `FormaDialog.Busy` keeps a dialog open while its owner does work for it: Escape, a close request the browser lets the
+  page cancel, its close button, its cancel action and a click on its scrim leave it open, its close button and cancel
+  action are unavailable, keeping a focus they hold and saying why, and the dialog carries `aria-busy="true"`. Its owner
+  still closes it. `FormaComposerDialog.Busy` and `ComposerDialogBase.Busy`, which every composer dialog takes, pass it
+  on to the dialog they show. The composer and the rich text editor set it while the editor puts a dialog's insertion
+  in, where a cancel pressed meanwhile closed the dialog onto the button that opened it, and the editor took the focus
+  back a round trip later, though the insertion landed.
 - The rich text canvas that takes the focus any way but a press on it, on a Tab into it, through a script's focus or
   as a dialog hands it on, puts back the caret it remembers, the one a dialog froze as it opened among them, so a
   dialog cancelled hands the author back to where they were typing, in Chromium and Firefox as in WebKit. A press on

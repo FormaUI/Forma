@@ -338,11 +338,11 @@ A dialog that closes hands the focus back to what held it as the dialog opened, 
 
 An owner sets `FormaDialog.Busy` while it does work the dialog asked for that a dismissal mustn't cut short, as an editor taking a dialog's insertion. While it's set, the dialog takes no dismissal:
 
-- **Escape and a close request**, which the input router consumes and hands .NET, are dropped there, so the browser never closes the dialog for them.
+- **Escape and a close request**, which the input router consumes and hands .NET, are dropped there, so the dialog stays open for them, except for a close request the browser doesn't let the page cancel. Chrome makes a close request's `cancel` uncancelable where the page has had no user activation since the last one, as with Android's back gesture, and the dialog then closes though busy.
 - **Its close button and its cancel action are unavailable,** announced through `aria-disabled` with the reason the dialog waits, and their handlers do nothing. They stay reachable, as a button disabled with a reason does, so a focus either holds stays in the dialog.
 - **A click on its scrim leaves it open.** The dialog carries `aria-busy="true"`, which tells a screen reader its content is changing, and which its script reads to leave the click alone.
 - **Its owner still closes it,** through `CloseAsync` or by setting `Opened` to false.
-- **A close the browser made before the busy state reached it** still raises `OnClose`, since the dialog has gone; its owner takes it as a cancel.
+- **A close the browser made anyway**, before the busy state reached it or for a close request it doesn't let the page cancel, still raises `OnClose`, since the dialog has gone; its owner takes it as a cancel, so an insertion the editor already holds lands once, as a body's own cancel does.
 
 Closing on a scrim click is an opt-in presentation behavior, `scrimClose`, which the component establishes only where its close policy asks for it. A dialog's scrim is the dialog element's own box around its content:
 
