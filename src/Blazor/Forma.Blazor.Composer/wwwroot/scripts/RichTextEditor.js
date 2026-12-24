@@ -45,7 +45,7 @@ class RichTextEditor {
     #controller = new AbortController();
     #isDisposed = false;
 
-    /** Whether a press on the canvas is down, so the focus it gives the canvas keeps the caret where it was pressed. */
+    /** Whether the task at hand is a press on the canvas, so the focus it gives the canvas keeps the caret where it was pressed. */
     #isPressed = false;
 
     /** The canvas as the source its edits read and write, the commit they take from it, and whether one went unheard. */
@@ -105,13 +105,10 @@ class RichTextEditor {
         target.addEventListener('focus', () => this.#handleFocus(), { signal });
         target.addEventListener('blur', () => this.#handleBlur(), { signal });
 
-        // A press goes down on the canvas before the focus it gives, and a touch's compatibility press after its pointer is up, so
-        // either marks the press; it ends wherever it is let go, as a drag out of the canvas lets it go outside.
-        target.addEventListener('pointerdown', () => { this.#isPressed = true; }, { signal });
-        target.addEventListener('mousedown', () => { this.#isPressed = true; }, { signal });
-        for (const type of ['pointerup', 'pointercancel', 'mouseup']) {
-            document.addEventListener(type, () => { this.#isPressed = false; }, { signal, capture: true });
-        }
+        // A press gives the canvas the focus in the task that presses it, and a touch's compatibility press after its pointer is
+        // up, so either marks the press for its own task alone, whether or not it is ever let go, as a context menu takes it.
+        target.addEventListener('pointerdown', () => this.#markPress(), { signal });
+        target.addEventListener('mousedown', () => this.#markPress(), { signal });
 
         // The input router commits the edit of the element holding the focus before it routes an action from it.
         target.addEventListener('change', () => this.#commitNow(), { signal });
@@ -289,6 +286,11 @@ class RichTextEditor {
     #focusRemembered() {
         this.#canvas.focus();
         this.#memory.restore();
+    }
+
+    #markPress() {
+        this.#isPressed = true;
+        setTimeout(() => { this.#isPressed = false; }, 0);
     }
 
     /**

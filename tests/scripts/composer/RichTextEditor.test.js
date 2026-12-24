@@ -1732,12 +1732,15 @@ describe('RichTextEditor', () => {
             expect([range.startContainer.textContent, range.startOffset]).toEqual(['Hello world', 8]);
         });
 
-        it('puts the selection the next edit lands on back as the canvas takes the focus after a press let go outside it', () => {
+        it('puts the selection the next edit lands on back as the canvas takes the focus after a press that was never let go', () => {
             attach(editor, { owner });
+            editor.focus();
             selectInParagraph(5, 5);
-            selectInDialog();
+            // A context menu, or a drag the browser takes, keeps the press from ever being let go.
             editor.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-            document.body.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+            editor.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            vi.advanceTimersByTime(0);
+            selectInDialog();
             placeCaretUntold(0);
 
             editor.focus();
