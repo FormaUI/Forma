@@ -7,6 +7,25 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A CI job stops at a time limit, and a watchdog finds a stall
+
+*December 24, 2026, by the maintainer, taking a session's proposal and changing it.*
+
+- **Decided:** every job of Forma's workflows stops at 45 minutes, and the canary at 90. The longest job of the full
+  gate took 24 minutes over its last 13 runs, and the canary up to 44. `release.yml` stays Dev-Workflows' release
+  workflow template, which the release command holds it to. The limit is the backstop for the hours nothing watches.
+- **Decided:** finding a stall as it happens is a watchdog's job, which Forma asks Dev-Workflows for: one for the
+  machine, which every five minutes or so checks that each CI run, heavy run, background command and agent in flight
+  is progressing. It tells the owner and the maintainer where one stopped, with what it was doing, and stops nothing
+  itself. Forma asks Dev-Workflows as well for a rule that a run caches what it downloads, keyed by what pins it, as
+  the WebKit system packages a Linux browser job installs.
+- **Why:** a Linux browser job of an integration run stalled an hour in its WebKit package downloads, at a few
+  kilobytes a second, and nothing failed it. GitHub stops a job at six hours unless a workflow sets less, and the CI
+  watcher reads only a run that failed or didn't start. The job's log, which says where it stopped, could be read only
+  once the run was cancelled.
+- **Turned down:** a time limit alone, which ends a stall without saying where it stopped; and a watchdog checking
+  every 45 minutes.
+
 ## Three composer fixes wait for `1.0.0-rc.5`
 
 *December 24, 2026, by the maintainer, taking a session's recommendation, for `1.0.0-rc.4`.*

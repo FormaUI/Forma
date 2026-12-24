@@ -34,6 +34,9 @@ permissions:
   contents: read
 
 jobs:
+  # Each job stops at 45 minutes, well past what any job takes, so a stalled job fails rather than holding its run
+  # for GitHub's six hours.
+
   # What the change reaches, by Dev-Workflows' reach, for a fork's pull request and a run dispatched by hand alone: a
   # pull request from one of the repository's own branches skips every job, which its required checks take as passed.
   # The documents alone reach the documents' check; the code, and the documents a package carries or a check reads,
@@ -42,6 +45,7 @@ jobs:
     name: reach
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     permissions:
       contents: read
@@ -70,6 +74,7 @@ jobs:
     needs: reach
     if: fromJSON(needs.reach.outputs.parts).documents
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - uses: actions/checkout@v7
@@ -87,6 +92,7 @@ jobs:
     needs: reach
     if: fromJSON(needs.reach.outputs.parts).checks
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - uses: actions/checkout@v7
@@ -132,6 +138,7 @@ jobs:
     needs: [reach, documents, fast]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - name: Hold the run to every job the change reached

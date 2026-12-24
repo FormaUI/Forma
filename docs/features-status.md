@@ -24,7 +24,7 @@ The gate runs every check [the verification design](verification-design.md#gates
 | [Blazor Hybrid on phones and Macs](#blazor-hybrid-on-phones-and-macs) | The component suite on iOS and Mac Catalyst |
 | [The DOM watcher and engine](#the-dom-watcher-and-engine) | Steps 5 to 11 open, and one type for a range of text after `1.0.0-rc.4` |
 | [The composer's later phases](#the-composers-later-phases) | Planned, and three fixes for `1.0.0-rc.5`: an asynchronous host's answer to an undo or a redo, a refused change's selections, and the markup a paste or a drop brings |
-| [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own, the examples' locale lint, the check loop, the affected-checks command, CI's full run in 15 minutes on four occasions alone, and the SDK's pin following Microsoft's patches daily |
+| [The build](#the-build) | Faster tests, a faster gate, builds in processes of their own, the examples' locale lint, the check loop, the affected-checks command, CI's full run in 15 minutes on four occasions alone, the SDK's pin following Microsoft's patches daily, and a time limit on every CI job, with a watchdog and download caches asked of Dev-Workflows |
 | [Deterministic checks](#deterministic-checks) | All eight steps landed in `1.0.0-preview.28`; three intermittent failures left to name |
 | [The input router's host routes](#the-input-routers-host-routes) | Installed on every interactive page with a Forma component |
 | [A host's integration](#a-hosts-integration) | Fifteen findings, all fixed |
@@ -252,6 +252,13 @@ DOMQL's language now lives in Nexo, which was ported out of DOMQL, and DOMQL has
   a daily workflow that takes each new patch of the band into `dev` through an integration run. `dev-workflows.json`
   at the root opts the repository in, and the taker's GitHub App bypasses "Pull requests" and "Pull requests into
   dev", the two rulesets that ask `dev` for a pull request.
+- **A stalled CI job fails at a time limit.** Every job stops at 45 minutes, and the canary at 90, as
+  [the decision record](decisions.md#a-ci-job-stops-at-a-time-limit-and-a-watchdog-finds-a-stall) sets out. Two
+  practices Forma asks of Dev-Workflows remain:
+  - a watchdog for the machine, which every five minutes or so checks that each CI run, heavy run, background command
+    and agent in flight is progressing, and tells the owner and the maintainer where one stopped;
+  - a run caching what it downloads, keyed by what pins it, as the WebKit system packages a Linux browser job
+    installs.
 
 <a id="deterministic-checks"></a>
 

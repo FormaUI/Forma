@@ -25,9 +25,12 @@ permissions:
   contents: read
 
 jobs:
+  # The canary stops at 90 minutes, about twice the longest it takes, so a stalled run fails rather than holding
+  # its machine for GitHub's six hours.
   canary:
     name: canary (newest SDK)
     runs-on: ubuntu-latest
+    timeout-minutes: 90
 
     steps:
       - uses: actions/checkout@v7

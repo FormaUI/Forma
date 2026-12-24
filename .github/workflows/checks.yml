@@ -29,12 +29,16 @@ permissions:
   contents: read
 
 jobs:
+  # Each job stops at 45 minutes, well past what any job takes, so a stalled job fails rather than holding its run
+  # for GitHub's six hours.
+
   # Every NuGet package the solution restores, transitive ones included, and every npm package of the script tests,
   # checked for known vulnerabilities on every run, so an advisory published against a package that hasn't changed fails
   # the next night's run.
   dependencies:
     name: dependencies
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - uses: actions/checkout@v7
@@ -86,6 +90,7 @@ jobs:
     name: gate (${{ matrix.os }})
     if: fromJSON(inputs.parts).checks
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
 
     strategy:
       # One platform failing is the interesting case, so the other is allowed to finish and say so.
@@ -161,6 +166,7 @@ jobs:
     name: browser build (ubuntu-latest)
     if: fromJSON(inputs.parts).checks
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps: &browser-build-steps
       - uses: actions/checkout@v7
@@ -200,6 +206,7 @@ jobs:
     name: browser build (windows-latest)
     if: fromJSON(inputs.parts).checks
     runs-on: windows-latest
+    timeout-minutes: 45
     steps: *browser-build-steps
 
   # Each share of a platform's browser check, run on the build its browser build job kept: six on Windows, whose web
@@ -210,6 +217,7 @@ jobs:
     name: browser (ubuntu-latest, ${{ matrix.share }} of 3${{ matrix.attempt != 1 && format(', run {0}', matrix.attempt) || '' }})
     needs: [browser-build-linux]
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     strategy:
       fail-fast: false
@@ -296,6 +304,7 @@ jobs:
     name: browser (windows-latest, ${{ matrix.share }} of 6${{ matrix.attempt != 1 && format(', run {0}', matrix.attempt) || '' }})
     needs: [browser-build-windows]
     runs-on: windows-latest
+    timeout-minutes: 45
 
     strategy:
       fail-fast: false
@@ -313,6 +322,7 @@ jobs:
     name: examples (${{ matrix.os }}${{ matrix.attempt != 1 && format(', run {0}', matrix.attempt) || '' }})
     if: fromJSON(inputs.parts).checks
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
 
     strategy:
       fail-fast: false
@@ -457,6 +467,7 @@ jobs:
     name: package (MAUI)
     needs: [examples]
     runs-on: windows-latest
+    timeout-minutes: 45
 
     steps:
       - uses: actions/checkout@v7
@@ -558,6 +569,7 @@ jobs:
     name: package validation
     if: fromJSON(inputs.parts).checks
     runs-on: windows-latest
+    timeout-minutes: 45
 
     steps:
       - uses: actions/checkout@v7
@@ -619,6 +631,7 @@ jobs:
     name: packages
     needs: [examples, maui-package]
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - uses: actions/checkout@v7
@@ -731,7 +744,7 @@ jobs:
     name: mobile (${{ matrix.platform }})
     if: fromJSON(inputs.parts).checks
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 75
+    timeout-minutes: 45
     continue-on-error: ${{ matrix.platform != 'Android' }}
 
     strategy:
@@ -851,7 +864,7 @@ jobs:
     name: components on Android (${{ matrix.share }} of 2)
     if: fromJSON(inputs.parts).checks
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 45
 
     strategy:
       fail-fast: false
@@ -918,6 +931,7 @@ jobs:
     name: components early (${{ matrix.share }} of 2${{ matrix.attempt != 1 && format(', run {0}', matrix.attempt) || '' }})
     needs: [browser-build-linux]
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     strategy:
       fail-fast: false
@@ -984,6 +998,7 @@ jobs:
     # A run cancelled as a whole files nothing; a job of it that ran out of time is reported as failed.
     if: always() && !cancelled() && fromJSON(inputs.parts).checks
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     permissions:
       contents: read
@@ -1016,6 +1031,7 @@ jobs:
     name: documents
     if: fromJSON(inputs.parts).documents
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - uses: actions/checkout@v7

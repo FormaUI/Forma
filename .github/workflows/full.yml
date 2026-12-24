@@ -56,6 +56,9 @@ permissions:
   contents: read
 
 jobs:
+  # Each job stops at 45 minutes, well past what any job takes, so a stalled job fails rather than holding its run
+  # for GitHub's six hours.
+
   # The commit every job checks, resolved once so a branch moving during the run changes nothing: the one pushed for a
   # push, dev's tip for the nightly run, which GitHub schedules from the default branch's workflow, and the dispatched
   # branch's tip for a run dispatched by hand. Dev-Workflows' reach works out which of the workflow's parts the change
@@ -68,6 +71,7 @@ jobs:
   commit:
     name: commit
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     permissions:
       contents: read
@@ -177,6 +181,7 @@ jobs:
     needs: [commit, checks, checks-of-dev]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - name: Hold the run to every job the change reached
@@ -206,6 +211,7 @@ jobs:
     needs: [commit, status]
     if: always() && needs.status.result == 'success' && fromJSON(needs.commit.outputs.parts).checks && (github.event_name == 'schedule' || inputs.tip)
     runs-on: windows-latest
+    timeout-minutes: 45
 
     permissions:
       contents: read
