@@ -11,10 +11,10 @@ public interface IComposerHistory
     /// <summary>Whether a state is available to redo to.</summary>
     bool CanRedo { get; }
 
-    /// <summary>Records a document state on the undo stack.</summary>
+    /// <summary>Records a document state on the undo stack, discarding the states left to redo.</summary>
     void Record(ComposerDocument document, ComposerSelection? selection = null);
 
-    /// <summary>Records a document state on the undo stack, with <paramref name="previousSelection"/>, the selection the state below held as the change to <paramref name="document"/> began, which an undo of the state puts back.</summary>
+    /// <summary>Records a document state on the undo stack, discarding the states left to redo, with <paramref name="previousSelection"/>, the selection the state below held as the change to <paramref name="document"/> began, which an undo of the state puts back.</summary>
     /// <remarks>A history that keeps no previous selection records the state with <paramref name="selection"/> alone, so its undo answers the state below with the selection that state recorded.</remarks>
     void Record(ComposerDocument document, ComposerSelection? selection, ComposerSelection? previousSelection)
         => Record(document, selection);

@@ -98,9 +98,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   adds no undo step. A host binding back a copy of the document the composer raised, its attachments in a list of its
   own, adds no state, whatever records it, and a dialog open over the document still puts its text in. A host binding
   back what it makes of the document the composer raised, as a host normalizing what it takes does, puts its document
-  in the place of the state the change recorded, so the change takes one Undo. An insertion
-  that changes nothing records nothing, so a Redo back to the state before it puts back the caret that state was
-  committed with.
+  in the place of the state the change recorded, so the change takes one Undo. A host binding back the document before
+  the change, as one refusing it does, undoes the change, and the answer of a host whose handler completes after it
+  renders still takes the change's place. An insertion that changes nothing records nothing, so a Redo back to the
+  state before it puts back the caret that state was committed with.
 - A finger's pan along a `FormaFreezePane`'s axis scrolls it, so the strips of `FormaTabs`, `FormaLinkTabs` and
   `FormaCommandBar` scroll sideways under a touch screen, and a block pane up and down. The pane let a finger pan only
   across its axis, which left its content where it stood. A pan across a pane still scrolls the page, and a pinch over

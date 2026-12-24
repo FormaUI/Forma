@@ -90,8 +90,8 @@ public sealed partial class FormaComposer(
     // The document of the history's top state, as the composer last recorded or restored it, which a document the host binds leaves behind.
     private ComposerDocument? _recordedDocument;
 
-    // The state the composer's own change recorded as it raised the change to the host, until the host's next bind answers it.
-    private ComposerHistoryState? _raisedState;
+    // The composer's own change raised to the host, until a bind of the host's answers it.
+    private RaisedChange? _raisedChange;
 
     /// <summary>The options of the composer.</summary>
     [Parameter] public ComposerOptions Options { get; set; } = ComposerOptions.Default;
@@ -919,31 +919,58 @@ public sealed partial class FormaComposer(
         return Task.CompletedTask;
     }
 
-    // The composer's own change goes on the history and, where it differs from the document bound, to the host, whose next bind answers it.
+    // The composer's own change goes on the history and, where it differs from the document bound, to the host, whose binds answer it.
     private void RaiseChange(ComposerDocument document, ComposerSelection? selection, ComposerSelection? previousSelection = null)
     {
+        var documentBefore = CurrentDocument;
         Record(document, selection, previousSelection);
-        _raisedState = document != Value ? new ComposerHistoryState(document, selection) { PreviousSelection = previousSelection } : null;
+        _raisedChange = document != Value ? new RaisedChange(new ComposerHistoryState(document, selection) { PreviousSelection = previousSelection }, documentBefore) : null;
         TakeDocument(document);
     }
 
-    // The first document the host binds after the composer raised its own change answers that change. One other than the change's, as a host
-    // normalizing what it takes binds, takes the place of the state the change recorded, with its selections, so an undo of the change
-    // takes one step.
+    // A document the host binds after the composer raised its own change answers that change. The document before the change, as a host
+    // refusing the change binds, and as one whose handler completes after its render binds first, undoes the change with nothing left to
+    // redo, and the change waits on. Any other, as a host normalizing what it takes binds, takes the place of the state the change recorded,
+    // with its selections, so an undo of the change takes one step.
     private void TakeAnswer()
     {
-        if (_raisedState is not { } raisedState)
+        if (_raisedChange is not { } raisedChange)
         {
             return;
         }
 
-        _raisedState = null;
+        var raisedState = raisedChange.State;
 
-        if (!IsBoundDocumentStanding || !IsSameDocument(_recordedDocument, raisedState.Document))
+        if (IsSameDocument(CurrentDocument, raisedChange.DocumentBefore) && !IsSameDocument(CurrentDocument, raisedState.Document))
+        {
+            if (!raisedChange.IsUndone && IsSameDocument(_recordedDocument, raisedState.Document))
+            {
+                UndoRecordedChange();
+                raisedChange.IsUndone = true;
+            }
+
+            return;
+        }
+
+        _raisedChange = null;
+
+        if (!IsBoundDocumentStanding || !IsSameDocument(_recordedDocument, raisedChange.IsUndone ? raisedChange.DocumentBefore : raisedState.Document))
         {
             return;
         }
 
+        if (!raisedChange.IsUndone)
+        {
+            TakeOffRecordedState();
+        }
+
+        _history.Record(CurrentDocument, raisedState.Selection, raisedState.PreviousSelection);
+        _recordedDocument = CurrentDocument;
+    }
+
+    // The history's last state comes off it, leaving the state below it on top as it was recorded.
+    private void TakeOffRecordedState()
+    {
         if (_history.CanUndo)
         {
             _history.Undo();
@@ -952,8 +979,21 @@ public sealed partial class FormaComposer(
         {
             _history.Clear();
         }
+    }
 
-        _history.Record(CurrentDocument, raisedState.Selection, raisedState.PreviousSelection);
+    // The history's last state is undone, the state below it taking the selection the undo shows, and nothing is left to redo.
+    private void UndoRecordedChange()
+    {
+        if (_history.Undo() is { } restoredState)
+        {
+            _history.Record(restoredState.Document, restoredState.Selection);
+        }
+        else
+        {
+            _history.Clear();
+            _history.Record(CurrentDocument);
+        }
+
         _recordedDocument = CurrentDocument;
     }
 
@@ -1049,7 +1089,7 @@ public sealed partial class FormaComposer(
         }
 
         var editor = _activeEditor;
-        _raisedState = null;
+        _raisedChange = null;
         TakeDocument(Sanitize(restoredState.Document));
         _recordedDocument = CurrentDocument;
 
@@ -1183,6 +1223,17 @@ public sealed partial class FormaComposer(
 
     /// <summary>The selection the editor held as a dialog opened, and the revision of the document it was taken in.</summary>
     private readonly record struct DialogSelection(ComposerSelection Selection, int Revision);
+
+    /// <summary>The composer's own change raised to the host: the state it recorded, and the document the composer held before it.</summary>
+    private sealed class RaisedChange(ComposerHistoryState state, ComposerDocument documentBefore)
+    {
+        public ComposerHistoryState State { get; } = state;
+
+        public ComposerDocument DocumentBefore { get; } = documentBefore;
+
+        /// <summary>Whether a bind of <see cref="DocumentBefore"/> undid the change.</summary>
+        public bool IsUndone { get; set; }
+    }
 
     /// <summary>The edits of the editor in the surface, joined to the composer until the editor leaves.</summary>
     private sealed class EditsRegistration(FormaComposer composer, Func<Task<bool>> settleEditsAsync) : IDisposable

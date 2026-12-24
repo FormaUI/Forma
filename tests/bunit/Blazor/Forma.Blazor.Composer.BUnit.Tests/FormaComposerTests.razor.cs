@@ -54,6 +54,9 @@ public sealed partial class FormaComposerTests
 
         [Parameter] public IComposerHistory? History { get; set; }
 
+        /// <summary>The gate the host's handler waits on before it binds back its answer, where null binds it back at once.</summary>
+        [Parameter] public TaskCompletionSource? Gate { get; set; }
+
         public ComposerDocument Document { get; private set; } = default!;
 
         /// <summary>A copy of a document, its attachments in a list of its own.</summary>
@@ -72,11 +75,22 @@ public sealed partial class FormaComposerTests
             Expression<Func<ComposerDocument>> valueExpression = () => Document;
             builder.OpenComponent<FormaComposer>(0);
             builder.AddComponentParameter(1, nameof(FormaComposer.Value), Document);
-            builder.AddComponentParameter(2, nameof(FormaComposer.ValueChanged), EventCallback.Factory.Create<ComposerDocument>(this, document => Document = Normalize(document)));
+            builder.AddComponentParameter(2, nameof(FormaComposer.ValueChanged), EventCallback.Factory.Create<ComposerDocument>(this, AnswerAsync));
             builder.AddComponentParameter(3, nameof(FormaComposer.ValueExpression), valueExpression);
             builder.AddComponentParameter(4, nameof(FormaComposer.Options), Options);
             builder.AddComponentParameter(5, nameof(FormaComposer.History), History);
             builder.CloseComponent();
+        }
+
+        // The host takes what it makes of the document once its gate, where it has one, is let go, and renders before then too.
+        private async Task AnswerAsync(ComposerDocument document)
+        {
+            if (Gate is { } gate)
+            {
+                await gate.Task;
+            }
+
+            Document = Normalize(document);
         }
     }
 }

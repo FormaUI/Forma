@@ -1739,6 +1739,87 @@
         }
 
         [Fact]
+        public async Task Should_undo_typing_in_one_step_and_redo_it_to_the_host_s_document_under_a_host_rendering_before_its_answer()
+        {
+            // Arrange — the host renders the document it held before each change, then binds back the change with the white space it ends
+            // in trimmed, and "hello!  " is typed after "hello" and committed
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldProbe(ctx);
+            var textEntry = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js");
+            textEntry.Setup<JsonElement>("readSelection", _ => true).SetResult(InteropAnswer.Of(new TextRange { Start = 8, End = 8 }));
+            var history = new ComposerHistory();
+            var gate = new TaskCompletionSource();
+            var cut = ctx.Render<NormalizingHost>(parameters => parameters
+                .Add(p => p.Initial, new ComposerDocument(ComposerDocumentFormat.PlainText, "hello"))
+                .Add(p => p.Normalize, NormalizingHost.TrimEnd)
+                .Add(p => p.Options, new ComposerOptions { PlainTextUpdateOn = TextUpdate.Change })
+                .Add(p => p.History, history)
+                .Add(p => p.Gate, gate));
+            var composer = cut.FindComponent<FormaComposer>();
+            var textarea = cut.Find("textarea");
+            fields.Select(textarea, 5, 5);
+            await fields.ChangeAsync(textarea, "hello!  ");
+            await cut.ReleaseAsync(gate.SetResult);
+            var answered = composer.Instance.Value?.Content;
+
+            // Act
+            await cut.InvokeAsync(() => composer.Instance.HandleCommandAsync(ComposerCommands.Undo));
+            var undone = (composer.Instance.Value?.Content, history.CanUndo, WrittenSelection(textEntry));
+            await cut.InvokeAsync(() => composer.Instance.HandleCommandAsync(ComposerCommands.Redo));
+
+            // Assert — one undo goes back to the document before the typing with the caret where it began, and the redo comes back to the
+            // host's document
+            Assert.Equal(("hello!", ("hello", false, (5, 5)), "hello!"), (answered, undone, composer.Instance.Value?.Content));
+
+            static (int Start, int End) WrittenSelection(BunitJSModuleInterop textEntry)
+            {
+                var written = textEntry.Invocations.Last(invocation => invocation.Identifier == "writeSelection");
+
+                return ((int)written.Arguments[1]!, (int)written.Arguments[2]!);
+            }
+        }
+
+        [Fact]
+        public async Task Should_undo_the_change_before_a_change_the_host_trimmed_away_to_where_that_change_began()
+        {
+            // Arrange — under a host binding back each document with the white space it ends in trimmed, "!" is typed after "hello" and
+            // committed, then "  " typed after it and committed, which the host trims away
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldProbe(ctx);
+            var textEntry = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js");
+            var selection = textEntry.Setup<JsonElement>("readSelection", _ => true);
+            var history = new ComposerHistory();
+            var cut = ctx.Render<NormalizingHost>(parameters => parameters
+                .Add(p => p.Initial, new ComposerDocument(ComposerDocumentFormat.PlainText, "hello"))
+                .Add(p => p.Normalize, NormalizingHost.TrimEnd)
+                .Add(p => p.Options, new ComposerOptions { PlainTextUpdateOn = TextUpdate.Change })
+                .Add(p => p.History, history));
+            var composer = cut.FindComponent<FormaComposer>();
+            var textarea = cut.Find("textarea");
+            fields.Select(textarea, 5, 5);
+            selection.SetResult(InteropAnswer.Of(new TextRange { Start = 6, End = 6 }));
+            await fields.ChangeAsync(textarea, "hello!");
+            fields.Select(textarea, 6, 6);
+            selection.SetResult(InteropAnswer.Of(new TextRange { Start = 8, End = 8 }));
+            await fields.ChangeAsync(textarea, "hello!  ");
+            var trimmed = (composer.Instance.Value?.Content, history.CanRedo);
+
+            // Act
+            await cut.InvokeAsync(() => composer.Instance.HandleCommandAsync(ComposerCommands.Undo));
+
+            // Assert — the trimmed change left nothing to redo, and one undo goes back to the document before "!" with the caret where "!"
+            // was typed
+            Assert.Equal((("hello!", false), "hello", (5, 5)), (trimmed, composer.Instance.Value?.Content, WrittenSelection(textEntry)));
+
+            static (int Start, int End) WrittenSelection(BunitJSModuleInterop textEntry)
+            {
+                var written = textEntry.Invocations.Last(invocation => invocation.Identifier == "writeSelection");
+
+                return ((int)written.Arguments[1]!, (int)written.Arguments[2]!);
+            }
+        }
+
+        [Fact]
         public async Task Should_undo_to_the_document_the_host_replaced_and_redo_to_the_host_s_once_the_host_binds_one_over_typing()
         {
             // Arrange — "hello!" typed and committed, the host answering it with the document it raised, then the host binds another

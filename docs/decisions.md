@@ -7,6 +7,24 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A bind of the document before the composer's change undoes the change, which waits on for its answer
+
+*December 24, 2026, by a session, from an independent review of the answer rule in the next entry, for `1.0.0-rc.4`.*
+
+- **Decided:** where the document a host binds after the composer's change is the one the composer held before it, the
+  change is undone, the state below standing as an undo of the change shows it with nothing left to redo, and the
+  change waits on: the next other document the host binds before the composer's next change, undo or redo takes the
+  change's place as an answer does. The answer rule takes for granted that a host renders the composer once the change
+  reaches it, and the design states that a host whose handler renders nothing has its next bind taken as its answer.
+  The design is in [the suggestions design](suggestions-design.md#history).
+- **Why:** a host whose handler completes after its render, as an asynchronous one does, binds the document before the
+  change first. The answer rule took that as the answer, so once the real answer came the session's first change had
+  nothing to undo. A host refusing a change binds that same document, which merged into the state below and overwrote
+  the caret an undo of that state puts back.
+- **Turned down:** telling a late answer from a refusal by the document's reference, since a host ignoring the change
+  binds back the reference it held as well; and keeping the refused change to redo, which brings back a change the host
+  refused.
+
 ## A host's answer to the composer's change takes that change's place in its history
 
 *December 24, 2026, by the maintainer, approving a session's proposal, for `1.0.0-rc.4`.*

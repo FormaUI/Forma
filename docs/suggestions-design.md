@@ -383,12 +383,21 @@ render adds no undo step. Two documents are the same where their format, their c
 attachments are, the attachments compared item by item, so a host binding back a copy of the document the composer
 raised, in a list of its own, adds no state.
 
-**A document the host binds in answer to the composer's own change takes that change's place.** The first document the
-host binds after the composer raised a change of its own answers that change, since a host that binds the composer
-renders it again once the change reaches it. An answer other than the change's document, as a host normalizing what it
-takes binds, replaces the state the change recorded, keeping that state's two selections, so an undo of the change takes
-one step and a redo comes back to the host's document. An answer the same as the change's document leaves the state as
-it is. A document the host binds after its answer, or after an undo or a redo, is a state of its own, as above.
+**A document the host binds in answer to the composer's own change takes that change's place.** A document the host
+binds after the composer raised a change of its own answers that change, since a host that binds the composer renders it
+again once the change reaches it. The rule takes that render for granted: a host whose handler renders nothing has the
+next document it binds taken as its answer.
+
+- **An answer other than the change's document,** as a host normalizing what it takes binds, replaces the state the
+  change recorded, keeping that state's two selections, so an undo of the change takes one step and a redo comes back to
+  the host's document.
+- **An answer the same as the change's document** leaves the state as it is.
+- **The document the composer held before the change,** as a host refusing the change binds, undoes the change: the
+  state below stands as an undo of the change shows it, and nothing is left to redo. A host whose handler completes
+  after its render binds that document first too, so the change waits on, and the next other document the host binds
+  before the composer's next change, undo or redo takes the change's place as an answer does.
+
+A document the host binds after its answer, or after an undo or a redo, is a state of its own, as above.
 
 **Each state keeps two selections:** its `Selection`, the caret as it stood when the state was committed, and its
 `PreviousSelection`, where the caret stood in the state below as the change to it began. A state the reader's typing
