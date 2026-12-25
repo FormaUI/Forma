@@ -3914,12 +3914,11 @@ function Invoke-CheckLoop {
     $getBrowserCheckOutcome = ${function:Get-BrowserCheckOutcome}
     $writeCheckOutcome = ${function:Write-CheckOutcome}
 
-    # Each run holds one of the machine's run slots, through the tooling of the Dev-Workflows release the repository follows,
-    # from its build to its checks' end, and the host kept between runs holds none.
+    # Each run, from its build to its checks' end, is a heavy run of the tooling of the Dev-Workflows release the
+    # repository follows, which starts once the machine has room. The host kept between runs is part of none.
     $importDevWorkflowsModule = ${function:Import-DevWorkflowsModule}
-    $runSlotFolder = $script:RunSlotFolder
 
-    $description = "dotnet build what the browser checks, the components host and the host the culture checks start are built from that changed since the loop's last build, start the components host from a copy of that build where its build changed or it isn't answering and keep it running between runs, then run the checks filtered by $Filter against it, holding one of the machine's run slots for the run"
+    $description = "dotnet build what the browser checks, the components host and the host the culture checks start are built from that changed since the loop's last build, start the components host from a copy of that build where its build changed or it isn't answering and keep it running between runs, then run the checks filtered by $Filter against it, as a heavy run that starts once the machine has room"
 
     if ($isEarly) {
         $description += ", with the component checks' early runs"
@@ -3946,16 +3945,6 @@ function Invoke-CheckLoop {
 
         try {
             $devWorkflowsModule = & $importDevWorkflowsModule -RepositoryRoot $root
-
-            # The slot's holder names the folder the run is made from, the location it's taken in.
-            Push-Location -LiteralPath $root
-
-            try {
-                $runSlot = & $devWorkflowsModule.ExportedCommands['Enter-RunSlot'] -Directory $runSlotFolder
-            }
-            finally {
-                Pop-Location
-            }
         }
         catch {
             $lock.Dispose()
@@ -3963,228 +3952,225 @@ function Invoke-CheckLoop {
         }
 
         try {
-            & $writeBuildPhase -Name 'reading what changed since the last build'
-            $state = & $readState -Path $statePath
+            & $devWorkflowsModule.ExportedCommands['Invoke-HeavyRun'] {
+                & $writeBuildPhase -Name 'reading what changed since the last build'
+                $state = & $readState -Path $statePath
 
-            if (-not $state) {
-                $state = [pscustomobject]@{ Built = $null; BuiltAt = $null; Targets = @{}; Pending = @(); Host = $null }
-            }
+                if (-not $state) {
+                    $state = [pscustomobject]@{ Built = $null; BuiltAt = $null; Targets = @{}; Pending = @(); Host = $null }
+                }
 
-            $graph = & $getProjectGraph -Context $Context
-            $current = & $getWorkingTreeState -Context $Context
-            $changed = & $getChangedPath -Context $Context -Previous $state.Built -Current $current
-
-            # A changed file dated before the last build is given the current time, so the build compiles it, and the tree is
-            # read again to record that time.
-            if (@(& $updateChangedFileTime -Context $Context -ChangedPath $changed -BuiltAt $state.BuiltAt).Count -gt 0) {
+                $graph = & $getProjectGraph -Context $Context
                 $current = & $getWorkingTreeState -Context $Context
-            }
+                $changed = & $getChangedPath -Context $Context -Previous $state.Built -Current $current
 
-            $plan = & $getCheckLoopBuild -Context $Context -Graph $graph -ChangedPath $changed
-
-            # What a change since reached waits to be built until a run needs it, and a kept project is built once at least.
-            $pending = [System.Collections.Generic.List[string]]::new()
-
-            foreach ($name in @($plan.Roots) + @($state.Pending) + @($projects.Keys | Where-Object { -not $state.Targets[$_] })) {
-                if (-not $pending.Contains($name)) { $pending.Add($name) }
-            }
-
-            foreach ($reason in $plan.Reasons) {
-                Write-Host "   $reason"
-            }
-
-            $restore = @(if (-not $plan.Restores) { '--no-restore' })
-            $buildFilter = Join-Path $temporaryFolder 'loop.slnf'
-            $solution = Join-Path $root 'Forma.slnx'
-            $build = {
-                param([string[]] $Names, [switch] $Alone)
-
-                if ($Alone) {
-                    # The checks' project alone builds in one process, which reads its references' outputs without starting
-                    # a build process for each, as a build of several projects does.
-                    & $writeBuildPhase -Name "building the browser checks' project alone"
-                    dotnet build $projects['checks'] -c Release --nologo -v:q -m:1 @restore -p:BuildProjectReferences=false | Out-Host
-                }
-                else {
-                    & $writeBuildPhase -Name "building $($Names -join ', ')"
-                    $null = New-Item -ItemType Directory -Path $temporaryFolder -Force
-                    [ordered]@{ solution = [ordered]@{ path = $solution; projects = @($Names | ForEach-Object { [System.IO.Path]::GetRelativePath($root, $projects[$_]) }) } } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $buildFilter
-                    # What a change reaches builds in one process too, unless the build restores, as a first build does, which
-                    # compiles every project. One process compiles the localization's build tasks once, where each process of a
-                    # parallel build compiles them again and evaluates the projects again, so the projects a change leaves up to
-                    # date take longer to confirm in parallel than one process takes to build what the change reached.
-                    $processes = @(if (-not $plan.Restores) { '-m:1' })
-                    dotnet build $buildFilter -c Release --nologo -v:q @processes @restore | Out-Host
+                # A changed file dated before the last build is given the current time, so the build compiles it, and the tree is
+                # read again to record that time.
+                if (@(& $updateChangedFileTime -Context $Context -ChangedPath $changed -BuiltAt $state.BuiltAt).Count -gt 0) {
+                    $current = & $getWorkingTreeState -Context $Context
                 }
 
-                # The build's lines go to the host, so what the block answers is whether it built, and a failed build stops the loop.
-                if ($LASTEXITCODE -ne 0) {
-                    return $false
+                $plan = & $getCheckLoopBuild -Context $Context -Graph $graph -ChangedPath $changed
+
+                # What a change since reached waits to be built until a run needs it, and a kept project is built once at least.
+                $pending = [System.Collections.Generic.List[string]]::new()
+
+                foreach ($name in @($plan.Roots) + @($state.Pending) + @($projects.Keys | Where-Object { -not $state.Targets[$_] })) {
+                    if (-not $pending.Contains($name)) { $pending.Add($name) }
                 }
 
-                foreach ($name in $Names) {
-                    if (-not $state.Targets[$name] -or $plan.Restores) {
-                        $state.Targets[$name] = "$(dotnet msbuild $projects[$name] -getProperty:TargetDir -p:Configuration=Release)".Trim()
+                foreach ($reason in $plan.Reasons) {
+                    Write-Host "   $reason"
+                }
+
+                $restore = @(if (-not $plan.Restores) { '--no-restore' })
+                $buildFilter = Join-Path $temporaryFolder 'loop.slnf'
+                $solution = Join-Path $root 'Forma.slnx'
+                $build = {
+                    param([string[]] $Names, [switch] $Alone)
+
+                    if ($Alone) {
+                        # The checks' project alone builds in one process, which reads its references' outputs without starting
+                        # a build process for each, as a build of several projects does.
+                        & $writeBuildPhase -Name "building the browser checks' project alone"
+                        dotnet build $projects['checks'] -c Release --nologo -v:q -m:1 @restore -p:BuildProjectReferences=false | Out-Host
+                    }
+                    else {
+                        & $writeBuildPhase -Name "building $($Names -join ', ')"
+                        $null = New-Item -ItemType Directory -Path $temporaryFolder -Force
+                        [ordered]@{ solution = [ordered]@{ path = $solution; projects = @($Names | ForEach-Object { [System.IO.Path]::GetRelativePath($root, $projects[$_]) }) } } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $buildFilter
+                        # What a change reaches builds in one process too, unless the build restores, as a first build does, which
+                        # compiles every project. One process compiles the localization's build tasks once, where each process of a
+                        # parallel build compiles them again and evaluates the projects again, so the projects a change leaves up to
+                        # date take longer to confirm in parallel than one process takes to build what the change reached.
+                        $processes = @(if (-not $plan.Restores) { '-m:1' })
+                        dotnet build $buildFilter -c Release --nologo -v:q @processes @restore | Out-Host
                     }
 
-                    $null = $pending.Remove($name)
+                    # The build's lines go to the host, so what the block answers is whether it built, and a failed build stops the loop.
+                    if ($LASTEXITCODE -ne 0) {
+                        return $false
+                    }
+
+                    foreach ($name in $Names) {
+                        if (-not $state.Targets[$name] -or $plan.Restores) {
+                            $state.Targets[$name] = "$(dotnet msbuild $projects[$name] -getProperty:TargetDir -p:Configuration=Release)".Trim()
+                        }
+
+                        $null = $pending.Remove($name)
+                    }
+
+                    $true
                 }
 
-                $true
-            }
-
-            # The checks are built first, so the checks a filter selects are listed off their build.
-            if ($pending.Count -eq 0) {
-                Write-Host '   nothing the checks or their hosts are built from changed since the last build'
-            }
-
-            if ($pending.Contains('checks') -and -not (& $build -Names @('checks') -Alone:([bool]($plan.IsChecksAlone -and $state.Targets['checks'])))) {
-                return
-            }
-
-            $checksAssembly = Join-Path $state.Targets['checks'] 'Forma.Blazor.Browser.Tests.dll'
-
-            # The checks the filter selects are listed first, so one the loop doesn't serve is refused before any host builds.
-            & $writeBuildPhase -Name 'listing the checks the filter selects'
-            $listed = @(dotnet $checksAssembly -list tests -preEnumerateTheories -filterVSTest $Filter 2>&1 | ForEach-Object { "$_" })
-
-            if ($LASTEXITCODE -ne 0) {
-                $listed | Write-Host
-                return
-            }
-
-            $selected = @($listed | Where-Object { $_.Trim() -and $_ -notmatch '^xUnit\.net ' } | ForEach-Object { $_.Trim() })
-
-            if ($selected.Count -eq 0) {
-                throw "The filter $Filter selects no browser check."
-            }
-
-            # What each method selected opens is read off the checks' sources, and Test-LoopServedCheck tells whether the loop
-            # serves it in the row selected; a method the sources don't give is told by its row alone.
-            $map = @{}
-
-            foreach ($check in @(& $getBrowserCheckMap -Context $Context)) {
-                $map[$check.FullName] = $check
-            }
-
-            $selectedClasses = @{}
-            $unserved = [System.Collections.Generic.List[string]]::new()
-
-            foreach ($name in $selected) {
-                $method = $name.Split('(', 2)[0]
-                $className = $method.Substring(0, [Math]::Max(0, $method.LastIndexOf('.')))
-                $methodName = $method.Substring($method.LastIndexOf('.') + 1)
-                $runtime = if ($name -match 'runtime: "(?<runtime>[^"]*)"') { $Matches['runtime'] } else { '' }
-                $check = $map[$className]
-                $selectedClasses[$className] = $check
-                $read = if ($check -and $check.Checks.ContainsKey($methodName)) { $check.Checks[$methodName] }
-                $isServed = if ($read) { & $testLoopServedCheck -Check $read -Runtime $runtime } else { $runtime -notin 'webview', 'android' }
-
-                if (-not $isServed) {
-                    $unserved.Add($name)
-                }
-            }
-
-            if ($unserved.Count -gt 0) {
-                throw "The loop doesn't serve $($unserved.Count) of the checks the filter selects, which read a published host, the examples or a web view; browser.ps1 runs them:`n   $(($unserved | Select-Object -First 10) -join "`n   ")"
-            }
-
-            # The hosts are built where a check selected opens them, every one where a class selected isn't read.
-            $needed = @(foreach ($name in 'components', 'host') {
-                    if (@($selectedClasses.Values | Where-Object { -not $_ -or $_.Hosts.Contains($name) }).Count -gt 0) { $name }
-                })
-            $hostsBuilt = @($pending | Where-Object { $_ -in $needed })
-
-            if ($hostsBuilt.Count -gt 0 -and -not (& $build -Names $hostsBuilt)) {
-                return
-            }
-
-            foreach ($name in @($pending | Where-Object { $_ -ne 'checks' })) {
-                Write-Host "   $name waits to be built until a check this loop runs opens it"
-            }
-
-            $state.Built = $current
-            $state.BuiltAt = [DateTime]::UtcNow.Ticks
-            $state.Pending = @($pending)
-            & $writeState -Path $statePath -State $state
-
-            # The components host is started again where its build changed, and wherever it no longer runs or answers; it is
-            # started where a check selected opens it.
-            if ($needed -contains 'components') {
-                $keptProcess = if ($hostsBuilt -notcontains 'components') { & $getKeptHost -KeptHost $state.Host }
-
-                if (-not $keptProcess) {
-                    $null = & $stopKeptHost -KeptHost $state.Host
-                    & $writeBuildPhase -Name 'starting the components host'
-                    $state.Host = & $startKeptHost -Target $state.Targets['components'] -HostsFolder $hostsFolder
-                    & $writeState -Path $statePath -State $state
+                # The checks are built first, so the checks a filter selects are listed off their build.
+                if ($pending.Count -eq 0) {
+                    Write-Host '   nothing the checks or their hosts are built from changed since the last build'
                 }
 
-                Write-Host "   the components host answers at $($state.Host['address'])"
-            }
-            # WebKit, Playwright's own build of it, is installed once for the driver the checks carry.
-            $browsers = Get-Content -LiteralPath (Join-Path $state.Targets['checks'] '.playwright' 'package' 'browsers.json') -Raw | ConvertFrom-Json
-            $webKitRevision = @($browsers.browsers | Where-Object { $_.name -eq 'webkit' })[0].revision
-            $browserCache = if ($env:PLAYWRIGHT_BROWSERS_PATH) { $env:PLAYWRIGHT_BROWSERS_PATH } elseif ($IsWindows) { Join-Path $env:LOCALAPPDATA 'ms-playwright' } elseif ($IsMacOS) { Join-Path $HOME 'Library' 'Caches' 'ms-playwright' } else { Join-Path $HOME '.cache' 'ms-playwright' }
-
-            if (-not (Test-Path -LiteralPath (Join-Path $browserCache "webkit-$webKitRevision"))) {
-                & $writeBuildPhase -Name 'installing WebKit'
-                pwsh -NoProfile -File (Join-Path $state.Targets['checks'] 'playwright.ps1') install webkit
-
-                if ($LASTEXITCODE -ne 0) {
+                if ($pending.Contains('checks') -and -not (& $build -Names @('checks') -Alone:([bool]($plan.IsChecksAlone -and $state.Targets['checks'])))) {
                     return
                 }
-            }
 
-            if (Test-Path -LiteralPath $resultsOutput) {
-                Remove-Item -LiteralPath $resultsOutput -Recurse -Force
-            }
+                $checksAssembly = Join-Path $state.Targets['checks'] 'Forma.Blazor.Browser.Tests.dll'
 
-            $variables = @{
-                FORMA_BROWSER_HOST                = $state.Targets['host']
-                FORMA_BROWSER_COMPONENTS          = $state.Targets['components']
-                FORMA_BROWSER_COMPONENTS_ADDRESS  = if ($state.Host) { $state.Host['address'] } else { $null }
-                FORMA_BROWSER_EARLY               = if ($isEarly) { '1' } else { $null }
-                FORMA_BROWSER_VISIBLE             = if ($isVisible) { '1' } else { $null }
-            }
-            $previousVariables = @{}
+                # The checks the filter selects are listed first, so one the loop doesn't serve is refused before any host builds.
+                & $writeBuildPhase -Name 'listing the checks the filter selects'
+                $listed = @(dotnet $checksAssembly -list tests -preEnumerateTheories -filterVSTest $Filter 2>&1 | ForEach-Object { "$_" })
 
-            foreach ($name in $variables.Keys) {
-                $previousVariables[$name] = [Environment]::GetEnvironmentVariable($name)
-                [Environment]::SetEnvironmentVariable($name, $variables[$name])
-            }
+                if ($LASTEXITCODE -ne 0) {
+                    $listed | Write-Host
+                    return
+                }
 
-            $failedRuns = 0
+                $selected = @($listed | Where-Object { $_.Trim() -and $_ -notmatch '^xUnit\.net ' } | ForEach-Object { $_.Trim() })
 
-            try {
-                for ($run = 1; $run -le $runs; $run++) {
-                    $runResults = Join-Path $resultsOutput "run-$run"
-                    $null = New-Item -ItemType Directory -Path $runResults -Force
-                    & $writeBuildPhase -Name $(if ($runs -gt 1) { "the component checks, run $run of $runs" } else { 'the component checks' })
-                    dotnet $checksAssembly -preEnumerateTheories -filterVSTest $Filter -reporter json -noColor -result-ctrf (Join-Path $runResults 'checks.json') | & $convertXunitReport -Suite 'checks'
+                if ($selected.Count -eq 0) {
+                    throw "The filter $Filter selects no browser check."
+                }
 
-                    if ($LASTEXITCODE -ne 0) {
-                        $failedRuns++
+                # What each method selected opens is read off the checks' sources, and Test-LoopServedCheck tells whether the loop
+                # serves it in the row selected; a method the sources don't give is told by its row alone.
+                $map = @{}
+
+                foreach ($check in @(& $getBrowserCheckMap -Context $Context)) {
+                    $map[$check.FullName] = $check
+                }
+
+                $selectedClasses = @{}
+                $unserved = [System.Collections.Generic.List[string]]::new()
+
+                foreach ($name in $selected) {
+                    $method = $name.Split('(', 2)[0]
+                    $className = $method.Substring(0, [Math]::Max(0, $method.LastIndexOf('.')))
+                    $methodName = $method.Substring($method.LastIndexOf('.') + 1)
+                    $runtime = if ($name -match 'runtime: "(?<runtime>[^"]*)"') { $Matches['runtime'] } else { '' }
+                    $check = $map[$className]
+                    $selectedClasses[$className] = $check
+                    $read = if ($check -and $check.Checks.ContainsKey($methodName)) { $check.Checks[$methodName] }
+                    $isServed = if ($read) { & $testLoopServedCheck -Check $read -Runtime $runtime } else { $runtime -notin 'webview', 'android' }
+
+                    if (-not $isServed) {
+                        $unserved.Add($name)
                     }
                 }
-            }
-            finally {
-                foreach ($name in $previousVariables.Keys) {
-                    [Environment]::SetEnvironmentVariable($name, $previousVariables[$name])
-                }
-            }
 
-            $outcome = & $getBrowserCheckOutcome -Path $resultsOutput -RunCount $runs -ExpectedResult @('checks.json') -Filter $Filter
-            & $writeCheckOutcome -Outcome $outcome -RunCount $runs
-            $global:LASTEXITCODE = if ($failedRuns -gt 0 -or $outcome.FailingChecks.Count -gt 0 -or $outcome.MissingResults.Count -gt 0) { 1 } else { 0 }
+                if ($unserved.Count -gt 0) {
+                    throw "The loop doesn't serve $($unserved.Count) of the checks the filter selects, which read a published host, the examples or a web view; browser.ps1 runs them:`n   $(($unserved | Select-Object -First 10) -join "`n   ")"
+                }
+
+                # The hosts are built where a check selected opens them, every one where a class selected isn't read.
+                $needed = @(foreach ($name in 'components', 'host') {
+                        if (@($selectedClasses.Values | Where-Object { -not $_ -or $_.Hosts.Contains($name) }).Count -gt 0) { $name }
+                    })
+                $hostsBuilt = @($pending | Where-Object { $_ -in $needed })
+
+                if ($hostsBuilt.Count -gt 0 -and -not (& $build -Names $hostsBuilt)) {
+                    return
+                }
+
+                foreach ($name in @($pending | Where-Object { $_ -ne 'checks' })) {
+                    Write-Host "   $name waits to be built until a check this loop runs opens it"
+                }
+
+                $state.Built = $current
+                $state.BuiltAt = [DateTime]::UtcNow.Ticks
+                $state.Pending = @($pending)
+                & $writeState -Path $statePath -State $state
+
+                # The components host is started again where its build changed, and wherever it no longer runs or answers; it is
+                # started where a check selected opens it.
+                if ($needed -contains 'components') {
+                    $keptProcess = if ($hostsBuilt -notcontains 'components') { & $getKeptHost -KeptHost $state.Host }
+
+                    if (-not $keptProcess) {
+                        $null = & $stopKeptHost -KeptHost $state.Host
+                        & $writeBuildPhase -Name 'starting the components host'
+                        $state.Host = & $startKeptHost -Target $state.Targets['components'] -HostsFolder $hostsFolder
+                        & $writeState -Path $statePath -State $state
+                    }
+
+                    Write-Host "   the components host answers at $($state.Host['address'])"
+                }
+                # WebKit, Playwright's own build of it, is installed once for the driver the checks carry.
+                $browsers = Get-Content -LiteralPath (Join-Path $state.Targets['checks'] '.playwright' 'package' 'browsers.json') -Raw | ConvertFrom-Json
+                $webKitRevision = @($browsers.browsers | Where-Object { $_.name -eq 'webkit' })[0].revision
+                $browserCache = if ($env:PLAYWRIGHT_BROWSERS_PATH) { $env:PLAYWRIGHT_BROWSERS_PATH } elseif ($IsWindows) { Join-Path $env:LOCALAPPDATA 'ms-playwright' } elseif ($IsMacOS) { Join-Path $HOME 'Library' 'Caches' 'ms-playwright' } else { Join-Path $HOME '.cache' 'ms-playwright' }
+
+                if (-not (Test-Path -LiteralPath (Join-Path $browserCache "webkit-$webKitRevision"))) {
+                    & $writeBuildPhase -Name 'installing WebKit'
+                    pwsh -NoProfile -File (Join-Path $state.Targets['checks'] 'playwright.ps1') install webkit
+
+                    if ($LASTEXITCODE -ne 0) {
+                        return
+                    }
+                }
+
+                if (Test-Path -LiteralPath $resultsOutput) {
+                    Remove-Item -LiteralPath $resultsOutput -Recurse -Force
+                }
+
+                $variables = @{
+                    FORMA_BROWSER_HOST                = $state.Targets['host']
+                    FORMA_BROWSER_COMPONENTS          = $state.Targets['components']
+                    FORMA_BROWSER_COMPONENTS_ADDRESS  = if ($state.Host) { $state.Host['address'] } else { $null }
+                    FORMA_BROWSER_EARLY               = if ($isEarly) { '1' } else { $null }
+                    FORMA_BROWSER_VISIBLE             = if ($isVisible) { '1' } else { $null }
+                }
+                $previousVariables = @{}
+
+                foreach ($name in $variables.Keys) {
+                    $previousVariables[$name] = [Environment]::GetEnvironmentVariable($name)
+                    [Environment]::SetEnvironmentVariable($name, $variables[$name])
+                }
+
+                $failedRuns = 0
+
+                try {
+                    for ($run = 1; $run -le $runs; $run++) {
+                        $runResults = Join-Path $resultsOutput "run-$run"
+                        $null = New-Item -ItemType Directory -Path $runResults -Force
+                        & $writeBuildPhase -Name $(if ($runs -gt 1) { "the component checks, run $run of $runs" } else { 'the component checks' })
+                        dotnet $checksAssembly -preEnumerateTheories -filterVSTest $Filter -reporter json -noColor -result-ctrf (Join-Path $runResults 'checks.json') | & $convertXunitReport -Suite 'checks'
+
+                        if ($LASTEXITCODE -ne 0) {
+                            $failedRuns++
+                        }
+                    }
+                }
+                finally {
+                    foreach ($name in $previousVariables.Keys) {
+                        [Environment]::SetEnvironmentVariable($name, $previousVariables[$name])
+                    }
+                }
+
+                $outcome = & $getBrowserCheckOutcome -Path $resultsOutput -RunCount $runs -ExpectedResult @('checks.json') -Filter $Filter
+                & $writeCheckOutcome -Outcome $outcome -RunCount $runs
+                $global:LASTEXITCODE = if ($failedRuns -gt 0 -or $outcome.FailingChecks.Count -gt 0 -or $outcome.MissingResults.Count -gt 0) { 1 } else { 0 }
+            }
         }
         finally {
-            try {
-                & $devWorkflowsModule.ExportedCommands['Exit-RunSlot'] -Slot $runSlot
-            }
-            finally {
-                $lock.Dispose()
-            }
+            $lock.Dispose()
         }
     }.GetNewClosure()
 }
@@ -5595,9 +5581,52 @@ function Clear-BuildOutput {
 
 # ── The Linux tier ────────────────────────────────────────────────────────────
 
-# The folder the machine's run slots are in, where Dev-Workflows' Enter-RunSlot takes them for every project on the
-# machine.
-$script:RunSlotFolder = Join-Path $HOME '.dev-workflows' 'slots'
+<#
+.SYNOPSIS
+Lists the documents Forma's packages ship, each by its path from the repository's root.
+
+.DESCRIPTION
+A package ships the README and the third-party notices beside its project, and each Markdown document its project
+packs by name, as Forma.Blazor packs the repository's README. A project under src/ is a package unless it sets
+IsPackable to false. A shipped document is read where it's installed, so the documents check pins each one, holding its
+links into the repository to the release being made.
+
+.PARAMETER RepositoryRoot
+The repository whose projects are read.
+#>
+function Get-ShippedDocument {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)] [string] $RepositoryRoot)
+
+    $root = [System.IO.Path]::GetFullPath($RepositoryRoot)
+    $projects = @(git -C $root ls-files -- 'src/*.csproj')
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "The projects under $root/src can't be listed, so the documents their packages ship are unknown."
+    }
+
+    $documents = foreach ($project in $projects) {
+        $folder = Join-Path $root (Split-Path -Parent $project)
+        $file = [xml] [System.IO.File]::ReadAllText((Join-Path $root $project))
+
+        if ($file.SelectSingleNode('//PropertyGroup/IsPackable[normalize-space(.)="false"]')) {
+            continue
+        }
+
+        $packed = @($file.SelectNodes('//ItemGroup/None[@Pack="true"]') | ForEach-Object { $_.GetAttribute('Include').Replace('\', '/') } | Where-Object { $_ -like '*.md' })
+
+        foreach ($name in @('README.md', 'THIRD-PARTY-NOTICES.md') + $packed) {
+            $path = [System.IO.Path]::GetFullPath((Join-Path $folder $name))
+
+            if (Test-Path -LiteralPath $path -PathType Leaf) {
+                [System.IO.Path]::GetRelativePath($root, $path).Replace('\', '/')
+            }
+        }
+    }
+
+    @($documents | Sort-Object -Unique)
+}
 
 <#
 .SYNOPSIS
@@ -6243,18 +6272,19 @@ Runs the browser checks, a test project or the fast gate on Linux, in a containe
 
 .DESCRIPTION
 The repository is developed on Windows and its checks run on Linux too, where some failures show alone, so this is the
-Linux tier a developer runs locally, which finds such a failure in minutes rather than in CI. The run takes one of the
-machine's run slots and starts a container of the image Get-LinuxTier names, sized as CI's Linux runner is, four cores
-and 16 GB. The SDK global.json pins is installed into its volume once, and NuGet's packages are kept in theirs, so a
-later run restores from it. The working tree is copied in as git lists it, uncommitted changes among it and what git
-ignores left out, so nothing is built into the Windows build's output. It is synced into the copy the working tree's
-build volume keeps, which Sync-WorkingTreeCopy makes match it exactly, its build output left alone, so the build is
-incremental, and committed there to a repository of its own, since the build reads git. Google Chrome, which the
-browser checks drive, is installed for them, and the file of each package's baseline the examples' pack validates
-against is written here, from the latest release, and mounted for them read-only. The run is the one a
-Windows run makes, browser.ps1, test.ps1 or build.ps1 Fast, and its progress is copied into this run's feed as it goes;
-the browser checks' results are copied to where a Windows run writes them. The container is removed however the run
-ends, and the volumes and the image are kept.
+Linux tier a developer runs locally, which finds such a failure in minutes rather than in CI. The run is a heavy run,
+which starts once the machine has room, and starts a container of the image Get-LinuxTier names, sized as CI's Linux
+runner is, four cores and 16 GB. The SDK global.json pins is installed into its volume once, and NuGet's packages are
+kept in theirs, so a later run restores from it. The working tree is copied in as git lists it, uncommitted changes
+among it and what git ignores left out, so nothing is built into the Windows build's output. It is synced into the copy
+the working tree's build volume keeps, which Sync-WorkingTreeCopy makes match it exactly, its build output left alone,
+so the build is incremental, and committed there to a repository of its own, since the build reads git; for the fast
+gate, the host's branches and tags are fetched into it, since the documents check reads links at them. Google Chrome,
+which the browser checks drive, is installed for them, and the file of each package's baseline the examples' pack
+validates against is written here, from the latest release, and mounted for them read-only. The run is the one a Windows
+run makes, browser.ps1, test.ps1 or build.ps1 Fast, and its progress is copied into this run's feed as it goes; the
+browser checks' results are copied to where a Windows run writes them. The container is removed however the run ends,
+and the volumes and the image are kept.
 
 .PARAMETER Context
 The build context.
@@ -6315,10 +6345,9 @@ function Test-LinuxCheck {
 
     $runText = (@([System.IO.Path]::GetFileName($run[0])) + @($run | Select-Object -Skip 1 | ForEach-Object { if ($_ -match '\s|[~&|=]') { "'$_'" } else { $_ } })) -join ' '
     $commit = "$(git -C $root log -1 --format='%h %s' 2>$null)".Trim()
-    # The run slot is taken through the tooling of the Dev-Workflows release the repository follows, imported as the step
-    # runs, so the count of the machine's slots moves with each release the repository takes.
+    # The run waits for the machine's room through the tooling of the Dev-Workflows release the repository follows,
+    # imported as the step runs, so what a heavy run waits for moves with each release the repository takes.
     $importDevWorkflowsModule = ${function:Import-DevWorkflowsModule}
-    $runSlotFolder = $script:RunSlotFolder
     $writeWorkingTreeArchive = ${function:Write-WorkingTreeArchive}
     $writeLatestPackageBaselineFile = ${function:Write-LatestPackageBaselineFile}
     $copyProgressEvent = ${function:Copy-ProgressEvent}
@@ -6329,13 +6358,23 @@ function Test-LinuxCheck {
     $isFast = $PSCmdlet.ParameterSetName -eq 'Fast'
 
     # The fast gate checks the documents through the Dev-Workflows release the repository follows, so a fast run takes
-    # that release's checkout into the container, read-only, at the same place in its home. The run slot is taken through
+    # that release's checkout into the container, read-only, at the same place in its home. The heavy run waits through
     # the same checkout, so a machine without it fails the run before it starts.
     $devWorkflows = $null
+    $history = $null
 
     if ($isFast) {
         $release = Get-DevWorkflowsCheckout -RepositoryRoot $root
         $devWorkflows = [pscustomobject]@{ Checkout = $release.Path; Target = "/root/.dev-workflows/$($release.Tag)" }
+
+        # The documents check reads a link at a tag or a commit from the repository's history, which the container's
+        # repository of the tree doesn't hold, so the host's repository is mounted read-only and its branches and tags
+        # fetched into the container's.
+        $history = "$(git -C $root rev-parse --path-format=absolute --git-common-dir 2>$null)".Trim()
+
+        if (-not $history) {
+            throw "git couldn't name the repository folder of $root, whose history the documents check reads."
+        }
     }
 
     $dotNetVolume = $tier.DotNetVolume
@@ -6357,7 +6396,10 @@ set -euo pipefail
 cd /work/src
 git init -q
 git add -A
-git -c user.name='Forma Linux tier' -c user.email=linux@localhost commit -q -m "$FORMA_COMMIT"
+git -c user.name='Forma Linux tier' -c user.email=linux@localhost commit -q --allow-empty -m "$FORMA_COMMIT"
+if [ -d /history ]; then
+  git -c safe.directory='*' fetch -q --no-write-fetch-head --no-auto-gc /history '+refs/heads/*:refs/remotes/host/*' '+refs/tags/*:refs/tags/*'
+fi
 '@
     $installNode = @'
 set -euo pipefail
@@ -6381,12 +6423,12 @@ rm /tmp/chrome.deb
 google-chrome --version
 '@
 
-    $description = "once one of the machine's run slots is free, start a container of $image, four cores and 16 GB as CI's Linux runner, "
+    $description = "once the machine has room, start a container of $image, four cores and 16 GB as CI's Linux runner, "
     $description += "with the .NET SDK $sdkVersion installed once into the volume $dotNetVolume and NuGet's packages kept in $nuGetVolume, "
     $description += "copy the working tree in, uncommitted changes among it, into the copy its build output is kept beside in $buildVolume, "
     $description += 'changing what changed and deleting what the tree no longer holds, '
     $description += if ($isBrowser) { "install Google Chrome, with the file of each package's baseline, written here from the latest release, mounted for the examples' pack, " } elseif ($isFast) { "with Node $nodeVersion for the script tests and the task programs' builds kept in the build volume, " } else { '' }
-    $description += if ($isFast) { "with the Dev-Workflows checkout $($devWorkflows.Checkout) mounted for the documents check, " } else { '' }
+    $description += if ($isFast) { "with the Dev-Workflows checkout $($devWorkflows.Checkout) mounted for the documents check, and the history of $history fetched for it, " } else { '' }
     $description += "and run $runText there, its progress copied into this run's feed"
     $description += if ($isBrowser) { ' and its results to artifacts/browser/results' } else { '' }
     $description += ', then remove the container'
@@ -6398,129 +6440,121 @@ google-chrome --version
         $isStarted = $false
         $code = 1
 
-        # The slot's holder names the folder the run is made from, the location it's taken in.
-        Push-Location -LiteralPath $root
-
-        try {
-            $slot = & $devWorkflowsModule.ExportedCommands['Enter-RunSlot'] -Directory $runSlotFolder
-        }
-        finally {
-            Pop-Location
-        }
-
-        try {
-            docker version --format '{{.Server.Version}}' *> $null
-
-            if ($LASTEXITCODE -ne 0) {
-                throw 'The Linux tier runs in Docker, which isn''t running here.'
-            }
-
-            $progressFolder = Join-Path $runFolder 'progress'
-            $baselineFolder = Join-Path $runFolder 'package-baselines'
-            $archive = Join-Path $runFolder 'source.tar'
-            $null = New-Item -ItemType Directory -Path $progressFolder -Force
-
-            # The examples' pack validates each package against the latest release's, which the host reads through its
-            # own GitHub access, so the container takes the file alone, read-only, and no token.
-            if ($isBrowser) {
-                & $writeBuildPhase -Name "writing each package's baseline"
-                $null = & $writeLatestPackageBaselineFile -Context $Context -Path (Join-Path $baselineFolder 'package-baselines.props')
-            }
-
-            & $writeBuildPhase -Name 'copying the working tree'
-            & $writeWorkingTreeArchive -Root $root -Path $archive
-
-            & $writeBuildPhase -Name "starting a container of $image"
-            $runArguments = @(
-                'run', '--detach', '--name', $container, '--cpus', '4', '--memory', '16g', '--shm-size', '2g'
-                '--mount', "type=volume,source=$dotNetVolume,target=/usr/share/dotnet"
-                '--mount', "type=volume,source=$nuGetVolume,target=/root/.nuget/packages"
-                '--mount', "type=volume,source=$buildVolume,target=/work"
-                '--mount', "type=bind,source=$progressFolder,target=/work/src/artifacts/progress"
-                if ($devWorkflows) { '--mount', "type=bind,source=$($devWorkflows.Checkout),target=$($devWorkflows.Target),readonly" }
-                if ($isBrowser) { '--mount', "type=bind,source=$baselineFolder,target=/baselines,readonly" }
-                '--env', 'DOTNET_CLI_TELEMETRY_OPTOUT=1', '--env', 'DOTNET_NOLOGO=1', '--env', 'XDG_DATA_HOME=/work/data'
-                $image, 'sleep', 'infinity'
-            )
-            docker @runArguments > $null
-
-            if ($LASTEXITCODE -ne 0) {
-                throw "A container of $image could not start."
-            }
-
-            $isStarted = $true
-            docker cp $archive "${container}:/tmp/source.tar" > $null
-            # The user's data folder, where Linux builds the task programs, is kept in the build volume with the rest.
-            docker exec $container bash -c 'rm -rf /stage && mkdir -p /stage /work/src /work/data && tar -x -f /tmp/source.tar -C /stage && rm /tmp/source.tar'
-            docker exec $container pwsh -NoProfile -Command $syncTree
-
-            if ($LASTEXITCODE -ne 0) {
-                throw "The working tree could not be copied into $buildVolume."
-            }
-
-            & $writeBuildPhase -Name "installing the .NET SDK $sdkVersion where $dotNetVolume doesn't hold it"
-            docker exec --env "FORMA_SDK=$sdkVersion" $container bash -c $installSdk
-
-            if ($LASTEXITCODE -ne 0) {
-                throw "The .NET SDK $sdkVersion could not be installed."
-            }
-
-            docker exec --env "FORMA_COMMIT=$commit, as the working tree stands" $container bash -c $commitTree
-
-            if ($isFast) {
-                & $writeBuildPhase -Name "installing Node $nodeVersion where $buildVolume doesn't hold it"
-                docker exec --env "FORMA_NODE=$nodeVersion" $container bash -c $installNode
-
-                if ($LASTEXITCODE -ne 0) {
-                    throw "Node $nodeVersion could not be installed."
-                }
-            }
-
-            if ($isBrowser) {
-                & $writeBuildPhase -Name 'installing Google Chrome'
-                docker exec $container bash -c $installChrome
-
-                if ($LASTEXITCODE -ne 0) {
-                    throw 'Google Chrome could not be installed.'
-                }
-            }
-
-            & $writeBuildPhase -Name "running $runText on Linux"
-            $offset = @{}
-            docker exec --workdir /work/src $container pwsh -NoProfile -File @run 2>&1 | ForEach-Object {
-                "$_"
-                & $copyProgressEvent -Folder $progressFolder -Offset $offset
-            }
-
-            $code = $LASTEXITCODE
-            & $copyProgressEvent -Folder $progressFolder -Offset $offset
-
-            if ($isBrowser) {
-                $results = Join-Path $browserOutput 'results'
-
-                if (Test-Path -LiteralPath $results) {
-                    Remove-Item -LiteralPath $results -Recurse -Force
-                }
-
-                $null = New-Item -ItemType Directory -Path $browserOutput -Force
-                docker cp "${container}:/work/src/artifacts/browser/results" $browserOutput *> $null
-            }
-        }
-        finally {
+        & $devWorkflowsModule.ExportedCommands['Invoke-HeavyRun'] {
             try {
+                docker version --format '{{.Server.Version}}' *> $null
+
+                if ($LASTEXITCODE -ne 0) {
+                    throw 'The Linux tier runs in Docker, which isn''t running here.'
+                }
+
+                $progressFolder = Join-Path $runFolder 'progress'
+                $baselineFolder = Join-Path $runFolder 'package-baselines'
+                $archive = Join-Path $runFolder 'source.tar'
+                $null = New-Item -ItemType Directory -Path $progressFolder -Force
+
+                # The examples' pack validates each package against the latest release's, which the host reads through its
+                # own GitHub access, so the container takes the file alone, read-only, and no token.
+                if ($isBrowser) {
+                    & $writeBuildPhase -Name "writing each package's baseline"
+                    $null = & $writeLatestPackageBaselineFile -Context $Context -Path (Join-Path $baselineFolder 'package-baselines.props')
+                }
+
+                & $writeBuildPhase -Name 'copying the working tree'
+                & $writeWorkingTreeArchive -Root $root -Path $archive
+
+                & $writeBuildPhase -Name "starting a container of $image"
+                $runArguments = @(
+                    'run', '--detach', '--name', $container, '--cpus', '4', '--memory', '16g', '--shm-size', '2g'
+                    '--mount', "type=volume,source=$dotNetVolume,target=/usr/share/dotnet"
+                    '--mount', "type=volume,source=$nuGetVolume,target=/root/.nuget/packages"
+                    '--mount', "type=volume,source=$buildVolume,target=/work"
+                    '--mount', "type=bind,source=$progressFolder,target=/work/src/artifacts/progress"
+                    if ($devWorkflows) { '--mount', "type=bind,source=$($devWorkflows.Checkout),target=$($devWorkflows.Target),readonly" }
+                    if ($history) { '--mount', "type=bind,source=$history,target=/history,readonly" }
+                    if ($isBrowser) { '--mount', "type=bind,source=$baselineFolder,target=/baselines,readonly" }
+                    '--env', 'DOTNET_CLI_TELEMETRY_OPTOUT=1', '--env', 'DOTNET_NOLOGO=1', '--env', 'XDG_DATA_HOME=/work/data'
+                    $image, 'sleep', 'infinity'
+                )
+                docker @runArguments > $null
+
+                if ($LASTEXITCODE -ne 0) {
+                    throw "A container of $image could not start."
+                }
+
+                $isStarted = $true
+                docker cp $archive "${container}:/tmp/source.tar" > $null
+                # The user's data folder, where Linux builds the task programs, is kept in the build volume with the rest.
+                docker exec $container bash -c 'rm -rf /stage && mkdir -p /stage /work/src /work/data && tar -x -f /tmp/source.tar -C /stage && rm /tmp/source.tar'
+                docker exec $container pwsh -NoProfile -Command $syncTree
+
+                if ($LASTEXITCODE -ne 0) {
+                    throw "The working tree could not be copied into $buildVolume."
+                }
+
+                & $writeBuildPhase -Name "installing the .NET SDK $sdkVersion where $dotNetVolume doesn't hold it"
+                docker exec --env "FORMA_SDK=$sdkVersion" $container bash -c $installSdk
+
+                if ($LASTEXITCODE -ne 0) {
+                    throw "The .NET SDK $sdkVersion could not be installed."
+                }
+
+                docker exec --env "FORMA_COMMIT=$commit, as the working tree stands" $container bash -c $commitTree
+
+                if ($LASTEXITCODE -ne 0) {
+                    throw "The working tree could not be committed in the container, or the repository's history fetched there."
+                }
+
+                if ($isFast) {
+                    & $writeBuildPhase -Name "installing Node $nodeVersion where $buildVolume doesn't hold it"
+                    docker exec --env "FORMA_NODE=$nodeVersion" $container bash -c $installNode
+
+                    if ($LASTEXITCODE -ne 0) {
+                        throw "Node $nodeVersion could not be installed."
+                    }
+                }
+
+                if ($isBrowser) {
+                    & $writeBuildPhase -Name 'installing Google Chrome'
+                    docker exec $container bash -c $installChrome
+
+                    if ($LASTEXITCODE -ne 0) {
+                        throw 'Google Chrome could not be installed.'
+                    }
+                }
+
+                & $writeBuildPhase -Name "running $runText on Linux"
+                $offset = @{}
+                docker exec --workdir /work/src $container pwsh -NoProfile -File @run 2>&1 | ForEach-Object {
+                    "$_"
+                    & $copyProgressEvent -Folder $progressFolder -Offset $offset
+                }
+
+                $code = $LASTEXITCODE
+                & $copyProgressEvent -Folder $progressFolder -Offset $offset
+
+                if ($isBrowser) {
+                    $results = Join-Path $browserOutput 'results'
+
+                    if (Test-Path -LiteralPath $results) {
+                        Remove-Item -LiteralPath $results -Recurse -Force
+                    }
+
+                    $null = New-Item -ItemType Directory -Path $browserOutput -Force
+                    docker cp "${container}:/work/src/artifacts/browser/results" $browserOutput *> $null
+                }
+            }
+            finally {
                 if ($isStarted) {
                     docker rm --force $container *> $null
                 }
 
                 Remove-Item -LiteralPath $runFolder -Recurse -Force -ErrorAction SilentlyContinue
             }
-            finally {
-                & $devWorkflowsModule.ExportedCommands['Exit-RunSlot'] -Slot $slot
-            }
-        }
 
-        # The run's own code is the step's, set once the cleanup, whose commands set codes of their own, has run.
-        $global:LASTEXITCODE = $code
+            # The run's own code is the step's, set once the cleanup, whose commands set codes of their own, has run.
+            $global:LASTEXITCODE = $code
+        }
     }.GetNewClosure()
 }
 
@@ -6602,11 +6636,16 @@ function Invoke-Gate {
 
     # Every link and anchor the documents give, and every Mermaid diagram they hold, is checked first, in seconds, by
     # Dev-Workflows' documents check, from the release the repository follows. CI checks them in the documents job,
-    # through the release's actions/documents, so a CI machine leaves the step to that job.
+    # through the release's actions/documents, so a CI machine leaves the step to that job. The documents are held to the
+    # documentation standard too, and each document a package ships links into the repository at the release being made,
+    # the version the repository declares, since it's read where it's installed.
     if ($Target -in 'Fast', 'DotNet', 'All') {
         $root = $Context.RepositoryRoot
         $devWorkflows = Get-DevWorkflowsCheckout -RepositoryRoot $root
-        $results.Add((Invoke-BuildStep -Name 'documents' -Target $root -Description "check every link and anchor the repository's Markdown documents give and every Mermaid diagram they hold, through the documents check of Dev-Workflows $($devWorkflows.Tag)" -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
+        $repository = $script:ReleaseRepository
+        $release = "v$($Context.Version)"
+        $shipped = @(Get-ShippedDocument -RepositoryRoot $root)
+        $results.Add((Invoke-BuildStep -Name 'documents' -Target $root -Description "check every link and anchor the repository's Markdown documents give and every Mermaid diagram they hold, and the documents against the documentation standard, each of the $($shipped.Count) documents the packages ship linking into $repository at $release, through the documents check of Dev-Workflows $($devWorkflows.Tag)" -Timings $Context.Timings -WhatIf:$WhatIfPreference -Command {
                     if ($env:GITHUB_ACTIONS -eq 'true') {
                         Write-Host "   the workflow's documents job checks them, through Dev-Workflows' actions/documents"
                         $global:LASTEXITCODE = 0
@@ -6619,12 +6658,12 @@ function Invoke-Gate {
 
                     $check = Join-Path $devWorkflows.Path 'actions' 'documents' 'Test-Document.ps1'
                     pwsh -NoProfile -Command {
-                        param($Check, $Root)
+                        param($Check, $Root, $Repository, $Release, $Shipped)
                         # The check exits with 1 where it fails and ends without an exit where it passes, so its own outcome,
                         # rather than the code of the last program it ran, decides.
-                        & $Check -Root $Root -Exclude '.git', '.sandbox', 'node_modules', 'artifacts', 'bin', 'obj'
+                        & $Check -Root $Root -Repository $Repository -Release $Release -PinnedPath $Shipped -Exclude '.git', '.sandbox', 'node_modules', 'artifacts', 'bin', 'obj'
                         exit $(if ($?) { 0 } else { 1 })
-                    } -args $check, $root
+                    } -args $check, $root, $repository, $release, $shipped
                 }.GetNewClosure()))
     }
 

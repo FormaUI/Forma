@@ -1,16 +1,144 @@
 # Decisions
 
 The decisions a later session must keep for Forma, newest first, as
-[What outlives a session](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/docs/records.md#what-outlives-a-session)
+[What outlives a session](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.5/docs/records.md#what-outlives-a-session)
 sets out: each with what was decided, who decided it and when, why, and what was turned down. A decision that another
 document states, such as a design or a skill, is kept by that document, and its entry links it. A decision that
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## Each script's heavy part runs through `Invoke-HeavyRun`
+
+*December 25, 2026, by the session that took Dev-Workflows `1.0.0-rc.5`. · In force*
+
+- **Decided:** `loop.ps1`, `linux.ps1`, `Start-Showcase.ps1`, `Invoke-SecurityScan.ps1` and
+  `Test-PackageValidation.ps1` each run their heavy part inside the tooling's `Invoke-HeavyRun`, and run as they are,
+  as [the verifying skill](.claude/skills/forma-verifying/SKILL.md) states:
+  - the loop, each run from its build to its checks' end, the host it keeps between runs part of none;
+  - the Linux tier, the life of its container;
+  - the Showcase, its build, which ends before it serves;
+  - the security scan, its scanner's container;
+  - package validation's proof, whole.
+- **Why:** Dev-Workflows `1.0.0-rc.5` removes the run slots. `Invoke-HeavyRun` starts a run once the machine has room,
+  and a heavy run nested in another starts at once, so a script run inside another's heavy run never waits on itself.
+- **Turned down:** wrapping each script whole, which would count a Showcase as heavy for as long as it serves.
+- **Supersedes:** [The loop, the Linux tier, the Showcase and the security scan take their own run slot](#the-loop-the-linux-tier-the-showcase-and-the-security-scan-take-their-own-run-slot)
+
+## A push to `candidate` packs the release's packages whatever its change reaches
+
+*December 25, 2026, by the session that took Dev-Workflows `1.0.0-rc.5`. · In force*
+
+- **Decided:** a push to `candidate` runs the jobs its change reaches, counted by Dev-Workflows' reach, and the
+  examples job runs on every push to `candidate` or to a long-term line's branch whatever the change reaches, since its
+  Linux run packs the release's packages. The MAUI part's job and the packages job follow it, and the packages job
+  records the gate on those pushes alone, its condition reading the event and the branch.
+- **Why:** the release publishes the packages built from the candidate's own commit, and refuses a run that kept none,
+  as [A candidate runs what its change reaches](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.5/docs/verification.md#a-candidate-runs-what-its-change-reaches)
+  sets out. The examples' checks run on the packages that pack makes, so they run with it.
+- **Turned down:** a job of its own for the pack, which would build the packages twice on a candidate whose change
+  reaches the checks; and keeping the full gate on every push to `candidate` by naming it among the reach's branches
+  that reach every job, which the release's migration replaces with the candidate's reach, since the integration run
+  already passed the full gate on what a candidate holds.
+
+## Forma's documents check pins each document a package ships, by its own path
+
+*December 25, 2026, by the session that took Dev-Workflows `1.0.0-rc.5`. · In force*
+
+- **Decided:** `Get-ShippedDocument` lists each document a package ships: the README and the third-party notices beside
+  each packable project under `src/`, and each Markdown file a project packs, the root README among them. The fast
+  gate's documents step and CI's documents jobs pin each by its own path, at the release the repository declares, as
+  `v` and its version, so each links into the repository absolutely at that release, and the jobs check out the
+  whole history, where a link at a tag or a commit resolves.
+- **Why:** a package's README is read where the package is installed, so a relative link or one at a branch breaks
+  there. The list comes from the projects, so a package added or a document packed is pinned in the change that makes
+  it.
+- **Turned down:** a list kept by hand, which drifts from the projects; and pinning `src/` whole, which pins documents
+  no package installs.
+
+## The designs and plans no record shows approved stand in `docs/accepted/`, their approval unknown
+
+*December 25, 2026, by the session that took Dev-Workflows `1.0.0-rc.5`, for the maintainer to confirm. · In force*
+
+- **Decided:** each design and implementation plan below moves to `docs/accepted/`, where it keeps standing as its
+  area's contract, since each stood under `docs/` as one and no record marks any of them as awaiting approval. Whether
+  the maintainer approved each is *Unknown*: no record shows who approved one, or when, and the maintainer's answer is
+  open in [the roadmap](docs/roadmap.md#needs-a-decision). The folder approves nothing: a component one of them designs
+  that isn't built yet waits for the maintainer, as [no new component starts for now](#no-new-component-starts-for-now)
+  holds.
+  - the designs: [browser transfer](docs/accepted/browser-transfer-design.md), [culture](docs/accepted/culture-design.md),
+    [currency input](docs/accepted/currency-input-design.md), [data view](docs/accepted/data-view-design.md),
+    [explorer](docs/accepted/explorer-design.md), [gallery](docs/accepted/gallery-design.md),
+    [icon buttons](docs/accepted/icon-buttons-design.md), [image editor](docs/accepted/image-editor-design.md),
+    [item runs](docs/accepted/item-runs-design.md), [media](docs/accepted/media-design.md),
+    [popover](docs/accepted/popover-design.md), [resources](docs/accepted/resources-design.md),
+    [screen reader checks](docs/accepted/screen-reader-checks-design.md), [share](docs/accepted/share-design.md),
+    [Showcase](docs/accepted/showcase-design.md), [time inputs](docs/accepted/time-inputs-design.md),
+    [toolbar](docs/accepted/toolbar-design.md), [tooltip](docs/accepted/tooltip-design.md),
+    [virtualization](docs/accepted/virtualization-design.md), [WebAssembly](docs/accepted/webassembly-design.md),
+    [WebView](docs/accepted/webview-design.md) and [window](docs/accepted/window-design.md);
+  - the plans: [composer](docs/accepted/composer-implementation-plan.md),
+    [DOM watcher and engine](docs/accepted/dom-watcher-engine-implementation-plan.md),
+    [security](docs/accepted/security-implementation-plan.md), [Showcase](docs/accepted/showcase-implementation-plan.md),
+    [theme](docs/accepted/theme-implementation-plan.md) and
+    [verification](docs/accepted/verification-implementation-plan.md).
+- **Why:** the standard holds every document in `docs/accepted/` to a decision that links it, and an approval no record
+  shows can't be written as one. The survey,
+  [replacing Forma's JavaScript with DOMQL](docs/forma-javascripts-domql-replacement.md), stays in `docs/` as a
+  general document, beside the glyph artwork specification.
+- **Turned down:** moving them to `docs/proposals/`, which would read as unapproved the designs whose areas are built
+  and released.
+
+## The roadmap takes the features status's live work, and its history stays at its last commit
+
+*December 25, 2026, by the session that took Dev-Workflows `1.0.0-rc.5`. · In force*
+
+- **Decided:** [the roadmap](docs/roadmap.md) replaces the features status:
+  - a released row for each release, its model time measured by `Measure-WorkTime` between release tags, the first
+    release's holding all the work before it, and one *☑ On dev* row for the commits since `1.0.0-rc.4`;
+  - a row for each piece of open work, marked *Unknown* where no record says whether it is next or later, and
+    explained under The work;
+  - the remaining gaps, the three intermittent failures among them, as Outstanding work, and the deferrals, the hold
+    on new components among them, as Deferred;
+  - each request to or from Forma, with a host's integration review, in [the requests record](REQUESTS.md), under its
+    own number, each link to a request pointing at its entry;
+  - the features tables, whose implemented features the catalog, the feature history and the changelog hold, retired to
+    [the features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md),
+    which the roadmap's header and a link citing its history name.
+- **Why:** the standard gives every item one home, and a state the records don't settle is the maintainer's to give.
+- **Turned down:** inferring the state of the DOM watcher's steps, the composer's later phases and the Showcase's review
+  modes from their plans, which say what is open and not who builds it.
+
+## The component catalog and the component roadmap stay beside the roadmap
+
+*December 25, 2026, by the session that took Dev-Workflows `1.0.0-rc.5`. · In force*
+
+- **Decided:** [the component catalog](docs/component-catalog.md) and [the component roadmap](docs/component-roadmap.md)
+  stay Forma's catalogs, linked from the roadmap's header. The roadmap holds the agreed work, and the component roadmap
+  the components still to build, in their build order, which the roadmap defers as a whole while no new component
+  starts. `CLAUDE.md` and the documenting skill name the component roadmap by its full name, since the roadmap is now
+  `docs/roadmap.md`.
+- **Why:** the standard places a catalog at the root of `docs/` and links it from the roadmap, and the component
+  roadmap's order is the working agreement's, which the roadmap's table doesn't hold.
+- **Turned down:** folding the components still to build into the roadmap's rows, which would list twenty components
+  nobody builds while the hold stands.
+
+## Supersession pairs follow the superseded entry's own line
+
+*December 25, 2026, by the session that took Dev-Workflows `1.0.0-rc.5`. · In force*
+
+- **Decided:** each entry's line ends with its force, and each replacement links the entries it replaces in a
+  **Supersedes** bullet. Where the two entries describe the replacement differently, the superseded entry's own line
+  decides whether it's in full or in part: [Forma's release candidates add compatibly](#formas-release-candidates-add-compatibly)
+  is superseded in part, in what it protects, as its line says, though its replacement's line says it supersedes it,
+  and the reason [package validation compares a package with its previous release candidate or stable version](#package-validation-compares-a-package-with-its-previous-release-candidate-or-stable-version)
+  gave, which its replacement revises, is a partial supersession of that reason.
+- **Why:** the superseded entry says what of it still holds, so its line is the narrower and the safer reading.
+- **Turned down:** marking either in full, which would read as void the parts their lines keep in force.
+
 ## The Preview's document stands in one element
 
-*December 25, 2026, by the session building step 7 of [the suggestions plan](suggestions-implementation-plan.md), on
-the step's independent review.*
+*December 25, 2026, by the session building step 7 of [the suggestions plan](docs/accepted/suggestions-implementation-plan.md), on
+the step's independent review. · In force*
 
 - **Decided:** the composer's Preview renders the document inside one content element, laid out with
   `display: contents` as its page's own children, and its script labels every text inside that element.
@@ -22,8 +150,8 @@ the step's independent review.*
 
 ## A label waits out a composition in its block
 
-*December 25, 2026, by the session building step 7 of [the suggestions plan](suggestions-implementation-plan.md), on
-the step's independent review.*
+*December 25, 2026, by the session building step 7 of [the suggestions plan](docs/accepted/suggestions-implementation-plan.md), on
+the step's independent review. · In force*
 
 - **Decided:** while an input method composes, the rich text editor's canvas matches every block an edit touched but
   the one the composition is in, and keeps that block touched until the composition ends. The editor's commits go on
@@ -37,8 +165,8 @@ the step's independent review.*
 
 ## A label's stored text is held under a name each page load makes
 
-*December 25, 2026, by the session building step 7 of [the suggestions plan](suggestions-implementation-plan.md), on
-the step's independent review.*
+*December 25, 2026, by the session building step 7 of [the suggestions plan](docs/accepted/suggestions-implementation-plan.md), on
+the step's independent review. · In force*
 
 - **Decided:** the rich text editor's canvas and the Preview hold a label's stored text in a `data-forma-text-`
   attribute whose suffix is picked at random as the page loads their script. A span carrying any other attribute is
@@ -50,13 +178,13 @@ the step's independent review.*
 
 ## A suggestion's labels are held before its list shows it
 
-*December 25, 2026, by the session building step 7 of [the suggestions plan](suggestions-implementation-plan.md).*
+*December 25, 2026, by the session building step 7 of [the suggestions plan](docs/accepted/suggestions-implementation-plan.md). · In force*
 
 - **Decided:** `FormaSuggestionList` takes `PrepareSuggestionsAsync`, which it awaits with the suggestions a search
   found before it shows them, once the search is still the latest. The rich text editor gives it a call that asks the
   label plugins in play for the labels of those suggestions' texts and holds them in the canvas, so an accepted
   suggestion is written labeled, with no round trip between the acceptance and the write.
-- **Why:** [the design](suggestions-design.md#when-the-canvas-asks) has a suggestion labeled before it's written, and
+- **Why:** [the design](docs/accepted/suggestions-design.md#when-the-canvas-asks) has a suggestion labeled before it's written, and
   the acceptance is written in the browser beside its commits, as step 6's decision keeps it. Asking at acceptance
   would put a round trip to .NET between the two commits.
 - **Turned down:** a provider that wraps the plugins' providers and asks for the labels of what they find, which hides
@@ -64,7 +192,7 @@ the step's independent review.*
 
 ## The composer's editors commit an acceptance through the suggestions behavior
 
-*December 25, 2026, by the session building step 6 of [the suggestions plan](suggestions-implementation-plan.md).*
+*December 25, 2026, by the session building step 6 of [the suggestions plan](docs/accepted/suggestions-implementation-plan.md). · In force*
 
 - **Decided:** `TextSuggestionOptions.CommitsAcceptance` has the suggestions behavior dispatch `change` on the field
   before and after it writes an acceptance. The composer's plain text and rich text editors set it, and the text fields
@@ -78,8 +206,8 @@ the step's independent review.*
 
 ## A search that never reached .NET closes its list
 
-*December 25, 2026, by the session building step 5 of [the suggestions plan](suggestions-implementation-plan.md), on
-the step's independent review, a departure the plan records.*
+*December 25, 2026, by the session building step 5 of [the suggestions plan](docs/accepted/suggestions-implementation-plan.md), on
+the step's independent review, a departure the plan records. · In force*
 
 - **Decided:** where the browser's report of a search fails, as it does while a Server circuit is down, and the search
   is still its session's latest, the browser ends the session and closes the list. The reader's next key in the
@@ -91,8 +219,8 @@ the step's independent review, a departure the plan records.*
 
 ## A field's suggestions read a stretch typed before they attached
 
-*December 25, 2026, by the session building step 5 of [the suggestions plan](suggestions-implementation-plan.md), a
-departure from [the suggestions design](suggestions-design.md#where-a-stretch-starts-and-ends) the plan records.*
+*December 25, 2026, by the session building step 5 of [the suggestions plan](docs/accepted/suggestions-implementation-plan.md), a
+departure from [the suggestions design](docs/accepted/suggestions-design.md#where-a-stretch-starts-and-ends) the plan records. · In force*
 
 - **Decided:** the browser reads the stretch at the caret as a field's suggestions attach, where the field holds the
   focus and the registration is the field's first or replaces one whose list was open. A stretch typed before the
@@ -106,7 +234,7 @@ departure from [the suggestions design](suggestions-design.md#where-a-stretch-st
 
 ## The Android JDK's checksums are pinned in the repository
 
-*December 25, 2026, by a session, as Adoptium took its API offline over a security incident.*
+*December 25, 2026, by a session, as Adoptium took its API offline over a security incident. · In force*
 
 - **Decided:** `.config/android.json` pins the SHA-256 of the JDK's package for each platform, and
   `scripts/Install-Android.ps1` downloads the package from Adoptium's release on GitHub and refuses one whose SHA-256
@@ -126,7 +254,7 @@ departure from [the suggestions design](suggestions-design.md#where-a-stretch-st
 
 ## A plugin's request leaves its dialog's Insert out
 
-*December 25, 2026, by a session, answering a second host's request 67.*
+*December 25, 2026, by a session, answering a second host's request 67. · In force*
 
 - **Decided:** `ComposerInsertionRequest` takes `ShowConfirmAction`, true unless the plugin sets it, which the shell
   hands to `FormaDialog` as `DialogOptions.ShowConfirmAction`, so the dialog of a body whose pick is its
@@ -142,7 +270,7 @@ departure from [the suggestions design](suggestions-design.md#where-a-stretch-st
 
 ## A CI job stops at a time limit, and a watchdog finds a stall
 
-*December 24, 2026, by the maintainer, taking a session's proposal and changing it.*
+*December 24, 2026, by the maintainer, taking a session's proposal and changing it. · In force*
 
 - **Decided:** every job of Forma's workflows stops at 45 minutes, and the canary at 90. The longest job of the full
   gate took 24 minutes over its last 13 runs, and the canary up to 44. `release.yml` stays Dev-Workflows' release
@@ -161,17 +289,17 @@ departure from [the suggestions design](suggestions-design.md#where-a-stretch-st
 
 ## Three composer fixes wait for `1.0.0-rc.5`
 
-*December 24, 2026, by the maintainer, taking a session's recommendation, for `1.0.0-rc.4`.*
+*December 24, 2026, by the maintainer, taking a session's recommendation, for `1.0.0-rc.4`. · In force*
 
 - **Decided:** `1.0.0-rc.4` ships without three composer fixes, which `1.0.0-rc.5` carries, as
-  [the features status](features-status.md#the-composers-later-phases) lists them:
+  [the features status](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md#the-composers-later-phases) lists them:
   - an asynchronous host's answer to an undo or a redo;
   - a refused change's selections carried into the host's next bind;
   - the markup a paste or a drop brings, which the registered policy doesn't reach before the canvas takes it.
 
   The browser's sanitizer goes on parsing markup in the page, though some versions of Chromium report an inline
   handler it drops as a violation of the page's `script-src-attr`, as
-  [the security design](security-design.md#a-content-security-policy) states.
+  [the security design](docs/accepted/security-design.md#a-content-security-policy) states.
 - **Why:** each was already in `1.0.0-rc.3`, and none lets a document run script or reach what it shouldn't. The
   first two need the composer to know when the host's handler completes, a change to how it takes a host's answer,
   and the third reaches every paste and drop, so each takes a design and a review of its own rather than holding the
@@ -182,12 +310,12 @@ departure from [the suggestions design](suggestions-design.md#where-a-stretch-st
 ## The composer's canvas and preview hold what their document positions
 
 *December 24, 2026, by a session, for `1.0.0-rc.4`, under the maintainer's standing word that a fix found before a
-release ships in it.*
+release ships in it. · In force*
 
 - **Decided:** the rich text canvas and the composer's preview contain their document's layout and paint, as
   `FormaFileViewer` contains a converted page, so an element the document positions draws inside the surface. The
-  rule is in [the composer's design](composer-design.md#6-security) and
-  [the security design](security-design.md#what-forma-writes-into-a-page).
+  rule is in [the composer's design](docs/accepted/composer-design.md#6-security) and
+  [the security design](docs/accepted/security-design.md#what-forma-writes-into-a-page).
 - **Why:** the browser's sanitizer keeps every declaration that fetches nothing, so a paste or a drop from another
   page put an element fixed to the window, above everything, into the canvas, where it covered the host's page. The
   registered sanitizer drops positioning declarations from the committed document under the default policy, but the
@@ -200,14 +328,14 @@ release ships in it.*
 
 ## A bind of the document before the composer's change undoes the change, which waits on for its answer
 
-*December 24, 2026, by a session, from an independent review of the answer rule in the next entry, for `1.0.0-rc.4`.*
+*December 24, 2026, by a session, from an independent review of the answer rule in the next entry, for `1.0.0-rc.4`. · In force*
 
 - **Decided:** where the document a host binds after the composer's change is the one the composer held before it, the
   change is undone, the state below standing as an undo of the change shows it with nothing left to redo, and the
   change waits on: the next other document the host binds before the composer's next change, undo or redo takes the
   change's place as an answer does. The answer rule takes for granted that a host renders the composer once the change
   reaches it, and the design states that a host whose handler renders nothing has its next bind taken as its answer.
-  The design is in [the suggestions design](suggestions-design.md#history).
+  The design is in [the suggestions design](docs/accepted/suggestions-design.md#history).
 - **Why:** a host whose handler completes after its render, as an asynchronous one does, binds the document before the
   change first. The answer rule took that as the answer, so once the real answer came the session's first change had
   nothing to undo. A host refusing a change binds that same document, which merged into the state below and overwrote
@@ -218,12 +346,12 @@ release ships in it.*
 
 ## A host's answer to the composer's change takes that change's place in its history
 
-*December 24, 2026, by the maintainer, approving a session's proposal, for `1.0.0-rc.4`.*
+*December 24, 2026, by the maintainer, approving a session's proposal, for `1.0.0-rc.4`. · In force*
 
 - **Decided:** the first document a host binds after the composer raised a change of its own answers that change. An
   answer other than the change's document, as a host normalizing what it takes binds, replaces the state the change
   recorded, keeping that state's selections, so an undo of the change takes one step and a redo comes back to the
-  host's document. The design is in [the suggestions design](suggestions-design.md#history).
+  host's document. The design is in [the suggestions design](docs/accepted/suggestions-design.md#history).
 - **Why:** under a host that normalizes each document it takes, each change left a bound document the history held no
   state of, which the next record made a state of its own, so every change took two Undos. A host that binds the
   composer renders it again once the change reaches it, so its first bind after the change is its answer.
@@ -232,7 +360,7 @@ release ships in it.*
 
 ## An Undo's restore takes the focus where the reader moved it in the meantime
 
-*December 24, 2026, by the maintainer, accepting what a session found, for `1.0.0-rc.4`.*
+*December 24, 2026, by the maintainer, accepting what a session found, for `1.0.0-rc.4`. · In force*
 
 - **Decided:** an Undo or a Redo that restores a state with a selection gives its editor the focus as the restore
   lands, also where the reader moved the focus elsewhere between pressing the command and the restore landing.
@@ -243,7 +371,7 @@ release ships in it.*
 
 ## The rich text canvas tells its own drag by its start and keeps what it moves as it was
 
-*December 24, 2026, by a session, from a browser check that drags text within the canvas, for `1.0.0-rc.4`.*
+*December 24, 2026, by a session, from a browser check that drags text within the canvas, for `1.0.0-rc.4`. · In force*
 
 - **Decided:** the rich text canvas takes a drag that starts in it as its own until that drag ends, and writes nothing
   into the drag's data, much as
@@ -275,7 +403,7 @@ release ships in it.*
 
 ## A check box no label encloses takes a finger's press around it
 
-*December 24, 2026, by a session, from measuring every Showcase page under a touch screen for `1.0.0-rc.4`.*
+*December 24, 2026, by a session, from measuring every Showcase page under a touch screen for `1.0.0-rc.4`. · In force*
 
 - **Decided:** under a coarse pointer, a `FormaCheckBox` no label encloses takes a press anywhere in a square a touch
   target wide around its box. The box's own `::before` is that square, drawn unseen and taking no room. A box a label
@@ -290,13 +418,13 @@ release ships in it.*
 
 ## A document the host binds is a state of the composer's history
 
-*December 24, 2026, by the session, for `1.0.0-rc.4`, approved by the maintainer that day.*
+*December 24, 2026, by the session, for `1.0.0-rc.4`, approved by the maintainer that day. · In force*
 
 - **Decided:** a document the host bound since the history's last state becomes a state of its own before the next
   state is recorded, whether that state is typing, an editor switch or an insertion. Every record goes through one
   place that applies this. Documents are compared by format, content and attachments, the attachments item by item,
   so a host binding back a copy of the document the composer raised adds no state. The design is in
-  [the suggestions design](suggestions-design.md#history).
+  [the suggestions design](docs/accepted/suggestions-design.md#history).
 - **Why:** an undo of typing after the host bound a document went back past that document to the one before. The
   approved design already records the host's document as a state for an insertion, and one rule should cover every
   record. An undo step that changes nothing is a defect of its own, so an equal copy adds none, and
@@ -309,7 +437,7 @@ release ships in it.*
   compares documents the same way, so a record of a document equal to the top state's replaces that state on every
   path, a canvas commit whose sanitized content is unchanged among them; the comparison is internal to
   `Forma.Framework.Composer`, which `Forma.Blazor.Composer` sees, and `ComposerDocument`'s own equality stays as it
-  is. The design is in [the suggestions design](suggestions-design.md#history). *By the session, December 24, 2026.*
+  is. The design is in [the suggestions design](docs/accepted/suggestions-design.md#history). *By the session, December 24, 2026.*
 - **Why:** an Undo right after a bind went back past the host's document, and a Redo then lost it. A host loading its
   document once the composer has rendered would otherwise leave an undo step back to the empty document.
 - **Turned down:** clearing the history as the host binds a document, since the approved design already records the
@@ -319,7 +447,7 @@ release ships in it.*
 
 ## One type for a range of text, after `1.0.0-rc.4`
 
-*December 23, 2026, by the maintainer, from a review of the text edits' caret.*
+*December 23, 2026, by the maintainer, from a review of the text edits' caret. · In force*
 
 - **Decided:** `Forma.Framework.Browser`'s two public records for a range of text, `TextSelection`, which the selection
   watch uses, and `TextRange`, which a selection read and `TextChange.Selection` use, become one type in a change of
@@ -330,7 +458,7 @@ release ships in it.*
 ## A busy dialog takes no dismissal
 
 *December 23, 2026, by the maintainer, approving a session's proposal from a review of the dialog focus handoff for
-`1.0.0-rc.4`, for that release.*
+`1.0.0-rc.4`, for that release. · In force*
 
 - **Decided:** `FormaDialog` takes `Busy`, and while it's set the dialog takes no dismissal: Escape, its close button,
   its cancel action and a click on its scrim. Its owner still closes it. The composer and the rich text editor set it
@@ -341,16 +469,17 @@ release ships in it.*
   took the focus back a round trip later, though the insertion landed.
 - **Turned down:** a dialog ignoring every dismissal while its confirmation runs, which would stop a plugin body's slow
   confirmation from being cancelled; and leaving the race in `1.0.0-rc.4`.
+- **Supersedes:** in part, [The editor that takes a dialog's insertion takes the focus](#the-editor-that-takes-a-dialogs-insertion-takes-the-focus): its rule for the rich text editor's own dialog.
 
 ## The text edits carry the caret
 
 *December 23, 2026, by the maintainer, approving a session's proposal from a host's pre-test of `1.0.0-rc.4`, for that
-release.*
+release. · In force*
 
 - **Decided:** each edit a text source commits carries the caret it left, as offsets in the text the source counts,
   through the edits' browser interop and the public `TextChange`. The rich text editor records that caret with each
   state typing commits, so Undo and Redo put it back and give the canvas the focus, as they do for a state a command
-  recorded. The design is in [the DOM watcher and engine design](dom-watcher-engine-design.md).
+  recorded. The design is in [the DOM watcher and engine design](docs/accepted/dom-watcher-engine-design.md).
 - **Decided:** every edit a text source sends carries the caret it left, an edit sent as it is typed and a commit
   alike, and the rich text editor records that caret with each state the canvas commits, a state a toolbar command
   made in the canvas among them, so Undo and Redo of any of them put the caret back and give the canvas the focus.
@@ -362,7 +491,7 @@ release.*
 - **Decided:** each state of the composer's history keeps the caret its change began at apart from the one it left, as
   `ComposerHistoryState.PreviousSelection`, and an undo answers the state below with it, so a redo back to that state
   still puts back the caret as it stood when that state was committed, which recording the caret its change began at
-  on the state below lost. The design is in [the suggestions design](suggestions-design.md#history). *By the session,
+  on the state below lost. The design is in [the suggestions design](docs/accepted/suggestions-design.md#history). *By the session,
   December 23, 2026. Approved by the maintainer, December 24, 2026, with
   `IComposerHistory.Record(document, selection, previousSelection)`.*
 - **Why:** a state the canvas's typing committed recorded no selection, so a toolbar Undo or Redo of typing could put
@@ -378,7 +507,7 @@ release.*
 ## A closing dialog hands the focus to the element its owner names
 
 *December 23, 2026, by the maintainer, approving a session's proposal from a review of the fix for a host's pre-test of
-`1.0.0-rc.4`, for that release.*
+`1.0.0-rc.4`, for that release. · In force*
 
 - **Decided:** an owner closing a dialog, or taking it away, can name the element that takes the focus as it goes, and
   the dialog's script hands the focus to that element in the same step, in place of the element that held the focus
@@ -394,14 +523,14 @@ release.*
 *December 23, 2026, by the maintainer, approving a session's proposal from a host's pre-test of `1.0.0-rc.4`. It
 replaces the approved composer design's rule that the dialog's shell closes as a dialog does, handing the focus back
 to what opened it. Its rule for the rich text editor's own dialog superseded the same day by
-[a busy dialog takes no dismissal](#a-busy-dialog-takes-no-dismissal).*
+[a busy dialog takes no dismissal](#a-busy-dialog-takes-no-dismissal). · Superseded in part by [A busy dialog takes no dismissal](#a-busy-dialog-takes-no-dismissal): its rule for the rich text editor's own dialog*
 
 - **Decided:** once the editor takes the insertion a dialog confirmed, a plugin's dialog's or the rich text editor's
   own, that editor takes the focus, with its selection where the insertion left it. A cancel returns the focus to what
   opened the dialog. A plugin's dialog whose insertion the editor refused stays open with the composer's refusal, the
   focus in it. The rich text editor's own dialog closes as the canvas tries its insertion, so one the canvas refused
   hands the focus back to what opened it. The rule is in
-  [Confirming and cancelling](suggestions-design.md#confirming-and-cancelling).
+  [Confirming and cancelling](docs/accepted/suggestions-design.md#confirming-and-cancelling).
 - **Why:** a writer who chose a piece of text to insert goes on typing after it. With the focus back on the toolbar
   button that opened the dialog, the next keystroke went to the button, and a space pressed it again, as the host
   found walking the candidate.
@@ -410,11 +539,11 @@ to what opened it. Its rule for the rich text editor's own dialog superseded the
 ## Suggestions are listed under their source's heading
 
 *December 23, 2026, by the maintainer, amending the suggestions design before its contracts landed; the member's name,
-the one row for a text, the order and the separator by the session building it.*
+the one row for a text, the order and the separator by the session building it. · In force*
 
 - **Decided:** a provider can give the title the list shows over its suggestions, and a suggestion a title of its own.
   The list shows each group under its heading, with every label and description aligned in two columns across the
-  whole list, as [The list's rows](suggestions-design.md#the-lists-rows) sets out.
+  whole list, as [The list's rows](docs/accepted/suggestions-design.md#the-lists-rows) sets out.
 - **Decided:** the title is `Group` on both, `ISuggestionProvider.Group` and `Suggestion.Group`, and is never empty or
   white space.
 - **Decided:** the same text from two providers stays one row, in the first provider's group. The list keeps the
@@ -435,12 +564,12 @@ the one row for a text, the order and the separator by the session building it.*
 
 ## A host makes its suggestions distinct to the reader
 
-*December 23, 2026, by the maintainer, amending the suggestions design before its contracts landed.*
+*December 23, 2026, by the maintainer, amending the suggestions design before its contracts landed. · In force*
 
 - **Decided:** each suggestion shows its label and description as its provider gives them, and suggestions are never
   merged by label. Making each one distinct to the reader is the host's: its provider gives two that share a label
   descriptions of their own, such as each member's unique username. The same text from two providers stays one
-  suggestion, as [Several providers](suggestions-design.md#several-providers) states.
+  suggestion, as [Several providers](docs/accepted/suggestions-design.md#several-providers) states.
 - **Why:** a provider's suggestions refer to what the host keeps unique, such as a username, so the host knows how to
   tell two apart, and a rule of Forma's can only guess.
 - **Turned down:** the approved design's rule, which gave each suggestion sharing a label and a description its text
@@ -450,7 +579,7 @@ the one row for a text, the order and the separator by the session building it.*
 ## Leftovers are removed from the first listing on
 
 *December 23, 2026, by the maintainer, approving a session's proposal, the project's first run of Dev-Workflows
-`1.0.0-rc.4`'s `Remove-Leftover`.*
+`1.0.0-rc.4`'s `Remove-Leftover`. · In force*
 
 - **Decided:** `Remove-Leftover` runs in this repository without `-WhatIf`. Its first listing with `-WhatIf` named 625
   leftover items, 16 of them sensitive, 24 merged branches and the idle worktrees `hosts`, `perf` and `signals`, with
@@ -469,11 +598,11 @@ the one row for a text, the order and the separator by the session building it.*
 *December 23, 2026, by a session, taking as the package versions plan's step 11 the safeguard Dev-Workflows
 `1.0.0-rc.4` sets out for Forma's request to it, its request 24, which the maintainer approved. Supersedes the permit
 that [Forma's contract changes before `1.0.0` wherever a better design calls for it](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it)
-gives a pack with no previous version.*
+gives a pack with no previous version. · In force*
 
 - **Decided:** every pack compares each package with its own previous version where that version is a release
   candidate or a stable release, through the file `Write-PackageBaselineFile` writes, as
-  [the repository document](repository-structure.md#branches-and-releases) sets out. A release's pack reads the
+  [the repository document](docs/repository-structure.md#branches-and-releases) sets out. A release's pack reads the
   versions from its pack job's decisions. Every other pack, a CI check's or one on a machine, reads them from the
   latest release at or below the product version, which is the product version's own once it's released.
 - **Decided:** the file declares that every other package has no baseline: one the release manifest gives no such
@@ -481,7 +610,7 @@ gives a pack with no previous version.*
   that is a release candidate or a stable release whose GitHub release holds no release manifest is refused.
 - **Decided:** `Directory.Build.targets` fails a pack that names no baseline and declares none, unless it's the
   comparison pass's, and permits unnecessary suppressions in those two alone, as
-  [Dev-Workflows' packages document](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/docs/packages.md#validating-from-the-first-release-candidate)
+  [Dev-Workflows' packages document](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.5/docs/packages.md#validating-from-the-first-release-candidate)
   sets out.
 - **Decided:** the Linux tier's host writes the file, and its container's pack reads it, mounted read-only.
 - **Decided:** the theme's MAUI part, packed for one platform, leaves the baseline's target for the other platform out
@@ -514,14 +643,15 @@ gives a pack with no previous version.*
     same version and doesn't publish;
   - the Linux tier's container reading the latest release itself, which would take the tooling and a token into it;
   - the proofs kept as a by-hand run, which a later SDK could change without any check failing.
+- **Supersedes:** in part, [Forma's contract changes before `1.0.0` wherever a better design calls for it](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it): its permit for a pack with no previous version.
 
 ## Suggestions, labeled text and text insertion are built as their design states
 
 *December 22, 2026, by the maintainer, approving a session's proposal with the maintainer's own amendments, for a host's
-requests 59 and 60.*
+requests 59 and 60. · In force*
 
-- **Decided:** [the suggestions design](suggestions-design.md) states the area, and
-  [its implementation plan](suggestions-implementation-plan.md) the order it is built in, text insertion and dialog
+- **Decided:** [the suggestions design](docs/accepted/suggestions-design.md) states the area, and
+  [its implementation plan](docs/accepted/suggestions-implementation-plan.md) the order it is built in, text insertion and dialog
   cancellation first, releasable alone. In particular:
   - the list part stays internal;
   - the contract is its own assembly, `Forma.Framework.Suggestions`, independent of Blazor, ASP.NET Core and the
@@ -541,7 +671,7 @@ requests 59 and 60.*
   - no `execCommand` and no second undo stack for a text field, while the composer records an accepted suggestion and
     a text insertion as one operation each, undo restoring the text and selection before it;
   - three breaks under [Forma's contract changes before `1.0.0`](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it),
-    as [the composer design's decisions](composer-design.md#10-decisions) C24 to C26 state them:
+    as [the composer design's decisions](docs/accepted/composer-design.md#10-decisions) C24 to C26 state them:
     `IComposerDialogInteraction.CancelAsync` has no default, on the maintainer's word;
     `RichTextEditorPlugin.JoinInsertions` takes a `ComposerInsertion`, on the maintainer's word that it may where
     that is cleaner; and `IComposerHistory.Undo` and `Redo` answer the selection with the document.
@@ -558,7 +688,7 @@ requests 59 and 60.*
 [Forma's release candidates add compatibly](#formas-release-candidates-add-compatibly), and revises why
 [package validation compares a package with its previous release candidate or stable version](#package-validation-compares-a-package-with-its-previous-release-candidate-or-stable-version).
 Its permit for a pack with no previous version superseded on December 23, 2026 by
-[every pack validates each package against a baseline or declares it has none](#every-pack-validates-each-package-against-a-baseline-or-declares-it-has-none).*
+[every pack validates each package against a baseline or declares it has none](#every-pack-validates-each-package-against-a-baseline-or-declares-it-has-none). · Superseded in part by [Every pack validates each package against a baseline or declares it has none](#every-pack-validates-each-package-against-a-baseline-or-declares-it-has-none): its permit for a pack with no previous version*
 
 - **Decided:** until `1.0.0`, Forma puts correctness, consistency, maintainability and the quality of its public API
   before compatibility. A release before `1.0.0`, a release candidate among them, may break what the release before it
@@ -592,17 +722,19 @@ Its permit for a pack with no previous version superseded on December 23, 2026 b
 - **Turned down:** protecting the contract from `1.0.0-rc.1`, as the decision this supersedes did, which keeps an
   inferior design until `2.0.0`; and turning package validation off until `1.0.0`, which lets an accidental break
   through.
+- **Supersedes:** in part, [Forma's release candidates add compatibly](#formas-release-candidates-add-compatibly): what it protects.
+- **Supersedes:** in part, [Package validation compares a package with its previous release candidate or stable version](#package-validation-compares-a-package-with-its-previous-release-candidate-or-stable-version): its reason.
 
 ## A toast stands above a modal dialog and outside its boundary
 
-*December 22, 2026, by the maintainer, approving for `1.0.0-rc.3` the toast container a host's request 58 asked for.*
+*December 22, 2026, by the maintainer, approving for `1.0.0-rc.3` the toast container a host's request 58 asked for. · In force*
 
 - **Decided:** `FormaToastContainer` stands in the browser's top layer, shown there again as each toast arrives, so a
   toast raised while a modal dialog is open shows above it. The dialog keeps its interaction boundary: the toast stays
   inert, out of reach of the keyboard, the pointer and a screen reader, until the dialog closes. An operation that
   leaves its dialog open reports its result inside the dialog. A toast with a duration can leave before the dialog
   closes, so a host never makes such a toast the only means of feedback that matters, as
-  [the feedback README](../src/Framework/Forma.Framework.Feedback/README.md#toasts) says.
+  [the feedback README](src/Framework/Forma.Framework.Feedback/README.md#toasts) says.
 - **Why:** a modal dialog holds the reader's attention and input inside it, so what an action taken in it did belongs
   there, where the reader looks and where assistive technology reaches.
 - **Turned down:** drawing the toasts inside the topmost modal dialog, which would make them reachable while it is
@@ -618,7 +750,7 @@ allows its contract, the release of
 the placement of
 [the authorize route view is built now](#the-authorize-route-view-is-built-now-on-a-branch-of-its-own-until-100-is-released).
 What it protects superseded the same day by
-[Forma's contract changes before `1.0.0` wherever a better design calls for it](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it).*
+[Forma's contract changes before `1.0.0` wherever a better design calls for it](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it). · Superseded in part by [Forma's contract changes before `1.0.0` wherever a better design calls for it](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it): what it protects*
 
 - **Decided:** from `1.0.0-rc.1` on, Forma's existing public contract is protected: until `2.0.0`, a release keeps its
   public APIs, documented behavior and guarantees.
@@ -642,15 +774,18 @@ What it protects superseded the same day by
 - **Turned down:** a release candidate taking compatible fixes alone, as Dev-Workflows' stage stated until this
   decision; and an exception for Forma alone, which would give a release candidate another meaning in Forma than in
   the maintainer's other projects.
+- **Supersedes:** in part, [Forma's next release is its first release candidate, `1.0.0-rc.1`](#formas-next-release-is-its-first-release-candidate-100-rc1): what its contract allows.
+- **Supersedes:** in part, [The authorize route view is built as its design states](#the-authorize-route-view-is-built-as-its-design-states): its release.
+- **Supersedes:** in part, [The authorize route view is built now, on a branch of its own until `1.0.0` is released](#the-authorize-route-view-is-built-now-on-a-branch-of-its-own-until-100-is-released): its placement.
 
 ## The authorize route view is built now, on a branch of its own until `1.0.0` is released
 
 *December 22, 2026, by the maintainer, lifting the hold on new components for `FormaAuthorizeRouteView` alone, with
 its placement a session's, under the rules for branches and versions. Its placement superseded the same day by
 [Forma's release candidates add compatibly](#formas-release-candidates-add-compatibly). Supersedes
-[no new component starts for now](#no-new-component-starts-for-now) for `FormaAuthorizeRouteView` alone.*
+[no new component starts for now](#no-new-component-starts-for-now) for `FormaAuthorizeRouteView` alone. · Superseded in part by [Forma's release candidates add compatibly](#formas-release-candidates-add-compatibly): its placement*
 
-- **Decided:** `FormaAuthorizeRouteView` is built now, as [its design](authorize-route-view-design.md) states, on the
+- **Decided:** `FormaAuthorizeRouteView` is built now, as [its design](docs/accepted/authorize-route-view-design.md) states, on the
   branch `feature/authorize-route-view`. The branch lands on `dev` once `1.0.0` is released, and the component opens
   `1.1.0`. Every other component stays held.
 - **Why:** every release comes from `dev`'s history, as Dev-Workflows' rule for stabilizing a candidate sets out, and
@@ -658,15 +793,16 @@ its placement a session's, under the rules for branches and versions. Its placem
   component on `dev` before `1.0.0` would leave no release that could carry it.
 - **Turned down:** landing it on `dev` now, which would hold every compatible fix behind it until `1.1.0`; and waiting
   to start until `1.0.0` is released, which would leave the work idle.
+- **Supersedes:** in part, [No new component starts for now](#no-new-component-starts-for-now): for `FormaAuthorizeRouteView` alone.
 
 ## The authorize route view is built as its design states
 
 *December 22, 2026, by the maintainer, approving a session's proposal with the amendments of a review and three
 clarifications of his own, for `1.1.0`. Its release superseded the same day by
-[Forma's release candidates add compatibly](#formas-release-candidates-add-compatibly), under which it ships in `1.0.0-rc.3`.*
+[Forma's release candidates add compatibly](#formas-release-candidates-add-compatibly), under which it ships in `1.0.0-rc.3`. · Superseded in part by [Forma's release candidates add compatibly](#formas-release-candidates-add-compatibly): its release*
 
 - **Decided:** `FormaAuthorizeRouteView`, in `Forma.Blazor.Authorization`, is built as
-  [the authorize route view design](authorize-route-view-design.md) states, as the first component of `1.1.0`, once
+  [the authorize route view design](docs/accepted/authorize-route-view-design.md) states, as the first component of `1.1.0`, once
   the hold on new components is lifted. It admits a page exactly as Blazor's `AuthorizeRouteView` does, the fallback
   policy and `IAuthorizationRequirementData` included, cascades the authentication state as it does, keeps the displayed
   page and its layout while a later move is authorized within the same authentication context, and withdraws what was
@@ -679,13 +815,13 @@ clarifications of his own, for `1.1.0`. Its release superseded the same day by
 
 ## A control not yet ready keeps its focus
 
-*December 22, 2026, by the maintainer, approving a session's proposal, for `1.0.0-rc.2`.*
+*December 22, 2026, by the maintainer, approving a session's proposal, for `1.0.0-rc.2`. · In force*
 
 - **Decided:** a control whose press, key or edit a script carries, while its attach hasn't yet answered in an
   interactive render, is unavailable the way a button disabled with a reason is: it keeps its focus, carries
   `aria-disabled`, is drawn disabled and ignores its presses and keys, where it carried the `disabled` attribute. A
   focus a host or a reader gives it at any time then lands on it, and an input's `FocusAsync` asks the control at once.
-  [The component foundations design](component-foundations-design.md) states the rule. A static render still draws such
+  [The component foundations design](docs/accepted/component-foundations-design.md) states the rule. A static render still draws such
   a control disabled.
 - **Why:** a disabled control takes no focus, so a host that focused a drop-down menu's trigger in its first render,
   as one host did restoring the focus after a navigation, got no focus and no error saying why. The rule that a reader
@@ -699,7 +835,7 @@ clarifications of his own, for `1.1.0`. Its release superseded the same day by
 
 *December 21, 2026, by the maintainer. What its contract allows superseded on December 22 by
 [Forma's release candidates add compatibly](#formas-release-candidates-add-compatibly), and that the same day by
-[Forma's contract changes before `1.0.0` wherever a better design calls for it](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it).*
+[Forma's contract changes before `1.0.0` wherever a better design calls for it](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it). · Superseded in part by [Forma's release candidates add compatibly](#formas-release-candidates-add-compatibly): what its contract allows*
 
 - **Decided:** the release `dev` holds, planned as `1.0.0-preview.33`, is released as `1.0.0-rc.1`, Forma's first
   release candidate, once Forma has taken Dev-Workflows `1.0.0-rc.3`. From it, Forma's public contract is frozen: until
@@ -714,7 +850,7 @@ clarifications of his own, for `1.1.0`. Its release superseded the same day by
 
 ## The complete set installs into a consumer written from the release manifest
 
-*December 21, 2026, by a session, carrying out the package versions plan.*
+*December 21, 2026, by a session, carrying out the package versions plan. · In force*
 
 - **Decided:** the full gate's packages job installs every package the release manifest lists, at its version, into a
   consumer `Test-PackageSet` writes from the manifest, and checks what it resolved through Dev-Workflows'
@@ -733,7 +869,7 @@ clarifications of his own, for `1.1.0`. Its release superseded the same day by
 that Forma's next release is `1.0.0-rc.1`, from which releases change Forma's contract by compatible fixes alone until
 `2.0.0`. Its reason revised on December 22 by
 [Forma's contract changes before `1.0.0` wherever a better design calls for it](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it),
-under which a deliberate break passes through the package's compatibility suppressions.*
+under which a deliberate break passes through the package's compatibility suppressions. · Superseded in part by [Forma's contract changes before `1.0.0` wherever a better design calls for it](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it): its reason*
 
 - **Decided:** a release's pack validates each package it publishes against the package's own previous version, its
   version in the release manifest of the release the comparison pass compared against, where that version is a release
@@ -751,7 +887,7 @@ under which a deliberate break passes through the package's compatibility suppre
 
 ## Forma takes Dev-Workflows `1.0.0-rc.3` before its next release
 
-*December 20, 2026, by the maintainer.*
+*December 20, 2026, by the maintainer. · In force*
 
 - **Decided:** Forma takes Dev-Workflows `1.0.0-rc.3` before its next release, so that release is its first under
   [individual package versions](#formas-packages-take-the-version-of-the-release-that-last-changed-them) and publishes
@@ -759,11 +895,12 @@ under which a deliberate break passes through the package's compatibility suppre
 - **Why:** the maintainer wants Forma's next release to be its first under individual versions, rather than one more
   under the one version. `1.0.0-rc.3` carries the model, as it answers Forma's request 16.
 - **Turned down:** a session's proposal to release on Dev-Workflows `1.0.0-rc.1` first and take `1.0.0-rc.3` after.
+- **Supersedes:** in part, [Forma's packages take the version of the release that last changed them](#formas-packages-take-the-version-of-the-release-that-last-changed-them): the release it turns on from.
 
 ## A chart's render at long spans stays as it is until a slot's content is decided
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, measuring the costs
-the stability check left for `1.0.0-preview.33`.*
+the stability check left for `1.0.0-preview.33`. · In force*
 
 - **Decided:** `FormaLineChart` and `FormaBarChart` render as they do. At a long span, their cost is what they draw for
   every slot: its column, a marker or a bar for each series, a readout naming each series' value, and the table's row.
@@ -782,7 +919,7 @@ the stability check left for `1.0.0-preview.33`.*
 ## A data view orders only the drawn items a selection changes
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, measuring the costs
-the stability check left for `1.0.0-preview.33`.*
+the stability check left for `1.0.0-preview.33`. · In force*
 
 - **Decided:** as a selection changes, a data view walks the items whose selection changed once, keeps the keys of the
   items a component draws, and orders only those from the item the gesture reached. It collected every changed item's
@@ -804,7 +941,7 @@ the stability check left for `1.0.0-preview.33`.*
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, measuring the costs
 the stability check left for `1.0.0-preview.33`. Supersedes the read of
-[a virtualizing data view checks its master box by the members it selects](#a-virtualizing-data-view-checks-its-master-box-by-the-members-it-selects).*
+[a virtualizing data view checks its master box by the members it selects](#a-virtualizing-data-view-checks-its-master-box-by-the-members-it-selects). · In force*
 
 - **Decided:** a data view over a set it holds reads the set for the members of a selection its host hands over in the
   set's own order, without the grouping and the sort it shows, and strikes each member off a copy of the selection,
@@ -822,12 +959,13 @@ the stability check left for `1.0.0-preview.33`. Supersedes the read of
 - **Turned down:** keeping the read as it was; and skipping the read while the selection holds fewer items than the
   set, which saves the rest but checks the box once the reader's own checks bring a selection holding items outside
   the set to the set's count.
+- **Supersedes:** in part, [A virtualizing data view checks its master box by the members it selects](#a-virtualizing-data-view-checks-its-master-box-by-the-members-it-selects): its read of the set.
 
 ## The chart layout finds a series' last value and a span's dates once
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, measuring the costs
 the stability check left for `1.0.0-preview.33`. Supersedes
-[the chart layout's quadratic passes wait for a measurement](#the-chart-layouts-quadratic-passes-wait-for-a-measurement).*
+[the chart layout's quadratic passes wait for a measurement](#the-chart-layouts-quadratic-passes-wait-for-a-measurement). · In force*
 
 - **Decided:** the chart layout finds each series' last slot holding a value, and whether every slot starts at
   midnight, once as it lays the chart out. The marker of each point and the text of each slot read what it found,
@@ -842,12 +980,13 @@ the stability check left for `1.0.0-preview.33`. Supersedes
   draws, stayed within the runs' spread. A public library's charts reach years of days and a year of hours, and there
   the passes held half a frame of 16 ms to three frames.
 - **Turned down:** keeping the passes, which hold a frame or more at sizes a host plausibly draws.
+- **Supersedes:** [The chart layout's quadratic passes wait for a measurement](#the-chart-layouts-quadratic-passes-wait-for-a-measurement).
 
 ## A browser-called handler runs its work at once
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
 check for `1.0.0-preview.33`. Supersedes the `InvokeAsync` of
-[a browser-called handler hands a host's failure to the renderer](#a-browser-called-handler-hands-a-hosts-failure-to-the-renderer).*
+[a browser-called handler hands a host's failure to the renderer](#a-browser-called-handler-hands-a-hosts-failure-to-the-renderer). · In force*
 
 - **Decided:** a component's `[JSInvokable]` handler that a script tells of an interaction runs its work at once, on
   the dispatcher the call arrives on, and still hands any failure to the renderer with `DispatchExceptionAsync`.
@@ -857,12 +996,13 @@ check for `1.0.0-preview.33`. Supersedes the `InvokeAsync` of
   inserted the file chosen before, in three of ten runs on Android.
 - **Turned down:** having a press wait for the reports the page's scripts sent before it, which needs the input router
   to follow every route's answer and risks a press waiting on the reader.
+- **Supersedes:** in part, [A browser-called handler hands a host's failure to the renderer](#a-browser-called-handler-hands-a-hosts-failure-to-the-renderer): its `InvokeAsync`.
 
 ## A composer's canvas takes what a transfer carries unless its host bounds it
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
 check for `1.0.0-preview.33`. Supersedes the default of
-[a composer's canvas takes at most a mebibyte of characters](#a-composers-canvas-takes-at-most-a-mebibyte-of-characters).*
+[a composer's canvas takes at most a mebibyte of characters](#a-composers-canvas-takes-at-most-a-mebibyte-of-characters). · In force*
 
 - **Decided:** `ComposerOptions.DefaultMaxLength` is the 16 Mi characters a transfer between the browser and .NET
   carries, and a host bounds a composer lower with `MaxLength`. The history keeps its bound of 8 Mi characters, which
@@ -870,12 +1010,13 @@ check for `1.0.0-preview.33`. Supersedes the default of
 - **Why:** a default of a mebibyte refused the documents of two megabytes that Forma's browser checks save and export,
   which the canvas took before, so it broke what hosts relied on.
 - **Turned down:** a default between the two, which still refuses documents of a size nothing else in Forma refuses.
+- **Supersedes:** in part, [A composer's canvas takes at most a mebibyte of characters](#a-composers-canvas-takes-at-most-a-mebibyte-of-characters): its default.
 
 ## A composer's canvas takes at most a mebibyte of characters
 
 *December 18, 2026, by a session, fixing a finding of the stability check for `1.0.0-preview.33`. Its default superseded
 the same day by
-[a composer's canvas takes what a transfer carries unless its host bounds it](#a-composers-canvas-takes-what-a-transfer-carries-unless-its-host-bounds-it).*
+[a composer's canvas takes what a transfer carries unless its host bounds it](#a-composers-canvas-takes-what-a-transfer-carries-unless-its-host-bounds-it). · Superseded in part by [A composer's canvas takes what a transfer carries unless its host bounds it](#a-composers-canvas-takes-what-a-transfer-carries-unless-its-host-bounds-it): its default*
 
 - **Decided:** `ComposerOptions.MaxLength` bounds the characters a reader can bring the document's content to in an
   editor's canvas, its markup counted with its text, at `DefaultMaxLength`, 1,048,576, unless the host sets it. The
@@ -890,7 +1031,7 @@ the same day by
 ## A page drag the drop lost its token for is told by its start
 
 *December 18, 2026, by a session, fixing the browser check of a drop on a folder and on a crumb in WebKit, for
-`1.0.0-preview.33`.*
+`1.0.0-preview.33`. · In force*
 
 - **Decided:** the drop zone's script takes a drop as the page's own drag where it carries the page's token, as
   [a drag given up](#an-explorer-drag-given-up-is-told-apart-by-the-drop-not-by-its-end) sets out, and, where it
@@ -905,10 +1046,20 @@ the same day by
   reader drops an item on outside the page and replaces the text of a dragged selection; and taking every drop with no
   files as the page's own, which a drop of text from another application, after a drag the reader gave up, would pass.
 
+## A print frame's language and a dropped transfer stay as they are
+
+*December 18, 2026, by a session, during the stability check for `1.0.0-preview.32`. · In force*
+
+- **Decided:** two of the check's findings are kept as they are: a print frame takes the language of the host's page,
+  and a transfer the connection drops is released by .NET.
+- **Why:** a print frame prints within the host's page, whose language is the one it shows, and .NET releases what a
+  dropped connection held, so neither leaves the reader a wrong language or a held resource.
+- **Turned down:** the record names no alternative the check weighed.
+
 ## The chart frame stays public, checking its own parameters
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
-check for `1.0.0-preview.32`. Supersedes [the chart frame is internal](#the-chart-frame-is-internal).*
+check for `1.0.0-preview.32`. Supersedes [the chart frame is internal](#the-chart-frame-is-internal). · In force*
 
 - **Decided:** `FormaChartFrame` stays public and refuses parameters it can't draw, as `1.0.0-preview.32` shipped it;
   `FormaLineChart` and `FormaBarChart` stay the charts a host draws.
@@ -916,14 +1067,15 @@ check for `1.0.0-preview.32`. Supersedes [the chart frame is internal](#the-char
   class public and an internal component can't stand as a markup tag, which both charts draw it as.
 - **Turned down:** rewriting the frame as a component of C# alone, rendered through builder code, which costs its markup
   for no gain a host sees.
+- **Supersedes:** [The chart frame is internal](#the-chart-frame-is-internal).
 
 ## A chart refuses values and times its arithmetic can't hold
 
-*December 18, 2026, by a session, fixing a finding of the stability check for `1.0.0-preview.32`.*
+*December 18, 2026, by a session, fixing a finding of the stability check for `1.0.0-preview.32`. · In force*
 
 - **Decided:** `FormaLineChart` and `FormaBarChart` refuse a value or a threshold beyond 10^300 either side of zero,
   and a start, an end or a point's time outside the years 3 to 9997, as
-  [the charts design](charts-design.md#decision-summary) states.
+  [the charts design](docs/accepted/charts-design.md#decision-summary) states.
 - **Why:** a scale rounded out to even steps past a value near `double.MaxValue` overflows, and the periods, the labels
   and the zone's clock of a time near either end of `DateTimeOffset` fall outside the calendar; both threw as the chart
   rendered.
@@ -933,21 +1085,22 @@ check for `1.0.0-preview.32`. Supersedes [the chart frame is internal](#the-char
 ## A chart's value axis steps by what its format writes at the scale's magnitude
 
 *December 18, 2026, by a session, fixing a finding of the stability check for `1.0.0-preview.32`. Supersedes the
-resolution of [a chart's value axis steps by what its format writes](#a-charts-value-axis-steps-by-what-its-format-writes).*
+resolution of [a chart's value axis steps by what its format writes](#a-charts-value-axis-steps-by-what-its-format-writes). · In force*
 
 - **Decided:** a chart's value scale steps by a whole multiple of the smallest power of ten its `ValueFormat` writes
   apart from the scale's magnitude, the largest power of ten within its larger end, as
-  [the charts design](charts-design.md#decision-summary) states. For a format of decimal places that is the power it
+  [the charts design](docs/accepted/charts-design.md#decision-summary) states. For a format of decimal places that is the power it
   writes apart from zero, as before; for a format of significant figures it is the figures it writes there.
 - **Why:** a format of significant figures, such as `G2`, writes every power of ten apart from zero, so its resolution
   from zero was the finest the scale takes, and a scale from 1,000 to 1,100 drew gridlines reading `1E+03` three times
   and `1.1E+03` twice.
 - **Turned down:** refusing a format of significant figures, which suits values of any size; and widening the step
   until the labels read apart, which still lets a label misstate its gridline's value.
+- **Supersedes:** in part, [A chart's value axis steps by what its format writes](#a-charts-value-axis-steps-by-what-its-format-writes): its resolution.
 
 ## A breadcrumb takes its drops through the drop zone
 
-*December 18, 2026, by a session, fixing a finding of the stability check for `1.0.0-preview.32`.*
+*December 18, 2026, by a session, fixing a finding of the stability check for `1.0.0-preview.32`. · In force*
 
 - **Decided:** `FormaBreadcrumb` takes a drop on a segment through the `DropZone` behavior, as the explorer's folder
   tree does, and hands `OnItemDrop` a `BreadcrumbItemDrop<TItem>` saying whether the drop carries a drag the page
@@ -962,7 +1115,7 @@ resolution of [a chart's value axis steps by what its format writes](#a-charts-v
 
 ## The bounds on what a reader's content costs
 
-*December 18, 2026, by a session, fixing findings of the stability check for `1.0.0-preview.32`.*
+*December 18, 2026, by a session, fixing findings of the stability check for `1.0.0-preview.32`. · In force*
 
 - **Decided:** `MarkdownResourceProvider` converts at most 1 MiB and `OfficeResourceProvider` at most 16 MiB, each
   through a `MaxContentBytes` a host sets, returning null for a longer document; `ComposerHistory` holds at most 8 Mi
@@ -976,7 +1129,7 @@ resolution of [a chart's value axis steps by what its format writes](#a-charts-v
 
 ## A virtualizer takes no measured item smaller than a quarter of its size
 
-*December 18, 2026, by a session, fixing a finding of the stability check for `1.0.0-preview.32`.*
+*December 18, 2026, by a session, fixing a finding of the stability check for `1.0.0-preview.32`. · In force*
 
 - **Decided:** `FormaVirtualize` takes an item size the browser measures only where it is at least a pixel and at least
   a quarter of the `ItemSize` its caller gives, and keeps the size it had for a smaller one, logged at `Debug`.
@@ -989,7 +1142,7 @@ resolution of [a chart's value axis steps by what its format writes](#a-charts-v
 ## An explorer drag given up is told apart by the drop, not by its end
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
-check for `1.0.0-preview.32`.*
+check for `1.0.0-preview.32`. · In force*
 
 - **Decided:** `FormaExplorer` keeps an item's drag until the next drop, as before, and ends nothing on the drag's
   `dragend`. A drop that follows a drag the reader gave up, such as a file dragged in from outside the page, is told
@@ -1003,7 +1156,7 @@ check for `1.0.0-preview.32`.*
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, correcting the
 reasons of the maintainer's decision of December 17. Supersedes the reasons of
-[foreign content stays the policy's, proven contained](#foreign-content-stays-the-policys-proven-contained).*
+[foreign content stays the policy's, proven contained](#foreign-content-stays-the-policys-proven-contained). · In force*
 
 - **Decided:** the sanitizer still leaves `svg` and `math` to the markup policy, and the containment browser check
   still places hostile `svg` and `math` samples between host elements. The sanitizer builds each element in the
@@ -1013,17 +1166,18 @@ reasons of the maintainer's decision of December 17. Supersedes the reasons of
   host's container, as the review before the check landed showed. Modeling the namespaces as the parser does keeps
   the output inside its container, which the browser check and a fuzz run against an HTML parser prove.
 - **Turned down:** adding `svg` and `math` to the floor, as on December 17.
+- **Supersedes:** in part, [Foreign content stays the policy's, proven contained](#foreign-content-stays-the-policys-proven-contained): its reasons.
 
 ## The sanitizer writes an element's text content escaped
 
 *December 18, 2026, by a session, fixing a finding of the review before the stability check for `1.0.0-preview.32`
-landed.*
+landed. · In force*
 
 - **Decided:** the sanitizer writes the content of an HTML element the parser reads as text, `textarea`, `title`,
   `style`, `script`, `xmp`, `iframe`, `noembed` and `noframes`, as the text up to the element's closing tag, with each
   `<` in it escaped, rather than as the parser read it. A `textarea`'s or a `title`'s text means the same, since the
   parser resolves its character references; the others show the escape as written. The
-  [security design](security-design.md#what-forma-writes-into-a-page) states the rule.
+  [security design](docs/accepted/security-design.md#what-forma-writes-into-a-page) states the rule.
 - **Why:** text holding no `<` ends only at the closing tag the sanitizer wrote, however a parser reads it: as text, as
   a script's text with its escapes, or as markup where it stands in a drawing or a parser runs without script. The
   content as the parser read it would put tags in the output that only one reading keeps as text.
@@ -1032,7 +1186,7 @@ landed.*
 ## The sanitizer removes a noscript with its content under every policy
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, fixing a finding of
-the review before the stability check for `1.0.0-preview.32` landed.*
+the review before the stability check for `1.0.0-preview.32` landed. · In force*
 
 - **Decided:** the sanitizer's floor removes a `noscript` with its content, whatever the markup policy permits.
 - **Why:** the parser reads a `noscript`'s content as text where script runs, as in a static render, and as markup
@@ -1044,7 +1198,7 @@ the review before the stability check for `1.0.0-preview.32` landed.*
 ## A sanitized select holds only what every parser builds alike
 
 *December 18, 2026, by a session, fixing a finding of the review before the stability check for `1.0.0-preview.32`
-landed.*
+landed. · In force*
 
 - **Decided:** within a `select` the sanitizer keeps only options, their groups, rules and text, and only the closing
   tags of the select, an option and a group, where the parser's rules for a customizable select build any content.
@@ -1055,7 +1209,7 @@ landed.*
 
 ## `1.0.0-preview.32` carries the check's finished fixes, and the rest follows it
 
-*December 18, 2026, by the maintainer, during the stability check for `1.0.0-preview.32`.*
+*December 18, 2026, by the maintainer, during the stability check for `1.0.0-preview.32`. · In force*
 
 - **Decided:** `1.0.0-preview.32` is released once the check's first round lands on `dev`. It carries:
   - the first round's fixes: the data view, the sanitizer's balance, the file viewer's surfaces, the inputs and the
@@ -1072,7 +1226,7 @@ landed.*
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
 check for `1.0.0-preview.32`. Superseded the same day by
-[the chart layout finds a series' last value and a span's dates once](#the-chart-layout-finds-a-series-last-value-and-a-spans-dates-once).*
+[the chart layout finds a series' last value and a span's dates once](#the-chart-layout-finds-a-series-last-value-and-a-spans-dates-once). · Superseded by [The chart layout finds a series' last value and a span's dates once](#the-chart-layout-finds-a-series-last-value-and-a-spans-dates-once)*
 
 - **Decided:** the chart layout's two quadratic passes, over every moment and back over the standing spans, stay until
   paired runs measure them against a chart of the size hosts draw. The work is recorded in the features status.
@@ -1083,7 +1237,7 @@ check for `1.0.0-preview.32`. Superseded the same day by
 ## A slider takes an off-step value at its nearest step
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
-check for `1.0.0-preview.32`.*
+check for `1.0.0-preview.32`. · In force*
 
 - **Decided:** `FormaSlider` takes a value that falls between its steps at the nearest step, within a tolerance for
   decimal steps, rather than refusing it.
@@ -1094,7 +1248,7 @@ check for `1.0.0-preview.32`.*
 ## A plural field naming an argument it isn't given is a text that can't be evaluated
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
-check for `1.0.0-preview.32`.*
+check for `1.0.0-preview.32`. · In force*
 
 - **Decided:** a localized entry whose plural field names an argument the call doesn't supply shows the key's own text
   and logs once at `Warning`, as a text a translator broke does, rather than counting the argument as zero.
@@ -1105,7 +1259,7 @@ check for `1.0.0-preview.32`.*
 ## A satellite assembly that can't load is logged
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
-check for `1.0.0-preview.32`.*
+check for `1.0.0-preview.32`. · In force*
 
 - **Decided:** a locale source reads past a satellite assembly that fails to load, as it reads past a missing one, and
   logs the failure once at `Warning` through the locale factory's logger.
@@ -1116,7 +1270,7 @@ check for `1.0.0-preview.32`.*
 ## Inserted values aren't bidi-isolated
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
-check for `1.0.0-preview.32`.*
+check for `1.0.0-preview.32`. · In force*
 
 - **Decided:** a localized string inserts its values as they are, with no first-strong isolate around them.
 - **Why:** no failure was shown, and isolating every value changes every rendered string, which the design would have
@@ -1126,7 +1280,7 @@ check for `1.0.0-preview.32`.*
 ## A tab added late takes its place in the strip
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
-check for `1.0.0-preview.32`.*
+check for `1.0.0-preview.32`. · In force*
 
 - **Decided:** `FormaTabs` renders a marker before its content that starts each pass, and each tab reports its place in
   the pass from its parameters, so a tab its host adds after the first render stands where the host's markup puts it.
@@ -1137,7 +1291,7 @@ check for `1.0.0-preview.32`.*
 ## A toolbar's roving focus skips a freeze pane's scroll arrows
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
-check for `1.0.0-preview.32`.*
+check for `1.0.0-preview.32`. · In force*
 
 - **Decided:** the scroll arrows a freeze pane draws inside a toolbar's command bar take `tabindex="-1"`, so the toolbar's
   arrow keys, Home and End move between its commands alone.
@@ -1149,7 +1303,7 @@ check for `1.0.0-preview.32`.*
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, during the stability
 check for `1.0.0-preview.32`. Superseded the same day by
-[the chart frame stays public, checking its own parameters](#the-chart-frame-stays-public-checking-its-own-parameters).*
+[the chart frame stays public, checking its own parameters](#the-chart-frame-stays-public-checking-its-own-parameters). · Superseded by [The chart frame stays public, checking its own parameters](#the-chart-frame-stays-public-checking-its-own-parameters)*
 
 - **Decided:** `FormaChartFrame` is internal to the charts assembly; `FormaLineChart` and `FormaBarChart` are the charts a
   host draws.
@@ -1158,7 +1312,7 @@ check for `1.0.0-preview.32`. Superseded the same day by
 
 ## Sanitized markup stands in a container no host link, button or nobr encloses
 
-*December 18, 2026, by the maintainer, deciding a finding of the review before the stability check landed.*
+*December 18, 2026, by the maintainer, deciding a finding of the review before the stability check landed. · In force*
 
 - **Decided:** the sanitizer's containment holds for markup placed in a container that no host `<a>`, `<button>` or
   `<nobr>` encloses, which HTML's own content rules already require. The security design and the sanitizer's README
@@ -1173,7 +1327,7 @@ check for `1.0.0-preview.32`. Superseded the same day by
 ## An embedded player's frame opens no popups
 
 *December 18, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`. Supersedes
-[an embedded player's frame may open popups](#an-embedded-players-frame-may-open-popups).*
+[an embedded player's frame may open popups](#an-embedded-players-frame-may-open-popups). · In force*
 
 - **Decided:** `FormaVideoPlayer`'s embedded frame is sandboxed with `allow-scripts allow-same-origin` alone, so the
   players play, their links out to their own sites open nothing, and neither the frame nor anything it opens can
@@ -1185,10 +1339,11 @@ check for `1.0.0-preview.32`. Superseded the same day by
   - `allow-popups allow-popups-to-escape-sandbox`, which lets a hostile or compromised player send the host page
     elsewhere in Firefox;
   - `allow-popups` alone, which opens the players' links as broken windows.
+- **Supersedes:** [An embedded player's frame may open popups](#an-embedded-players-frame-may-open-popups).
 
 ## A data view shows an error where its source fails to load
 
-*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`. · In force*
 
 - **Decided:** a load whose source throws is logged at `Error` under the data view, which shows a localized message
   saying the items couldn't be loaded in their place, its refresh offering the load again. The data view design states
@@ -1201,7 +1356,7 @@ check for `1.0.0-preview.32`. Superseded the same day by
 
 *December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`. Its read of the
 set superseded on December 18 by
-[a data view reads its set in the set's own order for a selection's members](#a-data-view-reads-its-set-in-the-sets-own-order-for-a-selections-members).*
+[a data view reads its set in the set's own order for a selection's members](#a-data-view-reads-its-set-in-the-sets-own-order-for-a-selections-members). · Superseded in part by [A data view reads its set in the set's own order for a selection's members](#a-data-view-reads-its-set-in-the-sets-own-order-for-a-selections-members): its read of the set*
 
 - **Decided:** for an `Items` source, a data view counts the members of the set the host's selection holds when it
   adopts that selection, and checks its master box only when that count reaches the set's.
@@ -1211,7 +1366,7 @@ set superseded on December 18 by
 
 ## A statically rendered data view opens sorted as its address says
 
-*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`. · In force*
 
 - **Decided:** a grid and a sort menu apply the sort an address names as they collect their columns and options, in
   their parameters' pass, so a statically rendered page opens sorted. The data view design records how the address is
@@ -1222,7 +1377,7 @@ set superseded on December 18 by
 
 ## A localized text a translator broke shows its key's text
 
-*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`. · In force*
 
 - **Decided:** a localized entry that can't be evaluated, as an unnamed expression for a named argument or a format
   specifier its value refuses, shows the key's own text, in the source language, in its place, and logs the mistake once
@@ -1235,7 +1390,7 @@ set superseded on December 18 by
 
 *December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`. Its reasons
 superseded on December 18 by
-[foreign content stays the policy's, built in its own namespace](#foreign-content-stays-the-policys-built-in-its-own-namespace).*
+[foreign content stays the policy's, built in its own namespace](#foreign-content-stays-the-policys-built-in-its-own-namespace). · Superseded in part by [Foreign content stays the policy's, built in its own namespace](#foreign-content-stays-the-policys-built-in-its-own-namespace): its reasons*
 
 - **Decided:** the sanitizer leaves `svg` and `math` to the markup policy, as before, and the containment browser check
   places hostile `svg` and `math` samples between host elements, so the containment claim is proven in every rendering.
@@ -1245,7 +1400,7 @@ superseded on December 18 by
 
 ## The sanitizer reopens no formatting element
 
-*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`. · In force*
 
 - **Decided:** the sanitizer doesn't reopen a formatting element after a misnested close, as the browser's parser does,
   so `<b><i>x</b>y</i>` gives `y` without its italics. The output is contained and builds alike in static and
@@ -1257,7 +1412,7 @@ superseded on December 18 by
 ## An embedded player's frame may open popups
 
 *December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`. Superseded
-on December 18 by [an embedded player's frame opens no popups](#an-embedded-players-frame-opens-no-popups).*
+on December 18 by [an embedded player's frame opens no popups](#an-embedded-players-frame-opens-no-popups). · Superseded by [An embedded player's frame opens no popups](#an-embedded-players-frame-opens-no-popups)*
 
 - **Decided:** `FormaVideoPlayer`'s embedded frame is sandboxed with `allow-scripts allow-same-origin allow-popups
   allow-popups-to-escape-sandbox`.
@@ -1267,7 +1422,7 @@ on December 18 by [an embedded player's frame opens no popups](#an-embedded-play
 
 ## A host vouches for a PDF the file viewer embeds
 
-*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`. · In force*
 
 - **Decided:** `DocumentResourceInfo` gains `IsTrusted`, false by default. `FormaFileViewer` embeds a PDF in an
   `<object>` only where its provider set it, which a host's provider does only where its server answers that address
@@ -1282,7 +1437,7 @@ on December 18 by [an embedded player's frame opens no popups](#an-embedded-play
 
 ## A data view leaves out what the browser or a source sends past what it can draw
 
-*December 17, 2026, by a session, checking Forma's stability for `1.0.0-preview.32`.*
+*December 17, 2026, by a session, checking Forma's stability for `1.0.0-preview.32`. · In force*
 
 - **Decided:**
   - a tree whose source names a node beneath itself leaves the repeated node out and logs the source once at
@@ -1306,7 +1461,7 @@ on December 18 by [an embedded player's frame opens no popups](#an-embedded-play
 
 *December 17, 2026, by a session, checking Forma's stability for `1.0.0-preview.32`. Its `InvokeAsync` superseded on
 December 18 by
-[a browser-called handler runs its work at once](#a-browser-called-handler-runs-its-work-at-once).*
+[a browser-called handler runs its work at once](#a-browser-called-handler-runs-its-work-at-once). · Superseded in part by [A browser-called handler runs its work at once](#a-browser-called-handler-runs-its-work-at-once): its `InvokeAsync`*
 
 - **Decided:** a component's `[JSInvokable]` handler whose script tells it of an interaction and discards its answer,
   as `Owner.js`'s `tell` does, runs its work through `InvokeAsync`, and hands any failure to the renderer with
@@ -1324,7 +1479,7 @@ December 18 by
 
 ## A file viewer shows a file with no preview where its provider fails
 
-*December 17, 2026, by a session, checking Forma's stability for `1.0.0-preview.32`.*
+*December 17, 2026, by a session, checking Forma's stability for `1.0.0-preview.32`. · In force*
 
 - **Decided:** `FormaFileViewer` catches a resource provider's failure resolving its file, logs it at `Warning` under
   the viewer with the viewer's runtime identity, and shows the file as one with no preview, from what its address
@@ -1338,10 +1493,10 @@ December 18 by
 
 ## A theme's revision stops at the highest whole number a script holds
 
-*December 17, 2026, by a session, checking Forma's security for `1.0.0-preview.32`.*
+*December 17, 2026, by a session, checking Forma's security for `1.0.0-preview.32`. · In force*
 
 - **Decided:** a `ThemePreference` takes a revision from zero to `ThemePreference.MaximumRevision`, 2^53 − 1, as
-  [the theme design](theme-design.md#the-hosts-store) states. A theme record or a coordinator's request naming a
+  [the theme design](docs/accepted/theme-design.md#the-hosts-store) states. A theme record or a coordinator's request naming a
   revision past it is refused, and a write past the latest at that revision keeps it.
 - **Why:** the browser compares revisions in script, whose numbers hold whole numbers exactly up to 2^53 − 1. A cookie
   naming the highest revision a `long` holds made the switch endpoint's increment overflow and answer with a server
@@ -1353,7 +1508,7 @@ December 18 by
 
 ## Sanitized markup stays inside its container
 
-*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`. · In force*
 
 - **Decided:** the sanitizer's output is structurally contained, under every markup policy and with no setting to turn
   it off. It drops a closing tag it didn't open, closes the elements still open at the end in reverse nesting order,
@@ -1370,7 +1525,7 @@ December 18 by
 
 ## A plural count is formatted in the formatting culture
 
-*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`. · In force*
 
 - **Decided:** `UICulture` chooses the localized string, the language of the string resolved chooses the plural rule,
   and `Culture` formats the count, `#`, as it formats every other hole. The plural rule reads the count's value before
@@ -1383,7 +1538,7 @@ December 18 by
 
 ## A file viewer embeds only a trusted PDF in an object
 
-*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`. · In force*
 
 - **Decided:** `FormaFileViewer` chooses a document's surface by what it can trust about the document:
 
@@ -1407,7 +1562,7 @@ December 18 by
 
 ## A failed share is reported in the menu, and an external service's failure ends nothing
 
-*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`.*
+*December 17, 2026, by the maintainer, deciding a finding of the stability check for `1.0.0-preview.32`. · In force*
 
 - **Decided:** a failed share is a recoverable operation. `FormaShareMenu` and the share targets answer each outcome
   so:
@@ -1431,7 +1586,7 @@ December 18 by
 
 ## The window manager goes on in its caller's context
 
-*December 17, 2026, by a session, checking Forma's stability for `1.0.0-preview.32`.*
+*December 17, 2026, by a session, checking Forma's stability for `1.0.0-preview.32`. · In force*
 
 - **Decided:** `WindowManager` awaits every window with `ConfigureAwait(true)`, so each of its operations goes on in
   the synchronization context it was called in. It is the one service of a framework project that does, and its
@@ -1446,11 +1601,11 @@ December 18 by
 
 ## A shortcut matches the key in its place under a layout of another script
 
-*December 17, 2026, by a session, checking Forma's stability for `1.0.0-preview.32`.*
+*December 17, 2026, by a session, checking Forma's stability for `1.0.0-preview.32`. · In force*
 
 - **Decided:** a key binding naming a Latin letter or a digit matches the key in that letter's or digit's place where
   the event names a character of another script and Control, Meta or Alt is held, as
-  [the input router design](input-router-design.md#matching) states. A character composed through AltGr matches by
+  [the input router design](docs/accepted/input-router-design.md#matching) states. A character composed through AltGr matches by
   the character alone, and so does a key pressed with no modifier.
 - **Why:** under a Hebrew, an Arabic or a Russian layout a key names its own letter, so `Control+B` matched no binding
   and every shortcut of a letter did nothing, while the browser's own shortcuts, which read the key's place, went on
@@ -1463,11 +1618,11 @@ December 18 by
 
 ## An editor of the composer shows a document of its own format alone
 
-*December 17, 2026, by a session, checking Forma's security for `1.0.0-preview.32`.*
+*December 17, 2026, by a session, checking Forma's security for `1.0.0-preview.32`. · In force*
 
 - **Decided:** the composer opens a document only in an editor that can show it, one of the document's format or a
   plain text editor, and picks again when the document's format changes under the active editor, as
-  [the composer design](composer-design.md#37-what-the-host-binds) states. A document no registered editor
+  [the composer design](docs/accepted/composer-design.md#37-what-the-host-binds) states. A document no registered editor
   can show opens in the fallback plain text editor.
 - **Why:** the composer sanitizes a document by its format and an editor draws it by its own. A rich text editor that
   was the only one registered, or the one a host named, drew a plain text or a Markdown document as markup, unsanitized,
@@ -1481,10 +1636,10 @@ December 18 by
 
 ## The security scan has the Showcase close each connection
 
-*December 17, 2026, by a session, checking Forma's security for `1.0.0-preview.32`.*
+*December 17, 2026, by a session, checking Forma's security for `1.0.0-preview.32`. · In force*
 
 - **Decided:** every request the scan's plan sends carries `Connection: close`, as
-  [the security design](security-design.md#a-scan-of-the-running-showcase) states.
+  [the security design](docs/accepted/security-design.md#a-scan-of-the-running-showcase) states.
 - **Why:** ZAP opens a connection for each request, and a closed connection keeps its port on the side that closed it
   first. Closed by ZAP's side, the scan's connections held 15,000 of the machine's 16,384 dynamic ports and another
   project's tests found none to connect from. Closed by the Showcase, they wait on its one port, and a port ZAP's side
@@ -1497,11 +1652,11 @@ December 18 by
 
 ## The security scan is held to the pages the Showcase's home page links to
 
-*December 17, 2026, by a session, checking Forma's security for `1.0.0-preview.32`.*
+*December 17, 2026, by a session, checking Forma's security for `1.0.0-preview.32`. · In force*
 
 - **Decided:** `scripts/Invoke-SecurityScan.ps1` fails a scan in which ZAP didn't reach every page the Showcase's home
   page links to, and its plan takes each SVG `image` element out of the responses ZAP reads, as
-  [the security design](security-design.md#a-scan-of-the-running-showcase) states.
+  [the security design](docs/accepted/security-design.md#a-scan-of-the-running-showcase) states.
 - **Why:** ZAP's spider, in 2.17.0 and 2.17.1, reads a page that holds an SVG `image` element as an SVG document and
   passes over its links and forms. The Showcase's wordmark has held one on every page since it was drawn inline, so
   each scan since reached the home page alone, attacked eight addresses and passed. A scan nothing holds to its pages
@@ -1514,11 +1669,11 @@ December 18 by
 
 ## The check pages' policy allows Playwright's screenshot rule by its hash
 
-*December 17, 2026, by a session, fixing the world map's checks in WebKit.*
+*December 17, 2026, by a session, fixing the world map's checks in WebKit. · In force*
 
 - **Decided:** the policy the check pages are served under allows one inline style element by its hash, the empty
   `body {}` rule Playwright adds to a page and removes at once before each screenshot in WebKit, as
-  [the security design](security-design.md#a-content-security-policy) states. Every other inline style element stays
+  [the security design](docs/accepted/security-design.md#a-content-security-policy) states. Every other inline style element stays
   blocked, and the policy the README sets out for a host stays as it is.
 - **Why:** Playwright's screenshot adds the rule in every WebKit run, whatever the screenshot's options. The page's
   policy blocked it, so every check that reads a screenshot's pixels in WebKit failed for what the check's own tool
@@ -1533,7 +1688,7 @@ December 18 by
 
 *December 17, 2026, by the maintainer, refining a session's proposal. The release it turns on from superseded on
 December 20 by
-[Forma takes Dev-Workflows `1.0.0-rc.3` before its next release](#forma-takes-dev-workflows-100-rc3-before-its-next-release).*
+[Forma takes Dev-Workflows `1.0.0-rc.3` before its next release](#forma-takes-dev-workflows-100-rc3-before-its-next-release). · Superseded in part by [Forma takes Dev-Workflows `1.0.0-rc.3` before its next release](#forma-takes-dev-workflows-100-rc3-before-its-next-release): the release it turns on from*
 
 - **Decided:** a package's version is the version of the product release that last changed it. A release publishes a
   package for one of three reasons: its content changed, an exact pin of a pre-release dependency moved, or the
@@ -1578,10 +1733,10 @@ December 20 by
 
 ## A statically rendered world map shows its table's toggle
 
-*December 17, 2026, by the maintainer, from the world map's review.*
+*December 17, 2026, by the maintainer, from the world map's review. · In force*
 
 - **Decided:** a statically rendered world map puts its table behind its toggle whatever `ShowTable` says, as
-  [the world map design](world-map-design.md#reading-the-values) states. A prerendered interactive map shows the toggle
+  [the world map design](docs/accepted/world-map-design.md#reading-the-values) states. A prerendered interactive map shows the toggle
   until it turns interactive.
 - **Why:** static rendering leaves the range control out, and the table is otherwise hidden but for assistive
   technology, so a sighted reader on a keyboard alone had no way to the exact values. The toggle needs no script.
@@ -1590,12 +1745,12 @@ December 20 by
 
 ## A figure may draw its interactive marks with native elements
 
-*December 17, 2026, by the maintainer, from the world map's review.*
+*December 17, 2026, by the maintainer, from the world map's review. · In force*
 
 - **Decided:** a figure may use native HTML elements for interactive marks that form part of its drawing when the
   corresponding Forma component cannot represent them. Conventional controls surrounding the figure or appearing in its
   popovers must continue to use Forma components, as
-  [the authoring standard](../.claude/skills/forma-authoring-components/SKILL.md) states. The world map's cluster marks
+  [the authoring standard](.claude/skills/forma-authoring-components/SKILL.md) states. The world map's cluster marks
   are native buttons placed on its drawing, while the countries its popovers list, its table's choices and its choose
   command are `FormaButton`s.
 - **Why:** a mark takes its look and its place from the drawing, which a button component has no reason to know. The
@@ -1605,11 +1760,11 @@ December 20 by
 
 ## The world map's densest classes border their countries in the surface in print, and its patterns keep their size
 
-*December 17, 2026, by the maintainer, taking a session's recommendation from the map's review.*
+*December 17, 2026, by the maintainer, taking a session's recommendation from the map's review. · In force*
 
 - **Decided:** in print and forced colors, the countries of the two densest steps, the dense crosshatch and the solid
   last step, take their borders in the surface color, and every other border keeps the text color, as
-  [the world map design](world-map-design.md#rendering) states. The patterns keep their tile, 8 of the drawing's 1,000
+  [the world map design](docs/accepted/world-map-design.md#rendering) states. The patterns keep their tile, 8 of the drawing's 1,000
   units across, at every width.
 - **Why:** countries must stay distinguishable whatever their values. With every border in the text color, neighbors
   in those steps drew as one shape, and Western Europe printed as one black area. A coarser tile would make the smaller
@@ -1622,11 +1777,11 @@ December 20 by
 ## An early run's hold lets the browser load each script that passes
 
 *December 17, 2026, by a session, fixing a `webassembly-early` check whose page stayed static with the input interop's
-initializer on its way for a minute.*
+initializer on its way for a minute. · In force*
 
 - **Decided:** the hold passes a Forma initializer, and each script one that passed imports, by letting the browser's
   own request go on, and tells an import by the script the browser names as the request's referrer, as
-  [the early runs](verification-design.md#early-runs) set out.
+  [the early runs](docs/accepted/verification-design.md#early-runs) set out.
 - **Why:** the hold fetched each script that passed itself, through the route, read the scripts it imports from its
   text and answered the browser's request with what it fetched. That fetch is a second request, made outside the
   browser, and when it fails Playwright drops the route handler's exception, so the browser's request is never
@@ -1641,9 +1796,9 @@ initializer on its way for a minute.*
 
 *December 17, 2026, by the maintainer, taking a session's recommendation on the departures the map's first two steps
 made from its design. Supersedes the default classing of
-[the world map is built as its design states](#the-world-map-is-built-as-its-design-states).*
+[the world map is built as its design states](#the-world-map-is-built-as-its-design-states). · In force*
 
-- **Decided:** [the world map design](world-map-design.md) takes each departure:
+- **Decided:** [the world map design](docs/accepted/world-map-design.md) takes each departure:
   - without a host's breakpoints, each class takes an equal share of the values not yet classed, a run of the class's
     lowest value that fills its share is a class of its own, and a breakpoint whose nearest rounding would leave its
     class empty rounds up;
@@ -1663,10 +1818,11 @@ made from its design. Supersedes the default classing of
   - classing the values themselves, which can shade two countries the legend writes alike in different classes;
   - a dot for every country smaller than a 24-pixel target, which hides the shades of the regions densest in
     countries.
+- **Supersedes:** in part, [The world map is built as its design states](#the-world-map-is-built-as-its-design-states): its default classing.
 
 ## A third party's format is checked through Forma's packages in every full run
 
-*December 16, 2026, by the maintainer, making the package probe built for Locali's request 52 a permanent check.*
+*December 16, 2026, by the maintainer, making the package probe built for Locali's request 52 a permanent check. · In force*
 
 - **Decided:** the locale file format checks, `Forma.LocaleFileFormats.Integration.Tests`, hold the architecture's
   test as a third-party developer meets it. A format package, a library and applications in a fixture of their own
@@ -1675,7 +1831,7 @@ made from its design. Supersedes the default classing of
   finding, registering, embedding and reading the format with no line of it naming the format's type. The browser
   step runs them from the packages it packed for the examples, so they run in the full gate's examples job on each
   platform and stay out of the fast gate, as
-  [the repository document](repository-structure.md#the-locale-file-format-checks) sets out.
+  [the repository document](docs/repository-structure.md#the-locale-file-format-checks) sets out.
 - **Why:** the guarantee rests on what a package carries and what a consumer's build does with it, which no project
   within the repository exercises, since every one imports the localization targets from source. Packing is the full
   gate's work, so the checks read the packages the examples' step packed rather than packing their own.
@@ -1689,14 +1845,14 @@ made from its design. Supersedes the default classing of
 for Locali's request 52, and the naming ledger it brought. Supersedes
 [the runtime reads every format an application's build records](#the-runtime-reads-every-format-an-applications-build-records),
 and the JSON declaration and the reasons of
-[the library's build embeds every format's locale files](#the-librarys-build-embeds-every-formats-locale-files).*
+[the library's build embeds every format's locale files](#the-librarys-build-embeds-every-formats-locale-files). · In force*
 
 - **Decided:**
   - A format's `LocaleFileFormat` item, in the format's own project file, is its one declaration: its extension, its
     marker and its `ImplementationType`. The library's build writes `LocaleFileFormatAttribute` into the format's
     assembly from it, carries it in the format's package under `buildTransitive`, answers a project reference with it,
     and records each format reaching an application in `LocaleFileFormatReferenceAttribute`, as
-    [the localization design](localization-design.md#locale-file-formats) states. Both attributes name the type
+    [the localization design](docs/accepted/localization-design.md#locale-file-formats) states. Both attributes name the type
     `ImplementationType`.
   - Localization ships as three kinds of package: the contract, `Forma.Framework.Localization`; the runtime,
     `Forma.Framework.Localization.Runtime`, registered with `AddFormaLocalization()`; and a package for each format,
@@ -1718,16 +1874,18 @@ and the JSON declaration and the reasons of
     embedding still needs and reads compile references rather than what the build embeds;
   - the runtime staying in the JSON package, which made JSON the one format the runtime knew and every application
     carry it.
+- **Supersedes:** [The runtime reads every format an application's build records](#the-runtime-reads-every-format-an-applications-build-records).
+- **Supersedes:** in part, [The library's build embeds every format's locale files](#the-librarys-build-embeds-every-formats-locale-files): its JSON declaration and its reasons.
 
 ## The runtime reads every format an application's build records
 
 *December 16, 2026, by the maintainer, approving the design a session proposed for Locali's request 52. Superseded
-the same day by [a locale file format is declared once](#a-locale-file-format-is-declared-once-and-the-runtime-names-none).*
+the same day by [a locale file format is declared once](#a-locale-file-format-is-declared-once-and-the-runtime-names-none). · Superseded by [A locale file format is declared once, and the runtime names none](#a-locale-file-format-is-declared-once-and-the-runtime-names-none)*
 
 - **Decided:** a locale file format's `LocaleFileFormat` item names its format's type, an application's build records
   each such format in the application, and every source reads its files through every recorded format, each file
   through the format its extension names, as
-  [the localization design](localization-design.md#the-runtime-reads-every-format-the-applications-build-records) states. It
+  [the localization design](docs/accepted/localization-design.md#the-runtime-reads-every-format-the-applications-build-records) states. It
   replaces the design's statement that a host registers the format it reads by, which no code carried out.
 - **Why:** an application's locale files and its libraries' can be written in different formats, Forma's own in JSON,
   so the runtime reads several at once. A record the build writes needs no code of the host's, keeps each format under
@@ -1742,9 +1900,9 @@ the same day by [a locale file format is declared once](#a-locale-file-format-is
 
 *December 16, 2026, by the maintainer, approving a session's proposal with changes of the maintainer's own. Its
 default classing superseded on December 17 by
-[the world map classes equal shares](#the-world-map-classes-equal-shares-as-written-and-dots-only-what-cant-be-seen).*
+[the world map classes equal shares](#the-world-map-classes-equal-shares-as-written-and-dots-only-what-cant-be-seen). · Superseded in part by [The world map classes equal shares, as written, and dots only what can't be seen](#the-world-map-classes-equal-shares-as-written-and-dots-only-what-cant-be-seen): its default classing*
 
-- **Decided:** `FormaWorldMap` is built as [the world map design](world-map-design.md) states, and starts while the
+- **Decided:** `FormaWorldMap` is built as [the world map design](docs/accepted/world-map-design.md) states, and starts while the
   hold on every other new component stands:
   - it ships in an assembly of its own, from Natural Earth's countries in the Equal Earth projection, generated ahead
     of time with no dependency at run time;
@@ -1765,15 +1923,16 @@ default classing superseded on December 17 by
   - quantiles alone, and a continuous gradient, which leaves most countries in the lightest shade where one country's
     value dwarfs the rest;
   - choosing a country on its first tap, which would leave a touch reader no way to read a value without acting on it.
+- **Supersedes:** in part, [No new component starts for now](#no-new-component-starts-for-now): for `FormaWorldMap` alone.
 
 ## A chart's value axis steps by what its format writes
 
 *December 16, 2026, by a session, answering a host's request 51. Its resolution superseded on December 18 by
-[a chart's value axis steps by what its format writes at the scale's magnitude](#a-charts-value-axis-steps-by-what-its-format-writes-at-the-scales-magnitude).*
+[a chart's value axis steps by what its format writes at the scale's magnitude](#a-charts-value-axis-steps-by-what-its-format-writes-at-the-scales-magnitude). · Superseded in part by [A chart's value axis steps by what its format writes at the scale's magnitude](#a-charts-value-axis-steps-by-what-its-format-writes-at-the-scales-magnitude): its resolution*
 
 - **Decided:** a chart's value scale steps by a whole multiple of the smallest power of ten its `ValueFormat` writes
   apart from zero, so a format of whole numbers, such as `#,0`, steps by whole numbers, as
-  [the charts design](charts-design.md#decision-summary) states.
+  [the charts design](docs/accepted/charts-design.md#decision-summary) states.
 - **Why:** a step finer than the format writes draws gridlines whose labels repeat or misstate their values, as counts
   under `#,0` drew `0, 0, 1, 1, 1`. The format is already where the host says how precisely its values are written, so
   a count's format says its values are whole.
@@ -1782,12 +1941,12 @@ default classing superseded on December 17 by
 
 ## A wide change set lands through an integration branch
 
-*December 16, 2026, by the maintainer, approving a session's proposal.*
+*December 16, 2026, by the maintainer, approving a session's proposal. · In force*
 
 - **Decided:** a change set whose browser checks hold more than 50 facts and theories, about 300 checks in their
   runtimes, or that reaches every check, runs its targeted checks, the probe proving a fix and the fast gate where it's
   made, and lands through an integration branch whose full gate in CI is its broad run, as
-  [the verification design](verification-design.md#what-a-change-runs) states. `affected.ps1` counts the checks and
+  [the verification design](docs/accepted/verification-design.md#what-a-change-runs) states. `affected.ps1` counts the checks and
   says so, and runs none of them through the loop.
 - **Why:** the loop took 40 minutes on one machine for a change reaching 384 facts and theories, where CI's full gate,
   split across machines, checked the change set in 18 minutes. Dev-Workflows has each change pass its whole affected set
@@ -1799,12 +1958,12 @@ default classing superseded on December 17 by
 
 ## A change to the build's own scripts reaches no browser check
 
-*December 16, 2026, by the maintainer, approving a session's proposal.*
+*December 16, 2026, by the maintainer, approving a session's proposal. · In force*
 
 - **Decided:** a change to the build's own scripts, those under `scripts/build/` and `build.ps1`, reaches no browser
   check in a change's affected set. The build's own cases and the fast gate check it where it's made, and the full gate
   runs every check through it, as
-  [the verification design](verification-design.md#what-a-change-runs) states.
+  [the verification design](docs/accepted/verification-design.md#what-a-change-runs) states.
 - **Why:** the scripts drive the checks rather than build what they check, and a change to them reached every browser
   check. The loop took 40 minutes on one machine for 124 of the 129 classes of checks, before the web view's rows and
   the examples' checks, where the full gate checks every one in CI in 20 minutes.
@@ -1816,11 +1975,11 @@ default classing superseded on December 17 by
 *December 16, 2026, by the maintainer, approving the design a session proposed for Locali's request 50. Its JSON
 declaration and its reasons superseded the same day by
 [a locale file format is declared once](#a-locale-file-format-is-declared-once-and-the-runtime-names-none), which moves JSON's
-declaration to its own package.*
+declaration to its own package. · Superseded in part by [A locale file format is declared once, and the runtime names none](#a-locale-file-format-is-declared-once-and-the-runtime-names-none): its JSON declaration and its reasons*
 
 - **Decided:** a locale file format's package declares its format to the build with a `LocaleFileFormat` item, its
   extension and the marker its locale files match, and the library's build finds, names and embeds every format's
-  files by one set of rules, as [the localization design](localization-design.md#a-format-declares-itself-once)
+  files by one set of rules, as [the localization design](docs/accepted/localization-design.md#a-format-declares-itself-once)
   states. JSON's declaration stays in the library's own build files.
 - **Why:** one step naming every file keeps a format's files under the names the runtime reads and holds them to a
   pack's cultures with no rule of the format's own, and an item is read wherever MSBuild runs, .NET Framework among
@@ -1836,9 +1995,9 @@ declaration to its own package.*
 ## No new component starts for now
 
 *December 16, 2026, by the maintainer. Superseded for `FormaWorldMap` alone by
-[the world map's entry](#the-world-map-is-built-as-its-design-states).*
+[the world map's entry](#the-world-map-is-built-as-its-design-states). · Superseded in part by [The authorize route view is built now, on a branch of its own until `1.0.0` is released](#the-authorize-route-view-is-built-now-on-a-branch-of-its-own-until-100-is-released): for `FormaAuthorizeRouteView` alone · Superseded in part by [The world map is built as its design states](#the-world-map-is-built-as-its-design-states): for `FormaWorldMap` alone*
 
-- **Decided:** no component on [the roadmap](component-roadmap.md) starts until the maintainer lifts the hold,
+- **Decided:** no component on [the roadmap](docs/component-roadmap.md) starts until the maintainer lifts the hold,
   `FormaWorldMap`, which a host's request 49 asks for, among them. The work goes to fixing what Forma has: its
   defects, its failing and unexplained checks, and the requests that change its existing components or its build, as
   Locali's request 50 does.
@@ -1848,11 +2007,11 @@ declaration to its own package.*
 
 ## A focus rule keeps a transparent outline beside its ring
 
-*December 16, 2026, by the maintainer, approving what a session proposed.*
+*December 16, 2026, by the maintainer, approving what a session proposed. · In force*
 
 - **Decided:** a focus rule draws the focus ring as a shadow beside a transparent outline of the ring's width, offset
   to where the ring stands, and never sets `outline: none`, as
-  [the checking skill](../.claude/skills/forma-checking-components/SKILL.md) states. A test of every stylesheet under
+  [the checking skill](.claude/skills/forma-checking-components/SKILL.md) states. A test of every stylesheet under
   `src/` fails on a focus rule that removes its outline.
 - **Why:** forced colors drops every shadow, so a ring drawn as a shadow over `outline: none` leaves a focused control
   with no mark at all. Forced colors draws a transparent outline in a system color, so the one declaration keeps the
@@ -1864,9 +2023,9 @@ declaration to its own package.*
 
 ## The side navigation lays out its section and folds in place
 
-*December 15, 2026, by the maintainer, approving the design a session proposed.*
+*December 15, 2026, by the maintainer, approving the design a session proposed. · In force*
 
-- **Decided:** `FormaSideNavigation` is built as [the side navigation design](side-navigation-design.md) states:
+- **Decided:** `FormaSideNavigation` is built as [the side navigation design](docs/accepted/side-navigation-design.md) states:
   - it takes the page as its child content and folds by its own width, through a container query;
   - a host gives its links as `SideNavigationGroup` and `SideNavigationLink` records, and the rule for the current
     page is one that `FormaLinkTabs` shares;
@@ -1882,11 +2041,11 @@ declaration to its own package.*
 
 ## The loop, the Linux tier, the Showcase and the security scan take their own run slot
 
-*December 15, 2026, by the session that took Dev-Workflows `1.0.0-rc.1`.*
+*December 15, 2026, by the session that took Dev-Workflows `1.0.0-rc.1`. · Superseded by [Each script's heavy part runs through `Invoke-HeavyRun`](#each-scripts-heavy-part-runs-through-invoke-heavyrun)*
 
 - **Decided:** `loop.ps1`, `linux.ps1`, `Start-Showcase.ps1` and `Invoke-SecurityScan.ps1` each take one of the
   machine's run slots themselves, and run as they are, never inside `Invoke-HeavyRun`, as
-  [the verifying skill](../.claude/skills/forma-verifying/SKILL.md) states. Each holds its slot for its heavy part
+  [the verifying skill](.claude/skills/forma-verifying/SKILL.md) states. Each holds its slot for its heavy part
   alone:
   - the loop, for a whole run of checks;
   - the Linux tier, for the life of its container;
@@ -1901,10 +2060,10 @@ declaration to its own package.*
 
 ## A release leaves nothing open
 
-*November 15, 2026, by the maintainer, who added to it on November 25, December 3 and December 4, 2026.*
+*November 15, 2026, by the maintainer, who added to it on November 25, December 3 and December 4, 2026. · In force*
 
 - **Decided:** a release sequence starts from the repository's open GitHub issues, where the nightly run files each
-  check that fails, as [Branches and releases](verification-design.md#branches-and-releases) sets out. Before the
+  check that fails, as [Branches and releases](docs/accepted/verification-design.md#branches-and-releases) sets out. Before the
   release commit goes to `candidate`:
   - each open issue is fixed, or its fixing commit found, by reproducing it filtered, repeated and under load;
   - each issue is closed by hand once its fix is reviewed, with a comment naming what was wrong, the fixing commit and
@@ -1913,7 +2072,7 @@ declaration to its own package.*
   - a fix known before the release goes into it, unless the maintainer puts it later.
 
   A commit carries no closing keyword, such as `Fixes`.
-  [When a release is cut](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/docs/releases.md#when-a-release-is-cut)
+  [When a release is cut](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.5/docs/releases.md#when-a-release-is-cut)
   states the general rule: a release carries every fix known when its candidate is cut.
 - **Why:** the nightly run opens an issue for each failing check, comments on it each night the check fails, and
   closes none. The open issues are where a flaky or failing check shows, so a release planned without them misses what
@@ -1925,7 +2084,7 @@ declaration to its own package.*
 
 ## Forma's word for the concept is localization
 
-*November 14, 2026, by the maintainer, who had raised it once before.*
+*November 14, 2026, by the maintainer, who had raised it once before. · In force*
 
 - **Decided:** Forma's word for the concern is localization, and for a file or a culture it's locale, in code,
   documents, tests and the Showcase. The words around them are:
@@ -1938,7 +2097,7 @@ declaration to its own package.*
   "Translation", "translator" and "translate" are retired for the concept. They keep their other senses, such as the
   glyph `Glyph.Translation`, the CSS `translate` property, the browser's `translate="no"` and a demo's Translate
   action.
-- **Why:** one concept takes one word, as [the repository vocabulary](repository-vocabulary.md) asks of every concept.
+- **Why:** one concept takes one word, as [the repository vocabulary](docs/repository-vocabulary.md) asks of every concept.
   A second word for it makes a reader wonder whether the two differ, and it came back one plausible name at a time.
   Locali keeps the same vocabulary.
 - **Turned down:** "translation" as the word for it, in a design for the locale packs and again in the layout
@@ -1946,26 +2105,26 @@ declaration to its own package.*
 
 ## Forma's repository is public, and nothing committed names a private host or the legacy application
 
-*November 4, 2026, by the maintainer.*
+*November 4, 2026, by the maintainer. · In force*
 
 - **Decided:** Forma's repository is public, with its history as it stood, and so is Locali's. Nothing committed from
   then on names a private consumer of Forma or the legacy application its components replace: a commit, a document,
   code, a test's name or a fixture. Each is named by its role, "a host" or "the legacy application", as
-  [Origins](repository-structure.md#origins) and [Consumers](repository-structure.md#consumers) name them. A commit's
+  [Origins](docs/repository-structure.md#origins) and [Consumers](docs/repository-structure.md#consumers) name them. A commit's
   diff is checked for such names before it's made, and whatever names them stays in the ignored `.sandbox`.
 - **Why:** everything committed is published at once: commit messages, documents, test names and fixtures.
 - **Turned down:** no record shows.
 
 ## A capability is one behavior, and a new aspect of it is an option
 
-*October 2026, by the maintainer. No record shows the day.*
+*October 2026, by the maintainer. No record shows the day. · In force*
 
 - **Decided:** a capability the browser layer gives an element is one behavior, named for the capability, with one C#
   entry. A new aspect of the capability is an option on that behavior, in place of a sibling behavior and wrapper
   beside it. A supporting type, such as an option enum, sits beside the wrapper. Focus is the case: `DomFocus` attaches
   one interaction, and wrapping, the order of regions, roving and the element that takes the focus when its holder goes
   away are options of `FocusInteractionOptions`. Its script modules sit together in the focus folder, one concept to a
-  module, as [The DOM watcher and engine](../.claude/skills/forma-scripting/SKILL.md#the-dom-watcher-and-engine) sets
+  module, as [The DOM watcher and engine](.claude/skills/forma-scripting/SKILL.md#the-dom-watcher-and-engine) sets
   out.
 - **Why:** the behavior is focus, and handing the focus on is an aspect of it. A sibling for each aspect splits one
   capability across several classes and scripts, so a reader looks for it in several places.
@@ -1974,7 +2133,7 @@ declaration to its own package.*
 
 ## Forma is one library, with no paid tier
 
-*September 20, 2026, by the maintainer.*
+*September 20, 2026, by the maintainer. · In force*
 
 - **Decided:** Forma is one library under one license. The composer and the explorer, with their Framework engines,
   are ordinary parts of it, in this repository. A paid tier is the maintainer's to raise, and a session proposes none.
@@ -1987,7 +2146,7 @@ declaration to its own package.*
 
 ## A reference is favored over an id where it serves better
 
-*No record shows the date. By the maintainer.*
+*No record shows the date. By the maintainer. · In force*
 
 - **Decided:** references, typed values and objects are favored over identifiers where they serve the design better,
   for the type safety and clarity they give. An id stays where it's the better choice: each place an id travels weighs
@@ -2001,10 +2160,10 @@ declaration to its own package.*
 
 ## A test project has a README only where its code needs one
 
-*No record shows the date. By the maintainer.*
+*No record shows the date. By the maintainer. · In force*
 
 - **Decided:** the rule that every project has a README, as
-  [READMEs](../.claude/skills/forma-documenting/SKILL.md#readmes) sets out, covers the source projects: the packages,
+  [READMEs](.claude/skills/forma-documenting/SKILL.md#readmes) sets out, covers the source projects: the packages,
   the internal assemblies, the locale packs and the Showcase. A test project gets one only where a contributor needs
   something its code doesn't show.
   `Forma.Framework.Localization.Runtime.Tests` is the model: its README lays out how its embedded fixtures' names meet the
@@ -2015,20 +2174,20 @@ declaration to its own package.*
 
 ## Forma's scale targets come from what any host may give it
 
-*No record shows the date. By the maintainer.*
+*No record shows the date. By the maintainer. · In force*
 
 - **Decided:** a benchmark, a scale target or a performance budget is set from what a general-purpose component
   library is expected to carry and from the web's own thresholds, such as its 200-millisecond threshold for an
   interaction. A host can hand any view any number of items, so the data volumes of the hosts Forma serves set none of
   them. The legacy application and the hosts still give a component its real states, vocabulary, edge cases and
-  behavior, as [Designing from what came before](../CLAUDE.md#designing-from-what-came-before) asks.
+  behavior, as [Designing from what came before](CLAUDE.md#designing-from-what-came-before) asks.
 - **Why:** Forma is published to the public. A host's small numbers would justify a view that can't carry a larger
   set, a limit a public library can't assume.
 - **Turned down:** sizing the data view's list, cards and tree by the data the hosts Forma serves hold.
 
 ## A Showcase page's tabs come from its variant files
 
-*No record shows the date. By the maintainer.*
+*No record shows the date. By the maintainer. · In force*
 
 - **Decided:** a Showcase page that needs tabs is split into variant files, one for each tab. A variant is a sibling
   file named `{Page}.{Variant}.razor`, such as `FormaEmojiPage.Twemoji.razor`, with a route of its own under the
@@ -2040,10 +2199,10 @@ declaration to its own package.*
 
 ## A concept gets a project of its own, however small
 
-*No record shows the date. By the maintainer.*
+*No record shows the date. By the maintainer. · In force*
 
 - **Decided:** each concept is its own project and package, however small it is, laid out as
-  [Solution structure](repository-structure.md#solution-structure) sets out. Small projects stay apart, and a session
+  [Solution structure](docs/repository-structure.md#solution-structure) sets out. Small projects stay apart, and a session
   never proposes folding them into a shared core or common assembly, nor asks whether one is too small to be a
   project. The README, test project and project file each one carries are a cost the maintainer accepts for it.
 - **Why:** a shared core is the assembly every other depends on. Nothing placed there can be reshaped, deprecated or
@@ -2054,12 +2213,12 @@ declaration to its own package.*
 
 ## Code that stays is written in its own language's idiom
 
-*No record shows the date. By the maintainer.*
+*No record shows the date. By the maintainer. · In force*
 
 - **Decided:** everything in the repository that stays is written to the conventions, patterns and best practices of
   its own language, at the quality the library holds, whatever folder it sits in. A C# task program is held to the
   library's standard, and a PowerShell script is written as PowerShell. Only throwaway work, which lives in
-  `.sandbox`, is exempt. [Task scripts](../.claude/skills/forma-verifying/SKILL.md#task-scripts) gives PowerShell's
+  `.sandbox`, is exempt. [Task scripts](.claude/skills/forma-verifying/SKILL.md#task-scripts) gives PowerShell's
   case: a here-string builds a file, never a `StringBuilder` appended a line at a time.
 - **Why:** a pattern carried over from another language reads as that language in the wrong syntax. Whether code
   stays decides the quality it's held to.
@@ -2068,7 +2227,7 @@ declaration to its own package.*
 
 ## Configuration sits in the file of the scope it applies to
 
-*No record shows the date. By the maintainer.*
+*No record shows the date. By the maintainer. · In force*
 
 - **Decided:** where a directory or a project has a `Directory.Build.props` or an `.editorconfig` of its own, such as
   `tests/Directory.Build.props` or `src/Blazor/Forma.Blazor/.editorconfig`, a setting for that scope goes in that

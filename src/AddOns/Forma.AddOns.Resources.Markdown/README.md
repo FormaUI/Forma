@@ -22,7 +22,7 @@ builder.Services.AddScoped<IResourceProvider, MarkdownResourceProvider>();
 ```
 
 `MarkdownResourceProvider` reads the document through the host's `IResourceContentReader`;
-[`Forma.Framework.Resources`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Resources/README.md)
+[`Forma.Framework.Resources`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Resources/README.md)
 shows a reader over an upload folder. A viewer pointed at a Markdown file then renders the page:
 
 ```razor
@@ -65,4 +65,4 @@ if (await provider.GetResourceAsync("/uploads/notes.md", cancellationToken) is M
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).

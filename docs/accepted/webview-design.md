@@ -138,9 +138,10 @@ it marks as an application.
   their own.
 - **Where they run.** WebView2 runs on Windows, so the WebView checks run in the Windows gate and report
   themselves skipped on another platform. The Android checks, the example host's and the component suite's, run
-  on an emulator in the full gate, nightly on `dev`, on every push to `candidate` and on demand, and locally
-  where the Android environment the repository declares is installed, on its emulator, the component suite's after
-  the rest of the browser check and in a run of its own; they report themselves skipped where it isn't.
+  on an emulator in the full gate, nightly on `dev`, on a push to `candidate` whose change reaches them and on
+  demand, and locally where the Android environment the repository declares is installed, on its emulator, the
+  component suite's after the rest of the browser check and in a run of its own; they report themselves skipped
+  where it isn't.
 
 ## Decisions
 

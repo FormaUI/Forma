@@ -1,8 +1,10 @@
 # The full gate's checks of one commit, which full.yml calls: from its own commit for a push or a run dispatched by hand,
 # and on the nightly run from dev, so the jobs that check dev and the scripts they run come from the same commit, and a
 # change to a check reaches the nightly run before its release. Each job runs where the change reaches it, as the parts
-# full.yml works out say, but the dependency check, which runs on every run. The candidate's packages are packed and
-# kept here, and the report files what failed as issues on the nightly run alone.
+# full.yml works out say, but the dependency check, which runs on every run, and the jobs that pack and keep a release's
+# packages, which run on every push to candidate or to a long-term line's branch, whatever the change reaches, so the
+# release publishes packages built from its own commit. The candidate's packages are packed and kept here, and the
+# report files what failed as issues on the nightly run alone.
 name: Checks
 
 on:
@@ -125,7 +127,7 @@ jobs:
           cache: npm
           cache-dependency-path: tests/scripts/package-lock.json
 
-      # The build's own cases run the Linux tier's step, which takes one of the machine's run slots through the tooling of
+      # The build's own cases run the Linux tier's step, which runs as a heavy run through the tooling of
       # the Dev-Workflows release the repository follows, so the job holds that release's checkout where a machine does.
       - name: Take the Dev-Workflows release the repository follows
         shell: pwsh
@@ -317,10 +319,11 @@ jobs:
   # The examples on each platform: the solution packed, the example hosts published from its packages, the Blazor Hybrid
   # ones among them on Windows, where the examples' locales are linted too, and their smoke checks, the locale file format
   # checks and the checks of the example hosts run; a run dispatched by hand can make them more than once, each on a
-  # runner of its own.
+  # runner of its own. Linux's pack makes the release's packages, so a push to candidate or to a long-term line's branch
+  # runs the job whatever the change reaches.
   examples:
     name: examples (${{ matrix.os }}${{ matrix.attempt != 1 && format(', run {0}', matrix.attempt) || '' }})
-    if: fromJSON(inputs.parts).checks
+    if: fromJSON(inputs.parts).checks || (github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/')))
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
 
@@ -400,7 +403,7 @@ jobs:
       - name: Decide the packages' versions
         id: pass
         if: runner.os == 'Linux' && matrix.attempt == 1
-        uses: AlonSoft-net/Dev-Workflows/actions/comparison-pass@1d302690f76fd9d919b5fbe70c044e3131612d84 # v1.0.0-rc.4
+        uses: AlonSoft-net/Dev-Workflows/actions/comparison-pass@f5dd71a899c4b194f2c45abca123e81f3d1a24fc # v1.0.0-rc.5
         with:
           commit: ${{ inputs.commit }}
           # The build reads the product version, a suffix or none.
@@ -501,7 +504,7 @@ jobs:
 
       - name: Decide the MAUI part's version
         id: pass
-        uses: AlonSoft-net/Dev-Workflows/actions/comparison-pass@1d302690f76fd9d919b5fbe70c044e3131612d84 # v1.0.0-rc.4
+        uses: AlonSoft-net/Dev-Workflows/actions/comparison-pass@f5dd71a899c4b194f2c45abca123e81f3d1a24fc # v1.0.0-rc.5
         with:
           commit: ${{ inputs.commit }}
           earlier: ${{ runner.temp }}/earlier-decisions
@@ -647,7 +650,7 @@ jobs:
 
       - name: Write the release manifest
         id: manifest
-        uses: AlonSoft-net/Dev-Workflows/actions/release-manifest@1d302690f76fd9d919b5fbe70c044e3131612d84 # v1.0.0-rc.4
+        uses: AlonSoft-net/Dev-Workflows/actions/release-manifest@f5dd71a899c4b194f2c45abca123e81f3d1a24fc # v1.0.0-rc.5
         with:
           packages: packages
           commit: ${{ inputs.commit }}
@@ -712,7 +715,7 @@ jobs:
 
       - name: Record the commit, its version and its packages
         if: github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/'))
-        uses: AlonSoft-net/Dev-Workflows/actions/gate-record@1d302690f76fd9d919b5fbe70c044e3131612d84 # v1.0.0-rc.4
+        uses: AlonSoft-net/Dev-Workflows/actions/gate-record@f5dd71a899c4b194f2c45abca123e81f3d1a24fc # v1.0.0-rc.5
         with:
           commit: ${{ inputs.commit }}
           packages: packages
@@ -1025,8 +1028,9 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: ./scripts/Update-CheckIssue.ps1 -Results results -Commit $env:COMMIT -Run $env:RUN -Repository $env:REPOSITORY -Event $env:EVENT -Summary $env:GITHUB_STEP_SUMMARY
 
-  # Every Markdown document's links and anchors, through Dev-Workflows' documents check, where the change reaches the
-  # documents.
+  # Every Markdown document's links and anchors, and the documents against the documentation standard, through
+  # Dev-Workflows' documents check, where the change reaches the documents. A link at a tag or a commit resolves in the
+  # repository's history, which the whole history checked out gives.
   documents:
     name: documents
     if: fromJSON(inputs.parts).documents
@@ -1037,8 +1041,21 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.commit }}
+          fetch-depth: 0
 
-      - name: Check the documents' links
-        uses: AlonSoft-net/Dev-Workflows/actions/documents@1d302690f76fd9d919b5fbe70c044e3131612d84 # v1.0.0-rc.4
+      # Each document a package ships links into the repository at the release being made, the version the repository
+      # declares.
+      - name: Name the release and the shipped documents
+        id: shipped
+        shell: pwsh
+        run: |
+          Import-Module ./scripts/build/Forma.Build.psd1
+          "release=v$((Initialize-BuildContext).Version)" >> $env:GITHUB_OUTPUT
+          "documents=$((Get-ShippedDocument -RepositoryRoot .) -join ' ')" >> $env:GITHUB_OUTPUT
+
+      - name: Check the documents
+        uses: AlonSoft-net/Dev-Workflows/actions/documents@f5dd71a899c4b194f2c45abca123e81f3d1a24fc # v1.0.0-rc.5
         with:
+          release: ${{ steps.shipped.outputs.release }}
+          pinned: ${{ steps.shipped.outputs.documents }}
           exclude: .git .sandbox node_modules artifacts bin obj

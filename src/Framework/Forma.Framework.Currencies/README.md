@@ -60,8 +60,8 @@ defines them, so a culture CLDR names differently, such as `zh-TW`, finds the lo
 The data is a snapshot of [Unicode CLDR](https://cldr.unicode.org) embedded in the assembly, so
 nothing is fetched at run time; the release it was read from is recorded in the snapshot. CLDR's data
 is under the Unicode License, whose notice the package carries in
-[`THIRD-PARTY-NOTICES.md`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Currencies/THIRD-PARTY-NOTICES.md).
+[`THIRD-PARTY-NOTICES.md`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Currencies/THIRD-PARTY-NOTICES.md).
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).

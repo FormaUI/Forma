@@ -23,7 +23,7 @@ Writes the asset indented, for a person reviewing it.
 .EXAMPLE
 ./scripts/Update-WorldMapData.ps1 -NaturalEarthVersion 5.1.2 -CldrVersion 49.0.0 -Format
 .LINK
-docs/world-map-design.md
+docs/accepted/world-map-design.md
 #>
 [CmdletBinding(SupportsShouldProcess)]
 param(

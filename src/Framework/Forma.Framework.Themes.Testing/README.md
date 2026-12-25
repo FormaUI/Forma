@@ -1,7 +1,7 @@
 # Forma.Framework.Themes.Testing
 
 The contrast check a host's tests hold its themes to. It measures every pair of tokens the
-[theme design's contrast targets](https://github.com/FormaUI/Forma/blob/main/docs/theme-design.md#contrast) name, in each
+[theme design's contrast targets](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/docs/accepted/theme-design.md#contrast) name, in each
 color scheme, as a browser draws them, and reports each pair with its ratio and its target. It drives the browser through
 [Playwright](https://playwright.dev/dotnet/), so it belongs in a test project, never in an application that only draws
 themes.
@@ -87,4 +87,4 @@ read before, or written by the test, with no browser.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).

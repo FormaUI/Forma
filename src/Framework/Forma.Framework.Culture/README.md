@@ -58,7 +58,7 @@ application's.
 `ICultureSwitch.SwitchAsync(culture, uiCulture)` requests both cultures; an omitted `uiCulture` takes
 `culture`. On an Interactive Server circuit, which `AddFormaServerIntegration()` sets up, the switch requests
 through the page's culture coordinator, so every circuit on the page and the document follow it, as
-[`Forma.Framework.Culture.Blazor.Server`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Culture.Blazor.Server/README.md)
+[`Forma.Framework.Culture.Blazor.Server`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Culture.Blazor.Server/README.md)
 sets out; a WebAssembly runtime's, which `AddFormaWebAssemblyIntegration()` sets up, requests through the same
 coordinator. `LocalCultureSwitch` accepts each switch at once and applies it to the user scope's state alone,
 the switch of a client whose culture its host declared independent, `CultureArrangement.Independent`.
@@ -136,4 +136,4 @@ value task is refused.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).

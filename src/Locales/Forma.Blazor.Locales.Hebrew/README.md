@@ -45,13 +45,13 @@ assembly and laid out by the type's namespace, holds only the keys it changes:
 }
 ```
 
-[`Forma.Framework.Localization`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Localization/README.md)
+[`Forma.Framework.Localization`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Localization/README.md)
 documents how a host lays out its files and copies them to the output, and how a class library or
 a test names a pack in `LocalizationOptions.LocalePacks`.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE). The
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE). The
 countries' names the world map shows come from [Unicode CLDR](https://cldr.unicode.org), under the Unicode License,
 whose notice the package carries in
-[`THIRD-PARTY-NOTICES.md`](https://github.com/FormaUI/Forma/blob/main/src/Locales/Forma.Blazor.Locales.Hebrew/THIRD-PARTY-NOTICES.md).
+[`THIRD-PARTY-NOTICES.md`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Locales/Forma.Blazor.Locales.Hebrew/THIRD-PARTY-NOTICES.md).

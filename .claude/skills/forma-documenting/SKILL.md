@@ -1,6 +1,6 @@
 ---
 name: forma-documenting
-description: The standard for prose — every document written for its reader, organized around the reader's questions, in the form each part needs, in manageable sentences and paragraphs, self-contained, free of implementation history it doesn't serve, and reviewed before it is finished; a summary or comment says what a thing is, a remarks block says how a non-trivial thing works, and a document says what its title promises: a specification the contract of a language, format or protocol, a design document the design, an implementation plan the steps and what landed, the component catalog the components that exist and the roadmap those still to build, the features status where the project stands and the changelog what each release changed, a README what its project is and how to use it, an instruction the rule. Use when writing, restructuring or reviewing any document — a README, guide, specification, design document, implementation plan, catalog or roadmap entry, the features status or the changelog — or a summary, comment, remarks block or stylesheet banner, and when deciding whether a code change should touch any prose at all.
+description: The standard for prose — every document written for its reader, organized around the reader's questions, in the form each part needs, in manageable sentences and paragraphs, self-contained, free of implementation history it doesn't serve, and reviewed before it is finished; a summary or comment says what a thing is, a remarks block says how a non-trivial thing works, and a document says what its title promises: a specification the contract of a language, format or protocol, a design document the design, an implementation plan the steps and what landed, the component catalog the components that exist and the component roadmap those still to build, the roadmap where the project stands and the changelog what each release changed, a README what its project is and how to use it, an instruction the rule. Use when writing, restructuring or reviewing any document — a README, guide, specification, design document, implementation plan, catalog or component roadmap entry, the roadmap or the changelog — or a summary, comment, remarks block or stylesheet banner, and when deciding whether a code change should touch any prose at all.
 ---
 
 # Documentation
@@ -16,7 +16,7 @@ Every piece of prose in a repository has one job, and the job decides what goes 
 | An implementation plan | The steps, their gates, what landed and where it departed from the design, what is still open | The design itself, restated |
 | The component catalog | Which components exist or are in progress, one line saying what each is, and the structure they live in | Parameters, options, approach, technical design, anything not yet started |
 | The component roadmap | Which components are still to build, in what order, one line saying what each will be | Technical design, anything already built |
-| The features status | Where the project stands: each feature with its state, the work that remains, the decisions open for the maintainer and what is deferred | The design, the steps of a plan under way, what a month added |
+| The roadmap | Where the project stands: the work under way and planned with its state, the work that remains, the decisions open for the maintainer and what is deferred | The design, the steps of a plan under way, what a month added |
 | The changelog | What each release changed for a consumer, newest first, and how to migrate from what it breaks | Work not yet landed, how a change was made, fixes that changed nothing a consumer relies on |
 | A README | What its project is, what it is useful for, and how to use it | Who consumes it, how it works inside, what may or might happen |
 | An instruction, a skill or the repository's working rules | How to work | Project structure, project names, the change that prompted the rule |
@@ -66,7 +66,7 @@ A design document states a design: the concepts, their names, how they relate, a
 - Do change a design document when the design changes, and leave it alone when code lands that follows it.
 - Do record progress in the implementation plan: a step that landed, a departure from the design and why, a survey the plan rested on, what remains.
 - Do start both documents together when an area is designed, and split a document that mixes the two along that line.
-- Do retire a plan once every step has landed and nothing is open, moving any reasoning it holds alone into the design first, since what a finished plan records is the code and the history; retire one whose remaining steps nobody is building the same way, moving those steps to the features status as remaining work.
+- Do retire a plan once every step has landed and nothing is open, moving any reasoning it holds alone into the design first, since what a finished plan records is the code and the history; retire one whose remaining steps nobody is building the same way, moving those steps to the roadmap as remaining work.
 - Don't record the state of the code in a design document: no status paragraph, no "built" markers, no list of what departed from a sketch and why, no commit references.
 - Don't carry technical detail that belongs in the code and its summaries — signatures, member lists, file names, test names, counts.
 - Don't restate the design in the implementation plan beyond what a step needs to be understood; the plan refers to the design's sections for the rest and says what was done about them.
@@ -79,20 +79,20 @@ A specification states what an implementation must guarantee, and the design bes
 - Do give a specification its own document, `{area}-specification.md`, beside the design of the area that implements it, each linking to the other.
 - Don't put implementation architecture, delivery order, resource management or usage walkthroughs in a specification; they belong to the design and the implementation plan.
 
-## The component catalog and roadmap
+## The component catalog and the component roadmap
 
-The catalog lists the components that exist and the roadmap the components still to build, both alphabetically, unnumbered, each opening with a structure of folders and components and a count of what it lists: the catalog's structure holds the implemented components and those in progress, marked apart, and the roadmap's holds the ones not yet started.
+The catalog lists the components that exist and the component roadmap the components still to build, both alphabetically, unnumbered, each opening with a structure of folders and components and a count of what it lists: the catalog's structure holds the implemented components and those in progress, marked apart, and the component roadmap's holds the ones not yet started.
 
-- Do add a component to the roadmap when it is planned, move it into the catalog's structure when its implementation starts, and move its entry to the catalog when it is approved.
+- Do add a component to the component roadmap when it is planned, move it into the catalog's structure when its implementation starts, and move its entry to the catalog when it is approved.
 - Do keep an entry to its name, one line of what it is, and the rows the documents keep on purpose, such as a component's origin and where it is used.
 - Do refer to a component by name alone, never by a number or a position.
 - Don't put parameters, options, the rendering approach, notes on mechanics or any other API or design detail in an entry; a component that needs a technical design gets its own design document.
 
-## The features status and the changelog
+## The roadmap and the changelog
 
-The features status says where the project stands and where it goes next, and the changelog what each release changed. Each points at the documents that state a feature for their depth.
+The roadmap says where the project stands and where it goes next, and the changelog what each release changed. Each points at the documents that state a feature for their depth.
 
-- Do change the features status in the change that changes what it records: a feature landing or changing state, a plan's step landing, a decision opened or taken, work deferred or taken up.
+- Do change the roadmap in the change that changes what it records: work agreed, started, finished or deferred, and a decision opened or taken. A plan's step landing changes the plan, and its row's status stays until the work ends; while agents work, the primary session alone changes the roadmap's status.
 - Do give every open decision a proposal, and move a decision out once the maintainer takes it, into the document the decision changes.
 - Do add to the changelog's newest entry, in the commit that makes it, each change a consumer can notice, naming each feature by the document that states it, and say how to migrate from a change that breaks what the release before it allowed; the first such change after a release opens the next entry and advances the declared version, in the same commit.
 - Don't record in the changelog a fix, a refactoring or a document that changes nothing a consumer relies on.
@@ -110,5 +110,5 @@ An instruction — a skill, or the repository's working rules — describes how 
 ## When a code change touches prose
 
 - Do fix a summary, comment, banner or README sentence the change made false, as part of the change.
-- Do update an instruction when the change changes a rule, a design document when it changes the design, the implementation plan when a step lands or departs from the design, and the features status and the changelog when a feature lands or changes.
-- Don't update an instruction, a design document, a catalog entry or a roadmap entry because code landed; landing a step is not a rule change and not a design change.
+- Do update an instruction when the change changes a rule, a design document when it changes the design, the implementation plan when a step lands or departs from the design, the changelog when a feature lands or changes, and the roadmap as its work starts and ends.
+- Don't update an instruction, a design document, a catalog entry or a component roadmap entry because code landed; landing a step is not a rule change and not a design change.

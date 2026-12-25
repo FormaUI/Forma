@@ -31,7 +31,7 @@ builder.Services.AddFormaLocalization();
 That registers `IStringLocaleFactory` and `IStringLocale<T>`, reading every locale file format the application's
 build records, as [locale files in another format](#locale-files-in-another-format) sets out. A runtime of your own
 implements the same two contracts. Code written against Microsoft's `IStringLocalizer` reads the same strings through
-[`formaui-net.Framework.Localization.StringLocalizerAdapter`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Localization.StringLocalizerAdapter/README.md). `NullStringLocaleFactory.Instance` is a factory whose locales return every key
+[`formaui-net.Framework.Localization.StringLocalizerAdapter`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Localization.StringLocalizerAdapter/README.md). `NullStringLocaleFactory.Instance` is a factory whose locales return every key
 as its own text, with holes filled and plural and gender forms resolved in the source language, and
 `GetStringLocaleFactory` resolves the registered factory or that one, which is how Forma's components
 read their strings where a host registers no localization.
@@ -482,6 +482,6 @@ whose `Extension` isn't the extension its item gave.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).
 The CLDR plural rules the package embeds are used under the Unicode License, whose notice ships in
-[`THIRD-PARTY-NOTICES.md`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Localization/THIRD-PARTY-NOTICES.md).
+[`THIRD-PARTY-NOTICES.md`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Localization/THIRD-PARTY-NOTICES.md).

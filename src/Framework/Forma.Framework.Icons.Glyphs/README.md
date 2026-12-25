@@ -55,7 +55,7 @@ if (provider.TryGetArtwork(new Rune('Ω'), IconSize.Inline, out var omega))
 ## Artwork and licenses
 
 The glyphs are Forma's own drawings, made to
-[the glyph artwork specification](https://github.com/FormaUI/Forma/blob/main/docs/glyph-artwork-specification.md)
+[the glyph artwork specification](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/docs/glyph-artwork-specification.md)
 and licensed with the rest of the repository.
 
 Each brand mark is the brand's official mark, taken from a pinned release of an open icon set:
@@ -63,10 +63,10 @@ Each brand mark is the brand's official mark, taken from a pinned release of an 
 [CC0 1.0](https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md), and
 [Bootstrap Icons](https://icons.getbootstrap.com), used under the
 [MIT license](https://github.com/twbs/icons/blob/main/LICENSE), whose notice ships in this package
-as [`THIRD-PARTY-NOTICES.md`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Icons.Glyphs/THIRD-PARTY-NOTICES.md).
+as [`THIRD-PARTY-NOTICES.md`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Icons.Glyphs/THIRD-PARTY-NOTICES.md).
 Each logo remains the trademark of its owner and is subject to that owner's brand guidelines; use a
 mark to link to a presence on that brand's platform.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).

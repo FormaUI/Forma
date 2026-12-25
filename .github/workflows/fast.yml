@@ -60,15 +60,19 @@ jobs:
         with:
           fetch-depth: 0
 
+      # The documents reach the documents' check, and so does what it reads beside them: the version Directory.Build.props
+      # declares, the projects that decide which documents ship, and the module that lists them.
       - name: Work out what the change reaches
         id: reach
-        uses: AlonSoft-net/Dev-Workflows/actions/reach@1d302690f76fd9d919b5fbe70c044e3131612d84 # v1.0.0-rc.4
+        uses: AlonSoft-net/Dev-Workflows/actions/reach@f5dd71a899c4b194f2c45abca123e81f3d1a24fc # v1.0.0-rc.5
         with:
           parts: |
-            documents: *.md
+            documents: *.md Directory.Build.props src/*.csproj scripts/build/Forma.Build.psm1
             checks: src/* tests/* examples/* scripts/* eng/* .config/* build.ps1 global.json nuget.config Forma.slnx Directory.* .editorconfig .gitattributes .locali.json *README.md *THIRD-PARTY-NOTICES.md NOTICE LICENSE
 
-  # Every Markdown document's links and anchors, through Dev-Workflows' documents check.
+  # Every Markdown document's links and anchors, and the documents against the documentation standard, through
+  # Dev-Workflows' documents check. A link at a tag or a commit resolves in the repository's history, which the whole
+  # history checked out gives.
   documents:
     name: documents
     needs: reach
@@ -78,10 +82,24 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
-
-      - name: Check the documents' links
-        uses: AlonSoft-net/Dev-Workflows/actions/documents@1d302690f76fd9d919b5fbe70c044e3131612d84 # v1.0.0-rc.4
         with:
+          fetch-depth: 0
+
+      # Each document a package ships links into the repository at the release being made, the version the repository
+      # declares.
+      - name: Name the release and the shipped documents
+        id: shipped
+        shell: pwsh
+        run: |
+          Import-Module ./scripts/build/Forma.Build.psd1
+          "release=v$((Initialize-BuildContext).Version)" >> $env:GITHUB_OUTPUT
+          "documents=$((Get-ShippedDocument -RepositoryRoot .) -join ' ')" >> $env:GITHUB_OUTPUT
+
+      - name: Check the documents
+        uses: AlonSoft-net/Dev-Workflows/actions/documents@f5dd71a899c4b194f2c45abca123e81f3d1a24fc # v1.0.0-rc.5
+        with:
+          release: ${{ steps.shipped.outputs.release }}
+          pinned: ${{ steps.shipped.outputs.documents }}
           exclude: .git .sandbox node_modules artifacts bin obj
 
   # The solution and the task programs built, the unit and bUnit suites run from that build, the script tests and the

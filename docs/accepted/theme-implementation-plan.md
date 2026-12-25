@@ -11,8 +11,8 @@ They fall in four parts, and each part is of use as it lands:
 
 Part 2 doesn't depend on part 1, so the two can be built side by side; part 3 needs both.
 
-Each step changes the READMEs, the features status and the changelog its change reaches in the commits that
-make it, and adds each term it introduces to [the vocabulary](repository-vocabulary.md) as its type lands.
+Each step changes the READMEs and the changelog its change reaches in the commits that make it, and
+adds each term it introduces to [the vocabulary](../repository-vocabulary.md) as its type lands.
 
 ## The page state synchronizer
 

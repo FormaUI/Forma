@@ -68,7 +68,7 @@ jobs:
       - name: Report the compiler this run used
         run: dotnet --version
 
-      # The build's own cases run the Linux tier's step, which takes one of the machine's run slots through the tooling of
+      # The build's own cases run the Linux tier's step, which runs as a heavy run through the tooling of
       # the Dev-Workflows release the repository follows, so the job holds that release's checkout where a machine does.
       - name: Take the Dev-Workflows release the repository follows
         shell: pwsh

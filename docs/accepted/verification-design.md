@@ -128,8 +128,9 @@ nothing about why it failed on the first.
   it drew in two, in Chromium how much of a core its renderer ran, and in WebKit on Windows how much each of WebKit's
   processes ran, so a page that stopped reads apart from a held script and from a check waiting on a state that never
   came. Any check that fails also says what Forma logged while it ran, on the host it held, in the web view
-  application whose turn it took and in the consoles of its pages. Every check host logs Forma's categories at `Debug`, so the failures the library absorbs by
-  design, a command the composer dropped among them, are named where they happened.
+  application whose turn it took and in the consoles of its pages. Every check host logs Forma's categories at
+  `Debug`, so the failures the library absorbs by design, a command the composer dropped among them, are named where
+  they happened.
 - **A test leaves nothing behind.** Its cleanup runs whether it passed or failed, in a `finally` or its fixture's
   disposal, and a cleanup that fails is reported beside the test's own failure, never in its place. What tests share
   for speed, a host, a browser, an application, is checked before each use and restarted where it isn't healthy, and
@@ -266,10 +267,11 @@ A change with no UI, a service's or a script's that nothing renders, runs no bro
 - **A failure outside the change is recorded and investigated independently,** preferably by another agent in a
   worktree of its own, and blocks the work only where it invalidates the change's verification.
 
-**The full gate runs at integration and release.** Every component in every render mode, browser, language and
-platform is checked on an integration branch before `dev` moves to it, when `dev` is merged into `candidate` and again
-before a release, where it's mandatory, as well as nightly on `dev` and locally where a failure CI found is being
-reproduced. The nightly run files what fails, so an
+**The full gate runs at integration.** Every component in every render mode, browser, language and platform is checked
+on an integration branch before `dev` moves to it, as well as nightly on `dev` and locally where a failure CI found is
+being reproduced. A push to `candidate` runs what its change reaches since the newest commit it holds that the full gate
+passed on, and packs the release's packages whatever that change reaches, so every commit a release carries stands
+behind a full gate that passed. The nightly run files what fails, so an
 intermittent failure or a regression a narrower run missed comes back as an issue before a candidate is selected.
 
 ### The Linux tier
@@ -287,7 +289,7 @@ sized as that runner is, four cores and 16 GB, so a run that outgrows the runner
   is deleted from the copy, and the build output is left alone, so the build takes in what changed since the last
   run. The SDK `global.json` pins is installed into another volume once, NuGet's packages are kept in a third, and
   the image stays, so a run's time goes to what changed and to checking it.
-- **It is a heavy run,** so it takes one of the machine's run slots. Its progress shows in its run's feed as it goes,
+- **It is a heavy run,** so it starts once the machine has room. Its progress shows in its run's feed as it goes,
   and the browser checks' results are written where a Windows run writes them. The container is removed however the
   run ends.
 
@@ -332,14 +334,16 @@ sets out, and a text a field took before its edits listened reaches the componen
 
 ## Branches and releases
 
-Forma follows [Dev-Workflows `1.0.0-rc.4`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/README.md): its [branches](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/docs/branches.md)
+Forma follows [Dev-Workflows `1.0.0-rc.5`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.5/README.md): its [branches](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.5/docs/branches.md)
 set out how work lands on `dev` and how a candidate is stabilized on `candidate`, and its
-[releases](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/docs/releases.md) how the release command moves `main` to the candidate's tested commit and how its
+[releases](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.5/docs/releases.md) how the release command moves `main` to the candidate's tested commit and how its
 tag is released. What Forma adds is when each of its gates runs. CI runs the full gate on four occasions alone, and the fast
 gate on a fork's pull request; a push to `dev` or to a fix or feature branch runs nothing, since whoever pushes runs the
 fast gate first. Within a run, each job runs where the change reaches it, as Dev-Workflows' `actions/reach` works it out
 from the newest commit the workflow passed on: a change to documents alone runs the documents' check alone, and a push
-to `candidate` or to an integration branch, a dispatched run and a change to the workflow reach every job. Each
+to an integration branch or to a long-term line's branch, a dispatched run and a change to the workflow reach every job.
+A push to `candidate` counts from the newest commit it holds that the workflow passed on, and reaches every job where
+the workflow passed on none. Each
 workflow's last job, `Gate`, gives its one status. The full gate's jobs live in `checks.yml`, which `full.yml` calls with
 the commit it checks. The nightly run, which GitHub schedules from the default branch's workflow, resolves `dev` to one
 commit, which every job checks out and `actions/reach` records, so a night `dev` didn't move since the last passing run
@@ -357,7 +361,7 @@ dispatched on.
 | A push to a long-term line's branch, `release/X.Y` | The full gate on the patch it takes, its packages kept and recorded as a candidate's are. |
 | Nightly on `dev` | The full gate on each commit once, Android's E2E included, so an integration regression surfaces before a candidate is selected: where `dev` moved since the last nightly run that passed, and never again on a commit a nightly run failed on, unless that run was cancelled or failed in the infrastructure, which earns it one retry. Once it passes, a tip build of the release in development, `X.Y.Z-0.tip.YYYYMMDD.N`, is published to the organization's GitHub feed alone. The dependency check runs every night. Every job keeps its checks' results. |
 | A run of `full.yml` dispatched by hand | The full gate on the branch it's dispatched on, for the reason it gives, which can repeat each share of the browser checks and the examples' checks, each run on a runner of its own, and narrow the shares by a filter, so a check that fails sometimes shows as a rate. |
-| A push to `candidate` | The full gate on the candidate's SHA, packaging, integration, smoke, the browsers, WebView2 and Android's E2E included; its Linux examples job decides each package's version and keeps the packages the release publishes, which it packed, built the examples from and checked, and the run writes the release manifest and records the commit, the version it declares and each file's digest, which the release command and the release check hold the release to. |
+| A push to `candidate` | The full gate's jobs the candidate's change reaches, counted from the newest commit it holds that the full gate passed on, every job where it passed on none, and the examples, MAUI and packages jobs whatever the change reaches; its Linux examples job decides each package's version and keeps the packages the release publishes, which it packed, built the examples from and checked, and the run writes the release manifest and records the commit, the version it declares and each file's digest, which the release command and the release check hold the release to. |
 | A release tag | Dev-Workflows' release check, which holds the tag to that record and its release manifest, then the candidate's packages and the release manifest attached to the tag's GitHub release, and the packages the release publishes published from there to every destination `dev-workflows.json` lists, nuget.org and the organization's GitHub feed. |
 
 **The nightly run files what fails.** A last job reads every run's results together and opens or updates one issue

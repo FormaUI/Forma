@@ -2,7 +2,7 @@
 
 Ready-made share targets for `FormaShareMenu`: the social networks, Messenger and Discord, the cloud
 drives, TikTok and Mastodon. Each is an `IShareTarget` on the
-[`Forma.Framework.Share`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Share/README.md)
+[`Forma.Framework.Share`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Share/README.md)
 contracts with a registrar of its own, and joins the menu for the items it accepts.
 
 ## Install
@@ -133,4 +133,4 @@ A file at a public address, which Discord and Dropbox accept:
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).

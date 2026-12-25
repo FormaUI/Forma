@@ -4,50 +4,28 @@ Each release of Forma's packages, newest first. A change an entry lists is carri
 published, each at the release's version, and its release manifest lists every package's version. An entry is dated
 when its release is cut, and reads *Unreleased* until then. It lists every change a consumer can notice, and a change
 that breaks what the release before it allowed says how to migrate, as
-[Dev-Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/docs/releases.md#the-release-record)
+[Dev-Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.5/docs/releases.md#the-release-record)
 set out. What Forma gained before its first release, month by month, is in [the feature history](FEATURE-HISTORY.md).
 
 ## `1.0.0-rc.5`
 
 *Unreleased*
 
-- A string locale writes one period where the text a hole writes ends in a period and the text right after the hole
-  starts with one, where it wrote both, as
-  [the localization README](src/Framework/Forma.Framework.Localization/README.md#holes) sets out. A time on a 12-hour
-  clock ends in its designator's period in Spanish, so `"Confirmed until {Time}."` reads
-  "Confirmado hasta las 5:19 a. m." there. Every other character after a hole is written as it stands. This answers
-  [a second host's request 61](docs/features-status.md#a-second-hosts-requests).
-- Every dialog [`FormaComposer`](docs/composer-design.md#34a-dialogs-and-insertion) opens fills a phone's screen, its
-  own link, image, table, video and embed dialogs and a plugin's alike, as a `FormaDialog` given `FullScreenOnPhone`
-  does. A host's stylesheet that gave a composer dialog the full screen can go. This answers
-  [a second host's request 66](docs/features-status.md#a-second-hosts-requests).
-- A plugin's `ComposerInsertionRequest` can leave its dialog's Insert out with `ShowConfirmAction`, which
-  `FormaComposerDialog` takes too, so the dialog of a body whose pick is its confirmation offers Cancel alone, as
-  [the composer's extensibility README](src/Framework/Forma.Framework.Composer.Extensibility/README.md#dialogs-and-insertion)
-  sets out. A host's stylesheet that hid the Insert can go. This answers
-  [a second host's request 67](docs/features-status.md#a-second-hosts-requests).
+### Added features
+
 - The new package `formaui-net.Framework.Suggestions` holds the contract of a host's source of suggestions, offered as a
   trigger is typed: `ISuggestionProvider`, its `SuggestionSearch`, the `Suggestion` it finds and the
-  `SuggestionMatches` it answers, as [the suggestions design](docs/suggestions-design.md#the-hosts-contract) sets out.
+  `SuggestionMatches` it answers, as [the suggestions design](docs/accepted/suggestions-design.md#the-hosts-contract) sets out.
   A trigger is one character of Unicode's punctuation or symbol categories, a surrogate pair counting as one. A
   `Suggestion` refuses an empty text or label, and `SuggestionMatches` a `TotalCount` below its count of suggestions.
   `CompositeSuggestionProvider` asks every provider naming the trigger typed and merges their answers in the order the
   providers are given, the first of the suggestions with the same text kept, as
-  [Several providers](docs/suggestions-design.md#several-providers) sets out. A provider's `Group` names the
+  [Several providers](docs/accepted/suggestions-design.md#several-providers) sets out. A provider's `Group` names the
   group the merge lists its suggestions in, unless a `Suggestion` names its own, and neither is ever empty or white
-  space. It's the first part of [a second host's request 59](docs/features-status.md#a-second-hosts-requests).
-- Every anchored popover, a `FormaPopover` or a tooltip, is placed against the part of the page the reader sees, the
-  visual viewport, which a pinch zoom moves and shrinks and a phone's keyboard shrinks, as
-  [the popover design](docs/popover-design.md) sets out. It takes the side its consumer asks for where it fits there,
-  the other side where it fits only there, and otherwise the side with more room where its content caps itself
-  there. One wider than the visible part keeps its place in the window, so a pan brings the rest into view. It
-  publishes its room as `--forma-popover-available-block-size`, which the library's lists, menus, calendars, emoji
-  picker and a data grid's column options cap their height by, scrolling through what the room leaves out, and a
-  host's own content in a `FormaPopover` can cap itself by it. It's part of
-  [a second host's request 59](docs/features-status.md#a-second-hosts-requests).
+  space. It's the first part of [a second host's request 59](REQUESTS.md#59-suggestions-opened-by-a-typed-character).
 - `FormaTextBox` and `FormaTextArea` take `Suggestions`, an `ISuggestionProvider`, and offer its suggestions at the
   caret as the reader types one of its triggers, as [the README](README.md#suggestions-at-the-caret) and
-  [the suggestions design](docs/suggestions-design.md#the-text-fields) set out. The list opens once the reader pauses
+  [the suggestions design](docs/accepted/suggestions-design.md#the-text-fields) set out. The list opens once the reader pauses
   after a trigger that starts a word, and narrows as they type on. ArrowDown and ArrowUp choose an option, and Enter or
   a click writes its text in place of what was typed, which the value, its validation and the character count hear
   once, as they hear typing. The list shows each group under its heading, every label and description aligned in two
@@ -55,26 +33,56 @@ set out. What Forma gained before its first release, month by month, is in [the 
   list, a field rendered statically offers none, and a text box of `TextInputType.Email` refuses a provider with
   `InvalidOperationException`. The Spanish and Hebrew locale packs carry the list's strings, and `formaui-net.Blazor`
   depends on `formaui-net.Framework.Suggestions`. It's the second part of
-  [a second host's request 59](docs/features-status.md#a-second-hosts-requests).
+  [a second host's request 59](REQUESTS.md#59-suggestions-opened-by-a-typed-character).
 - A `FormaComposer` feature plugin that is also an `ISuggestionProvider` offers its suggestions in the rich text editor
   and the plain text editor it's in play on, as [the composer's README](src/Blazor/Forma.Blazor.Composer/README.md#suggestions-at-the-caret)
-  and [the suggestions design](docs/suggestions-design.md#the-composer) set out. The plugins in play on the active
+  and [the suggestions design](docs/accepted/suggestions-design.md#the-composer) set out. The plugins in play on the active
   editor are merged in the order they're registered. An accepted suggestion is an undo step of its own, after the
   typing before it, and the rich text editor reads what follows a trigger across its formatting. The suggestions
   behavior's `TextSuggestionOptions` takes `CommitsAcceptance`, which commits the typing before an accepted
   suggestion and then the suggestion, and `formaui-net.Blazor.Composer` depends on
   `formaui-net.Framework.Suggestions`. It's the third part of
-  [a second host's request 59](docs/features-status.md#a-second-hosts-requests).
+  [a second host's request 59](REQUESTS.md#59-suggestions-opened-by-a-typed-character).
 - A `FormaComposer` feature plugin that is also an `IComposerTextLabelPlugin` shows each stretch of the rich text
   editor's text that its `TextLabelPattern` matches by the `ComposerTextLabel` it gives, the document keeping the
   text, as [the composer's README](src/Blazor/Forma.Blazor.Composer/README.md#labeled-text) and
-  [the suggestions design](docs/suggestions-design.md#labeled-text) set out. The pattern is an ECMAScript regular
+  [the suggestions design](docs/accepted/suggestions-design.md#labeled-text) set out. The pattern is an ECMAScript regular
   expression the browser matches with the flags `g` and `u`, and one it won't compile fails the component with
   `ArgumentException`. A label behaves as one character, copy, cut and drag carry the text it stands for, and the
   Preview shows it. Raising `TextLabelsChanged` asks the plugin again, keeping the text and the caret and recording no
   undo step. A `ComposerTextLabel` refuses an empty text or label. `FormaSuggestionList` takes
   `PrepareSuggestionsAsync`, which it awaits with the suggestions a search found before it shows them. It's the fourth
-  part of [a second host's request 59](docs/features-status.md#a-second-hosts-requests).
+  part of [a second host's request 59](REQUESTS.md#59-suggestions-opened-by-a-typed-character).
+- A plugin's `ComposerInsertionRequest` can leave its dialog's Insert out with `ShowConfirmAction`, which
+  `FormaComposerDialog` takes too, so the dialog of a body whose pick is its confirmation offers Cancel alone, as
+  [the composer's extensibility README](src/Framework/Forma.Framework.Composer.Extensibility/README.md#dialogs-and-insertion)
+  sets out. A host's stylesheet that hid the Insert can go. This answers
+  [a second host's request 67](REQUESTS.md#67-a-plugins-dialog-without-the-shells-insert).
+
+### Changed behavior
+
+- Every anchored popover, a `FormaPopover` or a tooltip, is placed against the part of the page the reader sees, the
+  visual viewport, which a pinch zoom moves and shrinks and a phone's keyboard shrinks, as
+  [the popover design](docs/accepted/popover-design.md) sets out. It takes the side its consumer asks for where it fits there,
+  the other side where it fits only there, and otherwise the side with more room where its content caps itself
+  there. One wider than the visible part keeps its place in the window, so a pan brings the rest into view. It
+  publishes its room as `--forma-popover-available-block-size`, which the library's lists, menus, calendars, emoji
+  picker and a data grid's column options cap their height by, scrolling through what the room leaves out, and a
+  host's own content in a `FormaPopover` can cap itself by it. It's part of
+  [a second host's request 59](REQUESTS.md#59-suggestions-opened-by-a-typed-character).
+
+### Fixed issues
+
+- A string locale writes one period where the text a hole writes ends in a period and the text right after the hole
+  starts with one, where it wrote both, as
+  [the localization README](src/Framework/Forma.Framework.Localization/README.md#holes) sets out. A time on a 12-hour
+  clock ends in its designator's period in Spanish, so `"Confirmed until {Time}."` reads
+  "Confirmado hasta las 5:19 a. m." there. Every other character after a hole is written as it stands. This answers
+  [a second host's request 61](REQUESTS.md#61-one-period-where-a-holes-value-ends-in-one-and-the-text-goes-on-with-one).
+- Every dialog [`FormaComposer`](docs/accepted/composer-design.md#34a-dialogs-and-insertion) opens fills a phone's screen, its
+  own link, image, table, video and embed dialogs and a plugin's alike, as a `FormaDialog` given `FullScreenOnPhone`
+  does. A host's stylesheet that gave a composer dialog the full screen can go. This answers
+  [a second host's request 66](REQUESTS.md#66-a-composer-dialog-that-fills-a-phones-screen).
 
 ## `1.0.0-rc.4`
 
@@ -82,7 +90,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 - A composer dialog's body can answer a `TextInsertion`, text the rich text editor and the plain text editor write
   as text at the selection they held as the dialog opened, and can close its dialog through
-  `IComposerDialogInteraction.CancelAsync`, as [the suggestions design](docs/suggestions-design.md#the-composer) sets
+  `IComposerDialogInteraction.CancelAsync`, as [the suggestions design](docs/accepted/suggestions-design.md#the-composer) sets
   out. The composer freezes the editor's selection while a plugin's dialog is open, and refuses an insertion once that
   selection no longer holds, as where the host bound another document meanwhile. A cancel before the body's answer is
   handed to the editor leaves the document unchanged, and a body's cancel after it lets the insertion land once. The
@@ -91,7 +99,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   back the text and the selection before it, and redo both after it. Undo and Redo pressed on the toolbar give the
   editor that shows the state, where it is the active one, the focus with the selection the state holds, as the
   toolbar's other commands give it the focus; a state that holds no selection leaves the focus where it was. This
-  answers [a second host's request 60](docs/features-status.md#a-second-hosts-requests). Three changes break what
+  answers [a second host's request 60](REQUESTS.md#60-a-composer-dialog-that-writes-text-and-closes-itself). Three changes break what
   `1.0.0-rc.3` allowed:
   - **`IComposerDialogInteraction` declares `CancelAsync`, with no default implementation.** A default would say
     nothing of what cancelling does. An implementation of the interface, a test double among them, implements it:
@@ -128,7 +136,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - Each edit a text field's edits send carries the selection the field holds after it, and the one it held as the
   edit's first input began, which `TextChange` hands on as its new `Selection` and `PreviousSelection`, each a
   `TextRange` in the offsets of the text the field counts, as
-  [the DOM watcher and engine design](docs/dom-watcher-engine-design.md#formas-needs-as-queries) sets out. A script
+  [the DOM watcher and engine design](docs/accepted/dom-watcher-engine-design.md#formas-needs-as-queries) sets out. A script
   that provides an element's text through `TextSources.provide` provides its `selection` too, where the element has
   one. The rich text editor records with each state the canvas commits the selection the canvas holds as it commits
   it, a state of Bold, a list, an alignment, a paste or a drop among them. The rich text and plain text editors
@@ -139,7 +147,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   change to the state began, and `IComposerHistory` gains
   `Record(document, selection, previousSelection)`, whose default records the state with its selection alone, so a
   history of a host's own still builds and runs. `ComposerHistory` keeps both selections and answers an undo with the
-  undone state's previous selection, as [the suggestions design](docs/suggestions-design.md#history) sets out.
+  undone state's previous selection, as [the suggestions design](docs/accepted/suggestions-design.md#history) sets out.
   `DomReceiver.EditAsync`, which the edits' script calls, takes the two selections as its last parameters, so they
   arrive with the edit they belong to, which breaks what `1.0.0-rc.3` allowed. A caller of its own, as a test double
   sending a field's edits, passes the selection the field holds after the edit and the one it held as the edit's first
@@ -151,7 +159,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   ```
 - `FormaDialog.CloseAsync(ElementReference focusTarget)` closes the dialog and hands the focus to the element its owner
   names in the same step, so no element outside the dialog takes the focus first, as
-  [native dialogs](docs/dom-watcher-engine-design.md#native-dialogs) set out. It refuses a reference that names no
+  [native dialogs](docs/accepted/dom-watcher-engine-design.md#native-dialogs) set out. It refuses a reference that names no
   element with an `ArgumentException`, and an element that can't take the focus, as a disabled one, has the focus
   handed back to what opened the dialog. A dialog its owner closes without naming an element hands the focus back to
   what opened it, as before. The composer closes a plugin's dialog this way once the editor takes the insertion, and
@@ -190,7 +198,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   insertion made after it went back past it to the document before, and an Undo right after the bind went back past
   the host's document, which a Redo then lost. A document the host binds since the history's last state becomes a
   state of its own before the history records another state or moves, and the toolbar offers Undo once one stands, as
-  [the suggestions design](docs/suggestions-design.md#history) sets out. A document the host binds before anything is
+  [the suggestions design](docs/accepted/suggestions-design.md#history) sets out. A document the host binds before anything is
   recorded takes the place of the one the composer started from, so a host loading its document after the first render
   adds no undo step. A host binding back a copy of the document the composer raised, its attachments in a list of its
   own, adds no state, whatever records it, and a dialog open over the document still puts its text in. A host binding
@@ -203,17 +211,17 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `FormaCommandBar` scroll sideways under a touch screen, and a block pane up and down. The pane let a finger pan only
   across its axis, which left its content where it stood. A pan across a pane still scrolls the page, and a pinch over
   one, a `FormaDataGrid`'s among them, now zooms the page. This answers
-  [a second host's request 63](docs/features-status.md#a-second-hosts-requests).
+  [a second host's request 63](REQUESTS.md#63-a-freeze-pane-a-finger-pans-along-its-axis).
 - A `FormaCheckBox`'s label stands a touch target tall under a coarse pointer, its box in the middle, as a
   `FormaRadioGroup`'s option does, where it stood as tall as its box, 24 pixels. This answers
-  [a second host's request 64](docs/features-status.md#a-second-hosts-requests).
+  [a second host's request 64](REQUESTS.md#64-a-check-boxs-label-a-touch-target-tall).
 - A `FormaBreadcrumb`'s link stands a touch target tall under a coarse pointer, its line in the middle, and as wide
   where its name is shorter, as its buttons do, where it stood 32 pixels tall and as wide as its name. This answers
-  [a second host's request 65](docs/features-status.md#a-second-hosts-requests).
+  [a second host's request 65](REQUESTS.md#65-a-breadcrumbs-links-a-touch-target-each-way).
 - A `FormaCheckBox` no label encloses takes a press anywhere in a square a touch target wide around its box under a
   coarse pointer, where a finger had the box's 24 pixels alone. A control standing within 10 pixels of such a box gives
   it the presses that land in the overlap, as
-  [the decision record](docs/decisions.md#a-check-box-no-label-encloses-takes-a-fingers-press-around-it) sets out.
+  [the decision record](DECISIONS.md#a-check-box-no-label-encloses-takes-a-fingers-press-around-it) sets out.
 - A `FormaRadioGroup`'s option stands a touch target wide under a coarse pointer as well as tall, where an option
   named by a single letter stood 40 pixels wide.
 - The download a `FormaFileViewer` offers for a file it can't show stands a touch target tall under a coarse pointer,
@@ -236,22 +244,22 @@ set out. What Forma gained before its first release, month by month, is in [the 
   it. It admits each page as `AuthorizeRouteView` does, and keeps the displayed page and its layout's instance on
   screen while the next page is authorized, drawing a refusal in the layout the refused page names. A change of the
   authentication state withdraws the page at once and builds the layout and the page anew for the next person, as
-  [the authorize route view design](docs/authorize-route-view-design.md) sets out. This answers
-  [a second host's request 56](docs/features-status.md#a-second-hosts-requests).
+  [the authorize route view design](docs/accepted/authorize-route-view-design.md) sets out. This answers
+  [a second host's request 56](REQUESTS.md#56-a-route-view-that-keeps-the-pages-layout-while-the-next-page-is-authorized).
 - An item of `FormaDataList`, `FormaDataCards`, `FormaDataGrid` or `FormaDataTree` takes the pointer where a press
   on it does something: it selects or checks the item, opens a folder, or reaches the host's `OnItemClick`. Every item
   kept the arrow. A view of a host's own reads the same answer from `IDataView<TItem>.RespondsToPress`, as
-  [the data view design](docs/data-view-design.md#selection) sets out. This answers
-  [a second host's request 57](docs/features-status.md#a-second-hosts-requests).
+  [the data view design](docs/accepted/data-view-design.md#selection) sets out. This answers
+  [a second host's request 57](REQUESTS.md#57-a-data-views-item-that-a-press-opens-shown-as-one).
 - `FormaToastContainer` stands in the browser's top layer, shown there again as each toast arrives, so a toast raised
   while a modal dialog is open shows above the dialog rather than under it. The dialog keeps the page outside it inert,
   so that toast can't be reached until the dialog closes, and one with a duration can leave before then, as
   [the feedback README](src/Framework/Forma.Framework.Feedback/README.md#toasts) says. The DOM engine's element gains
   `TopLayer`, which shows a manual popover in the top layer and shows it there again at each new
   `TopLayerOptions.Revision`. This answers
-  [a second host's request 58](docs/features-status.md#a-second-hosts-requests).
+  [a second host's request 58](REQUESTS.md#58-a-toast-seen-above-an-open-modal-dialog).
 - `FormaWorldMap`'s cluster writes how many countries it holds after a plus sign, as "+21", so on a map of counts it
-  never reads as a value, as [the world map design](docs/world-map-design.md) sets out.
+  never reads as a value, as [the world map design](docs/accepted/world-map-design.md) sets out.
 
 ## `1.0.0-rc.2`
 
@@ -271,7 +279,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 - Forma's first release candidate. Its existing public contract is protected from this release on: until `2.0.0`, a
   release keeps Forma's public APIs, documented behavior and guarantees, and adds only compatibly, as
-  [the decision record](docs/decisions.md#formas-release-candidates-add-compatibly) sets out.
+  [the decision record](DECISIONS.md#formas-release-candidates-add-compatibly) sets out.
 - `FormaDatePicker`, `FormaDateRangePicker`, `FormaDateTimePicker` and `FormaCalendar` take a date past the culture's
   calendar, which threw as they rendered. A calendar such as the Persian one of `fa-IR` starts in 622, and the Um
   al-Qura one of `ar-SA` ends in 2077, so `default(DateOnly)` or a date after 2077 threw there. The pickers write such a
@@ -334,7 +342,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - The composer's stored files dialog lists no folders and logs the failure at `Warning` where the host's
   `ICatalogProvider` fails reading them, where the failure ended the reader's circuit.
 - A data view whose source fails to load logs the failure at `Error` and says, in place of its items, that they
-  couldn't be loaded, as [the data view design](docs/data-view-design.md#the-footer-and-the-states) sets out; a refresh
+  couldn't be loaded, as [the data view design](docs/accepted/data-view-design.md#the-footer-and-the-states) sets out; a refresh
   asks the source again. The failure ended the reader's circuit, and a host's `FocusItemAsync` waiting for the items
   waited on.
 - A data view disposed while its tree reads a node's children, or while it reads the whole set to select it, cancels
@@ -431,15 +439,15 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 *December 18, 2026*
 
-- `FormaSideNavigation`, in [the side navigation design](docs/side-navigation-design.md), lists a section's pages under
+- `FormaSideNavigation`, in [the side navigation design](docs/accepted/side-navigation-design.md), lists a section's pages under
   group headings beside the page, in a navigation landmark the host names. The link of the page the reader is on is
   marked current by a bar and a weight as well as its color, as a tab of `FormaLinkTabs` is current. While the
   component is narrow, by its own width, its links fold into a disclosure above the page that names the current page
   and opens with no script. A host gives its links in `SideNavigationGroup` records of `SideNavigationLink` values,
   each link carrying an optional icon and count. This answers
-  [a host's request 48](docs/features-status.md#a-hosts-requests).
+  [a host's request 48](REQUESTS.md#48-a-grouped-side-navigation).
 - A `FormaFrame`, and the `FormaChrome` or `FormaWindow` it moves, comes to rest where the reader lets go of a drag and
-  tells its host once the drag ends, as [the window design](docs/window-design.md#formaframe) sets out. A measure
+  tells its host once the drag ends, as [the window design](docs/accepted/window-design.md#formaframe) sets out. A measure
   landing part-way through a drag, as the frame's first can just after its script attaches, told the host where the
   box stood then, and the host's render of that placement pulled the box back by the moves made since.
 - Focus stays visible in forced colors, which drops the shadow Forma draws its focus ring with. Every focus rule keeps a
@@ -447,14 +455,14 @@ set out. What Forma gained before its first release, month by month, is in [the 
   rows and the composer's editors among the rest. A host's own focus rule keeps focus visible the same way, with
   `outline: var(--focus-ring-width) solid transparent` beside its ring.
 - The build embeds every locale file format's files alike, in an assembly and in a locale pack, as
-  [the localization design](docs/localization-design.md#a-format-declares-itself-once) sets out. A format declares
+  [the localization design](docs/accepted/localization-design.md#a-format-declares-itself-once) sets out. A format declares
   itself once, with a `LocaleFileFormat` item in its own project file giving its extension, the `Marker` its locale
   files match where they write the `$localization` entry, and the `ImplementationType` that reads them. The build
   derives the rest: `LocaleFileFormatAttribute` in the format's assembly, the item in the build file the format's
   package carries under `buildTransitive`, and the answer to a project referencing the format's project. Two
-  declarations whose extensions end alike fail the build. This answers [Locali's request 50](docs/features-status.md#localis-requests).
+  declarations whose extensions end alike fail the build. This answers [Locali's request 50](REQUESTS.md#50-another-formats-locale-files-embedded-by-the-build).
 - Localization is three kinds of package, as
-  [the localization design](docs/localization-design.md#a-format-is-a-package-of-its-own) sets out:
+  [the localization design](docs/accepted/localization-design.md#a-format-is-a-package-of-its-own) sets out:
   `formaui-net.Framework.Localization`, the contract; the new `formaui-net.Framework.Localization.Runtime`, which an
   application registers with `AddFormaLocalization()`; and a package for each format, JSON's in
   `formaui-net.Framework.Localization.Json`. The runtime reads every format the build records in the application or
@@ -462,7 +470,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   so a format a third party writes needs no change to Forma, and an application whose files are written in another
   format carries no JSON. A format whose assembly the application doesn't compile against fails its build, naming the
   project or the package to reference.
-  This answers [Locali's request 52](docs/features-status.md#localis-requests). To migrate:
+  This answers [Locali's request 52](REQUESTS.md#52-a-lookup-answered-from-another-formats-locale-files). To migrate:
   - Register `AddFormaLocalization()`, from `Forma.Framework.Localization.Runtime` in
     `formaui-net.Framework.Localization.Runtime`, in place of `AddJsonLocalization()`. `JsonStringLocaleFactory` is
     `StringLocaleFactory` and `JsonStringLocale<T>` is `StringLocale<T>`, in the same namespace.
@@ -476,10 +484,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   - Read a `LocaleSource`'s formats from `Formats`, which replaces `Format`: pick a name's format with `GetFormat`, or
     read `Formats[0]` in a source created with one format.
 - An application reads a locale pack it references as a project, the same as one it references as a package, as
-  [the localization design](docs/localization-design.md#finding-a-pack) sets out. A host can keep a language in its
-  own solution this way. This answers [Locali's request 53](docs/features-status.md#localis-requests).
+  [the localization design](docs/accepted/localization-design.md#finding-a-pack) sets out. A host can keep a language in its
+  own solution this way. This answers [Locali's request 53](REQUESTS.md#53-a-locale-pack-referenced-as-a-project).
 - `FormaComposer` shows a document only in an editor of the document's format or in a plain text editor, as
-  [the composer design](docs/composer-design.md#37-what-the-host-binds) sets out. A rich text editor that was the only one registered, as in
+  [the composer design](docs/accepted/composer-design.md#37-what-the-host-binds) sets out. A rich text editor that was the only one registered, as in
   `FormaStandardRichTextEditor` and `FormaCompactRichTextEditor`, or the one `ActiveEditorId` or
   `ComposerOptions.DefaultEditorId` named, drew a plain text or a Markdown document as markup, unsanitized, a script
   element in it among the rest. The document now opens in a plain text editor, the fallback one where the host registered
@@ -488,12 +496,12 @@ set out. What Forma gained before its first release, month by month, is in [the 
   and answers `FallbackEditor` where none can.
 - A Markdown document `MarkdownResourceProvider` converts gives its elements no attribute of its own, and
   `FormaFileViewer` draws a converted page inside the page's own box, as
-  [the security design](docs/security-design.md#what-forma-writes-into-a-page) sets out. A document could give an
+  [the security design](docs/accepted/security-design.md#what-forma-writes-into-a-page) sets out. A document could give an
   element a style in braces, `{style="position:fixed"}`, and with it lay an unseen link over the whole of the host's
   page. An attribute list in braces now renders as text, and the one style a converted page keeps is a table column's
   alignment.
 - `AllowlistHtmlSanitizer` holds its floor in every attribute and at any length of content, as
-  [the security design](docs/security-design.md#what-forma-writes-into-a-page) sets out. Under a host's own policy
+  [the security design](docs/accepted/security-design.md#what-forma-writes-into-a-page) sets out. Under a host's own policy
   that permits one, it now drops an address that can run script from every attribute holding an address, `action`,
   `formaction`, `data` and `xlink:href` among them, where it judged `href`, `src` and `poster` alone, and it drops a
   frame's `srcdoc` under any policy. Content opening many tags it never closes, `<a<a<a` repeated, took time growing
@@ -536,11 +544,11 @@ set out. What Forma gained before its first release, month by month, is in [the 
   pressed, where a page that switched between a left-to-right and a right-to-left language kept the direction the
   surface had as it attached.
 - A shortcut of a letter or a digit works under a keyboard layout that writes another script, as
-  [the input router design](docs/input-router-design.md#matching) sets out. Under a Hebrew, an Arabic or a Russian
+  [the input router design](docs/accepted/input-router-design.md#matching) sets out. Under a Hebrew, an Arabic or a Russian
   layout `Control+B` matched no binding, so the composer's and a host's own shortcuts did nothing, since the key names
   its own letter there. A binding now also matches the key in its letter's place while Control, Meta or Alt is held.
 - What the browser sends makes a server hold no more than was sent, as
-  [the security design](docs/security-design.md#limits) sets out. A value arriving in pieces took memory for the length
+  [the security design](docs/accepted/security-design.md#limits) sets out. A value arriving in pieces took memory for the length
   it declared before a piece arrived, so a client declaring large values and sending nothing held that memory. A text
   field with no `MaxLength` grew with every edit, where it now holds no more than `JSTransferOptions.MaximumLength`.
   The prefix type-ahead gathers grew with every key, and a key event naming an empty key threw in the input router's
@@ -549,7 +557,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   workspace's windows change on their renderer alone. An operation that waited, as a close waits on a host's answer,
   went on changing the workspace on another thread, where a component rendering at that moment could fail.
 - A culture switch takes only a culture the platform defines by name, as
-  [the culture design](docs/culture-design.md) sets out. A name the browser sent under an extension of its own, such
+  [the culture design](docs/accepted/culture-design.md) sets out. A name the browser sent under an extension of its own, such
   as `en-u-xx-abcdefgh`, passed for a defined culture, and the runtime kept a culture for every such name a client
   sent, for the life of the process.
 - A JSON locale file holding text that can't be decoded, bytes that aren't UTF-8 or half a surrogate pair, is refused
@@ -564,12 +572,12 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaLineChart` and `FormaBarChart` keep a step between their scale's ends for values a rounding error apart, such
   as `0.3` and `0.1 + 0.2`. Their scale's ends met, which left the chart's marks without a position.
 - A theme's revision runs up to `ThemePreference.MaximumRevision`, the highest whole number a browser's script holds
-  exactly, as [the theme design](docs/theme-design.md#the-hosts-store) sets out. A theme record naming a revision past it
+  exactly, as [the theme design](docs/accepted/theme-design.md#the-hosts-store) sets out. A theme record naming a revision past it
   is read as no record, a switch at it keeps that revision, and the coordinator's request to keep one past it is
   refused. A record at the highest revision a `long` holds made the theme switch endpoint answer with a server error,
   and one just below left the store a revision no browser holds exactly.
 - The theme switch endpoint sends a reader whose return address holds a character outside ASCII to the application's
-  root, as [the theme design](docs/theme-design.md#a-statically-rendered-pickers-posts) sets out. It answered such a
+  root, as [the theme design](docs/accepted/theme-design.md#a-statically-rendered-pickers-posts) sets out. It answered such a
   post with a server error.
 - `FormaLinkTabs` draws a tab whose address can't be read, such as `http://`, as the tab of a page other than the
   current one. Such an address threw as the tabs drew.
@@ -702,22 +710,22 @@ set out. What Forma gained before its first release, month by month, is in [the 
   last item runs, as `SelectedItemsChanged` or `OnItemClick`, as an event's failure is handed to it. The browser dropped
   such a failure, so the press stopped with nothing reported.
 - `AllowlistHtmlSanitizer` keeps its output inside the element it's rendered in, under any markup policy, as
-  [the security design](docs/security-design.md#what-forma-writes-into-a-page) sets out. It drops a closing tag that
+  [the security design](docs/accepted/security-design.md#what-forma-writes-into-a-page) sets out. It drops a closing tag that
   closes nothing it opened, closes what the HTML parser closes implicitly, closes what is still open at the end, opens an
   element other than a void one that was written self-closing, and never writes `html`, `head`, `body`, `frameset`,
   `frame`, `form` or `plaintext`. A stray `</div>` closed the host's element in a static render, and an unclosed `<a>`
   or `<details>` took in the host's content after it.
 - `FormaFileViewer` previews a document only on a surface that is safe whatever the document holds, as
-  [the resources design](docs/resources-design.md#decision-summary) sets out: plain text and source code as escaped text,
+  [the resources design](docs/accepted/resources-design.md#decision-summary) sets out: plain text and source code as escaped text,
   read through the host's `IResourceContentReader`; SVG, HTML, XHTML and XML in a frame with neither scripts nor an
   origin of its own; a PDF in an `<object>` only where its provider vouches for it through `DocumentResourceInfo`'s new
   `IsTrusted`; and any other PDF or type as a download. It embedded every type it didn't frame in an `<object>`, so an
   SVG or XHTML document ran its scripts in the origin serving it.
 - `FormaVideoPlayer` sandboxes the frame of a YouTube, Vimeo or Twitch player, or a host's own provider's, to the
-  player's scripts in its own origin, as [the media design](docs/media-design.md#decision-summary) sets out, so the
+  player's scripts in its own origin, as [the media design](docs/accepted/media-design.md#decision-summary) sets out, so the
   player can't navigate the page, submit a form or open a window. The frame had no sandbox.
 - A field that reads its text as it's typed takes no more of it than it can use, as
-  [the security design](docs/security-design.md#limits) sets out. `FormaPasswordBox` and `FormaComboBox` take a
+  [the security design](docs/accepted/security-design.md#limits) sets out. `FormaPasswordBox` and `FormaComboBox` take a
   `MaxLength`, and `FormaSearchBox` one in `SearchBoxOptions.MaxLength`, each 256 unless a host sets another.
   `FormaNumberInput` and the time of `FormaTimePicker` and `FormaDateTimePicker` take 64 characters, and the searches
   of `FormaMultiSelect` and `FormaCommandPalette` 256. Each writes its limit as the field's `maxlength`. A text sent
@@ -725,7 +733,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   password's rating, or a list's ranking, took time growing faster than the text. A list ranks by the first sixteen
   words typed, in `FormaComboBox`, `FormaMultiSelect` and `FormaCommandPalette`.
 - A component that is disabled or read-only refuses an event sent to it, as
-  [the security design](docs/security-design.md#two-kinds-of-input) sets out, and logs the refusal at `Debug`. The
+  [the security design](docs/accepted/security-design.md#two-kinds-of-input) sets out, and logs the refusal at `Debug`. The
   browser alone kept a reader out of one, so an event sent over a circuit changed the value of a disabled or read-only
   `FormaTextBox`, `FormaTextArea`, `FormaNumberInput`, `FormaTimePicker`, `FormaSearchBox`, `FormaCheckBox`,
   `FormaToggleSwitch` or `FormaSlider`, ran the click of a disabled `FormaButton`, a command of a disabled
@@ -736,7 +744,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaCommandPalette` runs a command once where its result is pressed twice, as a double click does, where the
   second press ran it again before the palette closed.
 - `FormaCommandPalette` goes to a command's `Url` only where a link may follow it, as
-  [the security design](docs/security-design.md#what-forma-writes-into-a-page) sets out. It went to any address a
+  [the security design](docs/accepted/security-design.md#what-forma-writes-into-a-page) sets out. It went to any address a
   command carried, a `javascript:` one among them; such a command now goes nowhere, and the refusal is logged at
   `Debug`.
 - A different value bound to a field replaces a commit the field rejected, with its message. `FormaNumberInput`,
@@ -788,7 +796,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A server records no client it references with `ReferenceOutputAssembly="false"` as an application whose locale
   files it reads. It recorded one whose assembly it doesn't carry, and warned at every start that it couldn't load it.
 - An application records the locale packs its own project references, and a pack a referenced library's project
-  references stays that library's, as [the localization design](docs/localization-design.md#an-application-names-its-packs-not-a-library)
+  references stays that library's, as [the localization design](docs/accepted/localization-design.md#an-application-names-its-packs-not-a-library)
   sets out and a pack's package already did. The application recorded such a pack too. An application that read a
   pack that way references the pack itself.
 - Two declarations of one locale file format's type for two extensions fail the build, naming both files. The build
@@ -807,7 +815,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   runner's entry assembly records no format. A host that meets the warning references the format's package from the
   application or the executable the runtime starts, or names the format in `LocalizationOptions.LocaleFileFormats`.
 - A localized text a translator broke shows its key's own text, in the source language, and the mistake is logged once
-  at `Warning`, naming the key and the culture, as [the decision record](docs/decisions.md#a-localized-text-a-translator-broke-shows-its-keys-text)
+  at `Warning`, naming the key and the culture, as [the decision record](DECISIONS.md#a-localized-text-a-translator-broke-shows-its-keys-text)
   sets out: an expression naming no argument where the key names one, a format specifier its value refuses, a hole
   padded past the million characters composite formatting allows, and through `IStringLocalizer`, a text using the
   syntax its key doesn't. Each threw as the page rendered, which ended the reader's circuit on the Server. A key whose
@@ -876,10 +884,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   and logged a failing provider's warning twice.
 - `AllowlistHtmlSanitizer` drops a list item outside a list its output opened, and a definition outside a definition
   list it opened, and its output is contained where no link, button or `nobr` of the host's encloses it, as
-  [the security design](docs/security-design.md#what-forma-writes-into-a-page) sets out. A sanitized `<li>` closed the
+  [the security design](docs/accepted/security-design.md#what-forma-writes-into-a-page) sets out. A sanitized `<li>` closed the
   host's own list item in a static render, and took the host's content after it out of the item.
 - `AllowlistHtmlSanitizer` keeps its output contained under a policy that keeps an element the HTML parser reads
-  another way than body content, as [the security design](docs/security-design.md#what-forma-writes-into-a-page) sets
+  another way than body content, as [the security design](docs/accepted/security-design.md#what-forma-writes-into-a-page) sets
   out. It writes the content of a `textarea`, `title`, `style`, `script`, `xmp`, `iframe`, `noembed` or `noframes` as
   text, each `<` escaped; removes a `noscript` with its content; keeps only options, their groups, rules and text in a
   `select`; and builds a drawing's or a formula's elements in their own namespace, closing them before a tag that breaks
@@ -888,28 +896,28 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `AllowlistHtmlSanitizer` returns an empty string where what it keeps is blank, as it does for blank input, so a
   second pass changes nothing. It kept the whitespace, which a second pass then removed.
 - `FormaEmojiPicker` announces how many emoji a search found in Hebrew and Spanish, where it announced the text's
-  expression as written and no count. This answers [Locali's request 54](docs/features-status.md#localis-requests).
+  expression as written and no count. This answers [Locali's request 54](REQUESTS.md#54-the-emoji-pickers-count-in-hebrew-and-spanish).
 - A host builds its project graph in isolation, as `-graph -isolate` does, with Forma's localization, whose build now
   declares each question it asks a referenced project, as
-  [the localization design](docs/localization-design.md#a-format-declares-itself-once) sets out. Such a build failed
+  [the localization design](docs/accepted/localization-design.md#a-format-declares-itself-once) sets out. Such a build failed
   with MSB4252.
 - A format's locale files are embedded as written, even where the SDK compiles their extension, as it compiles a
   `.resx` file into a binary stream, so a format reading RESX's XML reads it, as
-  [the localization design](docs/localization-design.md#the-build-embeds-every-formats-files) sets out. This answers
-  [Locali's request 55](docs/features-status.md#localis-requests).
+  [the localization design](docs/accepted/localization-design.md#the-build-embeds-every-formats-files) sets out. This answers
+  [Locali's request 55](REQUESTS.md#55-a-resx-locale-file-embedded-as-written).
 - Controls drawn by their fill stay visible in forced colors, which paints every fill in the page's color and drops
   every shadow. `FormaToggleSwitch` draws its track's edge and a knob in the system's colors, its on track highlighted;
   `FormaCapacityIndicator` draws its track's edge and its fill in the text color; a raised `FormaBackdrop`, and the
   frames and windows standing on one, draws its edge; and a mini `FormaButton` draws the edge every other size has.
 - `FormaLineChart` and `FormaBarChart` step their value axis by no less than `ValueFormat` writes, as
-  [the charts design](docs/charts-design.md#decision-summary) sets out, so a format of whole numbers, such as `#,0`,
+  [the charts design](docs/accepted/charts-design.md#decision-summary) sets out, so a format of whole numbers, such as `#,0`,
   steps by whole numbers. Counts that stay at 0 read 0 and 1 rather than `0, 0, 1, 1, 1`, and counts below four read
-  0, 1, 2 and 3. This answers [a host's request 51](docs/features-status.md#a-hosts-requests).
+  0, 1, 2 and 3. This answers [a host's request 51](REQUESTS.md#51-a-count-charts-whole-number-steps).
 - The table of `FormaLineChart` and `FormaBarChart` that assistive technology reads stands outside any toggle unless
-  `ShowTable` asks for one, as [the charts design](docs/charts-design.md#decision-summary) sets out. It stood in an open
+  `ShowTable` asks for one, as [the charts design](docs/accepted/charts-design.md#decision-summary) sets out. It stood in an open
   toggle without a summary, which the browser gives a summary of its own, so the keyboard stopped on a control no one
   sees, and Enter closed the table and took it from assistive technology.
-- `FormaWorldMap`, in the new package `formaui-net.Blazor.Maps` and [the world map design](docs/world-map-design.md),
+- `FormaWorldMap`, in the new package `formaui-net.Blazor.Maps` and [the world map design](docs/accepted/world-map-design.md),
   shades the world's countries by the values a host gives under their ISO 3166-1 alpha-2 codes. It draws up to five
   classes of one hue, from equal shares of the values or the host's `Breakpoints`, with a legend, and assistive technology
   reads the values as a table. A country too small to see is a dot, and dots that would overlap are a cluster.
@@ -923,7 +931,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   repeats, border the two densest classes' countries in the surface, so neighbors stay apart, and leave a country
   without a value plain.
   `WorldMapCountries.Codes` lists the codes the map knows, and Forma's language packs carry the countries' names.
-  This answers [a host's request 49](docs/features-status.md#a-hosts-requests).
+  This answers [a host's request 49](REQUESTS.md#49-a-world-map).
 - `ThemeContrast`, in `formaui-net.Framework.Themes.Testing`, holds a theme's map scale to its target: each of
   `--map-land-color` and `--map-scale-1-color` to `--map-scale-5-color` stands further from the flat backdrop in OKLab
   lightness than the one before it, by `ThemeContrastTargets.MapScaleStep`, 6 by default. The report lists each step
@@ -940,17 +948,17 @@ set out. What Forma gained before its first release, month by month, is in [the 
   none, by a shape and a word as well as a color, can be marked read-only, and has its name drawn in its own language
   and direction. A host gives its languages as `LanguageOption<TValue>` values, each carrying the host's own value for
   the language, and the picker raises `ValueChanged` with the value of the language chosen. This answers
-  [a host's request 43](docs/features-status.md#a-hosts-requests).
+  [a host's request 43](REQUESTS.md#43-a-language-picker-for-editors).
 - `FormaDropDownMenu` keeps the room of the chosen item's mark in every item of a set, so what an item draws at its
   end, as a `FormaLanguagePicker` language's state, lines up whichever item is chosen, and a menu holding a set keeps
   its width as the choice changes.
 - A tool inspects a locale file through the parser the runtime reads it with, as
-  [the localization design](docs/localization-design.md#inspecting-a-file) sets out, so a linter and the runtime agree
+  [the localization design](docs/accepted/localization-design.md#inspecting-a-file) sets out, so a linter and the runtime agree
   on every file. `JsonLocaleFileFormat` implements `ILocaleFileInspector`, whose inspection gives the file's members as
   written and where each is written, every finding with an identifier, a kind and whether the runtime refuses the file
   for it, and whether the runtime accepts the file. `LocaleFileFormatAttribute` names a format and its extension to a
   tool reading an assembly's metadata, and `Forma.Framework.Localization.Json` carries one for `.json`. This answers
-  [Locali's request 44](docs/features-status.md#localis-requests).
+  [Locali's request 44](REQUESTS.md#44-a-locale-file-inspected-through-the-runtimes-parser).
 - `JsonLocaleFileFormat` refuses a `$shared` section that nests an empty `$shared`, as it refuses one nesting any other
   section, and says a `$localization` entry whose value isn't text is such an entry, where it said the file carried
   none.
@@ -985,16 +993,16 @@ set out. What Forma gained before its first release, month by month, is in [the 
   height of each page of rows it brought.
 - `FormaButton` with a `BusyText` is named by the label it shows alone, its label while idle and its busy label while
   busy, where both named it, so an idle `FormaDataView` Load More was read as "Load More Loading More". This answers
-  [a host's request 45](docs/features-status.md#a-hosts-requests).
+  [a host's request 45](REQUESTS.md#45-a-busy-button-named-by-its-label-alone).
 - A press of an appending `FormaDataView`'s Load More action hands the focus on to the first item the page brought,
   where the reader goes on reading, or to the last item where the page ending the run brought none, as
-  [the data view design](docs/data-view-design.md#sorting-paging-and-the-address) sets out. The focus stayed on the
+  [the data view design](docs/accepted/data-view-design.md#sorting-paging-and-the-address) sets out. The focus stayed on the
   action, and fell to the page's body once the last page hid it. An item whose view gives its items no focus takes it
   for the move alone, and a reader who took the focus elsewhere while the page loaded keeps it there. With the
-  freeze pane's fix above, this answers [a host's request 46](docs/features-status.md#a-hosts-requests).
+  freeze pane's fix above, this answers [a host's request 46](REQUESTS.md#46-load-mores-scroll-and-focus).
 - Tab from a narrow `FormaDataGrid` row or a narrow `FormaDataList` item reaches the item's own actions and draws them,
   where the focus fell to the page's body. This answers
-  [a host's request 47](docs/features-status.md#a-hosts-requests).
+  [a host's request 47](REQUESTS.md#47-a-narrow-items-actions-reached-by-tab).
 - Forma's packages depend on .NET 11.0.1's ASP.NET Core and `Microsoft.Extensions` packages, `11.0.1` in place of
   `11.0.0`, the December 8 security release, so a host takes those versions or later ones.
 - `formaui-net.Framework.Browser.Maui` depends on `Microsoft.Maui.Essentials` 11.0.20, MAUI's service release, in
@@ -1025,9 +1033,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `/contact` under `/` and the form posted to the default culture's page. Culture routing still removes the segment
   before routing, so routing, authentication and antiforgery keep the application's path base: the sign-in cookie,
   the callback addresses and the antiforgery cookie stay the application's, never one culture's, as
-  [the culture design](docs/culture-design.md#culture-addresses) sets out. To take it, a host that runs culture
+  [the culture design](docs/accepted/culture-design.md#culture-addresses) sets out. To take it, a host that runs culture
   routing adds the call where it maps its components. This answers
-  [a host's request 42](docs/features-status.md#a-hosts-requests).
+  [a host's request 42](REQUESTS.md#42-a-culture-routed-static-pages-own-address).
 - `ICultureAddressing.GetRoot` reads the application's root under a base that ends in a culture segment, `/app/` under
   `/app/he/`. `FormaPageHead`, `FormaThemePicker`, `CultureSwitcher` and a WebAssembly runtime's published policy read
   their root through it, so a page rendered at its culture address writes the document's base `/he/`, publishes the
@@ -1074,25 +1082,25 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A host remaps the press that drags `FormaFrame` and the arrow keys of its drag region, a `FormaWindow`'s title bar
   among them, by action, as it does any component's: they are the input router's routes `frame.drag`, `frame.move-left`
   to `frame.move-down` and, with Shift, `frame.resize-left` to `frame.resize-down`, as
-  [the window design](docs/window-design.md#formaframe) sets out, where the frame's script listened for them itself and a
+  [the window design](docs/accepted/window-design.md#formaframe) sets out, where the frame's script listened for them itself and a
   host's bindings never reached them. A frame inside another takes the presses and keys on its own drag region, where
   both frames moved.
 - A host remaps the press and the arrow keys that move the composer's selection bar by its handle by action: they are
   the input router's routes `selection-bar.drag` and `selection-bar.move-up` to `selection-bar.move-right`, as
-  [the composer design](docs/composer-design.md) sets out, where the bar's script listened for them itself.
+  [the composer design](docs/accepted/composer-design.md) sets out, where the bar's script listened for them itself.
 - The presses and keys a control disabled with a reason refuses are input router routes on the control while the pointer
   or the focus is on it: its activation is `tooltip.refuse-activation`, and the keys and the press that would change the
   value of a range so disabled, `FormaSlider`'s among them, are `tooltip.keep-value`, as
-  [the tooltip design](docs/tooltip-design.md) sets out, so a host's bindings reach them, where the tooltip's script
+  [the tooltip design](docs/accepted/tooltip-design.md) sets out, so a host's bindings reach them, where the tooltip's script
   prevented them itself ahead of every scope.
 - `FormaFrame`'s drag region, `FormaToolbar`'s actions and the composer's command bars name in `aria-keyshortcuts` the keys
   the input router binds their actions to, a host's remapping included, where they named the defaults whatever the host
   bound, and a shortcut on the platform's shortcut key names Meta on Apple platforms. `InputRouter.GetKeyShortcutsAsync`
-  reads them, as [the input router design](docs/input-router-design.md#queryability) sets out.
+  reads them, as [the input router design](docs/accepted/input-router-design.md#queryability) sets out.
 - A binding a host removes from an action takes out each default it describes, the type, key and modifiers it states
   agreeing with the default's and those it leaves unstated with any, whatever predicate the component gave the default,
   so `new KeyBinding("ArrowLeft")` removes `frame.move-left`'s arrow, as
-  [the input router design](docs/input-router-design.md#actions-and-bindings) sets out, where a default a component's
+  [the input router design](docs/accepted/input-router-design.md#actions-and-bindings) sets out, where a default a component's
   script declares, `FormaFrame`'s arrows among them, was never removed.
 - `FormaToolbar`'s and the composer's command bars' tooltips, the composer's keyboard shortcuts dialog and the name
   `FormaFrame`'s drag region announces show the keys the input router binds, a host's remapping included, written as a
@@ -1103,18 +1111,18 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A key a text field's routes take in, pressed before the field's registration answers, reaches the route once it has,
   where it was lost: `FormaNumberInput`'s and `FormaTimeBox`'s arrows, `FormaSearchBox`'s Enter, `FormaComboBox`'s,
   `FormaCommandPalette`'s and `FormaPagination`'s page entry's keys. The field names them in its `data-forma-route-keys`
-  attribute, which the input router reads to hold them, as [the input router design](docs/input-router-design.md#a-key-before-a-scope-registers)
+  attribute, which the input router reads to hold them, as [the input router design](docs/accepted/input-router-design.md#a-key-before-a-scope-registers)
   sets out, and `InputRegistration.GetRouteKeys` gives them for a profile.
 - Removing one of `FormaMultiSelect`'s tags hands the focus to the tag that takes its place, else the one before it, else
   the trigger, where it fell to the page's body. This answers
-  [a host's request 40](docs/features-status.md#a-hosts-requests).
+  [a host's request 40](REQUESTS.md#40-a-multi-selects-chosen-values-in-view).
 - A key a `FormaInputScope`'s routes take in, pressed on its content before its registration answers, reaches the route
   once it has, where it was lost: the scope names its keys in `data-forma-route-keys` as a text field does, and a key a
   native control or a registered scope inside it takes stays theirs.
 - A host's own route answers a key the reader presses as soon as a Forma component shows, where one pressed before the
   host's routes reached the page was lost: `InputRouter` sends the host's policy and routes through the entry the input
   router publishes to the page, `Forma.InputRouter`, as the first Forma component is given its parameters in an
-  interactive render, so they reach the router ahead of that render, as [the input router design](docs/input-router-design.md#the-hosts-policy-and-routes)
+  interactive render, so they reach the router ahead of that render, as [the input router design](docs/accepted/input-router-design.md#the-hosts-policy-and-routes)
   sets out. A Forma component reads its renderer's `RendererInfo` as it is first given its parameters, which bUnit's
   renderer refuses until a test has set it; to migrate, a bUnit test that renders a Forma component sets the render
   mode the component runs in, as `SetRendererInfo(new RendererInfo("Server", isInteractive: true))` does for a circuit.
@@ -1176,12 +1184,12 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - The endpoint a statically rendered theme picker posts, `MapFormaThemes()`, sends the reader back only to a path of
   the application's own holding no control character, and to the application's root from any other, where a return
   address of a slash, a tab and another host's name led a browser, which strips the tab, to that host, as
-  [the theme design](docs/theme-design.md#a-statically-rendered-pickers-posts) sets out.
+  [the theme design](docs/accepted/theme-design.md#a-statically-rendered-pickers-posts) sets out.
 - A page a server draws for a request it re-executed, a status code's page from `UseStatusCodePagesWithReExecute` or a
   failure's from `UseExceptionHandler`, is at the address the reader asked for: `CultureSwitcher`'s `GetUri` and its
   destinations build that address in each route, its query included, where they built the status page's own, so a
   language menu on a page that wasn't found led to `/he/status/404`, as
-  [the culture design](docs/culture-design.md#culture-addresses) sets out. `AddFormaCultureServerIntegration()`,
+  [the culture design](docs/accepted/culture-design.md#culture-addresses) sets out. `AddFormaCultureServerIntegration()`,
   which `AddFormaServerIntegration()` calls, registers the `IRequestedAddressSource` that gives the switcher that
   address. `CultureSwitcher`'s constructor takes it as an optional last parameter, so a call compiles unchanged, but an
   assembly built against an earlier release that calls the constructor no longer finds it; to migrate, build such an
@@ -1189,7 +1197,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - On such a page drawn statically, `FormaThemePicker` sends the reader back to the address they asked for, in their
   culture, `FormaLinkTabs` marks that address's tab current, and `FormaDataView` reads its sort, page and view from that
   address's query, where each read the status page's own. This and the two changes before it answer
-  [a host's request 41](docs/features-status.md#a-hosts-requests).
+  [a host's request 41](REQUESTS.md#41-addresses-on-a-re-executed-page-and-a-theme-switch-kept-on-the-site).
 - `FormaSelect`, `FormaDropDownMenu` and `FormaDataTree` search their labels through the `TypeAhead` the host's services
   hold, one for each list, so a host gives its readers a longer pause by registering its own,
   `services.AddTransient(_ => new TypeAhead(TimeSpan.FromSeconds(1)))`, where the pause was fixed at half a second.
@@ -1198,7 +1206,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `TypeAhead.DefaultPause`.
 - `FormaPopover` and `FormaTooltip` carry `data-forma-placed` while they stand where their placement put them at the size
   they were last laid out at, so a test reading where one stands can read it once it is placed, as [the popover
-  design](docs/popover-design.md#decision-summary) sets out.
+  design](docs/accepted/popover-design.md#decision-summary) sets out.
 - The page's `<html>` names the runtimes whose culture states are registered with its culture coordinator in
   `data-forma-culture-registered`, as `server webassembly`, from the moment each has adopted the page's pair until it is
   released, as a circuit is once the client closes it, so a browser check waits for a runtime that has just started,
@@ -1246,7 +1254,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   as it takes their keys, where the press lifted the item of the list around it and the nested list kept its order.
 - `FormaDataView` takes `FocusItemAsync`, which brings the item a key names back on screen with the focus once the
   items on their way have arrived, so a reader coming back to a list lands on the item they opened, as
-  [the data view design](docs/data-view-design.md#virtualization-and-the-scroll-region) sets out.
+  [the data view design](docs/accepted/data-view-design.md#virtualization-and-the-scroll-region) sets out.
 
 ## `1.0.0-preview.25`
 
@@ -1261,7 +1269,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 *December 1, 2026*
 
 - A control whose press, key or edit a script carries is drawn as a static render draws it until that script has
-  attached, as [render modes](docs/component-foundations-design.md#render-modes) sets out, so a reader never meets a
+  attached, as [render modes](docs/accepted/component-foundations-design.md#render-modes) sets out, so a reader never meets a
   control that looks ready and ignores them, on a page just turned interactive or once the control is added.
   `FormaDataView` stays busy, its region `aria-busy`, until the script acting on its items' presses and keys has
   attached, and a `FormaDataTree` is `aria-disabled` until then and until its own keys and presses are routed, where
@@ -1300,7 +1308,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaThemePicker` takes a `Layout`. Its `ThemePickerLayout.Buttons` offers each theme and each scheme as a button,
   each group under its label, the choice in force pressed and checked, so the picker fits a menu, such as a header's.
   A button applies its choice as it's pressed: interactive, it switches the page in place, and rendered statically, it
-  posts its choice to `MapFormaThemes()` beside the other in force, as [the theme design](docs/theme-design.md#the-picker)
+  posts its choice to `MapFormaThemes()` beside the other in force, as [the theme design](docs/accepted/theme-design.md#the-picker)
   sets out. `ThemePickerLayout.Lists`, the lists with their Apply button, stays the default.
 - `FormaToggleButton` takes a `Type`, so a toggle can submit the form it stands in.
 
@@ -1316,7 +1324,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   connection could leave them acting on an earlier query's, Enter running a command other than the one shown, and an
   Enter arriving once a command has closed the palette runs nothing.
 - An action reading a form, its submit or a `FormaButton` that reads it, acts on the text as the reader left it when
-  they pressed it, as [the edit boundary](docs/browser-transfer-design.md#the-edit-boundary) sets out. An edit the
+  they pressed it, as [the edit boundary](docs/accepted/browser-transfer-design.md#the-edit-boundary) sets out. An edit the
   reader makes in the form while the action waits for its fields ends the action, as one made while the browser holds
   the form's submission does, where the action ran with the newer text; pressing it again acts on that text.
 - A Forma field whose text can't follow the reader's edits says why. A text longer than the field accepts says so,
@@ -1335,15 +1343,15 @@ set out. What Forma gained before its first release, month by month, is in [the 
   on hands the focus to the toast beside it. `ToastMessage` carries the `Action`, and its `Duration` is `null` for such a
   toast. To migrate, a host's own `IToastService` takes the `action` parameter before the cancellation token, a call
   passing the token by position names it, and code reading `ToastMessage.Duration` reads a `TimeSpan?`.
-- A theme is a rule, `[data-forma-theme="its-name"]`, setting [the base tokens](docs/theme-design.md#the-base-tokens)
+- A theme is a rule, `[data-forma-theme="its-name"]`, setting [the base tokens](docs/accepted/theme-design.md#the-base-tokens)
   and any token beside them, a color that differs by scheme written as `light-dark(light, dark)`. An element naming a
   theme in `data-forma-theme`, and a scheme in `data-forma-scheme`, `light`, `dark` or `system`, draws them in everything
-  inside it, as [the theme design](docs/theme-design.md#how-the-tokens-are-scoped) sets out, and a page naming neither
+  inside it, as [the theme design](docs/accepted/theme-design.md#how-the-tokens-are-scoped) sets out, and a page naming neither
   draws Forma's theme in its light scheme.
 - Every token but the base tokens is declared under `:where(:root, [data-forma-theme])`, so a host's own value for a
   token wins whichever stylesheet loads first.
 - The shadows, `--shadow-color` and `--shadow-small` to `--shadow-large`, are cut from black in a dark scheme.
-- Forma's light scheme meets [the theme design's contrast targets](docs/theme-design.md#contrast), which changes how every
+- Forma's light scheme meets [the theme design's contrast targets](docs/accepted/theme-design.md#contrast), which changes how every
   page draws:
   - `--gray-500` is `#677077` and `--gray-600` is `#495361`, so secondary and quiet text read on the canvas;
   - `--success-color` is `#208738` and `--info-color` is `#2d76cd`, so white reads on them;
@@ -1353,7 +1361,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
   A host that set any of these keeps its own value.
 - Forma's theme draws a dark scheme, wherever an element names `data-forma-scheme="dark"`, or `system` on a device
-  preferring dark, [held to the same targets](docs/theme-design.md#contrast): its gray scale runs from the paper,
+  preferring dark, [held to the same targets](docs/accepted/theme-design.md#contrast): its gray scale runs from the paper,
   `#16191e`, to the ink, `#e6eaef`, over a canvas of `#0f1115`; `--primary-color` is `#1f6fd1`; the secondary solid is a
   mid gray under white; each role's ink is its solid 60% toward white; and the chart series take the dark values
   [the charts' README](src/Blazor/Forma.Blazor.Charts/README.md#colors-and-themes) lists.
@@ -1362,7 +1370,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   light and a dark scheme: every text, each role's ink and each role's fg past 7:1, every border and the focus ring
   past 3:1, and every state shown by a solid fill.
 - A Blazor Hybrid application holds one theme choice across its web views, as
-  [the theme design](docs/theme-design.md#blazor-hybrid) sets out. `AddFormaWebViewIntegration()` registers the
+  [the theme design](docs/accepted/theme-design.md#blazor-hybrid) sets out. `AddFormaWebViewIntegration()` registers the
   application's theme state and switch through `formaui-net.Framework.Themes.WebView`, which works with any web view
   that implements `IWebViewDocuments`, reads a host's `IThemePreferenceStore` as the first web view attaches and keeps
   each switch there, and a `FormaThemePicker`'s registration in each web view's scope through
@@ -1376,11 +1384,11 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A standalone WebAssembly app's page draws the reader's theme choice from its first paint: `ThemeBootstrap.js`, at
   `_content/forma/themes/scripts/ThemeBootstrap.js`, a classic script the host page loads after its themes' stylesheets,
   draws the choice its record in local storage names, or the default it names, as
-  [the theme design](docs/theme-design.md#a-standalone-webassembly-app) sets out, and a runtime whose host page declares
+  [the theme design](docs/accepted/theme-design.md#a-standalone-webassembly-app) sets out, and a runtime whose host page declares
   other themes or another default than its registration fails to start, naming each difference.
 - A page whose path differs by culture is declared once, in `CultureRouterOptions.Pages`, a `CulturePage` naming its
   path in each culture and the address a culture without it leads to, as
-  [the culture design](docs/culture-design.md#pages-with-a-path-in-each-culture) sets out. `CultureRouter.GetPath`,
+  [the culture design](docs/accepted/culture-design.md#pages-with-a-path-in-each-culture) sets out. `CultureRouter.GetPath`,
   `GetUrl` and `Match` read and build its address in each culture, `GetDestination` names where it leads and whether
   that's a fallback, and `GetAlternates` lists it in each culture that has it. A destination a host's resolver leaves
   unnamed is the declared page's, and the routing middleware redirects a request at another culture's path to the
@@ -1392,7 +1400,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `CultureRouter` answers in the route carrying the pair, so a component writes the page's own address in the reader's
   culture where switching in place leaves the document's base at the root. An `ICultureAddressing` of a host's own
   implements it; one wrapping `CultureRouter` forwards it.
-- [`FormaThemePicker`](docs/theme-design.md#the-picker) offers the reader the registered themes and the System, Light
+- [`FormaThemePicker`](docs/accepted/theme-design.md#the-picker) offers the reader the registered themes and the System, Light
   and Dark preferences, each named in the reader's culture. Interactive, it switches the page at each change, listing
   only the themes whose stylesheets loaded; rendered statically, it is a form with an Apply button, posting the choice
   to `MapFormaThemes()`. It leaves the theme list out where one theme is registered. `formaui-net.Blazor` now references
@@ -1400,21 +1408,21 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A switch changes the page's theme in place, in every runtime on it: `IThemeSwitch.SwitchAsync`, which
   `AddFormaServerIntegration()` and `AddFormaWebAssemblyIntegration()` register, requests it through the page's theme
   coordinator, `formaui-net.Framework.Themes.Browser.Interop`, which keeps the choice in the browser's record and a
-  host's store in order and delivers it to each runtime's `IThemeState`, as [the theme design](docs/theme-design.md#switching-in-place)
+  host's store in order and delivers it to each runtime's `IThemeState`, as [the theme design](docs/accepted/theme-design.md#switching-in-place)
   sets out. `formaui-net.Framework.Themes.Blazor.WebAssembly` registers a WebAssembly runtime with it.
 - `formaui-net.Framework.Themes.Blazor.Server`, which `AddFormaServerIntegration()` registers, draws a server-rendered
-  page in the reader's theme choice from its first paint, as [the theme design](docs/theme-design.md#the-choice-a-request-starts-in)
+  page in the reader's theme choice from its first paint, as [the theme design](docs/accepted/theme-design.md#the-choice-a-request-starts-in)
   sets out: `UseFormaThemes()` resolves each request's choice from a host's `IThemePreferenceStore`, the browser's
   record and the default, `FormaPageHead` links every registered theme's stylesheet and publishes the theme marker, a
   host's `App` writes the choice on `<html>` through `ThemeAttributes`, `MapFormaThemes()` takes a switch a statically
   rendered page posts, `ServerIntegrationOptions.GivenThemeChoice` gives a request a choice its page keeps nothing of,
   and `VaryByFormaTheme()` varies a host's output cache.
 - `AddFormaThemes`, in `formaui-net.Framework.Themes`, registers the themes a host offers its readers, each a
-  `ThemeDefinition`, and the `ThemeChoice` a reader starts in, as [the theme design](docs/theme-design.md#the-registration)
+  `ThemeDefinition`, and the `ThemeChoice` a reader starts in, as [the theme design](docs/accepted/theme-design.md#the-registration)
   sets out; `AddFormaUIServices` registers Forma's own two, `FormaThemes.Forma` and `FormaThemes.HighContrast`, and
   starts a reader in Forma's theme in the System preference. The package holds the rest of the theme system's
   contracts beside them: `ThemePreference`, `IThemeState`, `IThemeSwitch` and `IThemePreferenceStore`.
-- [`FormaThemeScope`](docs/theme-design.md#a-part-in-a-theme-of-its-own) draws its content in a `Theme`, a `Scheme` or
+- [`FormaThemeScope`](docs/accepted/theme-design.md#a-part-in-a-theme-of-its-own) draws its content in a `Theme`, a `Scheme` or
   both of its own, whatever its surroundings', through an element laid out as though it weren't there. `Scheme` is a
   `ColorSchemePreference`, `System`, `Light` or `Dark`, new in `formaui-net.Framework.Themes`, which
   `formaui-net.Blazor` now references.
@@ -1424,14 +1432,14 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `FormaTimeBox`, the calendars of `FormaDateBox` and `FormaDateRangePicker`, the data grid's column options, the
   explorer's selection review, the composer's emoji picker and selection bar, and a chart's readout. The lists and
   calendars gain the edge, and the column options and the selection review, which drew no surface, gain both.
-- `formaui-net.Framework.Themes.Testing` holds a theme to [the theme design's contrast targets](docs/theme-design.md#contrast)
+- `formaui-net.Framework.Themes.Testing` holds a theme to [the theme design's contrast targets](docs/accepted/theme-design.md#contrast)
   in a host's tests: `ThemeContrast.MeasureAsync` measures every pair of tokens they name in each color scheme, on a
   Playwright page, as the browser draws them, on each backdrop and the popover's surface, a pressed toggle's label among
   them, and reports each with its ratio and its target. `ColorSchemes`, the schemes it takes, is in the new
   `formaui-net.Framework.Themes`.
-- [The charts design](docs/charts-design.md#decision-summary) states the distance its series are validated apart by: 8 in
+- [The charts design](docs/accepted/charts-design.md#decision-summary) states the distance its series are validated apart by: 8 in
   protanopia and deuteranopia, and 15 in full color vision.
-- [The culture coordinator](docs/culture-design.md#the-coordinator) runs on the page state synchronizer,
+- [The culture coordinator](docs/accepted/culture-design.md#the-coordinator) runs on the page state synchronizer,
   `formaui-net.Framework.State.Browser.Interop`, which synchronizes a shared state value across the runtimes on one Blazor
   page and comes with `formaui-net.Framework.Culture.Browser.Interop`. Its script, served at
   `_content/forma/state-sync/scripts/PageStateSynchronizer.js`, exports `PageStateSynchronizer` and
@@ -1442,7 +1450,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   each following it through a `WebViewStateFollower<TValue>`, and comes with `formaui-net.Framework.Culture.Blazor.WebView`.
   `ApplicationCultureCoordinator.Synchronizer` is the culture's synchronizer, and a culture's switches keep every rule
   they follow.
-- [`FormaTooltip`](docs/tooltip-design.md)'s script has loaded by the time Blazor starts, since Blazor's start waits for
+- [`FormaTooltip`](docs/accepted/tooltip-design.md)'s script has loaded by the time Blazor starts, since Blazor's start waits for
   it to load or fail, so a tap as soon as a page turns interactive shows a control's tooltip. A control the pointer
   already rests on when the script arrives shows its tooltip after the same short delay, where it showed nothing until
   the pointer left the control and came back.
@@ -1451,7 +1459,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 *November 26, 2026*
 
-- [`FormaExplorer`](docs/explorer-design.md#the-parts)'s items pass beneath its header on a phone, where a card's
+- [`FormaExplorer`](docs/accepted/explorer-design.md#the-parts)'s items pass beneath its header on a phone, where a card's
   actions stood over the header as the card scrolled under it.
 
 ## `1.0.0-preview.19`
@@ -1464,19 +1472,19 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaDropDownMenu` and `FormaExplorer`'s review of the selection open that way, where the focus came a round trip after
   the menu showed and could move away from an item a press had just focused; the menu's keys move on from the item a
   press focused, where they moved on from the one the menu last focused.
-- [`FormaLineChart` and `FormaBarChart`](docs/charts-design.md) label their values in a gutter at the plot's inline
+- [`FormaLineChart` and `FormaBarChart`](docs/accepted/charts-design.md) label their values in a gutter at the plot's inline
   start, as wide as the longest label, their marks and time axis standing past it, where the labels stood over the
   marks and covered a line's start on a phone.
-- [`FormaExplorer`](docs/explorer-design.md#the-parts) has no height of its own on a phone, a viewport under 40rem wide,
+- [`FormaExplorer`](docs/accepted/explorer-design.md#the-parts) has no height of its own on a phone, a viewport under 40rem wide,
   or under 40rem tall beneath a coarse pointer, so its items are the page's own list, its header staying at the top of
   what scrolls them, `--forma-explorer-header-inset-block-start` below a host's own bar. A height the host gives it,
   `--forma-explorer-block-size`, keeps it a box.
-- [`FormaDataGrid`](docs/data-view-design.md#at-a-narrow-width) holding a narrow row's parts gives way by priority, as
+- [`FormaDataGrid`](docs/accepted/data-view-design.md#at-a-narrow-width) holding a narrow row's parts gives way by priority, as
   one holding none does, and turns narrow below `36rem` of its own width, as the list and the cards do, or where the
   columns it never drops no longer fit, where it turned narrow wherever a column would drop, a desktop's pane among
   them, and kept its columns and its actions column on a phone where they fit. A narrow row of the grid or the list
   stands a touch target tall under a coarse pointer, and the grid's narrow head holds its menu at its end.
-- [`FormaVirtualize`](docs/virtualization-design.md#sizes-and-measurement) follows the nearest ancestor that scrolls its
+- [`FormaVirtualize`](docs/accepted/virtualization-design.md#sizes-and-measurement) follows the nearest ancestor that scrolls its
   list now, or the page where none does, chosen again as it measures, where it took the nearest ancestor that could
   scroll and, in a container that grew with its content, drew every item.
 
@@ -1484,7 +1492,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 *November 26, 2026*
 
-- [`FormaDataGrid`](docs/data-view-design.md#at-a-narrow-width) takes `ThumbnailTemplate`, `ItemTemplate` and
+- [`FormaDataGrid`](docs/accepted/data-view-design.md#at-a-narrow-width) takes `ThumbnailTemplate`, `ItemTemplate` and
   `ActionsTemplate`, and given them, a grid too narrow for its columns draws each item as its thumbnail, its name and
   its detail, on two lines or three, each cut short rather than wrapped, drawing its columns again once its width
   holds them. `FormaExplorer`'s details do. At a narrow width `FormaDataList` stacks an item's name above its detail,
@@ -1514,15 +1522,15 @@ set out. What Forma gained before its first release, month by month, is in [the 
 *November 26, 2026*
 
 - In Blazor Hybrid, a web view's document takes the language and direction of the application's latest switch, as
-  [the culture design](docs/culture-design.md#one-culture-for-the-application) sets out. Two switches made while the
+  [the culture design](docs/accepted/culture-design.md#one-culture-for-the-application) sets out. Two switches made while the
   web view was starting could reach it in the other order and leave it in the earlier one's, laying a Hebrew page out
   left to right. A culture route page's interactive landings, reported while its runtime registers, keep their order
   the same way, where the earlier of two could decide the page's culture.
 - Of two switches a circuit, a WebAssembly runtime or a web view with a culture of its own requests while it
-  registers, the later decides the culture, as [the culture design](docs/culture-design.md#the-coordinator) sets out,
+  registers, the later decides the culture, as [the culture design](docs/accepted/culture-design.md#the-coordinator) sets out,
   where the earlier could reach the page's culture coordinator last and be accepted after it. The earlier switch's
   task then completes as canceled, changing nothing.
-- Components refuse a parameter they can't honor as soon as it's set, as [the security design](docs/security-design.md#two-kinds-of-input)
+- Components refuse a parameter they can't honor as soon as it's set, as [the security design](docs/accepted/security-design.md#two-kinds-of-input)
   sets out: `FormaExplorer`'s negative `TotalCount` or `TotalBytes` and a `PageSize` below one, `FormaSplitter`'s
   `PixelsPerUnit` and `FormaDataCards`' `CardSize` of zero or less, and `FormaDateTimePicker`'s `Offset` of a part of a
   minute or more than fourteen hours, which a `DateTimeOffset` can't hold. An earliest date or value after the latest,
@@ -1533,7 +1541,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   the host gave. An `Accept` naming a type that isn't an image throws an `ArgumentException`, where the picker took
   every image in its place: to migrate, leave `Accept` unset on an image picker that took a type other than images.
 - `AddressPolicy` decides which addresses may be written where, by what each is to its element, a link or a source of
-  one kind, as [the security design](docs/security-design.md#what-forma-writes-into-a-page) sets out.
+  one kind, as [the security design](docs/accepted/security-design.md#what-forma-writes-into-a-page) sets out.
   `RichContentMarkupPolicy` judges an address by the element it belongs to, so a document's link keeps no `data:` or
   `blob:` address, its image no `mailto:` or `tel:` one, and its video or audio only a `data:` address of its own kind.
   `FormaComposer`'s link and image dialogs refuse an address their element doesn't allow, and `FilePlayerProvider` plays
@@ -1561,7 +1569,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   read as the browser reads it, so a `javascript:` address behind a control character or split by a tab no longer
   stands in the canvas until the document is sanitized.
 - What the browser sends that can't be used is refused and logged at `Debug` under the component that received it, as
-  [the security design](docs/security-design.md#two-kinds-of-input) sets out, where it threw back at the browser or,
+  [the security design](docs/accepted/security-design.md#two-kinds-of-input) sets out, where it threw back at the browser or,
   rendered, ended the circuit on the Server and the application in Blazor Hybrid. Among what ended it were a size past
   any number in a `FormaFrame` placement, a `FormaSplitter` drag, a `FormaVirtualize` viewport, a `FormaFreezePane`
   state or a `FormaDataGrid` column's width, and a year past any date in `FormaCalendar`'s dropdowns.
@@ -1569,7 +1577,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   finite coordinates, and a dismissal only with a behavior and a reason the router has; the host's routes reach
   `IInputActionHandler` the same way.
 - Every style Forma writes from data takes it as a typed CSS value, as
-  [the security design](docs/security-design.md#what-forma-writes-into-a-page) sets out. `CssStyleBuilder.Add` takes a
+  [the security design](docs/accepted/security-design.md#what-forma-writes-into-a-page) sets out. `CssStyleBuilder.Add` takes a
   declaration's value as a `CssLength` or a `CssColorValue`, conditionally for a length, and `AddDeclarations` adds
   CSS text, which `Add` took as a string. `ToolbarOption.Swatch` is a `CssColorValue`, where `FormaToolbar` wrote the
   string it was given into its style. To migrate, pass a length or a color to `Add`, call `AddDeclarations` for CSS
@@ -1578,12 +1586,12 @@ set out. What Forma gained before its first release, month by month, is in [the 
   a family from a host's options that isn't one, such as one carrying a declaration of its own, is offered unpreviewed.
 - A culture name the page's culture coordinator delivers that the platform defines no culture by, such as `qq-ZZ`,
   is refused and logged at `Debug` before the application's `ICultureProvider` is asked for it, as
-  [the culture design](docs/culture-design.md#the-applications-cultures) sets out, where the provider was asked and
+  [the culture design](docs/accepted/culture-design.md#the-applications-cultures) sets out, where the provider was asked and
   its failure logged at `Error`, and where, with no provider, the platform made a culture up for the name. No message
   the culture coordination or culture routing logs above `Debug` names a culture, a route's token or an address the
   browser sent.
 - An action or a dismissal an `InputRegistration` refuses is logged under the component that owns the registration,
-  its category and its identity, as [the security design](docs/security-design.md#two-kinds-of-input) sets out, where
+  its category and its identity, as [the security design](docs/accepted/security-design.md#two-kinds-of-input) sets out, where
   it was logged under `InputRouter`. `InputRegistration` takes the owner's `IJSEnvironment` after the router: to
   migrate, pass a component's `Context.JS`, or the environment a service builds for itself.
 - `JSTransfer.ReadJsonAsync<TValue>` reads what the browser sent through the transfer as a type of the receiver's own,
@@ -1591,7 +1599,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   number past what a double holds among them, with a `JSTransferException` whose `IsRefused` is true, as a transfer
   carrying no value and a text escaping half a surrogate pair are refused now too.
 - What a script answers a call Forma makes is refused and logged at `Debug` where it isn't the value the call reads,
-  as [the security design](docs/security-design.md#two-kinds-of-input) sets out. A `FormaFreezePane` whose first state
+  as [the security design](docs/accepted/security-design.md#two-kinds-of-input) sets out. A `FormaFreezePane` whose first state
   carried a frozen extent past any number ended the circuit on the Server, and a malformed answer to the DOM watcher's
   or engine's calls was logged as a `Warning`. `JSTransfer.Deserialize` and `ReadJsonAsync<TValue>` read every number
   strictly, whatever the contract allows, so a text such as `"Infinity"`, which the web's defaults read as a number, is
@@ -1605,7 +1613,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaSlider` keeps its value where the browser sends one outside its bounds, which it took, or one it can't read,
   for which it fell to `Min`. `FormaColorPicker`'s swatch shows the color the picker holds, never the text typed.
 - `FormaFileUploader` reads a file up to `FileUploaderOptions.MaxFileSize`, 10 MiB unless a host sets another, as
-  [the security design](docs/security-design.md#limits) sets out. A file the browser says is larger is refused as too
+  [the security design](docs/accepted/security-design.md#limits) sets out. A file the browser says is larger is refused as too
   large before any of it is read, and one that runs past the cap fails, where the uploader read every file to the size
   the browser gave. `FormaExplorer`'s uploads are capped at `Constraints.MaxFileBytes`, or at the uploader's cap where it
   is zero, and `FormaComposer`'s attachments at the picker's `MaxFileSize`, or at the uploader's cap where it sets none;
@@ -1648,13 +1656,13 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - `FormaPasswordBox` stands outside a form, as the other inputs do, where it threw an `ArgumentNullException` for
   `editContext` as it was drawn.
 - A data view hands the focus to the item after one a command took away, else the one before, else the empty state's
-  first control, where the command was confirmed in a dialog first, as [the data view design](docs/data-view-design.md)
+  first control, where the command was confirmed in a dialog first, as [the data view design](docs/accepted/data-view-design.md)
   sets out: the dialog handed the focus back to the control that opened it, which had gone with its item, and left it
   on the page's body. A popover whose trigger went the same way hands the focus on as well.
-- [`FormaTooltip`](docs/tooltip-design.md) is a short text describing a control, shown beside it on hover, focus and
+- [`FormaTooltip`](docs/accepted/tooltip-design.md) is a short text describing a control, shown beside it on hover, focus and
   tap, which the control names in its `aria-describedby`. The browser interop's initializer shows it on every page, a
   statically rendered one and a web view's among them; Escape and a press elsewhere hide it.
-- A control disabled with a reason stays reachable and says why, as [the tooltip design](docs/tooltip-design.md) sets
+- A control disabled with a reason stays reachable and says why, as [the tooltip design](docs/accepted/tooltip-design.md) sets
   out: `FormaButton`, `FormaToggleButton`, `FormaCloseButton`, `FormaEyeButton`, every input that takes `Disabled`, the
   drop-down and overflow menus and their items, `FormaToolbar` and `FormaStatusStrip`, `FormaSortableList` and
   `FormaComposer` with its bars and presets take a `DisabledReason`, and `ToolbarItem`, `SelectOption` and `ShareAction`
@@ -1690,7 +1698,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   among them. In the light theme they take the emphasis, a little darker than the solid several drew in.
 - In forced colors a chart draws every series, mark and legend key in the text color, where a bar's and a mark's key
   could vanish, and a printed chart keeps its bars, markers and keys, each bar but the first in a texture of its own, as
-  [the charts design](docs/charts-design.md) sets out.
+  [the charts design](docs/accepted/charts-design.md) sets out.
 - `FormaStepper`'s current marker takes its fill and border from `--forma-stepper-current-marker-bg-color`, the active
   color where it's unset, so a theme can fill it in a shade its number reads on apart from the completed steps' marks.
 
@@ -1715,7 +1723,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A chart's table, hidden from view for assistive technology, no longer widens a page narrower than its columns.
 - `FormaLineChart` draws a span: with `Range` set to `ChartRange.Span` it runs from `Start` to `End`, or from its first
   point's time to its last's where either is null, each point at its own time, and labels round steps of the calendar
-  from minutes to years, as [the charts design](docs/charts-design.md) sets out. A `ChartPoint` carries a `Mark`, a
+  from minutes to years, as [the charts design](docs/accepted/charts-design.md) sets out. A `ChartPoint` carries a `Mark`, a
   `ChartMark` the line chart draws in a shape of its own and keys in the legend, and a `Note`, each given beside the
   point's value in the readout and the table. A `ChartSeries` that `IsFilled` washes the area beneath its line,
   `IncludeZero` fits a line chart's scale to its values where it is false, and either chart's `ShowTable` puts its
@@ -1746,7 +1754,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   at the strip's far end. Every tab is a link, so a statically rendered page goes between pages through them.
 - `FormaLineChart` and `FormaBarChart`, in the new package `formaui-net.Blazor.Charts`, draw one to four `ChartSeries` over
   a `ChartRange`, an hour of minutes, a day of hours, thirty days or thirteen months, ending with the period that holds
-  `End` or now, as [the charts design](docs/charts-design.md) sets out. Each `ChartPoint` stands in the period holding its
+  `End` or now, as [the charts design](docs/accepted/charts-design.md) sets out. Each `ChartPoint` stands in the period holding its
   time on the clock of the host's `TimeProvider`, and a period without a value is a gap, never a zero. Either chart marks
   a `ChartThreshold`, the line chart fills a `ChartBand` between two series, and `ValueFormat` writes the values. A
   series keeps the color, the dash and the marker of its place, the colors the tokens `--chart-series-1-color` to
@@ -1780,7 +1788,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A [`FormaExplorer`](docs/component-catalog.md#formaexplorer) held short keeps its header whole while its upload
   panel is open, the media beneath it giving way first and the panel then scrolling what it holds. The
   panel kept its full height, pushing the media out of the explorer.
-- A [`FormaDataView`](docs/data-view-design.md#accessibility-keyboard-and-direction) hands the focus of an item taken away, held by the
+- A [`FormaDataView`](docs/accepted/data-view-design.md#accessibility-keyboard-and-direction) hands the focus of an item taken away, held by the
   item or by a control inside it, to the item after it, else the one before it, else the first control its empty
   state draws, as a command run from a row's menu deleting the row takes the row. The focus fell to the page.
 - [`FormaShareMenu`](docs/component-catalog.md#formasharemenu) shares from a statically rendered page: its trigger
@@ -1788,7 +1796,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   runs are drawn disabled. Its trigger was disabled.
 - A host's own routes, those its `InputRouterOptions` declares and its `IInputActionHandler` performs, answer on every
   interactive page that renders a Forma component, from that component's first render. They answered only once a
-  component on the page had registered with the [input router](docs/input-router-design.md).
+  component on the page had registered with the [input router](docs/accepted/input-router-design.md).
 - `FormaCommandPalette` searches the commands a host hands it as `PaletteCommand`s, each a name, the `Place` it lives,
   an optional `Icon` and the `Url` it goes to or the action it `Run`s, in a dialog the host opens through `Open`, from a
   button or from a shortcut it routes. Every word typed narrows the commands to those whose name or place holds it,
@@ -1817,13 +1825,13 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `ThumbnailSource` named.
 - `FormaExplorerThumbnail` takes the `Item` it depicts in place of its `Resource`. To migrate, pass the catalog item
   the resource came from.
-- A virtualizing [`FormaDataView`](docs/data-view-design.md#virtualization-and-the-scroll-region) shows the items it
+- A virtualizing [`FormaDataView`](docs/accepted/data-view-design.md#virtualization-and-the-scroll-region) shows the items it
   hasn't drawn as loading, a muted shape pulsing where each will stand: a bar for each of a grid row's values and its
   box, a bar for a list's row, and as many cards as a row of cards holds. The items a scroll uncovers stand that way
   at once, before a circuit's round trip has drawn them, and the range it reaches while its slice is on its way. A
   column's `PlaceholderTemplate` still takes the bar's place in its cells. They stood empty, the scrolled-to range
   showing nothing until the slice answered.
-- [`FormaVirtualize`](docs/virtualization-design.md#sources) draws the range a scroll reaches as placeholders while its
+- [`FormaVirtualize`](docs/accepted/virtualization-design.md#sources) draws the range a scroll reaches as placeholders while its
   slice is on its way, where it kept the range it left drawn until the slice answered, and each spacer carries the
   room it counts an item at as `--forma-virtualize-item-size`, so an owner can draw placeholders in it.
 - `--loading-bg-color` is the tone of a shape standing for content still loading, a placeholder's.
@@ -2159,7 +2167,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 *November 12, 2026*
 
-- A [`FormaDataView`](docs/data-view-design.md#accessibility-keyboard-and-direction) gives the focus back to an item
+- A [`FormaDataView`](docs/accepted/data-view-design.md#accessibility-keyboard-and-direction) gives the focus back to an item
   whose box went while holding it, as turning the selection mode off takes the boxes away, in Safari too, which drops
   such a focus without saying so; it fell to the page there.
 - [`FormaDialog`](docs/component-catalog.md#formadialog) hands the focus back, as it closes, to what held it as the
@@ -2195,17 +2203,17 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `Previous`. Parameters, which a caller naming its arguments names anew: `IDataViewInteraction.ToggleSelectionAsync`
   takes `isSelected`, `FormaDataView`'s selection handlers take `isAdditive` and `HandleSeekAsync` takes `isLast`, and
   `DataViewSort.ThenApply` takes `orderedItems`.
-- [`FormaExplorer`](docs/explorer-design.md)'s `SelectedItems` and `SelectedItemsChanged` parameters were `Selected`
+- [`FormaExplorer`](docs/accepted/explorer-design.md)'s `SelectedItems` and `SelectedItemsChanged` parameters were `Selected`
   and `SelectedChanged`, bound as `@bind-SelectedItems`. A page still passing an old name renders it as an attribute of
   the explorer's root rather than failing to build.
-- A [`FormaDataGrid`](docs/data-view-design.md#accessibility-keyboard-and-direction) row's box is named for its item,
+- A [`FormaDataGrid`](docs/accepted/data-view-design.md#accessibility-keyboard-and-direction) row's box is named for its item,
   "Select Hammer", where the data view's `ItemName` names the items, as the boxes of the list, the cards and the tree
   are; it said "Select Row" in every row. `IDataView` declares `NamesItems`.
-- `CatalogProviderItems` is gone: [`FormaDataView`](docs/data-view-design.md) pages and appends a provider's items, and
+- `CatalogProviderItems` is gone: [`FormaDataView`](docs/accepted/data-view-design.md) pages and appends a provider's items, and
   `ReadAllAsync` reads a whole query where a surface needs every item.
 - `CatalogHistory` is `ExplorerHistory`, in `Forma.Framework.Explorer.Navigation`, the history of the folders an explorer
   has visited.
-- [`FormaExplorer`](docs/explorer-design.md#the-parts) takes its selection from the data view it browses through,
+- [`FormaExplorer`](docs/accepted/explorer-design.md#the-parts) takes its selection from the data view it browses through,
   which decides what may be selected and how many, where the explorer kept a selection of its own beside it. Its parts
   read the selection as `IExplorerSelectionView`, folders first, and `IExplorerSelectionInteraction` takes an item out
   with `DeselectAsync`. `CatalogSelection` and `ICatalogSelectionView` are gone; a part reads `IExplorerSelectionView`
@@ -2214,13 +2222,13 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `IExplorerContentInteraction.ToggleGroupAsync`, `IExplorerItemInteraction.ActivateAsync` and
   `ExplorerItemManager.OnActivate` are gone with the explorer's own views: the data view groups, folds and activates the
   explorer's items, and `ExplorerGrouping.Define` gives the groups it gathers them into.
-- A [`FormaExplorer`](docs/explorer-design.md#decision-summary) opened with `SelectOnOpen` is a picker that keeps its
+- A [`FormaExplorer`](docs/accepted/explorer-design.md#decision-summary) opened with `SelectOnOpen` is a picker that keeps its
   choices as the reader moves between folders, where a move cleared them. Its selection bar stands beneath its
   toolbar throughout, its count a button opening the choices for review, each with the folder it stands in and a
   button removing it; where `AcceptedResourceKinds` names folders, Choose This Folder chooses the folder the reader is
   in. `IExplorerView` declares `CanSelect` and `GetSelectedItemLocation`, and `IExplorerSelectionInteraction` declares
   `DeselectAsync`.
-- [`FormaExplorer`](docs/explorer-design.md#decision-summary) follows a move to another folder itself, so a host that
+- [`FormaExplorer`](docs/accepted/explorer-design.md#decision-summary) follows a move to another folder itself, so a host that
   leaves `CurrentFolder` unbound, as the composer's stored-files dialog does, sees the breadcrumbs, Up and a new
   folder's place follow the reader; they stayed at All Media.
 - The composer's [stored-files dialog](src/AddOns/Forma.AddOns.Composer.Plugins.Explorer/README.md#register) browses
@@ -2233,13 +2241,13 @@ set out. What Forma gained before its first release, month by month, is in [the 
   once, and a dialog closed while its body answers inserts nothing; the body's `TryConfirmAsync` is cancelled then. A
   plugin's dialog hands the focus back to what opened it as it closes; it left the page while still open, which
   dropped the focus.
-- [`FormaExplorer`](docs/explorer-design.md#decision-summary) lets a folder be chosen only where
+- [`FormaExplorer`](docs/accepted/explorer-design.md#decision-summary) lets a folder be chosen only where
   `CatalogConstraints.AcceptedResourceKinds` names folders, `contentType:image;folder`, and enters a folder a press
   lands on otherwise, in the selection mode too; an explorer whose accepted kinds name none chose folders all the same.
   `CatalogResourceFilter` takes `folder` as a content type, `AcceptsFolders` saying whether a filter takes folders,
   while a glob names files alone. `OnFileActivated` hands the host a file activated by a press or Enter, in place of
   opening its preview.
-- [`FormaDataView`](docs/data-view-design.md#selection) activates an item a press lands on where
+- [`FormaDataView`](docs/accepted/data-view-design.md#selection) activates an item a press lands on where
   `CheckedSelectionOptions.ChecksOnPress` has a press check boxes and the item cannot be selected, so a reader opens a
   folder a picker will not let them choose; such a press did nothing.
 - A [`CatalogQuery`](src/Framework/Forma.Framework.Catalog/README.md#providers) names the kinds of item it asks for in
@@ -2247,7 +2255,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   before it pages, so its slice, positions and counts describe those kinds alone; a provider that ignores them answers
   wrongly once anything asks for one kind alone; `GetKind` answers a resource's kind as it does an item's.
   `ReadAllAsync` reads every item a query asks for, a slice at a time.
-  [`FormaExplorer`](docs/explorer-design.md#decision-summary) asks its `ItemsProvider` for files alone, its folders
+  [`FormaExplorer`](docs/accepted/explorer-design.md#decision-summary) asks its `ItemsProvider` for files alone, its folders
   coming from `Folders`; a folder a provider listed among its files was shown among them.
 - Forma's packages build against .NET 11.0.0 and depend on its released packages, `11.0.0` in place of the release
   candidate's `11.0.0-rc.3.26522.148`, whose ASP.NET Core packages carry published security advisories, and of
@@ -2292,7 +2300,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   it unmarked.
 - [`FormaInputInspector`](docs/component-catalog.md#formainputinspector) carries `data-forma-inspecting` on its
   element while it listens.
-- Tab returns into a [`FormaDataTree`](docs/data-view-design.md#the-tree) at the node last focused in it, and into a
+- Tab returns into a [`FormaDataTree`](docs/accepted/data-view-design.md#the-tree) at the node last focused in it, and into a
   sidebar at its current node, each falling back to the current node and then the first. A node Tab returns to that is
   removed or closed over while the focus is elsewhere hands the return to the node taking its place, and the page's
   focus stays where it is. A tree whose rows carry the focus returned it to the current node or the first.
@@ -2331,39 +2339,39 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A [`DataViewRequest`](src/Blazor/Forma.Blazor.DataView/README.md#items-from-a-provider) says whether it reads the
   content the views beside a tree show at the current node, or a node's children for the tree, in its `Kind`, so a
   provider tells the two apart even at the roots.
-- [`FormaDataView`](docs/data-view-design.md#selection) takes `IsItemDisabled`, `CanSelectItem`, `CanActivateItem`
+- [`FormaDataView`](docs/accepted/data-view-design.md#selection) takes `IsItemDisabled`, `CanSelectItem`, `CanActivateItem`
   and `CanFocusItem`, rules each view draws and every path applies: a disabled item is muted and neither selected
   nor activated, one that cannot be selected still activates and says nothing of whether it is selected, one that
   cannot be activated never becomes the current node, and one that cannot take the focus draws no marker, the keys
   passing over it and a focus it loses going to the nearest item that has one. `IDataView` declares `IsDisabled`,
   `IsSelectable`, `CanActivate`, `CanFocus` and `IsMuted`, which a host's own view implementing it implements.
-- [`FormaDataView`](docs/data-view-design.md#extending-the-data-view) takes `ItemAttributes`, the attributes and
+- [`FormaDataView`](docs/accepted/data-view-design.md#extending-the-data-view) takes `ItemAttributes`, the attributes and
   handlers a host gives the row, card, list item or node a view draws for an item, so the whole item can be a drag
   source or a drop target; the view's own attributes win. `IDataView` declares it.
-- A [`FormaDataView`](docs/data-view-design.md#selection) whose `CheckedSelectionOptions.Maximum` is one replaces
+- A [`FormaDataView`](docs/accepted/data-view-design.md#selection) whose `CheckedSelectionOptions.Maximum` is one replaces
   its choice: checking a second item chooses it in one change, a Shift range chooses the item it reached, and no
   master control is drawn. It refused the second item and muted the rest. A Shift range reaches the data view's
   owner in order from its anchor to the item reached.
-- [`FormaDataView`](docs/data-view-design.md#sorting-paging-and-the-address) takes `DefaultSort`, the sort it opens
+- [`FormaDataView`](docs/accepted/data-view-design.md#sorting-paging-and-the-address) takes `DefaultSort`, the sort it opens
   in before any view draws, which the address leaves out, and `RequiresSort`, which keeps a sort applied: a header
   turns its direction rather than clearing it, and a cleared sort returns to the default. A column's
   `IsDefaultSortColumn` is gone; a grid that opened by a column names that column's sort as the data view's
   `DefaultSort`, by the column's sort name.
-- [`FormaDataView`](docs/data-view-design.md#sorting-paging-and-the-address) takes `AppendMode`, which appends each
+- [`FormaDataView`](docs/accepted/data-view-design.md#sorting-paging-and-the-address) takes `AppendMode`, which appends each
   page to the items from a Load More action its views draw after them, and as the reader reaches their end where it
   is `Automatic`: one request answers both, a failed page is offered again, a new run drops a late page, a page that
   read positions it left out whole reads on, and the footer says how many items show. A `DataViewPage` says how many
   positions it read, `ReadCount`, whether more follow, `HasMore`, and how many positions the source holds,
   `PositionCount`, which the paginator counts pages in. `IDataView` declares `IsVirtualizing`, `ItemCount` and
   `MoreContent`, and `IDataViewInteraction` declares `LoadMoreAsync`.
-- [`FormaDataView`](docs/data-view-design.md#the-views) takes `Layout`, which hands the arrangement of its views and
+- [`FormaDataView`](docs/accepted/data-view-design.md#the-views) takes `Layout`, which hands the arrangement of its views and
   footer to the host under `Host`: the host places the views, a sidebar tree among them, inside the data view's
   content, and the footer where it places the new `FormaDataViewFooter`, the data view drawing none of its own; its
   arrangement fills the data view's region, so each of its places scrolls within itself. `BuiltIn` keeps the data
   view's own arrangement. `IDataView` declares `Layout`. `IDataViewInteraction.UnregisterView` takes the
   registration a view made, rather than its key, so a view drawn afresh under the same key keeps its registration;
   it lost it as the one it replaced went, which left the data view with no view to show.
-- [`FormaDataView`](docs/data-view-design.md#accessibility-keyboard-and-direction) takes `EnableItemFocus`, which gives
+- [`FormaDataView`](docs/accepted/data-view-design.md#accessibility-keyboard-and-direction) takes `EnableItemFocus`, which gives
   the items of a list, cards or a grid the focus where no selection is on: one tab stop, the arrows moving the focus
   alone, and Enter and a press activating the item. `CheckedSelectionOptions.ChecksOnPress` has a press check an
   item's box rather than activate it, as a selection mode does, Enter still activating it, and turning a selection
@@ -2373,30 +2381,30 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - Under WebAssembly, a [`FormaCheckBox`](docs/component-catalog.md#formacheckbox) with `PreventDefault` is drawn in the
   state its caller sets on a click, and so is every data view's box; the browser undid the click's toggle after the
   state was drawn, so a box stayed unchecked though its item was selected.
-- A selection the host hands [`FormaDataView`](docs/data-view-design.md#selection) through `SelectedItems` redraws
+- A selection the host hands [`FormaDataView`](docs/accepted/data-view-design.md#selection) through `SelectedItems` redraws
   every view's items it changes; a view drawn in the host's content kept drawing the selection it last drew, so a
   box the host cleared, or one it refused, stayed checked.
-- A disabled item in a [`FormaDataView`](docs/data-view-design.md#selection)'s list, cards, grid or tree is drawn muted
+- A disabled item in a [`FormaDataView`](docs/accepted/data-view-design.md#selection)'s list, cards, grid or tree is drawn muted
   with no selection on, and an item that takes the focus itself, or a tree's node, is `aria-disabled`; a view muted
   it only while a selection was on, and nothing announced it disabled.
-- A sidebar [`FormaDataTree`](docs/data-view-design.md#the-tree) takes `RootsItem`, an item of the host's that
+- A sidebar [`FormaDataTree`](docs/accepted/data-view-design.md#the-tree) takes `RootsItem`, an item of the host's that
   stands for the roots first among the top-level nodes, current while the roots are, so choosing it takes the
   reader back to them; a sidebar offered no way back to the roots of its own once a node was current.
-- [`FormaDataView`](docs/data-view-design.md#hierarchy) raises `OnCurrentItemChanging` before a move into a node
+- [`FormaDataView`](docs/accepted/data-view-design.md#hierarchy) raises `OnCurrentItemChanging` before a move into a node
   changes anything, with a `DataViewCurrentItemChange` naming the node and the one before it, whose `Refuse()`
   leaves the current node, the page and the items as they were; a move made while the host is still answering
   supersedes the one it answers.
-- [`FormaDataView`](docs/data-view-design.md#accessibility-keyboard-and-direction) takes `TabOrder`, whose
+- [`FormaDataView`](docs/accepted/data-view-design.md#accessibility-keyboard-and-direction) takes `TabOrder`, whose
   `ActiveItem` takes every item's own controls out of the Tab sequence but the active item's, the one holding the
   focus or a collection's tab stop, so Tab enters a collection of hundreds of items once and leaves it after one
   item's controls; `EveryItem`, the default, keeps every control in the sequence. Shift+F10 and the Menu key on an
   item press the control inside it that carries `data-item-actions`, and the focus comes back to the item as its
   actions close. A grid row being edited keeps its editors in the sequence.
-- In a [`FormaDataView`](docs/data-view-design.md#the-views), a list's items, the cards and a tree's nodes draw in
+- In a [`FormaDataView`](docs/accepted/data-view-design.md#the-views), a list's items, the cards and a tree's nodes draw in
   their views' styles: a row stands on the target step, a node is indented by its depth, a selected, current,
   disabled or hovered item shows it, and a group heading over the list's or the cards' groups reads from its start
   with its count in the supporting tone. They drew unstyled, each drawn outside its view's style scope.
-- [`FormaDataView`](docs/data-view-design.md#hierarchy) takes `InitialOpenKeys`, the keys of the nodes that start
+- [`FormaDataView`](docs/accepted/data-view-design.md#hierarchy) takes `InitialOpenKeys`, the keys of the nodes that start
   open, each opened once as the level holding it first loads, so a provider is asked for the branches on the way to
   them alone and a named node the reader closes stays closed. A node that becomes current is revealed in any tree,
   plain or a sidebar, its ancestors opened once the data view knows the path from a root, which also reveals a
@@ -2412,7 +2420,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A [`CatalogFolderTree`](src/Framework/Forma.Framework.Catalog/README.md#building-a-surface) leaves out a folder whose
   key an earlier folder holds, as it found only the first by that key; it listed both among their parent's children,
   so a surface drew two folders for one key.
-- [`FormaExplorer`](docs/explorer-design.md#the-parts)'s sidebar is the data view's tree over its folders, with All
+- [`FormaExplorer`](docs/accepted/explorer-design.md#the-parts)'s sidebar is the data view's tree over its folders, with All
   Media first among them, and chooses where the reader is without selecting: a folder is selected in the content,
   where it is listed beside the files, and the sidebar's rows draw no selection box. Every folder holding folders
   still starts open, and a folder's count, actions, drag and drop are where they were. `IExplorerSidebarView`,
@@ -2420,7 +2428,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `.forma-explorer-folder-row`, `.forma-explorer-folder-target`, `.forma-explorer-folder-twisty` or
   `.forma-explorer-folder-name` finds the tree's `.forma-data-tree-node`, its disclosure and
   `.forma-data-tree-node-name`.
-- [`FormaExplorer`](docs/explorer-design.md#the-parts) shows its content through a `FormaDataView`: a location lists
+- [`FormaExplorer`](docs/accepted/explorer-design.md#the-parts) shows its content through a `FormaDataView`: a location lists
   its child folders before its files, All Media leading with the top-level folders; its pager, its Load More action
   and its status are the data view's, under `.forma-explorer-footer`, the action staying beside the watch of the end
   where `InfiniteScroll` is `Automatic`; and a page appended raises no `OnPageChanged`. A move into another folder
@@ -2433,7 +2441,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - A [`FormaFreezePane`](docs/component-catalog.md#formafreezepane) measures its frozen region again when a frozen part
   moves by a change of its style or class, as a grid's frozen columns do when a selection turns on; it kept the region
   it had measured, so the content came to rest beneath the frozen columns.
-- [`FormaExplorer`](docs/explorer-design.md#the-parts)'s selection holds files and folders together, and `OnDelete`,
+- [`FormaExplorer`](docs/accepted/explorer-design.md#the-parts)'s selection holds files and folders together, and `OnDelete`,
   `OnDrop` and `OnRename` each take files and folders alike. A deletion or a drop is validated whole before it is
   raised, and refused whole, `OnRejected` naming the item and `CatalogRejectionReason.NotPermitted` where it may not be
   deleted or moved, or `FolderCycle` where a folder would move into itself or a folder beneath it; a selected folder
@@ -2445,19 +2453,19 @@ set out. What Forma gained before its first release, month by month, is in [the 
   where it read `Folder`, `SourceFolder` and `TargetFolder`. `CatalogSelection` holds both kinds, `SelectionLimit`
   counting them together. Choosing a folder cleared the files selected and the reverse, a drop of a selection skipped
   the items that couldn't move, and several folders deleted raised one callback each.
-- [`FormaExplorer`](docs/explorer-design.md#the-parts)'s list is the data view's list at its dense step, the names
+- [`FormaExplorer`](docs/accepted/explorer-design.md#the-parts)'s list is the data view's list at its dense step, the names
   flowing into as many columns as the width holds and the page growing downward, an item's actions leading its
   thumbnail and the selection mode's box taking their place; the rows take the focus as the thumbnails do. The list
   scrolled further columns sideways behind arrows. `FormaExplorerListView` is gone, and a stylesheet addressing its
   `.forma-explorer-list-item` or `.forma-explorer-list-item-name` finds the list's `.forma-data-list-item` and
   `.forma-data-list-item-name`.
-- [`FormaExplorer`](docs/explorer-design.md#the-parts)'s details are the data view's grid, the actions and name
+- [`FormaExplorer`](docs/accepted/explorer-design.md#the-parts)'s details are the data view's grid, the actions and name
   columns frozen as the others scroll, and its sort is the data view's: a column's header and the toolbar's sort
   menu set one sort, which the header marks and the menu shows. In the selection mode the grid's box column stands
   where the actions column stood, and the rows take the focus as the thumbnails do. `FormaExplorerDetailsView` is
   gone, and a stylesheet addressing the table's `.forma-explorer-details-row` or `.forma-explorer-details-table`
   finds the grid's `.forma-data-grid-row` and `.forma-data-grid`.
-- [`FormaExplorer`](docs/explorer-design.md#the-parts)'s thumbnails are the data view's cards at their compact density,
+- [`FormaExplorer`](docs/accepted/explorer-design.md#the-parts)'s thumbnails are the data view's cards at their compact density,
   each the thumbnail and the name. They hold one tab stop with the selection mode off, the arrows moving the focus
   alone, a press or Enter opening a folder or previewing a file; in the selection mode a press or Space checks a
   card's box and Enter still opens it, the focus staying on its card as the mode changes. Their group headings and
@@ -2470,7 +2478,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `FormaCurrencyInput`, `FormaDatePicker`, `FormaTimePicker` and `FormaDateTimePicker` are edited in the browser's own
   number, date, time and date-and-time inputs, and `FormaSelect` and `FormaMultiSelect` in the browser's own list,
   each posting its value in the invariant form Blazor's form binding reads, whatever culture the page renders in, as
-  [the render modes](docs/component-foundations-design.md#render-modes) set out. `FormaDateRangePicker` posts its
+  [the render modes](docs/accepted/component-foundations-design.md#render-modes) set out. `FormaDateRangePicker` posts its
   committed range, and a `FormaDateTimePicker` bound to a `DateTimeOffset` shows its value and posts it as it
   stands. They drew a disabled trigger or a field with no name, so a plain form sent none of their values.
 - [`DateRange`](docs/component-catalog.md#formadaterangepicker) reads and writes itself as ISO 8601's interval of its
@@ -2499,27 +2507,27 @@ set out. What Forma gained before its first release, month by month, is in [the 
 - An [`InputProfile`](src/Framework/Forma.Framework.Input/README.md#what-an-action-carries) takes `ItemAttribute`,
   and the `InputInfo` an action carries names, as `Item`, that attribute's value on the nearest element under the
   input that holds it, so an owner learns which item of a list a press landed on.
-- A press on a row of a sidebar [`FormaDataTree`](docs/data-view-design.md#the-tree) chooses the node pressed. A grid
+- A press on a row of a sidebar [`FormaDataTree`](docs/accepted/data-view-design.md#the-tree) chooses the node pressed. A grid
   beside the tree that drew twice on its own retired the tokens the tree's rows carried, so the press, and the report
   of the focus it moved, named a node the tree no longer knew and chose nothing; and a press whose focus report
   reached the tree after it chose the node before. `IDataViewInteraction.BeginItemPass` and
   `IDataView.GetItemToken` take the view drawing the items, whose passes retire only the tokens it drew.
-- A text field whose edit the [input router](docs/input-router-design.md#a-fields-pending-edit) commits ahead of
+- A text field whose edit the [input router](docs/accepted/input-router-design.md#a-fields-pending-edit) commits ahead of
   an action it routes reports its change once. The browser reported the same edit again as the field lost the
   focus, so a field's change handlers, `OnChange` among them, ran twice for one edit.
 - A `Try*` call on a [`JSModule`](src/Framework/Forma.Framework.JavaScript.Interop/README.md#writing-a-wrapper)
   whose import was still under way as the module was disposed reports that it didn't run. The release could run
   first, and the call then threw `ObjectDisposedException` into the component that made it.
-- A [culture switch](docs/culture-design.md#blazor-hybrid) made while a Blazor Hybrid web view's page was starting
+- A [culture switch](docs/accepted/culture-design.md#blazor-hybrid) made while a Blazor Hybrid web view's page was starting
   stands. The page took the culture it started in for a switch of its own and switched the application back to it.
 - [`IsCultureFollowing`](src/Framework/Forma.Framework.Culture.Blazor.WebView/README.md#culture-routing) tells only
   the navigation that moves a web view's address into the application's culture. It also told Back or Forward onto
   the page that navigation landed at, so a handler guarding the user's work let that traversal through.
-- A web view that [follows](docs/culture-design.md#culture-addresses-across-web-views) two culture switches in quick
+- A web view that [follows](docs/accepted/culture-design.md#culture-addresses-across-web-views) two culture switches in quick
   succession stays in the later one. The earlier switch's address, landing after the later switch, switched the
   application back.
 - A navigation a web view makes to another culture's
-  [address](docs/culture-design.md#culture-addresses-across-web-views) after its navigation handler refused Back or
+  [address](docs/accepted/culture-design.md#culture-addresses-across-web-views) after its navigation handler refused Back or
   Forward switches the application. It took the application's culture instead, as a traversal does.
 - A [`FormaSearchBox`](docs/component-catalog.md#formasearchbox) with a `DebounceDelay` raises `OnSearch` on the
   renderer under Blazor Server and in a Blazor Hybrid web view. It raised it on a timer's thread, where the search's
@@ -2533,7 +2541,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
   still receiving, such as a long inline picture's address. It went on with what had arrived, so the image dialog
   asked for an address already entered.
 - A field that leaves its form while its text can't follow the reader's edits takes with it the message
-  [the edit boundary](docs/browser-transfer-design.md#the-edit-boundary) shows on it. The message stayed in the form,
+  [the edit boundary](docs/accepted/browser-transfer-design.md#the-edit-boundary) shows on it. The message stayed in the form,
   which then never validated.
 - A [`FormaComposer`](docs/component-catalog.md#formacomposer) whose editor's text can't follow the reader's edits
   says so on its field, as the text inputs do, and takes it off once it can. Its commands and its form's actions
@@ -2548,25 +2556,25 @@ set out. What Forma gained before its first release, month by month, is in [the 
   [`FormaDateTimePicker`](docs/component-catalog.md#formadatetimepicker) is still receiving, and the picker says on
   its field when its text can't follow the reader's edits, as the text inputs do. The form went on with the time
   that had arrived, and the picker stopped without a word.
-- A text field whose [edit](docs/browser-transfer-design.md#edits) was lost on its way follows the reader again once
+- A text field whose [edit](docs/accepted/browser-transfer-design.md#edits) was lost on its way follows the reader again once
   the application writes a text of its own into it, and an edit still arriving as the write lands gives way to it.
   The field kept saying its text couldn't follow the reader's edits, and its form refused its actions, until the
   reader edited it again. The late edit was applied over the text written.
 - A text field with a maximum length, holding a longer text the application gave it, takes its whole text again
-  [through the transfer](docs/browser-transfer-design.md#the-transfer) after an edit was lost on its way. It refused
+  [through the transfer](docs/accepted/browser-transfer-design.md#the-transfer) after an edit was lost on its way. It refused
   that text as longer than it accepts, and its text couldn't follow the reader's edits.
 - [`JSTransfer.ReadTextAsync`](src/Framework/Forma.Framework.JavaScript.Interop/README.md#writing-a-wrapper) reads a
   streamed value other than a text as `null`, as it reads one carried inline. It threw an
   `InvalidOperationException`.
 - A text field drawn anew, or taken off its page and drawn again, goes on from the
-  [edits](docs/browser-transfer-design.md#edits) it sent before and holds the text the reader left in it. Where its
+  [edits](docs/accepted/browser-transfer-design.md#edits) it sent before and holds the text the reader left in it. Where its
   old element had already left the page, as it can on a slow Blazor Server connection, it numbered its edits afresh,
   so an edit could be dropped or applied to the wrong text, and text not yet sent was lost.
 - A form's actions wait for the hex value a [`FormaColorPicker`](docs/component-catalog.md#formacolorpicker) is still
   receiving, and the picker says on its field when its text can't follow the reader's edits, as the text inputs do.
 - A [`FormaColorPicker`](docs/component-catalog.md#formacolorpicker) holding text that isn't a hex color says so by
   its field's name, in the reader's language. It said so in English, quoting the text.
-- The [culture state](docs/culture-design.md#one-culture-state-per-user-scope) notifies its subscribers once the call
+- The [culture state](docs/accepted/culture-design.md#one-culture-state-per-user-scope) notifies its subscribers once the call
   that switched it has returned. Under Blazor Hybrid the application's culture coordinator was held while they ran, so
   a subscriber waiting on another native window's thread stopped that window's web view from starting or switching.
 - [`Forma.AddOns.Operations.Maui`](src/Framework/Forma.Framework.Browser.Maui/README.md#what-the-reader-gets) keeps
@@ -2615,4 +2623,4 @@ set out. What Forma gained before its first release, month by month, is in [the 
 *November 5, 2026*
 
 - The first release of Forma's packages, each described by its README, with what Forma held at the time in
-  [the features status](docs/features-status.md) and [the catalog](docs/component-catalog.md).
+  [the features status](https://github.com/FormaUI/Forma/blob/v1.0.0-preview.1/docs/features-status.md) and [the catalog](docs/component-catalog.md).

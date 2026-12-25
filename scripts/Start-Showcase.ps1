@@ -17,8 +17,8 @@ The Showcase runs a compiled binary with no hot reload, so what is served is wha
 This builds before running for that reason, and stopping a running Showcase matters for the same one: it
 holds its own output open, so a rebuild fails to copy over it.
 
-The build holds one of the machine's run slots, taken through the tooling of the Dev-Workflows release the
-repository follows, and frees it before the Showcase serves, so a Showcase left running holds none.
+The build is a heavy run of the tooling of the Dev-Workflows release the repository follows, which starts once the
+machine has room and ends before the Showcase serves, so a Showcase left running is part of none.
 
 .PARAMETER Port
 Where to listen. The default is where the browser checks expect to find it.
@@ -152,31 +152,19 @@ Write-Host ("Starting the Showcase on http://localhost:{0}" -f $Port)
 Write-Host 'It runs in the foreground and serves what was last built. Stop it with Ctrl+C.'
 Write-Host ''
 
-if (-not $PSCmdlet.ShouldProcess("the Showcase on port $Port", 'dotnet build in a run slot, then dotnet run')) {
+if (-not $PSCmdlet.ShouldProcess("the Showcase on port $Port", 'dotnet build as a heavy run, then dotnet run')) {
     return
 }
 
 Import-Module (Join-Path $PSScriptRoot 'build' 'Forma.Build.psd1')
 $devWorkflowsModule = Import-DevWorkflowsModule -RepositoryRoot $repositoryRoot
 
-# The slot records the folder it was taken from, so it is taken in the repository's own.
-Push-Location -LiteralPath $repositoryRoot
-try {
-    $slot = & $devWorkflowsModule.ExportedCommands['Enter-RunSlot']
-}
-finally {
-    Pop-Location
-}
-
-try {
+& $devWorkflowsModule.ExportedCommands['Invoke-HeavyRun'] {
     dotnet build $project
 
     if ($LASTEXITCODE -ne 0) {
         throw "The Showcase didn't build, so nothing is served."
     }
-}
-finally {
-    & $devWorkflowsModule.ExportedCommands['Exit-RunSlot'] -Slot $slot
 }
 
 # The environment a launch profile would have set is set here too, so that a clone without one is

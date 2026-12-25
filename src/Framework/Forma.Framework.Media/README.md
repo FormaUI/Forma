@@ -82,7 +82,7 @@ The player renders an `HtmlPlayerFrame`'s `Html` as trusted markup, so a provide
 part of the address it writes into it.
 
 The player loads a frame only from an address its kind allows, as
-[`Forma.Framework.Sanitization`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Sanitization/README.md#addresses)
+[`Forma.Framework.Sanitization`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Sanitization/README.md#addresses)
 sets out: an `EmbeddedPlayerFrame`'s as a frame's source, which takes no `data:` address, and a
 `NativePlayerFrame`'s as a video's. A frame at an address its kind doesn't allow, a provider's
 `javascript:` among them, shows the video unavailable, and the player's log records the refusal
@@ -109,4 +109,4 @@ provider, so a host can serve its own copy of a video it keeps.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).

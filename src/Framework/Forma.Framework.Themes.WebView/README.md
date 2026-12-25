@@ -3,7 +3,7 @@
 One theme choice for a whole application, across every web view in every native window. The application reads its store
 once as it starts, keeps each choice there as it changes, and every document a web view creates draws the choice in
 force from its first paint, as
-[the theme design](https://github.com/FormaUI/Forma/blob/main/docs/theme-design.md#a-blazor-hybrid-web-view) sets out. It
+[the theme design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/docs/accepted/theme-design.md#a-blazor-hybrid-web-view) sets out. It
 works with any web view that implements `IWebViewDocuments`: one that installs a script to run as each document is
 created, and runs a script in the document it shows.
 
@@ -14,8 +14,8 @@ The package comes with `formaui-net.Blazor.WebView`, and `AddFormaWebViewIntegra
 
 | Platform | Package |
 | --- | --- |
-| WPF and Windows Forms | [`formaui-net.Framework.Themes.WebView2`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.WebView2/README.md) |
-| MAUI on Android and Windows | [`formaui-net.Framework.Themes.Blazor.WebView.Maui`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/README.md) |
+| WPF and Windows Forms | [`formaui-net.Framework.Themes.WebView2`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Themes.WebView2/README.md) |
+| MAUI on Android and Windows | [`formaui-net.Framework.Themes.Blazor.WebView.Maui`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/README.md) |
 
 ## What it registers
 
@@ -86,4 +86,4 @@ switch.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).

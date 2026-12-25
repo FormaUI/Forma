@@ -8,7 +8,7 @@ and the progress of each file in an upload. A host names them in the handlers it
 The package comes with `formaui-net.Blazor`, and its types are in the
 `Forma.Framework.Files` namespace. The store an uploader writes to and the resource each file
 becomes are the contracts of
-[`Forma.Framework.Resources`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Resources/README.md).
+[`Forma.Framework.Resources`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Resources/README.md).
 
 ## What the components report
 
@@ -133,4 +133,4 @@ upload, measured on the `TimeProvider` the host registers, and draws a row for e
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).

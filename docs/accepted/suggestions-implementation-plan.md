@@ -1,7 +1,7 @@
 # Suggestions Implementation Plan
 
 The steps that carry out [the suggestions design](suggestions-design.md), in order, each landing with its tests and
-its gate. They answer two of a host's requests, which [the features status](features-status.md#a-second-hosts-requests)
+its gate. They answer two of a host's requests, which [the requests record](../../REQUESTS.md#answered-for-other-projects)
 records:
 
 - **Request 60, text insertion and dialog cancellation,** is step 1. It is of use alone, so it lands and releases on
@@ -9,11 +9,11 @@ records:
 - **Request 59, suggestions and labeled text,** is steps 2 to 8. Step 3, the visual viewport, is a fix of its own to every
   anchored popover, and lands as soon as it passes its checks.
 
-Each step changes the READMEs, the features status and the changelog its change reaches in the commits that make it,
-and adds each term it introduces to [the vocabulary](repository-vocabulary.md) as its type lands. A step that breaks a
+Each step changes the READMEs and the changelog its change reaches in the commits that make it, and adds each term
+it introduces to [the vocabulary](../repository-vocabulary.md) as its type lands. A step that breaks a
 contract lists the break in the changelog with what changed, why and how to migrate, with an example, and has an entry
-of its own in [the decision record](decisions.md), as
-[Forma's contract changes before `1.0.0`](decisions.md#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it)
+of its own in [the decision record](../../DECISIONS.md), as
+[Forma's contract changes before `1.0.0`](../../DECISIONS.md#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it)
 sets out. Its package's `CompatibilitySuppressions.xml` admits the break where package validation finds it.
 
 ## Text insertion and dialog cancellation
@@ -178,17 +178,17 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
    - A suggestion's labels are asked as its list is about to show it, through `FormaSuggestionList`'s
      `PrepareSuggestionsAsync`, which the rich text editor gives its asks, and held until the suggestion is written.
      A text insertion's labels are asked before the editor writes it. Both meet the design's rule that a label is asked
-     before its text is written, as [the decision record](decisions.md#a-suggestions-labels-are-held-before-its-list-shows-it)
+     before its text is written, as [the decision record](../../DECISIONS.md#a-suggestions-labels-are-held-before-its-list-shows-it)
      sets out.
    - The Preview draws its labels through a script of its own, `RichTextPreview.js`, over the same `TextLabels`. Its
      renderer tracks only the top-level nodes of the markup it renders, so the document stands in one content element
      laid out as the page's own children, and the script labels every text inside it, as
-     [the decision record](decisions.md#the-previews-document-stands-in-one-element) sets out.
+     [the decision record](../../DECISIONS.md#the-previews-document-stands-in-one-element) sets out.
    - The canvas draws no label in the block an input method composes in until the composition ends, then matches that
-     block, as [the decision record](decisions.md#a-label-waits-out-a-composition-in-its-block) sets out.
+     block, as [the decision record](../../DECISIONS.md#a-label-waits-out-a-composition-in-its-block) sets out.
    - The attribute holding a label's stored text is named afresh as each page loads the canvas, so a document's markup
      can't carry a labeled text the canvas didn't draw, as
-     [the decision record](decisions.md#a-labels-stored-text-is-held-under-a-name-each-page-load-makes) sets out.
+     [the decision record](../../DECISIONS.md#a-labels-stored-text-is-held-under-a-name-each-page-load-makes) sets out.
    - After a refresh, the canvas holds again the labels of the suggestions an open list shows, since the refresh dropped
      them, and an answer to an ask made before the refresh is held nowhere.
    - `ComposerTextLabel` refuses an empty text or label, as `Suggestion` does.

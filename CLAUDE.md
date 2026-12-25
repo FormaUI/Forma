@@ -1,6 +1,6 @@
 # Forma.Blazor
 
-A reusable Blazor component library. Forma follows [Dev-Workflows `1.0.0-rc.4`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/README.md), whose documents at that tag govern how it's built, verified, committed, landed and released, and whose instructions every session reads. It takes the releases of [Locali](https://github.com/FormaUI/Locali), whose `locali` lints its locale files, at the release `.config/dotnet-tools.json` pins. These are the rules particular to this repository; the repository itself, its structure, build, origins and consumers, is described in [docs/repository-structure.md](docs/repository-structure.md), and its words in [docs/repository-vocabulary.md](docs/repository-vocabulary.md).
+A reusable Blazor component library. Forma follows [Dev-Workflows `1.0.0-rc.5`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.5/README.md), whose documents at that tag govern how it's built, verified, committed, landed and released, and whose instructions every session reads. It takes the releases of [Locali](https://github.com/FormaUI/Locali), whose `locali` lints its locale files, at the release `.config/dotnet-tools.json` pins. These are the rules particular to this repository; the repository itself, its structure, build, origins and consumers, is described in [docs/repository-structure.md](docs/repository-structure.md), and its words in [docs/repository-vocabulary.md](docs/repository-vocabulary.md).
 
 @.claude/dev-workflows/rules.md
 
@@ -25,11 +25,11 @@ Detailed standards live in `.claude/skills/` and load on demand. Read the matchi
 - Do use [docs/repository-structure.md](docs/repository-structure.md) for what the repository is made of: the solution structure, where components, scripts, stylesheets and tests live, the build and verification commands, where components' designs derive from, and who consumes the library.
 - Do use [docs/repository-vocabulary.md](docs/repository-vocabulary.md) for the words the library uses for its concepts, and use them the same way in code, tokens, documents and the Showcase.
 - Do use [docs/component-catalog.md](docs/component-catalog.md) for the components that exist, and [docs/component-roadmap.md](docs/component-roadmap.md) for the components still to build and the order they are built in.
-- Do use [docs/features-status.md](docs/features-status.md) for where Forma stands and where it goes next: every feature with its state, the work that remains, the requests hosts made of it, and the decisions open for the maintainer; [CHANGELOG.md](CHANGELOG.md) for what each release changed; and [FEATURE-HISTORY.md](FEATURE-HISTORY.md) for what Forma gained, month by month, before its first release.
-- Do use [docs/decisions.md](docs/decisions.md), the decision record, for the decisions in force that a later session must keep, and read the ones an area's change reaches before making it.
+- Do use [docs/roadmap.md](docs/roadmap.md) for where Forma stands and where it goes next: the work under way and planned with its state, the work that remains, what is deferred, and the decisions open for the maintainer; [REQUESTS.md](REQUESTS.md) for the requests between Forma and other projects, the ones hosts made of it among them; [CHANGELOG.md](CHANGELOG.md) for what each release changed; and [FEATURE-HISTORY.md](FEATURE-HISTORY.md) for what Forma gained, month by month, before its first release.
+- Do use [DECISIONS.md](DECISIONS.md), the decision record, for the decisions in force that a later session must keep, and read the ones an area's change reaches before making it.
 - Do use [README.md](README.md) for host consumption: install, service registration, stylesheets, and localization from the consumer's side.
-- Do read the design document for an area before changing it, `docs/{area}-design.md`, and the implementation plan beside it, `docs/{area}-implementation-plan.md`, where one still stands, which records the steps and what has landed; a catalog or roadmap entry names the design its component belongs to.
-- Do give an area that needs a technical design two documents in `docs/`, `{area}-design.md` for the design alone and `{area}-implementation-plan.md` for the steps, their state and what departed from the design until they are all done, or until what remains moves to the features status because nobody is building it; treat the design as authoritative for the area, and keep the catalog entry to a name and one line.
+- Do read the design document for an area before changing it, `docs/accepted/{area}-design.md`, and the implementation plan beside it, `docs/accepted/{area}-implementation-plan.md`, where one still stands, which records the steps and what has landed; a catalog or component roadmap entry names the design its component belongs to.
+- Do give an area that needs a technical design two documents in `docs/accepted/` once the maintainer approves them, and in `docs/proposals/` until then, `{area}-design.md` for the design alone and `{area}-implementation-plan.md` for the steps, their state and what departed from the design until they are all done, or until what remains moves to the roadmap because nobody is building it; treat the design as authoritative for the area, and keep the catalog entry to a name and one line.
 - Do read `.editorconfig` before writing C#; it is the authority on style.
 
 ## Structure
@@ -76,12 +76,12 @@ The gate is the build with no warnings, every test project, the format check, th
 
 ## Working agreement
 
-- Do build, review, and commit one component at a time, finishing what is in progress before taking the next from the roadmap's build order.
+- Do build, review, and commit one component at a time, finishing what is in progress before taking the next from the component roadmap's build order.
 - Do derive parameters, validation, disposal, CSS, ARIA, localization, and tests from established repository patterns.
 - Do deliver the complete component set: markup, logic, stylesheet, warranted locale or script files, tests, and Showcase page.
 - Do verify both directions, color-independent states, accessible names and focus, touch targets, and every render mode the library supports before review; the `forma-checking-components` skill carries the full standard.
 - Do present the component for review and stop; iterate on that same component until the maintainer declares it complete.
-- Do move a component from the roadmap to the catalog after approval, and from the roadmap's structure to the catalog's when its implementation starts.
+- Do move a component from the component roadmap to the catalog after approval, and from the component roadmap's structure to the catalog's when its implementation starts.
 - Do present a wholesale rename as a ledger of `current -> proposed` lines with a per-member note on what each member does, and apply only what the maintainer's review of that ledger decides; members it leaves unlisted stay unchanged.
 - Don't move to the next component before the current one is approved.
 - Don't mark a component complete on your own judgment.

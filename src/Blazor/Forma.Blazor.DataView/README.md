@@ -453,9 +453,9 @@ builder.Services.AddFormaDataViewServices();
 ```
 
 The data view's own strings are localized through the library's locale packs. The
-[design document](https://github.com/FormaUI/Forma/blob/main/docs/data-view-design.md) describes the
+[design document](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/docs/accepted/data-view-design.md) describes the
 engine, its views and the rules a view keeps.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).

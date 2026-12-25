@@ -67,7 +67,7 @@ $devWorkflowsTag = "v$((Get-Content -LiteralPath (Join-Path $repositoryRoot '.cl
 # what its output must and must not mention. Adding a case is adding a row.
 $cases = @(
     @{ Name = 'the gate runs every step'; Script = 'build.ps1'; Arguments = @(); Expect = @('-- documents', '-- build', '-- test', '-- format', '-- tasks', '-- tooling', '-- locales', '-- scripts', '-- shuffle', '-- browser') }
-    @{ Name = 'the gate checks the documents through the Dev-Workflows release the repository follows'; Script = 'build.ps1'; Arguments = @('Fast'); Expect = @('-- documents', "every Mermaid diagram they hold, through the documents check of Dev-Workflows $devWorkflowsTag") }
+    @{ Name = 'the gate checks the documents through the Dev-Workflows release the repository follows, against the documentation standard, each document a package ships pinned at the release the repository declares'; Script = 'build.ps1'; Arguments = @('Fast'); Expect = @('-- documents', 'and the documents against the documentation standard', "each of the $(@(Get-ShippedDocument -RepositoryRoot $repositoryRoot).Count) documents the packages ship linking into FormaUI/Forma at v$($platformContext.Version)", "through the documents check of Dev-Workflows $devWorkflowsTag") }
     @{ Name = 'the gate runs the tests on the build it has just made'; Script = 'build.ps1'; Arguments = @('DotNet'); Expect = @('dotnet test, on the build already on disk') }
     @{ Name = 'the gate narrowed to .NET leaves the script tests and the browser out'; Script = 'build.ps1'; Arguments = @('DotNet'); Expect = @('-- documents', '-- build', '-- tasks', '-- tooling', '-- locales'); Reject = @('-- scripts', '-- shuffle', '-- browser') }
     @{ Name = 'the gate narrowed to scripts leaves the solution out'; Script = 'build.ps1'; Arguments = @('Scripts'); Expect = @('-- scripts'); Reject = @('-- documents', '-- build', '-- format', '-- browser') }
@@ -168,7 +168,7 @@ $cases = @(
     @{ Name = 'a shuffle given to the .NET tests is refused'; Script = 'test.ps1'; Arguments = @('DotNet', '-Shuffle'); Fails = $true; Expect = @('nothing to say about the .NET tests') }
     @{ Name = 'a seed without a shuffle is refused'; Script = 'test.ps1'; Arguments = @('Scripts', '-Seed', '4'); Fails = $true; Expect = @('takes -Shuffle') }
 
-    @{ Name = 'the Linux tier runs the browser checks in a container of the image the Playwright package names, once a run slot is free'; Script = 'linux.ps1'; Arguments = @('-Browser', '-Filter', 'FullyQualifiedName~TransferTests'); Expect = @('-- linux', "once one of the machine's run slots is free", "a container of $linuxImage", "four cores and 16 GB as CI's Linux runner", "browser.ps1 -Filter 'FullyQualifiedName~TransferTests'", 'install Google Chrome', 'results to artifacts/browser/results', 'then remove the container'); Reject = @('-- browser') }
+    @{ Name = 'the Linux tier runs the browser checks in a container of the image the Playwright package names, once the machine has room'; Script = 'linux.ps1'; Arguments = @('-Browser', '-Filter', 'FullyQualifiedName~TransferTests'); Expect = @('-- linux', 'once the machine has room', "a container of $linuxImage", "four cores and 16 GB as CI's Linux runner", "browser.ps1 -Filter 'FullyQualifiedName~TransferTests'", 'install Google Chrome', 'results to artifacts/browser/results', 'then remove the container'); Reject = @('-- browser') }
     @{ Name = 'the Linux tier''s browser checks pack the examples against the file of each package''s baseline its host writes from the latest release'; Script = 'linux.ps1'; Arguments = @('-Browser'); Expect = @("with the file of each package's baseline, written here from the latest release, mounted for the examples' pack", "'-PackageProperties:-p:FormaPackageBaselines=/baselines/package-baselines.props'") }
     @{ Name = 'the Linux tier installs the SDK global.json pins into its volume once and keeps NuGet''s packages'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @("the .NET SDK $linuxSdk installed once into the volume forma-linux-dotnet-", "NuGet's packages kept in forma-linux-nuget") }
     @{ Name = 'the Linux tier copies the working tree in, uncommitted changes among it, into the copy it builds incrementally'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('copy the working tree in, uncommitted changes among it, into the copy its build output is kept beside in forma-linux-build-', 'changing what changed and deleting what the tree no longer holds') }
@@ -176,6 +176,7 @@ $cases = @(
     @{ Name = 'the Linux tier runs a test project as test.ps1 does, and installs no browser for it'; Script = 'linux.ps1'; Arguments = @('-Project', 'Sanitization', '-Filter', 'Name~Html'); Expect = @("test.ps1 DotNet -Project Sanitization -Filter 'Name~Html'"); Reject = @('Google Chrome', 'artifacts/browser/results', 'package-baselines') }
     @{ Name = 'the Linux tier runs the fast gate, on the Node the fast workflow sets up'; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('build.ps1 Fast', "with Node $linuxNode for the script tests"); Reject = @('Google Chrome') }
     @{ Name = "the Linux tier's fast gate mounts the checkout of the Dev-Workflows release the repository follows, for the documents check"; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @("$devWorkflowsTag mounted for the documents check") }
+    @{ Name = "the Linux tier's fast gate fetches the repository's history into the container, for the documents check's links at a tag or a commit"; Script = 'linux.ps1'; Arguments = @('-Fast'); Expect = @('.git fetched for it') }
     @{ Name = 'the Linux tier asked to run nothing is refused'; Script = 'linux.ps1'; Arguments = @(); Fails = $true; Expect = @('Parameter set cannot be resolved') }
     @{ Name = 'the Linux tier refuses early runs of a test project'; Script = 'linux.ps1'; Arguments = @('-Project', 'Sanitization', '-Early'); Fails = $true; Expect = @('Parameter set cannot be resolved') }
     @{ Name = 'the Linux tier refuses a filter on the fast gate'; Script = 'linux.ps1'; Arguments = @('-Fast', '-Filter', 'Name~Html'); Fails = $true; Expect = @('Parameter set cannot be resolved') }
@@ -982,6 +983,32 @@ catch {
     $stepOutput = [pscustomobject]@{ Name = $stepOutputName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
+# The documents a package ships are read off the projects: the README and the third-party notices beside each packable
+# project, and each Markdown file a project packs, the root README among them, each by its path from the root.
+$shippedName = "the documents the packages ship are each packable project's README and notices and each Markdown file a project packs, never a project's that doesn't pack"
+
+try {
+    $shippedDocuments = @(Get-ShippedDocument -RepositoryRoot $repositoryRoot)
+    $wrong = @(
+        foreach ($expected in 'README.md', 'src/Blazor/Forma.Blazor.Charts/README.md', 'src/Framework/Forma.Framework.Localization/THIRD-PARTY-NOTICES.md') {
+            if ($shippedDocuments -cnotcontains $expected) { "$expected isn't listed" }
+        }
+        foreach ($unexpected in 'src/Blazor/Forma.Blazor.Showcase/README.md', 'CHANGELOG.md') {
+            if ($shippedDocuments -ccontains $unexpected) { "$unexpected is listed" }
+        }
+        foreach ($document in $shippedDocuments) {
+            if (-not (Test-Path -LiteralPath (Join-Path $repositoryRoot $document) -PathType Leaf)) { "$document names no file" }
+            if ($document -match '\\') { "$document isn't written with forward slashes" }
+        }
+        if (@($shippedDocuments | Select-Object -Unique).Count -ne $shippedDocuments.Count) { 'a document is listed twice' }
+    )
+
+    $shipped = [pscustomobject]@{ Name = $shippedName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = ($shippedDocuments -join "`n") }
+}
+catch {
+    $shipped = [pscustomobject]@{ Name = $shippedName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
 # The gate's shuffled run of the script tests reaches the runner with the commit's seed once the tests pass in their own
 # order, and is skipped where they fail there, which a stand-in for the runner, saying what it was given, shows.
 $shuffleName = "the gate shuffles the script tests on the commit's seed once they pass in their order, and only then"
@@ -1116,7 +1143,7 @@ try {
         @{
             Check     = & $plan @('tests/e2e/Forma.Blazor.Browser.Tests/Components/MenusTests.cs')
             Component = & $plan @('src/Blazor/Forma.Blazor/Components/Menus/FormaDropDownMenu.razor.cs')
-            Document  = & $plan @('docs/verification-design.md', 'scripts/build/loop.ps1')
+            Document  = & $plan @('docs/accepted/verification-design.md', 'scripts/build/loop.ps1')
             Automation = & $plan @('dev-workflows.json')
             Props     = & $plan @('Directory.Build.props')
             Project   = & $plan @('tests/e2e/Forma.Blazor.Browser.Tests/Forma.Blazor.Browser.Tests.csproj')
@@ -1245,7 +1272,7 @@ try {
             Check     = & $names @('tests/e2e/Forma.Blazor.Browser.Tests/Components/MenusTests.cs')
             Page      = & $names @('tests/e2e/Components/Forma.Blazor.Browser.Components.Checks/Menus/OverflowMenuCheck.razor')
             Component = & $names @('src/Blazor/Forma.Blazor/Components/Menus/FormaOverflowMenu.razor.cs')
-            Document  = & $names @('docs/verification-design.md')
+            Document  = & $names @('docs/accepted/verification-design.md')
             Automation = & $names @('dev-workflows.json')
             Build     = & $names @('scripts/build/Forma.Build.psm1', 'build.ps1')
             Props     = $props
@@ -1441,12 +1468,12 @@ finally {
 }
 
 # The Linux tier's step runs for real against a docker command of the test's own, first on the path, which records what
-# it is asked and answers the run in the container with the code the test gives it. The run slot commands it takes from
-# the Dev-Workflows tooling are the test's own too, and record what they're asked in the same log, so the check reads
+# it is asked and answers the run in the container with the code the test gives it. The heavy run command it takes from
+# the Dev-Workflows tooling is the test's own too, and records its start and its end in the same log, so the check reads
 # nothing of the machine's checkout. The step is seen to take the run's code as its own, a failing one and a passing one,
-# to hold its run slot for the container's life, and to remove the container and free the slot either way.
+# to run the container's life as one heavy run, and to remove the container either way.
 $dockerFolder = Join-Path $temporaryFolder "forma-docker-$([guid]::NewGuid().ToString('N'))"
-$linuxStepName = "the Linux tier's step takes the code of the run in the container, and removes the container and frees its run slot whatever it was"
+$linuxStepName = "the Linux tier's step takes the code of the run in the container, and removes the container whatever it was, in one heavy run"
 $savedPath = $env:PATH
 $savedLog = $env:FORMA_TEST_DOCKER_LOG
 $savedCode = $env:FORMA_TEST_DOCKER_CODE
@@ -1454,7 +1481,6 @@ $savedCode = $env:FORMA_TEST_DOCKER_CODE
 try {
     $tools = Join-Path $dockerFolder 'tools'
     $linuxTree = Join-Path $dockerFolder 'tree'
-    $slots = Join-Path $dockerFolder 'slots'
     $null = New-Item -ItemType Directory -Path $tools, $linuxTree -Force
     Set-Content -LiteralPath (Join-Path $linuxTree 'Forma.slnx') -Value '<Solution />'
 
@@ -1480,29 +1506,26 @@ exit 0
         $env:FORMA_TEST_DOCKER_CODE = "$runCode"
 
         $step = & (Get-Module Forma.Build) {
-            param($Root, $Slots)
+            param($Root)
 
             # The step looks the tooling's import up from where it's called, so it finds this one in place of the module's.
             function Import-DevWorkflowsModule {
                 [pscustomobject]@{
                     ExportedCommands = @{
-                        'Enter-RunSlot' = { param([Parameter(Mandatory)] [string] $Directory) Add-Content -LiteralPath $env:FORMA_TEST_DOCKER_LOG -Value "Enter-RunSlot $Directory"; [pscustomobject]@{ Number = 1 } }
-                        'Exit-RunSlot' = { param([Parameter(Mandatory)] [psobject] $Slot) Add-Content -LiteralPath $env:FORMA_TEST_DOCKER_LOG -Value "Exit-RunSlot $($Slot.Number)" }
+                        'Invoke-HeavyRun' = {
+                            param([Parameter(Mandatory, Position = 0)] [scriptblock] $Command)
+                            Add-Content -LiteralPath $env:FORMA_TEST_DOCKER_LOG -Value 'heavy run starts'
+
+                            try { & $Command }
+                            finally { Add-Content -LiteralPath $env:FORMA_TEST_DOCKER_LOG -Value 'heavy run ends' }
+                        }
                     }
                 }
             }
 
-            $savedSlots = $script:RunSlotFolder
-            $script:RunSlotFolder = $Slots
-
-            try {
-                $context = Initialize-BuildContext -RepositoryRoot $Root
-                Test-LinuxCheck -Context $context -Fast 6> $null
-            }
-            finally {
-                $script:RunSlotFolder = $savedSlots
-            }
-        } $linuxTree $slots
+            $context = Initialize-BuildContext -RepositoryRoot $Root
+            Test-LinuxCheck -Context $context -Fast 6> $null
+        } $linuxTree
 
         $calls = @(Get-Content -LiteralPath $env:FORMA_TEST_DOCKER_LOG)
         [pscustomobject]@{ Code = $runCode; Passed = $step.Passed; Calls = $calls }
@@ -1512,7 +1535,7 @@ exit 0
             if ($outcome.Passed -ne ($outcome.Code -eq 0)) { "the step $(if ($outcome.Passed) { 'passed' } else { 'failed' }) where the run in the container ended with $($outcome.Code)" }
             if (-not ($outcome.Calls | Where-Object { $_ -match '^exec --workdir /work/src forma-linux-\S+ pwsh -NoProfile -File \./build\.ps1 Fast$' })) { "the run in the container ending with $($outcome.Code) was not build.ps1 Fast in /work/src" }
             if (-not ($outcome.Calls | Where-Object { $_ -match '^rm --force forma-linux-' })) { "the container was not removed after a run ending with $($outcome.Code)" }
-            if (($outcome.Calls | Select-Object -First 1) -ne "Enter-RunSlot $slots" -or ($outcome.Calls | Select-Object -Last 1) -ne 'Exit-RunSlot 1') { "the run slot in $slots was not held for the container's life and freed after a run ending with $($outcome.Code)" }
+            if (($outcome.Calls | Select-Object -First 1) -ne 'heavy run starts' -or ($outcome.Calls | Select-Object -Last 1) -ne 'heavy run ends') { "the container's life was not one heavy run after a run ending with $($outcome.Code)" }
         })
     $linuxStep = [pscustomobject]@{ Name = $linuxStepName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
 }
@@ -1847,7 +1870,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }

@@ -141,9 +141,9 @@ if (provider.TryGetArtwork(Glyph.Delete, IconSize.Small, out var artwork))
 
 ## Related packages
 
-[`formaui-net.Framework.Icons.Glyphs`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Icons.Glyphs/README.md)
+[`formaui-net.Framework.Icons.Glyphs`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Icons.Glyphs/README.md)
 is Forma's own icon set and the default provider.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).

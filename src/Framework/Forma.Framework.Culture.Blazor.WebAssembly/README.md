@@ -2,7 +2,7 @@
 
 What the culture state needs from a WebAssembly client: the runtime's state registered with the page's
 culture coordinator of
-[`Forma.Framework.Culture.Browser.Interop`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Culture.Browser.Interop/README.md)
+[`Forma.Framework.Culture.Browser.Interop`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Culture.Browser.Interop/README.md)
 as the runtime starts, before it renders, and each pair the state applies set as the process's default
 cultures too, so an event, a timer or any work the runtime starts after a switch runs in the new pair. The
 runtime's `ICultureSwitch` requests through the coordinator, so a switch reaches every runtime on the page
@@ -26,4 +26,4 @@ A client that registers its own culture state registers it once per runtime too,
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).

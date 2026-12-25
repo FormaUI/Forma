@@ -6,9 +6,9 @@ bar and content views, read its state and ask it for changes.
 
 The package comes with `formaui-net.Blazor.Explorer`, so a host installs that
 package and uses these types from it. The items, providers and requests an explorer works with are
-[`Forma.Framework.Catalog`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Catalog/README.md)'s,
+[`Forma.Framework.Catalog`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Catalog/README.md)'s,
 and the component's parameters and callbacks are documented in
-[`Forma.Blazor.Explorer`](https://github.com/FormaUI/Forma/blob/main/src/Blazor/Forma.Blazor.Explorer/README.md).
+[`Forma.Blazor.Explorer`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Blazor/Forma.Blazor.Explorer/README.md).
 
 ## Configuring an explorer
 
@@ -78,4 +78,4 @@ The state behind those contracts is held in:
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).

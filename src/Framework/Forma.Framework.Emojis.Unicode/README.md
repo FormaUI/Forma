@@ -36,8 +36,8 @@ var artwork = provider.GetArtwork("😀");   // EmojiArtwork.Unicode
 
 For one artwork on every platform, and a catalog for `FormaEmojiPicker` to browse, install an
 artwork pack such as
-[`formaui-net.AddOns.Emojis.Twemoji`](https://github.com/FormaUI/Forma/blob/main/src/AddOns/Forma.AddOns.Emojis.Twemoji/README.md).
+[`formaui-net.AddOns.Emojis.Twemoji`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/AddOns/Forma.AddOns.Emojis.Twemoji/README.md).
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).

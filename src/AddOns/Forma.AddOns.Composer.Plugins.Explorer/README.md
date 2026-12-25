@@ -6,9 +6,9 @@ composer's dialog; a picture, video or audio file is embedded, linked or both, a
 linked.
 
 It is installed beside the composer,
-[`Forma.Blazor.Composer`](https://github.com/FormaUI/Forma/blob/main/src/Blazor/Forma.Blazor.Composer/README.md),
+[`Forma.Blazor.Composer`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Blazor/Forma.Blazor.Composer/README.md),
 and brings the explorer,
-[`Forma.Blazor.Explorer`](https://github.com/FormaUI/Forma/blob/main/src/Blazor/Forma.Blazor.Explorer/README.md),
+[`Forma.Blazor.Explorer`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Blazor/Forma.Blazor.Explorer/README.md),
 with it.
 
 ## Install
@@ -50,9 +50,9 @@ builder.Services.AddScoped<ICatalogProvider, MediaLibrary>();
 builder.Services.AddScoped<IFileStore, UploadFolderStore>();
 ```
 
-[`Forma.Framework.Catalog`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Catalog/README.md)
+[`Forma.Framework.Catalog`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Catalog/README.md)
 shows an `ICatalogProvider`, and
-[`Forma.Framework.Resources`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Resources/README.md)
+[`Forma.Framework.Resources`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Resources/README.md)
 an `IFileStore`.
 
 ## Options
@@ -69,4 +69,4 @@ The dialog's strings ship in English, Spanish and Hebrew.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).

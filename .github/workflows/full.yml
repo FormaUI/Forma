@@ -6,15 +6,17 @@
 # It runs on four occasions alone, a push to dev or to a feature branch running nothing. A push to an integration branch
 # runs it on the integrated commit before dev moves to it, and a push to a long-term line's branch, release/X.Y, on the
 # patch it takes. A push to candidate runs it on the candidate, whose run a release requires to have passed for the
-# exact commit: that run and a long-term line's keep the packages they packed and checked, which the release publishes as
-# they are, and record the commit, its version and each package's digest for the release to read. The nightly run on
-# dev surfaces an integration regression before a candidate is selected, checking each commit once, with dev's own
-# checks: only where dev moved since the last nightly run that passed, and never again on a commit a nightly run failed
-# on, unless that run was cancelled or failed in the infrastructure, which earns it one retry; its dependency check alone
-# runs every night, and once it passes where dev moved it publishes a tip build. A run dispatched by hand, for the reason
-# it gives, checks the branch it's dispatched on and can repeat the browser checks to show a check that fails sometimes
-# as a rate. The run passes, whatever the number of shares, once every job a release is held to has passed. The gates
-# themselves live in the repository, not here: the workflows install a toolchain and invoke the scripts.
+# exact commit, and runs the jobs the candidate's change reaches, counted from the newest commit it holds that the
+# workflow passed on, but packs and keeps the release's packages on every push: that run and a long-term line's keep the
+# packages they packed and checked, which the release publishes as they are, and record the commit, its version and each
+# package's digest for the release to read. The nightly run on dev surfaces an integration regression before a candidate
+# is selected, checking each commit once, with dev's own checks: only where dev moved since the last nightly run that
+# passed, and never again on a commit a nightly run failed on, unless that run was cancelled or failed in the
+# infrastructure, which earns it one retry; its dependency check alone runs every night, and once it passes where dev
+# moved it publishes a tip build. A run dispatched by hand, for the reason it gives, checks the branch it's dispatched on
+# and can repeat the browser checks to show a check that fails sometimes as a rate. The run passes, whatever the number
+# of shares, once every job a release is held to has passed. The gates themselves live in the repository, not here: the
+# workflows install a toolchain and invoke the scripts.
 name: Full
 # A run dispatched by hand is named for the reason it was dispatched; any other takes the name its event gives it.
 run-name: ${{ inputs.reason }}
@@ -62,12 +64,13 @@ jobs:
   # The commit every job checks, resolved once so a branch moving during the run changes nothing: the one pushed for a
   # push, dev's tip for the nightly run, which GitHub schedules from the default branch's workflow, and the dispatched
   # branch's tip for a run dispatched by hand. Dev-Workflows' reach works out which of the workflow's parts the change
-  # reaches, counting from the newest commit the workflow passed on that the change holds: a push to candidate, to an
-  # integration branch or to a long-term line's branch, a dispatched run and a change to this file reach every part, and
-  # a nightly run names dev's commit and ref, which the action records, so a night dev didn't move since the last
-  # passing run reaches none, and neither does a commit an earlier nightly run failed on, unless that run was cancelled
-  # or failed in the infrastructure, which earns it one retry. The runs of the browser checks are one, but where a run
-  # dispatched by hand asks for more.
+  # reaches, counting from the newest commit the workflow passed on that the change holds, or for a push to candidate
+  # from the commit an integration run passed on where its landing rebased it; a candidate whose commits the workflow
+  # never passed on reaches every part. A push to an integration branch or to a long-term line's branch, a dispatched run
+  # and a change to this file reach every part, and a nightly run names dev's commit and ref, which the action records,
+  # so a night dev didn't move since the last passing run reaches none, and neither does a commit an earlier nightly run
+  # failed on, unless that run was cancelled or failed in the infrastructure, which earns it one retry. The runs of the
+  # browser checks are one, but where a run dispatched by hand asks for more.
   commit:
     name: commit
     runs-on: ubuntu-latest
@@ -112,15 +115,16 @@ jobs:
           ref: ${{ steps.resolve.outputs.sha }}
           fetch-depth: 0
 
-      # The documents alone reach the documents' check; the code, the documents a package carries or a check reads, and
-      # dev-workflows.json, which decides how the packages are versioned, reach every check. A change to the checks' own
-      # workflow reaches every part, as a change to this file does.
+      # The documents reach the documents' check, and so does what it reads beside them: the version Directory.Build.props
+      # declares, the projects that decide which documents ship, and the module that lists them. The code, the documents
+      # a package carries or a check reads, and dev-workflows.json, which decides how the packages are versioned, reach
+      # every check. A change to the checks' own workflow reaches every part, as a change to this file does.
       - name: Work out what the change reaches
         id: reach
-        uses: AlonSoft-net/Dev-Workflows/actions/reach@1d302690f76fd9d919b5fbe70c044e3131612d84 # v1.0.0-rc.4
+        uses: AlonSoft-net/Dev-Workflows/actions/reach@f5dd71a899c4b194f2c45abca123e81f3d1a24fc # v1.0.0-rc.5
         with:
           parts: |
-            documents: *.md .github/workflows/checks.yml
+            documents: *.md Directory.Build.props src/*.csproj scripts/build/Forma.Build.psm1 .github/workflows/checks.yml
             checks: src/* tests/* examples/* scripts/* eng/* .config/* build.ps1 global.json nuget.config Forma.slnx Directory.* .editorconfig .gitattributes .locali.json *README.md *THIRD-PARTY-NOTICES.md NOTICE LICENSE .github/workflows/checks.yml dev-workflows.json
 
           commit: ${{ steps.resolve.outputs.sha }}
@@ -264,7 +268,7 @@ jobs:
 
       # The action names the version, and each package it pushed or found the feed already held.
       - name: Pack and publish the tip build
-        uses: AlonSoft-net/Dev-Workflows/actions/tip-build@1d302690f76fd9d919b5fbe70c044e3131612d84 # v1.0.0-rc.4
+        uses: AlonSoft-net/Dev-Workflows/actions/tip-build@f5dd71a899c4b194f2c45abca123e81f3d1a24fc # v1.0.0-rc.5
         with:
           version-command: |
             Import-Module ./scripts/build/Forma.Build.psd1

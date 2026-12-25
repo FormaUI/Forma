@@ -43,8 +43,8 @@ beside it, as the repository's build documentation sets out with every command a
   every step of `build.ps1 DotNet`.
 - Don't run two checks on the one Android emulator at once.
 - Do run `loop.ps1`, `linux.ps1`, `Start-Showcase.ps1`, `Invoke-SecurityScan.ps1` and `Test-PackageValidation.ps1` as
-  they are, never inside `Invoke-HeavyRun`: each takes one of the machine's run slots itself, for its heavy part alone,
-  and a run that holds a slot while it waits for a second can wait forever.
+  they are: each runs its heavy part alone through `Invoke-HeavyRun` itself, so a Showcase left serving waits on
+  nothing, and wrapping one in another heavy run adds nothing.
 - Do leave a platform a local full run couldn't run, which it names, to CI's full run of the same commit: that run
   passes only once every required platform's job has passed, and a release waits for it; a platform the
   verification design marks as reported rather than required holds nothing.

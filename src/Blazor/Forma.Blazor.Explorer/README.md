@@ -18,9 +18,9 @@ dotnet add package formaui-net.Framework.Localization.Runtime --prerelease
 The package depends on `formaui-net.Blazor` and `formaui-net.Framework.Catalog`, which restore
 beside it. The component is in the `Forma.Blazor.Components.Explorer` namespace; the items, provider
 and requests it works with are
-[`Forma.Framework.Catalog`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Catalog/README.md)'s,
+[`Forma.Framework.Catalog`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Catalog/README.md)'s,
 and its options are
-[`Forma.Framework.Explorer`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Explorer/README.md)'s,
+[`Forma.Framework.Explorer`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Explorer/README.md)'s,
 which comes with this package.
 
 ## Register
@@ -51,7 +51,7 @@ app.MapRazorComponents<App>()
 The `Store` parameter takes a store for one explorer in place of the registered one. An explorer
 without a store sets `AllowUpload` to false in its `ItemOptions`. The preview is `FormaFileViewer`,
 so any `IResourceProvider` the host registers applies to it too; both contracts are described in
-[`Forma.Framework.Resources`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Resources/README.md).
+[`Forma.Framework.Resources`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Resources/README.md).
 
 ## Use
 
@@ -181,7 +181,7 @@ the items under collapsible headings by the same fields. `PageSize` sets the pag
 
 A thumbnail draws an item's `ThumbnailSource`, or an image's own source, only where an image
 allows the address, and a video's first frame only where a video allows its source, as
-[`Forma.Framework.Sanitization`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Sanitization/README.md#addresses)
+[`Forma.Framework.Sanitization`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Sanitization/README.md#addresses)
 sets out. An item at any other address, `javascript:` among them, draws its kind's glyph, and the
 log records the refusal at `Debug` under `FormaExplorerThumbnail`.
 
@@ -223,4 +223,4 @@ chooses images lets the reader into every folder to reach them:
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).

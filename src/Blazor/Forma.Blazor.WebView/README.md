@@ -27,10 +27,10 @@ services.AddFormaWebViewIntegration();
 
 `AddFormaWebViewIntegration()` registers what `AddFormaUIServices()` registers for every render mode, each only where
 nothing is registered for it yet, and the culture's WebView half,
-[`Forma.Framework.Culture.Blazor.WebView`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Culture.Blazor.WebView/README.md):
+[`Forma.Framework.Culture.Blazor.WebView`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Culture.Blazor.WebView/README.md):
 by default, one culture state and one switch for the application, which every web view follows. It registers the
 theme's WebView half too,
-[`Forma.Framework.Themes.WebView`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.WebView/README.md):
+[`Forma.Framework.Themes.WebView`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Themes.WebView/README.md):
 one theme choice and one switch for the application, read from and kept in the application's store where it registers
 one, and then the theme picker's registration in each web view's scope, `AddFormaThemeCoordination()`, which leaves
 the application's switch in place. `WebViewIntegrationOptions.InputRouting` sets the application's input policy:
@@ -49,7 +49,7 @@ services.AddFormaWebViewIntegration(options => options.CultureArrangement = Cult
 ## The page
 
 The application's `wwwroot/index.html` links Forma's stylesheets, in the order and from the place the
-[library's README](https://github.com/FormaUI/Forma/blob/main/README.md#styling-and-theming) sets out, then
+[library's README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/README.md#styling-and-theming) sets out, then
 its own scoped styles and `_framework/blazor.webview.js`, as a standalone WebAssembly app's page does:
 
 ```html
@@ -62,11 +62,11 @@ its own scoped styles and `_framework/blazor.webview.js`, as a standalone WebAss
 ```
 
 Each theme's stylesheet names its theme, Forma's own theme the token stylesheet, as
-[the theme's WebView half](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.WebView/README.md#the-host-page)
+[the theme's WebView half](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Themes.WebView/README.md#the-host-page)
 sets out, and a WPF or Windows Forms application attaches each web view to the application's theme as it initializes,
-through [`formaui-net.Framework.Themes.WebView2`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.WebView2/README.md),
+through [`formaui-net.Framework.Themes.WebView2`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Themes.WebView2/README.md),
 so every document it creates draws the choice in force from its first paint; a MAUI application on Android or Windows
-registers [`formaui-net.Framework.Themes.Blazor.WebView.Maui`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/README.md),
+registers [`formaui-net.Framework.Themes.Blazor.WebView.Maui`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/README.md),
 whose web views attach themselves.
 
 A MAUI application's page loads the script with `autostart="false"`, leaving Blazor's start to MAUI, which
@@ -80,15 +80,15 @@ so the page carries no culture marker of its own.
 A web view has no hub between its page and the application, so SignalR's message limit doesn't apply. Forma holds
 what the page sends to limits of its own, as on a server: `JSTransferOptions.MaximumLength`, 16 MiB, for a value
 with no maximum of its own, `FileUploaderOptions.MaxFileSize`, 10 MiB, for an uploaded file, and a text field's
-`MaxLength`. The [library's README](https://github.com/FormaUI/Forma/blob/main/README.md#limits) sets each out.
+`MaxLength`. The [library's README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/README.md#limits) sets each out.
 
 ## The application
 
 Every web view resolves from the application's one service provider, so by default they share its culture,
 and a WPF application disposes a web view as its native window closes, since WPF disposes no control on its
-own. The [library's README](https://github.com/FormaUI/Forma/blob/main/README.md#blazor-hybrid) sets each host
+own. The [library's README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/README.md#blazor-hybrid) sets each host
 up in full, its native user interface and the culture it keeps from one run to the next among it.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).

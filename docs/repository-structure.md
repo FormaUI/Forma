@@ -13,12 +13,13 @@ JS-free by default.
 
 Other documents cover what this one doesn't:
 
-- [The features status](features-status.md) says where the project stands and what comes next.
+- [The roadmap](roadmap.md) says where the project stands and what comes next, [the decision record](../DECISIONS.md)
+  each decision in force, and [the requests record](../REQUESTS.md) the requests between Forma and other projects.
 - [The changelog](../CHANGELOG.md) says what each release changed, and [the feature history](../FEATURE-HISTORY.md)
   what each month added before the first release.
-- An area with a technical design takes two documents while it is being built: `{area}-design.md`, the design alone,
-  and `{area}-implementation-plan.md`, the steps and what has landed. The plan is retired once every step has landed
-  and nothing is open, so a finished area carries its design alone.
+- An area with a technical design takes two documents in `docs/accepted/` while it is being built: `{area}-design.md`,
+  the design alone, and `{area}-implementation-plan.md`, the steps and what has landed. The plan is retired once
+  every step has landed and nothing is open, so a finished area carries its design alone.
 
 In this document:
 
@@ -89,7 +90,7 @@ files alone. It compiles no code, and it carries the files of the assemblies it 
 - An application references a pack and a library never does, since which languages ship is the application's
   decision.
 
-[The localization design](localization-design.md) is authoritative for what a pack holds and how it is read.
+[The localization design](accepted/localization-design.md) is authoritative for what a pack holds and how it is read.
 
 **`Forma.Framework.*` is what other Forma assemblies build on:** contracts, defaults, base shells, design vocabulary
 and horizontal concerns, visual or not. A Framework assembly references only Framework, and is one of two kinds:
@@ -226,7 +227,7 @@ Components/{Category}/
 ```
 
 Every component derives from one of three bases in `src/Blazor/Forma.Blazor/Components/`, which
-[the component foundations design](component-foundations-design.md) sets out:
+[the component foundations design](accepted/component-foundations-design.md) sets out:
 
 | Base | For |
 |------|-----|
@@ -289,7 +290,7 @@ assembly's script by climbing to the content root, so the import survives a host
 [Replacing Forma's JavaScript with DOMQL](forma-javascripts-domql-replacement.md) sets out what each script becomes.
 
 **`FormaComposer` is the one component allowed external JavaScript libraries**, each to be confined to its own
-`Forma.AddOns.Composer.{Capability}` package behind a plugin contract, as [the composer design](composer-design.md)
+`Forma.AddOns.Composer.{Capability}` package behind a plugin contract, as [the composer design](accepted/composer-design.md)
 lays out.
 
 ### Stylesheets
@@ -341,15 +342,15 @@ dotnet run --project src/Blazor/Forma.Blazor.Showcase
 - **`scripts/Start-Showcase.ps1` does both**, with `-Force` stopping the one already listening and `-Port` choosing
   where. It sets the address and the environment itself rather than leaving them to the launch profile, which is not
   checked in and so exists only where a project has been run from an editor.
-- **It builds in one of the machine's run slots, then serves.** The build takes a slot through the tooling of the
-  Dev-Workflows release the repository follows and frees it before the Showcase starts, so a Showcase left running
-  holds none.
+- **It builds as a heavy run, then serves.** The build runs through `Invoke-HeavyRun`, of the tooling of the
+  Dev-Workflows release the repository follows, which starts it once the machine has room, and ends before the
+  Showcase starts, so a Showcase left running is part of none.
 
 ## Tests
 
 ### Where tests live
 
-The tests sit under `tests/` in a folder for their kind, as [the verification design](verification-design.md#layout)
+The tests sit under `tests/` in a folder for their kind, as [the verification design](accepted/verification-design.md#layout)
 sets out:
 
 | Folder | Holds |
@@ -373,7 +374,7 @@ suites sit elsewhere:
 ### Test projects and their names
 
 **Every production assembly has one test project for each kind of test it has**, named after it and the kind, as
-[the verification design](verification-design.md#names) sets out:
+[the verification design](accepted/verification-design.md#names) sets out:
 
 | Kind | Project |
 |------|---------|
@@ -698,7 +699,7 @@ npm test --prefix tests/scripts -- --sequence.shuffle.tests --sequence.seed=<the
 dotnet run --project src/Blazor/Forma.Blazor.Showcase
 ```
 
-[The verification design](verification-design.md#gates) sets out which gates a change runs before its commit, and
+[The verification design](accepted/verification-design.md#gates) sets out which gates a change runs before its commit, and
 what it leaves to the full runs in CI.
 
 **The browser step builds its checks and hosts once.** It builds the browser checks, the examples' smoke checks,
@@ -731,8 +732,8 @@ doesn't ignore, past the sandbox, the build output and the installed packages:
 - every Mermaid diagram they hold parses, through `Test-DocumentDiagram`, by Mermaid's own parser, which Node.js 20.19
   or later runs, installed into `.sandbox/tools` the first time.
 
-A machine without that checkout fails the step, naming the command that makes it, and so does every script that takes
-one of the machine's run slots through its tooling: `linux.ps1`, `loop.ps1`, `Start-Showcase.ps1`,
+A machine without that checkout fails the step, naming the command that makes it, and so does every script that runs
+a heavy run through its tooling: `linux.ps1`, `loop.ps1`, `Start-Showcase.ps1`,
 `Invoke-SecurityScan.ps1` and `Test-PackageValidation.ps1`. In CI each workflow's `documents` job runs the release's
 `actions/documents` on the same documents, and a CI machine's gate leaves the step to that job.
 
@@ -786,16 +787,17 @@ other case lists a JS initializer twice and stops in its compression.
 
 **Each workflow runs a job where the change reaches it.** Its first job works it out through Dev-Workflows'
 `actions/reach`, counting from the newest commit the workflow passed on: the documents alone reach the documents check,
-and the code, and the documents a package carries or a check reads, reach every other check. A push to `candidate`, to
-an integration branch or to a long-term line's branch, a run dispatched by hand and a change to the workflow reach every
-job, and the nightly run
+and the code, and the documents a package carries or a check reads, reach every other check. A push to an integration
+branch or to a long-term line's branch, a run dispatched by hand and a change to the workflow reach every job. A push to
+`candidate` counts from the newest commit it holds that the workflow passed on, every job reached where it passed on
+none, and packs the release's packages whatever its change reaches; and the nightly run
 names `dev`'s commit, which the action records, so a night `dev` didn't move checks nothing. Each workflow's last job,
 `Gate`, gives its one status: every job the change reached passed.
 
 **`dev-workflows.json` at the root names the Dev-Workflows jobs the repository takes,** which run in the
 maintainer's automation through Dev-Workflows' GitHub App, and how its packages are versioned, released and published,
 in
-[the format Dev-Workflows sets](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/README.md#a-projects-dev-workflowsjson):
+[the format Dev-Workflows sets](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.5/README.md#a-projects-dev-workflowsjson):
 
 - **The CI watcher** reads the repository's recent CI runs every six hours and reports a failed run, or a scheduled
   workflow overdue, in an issue labeled `ci-watch`. The file names the scheduled workflows with their periods,
@@ -870,9 +872,9 @@ in one build process, since a parallel build compiles the localization's build t
 each of its processes, unless the build restores, as the first does, which builds every project in parallel. It starts
 the components host again where its
 build changed or it stopped answering, and runs the checks against it; the checks start everything else as in any run,
-the browsers among them. Each run holds one of the machine's run slots, through the tooling of the Dev-Workflows
-release the repository follows, from its build to its checks' end, so the host it keeps holds none between runs and
-the loop is never run inside another slot. The host stops itself once it has answered nothing for half an hour, and `loop.ps1 -Stop` or a
+the browsers among them. Each run, from its build to its checks' end, is a heavy run through the tooling of the
+Dev-Workflows release the repository follows, which starts once the machine has room, and the host it keeps between
+runs is part of none. The host stops itself once it has answered nothing for half an hour, and `loop.ps1 -Stop` or a
 clean stops it at once. A filter selecting a web view's or an Android device's row, or a check that reads a published
 host, the full client or the examples, is refused, since `browser.ps1` runs those. The loop writes its state, its copy
 of the host and its results under `artifacts/loop/`, and takes `-Early`, `-Visible` and `-Times` as `browser.ps1` does.
@@ -892,10 +894,9 @@ selecting them all, and names the web view's rows and the checks the loop doesn'
 that runs them. A change set whose checks hold more than 50 facts and theories, or that reaches every check, is told
 that it lands through an integration branch, and `-Run` runs none of them.
 
-**`linux.ps1` runs the Linux tier,** which [the verification design](verification-design.md#the-linux-tier) sets out,
+**`linux.ps1` runs the Linux tier,** which [the verification design](accepted/verification-design.md#the-linux-tier) sets out,
 in Docker. It runs the Windows run's own script in a container of `mcr.microsoft.com/playwright/dotnet` at the tag of
-the checks' Playwright package, four cores and 16 GB, once one of the machine's run slots is free, and it takes one of
-three runs:
+the checks' Playwright package, four cores and 16 GB, once the machine has room, and it takes one of three runs:
 
 | Parameter | Does |
 |-----------|------|
@@ -1000,7 +1001,7 @@ approved verb, as PowerShell requires of anything a module exports.
 beside them is the module the brand-artwork scripts share.
 
 **`Update-CheckIssue.ps1`** is the full run's report, which CI runs: it reads every run's results and, on the nightly
-run alone, files each failing check as an issue, as [the verification design](verification-design.md#branches-and-releases)
+run alone, files each failing check as an issue, as [the verification design](accepted/verification-design.md#branches-and-releases)
 sets out. `-Event` names the event that started the run, and any but the nightly run's, `schedule`, names what failed
 and files nothing; either way the report says which it did and why, in its output and in the Markdown file `-Summary`
 names, the run's summary in CI. `-WhatIf` describes what it would file without reading or changing an issue.
@@ -1008,7 +1009,7 @@ names, the run's summary in CI. `-WhatIf` describes what it would file without r
 **`Test-Dependencies.ps1`** checks every NuGet package the solution restores, transitive ones included, and every npm
 package of the script tests against the advisories as they stand when it runs, failing on any vulnerability and naming
 each package, its version, the advisory and its severity. The full gate runs it on every run, the nightly one among
-them, as [the security design](security-design.md#dependencies) sets out. `-NuGetReport` and `-NpmReport` read a report
+them, as [the security design](accepted/security-design.md#dependencies) sets out. `-NuGetReport` and `-NpmReport` read a report
 already written in place of listing the packages.
 
 **`Test-PackageValidation.ps1`** proves with real packs each behavior of the SDK's package validation that Forma's packs
@@ -1023,12 +1024,12 @@ rest on, as [Branches and releases](#branches-and-releases) sets out:
   and a one-platform pack still fails a break in the target it builds.
 
 It makes the breaks with a package of its own, written into the temporary folder, so they don't depend on what the
-repository's packages break. It takes one of the machine's run slots, needs the `maui-android` workload, and on Windows
-`maui-windows` too, and reads the latest release through `gh`. The full gate's package validation job runs it on every
+repository's packages break. It's a heavy run, which starts once the machine has room. It needs the `maui-android`
+workload, and on Windows `maui-windows` too, and reads the latest release through `gh`. The full gate's package validation job runs it on every
 run, on Windows.
 
 **`Invoke-SecurityScan.ps1`** scans the running Showcase with OWASP ZAP, as
-[the security design](security-design.md#a-scan-of-the-running-showcase) sets out. It's a check made by hand, which
+[the security design](accepted/security-design.md#a-scan-of-the-running-showcase) sets out. It's a check made by hand, which
 needs Docker and runs for hours:
 
 - It starts the Showcase through `Start-Showcase.ps1`, on port 5080 unless `-Port` names another, and runs ZAP's
@@ -1088,12 +1089,12 @@ else run from a single file on the machine.
 ## Branches and releases
 
 Work lands on `dev`, and a release moves `main` to a tested candidate's exact commit, as
-[the verification design](verification-design.md#branches-and-releases) sets out after
-[Dev-Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/README.md).
+[the verification design](accepted/verification-design.md#branches-and-releases) sets out after
+[Dev-Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.5/README.md).
 
 **Each package ships at the version of the release that last changed it,** as the root `dev-workflows.json` sets
 `"packageVersioning": "individual"` and
-[Individual package versions](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/README.md#individual-package-versions)
+[Individual package versions](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.5/README.md#individual-package-versions)
 sets out. The root properties file holds the product version, which a commit on `dev` sets before the candidate's
 final run. A release publishes each package that changed at that version, and carries every other one forward at the
 version of the release that published it. Its release manifest lists each package's version.
@@ -1123,7 +1124,7 @@ candidate or a stable release, through the file `Write-PackageBaselineFile` writ
   full gate's package validation job runs it on every run, so another .NET SDK that changes one fails there.
 
 Until `1.0.0`, a release may break the contract wherever a better design calls for it, as
-[the decision record](decisions.md#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it) sets out,
+[the decision record](../DECISIONS.md#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it) sets out,
 and a deliberate break passes validation this way:
 
 1. **The change generates its package's suppressions,** packing the package against the latest release, as every pack
@@ -1168,7 +1169,7 @@ A release takes these steps:
    Dev-Workflows' `New-CandidateFeed`, which adds each package the release carries forward, taken from the GitHub
    release that published it and checked by its digests. A consumer upgrades to the feed in a snapshot worktree of its
    own, through `Update-ProductRelease -Feed`, as
-   [Individual package versions](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/README.md#individual-package-versions)
+   [Individual package versions](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.5/README.md#individual-package-versions)
    sets out:
 
    ```powershell
@@ -1177,7 +1178,7 @@ A release takes these steps:
    ```
 
 3. **The maintainer's release command moves `main` and tags the candidate.** Dev-Workflows'
-   [`commands/New-Release.ps1`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.4/README.md#the-release-command),
+   [`commands/New-Release.ps1`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.5/README.md#the-release-command),
    run from a checkout of the Dev-Workflows release Forma follows, holds the release to the rules and to the gate's
    record, signs the annotated tag `vX.Y.Z` on the candidate's exact commit, and pushes `main` and the tag in one atomic
    push.

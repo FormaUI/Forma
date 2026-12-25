@@ -22,9 +22,9 @@ Package validation is the .NET SDK's, so what each of the repository's packs rel
 
 The breaks are made by a package the run writes into its temporary folder, under the repository's own build files,
 packed once as a baseline with members the package then drops, so they don't depend on what the repository's packages
-break. The run takes one of the machine's run slots, needs the maui-android workload, and on Windows the maui-windows
-workload too, and removes its temporary folder when it ends. The full gate runs it on every full run, the SDK taker's
-among them, so a change of the SDK's validator fails there.
+break. The run is a heavy run, which starts once the machine has room. It needs the maui-android workload, and on
+Windows the maui-windows workload too, and removes its temporary folder when it ends. The full gate runs it on every
+full run, the SDK taker's among them, so a change of the SDK's validator fails there.
 
 .EXAMPLE
 ./scripts/Test-PackageValidation.ps1
@@ -187,18 +187,10 @@ $guard = 'has no baseline for package validation'
 $unnecessary = 'unnecessary'
 $devWorkflowsModule = Import-DevWorkflowsModule -RepositoryRoot $repositoryRoot
 
-# The slot's holder names the folder the run is made from, the location it's taken in.
-Push-Location -LiteralPath $repositoryRoot
 try {
-    $slot = & $devWorkflowsModule.ExportedCommands['Enter-RunSlot']
-}
-finally {
-    Pop-Location
-}
-
-try {
-    $null = New-Item -ItemType Directory -Force -Path $proof
-    [System.IO.File]::WriteAllText($proofProject, @'
+    & $devWorkflowsModule.ExportedCommands['Invoke-HeavyRun'] {
+        $null = New-Item -ItemType Directory -Force -Path $proof
+        [System.IO.File]::WriteAllText($proofProject, @'
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
@@ -209,69 +201,65 @@ try {
 </Project>
 '@ + "`n")
 
-    Write-Host 'The breaks, against a baseline of the run''s own package:'
+        Write-Host 'The breaks, against a baseline of the run''s own package:'
 
-    # The first baseline holds two members the package then drops, and the second the package as it then stands.
-    Write-ProofSurface -Members @('First', 'Second')
-    $firstBaseline = Test-Pack -Name 'the package packs as the first baseline' -Project $proofProject -Arguments @('-p:Version=1.0.0-proof.1', '-p:PackageHasNoBaseline=true') -Outcome Passes
-    Write-ProofSurface -Members @()
-    $secondBaseline = Test-Pack -Name 'the package packs as the second baseline, which holds its breaks' -Project $proofProject -Arguments @('-p:Version=1.0.0-proof.2', '-p:PackageHasNoBaseline=true') -Outcome Passes
+        # The first baseline holds two members the package then drops, and the second the package as it then stands.
+        Write-ProofSurface -Members @('First', 'Second')
+        $firstBaseline = Test-Pack -Name 'the package packs as the first baseline' -Project $proofProject -Arguments @('-p:Version=1.0.0-proof.1', '-p:PackageHasNoBaseline=true') -Outcome Passes
+        Write-ProofSurface -Members @()
+        $secondBaseline = Test-Pack -Name 'the package packs as the second baseline, which holds its breaks' -Project $proofProject -Arguments @('-p:Version=1.0.0-proof.2', '-p:PackageHasNoBaseline=true') -Outcome Passes
 
-    if (-not $firstBaseline -or -not $secondBaseline) {
-        throw "The run's own package packed no baseline, so no break can be proven."
-    }
+        if (-not $firstBaseline -or -not $secondBaseline) {
+            throw "The run's own package packed no baseline, so no break can be proven."
+        }
 
-    $againstFirst = Write-BaselineFile -Name 'first' -PackageId $proofId -Property 'PackageValidationBaselinePath' -Value $firstBaseline
-    $againstSecond = Write-BaselineFile -Name 'second' -PackageId $proofId -Property 'PackageValidationBaselinePath' -Value $secondBaseline
-    $bothSuppressed = Write-SuppressionFile -Name 'both' -Members @('First', 'Second')
+        $againstFirst = Write-BaselineFile -Name 'first' -PackageId $proofId -Property 'PackageValidationBaselinePath' -Value $firstBaseline
+        $againstSecond = Write-BaselineFile -Name 'second' -PackageId $proofId -Property 'PackageValidationBaselinePath' -Value $secondBaseline
+        $bothSuppressed = Write-SuppressionFile -Name 'both' -Members @('First', 'Second')
 
-    Test-Pack -Name 'an accidental break fails' -Project $proofProject -Arguments @($againstFirst) -Outcome Fails -Expect @('CP0002.*ProofSurface\.First', 'CP0002.*ProofSurface\.Second') | Out-Null
-    Test-Pack -Name 'an accidental break beside a suppressed one still fails' -Project $proofProject -Arguments @($againstFirst, (Write-SuppressionFile -Name 'first' -Members @('First'))) -Outcome Fails -Expect @('CP0002.*ProofSurface\.Second') -Reject @('CP0002.*ProofSurface\.First') | Out-Null
-    Test-Pack -Name 'an obsolete suppression fails' -Project $proofProject -Arguments @($againstFirst, (Write-SuppressionFile -Name 'obsolete' -Members @('First', 'Second', 'Kept'))) -Outcome Fails -Expect @($unnecessary) | Out-Null
-    Test-Pack -Name 'an intentional break, suppressed alone, passes' -Project $proofProject -Arguments @($againstFirst, $bothSuppressed) -Outcome Passes -Reject @('error CP\d{4}') | Out-Null
-    Test-Pack -Name 'a pack that changes only its baseline, over the same build output, validates against the new one' -Project $proofProject -Arguments @($againstSecond, $bothSuppressed) -Outcome Fails -Expect @($unnecessary) | Out-Null
-    Test-Pack -Name 'advancing the baseline past a break removes the need for its suppression' -Project $proofProject -Arguments @($againstSecond) -Outcome Passes -Reject @('error CP\d{4}') | Out-Null
+        Test-Pack -Name 'an accidental break fails' -Project $proofProject -Arguments @($againstFirst) -Outcome Fails -Expect @('CP0002.*ProofSurface\.First', 'CP0002.*ProofSurface\.Second') | Out-Null
+        Test-Pack -Name 'an accidental break beside a suppressed one still fails' -Project $proofProject -Arguments @($againstFirst, (Write-SuppressionFile -Name 'first' -Members @('First'))) -Outcome Fails -Expect @('CP0002.*ProofSurface\.Second') -Reject @('CP0002.*ProofSurface\.First') | Out-Null
+        Test-Pack -Name 'an obsolete suppression fails' -Project $proofProject -Arguments @($againstFirst, (Write-SuppressionFile -Name 'obsolete' -Members @('First', 'Second', 'Kept'))) -Outcome Fails -Expect @($unnecessary) | Out-Null
+        Test-Pack -Name 'an intentional break, suppressed alone, passes' -Project $proofProject -Arguments @($againstFirst, $bothSuppressed) -Outcome Passes -Reject @('error CP\d{4}') | Out-Null
+        Test-Pack -Name 'a pack that changes only its baseline, over the same build output, validates against the new one' -Project $proofProject -Arguments @($againstSecond, $bothSuppressed) -Outcome Fails -Expect @($unnecessary) | Out-Null
+        Test-Pack -Name 'advancing the baseline past a break removes the need for its suppression' -Project $proofProject -Arguments @($againstSecond) -Outcome Passes -Reject @('error CP\d{4}') | Out-Null
 
-    Write-Host 'A pack without a baseline:'
-    Test-Pack -Name 'the comparison pack passes where the suppression file holds baseline suppressions' -Project $proofProject -Arguments @('-p:Version=0.0.0-fingerprint', $bothSuppressed) -Outcome Passes -Reject @($guard, 'error CP\d{4}') | Out-Null
-    Test-Pack -Name 'a package that declares it has no baseline passes where the suppression file holds baseline suppressions' -Project $proofProject -Arguments @('-p:PackageHasNoBaseline=true', $bothSuppressed) -Outcome Passes -Reject @($guard, 'error CP\d{4}') | Out-Null
-    Test-Pack -Name 'a pack with neither a baseline nor that declaration fails, with a suppression file' -Project $proofProject -Arguments @($bothSuppressed) -Outcome Fails -Expect @("$proofId $guard") | Out-Null
-    Test-Pack -Name 'a pack with neither a baseline nor that declaration fails, without a suppression file' -Project $proofProject -Outcome Fails -Expect @("$proofId $guard") | Out-Null
-    Test-Pack -Name 'a consumer''s pack with validation off passes without a baseline' -Project $proofProject -Arguments @('-p:EnablePackageValidation=false') -Outcome Passes -Reject @($guard) | Out-Null
+        Write-Host 'A pack without a baseline:'
+        Test-Pack -Name 'the comparison pack passes where the suppression file holds baseline suppressions' -Project $proofProject -Arguments @('-p:Version=0.0.0-fingerprint', $bothSuppressed) -Outcome Passes -Reject @($guard, 'error CP\d{4}') | Out-Null
+        Test-Pack -Name 'a package that declares it has no baseline passes where the suppression file holds baseline suppressions' -Project $proofProject -Arguments @('-p:PackageHasNoBaseline=true', $bothSuppressed) -Outcome Passes -Reject @($guard, 'error CP\d{4}') | Out-Null
+        Test-Pack -Name 'a pack with neither a baseline nor that declaration fails, with a suppression file' -Project $proofProject -Arguments @($bothSuppressed) -Outcome Fails -Expect @("$proofId $guard") | Out-Null
+        Test-Pack -Name 'a pack with neither a baseline nor that declaration fails, without a suppression file' -Project $proofProject -Outcome Fails -Expect @("$proofId $guard") | Out-Null
+        Test-Pack -Name 'a consumer''s pack with validation off passes without a baseline' -Project $proofProject -Arguments @('-p:EnablePackageValidation=false') -Outcome Passes -Reject @($guard) | Out-Null
 
-    Write-Host 'The latest release''s baselines:'
-    $latest = Write-LatestPackageBaselineFile -Context $context -Path (Join-Path $work 'latest' 'package-baselines.props')
-    $unfound = Write-BaselineFile -Name 'unfound' -PackageId 'formaui-net.Framework.Culture' -Property 'PackageValidationBaselineVersion' -Value '1.0.0-rc.0'
+        Write-Host 'The latest release''s baselines:'
+        $latest = Write-LatestPackageBaselineFile -Context $context -Path (Join-Path $work 'latest' 'package-baselines.props')
+        $unfound = Write-BaselineFile -Name 'unfound' -PackageId 'formaui-net.Framework.Culture' -Property 'PackageValidationBaselineVersion' -Value '1.0.0-rc.0'
 
-    Test-Pack -Name 'a baseline that can''t be found fails' -Project $culture -Arguments @($unfound) -Outcome Fails -Expect @('NU1102') | Out-Null
-    Test-Pack -Name 'a package validates against its version in the latest release' -Project $culture -Arguments @($latest) -Outcome Passes -Reject @($guard, 'error CP\d{4}') | Out-Null
+        Test-Pack -Name 'a baseline that can''t be found fails' -Project $culture -Arguments @($unfound) -Outcome Fails -Expect @('NU1102') | Out-Null
+        Test-Pack -Name 'a package validates against its version in the latest release' -Project $culture -Arguments @($latest) -Outcome Passes -Reject @($guard, 'error CP\d{4}') | Out-Null
 
-    # Android's build takes the JDK and the SDK the repository's Android environment installed, where it did, and the
-    # machine's own otherwise.
-    $android = Get-AndroidEnvironment -Context $context
-    $androidArguments = @(if ($android.IsReady) { "-p:JavaSdkDirectory=$($android.JavaHome)", "-p:AndroidSdkDirectory=$($android.Sdk)" })
+        # Android's build takes the JDK and the SDK the repository's Android environment installed, where it did, and the
+        # machine's own otherwise.
+        $android = Get-AndroidEnvironment -Context $context
+        $androidArguments = @(if ($android.IsReady) { "-p:JavaSdkDirectory=$($android.JavaHome)", "-p:AndroidSdkDirectory=$($android.Sdk)" })
 
-    if (-not $android.IsReady) {
-        Write-Host "  The Android packs build with the machine's own JDK and SDK, since $($android.Reason)"
-    }
+        if (-not $android.IsReady) {
+            Write-Host "  The Android packs build with the machine's own JDK and SDK, since $($android.Reason)"
+        }
 
-    foreach ($platform in $platforms) {
-        $platformArguments = @("-p:FormaMauiPlatforms=$platform", $latest) + $androidArguments
-        Test-Pack -Name "the theme's MAUI part packed for $platform alone passes against the latest release" -Project $maui -Arguments $platformArguments -Outcome Passes -Reject @('PKV\d{3}', 'error CP\d{4}') | Out-Null
-        Test-Pack -Name "the theme's MAUI part packed for $platform alone fails a break in the target it builds" -Project $maui -Arguments ($platformArguments + '-p:AssemblyVersion=0.0.0.1') -Outcome Fails -Expect @('CP0003') -Reject @('PKV\d{3}') | Out-Null
-    }
+        foreach ($platform in $platforms) {
+            $platformArguments = @("-p:FormaMauiPlatforms=$platform", $latest) + $androidArguments
+            Test-Pack -Name "the theme's MAUI part packed for $platform alone passes against the latest release" -Project $maui -Arguments $platformArguments -Outcome Passes -Reject @('PKV\d{3}', 'error CP\d{4}') | Out-Null
+            Test-Pack -Name "the theme's MAUI part packed for $platform alone fails a break in the target it builds" -Project $maui -Arguments ($platformArguments + '-p:AssemblyVersion=0.0.0.1') -Outcome Fails -Expect @('CP0003') -Reject @('PKV\d{3}') | Out-Null
+        }
 
-    if ($IsWindows) {
-        Test-Pack -Name "the theme's MAUI part packed for both platforms passes against the latest release" -Project $maui -Arguments (@('-p:FormaMauiPlatforms=android%3Bwindows', $latest) + $androidArguments) -Outcome Passes -Reject @('PKV\d{3}', 'error CP\d{4}') | Out-Null
+        if ($IsWindows) {
+            Test-Pack -Name "the theme's MAUI part packed for both platforms passes against the latest release" -Project $maui -Arguments (@('-p:FormaMauiPlatforms=android%3Bwindows', $latest) + $androidArguments) -Outcome Passes -Reject @('PKV\d{3}', 'error CP\d{4}') | Out-Null
+        }
     }
 }
 finally {
-    try {
-        & $devWorkflowsModule.ExportedCommands['Exit-RunSlot'] -Slot $slot
-    }
-    finally {
-        Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
-    }
+    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 $failed = @($results | Where-Object { -not $_.Passed })

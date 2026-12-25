@@ -56,12 +56,12 @@ The hub's and the circuit's limits are the host's, and Forma runs on their defau
 - **A Host header no address can be built from**, such as an empty one or one with a port past 65535, which Kestrel
   lets through, makes the framework throw as it builds the page's address, answering the request with a 500. A host
   refuses such a request itself, ahead of its pipeline, with a 400, as the Showcase's
-  [`HostAddressMiddleware`](https://github.com/FormaUI/Forma/blob/main/src/Blazor/Forma.Blazor.Showcase/HostAddressMiddleware.cs)
+  [`HostAddressMiddleware`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Blazor/Forma.Blazor.Showcase/HostAddressMiddleware.cs)
   does.
 
 Forma holds what the browser sends to limits of its own: `JSTransferOptions.MaximumLength`, 16 MiB, for a value
 with no maximum of its own, `FileUploaderOptions.MaxFileSize`, 10 MiB, for an uploaded file, and a text field's
-`MaxLength`. The [library's README](https://github.com/FormaUI/Forma/blob/main/README.md#limits) sets each out.
+`MaxLength`. The [library's README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/README.md#limits) sets each out.
 
 ## WebAssembly components
 
@@ -85,12 +85,12 @@ character set, viewport, title, base address and icon, the culture marker and sw
 culture coordinator starts from, the theme marker, Forma's stylesheets in their cascade order and every registered
 theme's after them, and the framework's `ResourcePreloader`, `ImportMap` and `HeadOutlet`. A server host draws the
 reader's theme from the first paint as the
-[server half's README](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Themes.Blazor.Server/README.md)
+[server half's README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Themes.Blazor.Server/README.md)
 sets out.
 
 A page served under a Content Security Policy gives `FormaPageHead` the request's nonce as `Nonce`, which the import
 map Blazor renders inline carries, so the policy allows no other inline script; the
-[library's README](https://github.com/FormaUI/Forma/blob/main/README.md#a-content-security-policy) sets out the policy
+[library's README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/README.md#a-content-security-policy) sets out the policy
 a host serves and what Forma needs it to allow.
 
 The document has one title: the one a page sets with `PageTitle`, or `Title` where the page sets none. The
@@ -100,9 +100,9 @@ page wherever it renders.
 A coordinated prerendered page needs `FormaPageHead`: without the marker the coordinator can't start, and no
 circuit registers with it. Its base address is the application's root, or `BaseHref` where the host gives one;
 where culture routing is registered, it writes the base routing gives the page's culture and publishes the address
-policy, and refuses a `BaseHref`. The [library's README](https://github.com/FormaUI/Forma/blob/main/README.md)
+policy, and refuses a `BaseHref`. The [library's README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/README.md)
 shows it in place.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).

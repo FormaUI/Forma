@@ -3,7 +3,7 @@
 Culture routing's request side for ASP.NET Core: the middleware that runs a request in the pair its
 address names, removes the culture segment before routing, redirects to the canonical address and keeps
 the cookie naming the route last chosen. The routes, the switcher and the pages that follow their route
-are [`formaui-net.Framework.Culture.Router`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Culture.Router/README.md)'s,
+are [`formaui-net.Framework.Culture.Router`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Culture.Router/README.md)'s,
 whose README sets the whole arrangement out.
 
 ## Install and register
@@ -75,4 +75,4 @@ after another tab has loaded `/he/about`.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).

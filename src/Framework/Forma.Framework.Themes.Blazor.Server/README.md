@@ -3,7 +3,7 @@
 The server's half of Forma's theme system. It resolves the theme choice each request starts in, so a server-rendered page
 is drawn in the reader's theme and scheme from its first paint, keeps the browser's record of the choice beside a host's
 store, and takes a switch a statically rendered picker posts, as the
-[theme design](https://github.com/FormaUI/Forma/blob/main/docs/theme-design.md#the-choice-a-request-starts-in) sets out.
+[theme design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/docs/accepted/theme-design.md#the-choice-a-request-starts-in) sets out.
 
 ## Install
 
@@ -110,4 +110,4 @@ kept, so a page carrying one isn't cached.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).

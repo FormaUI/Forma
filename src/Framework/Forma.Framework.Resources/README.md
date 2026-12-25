@@ -163,8 +163,8 @@ builder.Services.AddScoped<IResourceContentReader>(_ => new UploadFolderReader(u
 builder.Services.AddScoped<IResourceProvider, MarkdownResourceProvider>();
 ```
 
-[`formaui-net.AddOns.Resources.Markdown`](https://github.com/FormaUI/Forma/blob/main/src/AddOns/Forma.AddOns.Resources.Markdown/README.md)
-and [`formaui-net.AddOns.Resources.Office`](https://github.com/FormaUI/Forma/blob/main/src/AddOns/Forma.AddOns.Resources.Office/README.md)
+[`formaui-net.AddOns.Resources.Markdown`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/AddOns/Forma.AddOns.Resources.Markdown/README.md)
+and [`formaui-net.AddOns.Resources.Office`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/AddOns/Forma.AddOns.Resources.Office/README.md)
 provide `MarkdownResourceProvider` and `OfficeResourceProvider`, which convert documents to a
 `MarkupResourceInfo` through the host's `IResourceContentReader`.
 
@@ -231,4 +231,4 @@ resource's `Size` the same way, or `null` when the size is unknown.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).

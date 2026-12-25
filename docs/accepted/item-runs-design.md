@@ -71,4 +71,4 @@ what the host hands it.
 ## When it goes
 
 Once a .NET release's renderer inserts a child without walking the children beside it, `FormaItemRuns` draws its items itself
-and the runs come out, as [the features status](features-status.md#deferred) records.
+and the runs come out, as [the roadmap](../roadmap.md#deferred) records.

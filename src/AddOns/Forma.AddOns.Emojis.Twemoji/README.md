@@ -52,9 +52,9 @@ Twemoji contributors, used under [CC-BY 4.0](https://creativecommons.org/license
 attribution travels with the artwork into every application that ships it. The names and search
 keywords come from the [Unicode CLDR annotations](https://cldr.unicode.org), used under the
 [Unicode License](https://www.unicode.org/license.txt). Both notices are in
-[`THIRD-PARTY-NOTICES.md`](https://github.com/FormaUI/Forma/blob/main/src/AddOns/Forma.AddOns.Emojis.Twemoji/THIRD-PARTY-NOTICES.md),
+[`THIRD-PARTY-NOTICES.md`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/AddOns/Forma.AddOns.Emojis.Twemoji/THIRD-PARTY-NOTICES.md),
 which ships inside this package.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/main/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).
