@@ -11,6 +11,15 @@ internal static partial class RichTextEditorLog
     [LoggerMessage(Level = LogLevel.Debug, Message = "What the browser sent {RuntimeId} for the {Kind} the reader reopened isn't what its dialog takes, and its dialog stayed closed.")]
     public static partial void ActivationRefused(ILogger logger, Exception? exception, string kind, Guid runtimeId);
 
+    [LoggerMessage(Level = LogLevel.Debug, Message = "The markup a paste or a drop brought was lost on its way to {RuntimeId}, and went in nowhere.")]
+    public static partial void MarkupLost(ILogger logger, Exception exception, Guid runtimeId);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "The markup a paste or a drop brought {RuntimeId} is longer than its composer takes or isn't a text, and was refused.")]
+    public static partial void MarkupRefused(ILogger logger, Exception? exception, Guid runtimeId);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "The markup a paste or a drop brought reached {RuntimeId} once it was disposed, and went in nowhere.")]
+    public static partial void MarkupUnplaced(ILogger logger, Guid runtimeId);
+
     [LoggerMessage(Level = LogLevel.Debug, Message = "A selection the browser reported to {RuntimeId} carries no list of styles or a style that is none, and was refused.")]
     public static partial void SelectionRefused(ILogger logger, Guid runtimeId);
 

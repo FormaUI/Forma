@@ -316,19 +316,41 @@ public sealed class ComposerTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
-        public async Task Should_draw_what_a_paste_positions_inside_the_canvas(string runtime)
+        public async Task Should_draw_what_its_document_positions_inside_the_canvas(string runtime)
+        {
+            // Arrange
+            var (context, _, canvas) = await OpenComposerAsync(host, runtime);
+            await using var __ = context;
+
+            // Act — the cover put in the canvas, as a document a host's markup policy keeps it in is drawn there
+            await canvas.EvaluateAsync("(canvas, cover) => canvas.insertAdjacentHTML('beforeend', cover)", Cover);
+
+            // Assert
+            Assert.Equal("inside", await canvas.EvaluateAsync<string>(ReadCover));
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_show_and_keep_only_what_its_sanitizer_keeps_of_a_paste(string runtime)
         {
             // Arrange
             var (context, page, canvas) = await OpenComposerAsync(host, runtime);
             await using var _ = context;
             await SelectTypedAsync(page, canvas, "Hello");
 
-            // Act — a paste of the cover over "Hello", which the canvas puts in itself through its sanitizer
-            await canvas.EvaluateAsync("(canvas, cover) => { const transfer = new DataTransfer(); transfer.setData('text/html', cover); transfer.setData('text/plain', 'cover'); canvas.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true })); }", Cover);
-            await Assertions.Expect(canvas.Locator(".cover")).ToHaveTextAsync("cover");
+            // Act — a paste over "Hello" of a page's text, spaced as the page draws it and weighted as the canvas draws its own text
+            await canvas.EvaluateAsync("canvas => { const transfer = new DataTransfer(); transfer.setData('text/html', '<p><span style=\"letter-spacing: 4px; font-weight: 400\">Pasted</span> <b>text</b></p>'); transfer.setData('text/plain', 'Pasted text'); canvas.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true })); }");
+            await Assertions.Expect(page.Locator("#result")).ToContainTextAsync("<b>text</b>");
 
-            // Assert
-            Assert.Equal("inside", await canvas.EvaluateAsync<string>(ReadCover));
+            // Assert — neither declaration is in the canvas, so it shows neither, nor in the document it committed
+            var shown = await canvas.InnerHTMLAsync();
+            var committed = await page.Locator("#result").TextContentAsync() ?? string.Empty;
+            Assert.Multiple(
+                () => Assert.Contains("Pasted", shown, StringComparison.Ordinal),
+                () => Assert.DoesNotContain("letter-spacing", shown, StringComparison.Ordinal),
+                () => Assert.DoesNotContain("font-weight", shown, StringComparison.Ordinal),
+                () => Assert.DoesNotContain("letter-spacing", committed, StringComparison.Ordinal),
+                () => Assert.DoesNotContain("font-weight", committed, StringComparison.Ordinal));
         }
 
         [Theory]

@@ -16,6 +16,9 @@ export class SelectionMemory {
     /** The text the frozen range covered as it froze, which a range still holding covers yet. */
     #frozenText = '';
 
+    /** The ranges held for insertions on their way, which a replacement of runs keeps by the same characters as it keeps the selections. */
+    #heldRanges = new Set();
+
     constructor(canvas) {
         this.#canvas = canvas;
     }
@@ -51,6 +54,21 @@ export class SelectionMemory {
         this.#frozenText = this.#frozenRange?.toString() ?? '';
 
         return this.#frozenRange;
+    }
+
+    /** Holds a range for an insertion on its way, so a replacement of runs keeps it by the same characters until it is let go. */
+    hold(range) {
+        this.#heldRanges.add(range);
+    }
+
+    /** Lets go of a range held for an insertion. */
+    letGo(range) {
+        this.#heldRanges.delete(range);
+    }
+
+    /** The ranges held for other insertions that start where a range stands, at either of its ends or between them. */
+    heldWithin(range) {
+        return [...this.#heldRanges].filter(held => held !== range && range.comparePoint(held.startContainer, held.startOffset) === 0);
     }
 
     /** Releases the frozen selection unconsumed, so the next edit lands on the remembered one again. */
@@ -114,8 +132,8 @@ export class SelectionMemory {
 
     /**
      * Replaces runs of adjacent nodes of the canvas, each by nodes holding the same text, a labeled text counted as the text it stands
-     * for. An end of the current, remembered or frozen selection inside a run stays by the same character of its text, every other end
-     * stays where it stands, and the current selection keeps its direction.
+     * for. An end of the current, remembered or frozen selection, or of a range held for an insertion, inside a run stays by the same
+     * character of its text, every other end stays where it stands, and the current selection keeps its direction.
      * @param {Array<{ run: Node[], nodes: Node[] }>} replacements
      */
     replaceRuns(replacements) {
@@ -124,7 +142,7 @@ export class SelectionMemory {
         const hasSelection = selection !== null && selection.rangeCount > 0;
         const anchor = hasSelection ? locate(selection.anchorNode, selection.anchorOffset) : null;
         const focus = hasSelection ? locate(selection.focusNode, selection.focusOffset) : null;
-        const rangeEnds = [this.#savedRange, this.#frozenRange]
+        const rangeEnds = [this.#savedRange, this.#frozenRange, ...this.#heldRanges]
             .filter(range => range !== null)
             .map(range => ({ range, start: locate(range.startContainer, range.startOffset), end: locate(range.endContainer, range.endOffset) }));
         const isFrozenHeld = this.#isFrozen && !this.isFrozenLost;

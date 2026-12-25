@@ -60,7 +60,7 @@ class RichTextEditor {
     /** What the owner was last told of the selection: the block, the styles and whether it is a caret. */
     #lastSelectionKey = null;
 
-    /** The paste the last paste command started. */
+    /** The transfers on their way into the canvas, each going in after the one before it, which a commit waits for. */
     #paste = Promise.resolve();
 
     /**
@@ -264,15 +264,20 @@ class RichTextEditor {
         return true;
     }
 
-    /** Commits what the canvas holds through its edits at once, cutting its pause short. */
+    /**
+     * Commits what the canvas holds through its edits at once, cutting its pause short, and settles once every transfer on its way
+     * has gone in, each committing as it does.
+     */
     commit() {
         this.#commitNow();
+
+        return this.#paste;
     }
 
     /**
-     * Settles once the paste the last paste command started has put what the clipboard held into the canvas, or found
-     * nothing it could put there; the command itself answers as the paste starts, since reading the clipboard may wait for
-     * the reader's permission.
+     * Settles once every transfer on its way, the last paste command's among them, has put what it carries into the canvas, or
+     * found nothing it could put there; a paste command itself answers as the paste starts, since reading the clipboard may wait
+     * for the reader's permission.
      */
     get pasteCompletion() {
         return this.#paste;
@@ -564,11 +569,11 @@ class RichTextEditor {
                 break;
 
             case 'pasteText':
-                this.#paste = this.#pasteText();
+                this.#pasteText();
                 break;
 
             case 'pasteWord':
-                this.#paste = this.#pasteWord();
+                this.#pasteWord();
                 break;
         }
 
@@ -859,13 +864,101 @@ class RichTextEditor {
         }
     }
 
+    /**
+     * Puts what a paste or a drop carries into the canvas: its text at once, and its markup, as the browser's sanitizer keeps it, once
+     * the owner's sanitizer has passed it, at the place it was meant for.
+     */
     #insertTransfer(transfer) {
         const html = transfer.getData('text/html');
 
         if (html) {
-            this.#writer.insertHtml(sanitize(html));
-        } else {
-            this.#writer.insertText(transfer.getData('text/plain'));
+            this.#queueTransfer(Promise.resolve({ markup: sanitize(html) }), this.#writer.restoreRange());
+            return;
+        }
+
+        this.#writer.insertText(transfer.getData('text/plain'));
+        this.#flushContent();
+    }
+
+    /**
+     * Puts in what a transfer reads once every transfer before it has gone in: its text over the remembered selection, and its markup
+     * over the range it was meant for once the owner's sanitizer has passed it, where null means the canvas's end. A range the canvas
+     * was written over meanwhile takes nothing, nor does markup the owner refused. A transfer that fails puts nothing in, and the page's
+     * console reports it, since the connection that failed can't carry its own failure.
+     */
+    #queueTransfer(reading, range) {
+        const rewriteCount = this.#canvas.rewriteCount;
+        const outcome = reading.then(content => ({ content }), error => ({ error }));
+
+        if (range) {
+            this.#memory.hold(range);
+        }
+
+        this.#paste = this.#paste
+            .then(() => outcome)
+            .then(async ({ content, error }) => {
+                if (error) {
+                    throw error;
+                }
+
+                if (this.#isDisposed) {
+                    return;
+                }
+
+                if (content?.markup) {
+                    const sanitized = await this.#owner.invokeMethodAsync('SanitizeMarkupAsync', Transfer.of(content.markup));
+
+                    if (sanitized && !this.#isDisposed && this.#canvas.rewriteCount === rewriteCount) {
+                        this.#putMarkup(sanitized, range);
+                    }
+                } else if (content?.text) {
+                    this.#writer.insertText(content.text);
+                    this.#flushContent();
+                }
+            })
+            .catch(error => console.error('The rich text canvas couldn\'t put in what a paste or a drop carried.', error))
+            .finally(() => {
+                if (range) {
+                    this.#memory.letGo(range);
+                }
+            });
+    }
+
+    /**
+     * Puts sanitized markup in over a range, selecting past it, takes out of what it put in each declaration that changes nothing the
+     * canvas shows, other than those of the properties declared around it, as a drag's move does, and commits. A transfer still on its
+     * way to where this one goes, or into what it replaces, goes in past it, as it would at the caret this one leaves.
+     */
+    #putMarkup(markup, range) {
+        const around = range?.cloneRange();
+        around?.collapse(true);
+        const declaredProperties = around ? this.#inline.declaredPropertiesOf(around) : new Set();
+        const stylesBefore = new Map(Array.from(this.#canvas.element.querySelectorAll('[style]'), element => [element, element.getAttribute('style')]));
+        const followingRanges = range ? this.#memory.heldWithin(range) : [];
+        const insertedNodes = this.#writer.insertHtmlAt(markup, range);
+
+        if (insertedNodes.length > 0) {
+            const inserted = document.createRange();
+            inserted.setStartBefore(insertedNodes[0]);
+            inserted.setEndAfter(insertedNodes.at(-1));
+            // The caret the insertion left, a range of its own, moves as the styles dropped and the texts joined move what it stands by.
+            const selected = this.#canvas.currentRange();
+            const caret = selected && this.#canvas.contains(selected.startContainer) ? selected.cloneRange() : null;
+
+            this.#inline.dropRedundantStyles(inserted, declaredProperties, stylesBefore);
+            this.#canvas.normalize();
+
+            if (caret) {
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(caret);
+                this.#memory.save();
+
+                for (const following of followingRanges) {
+                    following.setStart(caret.endContainer, caret.endOffset);
+                    following.collapse(true);
+                }
+            }
         }
 
         this.#flushContent();
@@ -894,35 +987,45 @@ class RichTextEditor {
         return document.caretRangeFromPoint?.(x, y) ?? null;
     }
 
+    // Reads the clipboard's text for a paste command, which goes in after every transfer before it.
     #pasteText() {
-        if (!navigator.clipboard?.readText) {
-            return Promise.resolve();
-        }
-
-        return navigator.clipboard.readText().then(text => {
-            if (text) {
-                this.#writer.insertText(text);
-                this.#flushContent();
-            }
-        }).catch(() => { });
+        this.#queueTransfer(RichTextEditor.#readClipboardText().then(text => ({ text })), null);
     }
 
+    // Reads the clipboard's markup for a paste command, which goes in over the selection the command was given, or its text where it
+    // carries none.
     #pasteWord() {
         if (!navigator.clipboard?.read) {
-            return this.#pasteText();
+            this.#pasteText();
+            return;
         }
 
-        return navigator.clipboard.read().then(async items => {
+        const reading = navigator.clipboard.read().then(async items => {
             for (const item of items) {
                 if (item.types.includes('text/html')) {
-                    const html = await (await item.getType('text/html')).text();
-                    this.#writer.insertHtml(sanitize(html));
-                    this.#flushContent();
-                    return;
+                    return { markup: sanitize(await (await item.getType('text/html')).text()) };
                 }
             }
 
-            await this.#pasteText();
-        }).catch(() => { });
+            return { text: await RichTextEditor.#readClipboardText() };
+        }, RichTextEditor.#keepClipboardRefusal);
+
+        this.#queueTransfer(reading, this.#writer.restoreRange());
+    }
+
+    // The clipboard's text, where the browser reads it, and none where the reader didn't let it be read.
+    static #readClipboardText() {
+        return navigator.clipboard?.readText
+            ? navigator.clipboard.readText().catch(RichTextEditor.#keepClipboardRefusal)
+            : Promise.resolve(null);
+    }
+
+    // A reader who doesn't let the clipboard be read pastes nothing, and every other failure stays one.
+    static #keepClipboardRefusal(error) {
+        if (error?.name === 'NotAllowedError') {
+            return null;
+        }
+
+        throw error;
     }
 }

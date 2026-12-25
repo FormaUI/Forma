@@ -32,6 +32,8 @@ describe('RichTextEditor', () => {
         document.body.innerHTML = '<div id="editor" contenteditable="true"><p>Hello world</p></div>';
         editor = document.querySelector('#editor');
         owner = fakeOwner();
+        // The owner's sanitizer keeps the markup a paste or a drop sends it as it came.
+        owner.invokeMethodAsync.mockImplementation((method, transfer) => Promise.resolve(method === 'SanitizeMarkupAsync' ? transfer.value : undefined));
     });
 
     afterEach(() => cleanUp(
@@ -1428,8 +1430,8 @@ describe('RichTextEditor', () => {
             return drop;
         }
 
-        it('puts the markup a paste carries into the canvas through the sanitizer, and commits it', () => {
-            attach(editor, { owner });
+        it('puts the markup a paste carries into the canvas through the sanitizer, and commits it', async () => {
+            const handle = attach(editor, { owner });
             const { commits } = listenToCommits();
             const text = editor.querySelector('p').firstChild;
             selectWithin(text, 5, text, 5);
@@ -1440,6 +1442,7 @@ describe('RichTextEditor', () => {
             });
 
             editor.dispatchEvent(paste);
+            await handle.pasteCompletion;
 
             expect(paste.defaultPrevented).toBe(true);
             expect(editor.innerHTML).not.toContain('onerror');
@@ -1461,8 +1464,8 @@ describe('RichTextEditor', () => {
             expect(editor.textContent).toBe('Hello<b>plain</b> world');
         });
 
-        it('puts the markup a drop from outside the canvas carries where it lands, through the sanitizer', () => {
-            attach(editor, { owner });
+        it('puts the markup a drop from outside the canvas carries where it lands, through the sanitizer', async () => {
+            const handle = attach(editor, { owner });
             const text = editor.querySelector('p').firstChild;
             const landing = document.createRange();
             landing.setStart(text, 5);
@@ -1471,6 +1474,7 @@ describe('RichTextEditor', () => {
 
             try {
                 const drop = dispatchDrop(createTransfer({ 'text/html': '<a href="javascript:alert(1)">link</a><i>it</i>' }));
+                await handle.pasteCompletion;
 
                 expect(drop.defaultPrevented).toBe(true);
                 expect(editor.innerHTML).not.toContain('javascript:');
@@ -1586,16 +1590,18 @@ describe('RichTextEditor', () => {
             expect([...transfer.types]).toEqual(['text/html']);
         });
 
-        it('puts in the markup a drop carries once the drag the canvas started has ended, through the sanitizer', () => {
-            attach(editor, { owner });
+        it('puts in the markup a drop carries once the drag the canvas started has ended, through the sanitizer', async () => {
+            const handle = attach(editor, { owner });
             const source = editor.querySelector('p');
             source.dispatchEvent(new Event('dragstart', { bubbles: true }));
             source.dispatchEvent(new Event('dragend', { bubbles: true }));
 
             const drop = dispatchDrop(createTransfer({ 'text/html': '<a href="javascript:alert(1)">link</a>' }));
+            await handle.pasteCompletion;
 
             expect(drop.defaultPrevented).toBe(true);
             expect(editor.innerHTML).not.toContain('javascript:');
+            expect(editor.querySelector('a')?.textContent).toBe('link');
         });
 
         it('hears the end of a drag the canvas started at the canvas, where the move took the node it left from out', () => {
@@ -1680,6 +1686,204 @@ describe('RichTextEditor', () => {
             const drop = dispatchDrop(createTransfer({ 'text/plain': 'Ada' }));
 
             expect(drop.defaultPrevented).toBe(true);
+        });
+
+        describe('the markup a paste or a drop carries', () => {
+            // The owner's answers to the markup the canvas sends it, each settled by the test, and a wait for the canvas to have sent some.
+            function holdAnswers() {
+                const answers = [];
+                const waiters = [];
+                owner.invokeMethodAsync.mockImplementation((method, transfer) => {
+                    if (method !== 'SanitizeMarkupAsync') {
+                        return Promise.resolve();
+                    }
+
+                    const { promise, resolve, reject } = Promise.withResolvers();
+                    answers.push({ markup: transfer.value, resolve, reject });
+                    waiters.splice(0).forEach(wake => wake());
+
+                    return promise;
+                });
+
+                const sent = count => answers.length >= count ? Promise.resolve() : new Promise(wake => waiters.push(wake)).then(() => sent(count));
+
+                return { answers, sent };
+            }
+
+            function pasteMarkup(html) {
+                editor.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: createTransfer({ 'text/html': html }) }));
+            }
+
+            function placeCaret(offset) {
+                const text = editor.querySelector('p').firstChild;
+                selectWithin(text, offset, text, offset);
+            }
+
+            it('sends it to the owner as the browser\'s sanitizer keeps it, and puts in only what the owner answers, past which it selects', async () => {
+                const handle = attach(editor, { owner });
+                const { answers, sent } = holdAnswers();
+                const { commits } = listenToCommits();
+                placeCaret(5);
+
+                pasteMarkup('<b onclick="x()">Bold</b><script>x()</script>');
+                await sent(1);
+                const held = editor.innerHTML;
+                answers[0].resolve('<i>Kept</i>');
+                await handle.pasteCompletion;
+
+                expect(answers[0].markup).toBe('<b>Bold</b>');
+                expect(held).toBe('<p>Hello world</p>');
+                expect(editor.innerHTML).toBe('<p>Hello<i>Kept</i> world</p>');
+                expect(commits).toEqual(['<p>Hello<i>Kept</i> world</p>']);
+                expect(TextSources.of(editor).selection()).toEqual({ start: 9, end: 9 });
+            });
+
+            it('puts nothing in where the owner refused it', async () => {
+                const handle = attach(editor, { owner });
+                const { answers, sent } = holdAnswers();
+                const { commits } = listenToCommits();
+                placeCaret(5);
+
+                pasteMarkup('<b>Bold</b>');
+                await sent(1);
+                answers[0].resolve(null);
+                await handle.pasteCompletion;
+
+                expect(editor.innerHTML).toBe('<p>Hello world</p>');
+                expect(commits).toEqual([]);
+            });
+
+            it('puts nothing in where the owner couldn\'t be reached, reports it in the page, and puts the next one in', async () => {
+                const reported = vi.spyOn(console, 'error').mockImplementation(() => {});
+                const handle = attach(editor, { owner });
+                const { answers, sent } = holdAnswers();
+                const failure = new Error('The circuit is gone.');
+                placeCaret(5);
+
+                pasteMarkup('<b>Bold</b>');
+                await sent(1);
+                answers[0].reject(failure);
+                await handle.pasteCompletion;
+                const failed = editor.innerHTML;
+                pasteMarkup('<i>Next</i>');
+                await sent(2);
+                answers[1].resolve('<i>Next</i>');
+                await handle.pasteCompletion;
+
+                expect(failed).toBe('<p>Hello world</p>');
+                expect(reported).toHaveBeenCalledWith(expect.any(String), failure);
+                expect(editor.innerHTML).toBe('<p>Hello<i>Next</i> world</p>');
+            });
+
+            it('asks the owner nothing for a paste of text alone', () => {
+                attach(editor, { owner });
+                placeCaret(5);
+
+                editor.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: createTransfer({ 'text/plain': ' there' }) }));
+
+                expect(owner.invokeMethodAsync).not.toHaveBeenCalledWith('SanitizeMarkupAsync', expect.anything());
+                expect(editor.textContent).toBe('Hello there world');
+            });
+
+            it('puts a paste in after one still on its way to the same place', async () => {
+                const handle = attach(editor, { owner });
+                const { answers, sent } = holdAnswers();
+                placeCaret(5);
+
+                pasteMarkup('<b>One</b>');
+                pasteMarkup('<i>Two</i>');
+                await sent(1);
+                const sentFirst = answers.length;
+                answers[0].resolve('<b>One</b>');
+                await sent(2);
+                answers[1].resolve('<i>Two</i>');
+                await handle.pasteCompletion;
+
+                expect(sentFirst).toBe(1);
+                expect(editor.innerHTML).toBe('<p>Hello<b>One</b><i>Two</i> world</p>');
+            });
+
+            it('settles a commit once the markup on its way has gone in and committed', async () => {
+                const handle = attach(editor, { owner });
+                const { answers, sent } = holdAnswers();
+                const { commits } = listenToCommits();
+                placeCaret(5);
+                pasteMarkup('<b>Bold</b>');
+                let isSettled = false;
+
+                const commit = handle.commit().then(() => { isSettled = true; });
+                await sent(1);
+                const settledEarly = isSettled;
+                answers[0].resolve('<b>Bold</b>');
+                await commit;
+
+                expect(settledEarly).toBe(false);
+                expect(commits.at(-1)).toBe('<p>Hello<b>Bold</b> world</p>');
+            });
+
+            it('puts nothing in where the canvas was written over while it was on its way', async () => {
+                const handle = attach(editor, { owner });
+                const { answers, sent } = holdAnswers();
+                // A caret past the paragraph, which the canvas written over still holds a place for.
+                selectWithin(editor, 1, editor, 1);
+
+                pasteMarkup('<b>Bold</b>');
+                await sent(1);
+                TextSources.of(editor).write('<p>Replaced</p>');
+                answers[0].resolve('<b>Bold</b>');
+                await handle.pasteCompletion;
+
+                expect(editor.innerHTML).toBe('<p>Replaced</p>');
+            });
+
+            it('puts nothing in once the canvas is disposed', async () => {
+                const handle = attach(editor, { owner });
+                const { answers, sent } = holdAnswers();
+                placeCaret(5);
+
+                pasteMarkup('<b>Bold</b>');
+                await sent(1);
+                handle.dispose();
+                answers[0].resolve('<b>Bold</b>');
+                await handle.pasteCompletion;
+
+                expect(editor.innerHTML).toBe('<p>Hello world</p>');
+            });
+
+            it('keeps its place by the same character where a label is drawn over the text it stands in', async () => {
+                editor.innerHTML = '<p>Hi</p>';
+                const handle = attach(editor, { owner, debounceDelay: 300 });
+                handle.configureTextLabels([{ plugin: 'members', pattern: '@[a-z]+' }]);
+                handle.holdTextLabels('members', ['@ana'], [{ text: '@ana', label: 'Ana Levi' }]);
+                const { answers, sent } = holdAnswers();
+                const text = editor.querySelector('p').firstChild;
+                text.data = 'Hi @ana and Bo';
+                placeCaret(13);
+
+                pasteMarkup('<b>b</b>');
+                await sent(1);
+                handle.commit();
+                answers[0].resolve('<b>b</b>');
+                await handle.pasteCompletion;
+
+                expect(editor.querySelector('.forma-text-label')?.textContent).toBe('Ana Levi');
+                expect(editor.querySelector('b').previousSibling.data).toBe(' and B');
+            });
+
+            it('takes out of what it puts in each declaration that changes nothing shown, but those declared around it', async () => {
+                editor.innerHTML = '<p>alpha <span style="font-family: inherit">beta</span></p>';
+                const handle = attach(editor, { owner });
+                const { answers, sent } = holdAnswers();
+                const beta = editor.querySelector('span').firstChild;
+                selectWithin(beta, 2, beta, 2);
+
+                pasteMarkup('<span style="font-size: inherit; font-family: inherit; color: rgb(255, 0, 0)">x</span><span style="font-size: inherit">y</span>');
+                await sent(1);
+                answers[0].resolve(answers[0].markup);
+                await handle.pasteCompletion;
+
+                expect(editor.innerHTML).toBe('<p>alpha <span style="font-family: inherit">be<span style="font-family: inherit; color: rgb(255, 0, 0);">x</span>yta</span></p>');
+            });
         });
     });
 

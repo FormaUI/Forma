@@ -44,10 +44,11 @@ source, so a test fails on a new one that has no test with hostile input and tak
 - **Markup.** Markup written from data, through a `MarkupString` or a script's `innerHTML`, has passed a sanitizer
   first, or is Forma's own markup with every value in it encoded. The sanitizer is the registered one, or for a page a
   resource provider converted, such as a Markdown or an Office document, the provider's own, which keeps what its
-  format renders. Each surface that shows a document from data draws it inside its own box, `FormaFileViewer` a
-  converted page and the composer its rich text canvas and its preview, so an element the document positions, fixed
-  to the window as it may be, covers nothing of the host's. A Markdown document gives its elements no attribute
-  of its own, and the one style its page keeps is a table column's alignment.
+  format renders. The rich text canvas writes the markup a paste or a drop brings only once the registered sanitizer
+  has passed it, so the canvas holds what the document holds. Each surface that shows a document from data draws it
+  inside its own box, `FormaFileViewer` a converted page and the composer its rich text canvas and its preview, so an
+  element the document positions, fixed to the window as it may be, covers nothing of the host's. A Markdown document
+  gives its elements no attribute of its own, and the one style its page keeps is a table column's alignment.
 - **The sanitizer's floor.** Under any markup policy, a host's own among them, the sanitizer drops an event handler
   attribute, a frame's `srcdoc`, which carries a document of its own, and an address that can run script, in every
   attribute that holds an address, a link's `href`, a form's `action` and an object's `data` among them: `javascript:`,

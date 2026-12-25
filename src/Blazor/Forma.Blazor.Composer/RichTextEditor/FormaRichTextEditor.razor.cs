@@ -359,6 +359,61 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
         return await _textLabels.AskAsync(labelPlugin, [.. texts.Select(text => text!)], _textLabels.Token);
     }
 
+    /// <summary>Sanitizes the markup a paste or a drop brings with the composer's sanitizer, for the canvas to put in.</summary>
+    /// <param name="markup">The markup, as the transfer carries it.</param>
+    /// <returns>The markup the composer's sanitizer keeps, which is <see langword="null"/> where none goes in.</returns>
+    /// <remarks>
+    /// Markup longer than the composer's maximum length, or that can't be read, is refused, and markup that reaches a disposed editor
+    /// goes in nowhere; each is logged, and answers <see langword="null"/>.
+    /// </remarks>
+    [JSInvokable]
+    public async Task<string?> SanitizeMarkupAsync(JSTransfer markup)
+    {
+        if (IsDisposed)
+        {
+            RichTextEditorLog.MarkupUnplaced(Context.Logger, Context.RuntimeId);
+            return null;
+        }
+
+        if (markup is null)
+        {
+            RichTextEditorLog.MarkupRefused(Context.Logger, null, Context.RuntimeId);
+            return null;
+        }
+
+        string? text;
+
+        // The composer's maximum length counts UTF-16 code units, each at most three bytes of UTF-8.
+        try
+        {
+            text = await markup.ReadTextAsync(3L * MaxLength);
+        }
+        catch (JSTransferException ex) when (ex.IsRefused)
+        {
+            RichTextEditorLog.MarkupRefused(Context.Logger, ex, Context.RuntimeId);
+            return null;
+        }
+        catch (JSTransferException ex)
+        {
+            RichTextEditorLog.MarkupLost(Context.Logger, ex, Context.RuntimeId);
+            return null;
+        }
+
+        if (text is null || text.Length > MaxLength)
+        {
+            RichTextEditorLog.MarkupRefused(Context.Logger, null, Context.RuntimeId);
+            return null;
+        }
+
+        if (IsDisposed)
+        {
+            RichTextEditorLog.MarkupUnplaced(Context.Logger, Context.RuntimeId);
+            return null;
+        }
+
+        return Composer is { } composer ? composer.Sanitizer.Sanitize(text) : null;
+    }
+
     /// <summary>Reopens the image dialog on an image in the document.</summary>
     /// <param name="image">The image's current values, as the transfer carries them.</param>
     [JSInvokable]

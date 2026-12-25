@@ -1935,4 +1935,161 @@
             Assert.StartsWith("The plugin \"members\" names the text label pattern", failure.Message, StringComparison.Ordinal);
         }
     }
+
+    public sealed class PastedMarkup
+    {
+        private const string Pasted = "<p style=\"letter-spacing: 2px; font-weight: 700\" onclick=\"x()\">Pasted</p>";
+
+        private static readonly ComposerDefinition RichText =
+            ComposerDefinition.Create(composer => composer.AddRichTextEditor());
+
+        private sealed class TestModel
+        {
+            public ComposerDocument Body { get; set; } = new(ComposerDocumentFormat.Html, "<p>Initial Text</p>");
+        }
+
+        // A host's policy: the library's, but keeping every style declaration and property as the markup spells it.
+        private sealed class KeepingStylesPolicy : IMarkupPolicy
+        {
+            public bool Allows(HtmlSubject subject, ReadOnlySpan<char> value, ReadOnlySpan<char> owner, out string? canonicalSpelling)
+            {
+                if (subject is HtmlSubject.StyleDeclaration or HtmlSubject.StyleProperty)
+                {
+                    canonicalSpelling = null;
+
+                    return true;
+                }
+
+                return RichContentMarkupPolicy.Default.Allows(subject, value, owner, out canonicalSpelling);
+            }
+        }
+
+        // The canvas of a composer over the options given.
+        private IRenderedComponent<FormaRichTextEditor> RenderEditor(FormaRichTextEditorTests ctx, ComposerOptions options)
+        {
+            ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichText" Options="options" />);
+
+            return cut.FindComponent<FormaRichTextEditor>();
+        }
+
+        private static JSTransfer CreateTransfer(string markup)
+            => new() { Value = JsonSerializer.SerializeToElement(markup) };
+
+        [Fact]
+        public async Task Should_answer_the_markup_the_registered_sanitizer_keeps()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            var editor = RenderEditor(ctx, ComposerOptions.Default);
+
+            // Act
+            var sanitized = await editor.InvokeAsync(() => editor.Instance.SanitizeMarkupAsync(CreateTransfer(Pasted)));
+
+            // Assert
+            Assert.Equal("<p style=\"font-weight: 700\">Pasted</p>", sanitized);
+        }
+
+        [Fact]
+        public async Task Should_answer_the_markup_a_host_s_sanitizer_keeps()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            ctx.Services.AddSingleton<IHtmlSanitizer>(new AllowlistHtmlSanitizer(new KeepingStylesPolicy()));
+            var editor = RenderEditor(ctx, ComposerOptions.Default);
+
+            // Act
+            var sanitized = await editor.InvokeAsync(() => editor.Instance.SanitizeMarkupAsync(CreateTransfer(Pasted)));
+
+            // Assert
+            Assert.Equal("<p style=\"letter-spacing: 2px; font-weight: 700\">Pasted</p>", sanitized);
+        }
+
+        [Fact]
+        public async Task Should_answer_streamed_markup_past_the_budget()
+        {
+            // Arrange — markup larger than a message, which the browser streams
+            using var ctx = new FormaRichTextEditorTests();
+            var editor = RenderEditor(ctx, ComposerOptions.Default);
+            var markup = "<p>" + new string('a', 40_000) + "</p>";
+            await using var stream = new FakeJSStreamReference(System.Text.Encoding.UTF8.GetBytes(markup));
+
+            // Act
+            var sanitized = await editor.InvokeAsync(() => editor.Instance.SanitizeMarkupAsync(new JSTransfer { Stream = stream, IsText = true }));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(markup, sanitized),
+                () => Assert.True(stream.IsDisposed));
+        }
+
+        [Theory]
+        [InlineData("inline")]
+        [InlineData("streamed")]
+        [InlineData("none")]
+        [InlineData("not a text")]
+        public async Task Should_refuse_and_log_markup_longer_than_the_composer_takes_or_that_isn_t_a_text(string kind)
+        {
+            // Arrange — a composer taking 16 characters
+            using var ctx = new FormaRichTextEditorTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            var editor = RenderEditor(ctx, ComposerOptions.Default with { MaxLength = 16 });
+            await using var stream = new FakeJSStreamReference([], length: (3 * 16) + 1);
+            var transfer = kind switch
+            {
+                "inline" => CreateTransfer("<p>Seventeen</p>!"),
+                "streamed" => new JSTransfer { Stream = stream, IsText = true },
+                "none" => null,
+                _ => new JSTransfer { Value = JsonSerializer.SerializeToElement(42) },
+            };
+
+            // Act
+            var sanitized = await editor.InvokeAsync(() => editor.Instance.SanitizeMarkupAsync(transfer!));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Null(sanitized),
+                () => Assert.Contains(loggerFactory.Entries, entry => entry.Level == LogLevel.Debug && entry.Category == typeof(FormaRichTextEditor).FullName && entry.Message.Contains("and was refused", StringComparison.Ordinal)));
+        }
+
+        [Fact]
+        public async Task Should_log_markup_whose_stream_broke_on_its_way()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            var editor = RenderEditor(ctx, ComposerOptions.Default);
+            await using var stream = new FakeJSStreamReference([1, 2, 3], failure: new IOException("The stream broke on its way."));
+
+            // Act
+            var sanitized = await editor.InvokeAsync(() => editor.Instance.SanitizeMarkupAsync(new JSTransfer { Stream = stream, IsText = true }));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Null(sanitized),
+                () => Assert.Contains(loggerFactory.Entries, entry => entry.Level == LogLevel.Debug && entry.Category == typeof(FormaRichTextEditor).FullName && entry.Message.Contains("was lost on its way", StringComparison.Ordinal)));
+        }
+
+        [Fact]
+        public async Task Should_log_markup_that_reaches_a_disposed_editor()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            var editor = RenderEditor(ctx, ComposerOptions.Default).Instance;
+            await ctx.DisposeComponentsAsync();
+
+            // Act
+            var sanitized = await editor.SanitizeMarkupAsync(CreateTransfer(Pasted));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Null(sanitized),
+                () => Assert.Contains(loggerFactory.Entries, entry => entry.Level == LogLevel.Debug && entry.Category == typeof(FormaRichTextEditor).FullName && entry.Message.Contains("once it was disposed", StringComparison.Ordinal)));
+        }
+    }
 }

@@ -152,8 +152,9 @@ editor.
 | `TemplatePlugin` | Document templates, inserted at the caret or replacing the document | `TemplatePluginOptions`: the `ComposerTemplate` list, and `ReplaceContent` |
 | `EmbedPlugin` | An embed placeholder the host resolves | |
 
-Double-clicking a link, image, video or embed reopens its dialog. Pasted markup passes through the
-sanitizer as typed content does, and so does a template, markup a plugin writes into the canvas, a
+Double-clicking a link, image, video or embed reopens its dialog. The markup a paste or a drop brings
+passes through the sanitizer before the canvas shows it, so the canvas holds what the document will.
+Typed content passes through it too, and so do a template, markup a plugin writes into the canvas, a
 document a converter produces and a document the host's `History` holds. A stored file a plugin
 inserts at an address its element doesn't allow goes in as its name alone.
 

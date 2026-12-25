@@ -25,6 +25,36 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## The rich text canvas puts in a transfer's markup once the registered sanitizer has passed it
+
+*December 26, 2026, by the maintainer, approving
+[its design](#the-text-field-driver-and-the-three-composer-fixes-are-designed), and by a session building it, for
+`1.0.0-rc.6`. · In force*
+
+- **Decided:** the markup a paste, a drop from outside the canvas or Paste from Word brings crosses to .NET, as the
+  browser's sanitizer keeps it, through `FormaRichTextEditor.SanitizeMarkupAsync`. The canvas puts in only what the
+  composer's registered sanitizer answers, at a live range kept where the transfer was to go. It then drops each
+  declaration the markup brought that changes nothing it shows, other than those of the properties declared around
+  the insertion, as [the composer's design](docs/accepted/composer-design.md#6-security) states. The session took
+  these rules as it built it:
+  - Transfers go in one after another, each asking .NET once the one before it has gone in. The canvas's commit, and
+    with it the composer's settle, waits for them. A transfer on its way to where an earlier one goes, or into what
+    the earlier one replaces, goes in past it, as at the caret the earlier one leaves.
+  - A canvas written whole while a transfer is on its way, as an undo or the host's document writes it, takes nothing
+    of the transfer. A label drawn over the text a transfer's place stands in keeps the place by the same character.
+  - A call that fails puts nothing in, and the page's console reports it. A reader who doesn't let the clipboard be
+    read pastes nothing, and nothing reports it.
+  - Markup longer than the composer's maximum length, markup that isn't a text, a stream that broke and a disposed
+    editor are logged at `Debug` and answer nothing.
+- **Why:** the canvas showed every declaration the browser's sanitizer kept, which the committed document lacked, and
+  a page's computed styles that change nothing reached the document. Only .NET can run a host's sanitizer. Going in
+  one after another keeps the order the reader pasted in, and the commit's wait keeps a form's action from reading a
+  document without a paste the reader already made.
+- **Turned down:** rewriting the canvas with the sanitized document after each commit, which moves the caret; sending
+  the policy to the browser, or teaching the browser's sanitizer the default policy; asking .NET for every transfer at
+  once, which puts each in only as its answer comes and still has to keep their order; and telling a reader's refusal
+  to let the clipboard be read as a failure.
+
 ## The composer takes the host's answer once the host's handler completes
 
 *December 25, 2026, by the maintainer, approving a session's design, for `1.0.0-rc.6`; the answer to a handler that
@@ -2469,6 +2499,7 @@ declaration to its own package. · Superseded in part by [A locale file format i
 
 ### The composer
 
+- [The rich text canvas puts in a transfer's markup once the registered sanitizer has passed it](#the-rich-text-canvas-puts-in-a-transfers-markup-once-the-registered-sanitizer-has-passed-it)
 - [The composer takes the host's answer once the host's handler completes](#the-composer-takes-the-hosts-answer-once-the-hosts-handler-completes)
 - [The Preview's document stands in one element](#the-previews-document-stands-in-one-element)
 - [A label waits out a composition in its block](#a-label-waits-out-a-composition-in-its-block)

@@ -13,21 +13,37 @@ export class ContentWriter {
         this.#memory = memory;
     }
 
-    /** Inserts markup over the remembered selection, appending at the end when none survives. */
+    /** Inserts markup over the remembered selection, appending at the end when none survives, and answers the nodes it inserted. */
     insertHtml(html) {
         if (!html) {
-            return;
+            return [];
         }
 
         this.#memory.restore();
-        const range = this.#usableRange();
+
+        return this.insertHtmlAt(html, this.#usableRange());
+    }
+
+    /**
+     * Makes the remembered selection current, and answers a copy of it where it lies in the canvas, as the place an insertion
+     * on its way goes, which moves as the canvas's edits move what it covers; null means the canvas's end.
+     */
+    restoreRange() {
+        this.#memory.restore();
+
+        return this.#usableRange()?.cloneRange() ?? null;
+    }
+
+    /** Inserts markup over a range of the canvas, appending at the end where the range is null, and answers the nodes it inserted. */
+    insertHtmlAt(html, range) {
         const template = document.createElement('template');
         template.innerHTML = html;
+        const insertedNodes = [...template.content.childNodes];
 
         if (!range) {
             this.#canvas.element.appendChild(template.content);
             this.#memory.save();
-            return;
+            return insertedNodes;
         }
 
         range.deleteContents();
@@ -67,6 +83,9 @@ export class ContentWriter {
             selection.addRange(range);
         }
         this.#memory.save();
+
+        // A trailing spacer paragraph dropped on the way is no longer what the insertion left.
+        return insertedNodes.filter(node => node.isConnected);
     }
 
     /** Inserts plain text over the remembered selection, appending at the end when none survives. */

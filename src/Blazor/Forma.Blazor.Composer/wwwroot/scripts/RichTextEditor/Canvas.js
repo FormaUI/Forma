@@ -45,6 +45,9 @@ export class Canvas {
 
     #element;
 
+    /** How many times the canvas was written whole, each detaching every node a range pointed into. */
+    #rewriteCount = 0;
+
     constructor(element) {
         this.#element = element;
     }
@@ -59,6 +62,12 @@ export class Canvas {
 
     set html(value) {
         this.#element.innerHTML = value;
+        this.#rewriteCount++;
+    }
+
+    /** How many times the canvas was written whole. */
+    get rewriteCount() {
+        return this.#rewriteCount;
     }
 
     contains(node) {

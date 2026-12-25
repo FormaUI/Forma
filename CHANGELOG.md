@@ -55,6 +55,15 @@ set out. What Forma gained before its first release, month by month, is in [the 
     }
     ```
 
+- The markup a paste, a drop from outside the canvas or Paste from Word brings into `FormaRichTextEditor` passes the
+  composer's registered sanitizer before the canvas shows it, so the canvas shows what the document holds, as
+  [the composer's design](docs/accepted/composer-design.md#6-security) sets out. The canvas showed declarations the
+  browser's sanitizer kept, such as `letter-spacing`, which the saved document lacked, and a page's styles that change
+  nothing, such as `font-weight: 400`, reached the document. The canvas now drops those from what it puts in. Under
+  Interactive Server, pasted markup lands one round trip later, and the canvas's commit, and with it a form's action,
+  waits for it. The canvas reaches the sanitizer through `SanitizeMarkupAsync`, a new script callback on the editor.
+  Pasted text goes in at once, as before.
+
 ## `1.0.0-rc.5`
 
 *December 25, 2026*

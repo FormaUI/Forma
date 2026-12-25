@@ -692,7 +692,7 @@ Reading the scripts turned these up. None was reproduced, and each is Forma's to
 
 ### Swallowed rejections and dropped results
 
-- **`.catch(() => {})` stands** in `Owner.js`'s `tell`, and so in the reports of its eleven importers; in `InputInspector.js`; in `Playback.js`'s `play()`; and in the rich-text editor's `#tell`, `pasteText` and `pasteWord`.
+- **`.catch(() => {})` stands** in `Owner.js`'s `tell`, and so in the reports of its eleven importers; in `InputInspector.js`; in `Playback.js`'s `play()`; and in the rich-text editor's `#tell`.
 - **`CultureCoordinator.js` swallows two rejections** with `.then(() => {}, () => {})`, at lines 347 and 391, and logs nothing.
 - **`Asset.js`'s `attempt` drops a failure's cause,** so C# logs only that the asset didn't load.
 - **A canceled share reads as success.** `Share.js` folds cancel, refusal and invalid data into `false`, and `Share.cs` calls `TryInvokeVoidAsync`, answering true whenever the call completed.
@@ -756,14 +756,14 @@ Reading the scripts turned these up. None was reproduced, and each is Forma's to
 
 ### The composer
 
-- **A native paste is unsanitized in the canvas until C# next writes a document of its own,** since C# sanitizes what it commits without writing it back; the same holds for every `exec` result.
+- **An `exec` result is unsanitized in the canvas until C# next writes a document of its own,** since C# sanitizes what it commits without writing it back. A paste's or a drop's markup is sanitized in C# before the canvas shows it.
 - **A native undo from a menu isn't canceled,** and reaches C# as an ordinary change.
 - **`exec` of a paste answers the content before the paste.**
 - **Keyboard commands make two crossings** and race typing.
 - **An inline format command can delete media paragraphs.** The sweep in `InlineFormatter.#reinsert` queries the whole canvas and removes every empty `p`, `div` or `span` holding no `br`, `img` or `hr`, which a `<p>` holding a `<video>` or an `<audio>` is.
 - **A read-only canvas still routes its keys.** The router's native claims match only an editable canvas, and `FormaRichTextEditor` registers its scope whatever the state, so only C# refuses a command while the composer is read-only or disabled. A reaction run inside the key would format the canvas, which C# then won't commit, unless `edit` takes the state as an option updated with it, or `execute` checks `isContentEditable`.
 - **The composer's toolbar commands have no element a reaction hears.** Paste, Paste from Word and the source view's Copy are toolbar commands whose clicks reach C# through the plugin command model, `ClipboardPlugin` and `RichTextSourceViewPlugin`. A reaction to their press needs a source on the item's element, and C# running no command of its own, or each runs twice.
-- **`replaceContent` skips the resets a write from C# makes;** the paste callbacks don't check for disposal; `stripMarkers` removes markers the author typed; `Canvas.closestBlock()` and `selectedBlocks()` write though named as reads; `dispose` drops a debounced change still pending.
+- **`replaceContent` skips the resets a write from C# makes;** `stripMarkers` removes markers the author typed; `Canvas.closestBlock()` and `selectedBlocks()` write though named as reads; `dispose` drops a debounced change still pending.
 - **The selection bar follows a bar that's gone once its row empties and fills again** (latent). `FormaRichTextSelectionBar` attaches once, `_isAttached`, but draws its bar only while the selection row has items. A change of plugins that empties the row and fills it again draws a new bar, while the follower keeps the old one, as the column fit keeps its old table. No Showcase page changes its plugins.
 
 ### Culture, operations and helpers
