@@ -25,6 +25,21 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## `1.0.0-rc.5` ships a field naming its suggestion list before a desktop screen reader's editing is checked
+
+*December 25, 2026, by the maintainer, taking a session's recommendation. · In force*
+
+- **Decided:** `1.0.0-rc.5` releases with
+  [a field naming its suggestion list while no option is active](#a-field-names-its-suggestion-list-while-no-option-is-active).
+  The maintainer checks by hand, with NVDA in Chrome on Windows, whether a reader editing a handle while its list is
+  open hears the caret's moves and a deleted character. Where they go unread, the release after `1.0.0-rc.5` names
+  the list only once a touch has been seen in the field.
+- **Why:** NVDA's runs show its focus moving onto the list as the list opens, and NVDA is expected to read a field's
+  caret and deletions only while the field holds its focus. NVDA ignores keys a program sends, so the speech check
+  can't press them. TalkBack reaching the options is verified, and a host needs `1.0.0-rc.5` before 16:00 UTC today.
+- **Turned down:** naming the list only once a touch has been seen before the release, about an hour and a half more
+  with its checks.
+
 ## The text field driver and the three composer fixes are designed
 
 *December 25, 2026, by the maintainer, approving a session's three proposals and its answers to their questions. · In force*
@@ -2440,6 +2455,7 @@ declaration to its own package. · Superseded in part by [A locale file format i
 
 - [Suggestions wait for a keyboard seen composing as it types](#suggestions-wait-for-a-keyboard-seen-composing-as-it-types)
 - [A field names its suggestion list while no option is active](#a-field-names-its-suggestion-list-while-no-option-is-active)
+- [`1.0.0-rc.5` ships a field naming its suggestion list before a desktop screen reader's editing is checked](#100-rc5-ships-a-field-naming-its-suggestion-list-before-a-desktop-screen-readers-editing-is-checked)
 - [A suggestion's labels are held before its list shows it](#a-suggestions-labels-are-held-before-its-list-shows-it)
 - [A search that never reached .NET closes its list](#a-search-that-never-reached-net-closes-its-list)
 - [A field's suggestions read a stretch typed before they attached](#a-fields-suggestions-read-a-stretch-typed-before-they-attached)

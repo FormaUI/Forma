@@ -114,6 +114,7 @@ Mac to run the checks. [The WebView design](accepted/webview-design.md#native-op
 
 | Gap | What closes it | Dependency |
 | --- | --- | --- |
+| NVDA's focus moves onto a field's suggestion list as the list opens, so whether it reads the caret's moves and a deleted character while the list is open is unchecked | The maintainer's check by hand, and where they go unread, the list named only once a touch has been seen, as [the decision](../DECISIONS.md#100-rc5-ships-a-field-naming-its-suggestion-list-before-a-desktop-screen-readers-editing-is-checked) records | The maintainer's check |
 | A composer plugin's `ComposerInputTrigger` fires nothing, since no editor watches its text for one | An editor fires the trigger's command, sharing the text observation [the suggestions design](accepted/suggestions-design.md#concepts) sets out where it can | None |
 | A composer command lost in WebKit on Windows, twice, pressed just after the editor lost the focus | The next occurrence's report tells a stalled load from a command run on another selection, and its cause is fixed | None |
 | A WebKit page on Windows drew no animation frame for the composer's Browse Files check in [run 51768688094](https://github.com/FormaUI/Forma/actions/runs/51768688094), every WebKit process idle | The next occurrence's report tells a hidden page from a held rendering update, and its cause is fixed | None |
