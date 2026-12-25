@@ -100,11 +100,12 @@ foreach (var scenario in scenarios)
 
     // A step's speech runs until the next step begins, so whether a step heard an utterance it expects once more than once is read then.
     (Step Step, int Mark)? previous = null;
+    var phrases = scenario.Steps.SelectMany(step => step.Expect).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
     foreach (var step in scenario.Steps)
     {
         var mark = speech.Count;
-        failureCount += RecordRepeat(previous, mark);
+        failureCount += RecordRepeat(previous, mark, phrases);
         previous = (step, mark);
 
         try
@@ -125,7 +126,7 @@ foreach (var scenario in scenarios)
             break;
         }
 
-        var outcome = await speech.WaitForAsync(mark, step.Expect, step.Timeout ?? TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+        var outcome = await speech.WaitForAsync(mark, step.Expect, phrases, step.Timeout ?? TimeSpan.FromSeconds(10)).ConfigureAwait(false);
 
         transcript.AppendLine(CultureInfo.InvariantCulture, $"## {step.Description}: {(outcome.MissingUtterance is null ? "passed" : $"missing \"{outcome.MissingUtterance}\"")}");
         transcript.AppendLine(CultureInfo.InvariantCulture, $"Expected, in order: {string.Join(" | ", step.Expect)}");
@@ -139,6 +140,11 @@ foreach (var scenario in scenarios)
         {
             failureCount++;
         }
+        else if (step.IsHeardOnce)
+        {
+            // A repeat comes after what the step expects, so the step's window closes only once NVDA falls quiet.
+            await speech.WaitForQuietAsync(TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(6)).ConfigureAwait(false);
+        }
 
         if (show)
         {
@@ -146,14 +152,14 @@ foreach (var scenario in scenarios)
         }
     }
 
-    failureCount += RecordRepeat(previous, speech.Count);
+    failureCount += RecordRepeat(previous, speech.Count, phrases);
     await page.CloseAsync().ConfigureAwait(false);
 }
 
 // Records a step that heard one of the utterances it expects once more than once before the next step began, and counts it as a failure.
-int RecordRepeat((Step Step, int Mark)? spoken, int end)
+int RecordRepeat((Step Step, int Mark)? spoken, int end, string[] phrases)
 {
-    if (spoken is not ({ IsHeardOnce: true } step, var start) || speech.GetFirstRepeatedUtterance(start, end, step.Expect) is not { } repeated)
+    if (spoken is not ({ IsHeardOnce: true } step, var start) || speech.GetFirstRepeatedUtterance(start, end, step.Expect, phrases) is not { } repeated)
     {
         return 0;
     }
@@ -300,13 +306,13 @@ static Step[] TextBoxSuggestions(string label, string listName, string count)
     ];
 }
 
-// The text area in the modal dialog its page opens: the members a handle's start finds, listed inside the dialog.
+// The text area in the modal dialog its page opens, which takes the focus as the dialog opens: the members a handle's start finds,
+// listed inside the dialog.
 static Step[] DialogTextAreaSuggestions(string button, string label, string listName, string count)
 {
     return [
         new("open the page", null, []),
-        new("open the dialog", page => page.GetByRole(AriaRole.Button, new() { Name = button, Exact = true }).ClickAsync(), ["dialog"]),
-        new("focus the field", page => page.GetByRole(AriaRole.Dialog).GetByLabel(label, new() { Exact = true }).FocusAsync(), [label, "edit"]),
+        new("open the dialog", page => page.GetByRole(AriaRole.Button, new() { Name = button, Exact = true }).ClickAsync(), ["dialog", label, "edit"]),
         .. MemberSuggestions(listName, count, "@yael.bi"),
     ];
 }
@@ -318,6 +324,11 @@ static Step[] CanvasSuggestions(string listName, string count)
         new("open the page", null, []),
         new("focus the canvas at its end", async page =>
         {
+            // The canvas takes typing once its editor is ready, which it shows by enabling itself.
+            await page.WaitForFunctionAsync(
+                "() => { const canvas = document.querySelector('.forma-composer-rich-text-canvas'); return canvas?.isContentEditable && canvas.getAttribute('aria-disabled') !== 'true'; }",
+                null,
+                new() { Timeout = 15000 }).ConfigureAwait(false);
             await page.Locator(".forma-composer-rich-text-canvas").First.FocusAsync().ConfigureAwait(false);
             await page.Keyboard.PressAsync("Control+End").ConfigureAwait(false);
         }, ["edit"]),
@@ -325,13 +336,13 @@ static Step[] CanvasSuggestions(string listName, string count)
     ];
 }
 
-// A handle's start typed: the count the status speaks once the provider answers, then the list's name and each option as the down
-// arrow makes it active, with its place among the list's options, each spoken once.
+// A handle's start typed: the count the status speaks once the provider answers and the list's name as the field names the list, then
+// each option as the down arrow makes it active, with its place among the list's options, each spoken once.
 static Step[] MemberSuggestions(string listName, string count, string typed)
 {
     return [
-        new("type a handle's start", page => page.Keyboard.TypeAsync(typed), [count], TimeSpan.FromSeconds(15), IsHeardOnce: true),
-        new("make the first suggestion active", page => page.Keyboard.PressAsync("ArrowDown"), [listName, "Yael Bianchi", "1 of 2"], IsHeardOnce: true),
+        new("type a handle's start", page => page.Keyboard.TypeAsync(typed), [count, listName], TimeSpan.FromSeconds(15), IsHeardOnce: true),
+        new("make the first suggestion active", page => page.Keyboard.PressAsync("ArrowDown"), ["Yael Bianchi", "1 of 2"], IsHeardOnce: true),
         new("make the second suggestion active", page => page.Keyboard.PressAsync("ArrowDown"), ["Yael Biton", "2 of 2"], IsHeardOnce: true),
     ];
 }
@@ -350,7 +361,7 @@ static async Task OpenAsync(IPage page, string url)
 
     try
     {
-        await page.WaitForFunctionAsync("heading => !heading.isConnected", heading, new() { Timeout = 5000 }).ConfigureAwait(false);
+        await page.WaitForFunctionAsync("heading => !heading.isConnected", heading, new() { Timeout = 30000 }).ConfigureAwait(false);
     }
     catch (TimeoutException)
     {
@@ -418,15 +429,16 @@ internal sealed class SpeechLog(string path)
 
     /// <summary>Waits for the expected utterances, in order, among those recorded after the mark.</summary>
     /// <remarks>Each expected text is matched as whole words, after the one matched before it, further along the same utterance or in a later one,
-    /// since NVDA speaks a control's name, role and state as one utterance or several; "9 items" is never matched by "19 items".</remarks>
-    public async Task<Outcome> WaitForAsync(int mark, string[] expectedUtterances, TimeSpan timeout)
+    /// since NVDA speaks a control's name, role and state as one utterance or several; "9 items" is never matched by "19 items", nor "checked"
+    /// inside "not checked" where the scenario expects both.</remarks>
+    public async Task<Outcome> WaitForAsync(int mark, string[] expectedUtterances, string[] phrases, TimeSpan timeout)
     {
         var deadline = DateTime.UtcNow + timeout;
 
         while (true)
         {
             var heardUtterances = Read().Skip(mark).ToList();
-            var missingUtterance = GetFirstMissingUtterance(heardUtterances, expectedUtterances);
+            var missingUtterance = GetFirstMissingUtterance(heardUtterances, expectedUtterances, phrases);
 
             if (missingUtterance is null || DateTime.UtcNow >= deadline)
             {
@@ -437,16 +449,38 @@ internal sealed class SpeechLog(string path)
         }
     }
 
+    /// <summary>Waits until no utterance has been recorded for the quiet span, or the limit passes.</summary>
+    public async Task WaitForQuietAsync(TimeSpan quiet, TimeSpan limit)
+    {
+        var deadline = DateTime.UtcNow + limit;
+        var count = Count;
+        var quietSince = DateTime.UtcNow;
+
+        while (DateTime.UtcNow - quietSince < quiet && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(100).ConfigureAwait(false);
+            var current = Count;
+
+            if (current != count)
+            {
+                count = current;
+                quietSince = DateTime.UtcNow;
+            }
+        }
+    }
+
     /// <summary>The first expected utterance matched more than once among those recorded from the start up to the end.</summary>
-    public Repeat? GetFirstRepeatedUtterance(int start, int end, string[] expectedUtterances)
+    /// <remarks>A text is counted outside the longer phrases that hold it, so a list named "Suggestions" isn't heard again in "2 suggestions".</remarks>
+    public Repeat? GetFirstRepeatedUtterance(int start, int end, string[] expectedUtterances, string[] phrases)
     {
         var heardUtterances = Read().Skip(start).Take(end - start).ToList();
 
         foreach (var text in expectedUtterances)
         {
             var words = WordsOf(text);
+            var holders = HoldersOf(text, phrases);
 
-            if (heardUtterances.Sum(utterance => words.Matches(utterance.Text).Count) > 1)
+            if (heardUtterances.Sum(utterance => words.Matches(Outside(utterance.Text, holders)).Count) > 1)
             {
                 return new Repeat(text, heardUtterances);
             }
@@ -458,7 +492,19 @@ internal sealed class SpeechLog(string path)
     private static Regex WordsOf(string text)
         => new($@"(?<!\w){Regex.Escape(text)}(?!\w)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    private static string? GetFirstMissingUtterance(List<Utterance> heardUtterances, string[] expectedUtterances)
+    // The longer expected phrases that hold a text, as "not checked" holds "checked", which the text is never matched inside.
+    private static List<Regex> HoldersOf(string text, string[] phrases)
+    {
+        var words = WordsOf(text);
+
+        return [.. phrases.Where(phrase => phrase.Length > text.Length && words.IsMatch(phrase)).Select(WordsOf)];
+    }
+
+    // What was spoken with each holding phrase blanked, its length kept, so a match's place in the utterance stays where it was.
+    private static string Outside(string spoken, List<Regex> holders)
+        => holders.Aggregate(spoken, (text, holder) => holder.Replace(text, match => new string(' ', match.Length)));
+
+    private static string? GetFirstMissingUtterance(List<Utterance> heardUtterances, string[] expectedUtterances, string[] phrases)
     {
         var index = 0;
         var offset = 0;
@@ -466,11 +512,12 @@ internal sealed class SpeechLog(string path)
         foreach (var text in expectedUtterances)
         {
             var words = WordsOf(text);
+            var holders = HoldersOf(text, phrases);
             Match? match = null;
 
             for (; index < heardUtterances.Count; index++, offset = 0)
             {
-                match = words.Match(heardUtterances[index].Text, offset);
+                match = words.Match(Outside(heardUtterances[index].Text, holders), offset);
 
                 if (match.Success)
                 {
