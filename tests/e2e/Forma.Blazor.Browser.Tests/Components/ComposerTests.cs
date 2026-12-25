@@ -803,9 +803,7 @@ public sealed class ComposerTests
         // Writes words into the composer of that id through its plugin's dialog, typed into the dialog's own field, the plugin row open.
         private static async Task AddWordsAsync(IPage page, string composer, string words)
         {
-            await GetCommand(page, "Add Words", composer).ClickAsync();
-            var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Words" });
-            await dialog.GetByRole(AriaRole.Textbox, new() { Name = "Words" }).FillAsync(words);
+            var dialog = await OpenWordsAsync(page, composer, words);
             await dialog.GetByRole(AriaRole.Button, new() { Name = "Insert", Exact = true }).ClickAsync();
             await Assertions.Expect(dialog).ToHaveCountAsync(0);
         }
@@ -913,6 +911,85 @@ public sealed class ComposerTests
             // Assert — the undo put the selection back over "text", where the next words go
             await AddWordsAsync(page, "plain", "again");
             await Assertions.Expect(page.Locator("#plain-result")).ToHaveTextAsync("Draft again");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_insert_nothing_for_a_dialog_cancelled_while_its_body_answers(string runtime)
+        {
+            // Arrange — the caret in the canvas, and words confirmed in a dialog whose body answers only as it closes
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            await PlaceCanvasCaretAsync(page, canvas);
+            await GetCommand(page, "Plugin Commands", "check").ClickAsync();
+            var dialog = await OpenWordsAsync(page, "check", " late");
+            await dialog.GetByRole(AriaRole.Checkbox, new() { Name = "Answer as It Closes" }).CheckAsync();
+            await dialog.GetByRole(AriaRole.Button, new() { Name = "Insert", Exact = true }).ClickAsync();
+            await MakeRoundTripAsync(page);
+
+            // Act — the dialog cancelled while its body is still answering
+            await PressWhenEnabledAsync(dialog.GetByRole(AriaRole.Textbox, new() { Name = "Words" }), "Escape");
+
+            // Assert — the dialog closed, and the answer its body gave as it closed put nothing in
+            await Assertions.Expect(dialog).ToHaveCountAsync(0);
+            await SettleAsync(page);
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text</p>");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_refuse_a_dialog_s_text_in_each_editor_once_the_host_replaced_the_document_while_the_dialog_was_open(string runtime)
+        {
+            // Arrange — the caret in the canvas, and words typed in its plugin's dialog
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text");
+            await using var _ = context;
+            await PlaceCanvasCaretAsync(page, canvas);
+            await GetCommand(page, "Plugin Commands", "check").ClickAsync();
+            var dialog = await OpenWordsAsync(page, "check", " words");
+
+            // Act — the document replaced while the dialog is open, then the words confirmed
+            await ReplaceDocumentAsync(page, "#replace", "#result", "<p>Replaced text</p>");
+            await dialog.GetByRole(AriaRole.Button, new() { Name = "Insert", Exact = true }).ClickAsync();
+
+            // Assert — the replacement stands, and the dialog stays open saying the words couldn't go in
+            await Assertions.Expect(dialog.GetByRole(AriaRole.Alert)).ToHaveTextAsync("This could not be inserted into the document.");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Replaced text</p>");
+
+            // Arrange — the dialog cancelled, and words typed in the plain text editor's
+            await PressWhenEnabledAsync(dialog.GetByRole(AriaRole.Textbox, new() { Name = "Words" }), "Escape");
+            await Assertions.Expect(dialog).ToHaveCountAsync(0);
+            var editor = page.Locator("#plain textarea");
+            await WaitForInteractionAsync(page, "#plain textarea", "edits");
+            await FocusWhenEnabledAsync(editor);
+            await GetCommand(page, "Plugin Commands", "plain").ClickAsync();
+            dialog = await OpenWordsAsync(page, "plain", " words");
+
+            // Act
+            await ReplaceDocumentAsync(page, "#replace-plain", "#plain-result", "Replaced text");
+            await dialog.GetByRole(AriaRole.Button, new() { Name = "Insert", Exact = true }).ClickAsync();
+
+            // Assert
+            await Assertions.Expect(dialog.GetByRole(AriaRole.Alert)).ToHaveTextAsync("This could not be inserted into the document.");
+            await Assertions.Expect(page.Locator("#plain-result")).ToHaveTextAsync("Replaced text");
+            await Assertions.Expect(editor).ToHaveValueAsync("Replaced text");
+        }
+
+        // Opens the plugin's dialog in the composer of that id, the plugin row open, and types the words in the dialog's own field.
+        private static async Task<ILocator> OpenWordsAsync(IPage page, string composer, string words)
+        {
+            await GetCommand(page, "Add Words", composer).ClickAsync();
+            var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Words" });
+            await dialog.GetByRole(AriaRole.Textbox, new() { Name = "Words" }).FillAsync(words);
+
+            return dialog;
+        }
+
+        // The host replacing a document while a dialog holds the page, as one its server pushed would: a click dispatched to the page's
+        // button of that id, which the modal dialog leaves no reader able to press.
+        private static async Task ReplaceDocumentAsync(IPage page, string button, string result, string replacement)
+        {
+            await page.Locator(button).DispatchEventAsync("click");
+            await Assertions.Expect(page.Locator(result)).ToHaveTextAsync(replacement);
         }
 
         // The canvas's caret placed after "Draft" of "Draft text".
@@ -2170,6 +2247,49 @@ public sealed class ComposerTests
             // Assert
             Assert.Equal(0, await RunHeldSearchesAsync(page));
             await Assertions.Expect(GetList(page, "locked")).ToBeHiddenAsync();
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_hand_its_plugin_a_host_s_syntax_as_typed_in_each_editor_and_write_the_text_the_plugin_gives(string runtime)
+        {
+            // Arrange — a plugin that reads a search text after `@@` as a handle, and one after `@member:` as a member's
+            var (context, page) = await OpenSuggestionsAsync(host, runtime);
+            await using var _ = context;
+            var canvas = GetEditable(page, "host");
+            await TypeAtEndAsync(page, "host", " @@an");
+            await RunSearchAsync(page, "host");
+            await Assertions.Expect(GetLabels(page, "host")).ToHaveTextAsync(["Ana Levi", "Ana Cohen"]);
+            await PressWhenEnabledAsync(canvas, "ArrowDown");
+            await PressWhenEnabledAsync(canvas, "Enter");
+            await Assertions.Expect(page.Locator("#host-result")).ToHaveTextAsync("<p>Draft text @@ana.levi</p>");
+
+            // Act
+            await canvas.PressSequentiallyAsync(" @member:an");
+            await RunSearchAsync(page, "host");
+            await Assertions.Expect(GetLabels(page, "host")).ToHaveTextAsync(["Ana Levi", "Ana Cohen"]);
+            await PressWhenEnabledAsync(canvas, "ArrowDown");
+            await PressWhenEnabledAsync(canvas, "ArrowDown");
+            await PressWhenEnabledAsync(canvas, "Enter");
+
+            // Assert — each stretch written in the syntax it was typed in
+            await Assertions.Expect(page.Locator("#host-result")).ToHaveTextAsync("<p>Draft text @@ana.levi @member:ana.cohen</p>");
+
+            // Act — the plain text editor
+            var editor = GetEditable(page, "host-plain");
+            await TypeAtEndAsync(page, "host-plain", " @@ad");
+            await RunSearchAsync(page, "host-plain");
+            await Assertions.Expect(GetLabels(page, "host-plain")).ToHaveTextAsync(["Adam Berg"]);
+            await PressWhenEnabledAsync(editor, "ArrowDown");
+            await PressWhenEnabledAsync(editor, "Enter");
+            await editor.PressSequentiallyAsync(" @member:ad");
+            await RunSearchAsync(page, "host-plain");
+            await Assertions.Expect(GetLabels(page, "host-plain")).ToHaveTextAsync(["Adam Berg"]);
+            await PressWhenEnabledAsync(editor, "ArrowDown");
+            await PressWhenEnabledAsync(editor, "Enter");
+
+            // Assert
+            await Assertions.Expect(page.Locator("#host-plain-result")).ToHaveTextAsync("Draft text @@adam.berg @member:adam.berg");
         }
 
         // Opens the check page with the timers of the script named held, so each goes once the check runs it, once its canvas takes input.

@@ -5,8 +5,8 @@
 @using Forma.Framework.Suggestions
 
 @* A rich text composer offering members from a plugin at its root and dynamic tags from one under its editor; a plain text one offering
-   the members alone, taking its text as its edit commits; a rich text one in right-to-left text; and a read-only rich text one; their
-   documents written where the check reads them. *@
+   the members alone, taking its text as its edit commits; a rich text one in right-to-left text; a read-only rich text one; and a rich text
+   one and a plain text one offering the members in a host's own syntax; their documents written where the check reads them. *@
 <FormaComposer Id="check" @bind-Value="_document" Plugins="RichText" />
 <output id="result">@(_document?.Content)</output>
 <FormaComposer Id="plain" @bind-Value="_plainDocument" Plugins="PlainText" Options="CommittingOptions" />
@@ -15,6 +15,10 @@
     <FormaComposer Id="rtl" @bind-Value="_rightToLeftDocument" Plugins="RichText" />
 </div>
 <FormaComposer Id="locked" @bind-Value="_lockedDocument" Plugins="RichText" ReadOnly />
+<FormaComposer Id="host" @bind-Value="_hostDocument" Plugins="HostRichText" />
+<output id="host-result">@(_hostDocument?.Content)</output>
+<FormaComposer Id="host-plain" @bind-Value="_hostPlainDocument" Plugins="HostPlainText" />
+<output id="host-plain-result">@(_hostPlainDocument?.Content)</output>
 
 @code {
     private static readonly IReadOnlyList<Suggestion> Members =
@@ -41,12 +45,24 @@
         .TryAddDefaultPlugins()
         .AddFeaturePlugin(_ => new Listed("members", "Members", Members)));
 
+    private static readonly ComposerDefinition HostRichText = ComposerDefinition.Create(composer => composer
+        .AddRichTextEditor(editor => editor.TryAddDefaultFeatures())
+        .TryAddDefaultPlugins()
+        .AddFeaturePlugin(_ => new HostSyntax()));
+
+    private static readonly ComposerDefinition HostPlainText = ComposerDefinition.Create(composer => composer
+        .AddPlainTextEditor(editor => editor.TryAddDefaultFeatures())
+        .TryAddDefaultPlugins()
+        .AddFeaturePlugin(_ => new HostSyntax()));
+
     private static readonly ComposerOptions CommittingOptions = new() { PlainTextUpdateOn = TextUpdate.Change };
 
     private ComposerDocument? _document = new(ComposerDocumentFormat.Html, "<p>Draft text</p>");
     private ComposerDocument? _plainDocument = new(ComposerDocumentFormat.PlainText, "Draft text");
     private ComposerDocument? _rightToLeftDocument = new(ComposerDocumentFormat.Html, "<p>שלום</p>");
     private ComposerDocument? _lockedDocument = new(ComposerDocumentFormat.Html, "<p>Draft text</p>");
+    private ComposerDocument? _hostDocument = new(ComposerDocumentFormat.Html, "<p>Draft text</p>");
+    private ComposerDocument? _hostPlainDocument = new(ComposerDocumentFormat.PlainText, "Draft text");
 
     // A feature plugin suggesting those whose text after the trigger, or a word of whose label, starts with the search text.
     private sealed class Listed(string id, string group, IReadOnlyList<Suggestion> suggestions) : IComposerFeaturePlugin, ISuggestionProvider
@@ -65,8 +81,35 @@
         public Task<SuggestionMatches> FindSuggestionsAsync(SuggestionSearch search, CancellationToken cancellationToken)
             => Task.FromResult(new SuggestionMatches([.. suggestions.Where(suggestion => IsMatch(suggestion, search.Text))]));
 
-        private static bool IsMatch(Suggestion suggestion, string text)
+        public static bool IsMatch(Suggestion suggestion, string text)
             => suggestion.Text[1..].StartsWith(text, StringComparison.OrdinalIgnoreCase)
                 || suggestion.Label.Split(' ').Any(word => word.StartsWith(text, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // A feature plugin reading a host's syntax over the members: a search text after `@@` names a handle as `@an`, and one after
+    // `@member:` as `member:an`, each answered by the members it starts, written in that syntax.
+    private sealed class HostSyntax : IComposerFeaturePlugin, ISuggestionProvider
+    {
+        private const string MemberPrefix = "member:";
+
+        public string Id
+            => "host-members";
+
+        public IReadOnlyList<string> Triggers { get; } = ["@"];
+
+        public string? Group
+            => null;
+
+        public ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
+            => ValueTask.FromResult(true);
+
+        public Task<SuggestionMatches> FindSuggestionsAsync(SuggestionSearch search, CancellationToken cancellationToken)
+            => Task.FromResult(new SuggestionMatches(
+                search.Text.StartsWith('@') ? Write("@@", search.Text[1..])
+                : search.Text.StartsWith(MemberPrefix, StringComparison.Ordinal) ? Write("@member:", search.Text[MemberPrefix.Length..])
+                : []));
+
+        private static IReadOnlyList<Suggestion> Write(string syntax, string handle)
+            => [.. Members.Where(member => Listed.IsMatch(member, handle)).Select(member => new Suggestion(syntax + member.Text[1..], member.Label) { Description = member.Description })];
     }
 }

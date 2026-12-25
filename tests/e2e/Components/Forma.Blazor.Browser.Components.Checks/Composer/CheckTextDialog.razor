@@ -1,18 +1,34 @@
 @using Forma.Framework.Composer.Dialogs
 @using Forma.Framework.Composer.Editing
 @implements IComposerInsertionDialog
+@implements IDisposable
 @inherits ComponentBase
 
-@* The words to write, in a field of the dialog's own, which takes the selection as the reader types in it. *@
+@* The words to write, in a field of the dialog's own, which takes the selection as the reader types in it, and whether the dialog
+   answers only as it closes, as a body still answering when the reader cancels does, heeding no cancellation. *@
 <input id="check-words" aria-label="Words" @bind="_words" @bind:event="oninput" />
+<label><input id="check-late" type="checkbox" @bind="_answersAsItCloses" /> Answer as It Closes</label>
 
 @code {
+    private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private string _words = string.Empty;
+    private bool _answersAsItCloses;
 
     /// <inheritdoc />
     public string Title => "Words";
 
     /// <inheritdoc />
-    public ValueTask<ComposerInsertion?> TryConfirmAsync(CancellationToken cancellationToken = default)
-        => ValueTask.FromResult<ComposerInsertion?>(new TextInsertion { Text = _words });
+    public async ValueTask<ComposerInsertion?> TryConfirmAsync(CancellationToken cancellationToken = default)
+    {
+        if (_answersAsItCloses)
+        {
+            await _closed.Task;
+        }
+
+        return new TextInsertion { Text = _words };
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+        => _closed.TrySetResult();
 }
