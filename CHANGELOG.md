@@ -9,7 +9,7 @@ set out. What Forma gained before its first release, month by month, is in [the 
 
 ## `1.0.0-rc.5`
 
-*Unreleased*
+*December 25, 2026*
 
 ### Added features
 
