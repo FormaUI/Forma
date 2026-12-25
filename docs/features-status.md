@@ -283,6 +283,17 @@ where each depends on timing, on load or on the tests before it, and
   fails as the second occurrence did. A failed check names each request its pages made that never finished, and the
   selection check names the readout it found, so the next occurrence tells a stalled load and a command run on another
   selection from a command that never ran.
+- **Left.** A WebKit page on Windows that drew no animation frame on December 25, in
+  [run 51768688094](https://github.com/FormaUI/Forma/actions/runs/51768688094): the composer's Browse Files dialog
+  had listed its files, and the click on a file's name waited 30 seconds for the name to stand still. The page answered
+  a script in 11 ms and drew no frame in 2 s, and every WebKit process stood idle. Clicks on the same page had drawn
+  frames moments before, and the WebKit pages of the checks running beside it drew theirs. Nothing the page runs stops
+  its frames while idle: it neither prints nor goes full screen, and a long script would have kept its web process
+  busy. Two states of WebKit's own stop a page's frames this way: a hidden page draws none, and WebKit's Windows drawing
+  area holds every rendering update after one whose acknowledgment never comes back from the GPU process or the UI
+  process. The stall didn't recur in 45 runs of the dialog's checks in WebKit, nor in 40 openings of the dialog, four at
+  once, on a developer's machine. A failed check now names whether each page's document stood visible, so the next
+  occurrence tells a hidden page from a held rendering update.
 - **Left.** A Windows runner that stalled for 142 seconds on December 10, in
   [run 48544185165](https://github.com/FormaUI/Forma/actions/runs/48544185165): every page its four lanes were loading
   from the components host, in Chromium and WebKit alike, and the job's own log stopped together and went on within the

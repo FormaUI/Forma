@@ -4,10 +4,11 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 
-/// <summary>How each page a check still holds open answers once a wait of the check has timed out, Playwright's or one of the checks' own on a page that stopped: whether it answers a script, how many animation frames it draws, in Chromium how much of a core its renderer runs, and in WebKit on Windows how much each of WebKit's processes runs, so the check's failure tells a page that stopped from a held script and from a check waiting on a state that never came.</summary>
+/// <summary>How each page a check still holds open answers once a wait of the check has timed out, Playwright's or one of the checks' own on a page that stopped: whether it answers a script, whether its document stands visible, how many animation frames it draws, in Chromium how much of a core its renderer runs, and in WebKit on Windows how much each of WebKit's processes runs, so the check's failure tells a page that stopped from a held script and from a check waiting on a state that never came.</summary>
 /// <remarks>
-/// Each page is read on its own, a script's answer beside the count of its frames. A script that answers at all answers within
-/// milliseconds, so one that doesn't within <see cref="AnswerTimeout"/> stands held. The frames are those the page's own animation
+/// Each page is read on its own, a script's answer, which names the document's visibility, beside the count of its frames; a hidden
+/// document draws no frame. A script that answers at all answers within milliseconds, so one that doesn't within
+/// <see cref="AnswerTimeout"/> stands held. The frames are those the page's own animation
 /// frames count over <see cref="FrameWindow"/>, which a held main thread never runs and which Playwright's actions wait on as they wait
 /// for an element to stand still. In Chromium the browser reads the renderer without the page's thread: a trace started for the page
 /// names its process, and the browser's process list gives the processor time the process took while the frames were counted, so a
@@ -88,17 +89,18 @@ internal static class PageAnswers
         return $"As the check's wait timed out, its page at {address} {await answer.ConfigureAwait(false)} and {drawn}{(load is null ? string.Empty : $"; {load}")}.";
     }
 
-    // How long the page took to answer a script, or that it didn't within the timeout.
+    // How long the page took to answer a script and whether its document stood visible, since a hidden one draws no frame; or that it
+    // didn't answer within the timeout.
     private static async Task<string> ReadAnswerAsync(IPage page)
     {
         var watch = Stopwatch.StartNew();
-        var answer = page.EvaluateAsync<int>("() => 0");
+        var answer = page.EvaluateAsync<string>("() => document.visibilityState");
 
         try
         {
-            await answer.WaitAsync(AnswerTimeout).ConfigureAwait(false);
+            var visibility = await answer.WaitAsync(AnswerTimeout).ConfigureAwait(false);
 
-            return $"answered a script in {watch.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture)} ms";
+            return $"answered a script in {watch.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture)} ms, its document {visibility}";
         }
         catch (TimeoutException)
         {
