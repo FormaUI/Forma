@@ -64,7 +64,7 @@ jobs:
       # declares, the projects that decide which documents ship, and the module that lists them.
       - name: Work out what the change reaches
         id: reach
-        uses: AlonSoft-net/Dev-Workflows/actions/reach@f5dd71a899c4b194f2c45abca123e81f3d1a24fc # v1.0.0-rc.5
+        uses: AlonSoft-net/Dev-Workflows/actions/reach@cde30a55210337ba36012fe7cf4b4f89463bd062 # v1.0.0-rc.6
         with:
           parts: |
             documents: *.md Directory.Build.props src/*.csproj scripts/build/Forma.Build.psm1
@@ -96,7 +96,7 @@ jobs:
           "documents=$((Get-ShippedDocument -RepositoryRoot .) -join ' ')" >> $env:GITHUB_OUTPUT
 
       - name: Check the documents
-        uses: AlonSoft-net/Dev-Workflows/actions/documents@f5dd71a899c4b194f2c45abca123e81f3d1a24fc # v1.0.0-rc.5
+        uses: AlonSoft-net/Dev-Workflows/actions/documents@cde30a55210337ba36012fe7cf4b4f89463bd062 # v1.0.0-rc.6
         with:
           release: ${{ steps.shipped.outputs.release }}
           pinned: ${{ steps.shipped.outputs.documents }}

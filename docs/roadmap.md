@@ -52,7 +52,7 @@ keeps each feature's history.
 | 35 | [The changes `1.0.0-rc.3` released](../CHANGELOG.md#100-rc3) | `1.0.0-rc.3` | 7.3 h | ☑ Released |
 | 36 | [The changes `1.0.0-rc.4` released](../CHANGELOG.md#100-rc4) | `1.0.0-rc.4` | 16.8 h | ☑ Released |
 | 37 | [The changes on `dev` for `1.0.0-rc.5`](../CHANGELOG.md#100-rc5): suggestions in the text fields and the composer's editors, labeled text in the composer, and a second host's requests 61, 66 and 67 | `1.0.0-rc.5` | 11.2 h | ☑ On dev |
-| 38 | [Labeled text and the suggestions' checks](accepted/suggestions-implementation-plan.md) | `1.0.0-rc.5` | ~6–10 h | ◐ Implementing · Blocked |
+| 38 | [Labeled text and the suggestions' checks](accepted/suggestions-implementation-plan.md) | `1.0.0-rc.5` | ~6–10 h | ◐ Implementing |
 | 39 | [A text field driver for a host's component tests](../REQUESTS.md#62-a-text-field-driven-by-a-hosts-component-tests) | After `1.0.0-rc.5` | ~2–4 h | ☐ Next |
 | 40 | [Three composer fixes](../DECISIONS.md#three-composer-fixes-wait-for-100-rc5) | After `1.0.0-rc.5` | ~2–4 h | ☐ Next |
 | 41 | [One type for a range of text](../DECISIONS.md#one-type-for-a-range-of-text-after-100-rc4) | After `1.0.0-rc.4` | ~4–8 h | ☐ Later |
@@ -72,9 +72,8 @@ None.
 Steps 7 and 8 of the suggestions plan, the rest of a second host's
 [request 59](../REQUESTS.md#59-suggestions-opened-by-a-typed-character): the composer showing a stretch of its text
 the host matches by a label, and the screen reader, phone and integration checks across the fields and both editors.
-Steps 1 to 7 are on `dev`. Step 8 lands once a Dev-Workflows release loads its documents action in a GitHub run, as
-[Dev-Workflows' request 35](../REQUESTS.md#dev-workflows-35-the-documents-actions-metadata-loads-in-a-github-run)
-asks. [The plan](accepted/suggestions-implementation-plan.md)
+Steps 1 to 7 are on `dev`, and step 8 is on its integration branch, NVDA's run of its speech checks still to pass.
+[The plan](accepted/suggestions-implementation-plan.md)
 
 ### 39. A text field driver for a host's component tests
 
@@ -124,7 +123,6 @@ Mac to run the checks. [The WebView design](accepted/webview-design.md#native-op
 
 | Gap | What closes it | Dependency |
 | --- | --- | --- |
-| CI's documents job fails before its first step at Dev-Workflows `1.0.0-rc.5`, whose documents action's metadata YAML refuses, so no integration branch lands | A Dev-Workflows release whose documents action loads, taken in a commit of its own | [Dev-Workflows' request 35](../REQUESTS.md#dev-workflows-35-the-documents-actions-metadata-loads-in-a-github-run), waiting for its release |
 | A composer plugin's `ComposerInputTrigger` fires nothing, since no editor watches its text for one | An editor fires the trigger's command, sharing the text observation [the suggestions design](accepted/suggestions-design.md#concepts) sets out where it can | None |
 | A composer command lost in WebKit on Windows, twice, pressed just after the editor lost the focus | The next occurrence's report tells a stalled load from a command run on another selection, and its cause is fixed | None |
 | A WebKit page on Windows drew no animation frame for the composer's Browse Files check in [run 51768688094](https://github.com/FormaUI/Forma/actions/runs/51768688094), every WebKit process idle | The next occurrence's report tells a hidden page from a held rendering update, and its cause is fixed | None |

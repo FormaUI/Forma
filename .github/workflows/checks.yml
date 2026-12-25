@@ -403,7 +403,7 @@ jobs:
       - name: Decide the packages' versions
         id: pass
         if: runner.os == 'Linux' && matrix.attempt == 1
-        uses: AlonSoft-net/Dev-Workflows/actions/comparison-pass@f5dd71a899c4b194f2c45abca123e81f3d1a24fc # v1.0.0-rc.5
+        uses: AlonSoft-net/Dev-Workflows/actions/comparison-pass@cde30a55210337ba36012fe7cf4b4f89463bd062 # v1.0.0-rc.6
         with:
           commit: ${{ inputs.commit }}
           # The build reads the product version, a suffix or none.
@@ -504,7 +504,7 @@ jobs:
 
       - name: Decide the MAUI part's version
         id: pass
-        uses: AlonSoft-net/Dev-Workflows/actions/comparison-pass@f5dd71a899c4b194f2c45abca123e81f3d1a24fc # v1.0.0-rc.5
+        uses: AlonSoft-net/Dev-Workflows/actions/comparison-pass@cde30a55210337ba36012fe7cf4b4f89463bd062 # v1.0.0-rc.6
         with:
           commit: ${{ inputs.commit }}
           earlier: ${{ runner.temp }}/earlier-decisions
@@ -650,7 +650,7 @@ jobs:
 
       - name: Write the release manifest
         id: manifest
-        uses: AlonSoft-net/Dev-Workflows/actions/release-manifest@f5dd71a899c4b194f2c45abca123e81f3d1a24fc # v1.0.0-rc.5
+        uses: AlonSoft-net/Dev-Workflows/actions/release-manifest@cde30a55210337ba36012fe7cf4b4f89463bd062 # v1.0.0-rc.6
         with:
           packages: packages
           commit: ${{ inputs.commit }}
@@ -715,7 +715,7 @@ jobs:
 
       - name: Record the commit, its version and its packages
         if: github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/'))
-        uses: AlonSoft-net/Dev-Workflows/actions/gate-record@f5dd71a899c4b194f2c45abca123e81f3d1a24fc # v1.0.0-rc.5
+        uses: AlonSoft-net/Dev-Workflows/actions/gate-record@cde30a55210337ba36012fe7cf4b4f89463bd062 # v1.0.0-rc.6
         with:
           commit: ${{ inputs.commit }}
           packages: packages
@@ -1054,7 +1054,7 @@ jobs:
           "documents=$((Get-ShippedDocument -RepositoryRoot .) -join ' ')" >> $env:GITHUB_OUTPUT
 
       - name: Check the documents
-        uses: AlonSoft-net/Dev-Workflows/actions/documents@f5dd71a899c4b194f2c45abca123e81f3d1a24fc # v1.0.0-rc.5
+        uses: AlonSoft-net/Dev-Workflows/actions/documents@cde30a55210337ba36012fe7cf4b4f89463bd062 # v1.0.0-rc.6
         with:
           release: ${{ steps.shipped.outputs.release }}
           pinned: ${{ steps.shipped.outputs.documents }}

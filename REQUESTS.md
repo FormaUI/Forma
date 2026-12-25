@@ -514,7 +514,7 @@ with what Forma needed and the release that answers it. Each producer's record s
 
 ### Dev-Workflows 35. The documents action's metadata loads in a GitHub run
 
-*Open · waits for a Dev-Workflows release*
+*Answered · Dev-Workflows `1.0.0-rc.6`*
 
 - **Needed:** `actions/documents/action.yml` loading in a GitHub run. In `1.0.0-rc.5`, its description is a plain
   scalar holding a colon and a space, which YAML refuses, so the runner fails the documents job before its first step,
@@ -522,8 +522,8 @@ with what Forma needed and the release that answers it. Each producer's record s
   run passed.
 - **Blocks:** every integration branch's landing, since one lands only on a passing run of `full.yml` on its tip, and
   with it the release of `1.0.0-rc.5`.
-- **Meanwhile:** Forma's workflows stay as they are, and its branches wait for the release that carries the fix,
-  which Forma takes in a commit of its own before running them again.
+- **Answered:** Dev-Workflows `1.0.0-rc.6` writes the description as a folded block, and Forma takes it in a commit of
+  its own.
 
 ### Dev-Workflows 34. A CI run caches what it downloads, keyed by what pins it
 

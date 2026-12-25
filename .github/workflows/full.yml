@@ -121,7 +121,7 @@ jobs:
       # every check. A change to the checks' own workflow reaches every part, as a change to this file does.
       - name: Work out what the change reaches
         id: reach
-        uses: AlonSoft-net/Dev-Workflows/actions/reach@f5dd71a899c4b194f2c45abca123e81f3d1a24fc # v1.0.0-rc.5
+        uses: AlonSoft-net/Dev-Workflows/actions/reach@cde30a55210337ba36012fe7cf4b4f89463bd062 # v1.0.0-rc.6
         with:
           parts: |
             documents: *.md Directory.Build.props src/*.csproj scripts/build/Forma.Build.psm1 .github/workflows/checks.yml
@@ -268,7 +268,7 @@ jobs:
 
       # The action names the version, and each package it pushed or found the feed already held.
       - name: Pack and publish the tip build
-        uses: AlonSoft-net/Dev-Workflows/actions/tip-build@f5dd71a899c4b194f2c45abca123e81f3d1a24fc # v1.0.0-rc.5
+        uses: AlonSoft-net/Dev-Workflows/actions/tip-build@cde30a55210337ba36012fe7cf4b4f89463bd062 # v1.0.0-rc.6
         with:
           version-command: |
             Import-Module ./scripts/build/Forma.Build.psd1
