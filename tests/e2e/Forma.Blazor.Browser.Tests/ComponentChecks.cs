@@ -904,8 +904,9 @@ public static partial class ComponentChecks
     // A check on Android opens its page in the check host's one web view, through a connection of its own, at the size a check's page
     // has in a browser, loading the page afresh at its address, which starts the web view's scope anew as a new web view's does. Checks
     // take the web view in turn, each taking its turn before it asks for the application, which its turn finds answering or starts
-    // afresh. Before the check's page loads, what the pages stored and the application's theme choice are put back as the application
-    // started with them, and closing the connection at the check's end takes back what the check added and the permissions it granted.
+    // afresh. Before the check's page loads, what the pages stored, the application's theme choice and the pointer are put back as the
+    // application started with them, the pointer off the page, and closing the connection at the check's end takes back what the check
+    // added and the permissions it granted.
     // A build named that doesn't exist fails the check rather than skipping it. Each step of the end is bounded, and a failing one is reported beside whatever the check failed with and leaves the
     // application to start afresh at the next check's turn; the turn passes on however the end goes, and a check past its limit is
     // ended the same way.
@@ -979,9 +980,12 @@ public static partial class ComponentChecks
             await PageStates.WaitUntilAsync(page, "() => location.pathname === '/'", "() => `the web view stands at ${location.href}`", null, "The web view didn't move to its root").ConfigureAwait(false);
             await MakeRoundTripAsync(page).ConfigureAwait(false);
 
-            // What the application keeps from the check before, what its pages stored and its theme choice, goes before this one's page loads.
+            // What the application keeps from the check before, what its pages stored, its theme choice and the pointer, goes before this
+            // one's page loads. The web view keeps the pointer where the check before last moved it, even across a page's load, so the pointer
+            // moves off the page, and nothing on this check's page starts under it.
             await ClearStorageAsync(page).ConfigureAwait(false);
             await ResetApplicationAsync(page).ConfigureAwait(false);
+            await page.Mouse.MoveAsync(-1, -1).ConfigureAwait(false);
 
             if (prepare is not null)
             {

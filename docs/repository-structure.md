@@ -576,7 +576,8 @@ component's check page.
 - Each check finds the application answering, its process the one started and its web view's DevTools listing its
   page, or starts it afresh, its data cleared; so does the check after one whose end failed. Before the check's page
   loads, what the application's pages stored and its theme choice are put back as it started with them, and the
-  check's end takes back the permissions it granted.
+  pointer moves off the page, where the web view would keep it from the check before. The check's end takes back the
+  permissions it granted.
 
 The Android checks and the MAUI example's smoke check on Android reach the device through `AndroidDevice` in
 `tests/support/Forma.Tests.Support.Hosts`.
