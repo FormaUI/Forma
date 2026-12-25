@@ -11,12 +11,13 @@
     overflow: hidden;
 }
 
-/* The strip is an input scope of its own, so it is reached through its root. */
+/* The strip is an input scope of its own, so it is reached through its root, and keeps its height where the picker is capped. */
 ::deep .forma-emoji-picker-tabs {
     display: flex;
     gap: var(--space-1);
     padding: var(--space-1);
     border-block-end: 1px solid var(--forma-emoji-picker-border-color, var(--border-color));
+    flex-shrink: 0;
     overflow-x: auto;
 }
 

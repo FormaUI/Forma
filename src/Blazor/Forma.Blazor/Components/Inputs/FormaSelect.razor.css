@@ -49,7 +49,7 @@
     gap: var(--space-1);
     min-inline-size: max(10rem, min(var(--forma-popover-anchor-inline-size), calc(100vw - var(--space-4))));
     max-inline-size: 20rem;
-    max-block-size: 16rem;
+    max-block-size: min(16rem, var(--forma-popover-available-block-size));
     overflow-y: auto;
     border: 1px solid var(--popover-border-color);
     border-radius: var(--radius-md);

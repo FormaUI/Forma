@@ -146,6 +146,7 @@ public sealed partial class SinkInventoryTests
         [$"{BrowserScripts}/behaviors/AnchoredPopover.js | this.#popover.style.left = `${{Math.round(inlineStart)}}px`"] = "A position the script measures, in pixels",
         [$"{BrowserScripts}/behaviors/AnchoredPopover.js | this.#popover.style.top = `${{Math.round(blockStart)}}px`"] = "A position the script measures, in pixels",
         [$"{BrowserScripts}/behaviors/AnchoredPopover.js | this.#popover.style.setProperty('--forma-popover-anchor-inline-size', `${{Math.round(anchor.width)}}px`)"] = "A width the script measures, in pixels",
+        [$"{BrowserScripts}/behaviors/AnchoredPopover.js | this.#popover.style.setProperty(RoomProperty, `${{this.#publishedRoom}}px`)"] = "A height the script measures, in pixels",
         [$"{BrowserScripts}/components/Frame.js | this.#box.style.left = `${{left}}px`"] = "A position the script measures, in pixels",
         [$"{BrowserScripts}/components/Frame.js | this.#box.style.top = `${{top}}px`"] = "A position the script measures, in pixels",
         [$"{BrowserScripts}/components/Frame.js | this.#box.style.width = `${{width}}px`"] = "A size the script measures, in pixels",

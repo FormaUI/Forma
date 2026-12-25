@@ -47,6 +47,7 @@ describe('AnchoredPopover', () => {
 
         vi.stubGlobal('innerWidth', 1024);
         vi.stubGlobal('innerHeight', 768);
+        Object.defineProperty(document.documentElement, 'clientWidth', { value: 1024, configurable: true });
         popover.showPopover = vi.fn();
         popover.matches = () => false;
     });
@@ -60,6 +61,7 @@ describe('AnchoredPopover', () => {
         () => resizes.restore(),
         () => mutations.restore(),
         () => frames.restore(),
+        () => { delete document.documentElement.clientWidth; },
     ));
 
     describe('landing the focus as it opens', () => {
@@ -461,6 +463,325 @@ describe('AnchoredPopover', () => {
 
         expect(observer.targets).toEqual([]);
         expect(observer.isConnected).toBe(false);
+    });
+
+    describe('measuring the part of the page the reader sees', () => {
+        // The visual viewport a pinch zoom or a phone's keyboard leaves, standing for the window's own.
+        function stubVisualViewport({ offsetLeft = 0, offsetTop = 0, width = 1024, height = 768 }) {
+            const viewport = Object.assign(new EventTarget(), { offsetLeft, offsetTop, width, height });
+            vi.stubGlobal('visualViewport', viewport);
+
+            return viewport;
+        }
+
+        const room = () => popover.style.getPropertyValue('--forma-popover-available-block-size');
+
+        // Content that caps its height at the room a placement publishes, as the library's lists do, at the height given where it has
+        // the room.
+        function setCappedPopupHeight(height) {
+            Object.defineProperty(popover, 'offsetHeight', {
+                get: () => (room() === '' ? height : Math.min(height, Number.parseFloat(room()))),
+                configurable: true,
+            });
+        }
+
+        it('publishes the room on the side it takes, clear of the anchor and the visible edge', () => {
+            const handle = attach(popover, { anchor });
+
+            handle.open();
+
+            expect(popover.style.top).toBe('134px');
+            expect(room()).toBe('630px');
+        });
+
+        it('flips above the anchor where a phone\'s keyboard leaves too little room below', () => {
+            stubVisualViewport({ height: 400 });
+            setAnchorRect({ top: 300, bottom: 330, left: 50, right: 90, width: 40, height: 30 });
+            const handle = attach(popover, { anchor });
+
+            handle.open();
+
+            expect(popover.style.top).toBe('146px');
+            expect(room()).toBe('292px');
+        });
+
+        it('measures the room from the visual viewport\'s offsets, taking the side with more where it fits on neither', () => {
+            stubVisualViewport({ offsetLeft: 0, offsetTop: 200, width: 1024, height: 300 });
+            setAnchorRect({ top: 330, bottom: 360, left: 50, right: 90, width: 40, height: 30 });
+            const handle = attach(popover, { anchor });
+
+            handle.open();
+
+            expect(popover.style.top).toBe('364px');
+            expect(room()).toBe('132px');
+        });
+
+        it('stands above the anchor at the height its content caps itself at, in the placement that publishes the room', () => {
+            setCappedPopupHeight(300);
+            stubVisualViewport({ height: 400 });
+            setAnchorRect({ top: 220, bottom: 250, left: 50, right: 90, width: 40, height: 30 });
+            const handle = attach(popover, { anchor });
+
+            handle.open();
+
+            // Above has 212 pixels of room and below 142, so the popover takes the room above, its top the visible edge's gap.
+            expect(popover.style.top).toBe('4px');
+            expect(room()).toBe('212px');
+        });
+
+        it('keeps the side asked for where content that doesn\'t cap itself fits on neither', () => {
+            setPopupHeight(300);
+            stubVisualViewport({ height: 400 });
+            setAnchorRect({ top: 220, bottom: 250, left: 50, right: 90, width: 40, height: 30 });
+            const handle = attach(popover, { anchor });
+
+            handle.open();
+
+            expect(popover.style.top).toBe('254px');
+            expect(room()).toBe('142px');
+        });
+
+        it('chooses its side by its content\'s own height as it opens again, whatever room it was capped at before', () => {
+            setCappedPopupHeight(250);
+            const viewport = stubVisualViewport({ height: 400 });
+            setAnchorRect({ top: 100, bottom: 162, left: 50, right: 90, width: 40, height: 62 });
+            const handle = attach(popover, { anchor });
+            handle.open();
+            const cappedRoom = room();
+            handle.close();
+
+            viewport.height = 800;
+            setAnchorRect({ top: 500, bottom: 562, left: 50, right: 90, width: 40, height: 62 });
+            handle.open();
+
+            // Capped at 230 pixels below as it first opened, the content takes its whole height above, where it now fits.
+            expect(cappedRoom).toBe('230px');
+            expect(popover.style.top).toBe('246px');
+            expect(room()).toBe('492px');
+        });
+
+        it('moves to the side its content fits whole on as its anchor moves while it is open', () => {
+            setCappedPopupHeight(250);
+            const viewport = stubVisualViewport({ height: 400 });
+            setAnchorRect({ top: 100, bottom: 162, left: 50, right: 90, width: 40, height: 62 });
+            const handle = attach(popover, { anchor });
+            handle.open();
+
+            viewport.height = 800;
+            setAnchorRect({ top: 500, bottom: 562, left: 50, right: 90, width: 40, height: 62 });
+            viewport.dispatchEvent(new Event('resize'));
+            frames.flush();
+
+            expect(popover.style.top).toBe('246px');
+            expect(room()).toBe('492px');
+        });
+
+        describe('laying its content out again with no room published', () => {
+            // A layout with no room published lays capped content out at its whole height, which costs a layout of all of it, and in
+            // WebKit and Firefox pulls a scrolled list back to the top of the shorter range it then has.
+            let uncappedReads;
+
+            beforeEach(() => {
+                uncappedReads = 0;
+                Object.defineProperty(popover, 'offsetHeight', {
+                    get: () => {
+                        uncappedReads += room() === '' ? 1 : 0;
+
+                        return room() === '' ? 250 : Math.min(250, Number.parseFloat(room()));
+                    },
+                    configurable: true,
+                });
+                popover.innerHTML = '<div id="rows"></div>';
+                stubVisualViewport({ height: 400 });
+                setAnchorRect({ top: 100, bottom: 162, left: 50, right: 90, width: 40, height: 62 });
+            });
+
+            // Opens the popover, capped at the 230 pixels below its anchor, and counts the reads of its height from then on.
+            function open() {
+                attach(popover, { anchor }).open();
+                uncappedReads = 0;
+            }
+
+            // Scrolls the element given before its scroll event comes, and places the popover again as the window resizes.
+            function scrollAndPlaceAgain(scrolled) {
+                Object.defineProperty(scrolled, 'scrollTop', { value: 80, configurable: true });
+                dispatchEvent(new Event('resize'));
+                frames.flush();
+            }
+
+            it('leaves its content capped once something in it stands scrolled, so nothing in it scrolls back', () => {
+                open();
+
+                scrollAndPlaceAgain(popover.querySelector('#rows'));
+
+                expect(uncappedReads).toBe(0);
+                expect(popover.style.top).toBe('166px');
+                expect(room()).toBe('230px');
+            });
+
+            it('reads what an open shadow root in its content holds', () => {
+                popover.innerHTML = '<div id="host"></div>';
+                const shadow = popover.querySelector('#host').attachShadow({ mode: 'open' });
+                shadow.innerHTML = '<div id="rows"></div>';
+                open();
+
+                scrollAndPlaceAgain(shadow.querySelector('#rows'));
+
+                expect(uncappedReads).toBe(0);
+            });
+
+            it('does so only once its content can have changed, never as the page scrolls', () => {
+                open();
+                const content = mutations.instances.find(observer => observer.targets.includes(popover));
+
+                dispatchEvent(new Event('scroll'));
+                frames.flush();
+                content.deliver([{ type: 'attributes', attributeName: 'style', target: popover }]);
+                frames.flush();
+                const readsAsPlaced = uncappedReads;
+                content.deliver([{ type: 'childList', target: popover.querySelector('#rows') }]);
+                frames.flush();
+
+                expect(readsAsPlaced).toBe(0);
+                expect(uncappedReads).toBe(1);
+            });
+
+            it('takes a resize to the size its placement measured for no change of its content', () => {
+                let width = 200;
+                Object.defineProperty(popover, 'offsetWidth', { get: () => width, configurable: true });
+                open();
+
+                resizes.latest().deliver([{ target: popover }]);
+                frames.flush();
+                const readsAtPlacedSize = uncappedReads;
+                width = 240;
+                resizes.latest().deliver([{ target: popover }]);
+                frames.flush();
+
+                expect(readsAtPlacedSize).toBe(0);
+                expect(uncappedReads).toBe(1);
+            });
+
+            it('does so as a font finishes loading', () => {
+                const fonts = new EventTarget();
+                Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
+
+                try {
+                    open();
+
+                    fonts.dispatchEvent(new Event('loadingdone'));
+                    frames.flush();
+
+                    expect(uncappedReads).toBe(1);
+                } finally {
+                    delete document.fonts;
+                }
+            });
+        });
+
+        it('takes the side its content fits whole on as the content grows past its room while nothing in it is scrolled', () => {
+            let contentHeight = 120;
+            Object.defineProperty(popover, 'offsetHeight', {
+                get: () => (room() === '' ? contentHeight : Math.min(contentHeight, Number.parseFloat(room()))),
+                configurable: true,
+            });
+            stubVisualViewport({ height: 600 });
+            setAnchorRect({ top: 408, bottom: 450, left: 50, right: 90, width: 40, height: 42 });
+            const handle = attach(popover, { anchor });
+            handle.open();
+            const topAsOpened = popover.style.top;
+
+            contentHeight = 242;
+            resizes.latest().deliver([{ target: popover }]);
+            frames.flush();
+
+            // Opened below with 142 pixels of room, the content grows past them and takes its whole height in the 400 above.
+            expect(topAsOpened).toBe('454px');
+            expect(popover.style.top).toBe('162px');
+            expect(room()).toBe('400px');
+        });
+
+        it('keeps a popover wider than the visual viewport in its place in the window as the reader pans', () => {
+            const viewport = stubVisualViewport({ offsetLeft: 500, offsetTop: 0, width: 150, height: 768 });
+            setAnchorRect({ top: 100, bottom: 130, left: 520, right: 560, width: 40, height: 30 });
+            const handle = attach(popover, { anchor, align: 'start' });
+            handle.open();
+            const leftBeforePan = popover.style.left;
+
+            viewport.offsetLeft = 600;
+            viewport.dispatchEvent(new Event('scroll'));
+            frames.flush();
+
+            expect(leftBeforePan).toBe('520px');
+            expect(popover.style.left).toBe('520px');
+        });
+
+        it('keeps a popover wider than the visual viewport against its anchor\'s reading start in right-to-left text as the reader pans', () => {
+            const viewport = stubVisualViewport({ offsetLeft: 500, offsetTop: 0, width: 150, height: 768 });
+            setAnchorRect({ top: 100, bottom: 130, left: 520, right: 560, width: 40, height: 30 });
+            anchor.style.direction = 'rtl';
+            const handle = attach(popover, { anchor, align: 'start' });
+            handle.open();
+            const leftBeforePan = popover.style.left;
+
+            viewport.offsetLeft = 600;
+            viewport.dispatchEvent(new Event('scroll'));
+            frames.flush();
+
+            expect(leftBeforePan).toBe('360px');
+            expect(popover.style.left).toBe('360px');
+        });
+
+        it('keeps the inline start inside the visual viewport a pinch zoom panned', () => {
+            stubVisualViewport({ offsetLeft: 500, offsetTop: 0, width: 400, height: 768 });
+            setAnchorRect({ top: 100, bottom: 130, left: 450, right: 490, width: 40, height: 30 });
+            const handle = attach(popover, { anchor, align: 'start' });
+
+            handle.open();
+
+            expect(popover.style.left).toBe('504px');
+        });
+
+        it('extends toward the wider side of the visual viewport by default', () => {
+            stubVisualViewport({ width: 400 });
+            setAnchorRect({ top: 100, bottom: 130, left: 300, right: 340, width: 40, height: 30 });
+            const handle = attach(popover, { anchor });
+
+            handle.open();
+
+            // The anchor stands in the visual viewport's right half, though in the window's left.
+            expect(popover.style.left).toBe('140px');
+        });
+
+        it('places the popover again as the visual viewport resizes or scrolls, with the window unchanged', () => {
+            const viewport = stubVisualViewport({});
+            setAnchorRect({ top: 300, bottom: 330, left: 50, right: 90, width: 40, height: 30 });
+            const handle = attach(popover, { anchor });
+            handle.open();
+
+            viewport.height = 400;
+            viewport.dispatchEvent(new Event('resize'));
+            frames.flush();
+            const topAfterResize = popover.style.top;
+            viewport.offsetTop = 200;
+            viewport.dispatchEvent(new Event('scroll'));
+            frames.flush();
+
+            expect(topAfterResize).toBe('146px');
+            // Panned down by 200, the visible area holds 262 pixels of room below the anchor and 92 above it.
+            expect(popover.style.top).toBe('334px');
+        });
+
+        it('stops listening to the visual viewport once closed', () => {
+            const viewport = stubVisualViewport({});
+            const handle = attach(popover, { anchor });
+            handle.open();
+
+            handle.close();
+            viewport.dispatchEvent(new Event('resize'));
+
+            expect(frames.pending).toBe(0);
+        });
     });
 
     it('repositions when the browser window scrolls or resizes', () => {

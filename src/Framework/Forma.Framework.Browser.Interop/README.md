@@ -165,7 +165,7 @@ A wrapper's calls report whether they ran, so a component carries on when its ci
 
 | Wrapper | What it does |
 | --- | --- |
-| `AnchoredPopover` | Keeps a popover positioned against its anchor while it is open, marked `data-forma-placed` while it stands where it was placed. |
+| `AnchoredPopover` | Keeps a popover positioned against its anchor within the part of the page the reader sees while it is open, marked `data-forma-placed` while it stands where it was placed, and publishes its anchor's width as `--forma-popover-anchor-inline-size` and its room as `--forma-popover-available-block-size`. |
 | `DropZone` | A drag-and-drop target, telling its owner through `HandleDropAsync` which of its targets took the drop and whether the drop carries a drag the page started. |
 | `FileDropZone` | Hands dropped files to the file input inside an element. |
 | `FilePreview` | Renders thumbnails of a file input's selected files into a container's images. |

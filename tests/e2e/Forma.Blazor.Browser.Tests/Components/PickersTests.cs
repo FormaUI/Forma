@@ -491,6 +491,269 @@ public sealed class PickersTests
             // Assert
             await Assertions.Expect(page.Locator("#team-result")).ToHaveTextAsync("3");
         }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_keep_its_list_beside_its_field_as_the_page_and_a_scrolling_region_scroll(string runtime)
+        {
+            // Arrange — the list open from the field in the scrolling region
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "combo-box");
+            await using var _ = context;
+            await OpenEveryZoneAsync(page, "scrolled");
+
+            // Act
+            await page.EvaluateAsync("() => scrollBy(0, 120)");
+            await ComponentChecks.WaitInPageAsync(page, IsListBesideItsField, DescribeListPlacement, "scrolled", "The list didn't stay beside its field as the page scrolled");
+            await page.Locator("#scroller").EvaluateAsync("scroller => scroller.scrollBy(0, 40)");
+
+            // Assert
+            await ComponentChecks.WaitInPageAsync(page, IsListBesideItsField, DescribeListPlacement, "scrolled", "The list didn't stay beside its field as its scrolling region scrolled");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_cap_its_list_at_the_room_a_short_window_leaves_beside_its_field(string runtime)
+        {
+            // Arrange — every zone listed, six rows of them shown
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "combo-box");
+            await using var _ = context;
+            await OpenEveryZoneAsync(page, "check", "20rem");
+
+            // Act — a window 240 pixels high, the least WebKit's takes, which leaves less room on either side of the field than six rows
+            await page.SetViewportSizeAsync(page.ViewportSize!.Width, 240);
+
+            // Assert
+            await ComponentChecks.WaitInPageAsync(page, IsListBesideItsField, DescribeListPlacement, "check", "The list didn't fit beside its field in the short window");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_keep_its_capped_list_where_the_reader_scrolled_it_as_it_is_placed_again(string runtime)
+        {
+            // Arrange — every zone listed in a window 240 pixels high, the list capped at the room beside its field
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "combo-box");
+            await using var _ = context;
+            await OpenEveryZoneAsync(page, "check", "20rem");
+            await page.SetViewportSizeAsync(page.ViewportSize!.Width, 240);
+            await ComponentChecks.WaitInPageAsync(page, IsListBesideItsField, DescribeListPlacement, "check", "The list didn't fit beside its field in the short window");
+            var list = page.Locator("#check-list");
+
+            // Act — the list scrolled to its end, which places it again
+            var offset = await list.EvaluateAsync<double>(ScrollAndReadListOffset, "list");
+
+            // Assert
+            await ComponentChecks.WaitInPageAsync(page, IsListScrolledTo, DescribeListScroll, new { id = "check", offset }, "The list didn't stay at its end as its own scroll placed it again");
+
+            // Act — the page scrolled, which places it again
+            offset = await list.EvaluateAsync<double>(ScrollAndReadListOffset, "page");
+
+            // Assert
+            await ComponentChecks.WaitInPageAsync(page, IsListScrolledTo, DescribeListScroll, new { id = "check", offset }, "The list didn't stay at its end as the page's scroll placed it again");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_move_its_list_to_the_side_it_fits_whole_on_as_its_matches_widen(string runtime)
+        {
+            // Arrange — the field in the scrolling region with 142 pixels of room below it, its list open below on the one zone that
+            // matches
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "combo-box");
+            await using var _ = context;
+            await page.Locator("#scroller").EvaluateAsync(
+                """
+                (scroller, room) => {
+                    const field = document.getElementById('scrolled').closest('.forma-combo-box').getBoundingClientRect();
+                    const margin = parseFloat(getComputedStyle(scroller).marginBlockStart);
+                    scroller.style.marginBlockStart = `${margin + innerHeight - room - 8 - field.bottom}px`;
+                }
+                """,
+                142);
+            var field = page.Locator("#scrolled");
+            await ComponentChecks.WaitForInteractionAsync(page, "#scrolled", "edits");
+            await ComponentChecks.WaitForObservationAsync(page, "#scrolled", "focus");
+            await field.FillAsync("tokyo");
+            await Assertions.Expect(page.Locator("#scrolled-list [role=option]")).ToHaveTextAsync("(UTC+09:00) Tokyo");
+            await ComponentChecks.WaitInPageAsync(page, IsListBelowItsField, DescribeListPlacement, "scrolled", "The list didn't open below its field");
+
+            // Act — every zone matched, more than the room below holds
+            await field.FillAsync("utc");
+            await Assertions.Expect(page.Locator("#scrolled-list [role=option]")).ToHaveCountAsync(8);
+
+            // Assert
+            await ComponentChecks.WaitInPageAsync(page, IsListAboveItsField, DescribeListPlacement, "scrolled", "The list didn't move above its field as its matches widened");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.ZoomRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_place_its_list_inside_the_part_of_the_page_a_zoom_leaves_in_view(string runtime)
+        {
+            // Arrange — the field in the scrolling region 100 pixels below the window's top, its list open below it
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "combo-box");
+            await using var _ = context;
+            await page.Locator("#scroller").EvaluateAsync(
+                "(scroller, top) => { scroller.style.marginBlockStart = `${parseFloat(getComputedStyle(scroller).marginBlockStart) + top - document.getElementById('scrolled').getBoundingClientRect().top}px`; }",
+                100);
+            await OpenEveryZoneAsync(page, "scrolled");
+            var list = (await page.Locator("#scrolled-list").BoundingBoxAsync())!;
+            var session = await page.Context.NewCDPSessionAsync(page);
+
+            // Act — the page zoomed to three times its size, which leaves the reader the window's top left third, its bottom edge across
+            // the list
+            await session.SendAsync("Emulation.setPageScaleFactor", new Dictionary<string, object> { ["pageScaleFactor"] = 3 });
+            await ComponentChecks.WaitInPageAsync(
+                page,
+                "bottom => visualViewport.scale === 3 && visualViewport.offsetTop + visualViewport.height < bottom",
+                "bottom => `the page is zoomed ${visualViewport.scale} times, the reader seeing from ${visualViewport.offsetTop} to ${visualViewport.offsetTop + visualViewport.height} of a list that stood to ${bottom}`",
+                (double)(list.Y + list.Height),
+                "The zoom didn't leave the list's bottom out of view");
+
+            // Assert
+            await ComponentChecks.WaitInPageAsync(page, IsListBesideItsField, DescribeListPlacement, "scrolled", "The list didn't stand beside its field inside the zoomed part of the page");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_hang_its_list_from_its_field_s_start_edge_as_the_direction_changes(string runtime)
+        {
+            // Arrange — a field narrower than its scrolling region and than its list, which right-to-left text moves to the region's right edge
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "combo-box");
+            await using var _ = context;
+            await OpenEveryZoneAsync(page, "scrolled", "12rem");
+
+            // Act
+            await page.Locator("#scroller").EvaluateAsync("scroller => { scroller.dir = 'rtl'; }");
+
+            // Assert — the start edge of right-to-left text is the field's right edge
+            await ComponentChecks.WaitInPageAsync(page, IsListAtItsFieldsRightEdge, DescribeListPlacement, "scrolled", "The list didn't hang from its field's right edge in right-to-left text");
+        }
+
+        // Whether the list of the combo box whose field the argument names stands four pixels below or above the field, inside the part of
+        // the page the reader sees, which the visual viewport sets.
+        private const string IsListBesideItsField = """
+            id => {
+                const popover = document.getElementById(`${id}-list`)?.closest('.forma-popover');
+
+                if (!popover?.hasAttribute('data-forma-placed')) {
+                    return false;
+                }
+
+                const field = document.getElementById(id).closest('.forma-combo-box').getBoundingClientRect();
+                const list = popover.querySelector('.forma-combo-box-panel').getBoundingClientRect();
+                const { offsetLeft: left, offsetTop: top, width, height } = visualViewport;
+                const isBeside = Math.abs(list.top - field.bottom - 4) <= 1 || Math.abs(field.top - list.bottom - 4) <= 1;
+
+                return isBeside && list.top >= top - 1 && list.bottom <= top + height + 1 && list.left >= left - 1 && list.right <= left + width + 1;
+            }
+            """;
+
+        // Whether the list of the combo box whose field the argument names stands beside the field, below it.
+        private const string IsListBelowItsField = $$"""
+            id => {
+                const isBeside = {{IsListBesideItsField}};
+                const field = document.getElementById(id).closest('.forma-combo-box').getBoundingClientRect();
+                const list = document.getElementById(`${id}-list`)?.closest('.forma-combo-box-panel')?.getBoundingClientRect();
+
+                return isBeside(id) && list.top >= field.bottom;
+            }
+            """;
+
+        // Whether the list of the combo box whose field the argument names stands beside the field, above it.
+        private const string IsListAboveItsField = $$"""
+            id => {
+                const isBeside = {{IsListBesideItsField}};
+                const field = document.getElementById(id).closest('.forma-combo-box').getBoundingClientRect();
+                const list = document.getElementById(`${id}-list`)?.closest('.forma-combo-box-panel')?.getBoundingClientRect();
+
+                return isBeside(id) && list.bottom <= field.top;
+            }
+            """;
+
+        // Whether the list of the combo box whose field the argument names stands beside the field, its right edge on the field's.
+        private const string IsListAtItsFieldsRightEdge = $$"""
+            id => {
+                const isBeside = {{IsListBesideItsField}};
+
+                if (!isBeside(id)) {
+                    return false;
+                }
+
+                const field = document.getElementById(id).closest('.forma-combo-box').getBoundingClientRect();
+                const list = document.getElementById(`${id}-list`).closest('.forma-combo-box-panel').getBoundingClientRect();
+
+                return Math.abs(list.right - field.right) <= 1;
+            }
+            """;
+
+        // Where the list of the combo box whose field the argument names stands, where its field does, and the part of the page the reader sees.
+        private const string DescribeListPlacement = """
+            id => {
+                const popover = document.getElementById(`${id}-list`)?.closest('.forma-popover');
+
+                if (!popover?.matches(':popover-open')) {
+                    return 'the list is closed';
+                }
+
+                const field = document.getElementById(id).closest('.forma-combo-box').getBoundingClientRect();
+                const list = popover.querySelector('.forma-combo-box-panel').getBoundingClientRect();
+                const { offsetLeft: left, offsetTop: top, width, height } = visualViewport;
+                const state = popover.hasAttribute('data-forma-placed') ? 'placed' : 'waiting to be placed';
+
+                return `the list, ${state}, stands from ${list.left},${list.top} to ${list.right},${list.bottom}, its field from ${field.left},${field.top} to ${field.right},${field.bottom}, and the reader sees from ${left},${top} to ${left + width},${top + height}`;
+            }
+            """;
+
+        // Scrolls the list the argument is to its end, or the page by 40 pixels, and answers the list's scroll offset as the scroll event
+        // fires, before the placement it schedules runs.
+        private const string ScrollAndReadListOffset = """
+            (list, scrolls) => new Promise(resolve => {
+                addEventListener('scroll', () => resolve(list.scrollTop), { capture: true, once: true });
+
+                if (scrolls === 'list') {
+                    list.scrollTop = list.scrollHeight;
+                } else {
+                    scrollBy(0, 40);
+                }
+            })
+            """;
+
+        // Whether the list of the combo box whose field the argument names is placed, scrolled to the offset given, or to its end where
+        // its height changed and the offset is past it.
+        private const string IsListScrolledTo = """
+            ({ id, offset }) => {
+                const list = document.getElementById(`${id}-list`);
+
+                return list.closest('.forma-popover').hasAttribute('data-forma-placed')
+                    && Math.abs(list.scrollTop - Math.min(offset, list.scrollHeight - list.clientHeight)) <= 1;
+            }
+            """;
+
+        // Where the list of the combo box whose field the argument names is scrolled to, and where it was.
+        private const string DescribeListScroll = """
+            ({ id, offset }) => {
+                const list = document.getElementById(`${id}-list`);
+                const state = list.closest('.forma-popover').hasAttribute('data-forma-placed') ? 'placed' : 'waiting to be placed';
+
+                return `the list, ${state}, is scrolled to ${list.scrollTop} of ${list.scrollHeight - list.clientHeight}, scrolled to ${offset} before it was placed again`;
+            }
+            """;
+
+        // Opens the list of the combo box whose field the id names with every zone in it, beside its field, the combo box first given the
+        // inline size named, so its list fits the window across.
+        private static async Task OpenEveryZoneAsync(IPage page, string id, string? inlineSize = null)
+        {
+            var field = page.Locator($"#{id}");
+
+            if (inlineSize is not null)
+            {
+                await field.EvaluateAsync("(field, size) => { field.closest('.forma-combo-box').style.inlineSize = size; }", inlineSize);
+            }
+
+            await ComponentChecks.WaitForInteractionAsync(page, $"#{id}", "edits");
+            await ComponentChecks.WaitForObservationAsync(page, $"#{id}", "focus");
+            await field.FillAsync("utc");
+            await Assertions.Expect(page.Locator($"#{id}-list [role=option]").First).ToHaveTextAsync("(UTC−03:00) Buenos Aires");
+            await ComponentChecks.WaitInPageAsync(page, IsListBesideItsField, DescribeListPlacement, id, "The list didn't open beside its field");
+        }
     }
 
     public sealed class TimeBox(BrowserHost host)

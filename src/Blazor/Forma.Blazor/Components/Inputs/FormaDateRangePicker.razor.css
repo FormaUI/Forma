@@ -61,11 +61,13 @@
 }
 
 /* ---------- popover ---------- */
-/* The surface of the calendar and presets inside the FormaPopover. */
+/* The surface of the calendar and presets inside the FormaPopover, scrolling where the popover has less room than their
+   height. */
 .forma-date-range-picker-popover {
     display: flex;
     flex-wrap: wrap;
-    overflow: visible;
+    max-block-size: var(--forma-popover-available-block-size);
+    overflow-y: auto;
     background: var(--popover-bg-color);
     border: 1px solid var(--popover-border-color);
     border-radius: var(--forma-date-range-picker-radius);

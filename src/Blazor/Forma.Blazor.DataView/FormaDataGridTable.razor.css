@@ -354,6 +354,8 @@ td.forma-data-grid-menu-column {
 
 
 .forma-data-grid-options {
+    max-block-size: var(--forma-popover-available-block-size);
+    overflow-y: auto;
     padding: var(--space-2);
     border: 1px solid var(--popover-border-color);
     border-radius: var(--radius-md);

@@ -36,6 +36,9 @@ public static partial class ComponentChecks
     /// <summary>The runtimes of Blazor Hybrid's web views, WebView2's and Android's, whose application draws its theme choice in their documents.</summary>
     public static TheoryData<string> HybridRuntimes { get; } = [.. ((string[])["webview", "android"]).Select(runtime => new TheoryDataRow<string>(runtime).WithTrait("Runtime", runtime))];
 
+    /// <summary>The runtimes a page's zoom is checked in, through Chrome's DevTools protocol: the Server in Chrome.</summary>
+    public static TheoryData<string> ZoomRuntimes { get; } = [.. ((string[])["server"]).Select(runtime => new TheoryDataRow<string>(runtime).WithTrait("Runtime", runtime))];
+
     /// <summary>The runtimes a check comparing a page with its static render runs in, whose run publishes the components' host beside it: every runtime but Android's.</summary>
     public static TheoryData<string> PublishedRuntimes { get; } = [.. ((string[])["server", "webassembly", "auto-server", "auto-webassembly", "webkit", "webview", "server-early", "webassembly-early"]).Select(runtime => new TheoryDataRow<string>(runtime).WithTrait("Runtime", runtime))];
 

@@ -29,6 +29,36 @@ surface. One component owns them so no consumer can leave one out.
   where focus returns, and the consumer hears once the popover is positioned, for content
   that takes focus or attaches a behavior of its own. One positioning path serves every
   browser.
+- **Within the part of the page the reader sees.** The viewport a placement measures is the
+  visual viewport, its offsets and its size, which a pinch zoom moves and shrinks and a
+  phone's keyboard shrinks while the window keeps its size, so the popover follows the visual
+  viewport's scrolling and resizing too.
+  - **The side** follows the content's own height, so the room an earlier placement published
+    never decides it. The popover takes the side its consumer asks for where it fits there, and
+    the other side where it fits only there. Where it fits on neither, it takes the side with
+    more room, unless its content stays taller than that room, which keeps the side asked for.
+  - **The content's own height** is the height the popover stands at below its room. At its
+    room, the content is laid out again with no room published once that height can have
+    changed, and where nothing in it stands scrolled, so content that grows past its room still
+    finds the side it fits whole on. The height is measured again as the content is drawn again
+    or stands at another size than its placement left it at, as the window resizes, as the
+    direction changes and as a font loads; a change made outside the popover, such as a class
+    on an ancestor, waits for the next of these. Otherwise the height is the larger of the one
+    the popover stands at and the one it last had:
+    - a scroll of the page changes nothing in the content;
+    - laying content out at its whole height while something in it stands scrolled would move
+      it, since WebKit and Firefox pull a scrolled list into the shorter range that layout gives
+      it and don't scroll it back. Content that grows past its room while something in it stands
+      scrolled keeps its side.
+  - **Across,** a popover the visible part holds stands inside it. A wider one keeps its place
+    against the anchor within the window, so a pan brings the rest of it into view.
+- **Capped at its room.** Each placement publishes the room on the side the popover takes,
+  clear of the anchor and the visible edge, as `--forma-popover-available-block-size`, and the
+  viewport's height stands in for it where none is published. Content that can be taller than
+  that room caps its height by it, as it reads `--forma-popover-anchor-inline-size` for its
+  least width. A list or a menu scrolls through what the room leaves out, and a calendar's
+  surface scrolls within it, so the library's popovers stand whole in their room. Content that
+  doesn't cap itself, as a tooltip's, stands at its own height.
 - **Marked once placed.** A placement measures the popover's size, which content drawn after
   it opens can change before the browser next lays the page out, so the popover is placed again
   each time it is laid out at a new size. It carries `data-forma-placed` while it stands where

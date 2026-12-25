@@ -26,7 +26,7 @@
     gap: var(--space-1);
     min-inline-size: var(--forma-dropdown-menu-min-inline-size, 11rem);
     max-inline-size: var(--forma-dropdown-menu-max-inline-size, 20rem);
-    max-block-size: var(--forma-dropdown-menu-max-block-size, 20rem);
+    max-block-size: min(var(--forma-dropdown-menu-max-block-size, 20rem), var(--forma-popover-available-block-size));
     overflow-y: auto;
     border: 1px solid var(--popover-border-color);
     border-radius: var(--radius-md);

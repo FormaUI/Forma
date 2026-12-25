@@ -735,7 +735,7 @@ Reading the scripts turned these up. None was reproduced, and each is Forma's to
 - **`DropZone.js` shows its active class for any drag,** checking neither `accepts` nor its targets, so a file drop zone shows it for a text drag it won't take.
 - **`ReorderInteraction.js`'s keyboard moves race the render.** Two moves before a render send positions read from the same stale order, so the second moves the wrong item.
 - **`Frame.js`'s inline geometry competes with the render** of `FormaFrame` and `FormaWindow`, which the plan's own acceptance refuses; `Frame.FitAsync` has no caller.
-- **Surfaces can sit under the scrollbar.** `AnchoredPopover.js`, `Frame.js`, `Virtualize.js` and `SelectionFollower.js` clamp to `innerWidth` and `innerHeight`, which include it; `Domql.window.size` leaves it out.
+- **Surfaces can sit under the scrollbar.** `Frame.js`, `Virtualize.js` and `SelectionFollower.js` clamp to `innerWidth` and `innerHeight`, which include it; `Domql.window.size` leaves it out.
 - **`AnchoredPopover.js` never observes its anchor's size,** so an anchor that moves without a scroll or a window resize leaves the popover behind.
 - **`FormaSplitter` takes its direction from the culture,** not from the bar, so inside a `dir` island it drags and steps backwards.
 - **`Window.js` keeps `topmost` module-wide, and raising a window that holds focus drops it.** Moving the focused element's ancestor with `appendChild`, `insertBefore` or `append` moves focus to the body, in Chromium firing `blur` and `focusout` within the call and in Firefox firing neither. `moveBefore`, which both have, keeps focus and fires nothing.

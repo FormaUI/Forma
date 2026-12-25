@@ -10,3 +10,8 @@
     --forma-emoji-picker-bg-color: var(--popover-bg-color);
     --forma-emoji-picker-border-color: var(--popover-border-color);
 }
+
+/* No taller than the popover's room, its emoji giving up the height. */
+.forma-composer-emoji-surface ::deep .forma-emoji-picker {
+    max-block-size: var(--forma-popover-available-block-size);
+}

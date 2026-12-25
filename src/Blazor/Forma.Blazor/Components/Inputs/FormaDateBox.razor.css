@@ -77,10 +77,11 @@
 }
 
 /* ---------- popover ---------- */
-/* The calendar's surface inside the FormaPopover. */
+/* The calendar's surface inside the FormaPopover, scrolling where the popover has less room than the calendar's height. */
 .forma-date-box-popover {
     display: flex;
-    overflow: visible;
+    max-block-size: var(--forma-popover-available-block-size);
+    overflow-y: auto;
     background: var(--popover-bg-color);
     border: 1px solid var(--popover-border-color);
     border-radius: var(--forma-date-box-radius);

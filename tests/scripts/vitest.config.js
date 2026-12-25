@@ -38,7 +38,7 @@ export default defineConfig({
     test: {
         environment: 'happy-dom',
         include: ['**/*.test.js'],
-        setupFiles: ['./support/reset.js'],
+        setupFiles: ['./support/viewport.js', './support/reset.js'],
         restoreMocks: true,
         unstubGlobals: true,
     },

@@ -1,15 +1,20 @@
 @page "/{Runtime}/combo-box"
 
-@* A combo box of time zones bound in a form to Madrid, one of teams that adds the name typed where the list lacks it, and one of members
-   its search finds, each value bound shown where the check reads it. *@
+@* A combo box of time zones bound in a form to Madrid, one of teams that adds the name typed where the list lacks it, one of members
+   its search finds, each value bound shown where the check reads it, and one of time zones in a scrolling region, on a page taller
+   than the window, so the page and the region scroll beneath its list. *@
 <EditForm Model="_model">
     <FormaComboBox TValue="int?" Id="check" @bind-Value="_model.Zone" Options="Zones" Label="Time zone" />
     <FormaComboBox TValue="int?" Id="team" @bind-Value="_model.Team" Options="_teams" Label="Team" OptionFactory="AddTeamAsync" />
     <FormaComboBox TValue="int?" Id="member" @bind-Value="_model.Member" Options="NoMembers" Label="Member" OptionSearch="SearchMembersAsync" />
+    <div id="scroller" style="inline-size: 20rem; block-size: 10rem; margin-block-start: 8rem; overflow-y: auto; padding-block: 2rem 20rem">
+        <FormaComboBox TValue="int?" Id="scrolled" @bind-Value="_model.Scrolled" Options="Zones" Label="Scrolled time zone" />
+    </div>
 </EditForm>
 <output id="result">@_model.Zone</output>
 <output id="team-result">@_model.Team</output>
 <output id="member-result">@_model.Member</output>
+<div style="block-size: 150vh"></div>
 
 @code {
     private static readonly IReadOnlyList<SelectOption<int?>> Zones =
@@ -18,6 +23,10 @@
         new(2, "(UTC+01:00) Madrid"),
         new(3, "(UTC−05:00) Bogotá"),
         new(4, "(UTC+01:00) Berlin"),
+        new(5, "(UTC+00:00) Lisbon"),
+        new(6, "(UTC+02:00) Athens"),
+        new(7, "(UTC+09:00) Tokyo"),
+        new(8, "(UTC−08:00) Los Angeles"),
     ];
 
     private static readonly IReadOnlyList<SelectOption<int?>> NoMembers = [];
@@ -57,5 +66,7 @@
         public int? Team { get; set; }
 
         public int? Member { get; set; }
+
+        public int? Scrolled { get; set; }
     }
 }

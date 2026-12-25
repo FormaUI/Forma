@@ -42,12 +42,13 @@
     font-weight: 600;
 }
 
-/* The review is as wide as the names it holds, no wider than the page, and scrolls once it outgrows its height. */
+/* The review is as wide as the names it holds, no wider than the page, and scrolls once it outgrows its height or its
+   popover's room. */
 .forma-explorer-review {
     box-sizing: border-box;
     min-inline-size: 16rem;
     max-inline-size: min(28rem, calc(100vw - 1rem));
-    max-block-size: 20rem;
+    max-block-size: min(20rem, var(--forma-popover-available-block-size));
     overflow-y: auto;
     padding: var(--space-2);
     border: 1px solid var(--popover-border-color);

@@ -22,11 +22,13 @@
     display: inline-flex;
 }
 
-/* The panel holds the list and, beneath it, the note of how many more options match. It is at least as wide as its field, which
-   its popover's placement publishes, so it reads as the field's own. */
+/* The panel holds the list and, beneath it, the note of how many more options match, no taller than the room its popover
+   has, the list giving up the height. It is at least as wide as its field, which its popover's placement publishes, so it
+   reads as the field's own. */
 .forma-combo-box-panel {
     display: flex;
     flex-direction: column;
+    max-block-size: var(--forma-popover-available-block-size);
     min-inline-size: max(min(16rem, calc(100vw - var(--space-4))), var(--forma-popover-anchor-inline-size));
     max-inline-size: calc(100vw - var(--space-4));
     background: var(--popover-bg-color);

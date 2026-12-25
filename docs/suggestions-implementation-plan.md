@@ -64,13 +64,29 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
 
 ## Caret, placement and replacement
 
-3. **The anchored popover's visual viewport.** [The anchored popover and the visual viewport](suggestions-design.md#the-anchored-popover-and-the-visual-viewport),
+3. **The anchored popover's visual viewport.** ✅ [The anchored popover and the visual viewport](suggestions-design.md#the-anchored-popover-and-the-visual-viewport),
    for every popover the behavior places, landed on its own.
    - Gate: script tests prove the room measured against the visual viewport's offsets and size. Browser checks prove
      the combo box's list placed after the page and a scrolling ancestor scroll, a resize, a zoom, a direction change
-     and, on the Android emulator, a phone's keyboard opening; and the popover design states the viewport.
-4. **The caret's rectangle, the stretch and the replacement.** `CaretGeometry`, the text source's three members, and
-   `TextSuggestions` with its session, its pause, its routes, its dismissal and its checks before writing, as
+     and, on the Android emulator, a phone's keyboard opening; the capped list kept where the reader scrolled it as
+     it is placed again, and moved to the side it fits whole on as its matches widen, in Chromium and WebKit; and the
+     popover design states the viewport.
+   - Departure: the popover publishes its room as `--forma-popover-available-block-size`, and its content caps its
+     height by it, where the design caps the popover's own height. A list scrolls its rows and a calendar's surface
+     scrolls past the room, where a capped popover would cut off content that doesn't scroll. Where the popover fits
+     on neither side, it takes the side with more room where its content caps itself there, and keeps the side asked
+     for where it doesn't. A popover wider than the visible part keeps its place in the window.
+   - The zoom is checked in the Server runtime in Chrome, the page scaled through Chrome's DevTools protocol, since
+     headless Chrome takes no pinch a check synthesizes.
+   - Departure: the keyboard isn't checked on the Android emulator. A check page there is laid out at the size the
+     checks give it through Playwright, which holds while a keyboard opens, so the page measures no keyboard. The
+     script tests prove the placement in the visual viewport a keyboard leaves. What a keyboard changes for a page in
+     a web view at the device's own size is open.
+   - The anchor as a rectangle, and the placement asked for again, land with the caret's rectangle in step 4, their
+     first consumer.
+4. **The caret's rectangle, the stretch and the replacement.** `CaretGeometry`, the anchored popover's rectangle
+   anchor and its placement asked for again, the text source's three members, and `TextSuggestions` with its session,
+   its pause, its routes, its dismissal and its checks before writing, as
    [Where a stretch starts and ends](suggestions-design.md#where-a-stretch-starts-and-ends),
    [A suggestion session](suggestions-design.md#a-suggestion-session) and
    [Accepting a suggestion](suggestions-design.md#accepting-a-suggestion) set out.

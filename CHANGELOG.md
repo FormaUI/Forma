@@ -36,6 +36,15 @@ set out. What Forma gained before its first release, month by month, is in [the 
   [Several providers](docs/suggestions-design.md#several-providers) sets out. A provider's `Group` names the
   group the merge lists its suggestions in, unless a `Suggestion` names its own, and neither is ever empty or white
   space. It's the first part of [a second host's request 59](docs/features-status.md#a-second-hosts-requests).
+- Every anchored popover, a `FormaPopover` or a tooltip, is placed against the part of the page the reader sees, the
+  visual viewport, which a pinch zoom moves and shrinks and a phone's keyboard shrinks, as
+  [the popover design](docs/popover-design.md) sets out. It takes the side its consumer asks for where it fits there,
+  the other side where it fits only there, and otherwise the side with more room where its content caps itself
+  there. One wider than the visible part keeps its place in the window, so a pan brings the rest into view. It
+  publishes its room as `--forma-popover-available-block-size`, which the library's lists, menus, calendars, emoji
+  picker and a data grid's column options cap their height by, scrolling through what the room leaves out, and a
+  host's own content in a `FormaPopover` can cap itself by it. It's part of
+  [a second host's request 59](docs/features-status.md#a-second-hosts-requests).
 
 ## `1.0.0-rc.4`
 
