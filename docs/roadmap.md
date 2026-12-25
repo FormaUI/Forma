@@ -7,7 +7,8 @@ Interactive Server, WebAssembly and Auto, and in Blazor Hybrid on WPF, Windows F
 `1.0.0-rc.6`, the next release, plans
 [a text field driver](#39-a-text-field-driver-for-a-hosts-component-tests) and
 [three composer fixes](#40-three-composer-fixes). A finished row's model time comes from `Measure-WorkTime` over the
-commits between release tags, and an open row's is a range estimated from comparable finished rows. [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
+commits between release tags, a row agents built giving its agents' run time beside it, as
+[the decision](../DECISIONS.md#a-row-agents-built-gives-their-run-time-beside-its-measured-time) records, and an open row's is a range estimated from comparable finished rows. [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
 keeps each feature's history.
 
 ## Progress
