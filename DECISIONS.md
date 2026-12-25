@@ -31,9 +31,9 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 - **Decided:** a finished row of [the roadmap](docs/roadmap.md) that delegated agents built gives two times: the model
   time `Measure-WorkTime` measures over its commits, as every row does, and beside it the time its agents ran, summed,
-  as the primary session reads it from each agent's run. Forma asked Dev-Workflows, for a release after its
-  `1.0.0-rc.7`, to count a branch from the commit it was made from, where that commit is within the hour before the
-  branch's first, and to sum branches worked side by side branch by branch.
+  as the primary session reads it from each agent's run. Forma asked Dev-Workflows to count a branch from the commit it was made from, where
+  that commit is within the hour before the branch's first, and to sum branches worked side by side branch by branch,
+  as [its request 37](REQUESTS.md#dev-workflows-37-measure-worktime-measures-a-piece-of-work-from-where-it-starts) records.
 - **Why:** `Measure-WorkTime` counts a piece of work's first commit as 15 minutes, so an agent that works an hour and
   lands one commit measures 15 minutes. The text field driver's row measures 0.3 h for an agent that ran about 1.3 h,
   and an open row's estimate is drawn from finished rows.

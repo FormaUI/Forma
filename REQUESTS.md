@@ -515,9 +515,22 @@ with what the code does and its state. A request answered in `1.0.0-preview.27` 
 The requests Forma filed with other projects, newest first: each under the number the project that answers it gave it,
 with what Forma needed and the release that answers it. Each producer's record states the request in full.
 
+### Dev-Workflows 37. `Measure-WorkTime` measures a piece of work from where it starts
+
+*Open · planned for Dev-Workflows `1.0.0-rc.7`*
+
+- **Needed:** a row of [the roadmap](docs/roadmap.md) that delegated agents built measuring their work.
+  `Measure-WorkTime` counts a piece of work's first commit as 15 minutes, so an agent that works an hour and lands one
+  commit measures 15 minutes, as the text field driver's row measures 0.3 h for an agent that ran about 1.3 h.
+- **Asked:** a branch made within the hour before its first commit counts from the commit it was made from, a branch
+  started from an older commit keeps today's rule, and branches worked side by side are summed branch by branch.
+- **Meanwhile:** a row agents built gives its agents' run time beside its measured time, as
+  [the decision](DECISIONS.md#a-row-agents-built-gives-their-run-time-beside-its-measured-time) records.
+- **Producer's record:** [Dev-Workflows' request 37](https://github.com/AlonSoft-net/Dev-Workflows/blob/3268b89c93e72426ff434f9c61df4fd293b3a848/REQUESTS.md#37-measure-worktime-measures-a-piece-of-work-from-where-it-starts)
+
 ### Dev-Workflows 36. A stable package can pin another of its project's packages exactly
 
-*Open · a decision for Dev-Workflows' design*
+*Open · planned for Dev-Workflows `1.0.0-rc.7`*
 
 - **Needed:** a package that depends on another of its project's packages at exactly its version, from the first
   stable release on, as `formaui-net.Framework.Browser.Testing` depends on `formaui-net.Framework.Browser.Interop`,
