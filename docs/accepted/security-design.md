@@ -1,8 +1,7 @@
 # Forma Security Design
 
 What Forma accepts from the code that hosts it and from the browser, what it writes into a page from the data it's
-given, and the checks that hold it to both. [The implementation plan](security-implementation-plan.md) holds the steps
-that carry it out.
+given, and the checks that hold it to both.
 
 ## Two kinds of input
 
@@ -132,6 +131,8 @@ and the Showcase's own log. ZAP's spider reaches every page in every culture. Re
 character and a lone surrogate in a path, a query and a cookie, and a post names no form and carries no antiforgery
 token. ZAP's active scan then attacks every query, form field, path segment, header and cookie it found, and its DOM
 XSS rule loads every page's address in a browser, but the video player's, whose embedded players load other sites.
+The DOM XSS rule runs in a pass of its own, on each page's address alone, since run on every input beside the other
+rules it drove a browser on each of ZAP's threads past the machine's memory.
 
 ZAP's spider reads a page that holds an SVG `image` element as an SVG document, and passes over the page's links and
 forms. The Showcase's wordmark holds one on every page, so the scan takes that element out of each response ZAP reads
@@ -149,7 +150,7 @@ a kind this section explains:
 
 | Kind | Why it's no defect of Forma |
 |------|-----------------------------|
-| No Content Security Policy, or one without the directives ZAP asks for (ZAP's rules 10038 and 10055) | The policy is [step 7's](#a-content-security-policy) |
+| No Content Security Policy, or one without the directives ZAP asks for (ZAP's rules 10038 and 10055) | The policy is the host's to send, as [A Content Security Policy](#a-content-security-policy) sets out |
 | No anti-clickjacking header on a static file (10020) | Whether a page may be framed is the host's to say |
 | No `X-Content-Type-Options` header (10021) | The headers a response carries are the host server's |
 | The site served over HTTP alone (10106) | Whether a site is served over HTTPS is the host's to say |

@@ -25,6 +25,32 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## The designs and plans in `docs/accepted/` are approved
+
+*December 25, 2026, by the maintainer, answering the roadmap's question. · In force*
+
+- **Decided:** each design and implementation plan that
+  [the entry moving them to `docs/accepted/`](#the-designs-and-plans-no-record-shows-approved-stand-in-docsaccepted-their-approval-unknown)
+  lists is approved, and stands as its area's contract. A component one of the designs plans that isn't built yet
+  still waits for the maintainer, as [no new component starts for now](#no-new-component-starts-for-now) holds.
+- **Why:** each stood under `docs/` as its area's contract, and the maintainer confirmed them.
+- **Turned down:** moving any of them to `docs/proposals/`.
+- **Supersedes:** in part, [The designs and plans no record shows approved stand in `docs/accepted/`, their approval unknown](#the-designs-and-plans-no-record-shows-approved-stand-in-docsaccepted-their-approval-unknown): their approval.
+
+## The security and verification plans retire
+
+*December 25, 2026, by the maintainer, answering the roadmap's question. · In force*
+
+- **Decided:** [the security plan](https://github.com/FormaUI/Forma/blob/ff0214af4224233db09a492a8f34eeda73ee3bbc/docs/accepted/security-implementation-plan.md) and
+  [the verification plan](https://github.com/FormaUI/Forma/blob/ff0214af4224233db09a492a8f34eeda73ee3bbc/docs/accepted/verification-implementation-plan.md) retire, every step of each having landed, and each stands at its last
+  commit. The reasoning each held alone moves into its design: the scan's DOM XSS pass into
+  [the security design](docs/accepted/security-design.md#a-scan-of-the-running-showcase), and the guard on the suites
+  that run in order and the limit each browser check runs within into
+  [the verification design](docs/accepted/verification-design.md#determinism).
+- **Why:** a finished plan records the code and its history, which the changelog and the repository hold, and the
+  design carries the area once its plan is done.
+- **Turned down:** keeping both as records of what landed.
+
 ## Each script's heavy part runs through `Invoke-HeavyRun`
 
 *December 25, 2026, by the session that took Dev-Workflows `1.0.0-rc.5`. · In force*
@@ -75,7 +101,8 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ## The designs and plans no record shows approved stand in `docs/accepted/`, their approval unknown
 
-*December 25, 2026, by the session that took Dev-Workflows `1.0.0-rc.5`, for the maintainer to confirm. · In force*
+*December 25, 2026, by the session that took Dev-Workflows `1.0.0-rc.5`, for the maintainer to confirm. Their approval
+superseded the same day by [the designs and plans in `docs/accepted/` are approved](#the-designs-and-plans-in-docsaccepted-are-approved). · Superseded in part by [The designs and plans in `docs/accepted/` are approved](#the-designs-and-plans-in-docsaccepted-are-approved): their approval*
 
 - **Decided:** each design and implementation plan below moves to `docs/accepted/`, where it keeps standing as its
   area's contract, since each stood under `docs/` as one and no record marks any of them as awaiting approval. Whether
@@ -96,9 +123,9 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
     [WebView](docs/accepted/webview-design.md) and [window](docs/accepted/window-design.md);
   - the plans: [composer](docs/accepted/composer-implementation-plan.md),
     [DOM watcher and engine](docs/accepted/dom-watcher-engine-implementation-plan.md),
-    [security](docs/accepted/security-implementation-plan.md), [Showcase](docs/accepted/showcase-implementation-plan.md),
+    [security](https://github.com/FormaUI/Forma/blob/ff0214af4224233db09a492a8f34eeda73ee3bbc/docs/accepted/security-implementation-plan.md), [Showcase](docs/accepted/showcase-implementation-plan.md),
     [theme](docs/accepted/theme-implementation-plan.md) and
-    [verification](docs/accepted/verification-implementation-plan.md).
+    [verification](https://github.com/FormaUI/Forma/blob/ff0214af4224233db09a492a8f34eeda73ee3bbc/docs/accepted/verification-implementation-plan.md).
 - **Why:** the standard holds every document in `docs/accepted/` to a decision that links it, and an approval no record
   shows can't be written as one. The survey,
   [replacing Forma's JavaScript with DOMQL](docs/forma-javascripts-domql-replacement.md), stays in `docs/` as a
@@ -918,7 +945,8 @@ under which a deliberate break passes through the package's compatibility suppre
 ## A chart's render at long spans stays as it is until a slot's content is decided
 
 *December 18, 2026, by a session, on the maintainer's standing word to act on its recommendations, measuring the costs
-the stability check left for `1.0.0-preview.33`. · In force*
+the stability check left for `1.0.0-preview.33`, and kept by the maintainer on December 25, 2026, until a host's chart
+shows the cost. · In force*
 
 - **Decided:** `FormaLineChart` and `FormaBarChart` render as they do. At a long span, their cost is what they draw for
   every slot: its column, a marker or a bar for each series, a readout naming each series' value, and the table's row.
@@ -2291,6 +2319,8 @@ declaration to its own package. · Superseded in part by [A locale file format i
 
 ### Records and the order of work
 
+- [The designs and plans in `docs/accepted/` are approved](#the-designs-and-plans-in-docsaccepted-are-approved)
+- [The security and verification plans retire](#the-security-and-verification-plans-retire)
 - [The designs and plans no record shows approved stand in `docs/accepted/`, their approval unknown](#the-designs-and-plans-no-record-shows-approved-stand-in-docsaccepted-their-approval-unknown)
 - [The roadmap takes the features status's live work, and its history stays at its last commit](#the-roadmap-takes-the-features-statuss-live-work-and-its-history-stays-at-its-last-commit)
 - [The component catalog and the component roadmap stay beside the roadmap](#the-component-catalog-and-the-component-roadmap-stay-beside-the-roadmap)

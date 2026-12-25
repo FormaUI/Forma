@@ -5,6 +5,7 @@
 Forma has 90 components, which [the component catalog](component-catalog.md) lists, and runs statically, under
 Interactive Server, WebAssembly and Auto, and in Blazor Hybrid on WPF, Windows Forms and MAUI on Windows.
 `dev` holds [`1.0.0-rc.5`'s changes](../CHANGELOG.md#100-rc5) so far, and the release plans
+[the suggestions' checks](#38-labeled-text-and-the-suggestions-checks),
 [a text field driver](#39-a-text-field-driver-for-a-hosts-component-tests) and
 [three composer fixes](#40-three-composer-fixes). A finished row's model time comes from `Measure-WorkTime` over the
 commits between release tags, and an open row's is a range estimated from comparable finished rows. [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
@@ -51,23 +52,18 @@ keeps each feature's history.
 | 35 | [The changes `1.0.0-rc.3` released](../CHANGELOG.md#100-rc3) | `1.0.0-rc.3` | 7.3 h | ☑ Released |
 | 36 | [The changes `1.0.0-rc.4` released](../CHANGELOG.md#100-rc4) | `1.0.0-rc.4` | 16.8 h | ☑ Released |
 | 37 | [The changes on `dev` for `1.0.0-rc.5`](../CHANGELOG.md#100-rc5): suggestions in the text fields and the composer's editors, labeled text in the composer, and a second host's requests 61, 66 and 67 | `1.0.0-rc.5` | 11.2 h | ☑ On dev |
-| 38 | [Labeled text and the suggestions' checks](accepted/suggestions-implementation-plan.md) | *Unknown* | ~6–10 h | ◐ Implementing |
+| 38 | [Labeled text and the suggestions' checks](accepted/suggestions-implementation-plan.md) | `1.0.0-rc.5` | ~6–10 h | ◐ Implementing |
 | 39 | [A text field driver for a host's component tests](../REQUESTS.md#62-a-text-field-driven-by-a-hosts-component-tests) | `1.0.0-rc.5` | ~2–4 h | ☐ Next |
 | 40 | [Three composer fixes](../DECISIONS.md#three-composer-fixes-wait-for-100-rc5) | `1.0.0-rc.5` | ~2–4 h | ☐ Next |
 | 41 | [One type for a range of text](../DECISIONS.md#one-type-for-a-range-of-text-after-100-rc4) | After `1.0.0-rc.4` | ~4–8 h | ☐ Later |
-| 42 | [The DOM watcher and engine's steps 5 to 11](accepted/dom-watcher-engine-implementation-plan.md) | *Unknown* | ~20–40 h | *Unknown* |
-| 43 | [The composer's later phases](accepted/composer-implementation-plan.md#phases) | *Unknown* | ~20–40 h | *Unknown* |
-| 44 | [The Showcase's review modes](accepted/showcase-implementation-plan.md) | *Unknown* | ~8–15 h | *Unknown* |
+| 42 | [The DOM watcher and engine's steps 5 to 11](accepted/dom-watcher-engine-implementation-plan.md) | Unscheduled | ~20–40 h | ☐ Later |
+| 43 | [The composer's later phases](accepted/composer-implementation-plan.md#phases) | Unscheduled | ~20–40 h | ☐ Later |
+| 44 | [The Showcase's review modes](accepted/showcase-implementation-plan.md) | Unscheduled | ~8–15 h | ☐ Later |
 | 45 | [Blazor Hybrid on iOS and Mac Catalyst](accepted/webview-design.md#native-operations) | *Unknown* | ~10–20 h | ◐ Implementing · Blocked |
 
 ## Needs a decision
 
-| Question | Recommendation | What it affects |
-| --- | --- | --- |
-| Does a chart draw less for each slot at long spans, as a readout only for the slot read? | Keep the render as it is until a host's chart shows the cost: a year of hours at four series takes about 190 ms | [A chart's render at long spans](../DECISIONS.md#a-charts-render-at-long-spans-stays-as-it-is-until-a-slots-content-is-decided) |
-| What state are rows 38 and 42 to 44 in, and in which release does each land? | Mark 42 to 44 ☐ Later, since nobody builds them now, and give 38 its release when its steps start | [Rows 38 and 42 to 44](#progress) |
-| Were the designs and plans the acceptance record lists approved, and when? | Confirm each, or move the ones not approved to `docs/proposals/` | [The designs and plans whose approval is unknown](../DECISIONS.md#the-designs-and-plans-no-record-shows-approved-stand-in-docsaccepted-their-approval-unknown) |
-| Do the security and verification plans retire, every step of each having landed? | Retire both, moving any reasoning each holds alone into its design | [The security plan](accepted/security-implementation-plan.md), [the verification plan](accepted/verification-implementation-plan.md) |
+None.
 
 ## The work
 

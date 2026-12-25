@@ -99,7 +99,8 @@ nothing about why it failed on the first.
 - **Order, not time.** A test acts once what it acts on can take it, and asserts once what it asserts about has
   happened, each through a signal: a fake the test holds and releases, a promise the code returns, a hook a module
   exposes, a state the page shows. It never waits a duration, counts turns or frames, or retries, and the bUnit tests,
-  the browser checks and the script tests refuse such a wait where one is written.
+  the browser checks and the script tests refuse such a wait where one is written. The one wait the browser checks
+  keep is the limit each check runs within, which a file of its own sets apart from the rule.
 - **A race is forced, never sampled.** An ordering the product must survive, such as an input before a script
   listens or a key before a registration, is checked by holding the event that comes second, so the losing order
   happens on every run.
@@ -134,7 +135,9 @@ nothing about why it failed on the first.
 - **A test leaves nothing behind.** Its cleanup runs whether it passed or failed, in a `finally` or its fixture's
   disposal, and a cleanup that fails is reported beside the test's own failure, never in its place. What tests share
   for speed, a host, a browser, an application, is checked before each use and restarted where it isn't healthy, and
-  a check that hangs fails with what it waited for and frees what it holds.
+  a check that hangs fails with what it waited for and frees what it holds. A suite whose tests run in order, as the
+  culture assemblies' do, gives each test that awaits work it holds a timeout of 30 seconds, so a hung test fails
+  rather than holding the run.
 - **A fix is proven by the failure it removes.** A test made to meet the losing order, the forced delay or the state
   left behind fails before the fix and passes after. Repetition under load confirms a fix, and never proves one.
 
