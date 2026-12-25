@@ -396,6 +396,10 @@
     "Message": "Mensaje",
     "A suggestion that would make the text longer than the field allows stays in the list, shown unavailable, and the count follows each suggestion written.": "Una sugerencia que haría el texto más largo de lo que el campo admite sigue en la lista, mostrada como no disponible, y el recuento sigue cada sugerencia escrita.",
     "Short Message": "Mensaje Corto",
+    "In a Dialog": "En un Diálogo",
+    "A field in a modal dialog opens its list inside the dialog, where the keyboard and the screen reader still reach it.": "Un campo en un diálogo modal abre su lista dentro del diálogo, donde el teclado y el lector de pantalla aún la alcanzan.",
+    "Write a Reply": "Escribir una Respuesta",
+    "Reply": "Respuesta",
     "Year": "Año"
   },
   "FormaTextBoxPage": {

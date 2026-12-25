@@ -390,6 +390,10 @@
     "Message": "הודעה",
     "A suggestion that would make the text longer than the field allows stays in the list, shown unavailable, and the count follows each suggestion written.": "הצעה שהייתה מאריכה את הטקסט מעבר למה שהשדה מתיר נשארת ברשימה, מוצגת כלא זמינה, והספירה עוקבת אחרי כל הצעה שנכתבת.",
     "Short Message": "הודעה קצרה",
+    "In a Dialog": "בתוך דו-שיח",
+    "A field in a modal dialog opens its list inside the dialog, where the keyboard and the screen reader still reach it.": "שדה בדו-שיח מודאלי פותח את הרשימה שלו בתוך הדו-שיח, שם המקלדת וקורא המסך עדיין מגיעים אליה.",
+    "Write a Reply": "כתיבת תשובה",
+    "Reply": "תשובה",
     "Year": "שנה"
   },
   "FormaTextBoxPage": {

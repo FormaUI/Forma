@@ -25,10 +25,25 @@
     </div>
 </div>
 
+<div class="demo-section">
+    <h2>@L["In a Dialog"]</h2>
+    <p class="description">@L["A field in a modal dialog opens its list inside the dialog, where the keyboard and the screen reader still reach it."]</p>
+    <div class="demo-box">
+        <FormaButton Variant="ButtonVariant.Primary" OnClick="() => _isReplying = true">@L["Write a Reply"]</FormaButton>
+        <FormaDialog Opened="_isReplying" OnClose="() => _isReplying = false" Title="@L["Reply"]">
+            <Body>
+                <FormaTextArea @bind-Value="_reply" Label="@L["Message"]" Rows="4" Suggestions="_suggestions" />
+            </Body>
+        </FormaDialog>
+    </div>
+</div>
+
 @code {
     private CompositeSuggestionProvider _suggestions = default!;
     private string? _message;
     private string? _shortMessage;
+    private string? _reply;
+    private bool _isReplying;
 
     /// <inheritdoc />
     protected override Type LocaleSourceType
