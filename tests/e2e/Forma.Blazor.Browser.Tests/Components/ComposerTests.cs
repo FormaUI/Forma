@@ -2132,25 +2132,6 @@ public sealed class ComposerTests
         }
 
         [Theory]
-        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
-        public async Task Should_open_no_list_in_a_read_only_composer_s_canvas(string runtime)
-        {
-            // Arrange — the same input typed in a canvas that takes edits, which searches once the pause passes
-            var (context, page) = await OpenSuggestionsAsync(host, runtime);
-            await using var _ = context;
-            await WaitForCanvasAsync(page, "#locked");
-            await TypeAtEndAsync(page, "check", " @an");
-            Assert.Equal(1, await RunHeldSearchesAsync(page));
-
-            // Act — the input a script writes in the read-only canvas, its caret after the stretch
-            await WriteCanvasInputAsync(page, "locked", " @an");
-
-            // Assert
-            Assert.Equal(0, await RunHeldSearchesAsync(page));
-            await Assertions.Expect(GetList(page, "locked")).ToBeHiddenAsync();
-        }
-
-        [Theory]
         [InlineData("server")]
         public async Task Should_search_the_text_an_input_method_commits_in_its_canvas_and_nothing_while_it_composes(string runtime)
         {
@@ -2170,6 +2151,25 @@ public sealed class ComposerTests
 
             // Assert
             await Assertions.Expect(GetLabels(page, "check")).ToHaveTextAsync(["あなた"]);
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_open_no_list_in_a_read_only_composer_s_canvas(string runtime)
+        {
+            // Arrange — the same input typed in a canvas that takes edits, which searches once the pause passes
+            var (context, page) = await OpenSuggestionsAsync(host, runtime);
+            await using var _ = context;
+            await WaitForCanvasAsync(page, "#locked");
+            await TypeAtEndAsync(page, "check", " @an");
+            Assert.Equal(1, await RunHeldSearchesAsync(page));
+
+            // Act — the input a script writes in the read-only canvas, its caret after the stretch
+            await WriteCanvasInputAsync(page, "locked", " @an");
+
+            // Assert
+            Assert.Equal(0, await RunHeldSearchesAsync(page));
+            await Assertions.Expect(GetList(page, "locked")).ToBeHiddenAsync();
         }
 
         // Opens the check page with the timers of the script named held, so each goes once the check runs it, once its canvas takes input.
