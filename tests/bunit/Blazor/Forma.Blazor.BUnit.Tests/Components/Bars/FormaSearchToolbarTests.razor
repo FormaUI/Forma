@@ -63,7 +63,7 @@
         {
             // Arrange
             using var ctx = new FormaSearchToolbarTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var received = new List<string>();
             var cut = ctx.Render(
                 @<FormaSearchToolbar OnSearch="@((string v) => { received.Add(v); return Task.CompletedTask; })" Search="@(Search with { DebounceDelay = TimeSpan.Zero })" />);
@@ -80,7 +80,7 @@
         {
             // Arrange
             using var ctx = new FormaSearchToolbarTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var debouncer = new RecordingDebounceable();
             ctx.Services.AddSingleton<IDebounceable>(debouncer);
             var received = new List<string>();

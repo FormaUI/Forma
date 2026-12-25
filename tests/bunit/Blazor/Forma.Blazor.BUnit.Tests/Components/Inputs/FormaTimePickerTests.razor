@@ -58,7 +58,7 @@
         {
             // Arrange
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture(name);
             var model = new Shift();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -122,7 +122,7 @@
         {
             // Arrange
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Shift { Start = new TimeOnly(9, 0), End = new TimeOnly(17, 0) };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTimePicker @bind-Value="model.Start" Label="Starts" />
@@ -145,7 +145,7 @@
         {
             // Arrange
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Shift { End = new TimeOnly(17, 0) };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTimePicker @bind-Value="model.End" Label="Ends" />
@@ -170,7 +170,7 @@
         {
             // Arrange
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Shift { End = new TimeOnly(17, 0) };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTimePicker @bind-Value="model.End" Label="Ends" />
@@ -191,7 +191,7 @@
         {
             // Arrange
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Shift { End = new TimeOnly(17, 0) };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTimePicker @bind-Value="model.End" Label="Ends" />
@@ -213,7 +213,7 @@
             // Arrange — the typed time still on its way as the reader presses the form's button
             using var ctx = new FormaTimePickerTests();
             using var culture = new CultureFixture("en-US");
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Shift { End = new TimeOnly(17, 0) };
             var saved = new List<TimeOnly?>();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -240,7 +240,7 @@
             // Arrange — the form's messages as each change of its validation state leaves them
             using var ctx = new FormaTimePickerTests();
             using var culture = new CultureFixture("en-US");
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Shift { End = new TimeOnly(17, 0) };
             var form = new EditContext(model);
             var states = new List<IReadOnlyList<string>>();
@@ -265,7 +265,7 @@
         {
             // Arrange
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Shift { End = new TimeOnly(17, 0) };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTimePicker @bind-Value="model.End" Label="Ends" />
@@ -287,7 +287,7 @@
         {
             // Arrange
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Shift();
             var min = earliest is null ? (TimeOnly?)null : TimeOnly.Parse(earliest, CultureInfo.InvariantCulture);
@@ -314,7 +314,7 @@
         {
             // Arrange
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Shift();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTimePicker @bind-Value="model.End" Label="Ends" Min="new TimeOnly(22, 0)" Max="new TimeOnly(2, 0)" />
@@ -334,7 +334,7 @@
         {
             // Arrange
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Shift();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -355,7 +355,7 @@
         {
             // Arrange
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Shift();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -374,7 +374,7 @@
         {
             // Arrange
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Shift();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTimePicker @bind-Value="model.End" Label="Ends" Min="new TimeOnly(9, 5)" Step="TimeSpan.FromMinutes(15)" />
@@ -392,7 +392,7 @@
         {
             // Arrange — a list of half hours and no step
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Shift();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTimePicker @bind-Value="model.End" Label="Ends" />
@@ -492,7 +492,7 @@
             // Arrange — the field's edits still attaching as the reader types a time and presses ArrowDown
             using var ctx = new FormaTimePickerTests();
             using var culture = new CultureFixture("en-US");
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var router = new InputRouterProbe(ctx);
             var model = new Shift { End = new TimeOnly(9, 40) };
             var attach = fields.HoldAttach();
@@ -503,7 +503,7 @@
             var opening = router.RouteAsync("time-box.next", "ArrowDown");
 
             // Act
-            await cut.ReleaseAsync(attach.Release);
+            await attach.ReleaseAsync();
             await opening;
 
             // Assert — 4:30 PM is the nearest half hour to the time typed, where 9:30 AM is to the time held before
@@ -717,7 +717,7 @@
         {
             // Arrange — the typing culture reads the text as half past one in the afternoon, and English refuses it
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture(PinnedCultures.GetCulture(typingCulture));
             var model = new Shift();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -744,7 +744,7 @@
         {
             // Arrange
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture(PinnedCultures.Hebrew);
             var model = new Shift();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -766,7 +766,7 @@
         {
             // Arrange — English would refuse the text as no time at all
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture(PinnedCultures.Hebrew);
             var model = new Shift();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -792,7 +792,7 @@
         {
             // Arrange
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture(PinnedCultures.Hebrew);
             var model = new Shift { End = new TimeOnly(13, 30) };
             var editContext = new EditContext(model);
@@ -817,7 +817,7 @@
         {
             // Arrange
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture(PinnedCultures.Hebrew);
             var model = new Shift { End = new TimeOnly(9, 0) };
             var cut = ctx.Render<FormaTimePicker<TimeOnly?>>(parameters => parameters
@@ -839,7 +839,7 @@
         {
             // Arrange
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture(PinnedCultures.Hebrew);
             var model = new Shift { End = new TimeOnly(9, 0) };
             var cut = ctx.Render<FormaTimePicker<TimeOnly?>>(parameters => parameters
@@ -863,7 +863,7 @@
         {
             // Arrange
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Shift { End = new TimeOnly(13, 30) };
             var editContext = new EditContext(model);
@@ -951,7 +951,7 @@
             // Arrange — a field sent a text longer than a browser lets a reader type into it
             using var ctx = new FormaTimePickerTests();
             using var culture = new CultureFixture("en-US");
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Shift();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTimePicker @bind-Value="model.End" Label="Ends" />
@@ -977,7 +977,7 @@
             // Arrange — an edit sent to a field whose browser holds the reader out of it
             using var ctx = new FormaTimePickerTests();
             using var culture = new CultureFixture("en-US");
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Shift { End = new TimeOnly(17, 0) };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTimePicker @bind-Value="model.End" Label="Ends" Disabled="isDisabled" ReadOnly="isReadOnly" />
@@ -1023,7 +1023,7 @@
         {
             // Arrange — Canadian French writes half past nine in the evening as 21 h 30
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var writingCulture = CultureInfo.GetCultureInfo(cultureName);
             using var culture = new CultureFixture(writingCulture);
             var model = new Shift();
@@ -1044,7 +1044,7 @@
         {
             // Arrange — Canadian French writes half past nine in the morning as 09 h 30
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var writingCulture = CultureInfo.GetCultureInfo("fr-CA");
             using var culture = new CultureFixture(writingCulture);
             var model = new Shift();
@@ -1067,7 +1067,7 @@
         {
             // Arrange — text the field rejected, which it keeps with its message
             using var ctx = new FormaTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Shift { End = new TimeOnly(17, 0) };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">

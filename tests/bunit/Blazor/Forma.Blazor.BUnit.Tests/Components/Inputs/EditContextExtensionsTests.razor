@@ -8,7 +8,7 @@
         {
             // Arrange — a form of the host's own, on its valid submit alone, submitted while the typed text is on its way
             using var ctx = new EditContextExtensionsTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             string? submitted = null;
             var cut = ctx.Render(@<EditForm Model="model" OnValidSubmit="@(() => submitted = model.Text)">
@@ -34,7 +34,7 @@
         {
             // Arrange — a box accepting two characters, sent a text the reader could not have typed into it
             using var ctx = new EditContextExtensionsTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var outcome = string.Empty;
             var cut = ctx.Render(@<EditForm Model="model" OnValidSubmit="@(() => outcome = "valid")" OnInvalidSubmit="@(() => outcome = "invalid")">
@@ -55,7 +55,7 @@
         {
             // Arrange
             using var ctx = new EditContextExtensionsTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var form = new EditContext(model);
             var cut = ctx.Render(@<FakeFormHost EditContext="@form">
@@ -81,7 +81,7 @@
         {
             // Arrange — the application's text written into a field whose script the write doesn't reach, which shows no message
             using var ctx = new EditContextExtensionsTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var form = new EditContext(model);
             var cut = ctx.Render(@<FakeFormHost EditContext="@form">

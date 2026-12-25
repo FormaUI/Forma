@@ -93,9 +93,9 @@ A move keeps the layout's instance under Interactive Server, WebAssembly and Aut
 check, so it writes the page committed. Under streaming rendering, `Authorizing` can stream before the page does.
 The route view refuses to be drawn inside a cached view, which would show one person's admission to every other.
 
-The [authorize route view design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/docs/accepted/authorize-route-view-design.md)
+The [authorize route view design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/accepted/authorize-route-view-design.md)
 describes the route view in full.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/LICENSE).

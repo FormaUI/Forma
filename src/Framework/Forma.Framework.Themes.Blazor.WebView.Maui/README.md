@@ -3,7 +3,7 @@
 The application's theme choice in MAUI's web view, on Android and on Windows. Every document a web view creates draws
 the choice in force from its first paint, before the host page's own content, and the document it shows follows each
 choice the application accepts, as
-[`Forma.Framework.Themes.WebView`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Themes.WebView/README.md)
+[`Forma.Framework.Themes.WebView`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Themes.WebView/README.md)
 sets out. Each web view attaches itself as it starts, so the application writes no code for one.
 
 ## Install
@@ -34,9 +34,9 @@ document-start scripts, and a Windows one through its WebView2 as it initializes
 document-start scripts draws the host page's default until the application's next switch.
 
 The host page links each registered theme's stylesheet, as
-[the host page](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Themes.WebView/README.md#the-host-page)
+[the host page](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Themes.WebView/README.md#the-host-page)
 sets out.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/LICENSE).

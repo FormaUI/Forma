@@ -1040,7 +1040,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new HtmlModel();
             var plugins = ComposerDefinition.Create(composer => composer.AddEditorPlugin<HtmlEditorPlugin>());
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="plugins" />);
@@ -1179,7 +1179,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new TestModel();
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Options="@(ComposerOptions.Default with { MaxLength = 16 })" />);
 
@@ -1239,7 +1239,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new TestModel();
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
 
@@ -1271,7 +1271,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new TestModel();
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
 
@@ -1287,7 +1287,7 @@
         {
             // Arrange — the form's messages as each change of its validation state leaves them
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new TestModel();
             var form = new EditContext(model);
             var states = new List<IReadOnlyList<string>>();
@@ -1311,7 +1311,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var clock = new FakeTimeProvider();
             ctx.Services.AddSingleton<TimeProvider>(clock);
             var model = new TestModel();
@@ -1331,7 +1331,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new TestModel();
             string? saved = null;
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -1352,7 +1352,7 @@
         {
             // Arrange — a form of the host's own, on its valid submit alone
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new TestModel();
             string? saved = null;
             var cut = ctx.Render(@<EditForm Model="model" OnValidSubmit="@(() => saved = model.Body.Content)">
@@ -1374,7 +1374,7 @@
             // Arrange
             using var ctx = new FormaComposerTests();
             ctx.Services.AddSingleton<IComposerDocumentConverter>(new TextToHtmlConverter());
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new TestModel();
             var plugins = ComposerDefinition.Create(composer => composer
                 .AddEditorPlugin<PlainTextEditorPlugin>()
@@ -1395,7 +1395,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new TestModel();
             string? read = null;
             var plugin = new ReadingPlugin(document => read = document.Content);
@@ -1418,7 +1418,7 @@
             using var ctx = new FormaComposerTests();
             using var loggerFactory = new FakeLoggerFactory();
             ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new TestModel();
             var isRead = false;
             var plugin = new ReadingPlugin(_ => isRead = true);
@@ -1460,7 +1460,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new TestModel();
             var original = model.Body.Content;
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Options="@(new ComposerOptions { PlainTextUpdateOn = TextUpdate.Change })" />);
@@ -1485,7 +1485,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new TestModel();
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Options="@(new ComposerOptions { PlainTextUpdateOn = TextUpdate.Change })" />);
 
@@ -1503,7 +1503,7 @@
         {
             // Arrange — "hello" committed with the caret after it, then " world" with the caret after that
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var textEntry = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js");
             var selection = textEntry.Setup<JsonElement>("readSelection", _ => true);
             var model = new TestModel { Body = new(ComposerDocumentFormat.PlainText, string.Empty) };
@@ -1540,7 +1540,7 @@
         {
             // Arrange — "hello" committed with the caret after it, then a click put the caret before it and "X" was typed there
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var textEntry = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js");
             var selection = textEntry.Setup<JsonElement>("readSelection", _ => true);
             var model = new TestModel { Body = new(ComposerDocumentFormat.PlainText, string.Empty) };
@@ -1579,7 +1579,7 @@
         {
             // Arrange — "hello" typed at 0 and committed with the caret after it, then "XY" typed at 2 and committed
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var textEntry = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js");
             var selection = textEntry.Setup<JsonElement>("readSelection", _ => true);
             var model = new TestModel { Body = new(ComposerDocumentFormat.PlainText, string.Empty) };
@@ -1620,7 +1620,7 @@
             // Arrange — "hello" committed with the caret after it, then "X" typed at its start and committed, recorded by a history that keeps
             // no selection a change began at
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var textEntry = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js");
             var selection = textEntry.Setup<JsonElement>("readSelection", _ => true);
             var history = new SelectionOnlyHistory();
@@ -1649,7 +1649,7 @@
         {
             // Arrange — "X" typed at the start, its commit pending, then the host binds another document, and "!" is typed at its end
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var clock = new FakeTimeProvider();
             ctx.Services.AddSingleton<TimeProvider>(clock);
             var textEntry = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js");
@@ -1678,7 +1678,7 @@
         {
             // Arrange — the host binds another document, which the history holds no state of, and typing into it is committed
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js").Setup<JsonElement>("readSelection", _ => true).SetResult(InteropAnswer.Of(new TextRange { Start = 6, End = 6 }));
             var model = new TestModel { Body = new(ComposerDocumentFormat.PlainText, "hello") };
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Options="@(new ComposerOptions { PlainTextUpdateOn = TextUpdate.Change })" />);
@@ -1698,7 +1698,7 @@
         {
             // Arrange — the host binds back a copy of the composer's document, its attachments in a list of its own, then typing is committed
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js").Setup<JsonElement>("readSelection", _ => true).SetResult(InteropAnswer.Of(new TextRange { Start = 6, End = 6 }));
             var history = new ComposerHistory();
             var model = new TestModel { Body = new(ComposerDocumentFormat.PlainText, "hello") { Attachments = [new ResourceInfo("/files/brief.pdf")] } };
@@ -1720,7 +1720,7 @@
             // Arrange — the host binds back each document the composer raises with the white space it ends in trimmed, and "hello!  " is
             // typed and committed
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js").Setup<JsonElement>("readSelection", _ => true).SetResult(InteropAnswer.Of(new TextRange { Start = 8, End = 8 }));
             var history = new ComposerHistory();
             var cut = ctx.Render<NormalizingHost>(parameters => parameters
@@ -1745,7 +1745,7 @@
             // Arrange — the host renders the document it held before each change, then binds back the change with the white space it ends
             // in trimmed, and "hello!  " is typed after "hello" and committed
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var textEntry = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js");
             textEntry.Setup<JsonElement>("readSelection", _ => true).SetResult(InteropAnswer.Of(new TextRange { Start = 8, End = 8 }));
             var history = new ComposerHistory();
@@ -1786,7 +1786,7 @@
             // Arrange — under a host binding back each document with the white space it ends in trimmed, "!" is typed after "hello" and
             // committed, then "  " typed after it and committed, which the host trims away
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var textEntry = ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js");
             var selection = textEntry.Setup<JsonElement>("readSelection", _ => true);
             var history = new ComposerHistory();
@@ -1826,7 +1826,7 @@
             // Arrange — "hello!" typed and committed, the host answering it with the document it raised, then the host binds another
             // document over it
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js").Setup<JsonElement>("readSelection", _ => true).SetResult(InteropAnswer.Of(new TextRange { Start = 6, End = 6 }));
             var model = new TestModel { Body = new(ComposerDocumentFormat.PlainText, "hello") };
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Options="@(new ComposerOptions { PlainTextUpdateOn = TextUpdate.Change })" />);
@@ -1850,7 +1850,7 @@
         {
             // Arrange — "hello!" typed, committed and undone, so the history holds a redo and nothing to undo
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new TestModel { Body = new(ComposerDocumentFormat.PlainText, "hello") };
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Options="@(new ComposerOptions { PlainTextUpdateOn = TextUpdate.Change })" />);
             var composer = cut.FindComponent<FormaComposer>();
@@ -1869,7 +1869,7 @@
         {
             // Arrange — the host loads its document after the first render, and typing into it is committed
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var history = new ComposerHistory();
             var model = new TestModel { Body = new(ComposerDocumentFormat.PlainText, string.Empty) };
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" History="history" Options="@(new ComposerOptions { PlainTextUpdateOn = TextUpdate.Change })" />);
@@ -1892,7 +1892,7 @@
             // document, and the reader switches to the HTML editor
             using var ctx = new FormaComposerTests();
             ctx.Services.AddSingleton<IComposerDocumentConverter>(new TextToHtmlConverter());
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new TestModel { Body = new(ComposerDocumentFormat.PlainText, "hello") };
             var plugins = ComposerDefinition.Create(composer => composer
                 .AddEditorPlugin<PlainTextEditorPlugin>()
@@ -1919,7 +1919,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var clock = new FakeTimeProvider();
             ctx.Services.AddSingleton<TimeProvider>(clock);
             var model = new TestModel();
@@ -1946,7 +1946,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new TestModel();
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
             var original = model.Body.Content;
@@ -1964,7 +1964,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new TestModel();
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
             await fields.ChangeAsync(cut.Find("textarea"), "edited");
@@ -2070,7 +2070,7 @@
         {
             // Arrange — the reader's last move of the selection not yet reported
             using var ctx = new FormaComposerTests();
-            _ = new TextFieldProbe(ctx);
+            _ = new TextFieldDriver(ctx);
             var router = new InputRouterProbe(ctx);
             ctx.JSInterop.SetupModule("./_content/forma/browser/scripts/operations/TextEntry.js")
                 .Setup<JsonElement>("readSelection", _ => true)
@@ -2093,7 +2093,7 @@
         {
             // Arrange — the textarea's edits still attaching as the reader types and presses the command's keys
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var router = new InputRouterProbe(ctx);
             var model = new TestModel();
             var plugin = new CommandPlugin();
@@ -2105,7 +2105,7 @@
             var running = router.RouteAsync(textarea, "demo.shout", "K");
 
             // Act
-            await cut.ReleaseAsync(attach.Release);
+            await attach.ReleaseAsync();
             await running;
 
             // Assert
@@ -2118,7 +2118,7 @@
             // Arrange
             using var ctx = new FormaComposerTests();
             var probe = new DomProbe<TextSelection>(ctx);
-            _ = new TextFieldProbe(ctx, probe.Engine);
+            _ = new TextFieldDriver(ctx, probe.Engine);
             var model = new TestModel();
 
             // Act
@@ -2198,7 +2198,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new TestModel();
             var original = model.Body.Content;
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
@@ -3502,7 +3502,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var textEntry = SetUpSelection(ctx);
             var model = new TestModel();
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
@@ -3524,7 +3524,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerTests();
-            _ = new TextFieldProbe(ctx);
+            _ = new TextFieldDriver(ctx);
             SetUpSelection(ctx);
             var model = new TestModel();
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
@@ -3545,7 +3545,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerTests();
-            _ = new TextFieldProbe(ctx);
+            _ = new TextFieldDriver(ctx);
             SetUpSelection(ctx);
             var model = new TestModel();
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
@@ -3567,7 +3567,7 @@
         {
             // Arrange — the host binds a new document equal to the one the dialog opened over, as a render building its value does
             using var ctx = new FormaComposerTests();
-            _ = new TextFieldProbe(ctx);
+            _ = new TextFieldDriver(ctx);
             SetUpSelection(ctx);
             var model = new TestModel();
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
@@ -3589,7 +3589,7 @@
         {
             // Arrange — the host binds back a copy of the document the dialog opened over, its attachments in a list of its own
             using var ctx = new FormaComposerTests();
-            _ = new TextFieldProbe(ctx);
+            _ = new TextFieldDriver(ctx);
             SetUpSelection(ctx);
             var model = new TestModel { Body = new(ComposerDocumentFormat.PlainText, "Initial Content") { Attachments = [new ResourceInfo("/files/brief.pdf")] } };
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
@@ -3609,7 +3609,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var textEntry = SetUpSelection(ctx);
             var model = new TestModel();
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
@@ -3634,7 +3634,7 @@
         {
             // Arrange — the host binds another document, which the history holds no state of, and a text is inserted into it
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var textEntry = SetUpSelection(ctx);
             var model = new TestModel();
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
@@ -3655,7 +3655,7 @@
         {
             // Arrange — the host binds back a copy of each document the composer raises, its attachments in a list of its own
             using var ctx = new FormaComposerTests();
-            _ = new TextFieldProbe(ctx);
+            _ = new TextFieldDriver(ctx);
             SetUpSelection(ctx);
             var history = new ComposerHistory();
             var cut = ctx.Render<NormalizingHost>(parameters => parameters
@@ -3679,7 +3679,7 @@
             // Arrange — the host binds back each document the composer raises with the white space it ends in trimmed, and "Text  " goes over
             // "Content"
             using var ctx = new FormaComposerTests();
-            _ = new TextFieldProbe(ctx);
+            _ = new TextFieldDriver(ctx);
             var textEntry = SetUpSelection(ctx);
             var history = new ComposerHistory();
             var cut = ctx.Render<NormalizingHost>(parameters => parameters
@@ -3705,7 +3705,7 @@
         {
             // Arrange — "!" typed and committed with the caret after it, then "Content" inserted over "Content", which changes nothing
             using var ctx = new FormaComposerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var textEntry = ctx.JSInterop.SetupModule(TextEntryPath);
             var selection = textEntry.Setup<JsonElement>("readSelection", _ => true);
             var model = new TestModel();
@@ -3730,7 +3730,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerTests();
-            _ = new TextFieldProbe(ctx);
+            _ = new TextFieldDriver(ctx);
             var textEntry = SetUpSelection(ctx);
             var model = new TestModel();
             var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" />);
@@ -3867,7 +3867,7 @@
             // Arrange — one plugin registered under the plain text editor, the other at the composer's root after it
             using var ctx = new FormaComposerTests();
             var probe = new SuggestionsProbe(ctx);
-            _ = new TextFieldProbe(ctx, probe.Engine);
+            _ = new TextFieldDriver(ctx, probe.Engine);
             var guests = new MemberSuggestionsPlugin("guests", "andrés");
             var members = new MemberSuggestionsPlugin("members", "ana", "bea");
             var plugins = ComposerDefinition.Create(composer => composer
@@ -3893,7 +3893,7 @@
             // Arrange
             using var ctx = new FormaComposerTests();
             var probe = new SuggestionsProbe(ctx);
-            _ = new TextFieldProbe(ctx, probe.Engine);
+            _ = new TextFieldDriver(ctx, probe.Engine);
             var plugins = ComposerDefinition.Create(composer => composer
                 .AddPlainTextEditor()
                 .AddEditorPlugin<OtherPlainTextEditorPlugin>(editor => editor.AddFeaturePlugin(_ => new MemberSuggestionsPlugin("members", "ana"))));
@@ -3922,7 +3922,7 @@
             // Arrange
             using var ctx = new FormaComposerTests();
             var probe = new SuggestionsProbe(ctx);
-            _ = new TextFieldProbe(ctx, probe.Engine);
+            _ = new TextFieldDriver(ctx, probe.Engine);
             var plugins = ComposerDefinition.Create(composer => composer.AddFeaturePlugin(_ => new MemberSuggestionsPlugin("members", "ana")));
             var model = new TestModel();
 
@@ -3945,7 +3945,7 @@
             // Arrange
             using var ctx = new FormaComposerTests();
             var probe = new SuggestionsProbe(ctx);
-            _ = new TextFieldProbe(ctx, probe.Engine);
+            _ = new TextFieldDriver(ctx, probe.Engine);
             var plugins = ComposerDefinition.Create(composer => composer.AddFeaturePlugin(_ => new MemberSuggestionsPlugin("members", "ana")));
             var model = new TestModel();
 
@@ -3964,7 +3964,7 @@
             // Arrange — "Hi @an" typed, then "@ana" accepted in place of "@an", the acceptance committing the typing before it and itself
             using var ctx = new FormaComposerTests();
             var probe = new SuggestionsProbe(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var textEntry = ctx.JSInterop.SetupModule(TextEntryPath);
             var selection = textEntry.Setup<JsonElement>("readSelection", _ => true);
             var plugins = ComposerDefinition.Create(composer => composer.AddFeaturePlugin(_ => new MemberSuggestionsPlugin("members", "ana")));

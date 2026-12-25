@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>The stand-in for the text fields' edits script a host's bUnit tests type through: it sends what the reader types, holds an edit or an attach on its way and breaks a transfer, as the browser does.</Description>
+        <IsPackable>true</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="AngleSharp" />
+        <PackageReference Include="bunit" />
+    </ItemGroup>
+
+    <!-- The driver stands in for the edits script of the interop package's own version, so it depends on that version exactly, a stable release included. -->
+    <ItemGroup>
+        <ProjectReference Include="..\Forma.Framework.Browser\Forma.Framework.Browser.csproj" />
+        <ProjectReference Include="..\Forma.Framework.Browser.Interop\Forma.Framework.Browser.Interop.csproj" ExactVersion="true" />
+        <ProjectReference Include="..\Forma.Framework.JavaScript.Interop\Forma.Framework.JavaScript.Interop.csproj" />
+    </ItemGroup>
+
+</Project>

@@ -9,7 +9,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Stock();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -80,7 +80,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("es");
             var model = new Stock();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -102,7 +102,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Stock { Count = 5 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaNumberInput @bind-Value="model.Count" Label="In stock" />
@@ -122,7 +122,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Stock { Limit = 20 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaNumberInput @bind-Value="model.Limit" Label="Usage limit" />
@@ -143,7 +143,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Stock { Count = 5 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaNumberInput @bind-Value="model.Count" Label="In stock" />
@@ -169,7 +169,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Stock { Count = 5 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaNumberInput @bind-Value="model.Count" Label="In stock" />
@@ -190,7 +190,7 @@
         {
             // Arrange — a million digits, far past what any number holds
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Stock { Count = 5 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaNumberInput @bind-Value="model.Count" Label="In stock" />
@@ -217,7 +217,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture(name);
             var model = new Stock();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -244,7 +244,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture(name);
             var model = new Stock();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -269,7 +269,7 @@
         {
             // Arrange — these cultures write the Arabic decimal separator, U+066B, and group with U+066C
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture(name);
             var model = new Stock();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -296,7 +296,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture(name);
             var model = new Stock { Price = 2m };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -319,7 +319,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Stock { Count = 5 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -340,7 +340,7 @@
         {
             // Arrange — an input that refused a number past its limit, in a form it then leaves
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Stock { Count = 5 };
             var form = new EditContext(model);
@@ -365,7 +365,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Stock { Count = 5 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaNumberInput @bind-Value="model.Count" Label="In stock" Min="0" Max="10" />
@@ -527,7 +527,7 @@
             // Arrange — the typed number still on its way as the reader presses ArrowUp
             using var ctx = new FormaNumberInputTests();
             using var culture = new CultureFixture("en-US");
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var router = new InputRouterProbe(ctx);
             var model = new Stock { Count = 2 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -550,7 +550,7 @@
             // Arrange — the field's edits still attaching as the reader types a number and presses ArrowUp
             using var ctx = new FormaNumberInputTests();
             using var culture = new CultureFixture("en-US");
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var router = new InputRouterProbe(ctx);
             var model = new Stock { Count = 2 };
             var attach = fields.HoldAttach();
@@ -561,7 +561,7 @@
             var stepping = router.RouteAsync("number-input.increase", "ArrowUp");
 
             // Act
-            await cut.ReleaseAsync(attach.Release);
+            await attach.ReleaseAsync();
             await stepping;
 
             // Assert
@@ -654,7 +654,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var router = new InputRouterProbe(ctx);
             var model = new Stock { Count = 5 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -696,7 +696,7 @@
         {
             // Arrange — the number stands at its limit, with a word typed over it
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var router = new InputRouterProbe(ctx);
             var model = new Stock { Count = 10 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -753,7 +753,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Stock { Price = 1m };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -775,7 +775,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Stock();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -796,7 +796,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Stock();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -966,7 +966,7 @@
         {
             // Arrange — English reads 1,234 as a thousand and more, and German as one and a fraction
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Stock();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -993,7 +993,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Stock();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -1015,7 +1015,7 @@
         {
             // Arrange — German would read 1,234 as one and a fraction, within the limit
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Stock();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -1042,7 +1042,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Stock { Price = 1234.5m };
             var editContext = new EditContext(model);
@@ -1068,7 +1068,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Stock { Price = 5m };
             var cut = ctx.Render<FormaNumberInput<decimal?>>(parameters => parameters
@@ -1090,7 +1090,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Stock { Price = 5m };
             var cut = ctx.Render<FormaNumberInput<decimal?>>(parameters => parameters
@@ -1111,7 +1111,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var router = new InputRouterProbe(ctx);
             var model = new Stock { Price = 5m };
@@ -1135,7 +1135,7 @@
         {
             // Arrange — a number above the limit typed and refused
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var router = new InputRouterProbe(ctx);
             var model = new Stock { Count = 50 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -1160,7 +1160,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Stock { Price = 1234.5m };
             var editContext = new EditContext(model);
@@ -1303,7 +1303,7 @@
             // Arrange — a field sent a text longer than a browser lets a reader type into it
             using var ctx = new FormaNumberInputTests();
             using var culture = new CultureFixture("en-US");
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Stock();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaNumberInput @bind-Value="model.Price" Label="Price" />
@@ -1329,7 +1329,7 @@
             // Arrange — an edit sent to an input whose browser holds the reader out of it
             using var ctx = new FormaNumberInputTests();
             using var culture = new CultureFixture("en-US");
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Stock { Count = 2 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaNumberInput @bind-Value="model.Count" Label="In stock" Disabled="isDisabled" ReadOnly="isReadOnly" />
@@ -1350,7 +1350,7 @@
         {
             // Arrange — text the field rejected, which it keeps with its message
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Stock { Price = 5m };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -1378,7 +1378,7 @@
         {
             // Arrange — limits a float holds a little above or below, once widened to a double
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Gauge();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -1401,7 +1401,7 @@
         {
             // Arrange
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Gauge();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -1451,7 +1451,7 @@
         {
             // Arrange — a number the field once wrote as 5E-05, which it reads no number from
             using var ctx = new FormaNumberInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new FakeModel { Ratio = 0.00005 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">

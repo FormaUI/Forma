@@ -159,7 +159,7 @@
         {
             // Arrange
             using var ctx = new FormaTextBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTextBox @bind-Value="model.Text" />
@@ -177,7 +177,7 @@
         {
             // Arrange
             using var ctx = new FormaTextBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel { Text = "Ada" };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTextBox @bind-Value="model.Text" />
@@ -198,7 +198,7 @@
         {
             // Arrange
             using var ctx = new FormaTextBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             string? name = null;
             var cut = ctx.Render<FormaTextBox>(parameters => parameters
                 .Add(p => p.Value, name)
@@ -219,7 +219,7 @@
         {
             // Arrange
             using var ctx = new FormaTextBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var cut = ctx.Render<FormaTextBox>(parameters => parameters
                 .Add(p => p.Value, model.Text)
@@ -239,7 +239,7 @@
         {
             // Arrange — a box accepting two characters, sent a text the reader could not have typed into it
             using var ctx = new FormaTextBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTextBox @bind-Value="model.Text" Label="Name" Options="@(new TextBoxOptions { MaxLength = 2 })" />
@@ -262,7 +262,7 @@
         {
             // Arrange — a box whose text did not arrive, in a form it then leaves
             using var ctx = new FormaTextBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var form = new EditContext(model);
             var cut = ctx.Render(@<FakeFormHost EditContext="@form">
@@ -866,7 +866,7 @@
         {
             // Arrange
             using var ctx = new FormaTextBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var editContext = new EditContext(model);
 
@@ -908,7 +908,7 @@
         {
             // Arrange
             using var ctx = new FormaTextBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var editContext = new EditContext(model);
             var changedFields = new List<string>();
@@ -1194,7 +1194,7 @@
             using var ctx = new FormaTextBoxTests();
             using var loggerFactory = new FakeLoggerFactory();
             ctx.Services.AddSingleton<Microsoft.Extensions.Logging.ILoggerFactory>(loggerFactory);
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel { Text = "Ada" };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTextBox @bind-Value="model.Text" Label="Name" Disabled="isDisabled" ReadOnly="isReadOnly" />

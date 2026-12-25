@@ -235,4 +235,4 @@ no renderer handles too. A host needs nothing to set it up.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/LICENSE).

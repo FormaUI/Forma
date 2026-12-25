@@ -4,7 +4,7 @@ Culture routing: the first segment of the URL path selects the page's culture pa
 every page has one canonical address per route, and `CultureRouter` builds the link to any page in any
 route. It suits a localized site whose addresses are shared, bookmarked and indexed per language. The
 rules here hold in every runtime; a server host adds the request side from
-[`formaui-net.Framework.Culture.Router.AspNetCore`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Culture.Router.AspNetCore/README.md).
+[`formaui-net.Framework.Culture.Router.AspNetCore`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Culture.Router.AspNetCore/README.md).
 
 ## Install and register
 
@@ -47,7 +47,7 @@ app.MapRazorComponents<App>()
 culture addressing it gives, and the `CultureSwitcher` each user scope switches through, over the culture
 services the product's registrar registers, so it goes before or after that registrar. Culture
 addresses then decide the page's culture: the switch that
-[`formaui-net.Blazor.Server`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Blazor/Forma.Blazor.Server/README.md)'s
+[`formaui-net.Blazor.Server`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Blazor/Forma.Blazor.Server/README.md)'s
 `AddFormaServerIntegration()` registers navigates to the address of the pair it is asked for, and the page's
 culture coordinator accepts each navigation's landing: an enhanced navigation's from the pair its
 response was rendered in, and an interactive one's from the route its page was routed with. With these
@@ -80,7 +80,7 @@ address, where it finds none, loads as a new document in that route. Under `Cult
 it is the application's root, `/` or `/app/`.
 
 `FormaPageHead`, from
-[`formaui-net.Blazor.Server`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Blazor/Forma.Blazor.Server/README.md),
+[`formaui-net.Blazor.Server`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Blazor/Forma.Blazor.Server/README.md),
 writes that base where culture routing is registered, beside the address policy the page's coordinator
 switches by, so `App.razor` gives it no `BaseHref`, which it refuses there:
 
@@ -378,4 +378,4 @@ resolver that throws is logged, and the switch goes to the page's own address in
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/LICENSE).

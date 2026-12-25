@@ -42,9 +42,10 @@ nothing for the product, and it says what a project is:
 - **Framework** is what Forma builds on, whether or not the product itself uses every piece of it, and so is a
   project that connects a Framework assembly to a platform, a backend or another library's contracts, as
   `Forma.Framework.Browser.Maui` connects the browser layer to MAUI, `Forma.Framework.Localization.Json` the
-  localization to its JSON files and `Forma.Framework.Localization.StringLocalizerAdapter` to Microsoft's
-  `IStringLocalizer`. Localization's runtime, `Forma.Framework.Localization.Runtime`, and each of its formats,
-  `Forma.Framework.Localization.{Format}`, are packages of their own.
+  localization to its JSON files, `Forma.Framework.Localization.StringLocalizerAdapter` to Microsoft's
+  `IStringLocalizer` and `Forma.Framework.Browser.Testing` the browser layer to bUnit. Localization's runtime,
+  `Forma.Framework.Localization.Runtime`, and each of its formats, `Forma.Framework.Localization.{Format}`, are
+  packages of their own.
 - **An AddOn** adds content or a capability a host chooses, built on a Framework assembly it extends: artwork,
   share destinations, document converters, a composer plugin. Optional alone makes nothing an AddOn.
 
@@ -176,7 +177,9 @@ without either depending on the other.
 through another. A component that is its own project depends on the product's package, and on another component's
 where its markup composes it. Each package ships at the version of the release that last changed it, as
 [Branches and releases](#branches-and-releases) sets out, and depends on the others at the versions it was built with,
-exactly while the release is a pre-release.
+exactly while the release is a pre-release. A package that stands in for another's script, as
+`Forma.Framework.Browser.Testing` stands in for the edits script of `Forma.Framework.Browser.Interop`, depends on that
+package exactly always, its reference marked `ExactVersion`.
 
 **A Framework assembly that talks to the browser does so through an interop assembly.** An interop assembly is a
 package like any other that ships its scripts under its own static asset base path, so a script keeps its address
@@ -407,6 +410,9 @@ features that own them.
   only as a test advances it, so no wait a component starts ends in the middle of a test. That project holds what a
   component test needs and a Framework test must not pull in, bUnit and the product itself, so `Forma.Tests.Support`
   stays free of both and every test project can reference it.
+- **`TextFieldDriver`**, of the package `Forma.Framework.Browser.Testing`, is how a bUnit suite types into a text
+  field, as a host's tests do, so the stand-in for the edits script exists once. A suite that types references the
+  package itself.
 - **A fake, fixture or utility one suite uses** lives in that suite's `Support/` folder, under its `Support`
   namespace, as `Forma.Blazor.BUnit.Tests.Support`. It moves to `tests/support/Forma.Tests.Support` once a second
   suite uses it.

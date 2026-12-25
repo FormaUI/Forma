@@ -6,7 +6,7 @@
 @code {
     public sealed class Component
     {
-        private static Task FillAsync(TextFieldProbe fields, IRenderedComponent<ContainerFragment> cut, string label, string value)
+        private static Task FillAsync(TextFieldDriver fields, IRenderedComponent<ContainerFragment> cut, string label, string value)
         {
             var field = cut.FindAll("label.forma-field-label")
                 .Single(candidate => candidate.TextContent.Trim().TrimEnd('*', ' ') == label);
@@ -48,7 +48,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerVideoDialogTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var inserted = false;
             var cut = ctx.Render(@<FormaComposerVideoDialog Opened="true" OnInsert="_ => inserted = true" />);
             await FillAsync(fields, cut, "Video URL", "javascript:alert(1)");
@@ -66,7 +66,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerVideoDialogTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             VideoDialogResult? result = null;
             var cut = ctx.Render(@<FormaComposerVideoDialog Opened="true" OnInsert="value => result = value" />);
             await FillAsync(fields, cut, "Video URL", "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
@@ -88,7 +88,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerVideoDialogTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             VideoDialogResult? result = null;
             var cut = ctx.Render(@<FormaComposerVideoDialog Opened="true" OnInsert="value => result = value" />);
             await FillAsync(fields, cut, "Video URL", "https://vimeo.com/76979871");

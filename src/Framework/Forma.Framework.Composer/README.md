@@ -5,10 +5,10 @@ builders that write it, the catalog that picks the editor and the plugins in pla
 that routes a command to the layer that runs it, the toolbar layout, the undo history, the status
 items and gutter markers, text operations, and document conversion. It is plain .NET, and the package
 comes with `formaui-net.Blazor.Composer`, whose
-[README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Blazor/Forma.Blazor.Composer/README.md) covers
+[README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Blazor/Forma.Blazor.Composer/README.md) covers
 installing and using the composer. The contracts these types read, the plugin interfaces, the
 document and the context, are
-[`Forma.Framework.Composer.Extensibility`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Composer.Extensibility/README.md).
+[`Forma.Framework.Composer.Extensibility`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Composer.Extensibility/README.md).
 
 ## Describing a composer
 
@@ -37,7 +37,7 @@ await using var plugins = definition.Activate(services);
 
 Each `AddFeaturePlugin` comes in three forms: by type, by type with the options record it
 declares, and through a factory. The registry beneath the builders is
-[`Forma.Framework.Plugins`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Plugins/README.md).
+[`Forma.Framework.Plugins`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Plugins/README.md).
 
 ## Running one composer
 
@@ -69,4 +69,4 @@ var result = await commands.ExecuteAsync(command, context, interaction);
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/LICENSE).

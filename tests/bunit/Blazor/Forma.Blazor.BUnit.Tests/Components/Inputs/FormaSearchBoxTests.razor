@@ -74,7 +74,7 @@
         {
             // Arrange
             using var ctx = new FormaSearchBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             string? bound = null;
 
             // Act
@@ -90,7 +90,7 @@
         {
             // Arrange
             using var ctx = new FormaSearchBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var searched = new List<string>();
 
             // Act
@@ -106,7 +106,7 @@
         {
             // Arrange
             using var ctx = new FormaSearchBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var debouncer = new RecordingDebounceable();
             ctx.Services.AddSingleton<IDebounceable>(debouncer);
             var searched = new List<string>();
@@ -127,7 +127,7 @@
         {
             // Arrange — the delay elapses on the clock's thread, as a timer's does on Server and in a web view
             using var ctx = new FormaSearchBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var clock = new FakeTimeProvider();
             ctx.Services.AddSingleton<IDebounceable>(new Debouncer(clock));
             var searches = new List<(string Value, bool IsOnRenderer)>();
@@ -148,7 +148,7 @@
         {
             // Arrange — the typed text still on its way as the reader presses Enter, its own search waiting out its delay
             using var ctx = new FormaSearchBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var router = new InputRouterProbe(ctx);
             ctx.Services.AddSingleton<IDebounceable>(new Debouncer(new FakeTimeProvider()));
             var searched = new List<string>();
@@ -169,7 +169,7 @@
         {
             // Arrange — the field's edits still attaching as the reader types and presses Enter, its own search waiting out its delay
             using var ctx = new FormaSearchBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var router = new InputRouterProbe(ctx);
             ctx.Services.AddSingleton<IDebounceable>(new Debouncer(new FakeTimeProvider()));
             var searched = new List<string>();
@@ -179,7 +179,7 @@
             var searching = router.RouteAsync("search-box.search", "Enter");
 
             // Act
-            await cut.ReleaseAsync(attach.Release);
+            await attach.ReleaseAsync();
             await searching;
 
             // Assert
@@ -191,7 +191,7 @@
         {
             // Arrange
             using var ctx = new FormaSearchBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var debouncer = new RecordingDebounceable();
             ctx.Services.AddSingleton<IDebounceable>(debouncer);
             var searched = new List<string>();
@@ -211,7 +211,7 @@
         {
             // Arrange
             using var ctx = new FormaSearchBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var router = new InputRouterProbe(ctx);
             var debouncer = new RecordingDebounceable();
             ctx.Services.AddSingleton<IDebounceable>(debouncer);
@@ -304,7 +304,7 @@
         {
             // Arrange
             using var ctx = new FormaSearchBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var router = new InputRouterProbe(ctx);
             var searched = new List<string>();
             var delay = TimeSpan.FromSeconds(30);
@@ -463,7 +463,7 @@
         {
             // Arrange — a field sent a text longer than a browser lets a reader type into it
             using var ctx = new FormaSearchBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var bound = new List<string>();
             var cut = ctx.Render(@<FormaSearchBox ValueChanged="bound.Add" />);
 
@@ -481,7 +481,7 @@
         {
             // Arrange
             using var ctx = new FormaSearchBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var bound = new List<string>();
             var cut = ctx.Render(@<FormaSearchBox ValueChanged="bound.Add" Options="@(new SearchBoxOptions { MaxLength = 4 })" />);
             var field = cut.Find("input");
@@ -517,7 +517,7 @@
         {
             // Arrange — an edit sent to a field whose browser holds the reader out of it
             using var ctx = new FormaSearchBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var bound = new List<string>();
             var searched = new List<string>();
             var cut = ctx.Render(@<FormaSearchBox ValueChanged="bound.Add" OnSearch="searched.Add" Options="@(new SearchBoxOptions { Disabled = true })" />);

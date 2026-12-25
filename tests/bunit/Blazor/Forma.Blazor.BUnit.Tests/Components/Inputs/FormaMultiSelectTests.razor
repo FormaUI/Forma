@@ -299,7 +299,7 @@
         {
             // Arrange
             using var ctx = new FormaMultiSelectTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaMultiSelect TValue="int" @bind-Value="model.Categories" Options="Options" Label="Categories" />
@@ -324,7 +324,7 @@
         {
             // Arrange
             using var ctx = new FormaMultiSelectTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var members = new List<SelectOption<int>> { new(1, "Ana Lucía Martínez"), new(2, "Tomás Ibáñez"), new(3, "Clara Núñez") };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -344,7 +344,7 @@
         {
             // Arrange
             using var ctx = new FormaMultiSelectTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var members = new List<SelectOption<int>> { new(1, "Tomás Ibáñez") };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -364,7 +364,7 @@
         {
             // Arrange
             using var ctx = new FormaMultiSelectTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaMultiSelect TValue="int" @bind-Value="model.Categories" Options="Options" Label="Categories" />
@@ -417,7 +417,7 @@
         {
             // Arrange
             using var ctx = new FormaMultiSelectTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             string? raised = null;
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -514,7 +514,7 @@
         {
             // Arrange
             using var ctx = new FormaMultiSelectTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaMultiSelect TValue="int" @bind-Value="model.Categories" Options="Options" AllowAdd="true" Label="Categories" />
@@ -605,7 +605,7 @@
             using var ctx = new FormaMultiSelectTests();
             var debouncer = new RecordingDebounceable();
             ctx.Services.AddSingleton<IDebounceable>(debouncer);
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var asked = new List<string>();
             Func<string, CancellationToken, Task<SelectOptionMatches<int>>> search = (text, _) =>
@@ -634,7 +634,7 @@
             // Arrange
             using var ctx = new FormaMultiSelectTests();
             ctx.Services.AddSingleton<IDebounceable>(new RecordingDebounceable());
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var answer = new TaskCompletionSource<SelectOptionMatches<int>>();
             Func<string, CancellationToken, Task<SelectOptionMatches<int>>> search = (_, _) => answer.Task;
@@ -663,7 +663,7 @@
             // Arrange
             using var ctx = new FormaMultiSelectTests();
             ctx.Services.AddSingleton<IDebounceable>(new RecordingDebounceable());
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             Func<string, CancellationToken, Task<SelectOptionMatches<int>>> search = (_, _) =>
                 Task.FromResult(new SelectOptionMatches<int>([new(7, "Mateo"), new(8, "Martina")]) { TotalCount = 340 });
@@ -685,7 +685,7 @@
             // Arrange
             using var ctx = new FormaMultiSelectTests();
             ctx.Services.AddSingleton<IDebounceable>(new RecordingDebounceable());
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             Func<string, CancellationToken, Task<SelectOptionMatches<int>>> search = (_, _) =>
                 Task.FromResult(new SelectOptionMatches<int>([new(7, "Mateo")]));
@@ -710,7 +710,7 @@
             // Arrange
             using var ctx = new FormaMultiSelectTests();
             ctx.Services.AddSingleton<IDebounceable>(new RecordingDebounceable());
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             Func<string, CancellationToken, Task<SelectOptionMatches<int>>> search = (text, _) =>
                 Task.FromResult(new SelectOptionMatches<int>(text == "mateo" ? [new(7, "Mateo")] : [new(8, "Mateo Ruiz")]));

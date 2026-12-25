@@ -13,7 +13,7 @@ dotnet add package formaui-net.Framework.Localization.Json --prerelease
 
 The package brings the format to every project referencing it, directly or through another package. The build embeds
 the project's JSON locale files, and an application's build records the format, which
-[`Forma.Framework.Localization.Runtime`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Localization.Runtime/README.md)
+[`Forma.Framework.Localization.Runtime`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Localization.Runtime/README.md)
 reads every JSON file through, an application's own and its libraries' alike. A project that references no format
 embeds no locale file, and an application that references none reads none.
 
@@ -96,4 +96,4 @@ rest from it:
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/LICENSE).

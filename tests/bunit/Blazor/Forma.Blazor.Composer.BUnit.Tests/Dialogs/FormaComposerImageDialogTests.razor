@@ -14,7 +14,7 @@
             return cut.Find($"#{field.GetAttribute("for")}");
         }
 
-        private static Task FillAsync(TextFieldProbe fields, IRenderedComponent<ContainerFragment> cut, string label, string value)
+        private static Task FillAsync(TextFieldDriver fields, IRenderedComponent<ContainerFragment> cut, string label, string value)
             => fields.TypeAsync(GetField(cut, label), value);
 
         private static void Confirm(IRenderedComponent<ContainerFragment> cut)
@@ -64,7 +64,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerImageDialogTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var inserted = false;
 
             // Act
@@ -100,7 +100,7 @@
         {
             // Arrange — an inline picture's address too long for one message is on its way as the reader presses Insert
             using var ctx = new FormaComposerImageDialogTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             ImageDialogResult? result = null;
             var cut = ctx.Render(@<FormaComposerImageDialog Opened="true" OnInsert="value => result = value" />);
             var address = "data:image/png;base64,iVBORw0KGgo=";
@@ -121,7 +121,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerImageDialogTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             ImageDialogResult? result = null;
             var cut = ctx.Render(@<FormaComposerImageDialog Opened="true" OnInsert="value => result = value" />);
             await FillAsync(fields, cut, "Source", "/media/photo.jpg");

@@ -58,7 +58,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel { Status = 2 };
 
             // Act
@@ -126,7 +126,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel { Status = 2 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaComboBox TValue="int?" Id="zone" @bind-Value="model.Status" Options="Zones" Label="Time zone" />
@@ -149,7 +149,7 @@
             // Arrange — the field's registration, which carries the open list's keys once typing opens it, held in the browser
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var register = new HeldObjectReferenceHandler("register");
             ctx.JSInterop.SetupModule("./_content/forma/input/scripts/InputRouter.js").AddInvocationHandler(register);
             var model = new FakeModel { Status = 2 };
@@ -186,7 +186,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel { Status = 2 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaComboBox TValue="int?" Id="zone" @bind-Value="model.Status" Options="Zones" Label="Time zone" />
@@ -208,7 +208,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel();
             List<SelectOption<int?>> options = [new(1, "Real Madrid Castilla"), new(2, "Madrid"), new(3, "Atlético de Madrid")];
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -257,7 +257,7 @@
             // Arrange — the field's edits still attaching as the reader types and presses ArrowDown
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var router = new InputRouterProbe(ctx);
             var model = new FakeModel { Status = 1 };
             var attach = fields.HoldAttach();
@@ -268,7 +268,7 @@
             var moving = PressAsync(router, cut, "combobox.next", "ArrowDown");
 
             // Act
-            await cut.ReleaseAsync(attach.Release);
+            await attach.ReleaseAsync();
             await moving;
 
             // Assert — the arrow moves from the first of the text's options to the second, as it would had the edits listened
@@ -284,7 +284,7 @@
             // Arrange — the field's edits still attaching as the reader types, and no key pressed after
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             _ = new InputRouterProbe(ctx);
             var model = new FakeModel { Status = 1 };
             var attach = fields.HoldAttach();
@@ -294,7 +294,7 @@
             await fields.TypeAsync(cut.Find("input"), "(utc+01");
 
             // Act
-            await cut.ReleaseAsync(attach.Release);
+            await attach.ReleaseAsync();
 
             // Assert — the list opens on the text's options, as it would had the edits listened
             Assert.Multiple(
@@ -308,7 +308,7 @@
             // Arrange — the list open on what the reader typed first, and the text that narrows it still on its way as they press ArrowDown
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var router = new InputRouterProbe(ctx);
             var model = new FakeModel { Status = 1 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -361,7 +361,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel { Status = 2 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaComboBox TValue="int?" Id="zone" @bind-Value="model.Status" Options="Zones" Label="Time zone" />
@@ -385,7 +385,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel { Status = 2 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaComboBox TValue="int?" Id="zone" @bind-Value="model.Status" Options="Zones" Label="Time zone" />
@@ -410,7 +410,7 @@
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
             var router = new InputRouterProbe(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel { Status = 2 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaComboBox TValue="int?" Id="zone" @bind-Value="model.Status" Options="Zones" Label="Time zone" />
@@ -436,7 +436,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel { Status = 2 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaComboBox TValue="int?" Id="zone" @bind-Value="model.Status" Options="Zones" Label="Time zone" />
@@ -462,7 +462,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel { Status = 1 };
             List<SelectOption<int?>> options = [new(1, "Real Madrid"), new(2, "Valencia"), new(3, "Valencia")];
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -488,7 +488,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var router = new InputRouterProbe(ctx);
             var model = new FakeModel { Status = 1 };
             List<SelectOption<int?>> options = [new(1, "Free"), new(2, "Team") { IsDisabled = true }, new(3, "Enterprise")];
@@ -522,7 +522,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel { Status = 2 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaComboBox TValue="int?" Id="zone" @bind-Value="model.Status" Options="Zones" Label="Time zone" />
@@ -543,7 +543,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel { Number = 2 };
             List<SelectOption<int>> options = [new(1, "One"), new(2, "Two")];
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -585,7 +585,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var router = new InputRouterProbe(ctx);
             var model = new FakeModel { Status = 2 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -609,7 +609,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var router = new InputRouterProbe(ctx);
             var model = new FakeModel { Status = 2 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -637,7 +637,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaComboBox TValue="int?" Id="zone" @bind-Value="model.Status" Options="Zones" Label="Time zone" />
@@ -660,7 +660,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaComboBox TValue="int?" Id="zone" @bind-Value="model.Status" Options="Zones" Label="Time zone" />
@@ -679,7 +679,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel();
             List<SelectOption<int?>> options = [new(1, "Real Madrid"), new(2, "Valencia")];
             Func<string, Task<SelectOption<int?>?>> factory = text => Task.FromResult<SelectOption<int?>?>(new(9, text));
@@ -710,7 +710,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var router = new InputRouterProbe(ctx);
             var model = new FakeModel();
             List<SelectOption<int?>> options = [new(1, "Real Madrid")];
@@ -746,7 +746,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var router = new InputRouterProbe(ctx);
             var model = new FakeModel();
             List<SelectOption<int?>> options = [new(1, "Real Madrid")];
@@ -776,7 +776,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel();
             List<SelectOption<int?>> options = [new(1, "Real Madrid")];
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -798,7 +798,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var router = new InputRouterProbe(ctx);
             var model = new FakeModel { Status = 1 };
             List<SelectOption<int?>> options = [new(1, "Real Madrid")];
@@ -825,7 +825,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel { Status = 1 };
             var cut = ctx.Render<FormaComboBox<int?>>(parameters => parameters
                 .Add(p => p.Id, "zone")
@@ -848,7 +848,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaComboBox TValue="int?" Id="zone" @bind-Value="model.Status" Options="Zones" Label="Time zone" />
@@ -1023,7 +1023,7 @@
             var debouncer = new RecordingDebounceable();
             ctx.Services.AddSingleton<IDebounceable>(debouncer);
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel();
             var asked = new List<string>();
             Func<string, CancellationToken, Task<SelectOptionMatches<int?>>> search = (text, _) =>
@@ -1053,7 +1053,7 @@
             using var ctx = new FormaComboBoxTests();
             ctx.Services.AddSingleton<IDebounceable>(new RecordingDebounceable());
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel();
             var answer = new TaskCompletionSource<SelectOptionMatches<int?>>();
             Func<string, CancellationToken, Task<SelectOptionMatches<int?>>> search = (_, _) => answer.Task;
@@ -1083,7 +1083,7 @@
             var clock = new FakeTimeProvider();
             ctx.Services.AddSingleton<IDebounceable>(new Debouncer(clock));
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel();
             Func<string, CancellationToken, Task<SelectOptionMatches<int?>>> search = (_, _) => Task.FromException<SelectOptionMatches<int?>>(new TaskCanceledException("The search timed out."));
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -1108,7 +1108,7 @@
             using var culture = new CultureFixture("en-US");
             ctx.Services.AddSingleton<IDebounceable>(new RecordingDebounceable());
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel();
             Func<string, CancellationToken, Task<SelectOptionMatches<int?>>> search = (_, _) =>
                 Task.FromResult(new SelectOptionMatches<int?>([new(7, "Ana"), new(8, "Andrés")]) { TotalCount = 1250 });
@@ -1133,7 +1133,7 @@
             using var ctx = new FormaComboBoxTests();
             ctx.Services.AddSingleton<IDebounceable>(new RecordingDebounceable());
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var router = new InputRouterProbe(ctx);
             var model = new FakeModel();
             Func<string, CancellationToken, Task<SelectOptionMatches<int?>>> search = (_, _) => Task.FromResult(new SelectOptionMatches<int?>([new(7, "Atlético Madrid")]));
@@ -1158,7 +1158,7 @@
             using var ctx = new FormaComboBoxTests();
             ctx.Services.AddSingleton<IDebounceable>(new RecordingDebounceable());
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel();
             Func<string, Task<SelectOption<int?>?>> factory = text => Task.FromResult<SelectOption<int?>?>(new(9, text));
             Func<string, CancellationToken, Task<SelectOptionMatches<int?>>> search = (text, _) =>
@@ -1185,7 +1185,7 @@
             using var ctx = new FormaComboBoxTests();
             ctx.Services.AddSingleton<IDebounceable>(new RecordingDebounceable());
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel();
             var firstAnswer = new TaskCompletionSource<SelectOptionMatches<int?>>();
             Func<string, CancellationToken, Task<SelectOptionMatches<int?>>> search = (text, _) =>
@@ -1210,7 +1210,7 @@
             using var ctx = new FormaComboBoxTests();
             ctx.Services.AddSingleton<IDebounceable>(new RecordingDebounceable());
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel();
             var asked = new List<string>();
             Func<string, CancellationToken, Task<SelectOptionMatches<int?>>> search = (text, _) =>
@@ -1273,7 +1273,7 @@
             // Arrange — a field sent a text longer than a browser lets a reader type into it
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaComboBox TValue="int?" @bind-Value="model.Status" Options="Teams" Label="Team" />
@@ -1295,7 +1295,7 @@
             // Arrange
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaComboBox TValue="int?" @bind-Value="model.Status" Options="Teams" Label="Team" MaxLength="4" />
@@ -1341,7 +1341,7 @@
             // Arrange — the list open on what the reader typed, then the field disabled under it
             using var ctx = new FormaComboBoxTests();
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new FakeModel { Status = 1 };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaComboBox TValue="int?" @bind-Value="model.Status" Options="Teams" Label="Team" />

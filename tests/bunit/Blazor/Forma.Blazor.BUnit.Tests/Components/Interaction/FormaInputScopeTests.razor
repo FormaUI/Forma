@@ -92,7 +92,7 @@
         {
             // Arrange — the typed text still on its way as the action is routed
             using var ctx = new FormaInputScopeTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var router = new InputRouterProbe(ctx);
             var model = new FakeModel();
             string? saved = null;
@@ -119,7 +119,7 @@
         {
             // Arrange
             using var ctx = new FormaInputScopeTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var router = new InputRouterProbe(ctx);
             var model = new FakeModel();
             InputAction? received = null;

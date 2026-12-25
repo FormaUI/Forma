@@ -7,7 +7,7 @@ document starts following, the document applies the latest pending value when fo
 
 Changes are accepted one at a time, each numbered in the synchronizer's sequence. It holds the rules the page state
 synchronizer holds in the browser, which
-[the culture design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/docs/accepted/culture-design.md#the-coordinator) sets out, for an
+[the culture design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/accepted/culture-design.md#the-coordinator) sets out, for an
 application whose web views have no server between them.
 
 ## Install

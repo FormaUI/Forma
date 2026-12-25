@@ -33,7 +33,7 @@ public sealed class SuggestionsProbe
         Engine.AddInvocationHandler(_dismiss);
     }
 
-    /// <summary>The engine's module, which a probe of another capability takes its own interactions on.</summary>
+    /// <summary>The engine's module, which the text field driver or a probe of another capability takes its own interactions on.</summary>
     public BunitJSModuleInterop Engine { get; }
 
     /// <summary>Every attach of a field's suggestions so far, in order.</summary>

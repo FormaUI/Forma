@@ -81,10 +81,13 @@
         </PropertyGroup>
     </Target>
 
-    <!-- A pre-release may break the one before it, so a package depends on Forma's other packages at its release's exact version while the release is one. A version already pinned, as a release pass's versions file pins it, stays as it is. -->
-    <Target Name="PinProjectPackageVersions" AfterTargets="_GetProjectReferenceVersions" Condition="'$(VersionSuffix)' != ''">
+    <!-- A pre-release may break the one before it, so a package depends on Forma's other packages at its release's exact version while the release is one, and on a package its reference marks ExactVersion at that version always, as a stand-in for that version's script does. A version already pinned, as a release pass's versions file pins it, stays as it is. -->
+    <Target Name="PinProjectPackageVersions" AfterTargets="_GetProjectReferenceVersions">
+        <PropertyGroup>
+            <_ExactVersionReferences>;@(ProjectReference->WithMetadataValue('ExactVersion','true')->'%(FullPath)');</_ExactVersionReferences>
+        </PropertyGroup>
         <ItemGroup>
-            <_ProjectReferencesWithVersions Condition="'%(_ProjectReferencesWithVersions.ProjectVersion)' != '' and !$([System.String]::Copy('%(_ProjectReferencesWithVersions.ProjectVersion)').StartsWith('['))">
+            <_ProjectReferencesWithVersions Condition="('$(VersionSuffix)' != '' or $(_ExactVersionReferences.Contains(';%(_ProjectReferencesWithVersions.Identity);'))) and '%(_ProjectReferencesWithVersions.ProjectVersion)' != '' and !$([System.String]::Copy('%(_ProjectReferencesWithVersions.ProjectVersion)').StartsWith('['))">
                 <ProjectVersion>[%(_ProjectReferencesWithVersions.ProjectVersion)]</ProjectVersion>
             </_ProjectReferencesWithVersions>
         </ItemGroup>

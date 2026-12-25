@@ -3,7 +3,7 @@
 Forma's localization behind Microsoft's `IStringLocalizer`. Code written against `IStringLocalizer<T>` and
 `IStringLocalizerFactory` reads Forma's locale files: the culture folders and packs, the holes and the plural
 forms of
-[`Forma.Framework.Localization`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Localization/README.md).
+[`Forma.Framework.Localization`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Localization/README.md).
 
 ## Install and register
 
@@ -51,4 +51,4 @@ key and the culture.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/LICENSE).

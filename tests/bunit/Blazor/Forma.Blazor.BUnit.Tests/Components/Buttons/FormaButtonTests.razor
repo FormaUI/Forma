@@ -26,7 +26,7 @@
         {
             // Arrange — a submit button, or another that reads the form
             using var ctx = new FormaButtonTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             string? saved = null;
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -54,7 +54,7 @@
         {
             // Arrange — a submit button, or another that reads the form
             using var ctx = new FormaButtonTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var clicks = 0;
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -75,7 +75,7 @@
         {
             // Arrange — a button reading nothing of the form, as a pager's step or a dialog's Cancel
             using var ctx = new FormaButtonTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var clicks = 0;
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">

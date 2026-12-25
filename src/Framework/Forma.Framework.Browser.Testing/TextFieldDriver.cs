@@ -1,4 +1,4 @@
-namespace Forma.Tests.Blazor;
+namespace Forma.Framework.Browser.Testing;
 
 using System.Text;
 using System.Text.Json;
@@ -7,20 +7,20 @@ using AngleSharp.Dom;
 
 using Bunit;
 
-using Forma.Framework.Browser;
 using Forma.Framework.Browser.Interop;
 using Forma.Framework.JavaScript.Interop;
-using Forma.Tests.Browser;
-using Forma.Tests.Interop;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
 /// <summary>A stand-in for the text fields' edits script under a bUnit context: it takes each field's attach, sends the edits the reader's typing makes through the owner's receiver as the browser does, and answers the owner's writes, its requests for a field's whole text and its commits of what a field holds.</summary>
-public sealed class TextFieldProbe
+public sealed class TextFieldDriver
 {
     // The attribute bUnit writes an element's reference into.
     private const string ElementReferenceAttribute = "blazor:elementReference";
+
+    // The capability a text field's edits attach as.
+    private const string EditsCapability = "edits";
 
     private readonly BunitContext _context;
     private readonly List<Field> _fields = [];
@@ -31,13 +31,13 @@ public sealed class TextFieldProbe
     private HeldAttach? _heldAttach;
 
     /// <summary>Sets the engine's module up on the context's interop, every other interaction attaching.</summary>
-    public TextFieldProbe(BunitContext context)
+    public TextFieldDriver(BunitContext context)
         : this(context, SetupEngine(context))
     {
     }
 
     /// <summary>Takes the text fields' edits on <paramref name="engine"/>, an engine module set up already.</summary>
-    public TextFieldProbe(BunitContext context, BunitJSModuleInterop engine)
+    public TextFieldDriver(BunitContext context, BunitJSModuleInterop engine)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(engine);
@@ -59,6 +59,7 @@ public sealed class TextFieldProbe
         => _heldAttach = new HeldAttach(this);
 
     /// <summary>Leaves <paramref name="text"/> in <paramref name="fieldElement"/> as the reader types it, sending the edit at once where the field's edits listen and send each edit as it is typed. The first typing since the field's last edit takes the selection it held as the edit's previous one.</summary>
+    /// <returns>A task that completes once the field's edits have taken the edit.</returns>
     public Task TypeAsync(IElement fieldElement, string text)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -80,10 +81,12 @@ public sealed class TextFieldProbe
         => GetField(fieldElement).Selection = new TextRange { Start = start, End = end };
 
     /// <summary>Commits the edit of <paramref name="fieldElement"/>, as the field does losing the focus.</summary>
+    /// <returns>A task that completes once the field's edits have taken the commit.</returns>
     public Task CommitAsync(IElement fieldElement)
         => SendAsync(GetField(fieldElement), isCommit: true);
 
     /// <summary>Leaves <paramref name="text"/> in <paramref name="fieldElement"/> and commits it, as the reader does typing and leaving the field.</summary>
+    /// <returns>A task that completes once the field's edits have taken the commit.</returns>
     public async Task ChangeAsync(IElement fieldElement, string text)
     {
         await TypeAsync(fieldElement, text).ConfigureAwait(false);
@@ -102,7 +105,7 @@ public sealed class TextFieldProbe
         field.Sent = field.Value;
         field.IsCommitted = true;
         var revision = ++field.Revision;
-        var stream = new HeldJSStreamReference(Encoding.UTF8.GetBytes(inserted));
+        var stream = new TextStreamReference(Encoding.UTF8.GetBytes(inserted));
         var transfer = new JSTransfer { Stream = stream, IsText = true };
         var delivery = _context.Renderer.Dispatcher.InvokeAsync(() => field.Receiver.EditAsync(field.Token, revision, start, removed, transfer, isCommit: true, field.Selection, TakePreviousSelection(field)));
 
@@ -134,9 +137,22 @@ public sealed class TextFieldProbe
     public string GetText(IElement fieldElement)
         => GetField(fieldElement).Value;
 
+    // The text a transfer carries inline, as the browser sends one within the transfer's budget.
+    private static JSTransfer CreateInlineTransfer(string text)
+        => new() { Value = CreateAnswer(text) };
+
     // A text's stream that breaks as it is read.
     private static JSTransfer CreateBrokenTransfer(string text)
-        => new() { Stream = new FakeJSStreamReference(Encoding.UTF8.GetBytes(text), new IOException("The stream broke on its way.")), IsText = true };
+    {
+        var stream = new TextStreamReference(Encoding.UTF8.GetBytes(text), new IOException("The stream broke on its way."));
+        stream.Release();
+
+        return new() { Stream = stream, IsText = true };
+    }
+
+    // The JSON the browser answers a value as.
+    private static JsonElement CreateAnswer<TValue>(TValue value)
+        => JsonSerializer.SerializeToElement(value, JsonSerializerOptions.Web);
 
     // The selection the field held as its next edit's first typing began, which goes with that edit.
     private static TextRange? TakePreviousSelection(Field field)
@@ -152,9 +168,9 @@ public sealed class TextFieldProbe
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        var engine = context.JSInterop.SetupModule(FakeDomBrowser.EnginePath);
+        var engine = context.JSInterop.SetupModule(DomRoots.Engine.Path);
         engine.Mode = JSRuntimeMode.Loose;
-        engine.Setup<JsonElement>("attach", _ => true).SetResult(InteropAnswer.Of(true));
+        engine.Setup<JsonElement>("attach", _ => true).SetResult(CreateAnswer(true));
 
         return engine;
     }
@@ -238,16 +254,16 @@ public sealed class TextFieldProbe
         field.IsCommitted = isCommit;
         var revision = ++field.Revision;
 
-        return _context.Renderer.Dispatcher.InvokeAsync(() => field.Receiver.EditAsync(field.Token, revision, start, removed, InlineTransfer.Of(inserted), isCommit, field.Selection, TakePreviousSelection(field)));
+        return _context.Renderer.Dispatcher.InvokeAsync(() => field.Receiver.EditAsync(field.Token, revision, start, removed, CreateInlineTransfer(inserted), isCommit, field.Selection, TakePreviousSelection(field)));
     }
 
     /// <summary>An edit whose text is streamed and held on its way.</summary>
     public sealed class HeldEdit
     {
-        private readonly HeldJSStreamReference _stream;
+        private readonly TextStreamReference _stream;
         private readonly Task _delivery;
 
-        internal HeldEdit(HeldJSStreamReference stream, Task delivery)
+        internal HeldEdit(TextStreamReference stream, Task delivery)
         {
             _stream = stream;
             _delivery = delivery;
@@ -260,6 +276,51 @@ public sealed class TextFieldProbe
             _stream.Release();
 
             return _delivery;
+        }
+    }
+
+    /// <summary>A field's edits attaching, held until released.</summary>
+    public sealed class HeldAttach
+    {
+        private readonly TextFieldDriver _driver;
+        private readonly TaskCompletionSource<JsonElement> _answer = new();
+        private Field? _field;
+
+        internal HeldAttach(TextFieldDriver driver)
+        {
+            _driver = driver;
+        }
+
+        /// <summary>Lets the field's edits listen, on the renderer, sending what the reader typed meanwhile as the field holding the focus does, ahead of the attach's answer.</summary>
+        /// <returns>A task that completes once the field has taken the release.</returns>
+        /// <exception cref="InvalidOperationException">No field's edits have begun attaching.</exception>
+        public async Task ReleaseAsync()
+        {
+            var field = _field ?? throw new InvalidOperationException("No text field's edits have begun attaching.");
+            var dispatcher = _driver._context.Renderer.Dispatcher;
+
+            await dispatcher.InvokeAsync(() => Release(field)).ConfigureAwait(false);
+            await dispatcher.InvokeAsync(static () => { }).ConfigureAwait(false);
+        }
+
+        internal Task<JsonElement> Hold(Field field)
+        {
+            _field = field;
+            field.IsListening = false;
+
+            return _answer.Task;
+        }
+
+        private void Release(Field field)
+        {
+            field.IsListening = true;
+
+            if (field.SendsOnInput)
+            {
+                _ = _driver.SendAsync(field, isCommit: false);
+            }
+
+            _answer.SetResult(CreateAnswer(true));
         }
     }
 
@@ -299,131 +360,123 @@ public sealed class TextFieldProbe
         public bool IsCommitted { get; set; } = true;
     }
 
-    /// <summary>A field's edits attaching, held until released.</summary>
-    public sealed class HeldAttach
+    /// <summary>A text's stream that opens once it is released, as a long text's chunks are still on their way, and breaks as it opens where it carries a failure.</summary>
+    internal sealed class TextStreamReference(byte[] bytes, IOException? failure = null) : IJSStreamReference
     {
-        private readonly TextFieldProbe _probe;
-        private readonly TaskCompletionSource<JsonElement> _answer = new();
-        private Field? _field;
+        // Plain, so the reader's continuation runs where the test releases it.
+        private readonly TaskCompletionSource _release = new();
 
-        internal HeldAttach(TextFieldProbe probe)
-        {
-            _probe = probe;
-        }
+        /// <inheritdoc />
+        public long Length
+            => bytes.Length;
 
-        /// <summary>Lets the field's edits listen, sending what the reader typed meanwhile as the field holding the focus does, ahead of the attach's answer.</summary>
-        /// <exception cref="InvalidOperationException">No field's edits have begun attaching.</exception>
+        /// <summary>Lets the stream open.</summary>
         public void Release()
+            => _release.TrySetResult();
+
+        /// <inheritdoc />
+        public async ValueTask<Stream> OpenReadStreamAsync(long maxAllowedSize = 512000, CancellationToken cancellationToken = default)
         {
-            var field = _field ?? throw new InvalidOperationException("No text field's edits have begun attaching.");
-            field.IsListening = true;
+            await _release.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
 
-            if (field.SendsOnInput)
-            {
-                _ = _probe.SendAsync(field, isCommit: false);
-            }
-
-            _answer.SetResult(InteropAnswer.Of(true));
+            return failure is null ? new MemoryStream(bytes, writable: false) : throw failure;
         }
 
-        internal Task<JsonElement> Hold(Field field)
-        {
-            _field = field;
-            field.IsListening = false;
-
-            return _answer.Task;
-        }
+        /// <inheritdoc />
+        public ValueTask DisposeAsync()
+            => ValueTask.CompletedTask;
     }
 
     /// <summary>Attaches a field's edits, which go on from where its previous attach left them.</summary>
-    private sealed class AttachHandler(TextFieldProbe probe)
-        : JSRuntimeInvocationHandlerBase<JsonElement>(invocation => invocation.Identifier == "attach" && FakeDomBrowser.GetRequestField(invocation.Arguments, "capability") is "edits", isCatchAllHandler: false)
+    private sealed class AttachHandler(TextFieldDriver driver)
+        : JSRuntimeInvocationHandlerBase<JsonElement>(invocation => invocation.Identifier == "attach" && invocation.Arguments is [.., DomAttachRequest { Capability: EditsCapability }], isCatchAllHandler: false)
     {
         protected override Task<JsonElement> HandleAsync(JSRuntimeInvocation invocation)
         {
             var runtimeKey = (string)invocation.Arguments[0]!;
-            var token = (string)FakeDomBrowser.GetRequestField(invocation.Arguments, "token")!;
-            var field = probe.FindField(runtimeKey, token);
+            var request = (DomAttachRequest)invocation.Arguments[^1]!;
+            var options = JsonSerializer.SerializeToElement(request.Options, request.Options.GetType(), JsonSerializerOptions.Web);
+            var field = driver.FindField(runtimeKey, request.Token);
 
             if (field is null)
             {
-                var text = (string)FakeDomBrowser.GetOption(invocation.Arguments, "text")!;
-                field = new Field(runtimeKey, token, ((DotNetObjectReference<DomReceiver>)invocation.Arguments[1]!).Value)
+                var text = options.GetProperty("text").GetString()!;
+                field = new Field(runtimeKey, request.Token, ((DotNetObjectReference<DomReceiver>)invocation.Arguments[1]!).Value)
                 {
                     Value = text,
                     Sent = text,
-                    Revision = (int)FakeDomBrowser.GetOption(invocation.Arguments, "revision")!,
+                    Revision = options.GetProperty("revision").GetInt32(),
                 };
-                probe._fields.Add(field);
+                driver._fields.Add(field);
             }
 
-            field.ElementId = ((ElementReference)FakeDomBrowser.GetRequestField(invocation.Arguments, "target")!).Id;
-            field.SendsOnInput = (bool)FakeDomBrowser.GetOption(invocation.Arguments, "sendsOnInput")!;
+            field.ElementId = request.Target.Id;
+            field.SendsOnInput = options.GetProperty("sendsOnInput").GetBoolean();
 
-            if (probe._heldAttach is { } heldAttach)
+            if (driver._heldAttach is { } heldAttach)
             {
-                probe._heldAttach = null;
+                driver._heldAttach = null;
 
                 return heldAttach.Hold(field);
             }
 
-            return Task.FromResult(InteropAnswer.Of(true));
+            return Task.FromResult(CreateAnswer(true));
         }
     }
 
     /// <summary>Commits what a field holds where it holds an edit not yet committed, sending the commit ahead of answering the revision it then stands at, as the browser's message does.</summary>
-    private sealed class FlushHandler(TextFieldProbe probe)
+    private sealed class FlushHandler(TextFieldDriver driver)
         : JSRuntimeInvocationHandlerBase<JsonElement>(invocation => invocation.Identifier == "invoke" && invocation.Arguments[3] is "flush", isCatchAllHandler: false)
     {
         protected override Task<JsonElement> HandleAsync(JSRuntimeInvocation invocation)
         {
-            if (probe.FindField(invocation.Arguments[0], invocation.Arguments[1]) is not { } field)
+            if (driver.FindField(invocation.Arguments[0], invocation.Arguments[1]) is not { } field)
             {
-                return Task.FromResult(InteropAnswer.Of<int?>(null));
+                return Task.FromResult(CreateAnswer<int?>(null));
             }
 
             if (field.Value != field.Sent || !field.IsCommitted)
             {
-                _ = probe.SendAsync(field, isCommit: true);
+                _ = driver.SendAsync(field, isCommit: true);
             }
 
-            return Task.FromResult(InteropAnswer.Of<int?>(field.Revision));
+            return Task.FromResult(CreateAnswer<int?>(field.Revision));
         }
     }
 
     /// <summary>Writes a text of the owner's own into a field, answering the revision it then stands at.</summary>
-    private sealed class WriteHandler(TextFieldProbe probe)
+    private sealed class WriteHandler(TextFieldDriver driver)
         : JSRuntimeInvocationHandlerBase<JsonElement>(invocation => invocation.Identifier == "invoke" && invocation.Arguments[3] is "write", isCatchAllHandler: false)
     {
         protected override Task<JsonElement> HandleAsync(JSRuntimeInvocation invocation)
         {
-            if (probe.FindField(invocation.Arguments[0], invocation.Arguments[1]) is not { } field || field.RefusesWrites)
+            if (driver.FindField(invocation.Arguments[0], invocation.Arguments[1]) is not { } field || field.RefusesWrites)
             {
-                return Task.FromResult(InteropAnswer.Of<int?>(null));
+                return Task.FromResult(CreateAnswer<int?>(null));
             }
 
             field.Value = field.Sent = (string)invocation.Arguments[4]!;
 
-            return Task.FromResult(InteropAnswer.Of<int?>(++field.Revision));
+            return Task.FromResult(CreateAnswer<int?>(++field.Revision));
         }
     }
 
     /// <summary>Sends the owner a field's whole text where the owner's copy stands at another revision, ahead of answering, as the browser's message does.</summary>
-    private sealed class ResendHandler(TextFieldProbe probe)
+    private sealed class ResendHandler(TextFieldDriver driver)
         : JSRuntimeInvocationHandlerBase<JsonElement>(invocation => invocation.Identifier == "invoke" && invocation.Arguments[3] is "resend", isCatchAllHandler: false)
     {
         protected override async Task<JsonElement> HandleAsync(JSRuntimeInvocation invocation)
         {
-            if (probe.FindField(invocation.Arguments[0], invocation.Arguments[1]) is not { } field || (int)invocation.Arguments[4]! == field.Revision)
+            if (driver.FindField(invocation.Arguments[0], invocation.Arguments[1]) is not { } field || (int)invocation.Arguments[4]! == field.Revision)
             {
-                return InteropAnswer.Of(false);
+                return CreateAnswer(false);
             }
 
-            var text = field.BreaksNextReplacement ? CreateBrokenTransfer(field.Sent) : InlineTransfer.Of(field.Sent);
+            var text = field.BreaksNextReplacement ? CreateBrokenTransfer(field.Sent) : CreateInlineTransfer(field.Sent);
             field.BreaksNextReplacement = false;
             await field.Receiver.ReplaceAsync(field.Token, field.Revision, text).ConfigureAwait(false);
 
-            return InteropAnswer.Of(true);
+            return CreateAnswer(true);
         }
     }
 }

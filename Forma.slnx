@@ -6,6 +6,7 @@
     <Project Path="src\Framework\Forma.Framework.Browser.Interop\Forma.Framework.Browser.Interop.csproj" />
     <Project Path="src\Framework\Forma.Framework.Browser.Blazor.Server\Forma.Framework.Browser.Blazor.Server.csproj" />
     <Project Path="src\Framework\Forma.Framework.Browser.Maui\Forma.Framework.Browser.Maui.csproj" />
+    <Project Path="src\Framework\Forma.Framework.Browser.Testing\Forma.Framework.Browser.Testing.csproj" />
     <Project Path="src\Framework\Forma.Framework.JavaScript.Interop\Forma.Framework.JavaScript.Interop.csproj" />
     <Project Path="src\Framework\Forma.Framework.State.WebView\Forma.Framework.State.WebView.csproj" />
     <Project Path="src\Framework\Forma.Framework.State.Browser.Interop\Forma.Framework.State.Browser.Interop.csproj" />
@@ -137,6 +138,7 @@
     <Project Path="eng\Forma.Analyzers\Forma.Analyzers.csproj" />
     <Project Path="eng\Forma.Analyzers.Tests\Forma.Analyzers.Tests.csproj" />
     <Project Path="tests\bunit\AddOns\Forma.AddOns.Composer.Plugins.Explorer.BUnit.Tests\Forma.AddOns.Composer.Plugins.Explorer.BUnit.Tests.csproj" />
+    <Project Path="tests\bunit\Framework\Forma.Framework.Browser.Testing.BUnit.Tests\Forma.Framework.Browser.Testing.BUnit.Tests.csproj" />
     <Project Path="tests\unit\AddOns\Forma.AddOns.Composer.Plugins.Explorer.Tests\Forma.AddOns.Composer.Plugins.Explorer.Tests.csproj" />
     <Project Path="tests\unit\AddOns\Forma.AddOns.Share.Targets.Tests\Forma.AddOns.Share.Targets.Tests.csproj" />
     <Project Path="tests\unit\Framework\Forma.Framework.Explorer.Tests\Forma.Framework.Explorer.Tests.csproj" />

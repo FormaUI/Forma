@@ -23,7 +23,7 @@ builder.Services.AddFormaWebAssemblyIntegration();
 
 `AddFormaWebAssemblyIntegration()` registers what `AddFormaUIServices()` registers for every render mode, each only where
 nothing is registered for it yet, and the culture's WebAssembly half,
-[`Forma.Framework.Culture.Blazor.WebAssembly`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Culture.Blazor.WebAssembly/README.md):
+[`Forma.Framework.Culture.Blazor.WebAssembly`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Culture.Blazor.WebAssembly/README.md):
 the runtime registers its culture state with the page's culture coordinator as it starts, before it
 renders, so it follows every switch on the page, and each pair it applies becomes the process's default
 cultures too, so an event or a timer after a switch runs in the new pair.
@@ -41,7 +41,7 @@ builder.Services.AddFormaWebAssemblyIntegration(options =>
 });
 ```
 
-The [library's README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/README.md#webassembly-components) sets a Web
+The [library's README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/README.md#webassembly-components) sets a Web
 App up with both halves, in either arrangement, the host's locale files included.
 
 ## A standalone app
@@ -54,4 +54,4 @@ addresses, since nothing gives its document a base in each culture.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/LICENSE).

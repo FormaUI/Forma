@@ -7,6 +7,22 @@ that breaks what the release before it allowed says how to migrate, as
 [Dev-Workflows' rules](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.6/docs/releases.md#the-release-record)
 set out. What Forma gained before its first release, month by month, is in [the feature history](FEATURE-HISTORY.md).
 
+## `1.0.0-rc.6`
+
+*Unreleased*
+
+### Added features
+
+- The new package `formaui-net.Framework.Browser.Testing` holds `TextFieldDriver`, the stand-in for Forma's text
+  fields a host's bUnit tests type through, as [its README](src/Framework/Forma.Framework.Browser.Testing/README.md)
+  and [the browser transfer design](docs/accepted/browser-transfer-design.md#the-stand-in-a-hosts-tests-type-through)
+  set out. It sends the edits a reader's typing makes to a `FormaTextBox`, a `FormaNumberInput` or any other text
+  field, as the browser does, and holds a long text on its way until the test releases it, so a test presses a form's
+  Save while an edit is still arriving and checks that the save waits for it. It also holds a field's script loading,
+  breaks a long text's transfer and refuses the application's writes. The package depends on
+  `formaui-net.Framework.Browser.Interop` at exactly its own version, a stable release's included. It answers
+  [a host's request 62](REQUESTS.md#62-a-text-field-driven-by-a-hosts-component-tests).
+
 ## `1.0.0-rc.5`
 
 *December 25, 2026*

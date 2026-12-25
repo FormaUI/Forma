@@ -157,7 +157,7 @@
         {
             // Arrange
             using var ctx = new FormaColorPickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel { Color = "#FF5533" };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaColorPicker @bind-Value="model.Color" Label="Brand color" />
@@ -175,7 +175,7 @@
         {
             // Arrange
             using var ctx = new FormaColorPickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel { Color = "#FF5533" };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaColorPicker @bind-Value="model.Color" Label="Brand color" />
@@ -202,7 +202,7 @@
         {
             // Arrange
             using var ctx = new FormaColorPickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel { Color = showsAlpha ? "#FF5533CC" : "#FF5533" };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaColorPicker @bind-Value="model.Color" ShowAlpha="showsAlpha" Label="Brand color" />
@@ -224,7 +224,7 @@
         {
             // Arrange
             using var ctx = new FormaColorPickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel { Color = "#FF5533" };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaColorPicker @bind-Value="model.Color" Label="Brand color" />
@@ -244,7 +244,7 @@
         {
             // Arrange — the typed value still on its way as the reader presses the form's button
             using var ctx = new FormaColorPickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel { Color = "#FF5533" };
             var saved = new List<string?>();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -290,7 +290,7 @@
         {
             // Arrange — text the field rejected, which it keeps with its message
             using var ctx = new FormaColorPickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel { Color = "#FF5533" };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaColorPicker @bind-Value="model.Color" Label="Brand color" />
@@ -315,7 +315,7 @@
         {
             // Arrange — rejected text as long as a color with its opacity
             using var ctx = new FormaColorPickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel { Color = "#FF553380" };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaColorPicker @bind-Value="model.Color" Label="Brand color" ShowAlpha="true" />
@@ -336,7 +336,7 @@
         {
             // Arrange
             using var ctx = new FormaColorPickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel { Color = "#FF553380" };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaColorPicker @bind-Value="model.Color" Label="Brand color" ShowAlpha="true" />

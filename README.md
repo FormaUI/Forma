@@ -17,13 +17,13 @@ itself out in either reading direction, and draws from one set of design tokens 
 
 **Availability.** Forma's packages are release candidates on nuget.org, so every install asks for a pre-release with
 `--prerelease`. Until `1.0.0`, a release can change the contract wherever a better design calls for it, and
-[the changelog](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/CHANGELOG.md) says how to migrate from each change that
+[the changelog](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/CHANGELOG.md) says how to migrate from each change that
 breaks what the release before it allowed. From `1.0.0`, Forma follows Semantic Versioning.
 
-**Project.** [Roadmap](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/docs/roadmap.md) ·
-[Changelog](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/CHANGELOG.md) ·
-[Decisions](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/DECISIONS.md) ·
-[Requests](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/REQUESTS.md)
+**Project.** [Roadmap](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/roadmap.md) ·
+[Changelog](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/CHANGELOG.md) ·
+[Decisions](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/DECISIONS.md) ·
+[Requests](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/REQUESTS.md)
 
 In this README:
 
@@ -140,7 +140,7 @@ app.MapRazorComponents<App>()
     .AddAdditionalAssemblies(typeof(Forma.Blazor._Imports).Assembly);
 ```
 
-[The Showcase](https://github.com/FormaUI/Forma/tree/v1.0.0-rc.5/src/Blazor/Forma.Blazor.Showcase) is a complete host that
+[The Showcase](https://github.com/FormaUI/Forma/tree/v1.0.0-rc.6/src/Blazor/Forma.Blazor.Showcase) is a complete host that
 renders every component in every state.
 
 ## Use the components
@@ -148,7 +148,7 @@ renders every component in every state.
 Components live in `Forma.Blazor.Components.{Category}` namespaces, such as `Forma.Blazor.Components.Buttons` and
 `Forma.Blazor.Components.Feedback`. The services and values they take live in `Forma.Framework.*` namespaces, such as
 `Forma.Framework.Feedback` and `Forma.Framework.Icons`. Add the ones you use to `_Imports.razor`.
-[The component catalog](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/docs/component-catalog.md) lists every
+[The component catalog](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/component-catalog.md) lists every
 component, one line each.
 
 ### Lay out fields
@@ -208,7 +208,7 @@ form without validating it.
 
 **`FormaTextBox` and `FormaTextArea` offer suggestions as the reader types a trigger,** such as `@`, where
 `Suggestions` names a provider. A provider is an `ISuggestionProvider`, and
-[`Forma.Framework.Suggestions`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Suggestions/README.md)
+[`Forma.Framework.Suggestions`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Suggestions/README.md)
 sets out writing one and merging several:
 
 ```razor
@@ -248,9 +248,9 @@ after it. Escape closes the list, and typing on after it opens none until a trig
 ### Markup and addresses from data
 
 **Markup a component renders from data has passed a sanitizer first.** `FormaComposer` holds every document it shows
-to the registered `IHtmlSanitizer`, as [its README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Blazor/Forma.Blazor.Composer/README.md#saving-what-authors-write)
+to the registered `IHtmlSanitizer`, as [its README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Blazor/Forma.Blazor.Composer/README.md#saving-what-authors-write)
 sets out. `FormaFileViewer` renders a page as the provider that converted it sanitized it, as
-[`Forma.Framework.Resources`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Resources/README.md)
+[`Forma.Framework.Resources`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Resources/README.md)
 sets out, and `FormaVideoPlayer` renders a service's markup as its provider builds it, every part of the address
 encoded.
 
@@ -270,7 +270,7 @@ encoded.
 **An address its kind doesn't allow is written inert.** The element keeps its text and takes no address, so a
 `javascript:` link reads as text that goes nowhere, and the component's log records the refusal at `Debug`, naming the
 address's scheme but never the address. Where a component has a state for having no source, it shows that state:
-`FormaEmoji` draws the emoji in the reader's font, and `FormaVideoPlayer` says the video is unavailable. [`Forma.Framework.Sanitization`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Sanitization/README.md#addresses)
+`FormaEmoji` draws the emoji in the reader's font, and `FormaVideoPlayer` says the video is unavailable. [`Forma.Framework.Sanitization`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Sanitization/README.md#addresses)
 sets out each kind's schemes. A component of the host's own, built on `FormaComponentBase`, holds an address to the
 same rule through `Context.GetAllowedAddress(address, kind)`.
 
@@ -385,7 +385,7 @@ _check = FormaIcon.RenderIcon(Glyph.Check, IconSize.Small, cascadingProvider, re
 `FormaEmoji` draws an emoji through `IEmojiProvider`, in the reader's platform font by default. `FormaEmojiPicker`
 browses the set an `IEmojiCatalog` describes.
 
-The [Twemoji artwork pack](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/AddOns/Forma.AddOns.Emojis.Twemoji/README.md)
+The [Twemoji artwork pack](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/AddOns/Forma.AddOns.Emojis.Twemoji/README.md)
 supplies both. Register it on each side, the server and a client, beside the product's registrar there, in either
 order:
 
@@ -467,12 +467,12 @@ naming neither draws Forma's own theme in its light scheme, with each token a st
 place of Forma's.
 
 A host registers each theme it offers with `AddFormaThemes`, beside Forma's own two, as [the themes package's
-README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Themes/README.md#registering-themes)
+README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Themes/README.md#registering-themes)
 sets out. A server host draws the reader's choice from the first paint: its pipeline adds `UseFormaThemes()` and
 `MapFormaThemes()`, and its `App` writes the choice on `<html>`, as [the server half's
-README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Themes.Blazor.Server/README.md#setting-it-up)
+README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Themes.Blazor.Server/README.md#setting-it-up)
 shows. A component switches the theme in place, in any runtime, through `IThemeSwitch`, as [the coordinator's
-README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Themes.Browser.Interop/README.md#switching)
+README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Themes.Browser.Interop/README.md#switching)
 shows.
 
 `FormaThemePicker` gives the reader that choice: the registered themes and the System, Light and Dark preferences.
@@ -482,7 +482,7 @@ of `ThemePickerLayout.Buttons` offers each theme and each scheme as a button tha
 statically too, the choice in force pressed. A statically rendered picker's forms carry an antiforgery token only where
 the application validates tokens, so where it checks a post by where it comes from instead, a page carrying the picker
 can be kept for every reader, as [the server half's
-README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Themes.Blazor.Server/README.md#caching-pages)
+README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Themes.Blazor.Server/README.md#caching-pages)
 sets out.
 
 ```razor
@@ -508,12 +508,12 @@ lighter shade than a fill does, so a dark scheme sets the ink of each role it us
 lightens.
 
 A chart's series colors are validated as a set against the paper, so a theme with a dark scheme writes the four
-[the charts' README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Blazor/Forma.Blazor.Charts/README.md#colors-and-themes)
+[the charts' README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Blazor/Forma.Blazor.Charts/README.md#colors-and-themes)
 lists for a dark surface as each series' dark side.
 
 The world map's shades derive from the first series, the paper and the ink, so a theme that sets those draws a map
 too, and each shade is a token a theme can set, as
-[the map's README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Blazor/Forma.Blazor.Maps/README.md#colors-and-themes)
+[the map's README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Blazor/Forma.Blazor.Maps/README.md#colors-and-themes)
 lists.
 
 A component's own hooks are named `--forma-{component}-{part}-{property}` and fall back to the theme's tokens, so a host
@@ -583,9 +583,9 @@ The build embeds every file carrying that entry, so a project names none of them
   there without building again.
 
 A host's file overrides the library's and the pack's for the keys it holds.
-[`Forma.Framework.Localization`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Localization/README.md)
+[`Forma.Framework.Localization`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Localization/README.md)
 documents the lookup, the plural syntax and every place a file may sit, and
-[`Forma.Framework.Localization.Json`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Localization.Json/README.md)
+[`Forma.Framework.Localization.Json`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Localization.Json/README.md)
 the JSON file format.
 
 ### Checking the files
@@ -606,7 +606,7 @@ builder.Services.AddFormaLocalization(new LocalizationOptions
 });
 ```
 
-[`Forma.Framework.Localization.Runtime`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Localization.Runtime/README.md#finding-what-is-missing)
+[`Forma.Framework.Localization.Runtime`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Localization.Runtime/README.md#finding-what-is-missing)
 lists the events it logs.
 
 ## Switching the culture
@@ -651,8 +651,8 @@ singleton, since its runtime is one user.
 
 ASP.NET Core's request localization takes a request's cultures from lists fixed at startup. A host choosing them
 that way runs each request in the provider's cultures with `UseFormaRequestCulture()` after it, as
-[`Forma.Framework.Culture`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Culture/README.md)
-and [`Forma.Framework.Culture.Blazor.Server`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Culture.Blazor.Server/README.md)
+[`Forma.Framework.Culture`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Culture/README.md)
+and [`Forma.Framework.Culture.Blazor.Server`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Culture.Blazor.Server/README.md)
 set out:
 
 ```csharp
@@ -667,10 +667,10 @@ app.UseFormaRequestCulture();
 
 ### Culture in the URL
 
-[`Forma.Framework.Culture.Router`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Culture.Router/README.md)
+[`Forma.Framework.Culture.Router`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Culture.Router/README.md)
 takes the page's culture pair from the first URL segment, `/he/orders`, and gives every page one address per route.
 A server host adds the request side from
-[`Forma.Framework.Culture.Router.AspNetCore`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Culture.Router.AspNetCore/README.md):
+[`Forma.Framework.Culture.Router.AspNetCore`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Culture.Router.AspNetCore/README.md):
 
 ```pwsh
 dotnet add package formaui-net.Framework.Culture.Router --prerelease
@@ -719,7 +719,7 @@ same culture arrangement: how the page treats the client's culture.
 | [Coordinated](#coordinated-the-default), the default | Every runtime on the page and the document |
 | [Independent](#independent-client-culture) | That runtime alone |
 
-Each arrangement is an [example host](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/examples/README.md) that the gate
+Each arrangement is an [example host](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/examples/README.md) that the gate
 builds from Forma's packages and drives in a browser. `MyApp` below stands for the example's name.
 
 ### Coordinated, the default
@@ -834,10 +834,10 @@ builder.Services.AddFormaWebAssemblyIntegration(options => options.CultureArrang
 
 A standalone WebAssembly app has no server. Its runtime starts the page's coordinator itself, from the culture it
 starts in, as
-[`Forma.Blazor.WebAssembly`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Blazor/Forma.Blazor.WebAssembly/README.md)
+[`Forma.Blazor.WebAssembly`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Blazor/Forma.Blazor.WebAssembly/README.md)
 sets out. Its host page draws the reader's theme from the first paint through the theme bootstrap, which it loads after
 its themes' stylesheets, as [the coordinator's
-README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Themes.Browser.Interop/README.md#a-standalone-app)
+README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Themes.Browser.Interop/README.md#a-standalone-app)
 shows.
 
 ## Blazor Hybrid
@@ -847,7 +847,7 @@ the components in a `BlazorWebView` in each of its native windows. Every web vie
 application holds, unless each is given a culture of its own, as [a culture per web view](#a-culture-per-web-view)
 sets out, and draws the one theme choice it holds.
 
-Each host below is an [example host](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/examples/README.md) that the gate
+Each host below is an [example host](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/examples/README.md) that the gate
 builds from Forma's packages and drives through WebView2. `MyApp` stands for the example's name.
 
 ```pwsh
@@ -902,7 +902,7 @@ services.AddWindowsFormsBlazorWebView();
 ```
 
 A MAUI application registers on its builder, whose one provider every native window already shares. It also adds
-[`formaui-net.Framework.Browser.Maui`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Browser.Maui/README.md).
+[`formaui-net.Framework.Browser.Maui`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Browser.Maui/README.md).
 Through it, the platform's share sheet saves a file, takes a document to print and shares an address on Android, iOS
 and Mac Catalyst, whose web views do none of the three:
 
@@ -923,10 +923,10 @@ every web view's document.
 - Application-wide shortcuts are passed as
   `AddFormaWebViewIntegration(options => options.InputRouting = new InputRouterOptions { ... })`.
 - Culture routing registers as in a Web App, before or after, under `CultureSwitchMode.InPlace`, as
-  [the culture design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/docs/accepted/culture-design.md#blazor-hybrid) sets out.
+  [the culture design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/accepted/culture-design.md#blazor-hybrid) sets out.
 
 It registers the theme's half too: one theme choice and one switch, `IThemeSwitch`, for the application, which every
-web view draws, as [the theme design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/docs/accepted/theme-design.md#blazor-hybrid)
+web view draws, as [the theme design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/accepted/theme-design.md#blazor-hybrid)
 sets out. An application that keeps the reader's choice registers its `IThemePreferenceStore` once, as a singleton,
 and the choice is read from it as the first web view attaches.
 
@@ -965,7 +965,7 @@ themes whose stylesheets loaded.
 ### 3. Attach each web view to the application's theme
 
 A WPF or Windows Forms web view attaches as it initializes, before its first navigation, through
-[`formaui-net.Framework.Themes.WebView2`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Themes.WebView2/README.md),
+[`formaui-net.Framework.Themes.WebView2`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Themes.WebView2/README.md),
 so every document it creates draws the application's choice from its first paint, and the document it shows follows
 each switch:
 
@@ -986,7 +986,7 @@ webView.BlazorWebViewInitialized += (_, e) => services.GetRequiredService<WebVie
 ```
 
 A MAUI application on Android or Windows registers
-[`formaui-net.Framework.Themes.Blazor.WebView.Maui`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/README.md)
+[`formaui-net.Framework.Themes.Blazor.WebView.Maui`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Themes.Blazor.WebView.Maui/README.md)
 on its builder, referenced for those two platforms, and each web view attaches itself as it starts:
 
 <!-- example: examples/Forma.Examples.Maui/MauiProgram.cs -->
@@ -1119,8 +1119,8 @@ providers.
 
 | Option | What it sets | Documented by |
 |--------|--------------|---------------|
-| `InputRouting` | Application-wide shortcuts, as `new InputRouterOptions { ... }` | [`Forma.Framework.Input`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Input/README.md) |
-| `CultureSwitchPolicy` | Whether a culture switch also writes request localization's culture cookie | [`Forma.Blazor.Server`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Blazor/Forma.Blazor.Server/README.md) |
+| `InputRouting` | Application-wide shortcuts, as `new InputRouterOptions { ... }` | [`Forma.Framework.Input`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Input/README.md) |
+| `CultureSwitchPolicy` | Whether a culture switch also writes request localization's culture cookie | [`Forma.Blazor.Server`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Blazor/Forma.Blazor.Server/README.md) |
 | `CultureArrangement` | How the page treats a WebAssembly client's culture | [WebAssembly components](#webassembly-components) |
 
 **`FormaPageHead`** writes the character set, viewport, title, base address and icon, links Forma's stylesheets, and
@@ -1152,7 +1152,7 @@ file's name, size and type, so a selection of very many files, or of files with 
 holds once the list has arrived. A host expecting such selections raises the limit.
 
 **Forma's own limits hold what the browser sends**, whatever the framework allows, as
-[the security design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/docs/accepted/security-design.md#limits) sets out:
+[the security design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/accepted/security-design.md#limits) sets out:
 
 | Limit | Default | What it caps |
 |-------|---------|--------------|
@@ -1221,32 +1221,33 @@ Each package's README covers installing, registering and using it.
 
 | Package | What it adds |
 |---------|--------------|
-| [`formaui-net.Blazor.DataView`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Blazor/Forma.Blazor.DataView/README.md) | `FormaDataView`, the collection component, with grid, list, card and tree views |
-| [`formaui-net.Blazor.Explorer`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Blazor/Forma.Blazor.Explorer/README.md) | `FormaExplorer`, a file manager over the files a site holds |
-| [`formaui-net.Blazor.Composer`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Blazor/Forma.Blazor.Composer/README.md) | `FormaComposer`, a rich text editor assembled from plugins |
-| [`formaui-net.Blazor.Charts`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Blazor/Forma.Blazor.Charts/README.md) | `FormaLineChart` and `FormaBarChart`, figures over time with a threshold, a band and a table for assistive technology |
-| [`formaui-net.Blazor.Maps`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Blazor/Forma.Blazor.Maps/README.md) | `FormaWorldMap`, the world's countries shaded by a host's values, with a legend and a table for assistive technology |
-| [`formaui-net.Blazor.Authorization`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Blazor/Forma.Blazor.Authorization/README.md) | `FormaAuthorizeRouteView`, the route view that keeps the page and its layout on screen while the next page is authorized |
-| [`formaui-net.AddOns.Composer.Plugins.Explorer`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/AddOns/Forma.AddOns.Composer.Plugins.Explorer/README.md) | Inserting a stored file into `FormaComposer` through `FormaExplorer` |
-| [`formaui-net.AddOns.Emojis.Twemoji`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/AddOns/Forma.AddOns.Emojis.Twemoji/README.md) | Twemoji artwork and catalog for `FormaEmoji` and `FormaEmojiPicker` |
-| [`formaui-net.AddOns.Resources.Markdown`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/AddOns/Forma.AddOns.Resources.Markdown/README.md) | Markdown documents rendered as pages in `FormaFileViewer` |
-| [`formaui-net.AddOns.Resources.Office`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/AddOns/Forma.AddOns.Resources.Office/README.md) | Word, Excel and PowerPoint documents rendered as pages in `FormaFileViewer` |
-| [`formaui-net.AddOns.Share.Targets`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/AddOns/Forma.AddOns.Share.Targets/README.md) | Social networks, messengers and cloud drives for `FormaShareMenu` |
-| [`formaui-net.Framework.Browser.Maui`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Browser.Maui/README.md) | Saving, printing and sharing through the platform's share sheet in a MAUI application on Android, iOS and Mac Catalyst |
-| [`formaui-net.Framework.Currencies`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Currencies/README.md) | Currency codes, their minor units, and the symbol each culture writes them with |
-| [`formaui-net.Framework.Culture.Router`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Culture.Router/README.md) | The culture in the URL |
-| [`formaui-net.Framework.Culture.Router.AspNetCore`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Culture.Router.AspNetCore/README.md) | The culture in the URL, on an ASP.NET Core server |
-| [`formaui-net.Framework.Localization.StringLocalizerAdapter`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Localization.StringLocalizerAdapter/README.md) | Forma's localization behind Microsoft's `IStringLocalizer`, for code written against it |
-| [`formaui-net.Framework.Suggestions`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Suggestions/README.md) | `ISuggestionProvider`, a host's source of the suggestions a field offers at the caret as a trigger is typed, and the provider that merges several providers' answers |
+| [`formaui-net.Blazor.DataView`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Blazor/Forma.Blazor.DataView/README.md) | `FormaDataView`, the collection component, with grid, list, card and tree views |
+| [`formaui-net.Blazor.Explorer`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Blazor/Forma.Blazor.Explorer/README.md) | `FormaExplorer`, a file manager over the files a site holds |
+| [`formaui-net.Blazor.Composer`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Blazor/Forma.Blazor.Composer/README.md) | `FormaComposer`, a rich text editor assembled from plugins |
+| [`formaui-net.Blazor.Charts`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Blazor/Forma.Blazor.Charts/README.md) | `FormaLineChart` and `FormaBarChart`, figures over time with a threshold, a band and a table for assistive technology |
+| [`formaui-net.Blazor.Maps`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Blazor/Forma.Blazor.Maps/README.md) | `FormaWorldMap`, the world's countries shaded by a host's values, with a legend and a table for assistive technology |
+| [`formaui-net.Blazor.Authorization`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Blazor/Forma.Blazor.Authorization/README.md) | `FormaAuthorizeRouteView`, the route view that keeps the page and its layout on screen while the next page is authorized |
+| [`formaui-net.AddOns.Composer.Plugins.Explorer`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/AddOns/Forma.AddOns.Composer.Plugins.Explorer/README.md) | Inserting a stored file into `FormaComposer` through `FormaExplorer` |
+| [`formaui-net.AddOns.Emojis.Twemoji`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/AddOns/Forma.AddOns.Emojis.Twemoji/README.md) | Twemoji artwork and catalog for `FormaEmoji` and `FormaEmojiPicker` |
+| [`formaui-net.AddOns.Resources.Markdown`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/AddOns/Forma.AddOns.Resources.Markdown/README.md) | Markdown documents rendered as pages in `FormaFileViewer` |
+| [`formaui-net.AddOns.Resources.Office`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/AddOns/Forma.AddOns.Resources.Office/README.md) | Word, Excel and PowerPoint documents rendered as pages in `FormaFileViewer` |
+| [`formaui-net.AddOns.Share.Targets`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/AddOns/Forma.AddOns.Share.Targets/README.md) | Social networks, messengers and cloud drives for `FormaShareMenu` |
+| [`formaui-net.Framework.Browser.Maui`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Browser.Maui/README.md) | Saving, printing and sharing through the platform's share sheet in a MAUI application on Android, iOS and Mac Catalyst |
+| [`formaui-net.Framework.Browser.Testing`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Browser.Testing/README.md) | `TextFieldDriver`, which types into Forma's text fields in a host's bUnit tests and holds an edit on its way, as the browser does |
+| [`formaui-net.Framework.Currencies`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Currencies/README.md) | Currency codes, their minor units, and the symbol each culture writes them with |
+| [`formaui-net.Framework.Culture.Router`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Culture.Router/README.md) | The culture in the URL |
+| [`formaui-net.Framework.Culture.Router.AspNetCore`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Culture.Router.AspNetCore/README.md) | The culture in the URL, on an ASP.NET Core server |
+| [`formaui-net.Framework.Localization.StringLocalizerAdapter`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Localization.StringLocalizerAdapter/README.md) | Forma's localization behind Microsoft's `IStringLocalizer`, for code written against it |
+| [`formaui-net.Framework.Suggestions`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Suggestions/README.md) | `ISuggestionProvider`, a host's source of the suggestions a field offers at the caret as a trigger is typed, and the provider that merges several providers' answers |
 
 ## Contributing
 
 Forma is developed at [github.com/FormaUI/Forma](https://github.com/FormaUI/Forma).
-[`CLAUDE.md`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/CLAUDE.md) sets out the working rules and the verification
+[`CLAUDE.md`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/CLAUDE.md) sets out the working rules and the verification
 gate a change passes, and
-[`docs/repository-structure.md`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/docs/repository-structure.md) the
+[`docs/repository-structure.md`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/repository-structure.md) the
 solution's layout and its build commands.
 
 ## License
 
-Forma is licensed under the [Apache License 2.0](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).
+Forma is licensed under the [Apache License 2.0](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/LICENSE).

@@ -178,12 +178,12 @@ to solid, so the classes read in order without color, and the legend's keys repe
 value stays plain, and the borders take the text color, but for the two densest classes', which take the surface, so
 neighbors in those classes stay apart.
 
-The [world map design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/docs/accepted/world-map-design.md) describes the map in full.
+The [world map design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/accepted/world-map-design.md) describes the map in full.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE). The
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/LICENSE). The
 countries' shapes and label points come from [Natural Earth](https://www.naturalearthdata.com), in the public domain,
 and their codes and English names from [Unicode CLDR](https://cldr.unicode.org), under the Unicode License, as
-[`THIRD-PARTY-NOTICES.md`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Blazor/Forma.Blazor.Maps/THIRD-PARTY-NOTICES.md)
+[`THIRD-PARTY-NOTICES.md`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Blazor/Forma.Blazor.Maps/THIRD-PARTY-NOTICES.md)
 sets out.

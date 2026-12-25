@@ -163,7 +163,7 @@
         {
             // Arrange
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Booking();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -189,7 +189,7 @@
         {
             // Arrange
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Booking { Starts = new DateTime(2026, 3, 15, 9, 30, 0, DateTimeKind.Utc) };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -210,7 +210,7 @@
         {
             // Arrange
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Booking { Departure = new DateTimeOffset(2026, 3, 15, 9, 30, 0, TimeSpan.FromHours(5.5)) };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -272,7 +272,7 @@
         {
             // Arrange
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Booking { Departure = new DateTimeOffset(2026, 3, 29, 1, 0, 0, TimeSpan.FromHours(1)) };
             var cut = ctx.Render<FormaDateTimePicker<DateTimeOffset?>>(parameters => parameters
@@ -297,7 +297,7 @@
         {
             // Arrange
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Booking { Departure = new DateTimeOffset(2026, 10, 25, 2, 15, 0, TimeSpan.FromHours(1)) };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -318,7 +318,7 @@
         {
             // Arrange
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Booking { Departure = new DateTimeOffset(2026, 10, day, hour, 0, 0, TimeSpan.FromHours(offsetHours)) };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -359,7 +359,7 @@
             using var ctx = new FormaDateTimePickerTests();
             using var culture = new CultureFixture("en-US");
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new Booking();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaDateTimePicker @bind-Value="model.Starts" Label="Starts" />
@@ -384,7 +384,7 @@
         {
             // Arrange
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Booking();
             var editContext = new EditContext(model);
@@ -433,7 +433,7 @@
             using var ctx = new FormaDateTimePickerTests();
             using var culture = new CultureFixture("en-US");
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new Booking();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaDateTimePicker @bind-Value="model.Starts" Label="Starts" />
@@ -454,7 +454,7 @@
             using var ctx = new FormaDateTimePickerTests();
             using var culture = new CultureFixture("en-US");
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new Booking();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaDateTimePicker @bind-Value="model.Starts" Label="Starts" />
@@ -475,7 +475,7 @@
             using var ctx = new FormaDateTimePickerTests();
             using var culture = new CultureFixture("en-US");
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var model = new Booking();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaDateTimePicker @bind-Value="model.Starts" Label="Starts" />
@@ -496,7 +496,7 @@
             using var ctx = new FormaDateTimePickerTests();
             using var culture = new CultureFixture("en-US");
             var probe = new DomProbe<FocusState>(ctx);
-            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var fields = new TextFieldDriver(ctx, probe.Engine);
             var bound = new DateTime(2026, 3, 15, 9, 30, 0);
             var model = new Booking { Starts = bound };
             var editContext = new EditContext(model);
@@ -524,7 +524,7 @@
         {
             // Arrange
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Booking { Starts = new DateTime(2026, 3, 15, 9, 30, 0) };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaDateTimePicker @bind-Value="model.Starts" Label="Starts" />
@@ -545,7 +545,7 @@
         {
             // Arrange
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var bound = new DateTime(2026, 3, 15, 8, 0, 0);
             var model = new Booking { Reminder = bound };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -567,7 +567,7 @@
         {
             // Arrange
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var bound = new DateTime(2026, 3, 15, 9, 30, 0);
             var model = new Booking { Starts = bound };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -592,7 +592,7 @@
         {
             // Arrange
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var bound = new DateTime(2026, 3, 15, 9, 30, 0);
             var model = new Booking { Starts = bound };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -614,7 +614,7 @@
         {
             // Arrange
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var bound = new DateTime(2026, 3, 15, 9, 30, 0);
             var model = new Booking { Starts = bound };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -637,7 +637,7 @@
             // Arrange — the typed time still on its way as the reader presses the form's button
             using var ctx = new FormaDateTimePickerTests();
             using var culture = new CultureFixture("en-US");
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Booking { Starts = new DateTime(2026, 3, 15, 9, 30, 0) };
             var saved = new List<DateTime?>();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -664,7 +664,7 @@
             // Arrange — the form's messages as each change of its validation state leaves them
             using var ctx = new FormaDateTimePickerTests();
             using var culture = new CultureFixture("en-US");
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Booking { Starts = new DateTime(2026, 3, 15, 9, 30, 0) };
             var form = new EditContext(model);
             var states = new List<IReadOnlyList<string>>();
@@ -689,7 +689,7 @@
         {
             // Arrange
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new Booking { Starts = new DateTime(2026, 3, 15, 9, 30, 0) };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaDateTimePicker @bind-Value="model.Starts" Label="Starts" />
@@ -737,7 +737,7 @@
         {
             // Arrange
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Booking { Starts = new DateTime(2026, 3, 17, 9, 0, 0) };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -756,7 +756,7 @@
         {
             // Arrange — the Um al-Qura calendar ends in November 2077
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("ar-SA");
             var latest = new DateTime(2080, 1, 1, 10, 0, 0);
             var model = new Booking { Starts = new DateTime(2080, 1, 2, 9, 0, 0) };
@@ -805,7 +805,7 @@
         {
             // Arrange
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var bound = new DateTime(2026, 3, 15, 9, 0, 0);
             var model = new Booking { Starts = bound };
@@ -827,7 +827,7 @@
         {
             // Arrange
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Booking { Starts = new DateTime(2026, 3, 15, 9, 0, 0) };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -849,7 +849,7 @@
         {
             // Arrange — Hebrew reads the text as half past one in the afternoon, and English refuses it
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture(PinnedCultures.Hebrew);
             var model = new Booking { Starts = new DateTime(2026, 3, 15, 9, 0, 0) };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -874,7 +874,7 @@
         {
             // Arrange
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture(PinnedCultures.Hebrew);
             var model = new Booking();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -901,7 +901,7 @@
         {
             // Arrange — English would refuse the text as no time at all
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture(PinnedCultures.Hebrew);
             var bound = new DateTime(2026, 3, 15, 9, 0, 0);
             var model = new Booking { Starts = bound };
@@ -928,7 +928,7 @@
         {
             // Arrange
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Booking();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -950,7 +950,7 @@
         {
             // Arrange
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture(PinnedCultures.Hebrew);
             var model = new Booking { Starts = new DateTime(2026, 3, 15, 9, 0, 0) };
             var cut = ctx.Render<FormaDateTimePicker<DateTime?>>(parameters => parameters
@@ -1092,7 +1092,7 @@
         {
             // Arrange — Canadian French writes half past nine in the evening as 21 h 30
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var writingCulture = CultureInfo.GetCultureInfo("fr-CA");
             using var culture = new CultureFixture(writingCulture);
             var model = new Booking();
@@ -1116,7 +1116,7 @@
         {
             // Arrange — a time the field rejected, whose message it keeps
             using var ctx = new FormaDateTimePickerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Booking { Starts = new DateTime(2026, 3, 15, 9, 30, 0) };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">

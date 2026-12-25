@@ -12,7 +12,7 @@ dotnet add package formaui-net.Framework.Composer.Extensibility --prerelease
 ```
 
 A host running the composer installs
-[`formaui-net.Blazor.Composer`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Blazor/Forma.Blazor.Composer/README.md),
+[`formaui-net.Blazor.Composer`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Blazor/Forma.Blazor.Composer/README.md),
 which brings this package with it.
 
 ## Writing a plugin
@@ -94,7 +94,7 @@ services.
 ## The plugin kinds
 
 Every plugin is an `IComposerPlugin`, an `IPlugin` from
-[`Forma.Framework.Plugins`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Plugins/README.md),
+[`Forma.Framework.Plugins`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Plugins/README.md),
 and one of three kinds.
 
 | Type | What it is |
@@ -105,7 +105,7 @@ and one of three kinds.
 
 A feature plugin can also be an `ISuggestionProvider`, offering suggestions as the author types one of its triggers,
 or an `IComposerTextLabelPlugin`, showing each stretch of the rich text editor's text its pattern matches by a label
-it gives, as [the composer's README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Blazor/Forma.Blazor.Composer/README.md#labeled-text)
+it gives, as [the composer's README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Blazor/Forma.Blazor.Composer/README.md#labeled-text)
 sets out.
 
 `IComposerPlugin` carries what every kind contributes. Only `Id` and `IsAvailableAsync` are
@@ -253,4 +253,4 @@ selection before it, and redo both after it. `IComposerHistory`'s `Undo` and `Re
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/LICENSE).

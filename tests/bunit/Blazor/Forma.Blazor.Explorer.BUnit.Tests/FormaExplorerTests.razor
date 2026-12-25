@@ -633,7 +633,7 @@
         {
             // Arrange
             using var ctx = new FormaExplorerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             IReadOnlyList<ResourceInfo> resources =
             [
                 new ImageResourceInfo("https://example.com/cover.jpg"),
@@ -1295,7 +1295,7 @@
         {
             // Arrange
             using var ctx = new FormaExplorerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             IReadOnlyList<ResourceInfo> resources =
             [
                 new ImageResourceInfo("https://example.com/old-name.jpg")
@@ -1344,7 +1344,7 @@
         {
             // Arrange — the typed name still on its way as the reader presses Save
             using var ctx = new FormaExplorerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             IReadOnlyList<ResourceInfo> resources =
             [
                 new ImageResourceInfo("https://example.com/old-name.jpg")
@@ -1396,7 +1396,7 @@
         {
             // Arrange
             using var ctx = new FormaExplorerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var folder = new FolderResourceInfo("races") { Name = "Races" };
             CatalogFolderCreateRequest? createReq = null;
             CatalogRenameRequest? renameReq = null;
@@ -1443,7 +1443,7 @@
         {
             // Arrange
             using var ctx = new FormaExplorerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var folder = new FolderResourceInfo("races") { Name = "Races" };
             CatalogFolderCreateRequest? createReq = null;
 
@@ -1468,7 +1468,7 @@
         {
             // Arrange
             using var ctx = new FormaExplorerTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var folder = CatalogItem.ForFolder(new FolderResourceInfo("races") { Name = "Races" });
             IReadOnlyList<ICatalogItem> folders = [folder];
             CatalogFolderCreateRequest? createReq = null;

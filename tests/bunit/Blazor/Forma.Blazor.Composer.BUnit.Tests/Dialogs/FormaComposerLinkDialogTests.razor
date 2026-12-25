@@ -6,7 +6,7 @@
 @code {
     public sealed class Component
     {
-        private static Task FillAsync(TextFieldProbe fields, IRenderedComponent<ContainerFragment> cut, string label, string value)
+        private static Task FillAsync(TextFieldDriver fields, IRenderedComponent<ContainerFragment> cut, string label, string value)
         {
             var field = cut.FindAll("label.forma-field-label")
                 .Single(candidate => candidate.TextContent.Trim().TrimEnd('*', ' ') == label);
@@ -75,7 +75,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerLinkDialogTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var inserted = false;
 
             // Act
@@ -99,7 +99,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerLinkDialogTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             LinkDialogResult? result = null;
 
             // Act
@@ -118,7 +118,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerLinkDialogTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             LinkDialogResult? result = null;
 
             // Act
@@ -152,7 +152,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerLinkDialogTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             LinkDialogResult? result = null;
 
             // Act
@@ -171,7 +171,7 @@
         {
             // Arrange
             using var ctx = new FormaComposerLinkDialogTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             LinkDialogResult? result = null;
             var selected = new LinkDialogResult { IsAnchor = false, Name = "stage twelve", Href = string.Empty, OpenInNewTab = false };
 

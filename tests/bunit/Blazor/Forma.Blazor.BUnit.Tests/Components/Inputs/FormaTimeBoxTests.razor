@@ -11,7 +11,7 @@
         {
             // Arrange
             using var ctx = new FormaTimeBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var entered = new List<string?>();
             var cut = ctx.Render(@<FormaTimeBox ElementId="start" Text="1" Suggestions="[]" FormatTime="@(time => time.ToString("t", CultureInfo.InvariantCulture))" ListLabel="Times" OnInput="@((string? text) => entered.Add(text))" />);
 
@@ -49,7 +49,7 @@
         {
             // Arrange
             using var ctx = new FormaTimeBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var cut = ctx.Render<FormaTimeBox>(parameters => parameters
                 .Add(p => p.ElementId, "start")
                 .Add(p => p.Text, "1")
@@ -73,14 +73,14 @@
         {
             // Arrange — the field's edits still attaching as the reader presses ArrowDown
             using var ctx = new FormaTimeBoxTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var router = new InputRouterProbe(ctx);
             var attach = fields.HoldAttach();
             var cut = ctx.Render(@<FormaTimeBox ElementId="start" Text="9:00 AM" Time="new TimeOnly(9, 0)" Suggestions="[new TimeOnly(9, 0), new TimeOnly(9, 30)]" FormatTime="@(time => time.ToString("t", CultureInfo.InvariantCulture))" ListLabel="Times" />);
             var opening = router.RouteAsync("time-box.next", "ArrowDown");
 
             // Act
-            await cut.ReleaseAsync(attach.Release);
+            await attach.ReleaseAsync();
             await opening;
 
             // Assert
@@ -95,7 +95,7 @@
         {
             // Arrange
             using var ctx = new FormaTimeBoxTests();
-            _ = new TextFieldProbe(ctx);
+            _ = new TextFieldDriver(ctx);
             var router = new InputRouterProbe(ctx);
             List<TimeOnly> suggestions = [new(9, 0)];
             var cut = ctx.Render<FormaTimeBox>(parameters => parameters

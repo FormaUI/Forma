@@ -32,7 +32,7 @@ its build records. The settings are `Forma.Framework.Localization`'s `Localizati
 
 The runtime names no format. An application reads the formats of the packages it references, directly or through
 another package such as a locale pack, and no other, so one whose files are all written in another format carries no
-JSON. [`Forma.Framework.Localization`'s README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Localization/README.md#locale-files-in-another-format)
+JSON. [`Forma.Framework.Localization`'s README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Localization/README.md#locale-files-in-another-format)
 sets out how a format declares itself.
 
 ## Localizing a type
@@ -76,7 +76,7 @@ public sealed class UploadStatus(IStringLocale<UploadStatus> locale)
 Under `es`, `Progress(3, 9)` renders `Se guardaron 3 de 9.` and `FileCount(1)` renders `1 archivo`; under `en` they
 render `Stored 3 of 9.` and `1 file` from the keys themselves. `Forma.Framework.Localization` documents the hole,
 plural and gender syntax, where else a file may sit, and how a host overrides one, and
-[`Forma.Framework.Localization.Json`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Localization.Json/README.md)
+[`Forma.Framework.Localization.Json`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Localization.Json/README.md)
 the JSON file.
 
 ## How a lookup resolves
@@ -151,4 +151,4 @@ and `LocalePacks`; with no format it reads no locale file.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/LICENSE).

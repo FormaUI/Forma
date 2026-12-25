@@ -172,7 +172,7 @@
         {
             // Arrange
             using var ctx = new FormaTextAreaTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel { Text = "Notes" };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTextArea @bind-Value="model.Text" Label="Notes" MaxLength="280" />
@@ -241,7 +241,7 @@
         {
             // Arrange
             using var ctx = new FormaTextAreaTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTextArea @bind-Value="model.Text" Label="Notes" />
@@ -277,7 +277,7 @@
         {
             // Arrange
             using var ctx = new FormaTextAreaTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTextArea @bind-Value="model.Text" Label="Notes" ShowCharacterCount="true" />
@@ -299,7 +299,7 @@
             // Arrange
             using var culture = new CultureScope("he");
             using var ctx = new FormaTextAreaTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTextArea @bind-Value="model.Text" Label="Notes" ShowCharacterCount="true" />
@@ -349,7 +349,7 @@
         {
             // Arrange
             using var ctx = new FormaTextAreaTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel { Text = "hello" };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTextArea @bind-Value="model.Text" Label="Notes" MaxLength="280" ShowCharacterCount="true" />
@@ -369,7 +369,7 @@
         {
             // Arrange
             using var ctx = new FormaTextAreaTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var cut = ctx.Render<FormaTextArea>(parameters => parameters
                 .Add(p => p.Value, model.Text)
@@ -409,7 +409,7 @@
         {
             // Arrange
             using var ctx = new FormaTextAreaTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTextArea @bind-Value="model.Text" Label="Notes" MaxLength="280" ShowCharacterCount="true" />
@@ -515,7 +515,7 @@
         {
             // Arrange
             using var ctx = new FormaTextAreaTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTextArea @bind-Value="model.Text" Label="Notes" />
@@ -533,7 +533,7 @@
         {
             // Arrange
             using var ctx = new FormaTextAreaTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTextArea @bind-Value="model.Text" Label="Notes" UpdateOn="TextUpdate.Change" />
@@ -574,7 +574,7 @@
         {
             // Arrange
             using var ctx = new FormaTextAreaTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel();
             var editContext = new EditContext(model);
             var changedFields = new List<string>();
@@ -805,7 +805,7 @@
         {
             // Arrange — an edit sent to an area whose browser holds the reader out of it
             using var ctx = new FormaTextAreaTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var model = new FakeModel { Text = "Ada" };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
                 <FormaTextArea @bind-Value="model.Text" Label="Notes" ReadOnly="true" />

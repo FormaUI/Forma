@@ -7,7 +7,7 @@ follows Blazor's enhanced navigation, holding queued requests while one is under
 after page updates.
 
 Acceptance is ordered and delivery is asynchronous: `accept()` can return while receivers are still applying the value.
-The [culture design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/docs/accepted/culture-design.md#the-coordinator) sets out the
+The [culture design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/accepted/culture-design.md#the-coordinator) sets out the
 rules it holds.
 
 ## Install
@@ -52,4 +52,4 @@ does, and adds its own requests and its receiver's deliveries.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/LICENSE).

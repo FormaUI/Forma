@@ -1,0 +1,84 @@
+@inherits BunitContext
+@code {
+    public sealed class HeldEdits
+    {
+        [Fact]
+        public async Task Should_keep_a_form_s_submit_waiting_for_a_held_edit_and_hand_it_the_text_typed()
+        {
+            // Arrange
+            using var ctx = new TextFieldDriverTests();
+            var fields = new TextFieldDriver(ctx);
+            var order = new Order();
+            string? saved = null;
+            var cut = ctx.Render(@<EditForm Model="order" OnValidSubmit="@(() => saved = order.Customer)">
+                <FormaTextBox @bind-Value="order.Customer" Label="Customer" />
+                <button type="submit">Save</button>
+            </EditForm>);
+            var typing = fields.CommitHeld(cut.Find("input"), "Ada");
+            var saving = cut.Find("button[type=submit]").ClickAsync(new());
+            var isSavedAtOnce = saving.IsCompleted;
+
+            // Act
+            await typing.ReleaseAsync();
+            await saving;
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.False(isSavedAtOnce),
+                () => Assert.Equal("Ada", saved));
+        }
+    }
+
+    public sealed class HeldAttaches
+    {
+        [Fact]
+        public async Task Should_keep_a_form_s_submit_waiting_for_a_field_still_attaching_and_hand_it_the_number_typed()
+        {
+            // Arrange — the field's script still loading as the reader types
+            using var ctx = new TextFieldDriverTests();
+            var fields = new TextFieldDriver(ctx);
+            var order = new Order { Quantity = 1 };
+            int? saved = null;
+            var attach = fields.HoldAttach();
+            var cut = ctx.Render(@<EditForm Model="order" OnValidSubmit="@(() => saved = order.Quantity)">
+                <FormaNumberInput @bind-Value="order.Quantity" Label="Quantity" />
+                <button type="submit">Save</button>
+            </EditForm>);
+            await fields.TypeAsync(cut.Find("input"), "12");
+            var saving = cut.Find("button[type=submit]").ClickAsync(new());
+            var isSavedAtOnce = saving.IsCompleted;
+
+            // Act
+            await attach.ReleaseAsync();
+            await saving;
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.False(isSavedAtOnce),
+                () => Assert.Equal(12, saved));
+        }
+    }
+
+    public sealed class BrokenEdits
+    {
+        [Fact]
+        public async Task Should_leave_a_form_saying_its_field_s_text_could_not_be_confirmed()
+        {
+            // Arrange
+            using var ctx = new TextFieldDriverTests();
+            var fields = new TextFieldDriver(ctx);
+            var order = new Order();
+            var form = new EditContext(order);
+            var cut = ctx.Render(@<EditForm EditContext="form">
+                <FormaTextBox @bind-Value="order.Customer" Label="Customer" />
+                <button type="submit">Save</button>
+            </EditForm>);
+
+            // Act
+            await fields.CommitBrokenAsync(cut.Find("input"), "Ada");
+
+            // Assert
+            Assert.Equal(["Your text couldn't be confirmed. Try again to send it as it is."], form.GetValidationMessages());
+        }
+    }
+}

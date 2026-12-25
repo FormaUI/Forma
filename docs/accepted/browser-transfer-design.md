@@ -4,7 +4,8 @@
 
 How a value travels from the browser to .NET. Authoritative for the transfer in the JavaScript interop
 floor, every component and operation whose browser half sends .NET a value a reader can make large, the
-edits a text field sends as its text changes, and the edit boundary a participating action waits for.
+edits a text field sends as its text changes, the edit boundary a participating action waits for, and the stand-in
+for a text field's edits script a host's tests type through.
 
 ## Purpose
 
@@ -39,6 +40,9 @@ action that reads a field's text waits until the text it reads is the one the re
   it reports the failure and stops the action before it saves stale data.
 - **Participation.** Forma's buttons, its input router's actions and every form's submit and validation
   participate, an ordinary Blazor form among them, with nothing for its host to add.
+- **A stand-in for the edits script.** A host's bUnit tests type into Forma's text fields through a driver that
+  sends the edits a reader makes as the script does, and holds one on its way, so a test reaches the states a form
+  meets in a browser. Forma's own tests type through the same driver.
 
 ## The transfer
 
@@ -172,3 +176,34 @@ part as it stands, on `OnValidSubmit`, `OnInvalidSubmit` or a submit of its own 
 host keeps its own components and forms. A synchronous `Validate`, which takes no asynchronous work, reads the
 form as it stands, and so does a host's own control outside a participating action, which settles the form's
 fields first through `SettleEditsAsync` where it reads them.
+
+## The stand-in a host's tests type through
+
+A bUnit context runs no script, so a text field rendered there sends nothing of what a test types, and a form's
+submit reads the model as it stood. **`TextFieldDriver`** stands in for the edits script there. It answers the
+engine's attach of a field's edits, and the engine's calls that commit what a field holds, write a text of .NET's own
+into it and ask it for its whole text, through bUnit's JavaScript interop. It sends each edit the reader makes to the
+field's receiver, the one the browser calls, computed as the script computes it against the text the field last sent,
+so the field takes it as it takes the browser's. Nothing in a component knows the driver is there.
+
+Each state the driver reaches is one a form meets in a browser, so a host's test can check what its form does there:
+
+- the reader typing, which a field updating as each character is typed sends at once, and committing as they leave
+  the field;
+- a committed text too long for one message, streamed and held on its way until the test releases it, so an action
+  invoked meanwhile waits for it;
+- a long text whose stream breaks, and whose whole text breaks too as the browser sends it in its place, so the field
+  says its text couldn't be confirmed;
+- a field whose script is still loading as the reader types, its typing unsent until the test releases the attach;
+- a field that takes none of the application's own writes.
+
+The driver ships for a host's tests in a testing package of its own, **`Forma.Framework.Browser.Testing`**. It
+connects the browser layer to bUnit, another library, so it's a Framework package, and it uses nothing of the product.
+It stands in for the edits script of one version of `Forma.Framework.Browser.Interop`, so it depends on that package at
+exactly its own version, a stable release's included, and is released with each release that changes the interop
+package. It reads the engine's entry and an attach's request through the interop assembly's own types, which that
+assembly makes visible to the package. It answers the text fields' calls alone, and leaves the input router's script
+and every other call to the context, which a host's test answers in bUnit's loose mode.
+
+Forma's own bUnit suites type into their fields through the same driver, so the stand-in for the script exists once
+and every suite exercises what a host's tests get.

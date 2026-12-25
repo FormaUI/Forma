@@ -3668,7 +3668,7 @@
         {
             // Arrange
             using var ctx = new FormaDataGridTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var employees = CreateEmployees();
             Employee? saved = null;
@@ -3700,7 +3700,7 @@
         {
             // Arrange
             using var ctx = new FormaDataGridTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var employees = CreateEmployees();
             Employee? saved = null;
 
@@ -3737,7 +3737,7 @@
         {
             // Arrange
             using var ctx = new FormaDataGridTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var employees = CreateEmployees();
             Employee? saved = null;
 
@@ -3899,7 +3899,7 @@
         {
             // Arrange
             using var ctx = new FormaDataGridTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var employees = CreateEmployees();
             Employee? saved = null;
 
@@ -3930,7 +3930,7 @@
         {
             // Arrange
             using var ctx = new FormaDataGridTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var employees = CreateEmployees();
             var saved = false;
 
@@ -3961,7 +3961,7 @@
         {
             // Arrange
             using var ctx = new FormaDataGridTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             var employees = CreateEmployees();
 
             var cut = ctx.Render(

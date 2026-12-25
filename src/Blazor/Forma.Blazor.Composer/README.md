@@ -13,9 +13,9 @@ in, and it holds every HTML document to the library's sanitizer on the way in an
 dotnet add package formaui-net.Blazor.Composer --prerelease
 ```
 
-The package depends on [`formaui-net.Blazor`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/README.md),
+The package depends on [`formaui-net.Blazor`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/README.md),
 the library it is built on, and on
-[`formaui-net.Framework.Composer.Extensibility`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Composer.Extensibility/README.md),
+[`formaui-net.Framework.Composer.Extensibility`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Composer.Extensibility/README.md),
 the contracts a plugin is written against.
 
 ## Register
@@ -174,7 +174,7 @@ In `Forma.Blazor.Components.Composer.Plugins`.
 
 An attachment opens in a new tab from its name in the list. One whose address a link doesn't allow,
 `javascript:` among them, is listed by its name alone, as
-[`Forma.Framework.Sanitization`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Sanitization/README.md#addresses)
+[`Forma.Framework.Sanitization`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Sanitization/README.md#addresses)
 sets out.
 
 ### Views
@@ -192,7 +192,7 @@ editor and reached from the switcher.
 **A feature plugin that is also an `ISuggestionProvider` offers its suggestions as the author types one of its
 triggers,** such as `@`, in the rich text editor and the plain text editor alike. A plugin registered at the
 composer's root is in play in every editor, and one registered under an editor in that editor alone.
-[`Forma.Framework.Suggestions`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Suggestions/README.md)
+[`Forma.Framework.Suggestions`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Suggestions/README.md)
 sets out writing a provider:
 
 ```csharp
@@ -221,7 +221,7 @@ builder.Services.AddFormaComposer(composer => composer
 ```
 
 The list opens, narrows and writes a suggestion as a text field's does, as
-[the library's README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/README.md#suggestions-at-the-caret) sets out.
+[the library's README](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/README.md#suggestions-at-the-caret) sets out.
 
 - **The plugins in play on the active editor offer their suggestions together,** merged in the order they're
   registered, as `CompositeSuggestionProvider` merges them.
@@ -302,9 +302,9 @@ using Forma.Framework.Resources;
 builder.Services.AddScoped<IFileStore, UploadFolderStore>();
 ```
 
-[`Forma.Framework.Resources`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Resources/README.md)
+[`Forma.Framework.Resources`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Resources/README.md)
 documents the store, and
-[`Forma.Framework.Sanitization`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Sanitization/README.md)
+[`Forma.Framework.Sanitization`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Sanitization/README.md)
 the sanitizer and its policy.
 
 ## Saving what authors write
@@ -379,9 +379,9 @@ A class implementing `IComposerFeaturePlugin` adds a capability, one implementin
 `IComposerViewPlugin` a view; each is registered like the package's own. A format is a value a host
 makes with `new ComposerDocumentFormat("…")`, and an `IComposerDocumentConverter` carries a document
 between two formats.
-[`Forma.Framework.Composer.Extensibility`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Composer.Extensibility/README.md)
+[`Forma.Framework.Composer.Extensibility`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Composer.Extensibility/README.md)
 documents the contracts, with an example plugin.
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/LICENSE).

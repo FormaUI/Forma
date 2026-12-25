@@ -30,7 +30,7 @@
         {
             // Arrange
             using var ctx = new FormaCurrencyInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Product { Price = 12m };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -58,7 +58,7 @@
         {
             // Arrange
             using var ctx = new FormaCurrencyInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Product();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -103,7 +103,7 @@
         {
             // Arrange
             using var ctx = new FormaCurrencyInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Product();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -220,7 +220,7 @@
         {
             // Arrange
             using var ctx = new FormaCurrencyInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Product { Price = 1m };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -245,7 +245,7 @@
         {
             // Arrange
             using var ctx = new FormaCurrencyInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Product { Price = 1m };
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -267,7 +267,7 @@
         {
             // Arrange
             using var ctx = new FormaCurrencyInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Product();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -308,7 +308,7 @@
         {
             // Arrange — English reads 1,234 as a thousand and more, and German as one and a fraction
             using var ctx = new FormaCurrencyInputTests();
-            var fields = new TextFieldProbe(ctx);
+            var fields = new TextFieldDriver(ctx);
             using var culture = new CultureFixture("en-US");
             var model = new Product();
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">

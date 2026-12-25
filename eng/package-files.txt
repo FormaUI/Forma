@@ -319,6 +319,12 @@ formaui-net.Framework.Browser.Maui
     NOTICE
     README.md
 
+formaui-net.Framework.Browser.Testing
+    lib/net11.0/Forma.Framework.Browser.Testing.dll
+    LICENSE
+    NOTICE
+    README.md
+
 formaui-net.Framework.Catalog
     lib/net11.0/Forma.Framework.Catalog.dll
     LICENSE

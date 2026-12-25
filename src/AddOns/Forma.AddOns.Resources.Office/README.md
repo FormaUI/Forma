@@ -24,7 +24,7 @@ builder.Services.AddScoped<IResourceProvider, OfficeResourceProvider>();
 ```
 
 `OfficeResourceProvider` reads the document through the host's `IResourceContentReader`;
-[`Forma.Framework.Resources`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Resources/README.md)
+[`Forma.Framework.Resources`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Resources/README.md)
 shows a reader over an upload folder. Its own strings come through `AddFormaLocalization()`. A viewer
 pointed at an Office file then renders the page:
 
@@ -70,7 +70,7 @@ section `OfficeResourceProvider`:
 .locales/Forma.AddOns.Resources.Office/fr.json    { "OfficeResourceProvider": { "Slide {Number}": "Diapositive {Number}" } }
 ```
 
-[`Forma.Framework.Localization`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/src/Framework/Forma.Framework.Localization/README.md)
+[`Forma.Framework.Localization`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/src/Framework/Forma.Framework.Localization/README.md)
 describes the file layout.
 
 ## Using it directly
@@ -89,4 +89,4 @@ if (await provider.GetResourceAsync("/uploads/report.docx", cancellationToken) i
 
 ## License
 
-Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.5/LICENSE).
+Apache License 2.0, under the repository's [`LICENSE`](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/LICENSE).

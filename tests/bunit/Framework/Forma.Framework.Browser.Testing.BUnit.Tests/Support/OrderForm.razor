@@ -1,0 +1,15 @@
+@* A host's form of its own: the quantity of an order, saved on its valid submit. *@
+<EditForm Model="_order" OnValidSubmit="Save">
+    <FormaNumberInput Id="quantity" @bind-Value="_order.Quantity" Label="Quantity" />
+    <button type="submit">Save</button>
+</EditForm>
+
+@code {
+    private readonly Order _order = new();
+
+    /// <summary>The order as its last valid submit saved it.</summary>
+    public Order? SavedOrder { get; private set; }
+
+    private void Save()
+        => SavedOrder = new Order { Customer = _order.Customer, Quantity = _order.Quantity };
+}
