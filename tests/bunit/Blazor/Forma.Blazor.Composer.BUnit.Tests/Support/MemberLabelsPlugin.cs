@@ -11,6 +11,9 @@ public sealed class MemberLabelsPlugin(string id, string pattern, IReadOnlyDicti
     /// <summary>The names the plugin labels each handle by.</summary>
     public IReadOnlyDictionary<string, string> Names { get; private set; } = names;
 
+    /// <summary>The signal each ask waits on before the plugin answers it.</summary>
+    public TaskCompletionSource? Gate { get; set; }
+
     /// <inheritdoc />
     public string Id
         => id;
@@ -27,11 +30,16 @@ public sealed class MemberLabelsPlugin(string id, string pattern, IReadOnlyDicti
         => ValueTask.FromResult(true);
 
     /// <inheritdoc />
-    public ValueTask<IReadOnlyList<ComposerTextLabel>> GetTextLabelsAsync(IReadOnlyCollection<string> texts, CancellationToken cancellationToken = default)
+    public async ValueTask<IReadOnlyList<ComposerTextLabel>> GetTextLabelsAsync(IReadOnlyCollection<string> texts, CancellationToken cancellationToken = default)
     {
         Asks.Add([.. texts]);
 
-        return ValueTask.FromResult<IReadOnlyList<ComposerTextLabel>>([.. Names.Select(name => new ComposerTextLabel(name.Key, name.Value))]);
+        if (Gate is { } gate)
+        {
+            await gate.Task.ConfigureAwait(false);
+        }
+
+        return [.. Names.Select(name => new ComposerTextLabel(name.Key, name.Value))];
     }
 
     /// <summary>Labels the handles by other names, and says so.</summary>

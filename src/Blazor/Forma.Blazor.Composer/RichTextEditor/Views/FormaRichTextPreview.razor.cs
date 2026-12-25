@@ -20,6 +20,9 @@ public sealed partial class FormaRichTextPreview(INativeOperations? nativeOperat
     /// <summary>The class the document's container carries, on screen and on paper alike.</summary>
     private const string ProseClass = "forma-prose";
 
+    /// <summary>The class of the element the document stands in on the page, which lays its content out as the page's own.</summary>
+    private const string ContentClass = "forma-composer-preview-content";
+
     /// <summary>The composer state cascaded from the parent shell.</summary>
     [CascadingParameter] public ComposerContext? Composer { get; set; }
 
@@ -48,6 +51,10 @@ public sealed partial class FormaRichTextPreview(INativeOperations? nativeOperat
     // The page draws its content as markup, so it takes the content of an HTML document alone.
     private string Content
         => Composer?.Document is { } document && document.Format == ComposerDocumentFormat.Html ? document.Content : string.Empty;
+
+    // The renderer tracks the markup's top-level nodes alone, so the document stands in one element whose text the page labels.
+    private string ContentMarkup
+        => $"<div class=\"{ContentClass}\">{Content}</div>";
 
     private string PageClass
         => _previewPlugin.Page.IsSheet ? $"forma-composer-preview-page forma-composer-preview-sheet {ProseClass}" : $"forma-composer-preview-page {ProseClass}";

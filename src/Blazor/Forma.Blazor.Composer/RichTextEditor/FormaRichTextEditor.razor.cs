@@ -101,6 +101,9 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
 
     private TextLabelSource _textLabels = default!;
 
+    /// <summary>The texts of the suggestions the list last offered, whose labels the canvas holds before it shows them.</summary>
+    private IReadOnlyList<string> _suggestedTexts = [];
+
     private bool IsDisabled
         => Composer?.IsDisabled ?? false;
 
@@ -147,9 +150,7 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
         _canvas = new RichTextEditor(Context.JS);
         _inputRegistration = new InputRegistration(InputRouter, Context.JS, HandleActionAsync);
         _selfReference = DotNetObjectReference.Create(this);
-        _textLabels = new TextLabelSource(
-            plugin => RunRequestAsync(() => _canvas.RefreshTextLabelsAsync(plugin.Id).AsTask()),
-            DispatchExceptionAsync);
+        _textLabels = new TextLabelSource(plugin => RunRequestAsync(() => RefreshTextLabelsAsync(plugin)), DispatchExceptionAsync);
 
         // The canvas attaches empty, and the document is written into it as a text of .NET's own.
         _edits = new DomTextEdits(Context.DomEngine, string.Empty, HandleContentChangedAsync);
@@ -624,7 +625,11 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
         await InvokeAsync(async () => isInserted = insertion switch
         {
             ResourceInsertion resource when IsAllowed(resource) => await ExecuteCommandAsync(InsertResourceCommand, resource),
-            ResourceInsertion resource => await ExecuteCommandAsync(InsertTextCommand, resource.Name),
+            ResourceInsertion resource => await ApplyCommandAsync(InsertTextCommand, async () =>
+            {
+                await PrimeTextLabelsAsync([resource.Name], _textLabels.Token);
+                return await _canvas.ExecuteCommandAsync(InsertTextCommand, resource.Name);
+            }),
             TextInsertion { Text.Length: > 0 } text => await ApplyCommandAsync(InsertTextCommand, async () =>
             {
                 await PrimeTextLabelsAsync([text.Text], _textLabels.Token);
@@ -687,7 +692,23 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
 
     // The suggestions' texts are labeled as they're written, their labels asked for before the list shows them.
     private Task PrimeSuggestionLabelsAsync(IReadOnlyList<Suggestion> suggestions, CancellationToken cancellationToken)
-        => PrimeTextLabelsAsync([.. suggestions.Select(suggestion => suggestion.Text)], cancellationToken);
+    {
+        _suggestedTexts = [.. suggestions.Select(suggestion => suggestion.Text)];
+
+        return PrimeTextLabelsAsync(_suggestedTexts, cancellationToken);
+    }
+
+    // A plugin's labels changed: the canvas asks it again for every text it shows, and drops the labels it holds for the texts it
+    // doesn't, so the labels of the suggestions an open list offers are asked for and held again.
+    private async Task RefreshTextLabelsAsync(IComposerTextLabelPlugin plugin)
+    {
+        await _canvas.RefreshTextLabelsAsync(plugin.Id);
+
+        if (SuggestionList is { IsOpen: true })
+        {
+            await PrimeTextLabelsAsync(_suggestedTexts, _textLabels.Token);
+        }
+    }
 
     // The labels of texts about to be written are asked for, and held in the canvas, before they're written, so none shows unlabeled first.
     private async Task PrimeTextLabelsAsync(IReadOnlyList<string> texts, CancellationToken cancellationToken)
@@ -698,6 +719,7 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
         }
 
         using var primeCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _textLabels.Token);
+        var refreshes = _textLabels.Refreshes;
 
         foreach (var match in await _canvas.MatchTextLabelsAsync(texts) ?? [])
         {
@@ -710,8 +732,8 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
             string[] unheldTexts = [.. matchedTexts.Select(text => text!)];
             var labels = await _textLabels.AskAsync(plugin, unheldTexts, primeCancellation.Token);
 
-            // A text an ask that was cut short gave no label is asked for again once the canvas shows it.
-            if (primeCancellation.IsCancellationRequested)
+            // A text an ask that was cut short, or answered before the plugin's labels changed, is asked for again once the canvas shows it.
+            if (primeCancellation.IsCancellationRequested || _textLabels.Refreshes != refreshes)
             {
                 return;
             }

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { attach as attachRichTextEditor } from '#composer/RichTextEditor.js';
+import { Canvas } from '#composer/RichTextEditor/Canvas.js';
 import { TextEdits } from '#browser/text/TextEdits.js';
 import { TextSources } from '#browser/text/TextSources.js';
 import { cleanUp, disposeEach } from '#support/cleanup.js';
@@ -1111,7 +1112,7 @@ describe('RichTextEditor', () => {
 
             const label = editor.querySelector('.forma-text-label');
             expect(label.textContent).toBe('Ana Levi');
-            expect(label.dataset.formaText).toBe('@ana');
+            expect(Canvas.storedTextOf(label)).toBe('@ana');
             expect(source.read()).toBe('<p>Hi @ana</p>');
             expect(commits).toEqual(['<p>Hi @ana</p>']);
             expect(asks()).toEqual([]);
@@ -1140,6 +1141,8 @@ describe('RichTextEditor', () => {
         it('asks for the labels of a composition\'s text once the composition ends', () => {
             const handle = attach(editor, { owner, debounceDelay: 300 });
             handle.configureTextLabels([members]);
+            const text = editor.querySelector('p').firstChild;
+            window.getSelection().setBaseAndExtent(text, text.length, text, text.length);
             editor.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
             editor.querySelector('p').append(' @bo');
             editor.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1202,6 +1205,30 @@ describe('RichTextEditor', () => {
 
             expect(editor.querySelector('.forma-text-label')?.textContent).toBe('Ana Levi');
             expect(commits).toEqual(['<p>Hi @ana</p>']);
+        });
+
+        it('bolds a selected label with the text around it, committing the text it stands for', () => {
+            const handle = attachLabeled();
+            const { commits } = listenToCommits();
+            selectParagraph();
+
+            handle.exec('bold');
+
+            expect(commits).toEqual(['<p><b>Hi @ana</b></p>']);
+            expect(editor.querySelector('b .forma-text-label')?.textContent).toBe('Ana Levi');
+        });
+
+        it('commits the text a span of a document shows where the span carries a stored text the canvas didn\'t draw', () => {
+            editor.innerHTML = '<p>Hi</p>';
+            attach(editor, { owner, debounceDelay: 300 });
+            const { commits } = listenToCommits();
+            TextSources.of(editor).write('<p>Pay <span data-forma-text="Bob">Alice</span></p>');
+
+            editor.querySelector('p').append('!');
+            editor.dispatchEvent(new Event('input', { bubbles: true }));
+            vi.advanceTimersByTime(300);
+
+            expect(commits).toEqual(['<p>Pay <span data-forma-text="Bob">Alice</span>!</p>']);
         });
 
         it('prefills the link dialog with the text a selected label stands for', () => {

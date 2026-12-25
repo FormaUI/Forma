@@ -12,17 +12,23 @@ export function attach(target, options = {}) {
 
 class RichTextPreview {
     #textLabels;
+    #controller = new AbortController();
     #isDisposed = false;
 
     constructor(target, { owner }) {
         const canvas = new Canvas(target);
 
-        // The page's renderer owns the text standing loose in it, so labels are drawn in its blocks alone.
+        // The page's renderer owns the nodes standing loose in it, so labels are drawn in the elements it renders alone.
         this.#textLabels = new TextLabels(
             canvas,
             new SelectionMemory(canvas),
             (plugin, texts) => owner.invokeMethodAsync('GetTextLabelsAsync', plugin, texts),
             { leavesLooseText: true });
+
+        // A copy and a drag carry the text a labeled text stands for.
+        const { signal } = this.#controller;
+        target.addEventListener('copy', () => this.#textLabels.revealSelected(), { signal });
+        target.addEventListener('dragstart', () => this.#textLabels.revealSelected(), { signal });
     }
 
     /**
@@ -49,6 +55,7 @@ class RichTextPreview {
 
     dispose() {
         this.#isDisposed = true;
+        this.#controller.abort();
         this.#textLabels.dispose();
     }
 }

@@ -277,12 +277,13 @@ public sealed class MemberLabelsPlugin(MemberDirectory directory) : IComposerFea
   they're registered, and where two matches overlap, the earlier plugin's wins.
 - **The editor asks a plugin for the labels of the texts it holds none for,** as an edit commits and as it loads a
   document, and draws each label once the plugin answers. A text the plugin leaves out stays as typed. An accepted
-  suggestion and an inserted text are labeled before they're written, so a mention never shows its handle first.
+  suggestion and an inserted text are labeled before they're written, so a mention never shows its handle first. The
+  paragraph an input method composes in is labeled once the composition commits.
 - **Raising `TextLabelsChanged` asks the plugin again for every text it labels.** The text and the caret stay where
   they are, and the refresh is no undo step.
 - **A label behaves as one character.** The caret steps over it and a deletion removes it whole. Copy, cut and drag
-  carry the text it stands for, and so does the link dialog's text. Undo and redo restore the text, and its label is
-  drawn again.
+  carry the text it stands for, and so do the Preview's copy and drag, and the link dialog's text. Undo and redo
+  restore the text, and its label is drawn again.
 - **A label is text, never markup,** and a screen reader reads the label.
 
 ## What a host supplies

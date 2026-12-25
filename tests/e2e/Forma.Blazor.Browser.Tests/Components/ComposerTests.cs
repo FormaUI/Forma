@@ -2286,6 +2286,29 @@ public sealed class ComposerTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_draw_a_label_its_plugin_gives_late_keeping_the_caret_at_the_start_of_the_paragraph_after_it(string runtime)
+        {
+            // Arrange — the plugin's answers held, a handle typed and committed, then a paragraph begun after it
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-labels");
+            await using var _ = context;
+            await page.Locator("#hold").DispatchEventAsync("click");
+            await Assertions.Expect(page.Locator("#answers")).ToHaveTextAsync("held");
+            await TypeAtEndAsync(page, canvas, " @ana.levi");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text @ana.levi</p>");
+            await PressWhenEnabledAsync(canvas, "Enter");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text @ana.levi</p><p><br /></p>");
+
+            // Act — the answer given, the focus staying in the canvas, then typed on
+            await page.Locator("#release").DispatchEventAsync("click");
+            await Assertions.Expect(GetLabels(canvas)).ToHaveTextAsync(["Ana Levi"]);
+            await page.Keyboard.TypeAsync("X");
+
+            // Assert — typed in the paragraph the caret stood in
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text @ana.levi</p><p>X</p>");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_draw_the_label_its_plugin_renames_keeping_the_caret_where_it_stood(string runtime)
         {
             // Arrange — a handle typed and labeled, the caret at the end of the text after it
@@ -2373,6 +2396,53 @@ public sealed class ComposerTests
 
             // Assert
             await Assertions.Expect(page.Locator("#check .forma-composer-source-code")).ToContainTextAsync("@ana.levi");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_show_the_labels_of_a_document_whose_text_stands_in_no_block_in_the_preview(string runtime)
+        {
+            // Arrange — a document of one line of text, which stands in no paragraph
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-labels");
+            await using var _ = context;
+            await page.Locator("#loose").DispatchEventAsync("click");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("Hi @ana.levi");
+
+            // Act
+            await page.Locator("#check").GetByRole(AriaRole.Tab, new() { Name = "Preview", Exact = true }).ClickAsync();
+
+            // Assert
+            await Assertions.Expect(page.Locator("#check .forma-composer-preview .forma-text-label")).ToHaveTextAsync(["Ana Levi"]);
+            await Assertions.Expect(page.Locator("#check .forma-composer-preview-page")).ToHaveTextAsync("Hi Ana Levi");
+        }
+
+        [Theory]
+        [InlineData("server")]
+        public async Task Should_draw_no_label_in_the_paragraph_an_input_method_composes_in_until_it_commits(string runtime)
+        {
+            // Arrange — the plugin's answers held, a handle typed in two paragraphs, and a composition under way after the second
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-labels");
+            await using var _ = context;
+            await page.Locator("#hold").DispatchEventAsync("click");
+            await Assertions.Expect(page.Locator("#answers")).ToHaveTextAsync("held");
+            await TypeAtEndAsync(page, canvas, " @ana.levi");
+            await PressWhenEnabledAsync(canvas, "Enter");
+            await page.Keyboard.TypeAsync("@ana.levi");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text @ana.levi</p><p>@ana.levi</p>");
+            var session = await page.Context.NewCDPSessionAsync(page);
+            await session.SendAsync("Input.imeSetComposition", new Dictionary<string, object> { ["text"] = "あな", ["selectionStart"] = 2, ["selectionEnd"] = 2 });
+            await Assertions.Expect(canvas.Locator("p").Nth(1)).ToHaveTextAsync("@ana.leviあな");
+
+            // Act — the answer given while the input method composes, then the composition committed
+            await page.Locator("#release").DispatchEventAsync("click");
+            await Assertions.Expect(canvas.Locator("p").Nth(0).Locator(".forma-text-label")).ToHaveTextAsync(["Ana Levi"]);
+            var labelsWhileComposing = await canvas.Locator("p").Nth(1).Locator(".forma-text-label").CountAsync();
+            await session.SendAsync("Input.insertText", new Dictionary<string, object> { ["text"] = "あな" });
+
+            // Assert — the second paragraph labeled once the composition ended, its text whole
+            Assert.Equal(0, labelsWhileComposing);
+            await Assertions.Expect(GetLabels(canvas)).ToHaveTextAsync(["Ana Levi", "Ana Levi"]);
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text @ana.levi</p><p>@ana.leviあな</p>");
         }
 
         // Types the text at the end of the canvas's text, once it holds the focus.

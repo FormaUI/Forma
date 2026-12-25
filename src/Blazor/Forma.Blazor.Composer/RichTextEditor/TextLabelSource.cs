@@ -12,6 +12,7 @@ internal sealed class TextLabelSource(Func<IComposerTextLabelPlugin, Task> refre
 {
     private readonly List<(IComposerTextLabelPlugin Plugin, Action Handler)> _subscriptions = [];
     private readonly CancellationTokenSource _cancellation = new();
+    private int _refreshes;
 
     /// <summary>The plugins the view was last given, which a plugin naming no pattern leaves it showing none of.</summary>
     private IReadOnlyList<IComposerTextLabelPlugin>? _givenPlugins;
@@ -22,6 +23,10 @@ internal sealed class TextLabelSource(Func<IComposerTextLabelPlugin, Task> refre
     /// <summary>The token that cancels every ask once the view is gone.</summary>
     public CancellationToken Token
         => _cancellation.Token;
+
+    /// <summary>How many times a plugin in play said its labels changed.</summary>
+    public int Refreshes
+        => Volatile.Read(ref _refreshes);
 
     /// <summary>Takes the plugins the view shows text by, answering whether they changed; a plugin naming no pattern fails the view, which then shows none.</summary>
     public async Task<bool> SyncAsync(IReadOnlyList<IComposerTextLabelPlugin> plugins)
@@ -49,6 +54,7 @@ internal sealed class TextLabelSource(Func<IComposerTextLabelPlugin, Task> refre
         {
             void HandleTextLabelsChanged()
             {
+                Interlocked.Increment(ref _refreshes);
                 _ = refreshAsync(plugin);
             }
 

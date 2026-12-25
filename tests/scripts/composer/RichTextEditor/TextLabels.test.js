@@ -10,6 +10,8 @@ describe('TextLabels', () => {
     let element;
     /** @type {Canvas} */
     let canvas;
+    /** @type {SelectionMemory} */
+    let memory;
     /** @type {TextLabels} */
     let textLabels;
     /** Each ask the canvas made, with the answer it waits on. */
@@ -37,7 +39,8 @@ describe('TextLabels', () => {
 
             return answer.promise;
         });
-        textLabels = new TextLabels(canvas, new SelectionMemory(canvas), ask);
+        memory = new SelectionMemory(canvas);
+        textLabels = new TextLabels(canvas, memory, ask);
         frames = stubAnimationFrames();
     });
 
@@ -57,6 +60,24 @@ describe('TextLabels', () => {
     }
 
     const caretOffset = () => canvas.offsetsOf(canvas.currentRange()).start;
+
+    // How many characters of the canvas's text stand before a boundary point.
+    function offsetAt(container, offset) {
+        const point = document.createRange();
+        point.setStart(container, offset);
+
+        return canvas.offsetsOf(point).start;
+    }
+
+    // Where the selection's anchor and focus stand, in the canvas's text.
+    function selectionEnds() {
+        const selection = window.getSelection();
+
+        return { anchor: offsetAt(selection.anchorNode, selection.anchorOffset), focus: offsetAt(selection.focusNode, selection.focusOffset) };
+    }
+
+    // A label as the canvas draws it.
+    const drawn = (text, label) => `<span class="forma-text-label" contenteditable="false" ${Canvas.TextLabelAttribute}="${text}" data-forma-text-plugin="members">${label}</span>`;
     const members = { plugin: 'members', pattern: '@[\\p{L}.]+' };
 
     describe('the pattern', () => {
@@ -114,11 +135,7 @@ describe('TextLabels', () => {
             await answer(0, { '@ana': 'Ana Levi' });
 
             expect(asks.map(({ texts }) => texts)).toEqual([['@ana']]);
-            expect(element.innerHTML).toBe('<p>Hi '
-                + '<span class="forma-text-label" contenteditable="false" data-forma-text="@ana" data-forma-text-plugin="members">Ana Levi</span>'
-                + ' and '
-                + '<span class="forma-text-label" contenteditable="false" data-forma-text="@ana" data-forma-text-plugin="members">Ana Levi</span>'
-                + '</p>');
+            expect(element.innerHTML).toBe(`<p>Hi ${drawn('@ana', 'Ana Levi')} and ${drawn('@ana', 'Ana Levi')}</p>`);
             expect(TextLabels.markupOf(element)).toBe('<p>Hi @ana and @ana</p>');
         });
 
@@ -153,6 +170,27 @@ describe('TextLabels', () => {
 
             expect(asks.map(({ texts }) => texts)).toEqual([['@ana'], ['@bo']]);
             expect(element.querySelectorAll('.forma-text-label')).toHaveLength(2);
+        });
+
+        it('leaves a block no edit touched as it stands', async () => {
+            element.innerHTML = '<p>@ana</p><p>Hi</p>';
+            textLabels.configure([members]);
+            await answer(0, { '@ana': 'Ana Levi' });
+            textLabels.hold('members', ['@ana'], [{ text: '@ana', label: 'Ana L.' }]);
+
+            element.querySelectorAll('p')[1].firstChild.appendData(' @ana');
+            textLabels.matchTouched();
+
+            expect([...element.querySelectorAll('.forma-text-label')].map(label => label.textContent)).toEqual(['Ana Levi', 'Ana L.']);
+        });
+
+        it('takes a span of a document carrying a stored text it didn\'t draw as the text the span shows', () => {
+            element.innerHTML = '<p>Pay <span data-forma-text="Bob">Alice</span></p>';
+
+            textLabels.configure([members]);
+
+            expect({ markup: TextLabels.markupOf(element), text: element.textContent, asks: asks.length })
+                .toEqual({ markup: '<p>Pay <span data-forma-text="Bob">Alice</span></p>', text: 'Pay Alice', asks: 0 });
         });
 
         it('draws a label over the text an edit wrote and keeps the caret after it', async () => {
@@ -238,6 +276,18 @@ describe('TextLabels', () => {
             expect(element.querySelector('.forma-text-label').textContent).toBe('Ana Levi');
         });
 
+        it('asks no more for a text a refresh asked for again once an ask made before the refresh settles', async () => {
+            element.innerHTML = '<p>@ana</p>';
+            textLabels.configure([members]);
+            textLabels.refresh('members');
+
+            await answer(0, { '@ana': 'Ana Old' });
+            element.querySelector('p').append(' @ana');
+            textLabels.matchTouched();
+
+            expect(asks.map(({ texts }) => texts)).toEqual([['@ana'], ['@ana']]);
+        });
+
         it('leaves unused an answer to an ask made before a refresh', async () => {
             element.innerHTML = '<p>@ana</p>';
             textLabels.configure([members]);
@@ -248,6 +298,40 @@ describe('TextLabels', () => {
             textLabels.matchAll();
 
             expect(element.querySelector('.forma-text-label').textContent).toBe('Ana Levi');
+        });
+    });
+
+    describe('a composition', () => {
+        it('draws no label in the block a composition is under way in until it ends, and draws the rest meanwhile', async () => {
+            element.innerHTML = '<p>Hi @ana</p><p>And @ana</p>';
+            textLabels.configure([members]);
+            const composing = element.querySelectorAll('p')[1].firstChild;
+            window.getSelection().setBaseAndExtent(composing, 8, composing, 8);
+            element.dispatchEvent(new CompositionEvent('compositionstart'));
+
+            await answer(0, { '@ana': 'Ana Levi' });
+            const whileComposing = { isComposingNodeKept: composing.isConnected, labels: element.querySelectorAll('.forma-text-label').length };
+            element.dispatchEvent(new CompositionEvent('compositionend'));
+
+            expect(whileComposing).toEqual({ isComposingNodeKept: true, labels: 1 });
+            expect(element.querySelectorAll('.forma-text-label')).toHaveLength(2);
+        });
+
+        it('asks for no text of the block a composition is under way in until it ends', () => {
+            element.innerHTML = '<p>Hi</p>';
+            textLabels.configure([members]);
+            const composing = element.querySelector('p').firstChild;
+            window.getSelection().setBaseAndExtent(composing, 2, composing, 2);
+            element.dispatchEvent(new CompositionEvent('compositionstart'));
+
+            composing.appendData(' @an');
+            textLabels.matchTouched();
+            const asksWhileComposing = asks.length;
+            composing.appendData('a');
+            element.dispatchEvent(new CompositionEvent('compositionend'));
+
+            expect(asksWhileComposing).toBe(0);
+            expect(asks.map(({ texts }) => texts)).toEqual([['@ana']]);
         });
     });
 
@@ -305,6 +389,58 @@ describe('TextLabels', () => {
             textLabels.keepSelectionWhole();
 
             expect(Canvas.textOf(canvas.currentRange())).toBe('@ana th');
+        });
+
+        it('keeps a selection made backward backward as it takes a labeled text whole', async () => {
+            element.innerHTML = '<p>Hi @ana there</p>';
+            textLabels.configure([members]);
+            await answer(0, { '@ana': 'Ana Levi' });
+            window.getSelection().setBaseAndExtent(element.querySelector('p').lastChild, 3, element.querySelector('.forma-text-label').firstChild, 2);
+
+            textLabels.keepSelectionWhole();
+
+            expect(selectionEnds()).toEqual({ anchor: 10, focus: 3 });
+        });
+
+        it('keeps a caret in a block after the one it draws in where it stands', async () => {
+            element.innerHTML = '<p>Hi @ana</p><p>next</p>';
+            textLabels.configure([members]);
+            const next = element.querySelectorAll('p')[1].firstChild;
+            window.getSelection().setBaseAndExtent(next, 0, next, 0);
+
+            await answer(0, { '@ana': 'Ana Levi' });
+
+            const selection = window.getSelection();
+            expect({ isInNext: selection.focusNode === next, offset: selection.focusOffset, labels: element.querySelectorAll('.forma-text-label').length })
+                .toEqual({ isInNext: true, offset: 0, labels: 1 });
+        });
+
+        it('keeps a remembered and a frozen selection in another block where they stand', async () => {
+            element.innerHTML = '<p>Hi @ana</p><p>next</p>';
+            textLabels.configure([members]);
+            const next = element.querySelectorAll('p')[1].firstChild;
+            const range = document.createRange();
+            range.setStart(next, 0);
+            range.setEnd(next, 2);
+            memory.remember(range);
+            memory.freeze();
+
+            await answer(0, { '@ana': 'Ana Levi' });
+
+            const kept = memory.peek();
+            expect({ isInNext: kept.startContainer === next, start: kept.startOffset, end: kept.endOffset, isLost: memory.isFrozenLost })
+                .toEqual({ isInNext: true, start: 0, end: 2, isLost: false });
+        });
+
+        it('keeps a selection made backward over the text it draws in backward, over the same text', async () => {
+            element.innerHTML = '<p>Hi @ana there</p>';
+            textLabels.configure([members]);
+            const text = element.querySelector('p').firstChild;
+            window.getSelection().setBaseAndExtent(text, 12, text, 1);
+
+            await answer(0, { '@ana': 'Ana Levi' });
+
+            expect({ ends: selectionEnds(), labels: element.querySelectorAll('.forma-text-label').length }).toEqual({ ends: { anchor: 12, focus: 1 }, labels: 1 });
         });
 
         it('steps a caret inside a labeled text after it', async () => {

@@ -4,18 +4,23 @@
 @using Forma.Framework.Composer.Plugins
 
 @* A rich text composer showing each member's handle by the name a plugin gives it, its document written where the check reads it,
-   with commands that hold the plugin's answers, give them, and rename a member, and whether the answers are held. *@
+   with commands that hold the plugin's answers, give them, rename a member and write a document whose text stands in no block, and
+   whether the answers are held. *@
 <FormaComposer Id="check" @bind-Value="_document" Plugins="_plugins" />
 <output id="result">@(_document?.Content)</output>
 <output id="answers">@(_labels.IsHeld ? "held" : "given")</output>
 <button id="hold" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="_labels.Hold">Hold Labels</button>
 <button id="release" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="_labels.Release">Give Labels</button>
 <button id="rename" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="_labels.Rename">Rename Member</button>
+<button id="loose" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="WriteLooseText">Write Loose Text</button>
 
 @code {
     private readonly MemberLabels _labels = new();
     private ComposerDefinition _plugins = ComposerDefinition.Empty;
     private ComposerDocument? _document = new(ComposerDocumentFormat.Html, "<p>Draft text</p>");
+
+    private void WriteLooseText()
+        => _document = new(ComposerDocumentFormat.Html, "Hi @ana.levi");
 
     /// <inheritdoc />
     protected override void OnInitialized()

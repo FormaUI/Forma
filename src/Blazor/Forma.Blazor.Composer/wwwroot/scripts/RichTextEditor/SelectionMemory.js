@@ -3,6 +3,8 @@
  * the focus a toolbar press or a dialog takes away.
  */
 
+import { Canvas } from './Canvas.js';
+
 export class SelectionMemory {
     #canvas;
     #savedRange = null;
@@ -111,39 +113,124 @@ export class SelectionMemory {
     }
 
     /**
-     * Makes a change that rebuilds nodes of the canvas and leaves its text as it was, keeping the current selection, where it lies in the
-     * canvas, and the remembered and frozen ones over the same text.
+     * Replaces runs of adjacent nodes of the canvas, each by nodes holding the same text, a labeled text counted as the text it stands
+     * for. An end of the current, remembered or frozen selection inside a run stays by the same character of its text, every other end
+     * stays where it stands, and the current selection keeps its direction.
+     * @param {Array<{ run: Node[], nodes: Node[] }>} replacements
      */
-    keepAcross(change) {
-        const offsetsOf = range => (range && this.#canvas.contains(range.startContainer) && this.#canvas.contains(range.endContainer)
-            ? this.#canvas.offsetsOf(range)
-            : null);
-        const rangeAt = offsets => this.#canvas.rangeAt(offsets.start, offsets.end);
-        const currentOffsets = offsetsOf(this.#canvas.currentRange());
-        const savedOffsets = offsetsOf(this.#savedRange);
-        const frozenOffsets = offsetsOf(this.#frozenRange);
+    replaceRuns(replacements) {
+        const locate = (container, offset) => SelectionMemory.#locate(replacements, container, offset);
+        const selection = window.getSelection();
+        const hasSelection = selection !== null && selection.rangeCount > 0;
+        const anchor = hasSelection ? locate(selection.anchorNode, selection.anchorOffset) : null;
+        const focus = hasSelection ? locate(selection.focusNode, selection.focusOffset) : null;
+        const rangeEnds = [this.#savedRange, this.#frozenRange]
+            .filter(range => range !== null)
+            .map(range => ({ range, start: locate(range.startContainer, range.startOffset), end: locate(range.endContainer, range.endOffset) }));
         const isFrozenHeld = this.#isFrozen && !this.isFrozenLost;
 
-        change();
+        for (const { run, nodes } of replacements) {
+            run[0].before(...nodes);
 
-        if (currentOffsets) {
-            const selection = window.getSelection();
-            selection.removeAllRanges();
-            selection.addRange(rangeAt(currentOffsets));
-        }
-
-        if (savedOffsets) {
-            this.#savedRange = rangeAt(savedOffsets);
-        }
-
-        if (frozenOffsets) {
-            this.#frozenRange = rangeAt(frozenOffsets);
-
-            // The text the frozen range covers is drawn anew, so a range still holding covers what it covers now.
-            if (isFrozenHeld) {
-                this.#frozenText = this.#frozenRange.toString();
+            for (const node of run) {
+                node.remove();
             }
         }
+
+        // An end outside every run is a live boundary the replacement left where it stands.
+        const place = (located, container, offset) => (located ? SelectionMemory.#boundIn(replacements[located.index].nodes, located.count) : null)
+            ?? [container, offset];
+
+        if (anchor || focus) {
+            selection.setBaseAndExtent(
+                ...place(anchor, selection.anchorNode, selection.anchorOffset),
+                ...place(focus, selection.focusNode, selection.focusOffset));
+        }
+
+        for (const { range, start, end } of rangeEnds) {
+            if (start || end) {
+                const [startContainer, startOffset] = place(start, range.startContainer, range.startOffset);
+                const [endContainer, endOffset] = place(end, range.endContainer, range.endOffset);
+                range.setStart(startContainer, startOffset);
+                range.setEnd(endContainer, endOffset);
+            }
+        }
+
+        // The text the frozen range covers may be drawn anew, so a range still holding covers what it covers now.
+        if (isFrozenHeld) {
+            this.#frozenText = this.#frozenRange.toString();
+        }
+    }
+
+    // Which run a boundary point falls inside, and how many characters of its text stand before the point, or null outside every run.
+    static #locate(replacements, container, offset) {
+        for (const [index, { run }] of replacements.entries()) {
+            const count = SelectionMemory.#countInRun(run, container, offset);
+
+            if (count !== null) {
+                return { index, count };
+            }
+        }
+
+        return null;
+    }
+
+    // A point at either edge of a run stands outside it, and a point inside a labeled text at its end.
+    static #countInRun(run, container, offset) {
+        const parent = run[0].parentNode;
+
+        if (container === parent) {
+            const first = Array.prototype.indexOf.call(parent.childNodes, run[0]);
+
+            return offset > first && offset < first + run.length
+                ? run.slice(0, offset - first).reduce((count, node) => count + SelectionMemory.#lengthOf(node), 0)
+                : null;
+        }
+
+        let passed = 0;
+
+        for (const node of run) {
+            if (node === container && node.nodeType === Node.TEXT_NODE) {
+                return passed + offset;
+            }
+
+            if (node.contains(container)) {
+                return passed + SelectionMemory.#lengthOf(node);
+            }
+
+            passed += SelectionMemory.#lengthOf(node);
+        }
+
+        return null;
+    }
+
+    // Where a count of characters into the nodes replacing a run stands: in a text, or before or after a labeled text, never inside one.
+    static #boundIn(nodes, count) {
+        let passed = 0;
+
+        for (const node of nodes) {
+            const length = SelectionMemory.#lengthOf(node);
+
+            if (count <= passed + length) {
+                if (node.nodeType === Node.TEXT_NODE) {
+                    return [node, count - passed];
+                }
+
+                const index = Array.prototype.indexOf.call(node.parentNode.childNodes, node);
+
+                return [node.parentNode, count === passed ? index : index + 1];
+            }
+
+            passed += length;
+        }
+
+        const last = nodes.at(-1);
+
+        return last ? [last.parentNode, Array.prototype.indexOf.call(last.parentNode.childNodes, last) + 1] : null;
+    }
+
+    static #lengthOf(node) {
+        return node.nodeType === Node.TEXT_NODE ? node.data.length : Canvas.storedTextOf(node).length;
     }
 
     /** Forgets the remembered and frozen selections; a frozen one counts as lost until it is released. */

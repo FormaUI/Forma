@@ -7,6 +7,47 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The Preview's document stands in one element
+
+*December 25, 2026, by the session building step 7 of [the suggestions plan](suggestions-implementation-plan.md), on
+the step's independent review.*
+
+- **Decided:** the composer's Preview renders the document inside one content element, laid out with
+  `display: contents` as its page's own children, and its script labels every text inside that element.
+- **Why:** Blazor tracks only the top-level nodes of the markup it renders, and a document's text can stand outside
+  any block. A label drawn in place of such a text replaces a node the renderer tracks, which breaks the renderer's
+  removal of it at the next render.
+- **Turned down:** the script rendering the whole document, which leaves a statically rendered Preview empty; and
+  labeling the blocks alone, which shows a loose text's stored text.
+
+## A label waits out a composition in its block
+
+*December 25, 2026, by the session building step 7 of [the suggestions plan](suggestions-implementation-plan.md), on
+the step's independent review.*
+
+- **Decided:** while an input method composes, the rich text editor's canvas matches every block an edit touched but
+  the one the composition is in, and keeps that block touched until the composition ends. The editor's commits go on
+  during a composition.
+- **Why:** drawing a label replaces the text nodes around it, and an input method composes into one of them, so a
+  label drawn in that block breaks the composition. A plugin's answer and a refresh draw labels whenever they arrive,
+  so the canvas's labels, not the editor's commits, decide where a composition holds them.
+- **Turned down:** holding the editor's commits during a composition, which a late answer or a refresh doesn't wait
+  for; and skipping only the run holding the caret, which leaves the canvas guessing which nodes the input method
+  holds, where the block is the unit the canvas matches.
+
+## A label's stored text is held under a name each page load makes
+
+*December 25, 2026, by the session building step 7 of [the suggestions plan](suggestions-implementation-plan.md), on
+the step's independent review.*
+
+- **Decided:** the rich text editor's canvas and the Preview hold a label's stored text in a `data-forma-text-`
+  attribute whose suffix is picked at random as the page loads their script. A span carrying any other attribute is
+  the text it shows.
+- **Why:** a document's markup comes from whoever wrote it. A fixed attribute would let it carry a span the canvas
+  takes as a label, so the document would keep a stored text the reader never saw.
+- **Turned down:** stripping the attribute wherever markup enters the canvas, which every way in, a load, a paste, a
+  drop and an undo, has to remember; and a set of the labels the canvas drew, which a copied label falls out of.
+
 ## A suggestion's labels are held before its list shows it
 
 *December 25, 2026, by the session building step 7 of [the suggestions plan](suggestions-implementation-plan.md).*

@@ -52,9 +52,6 @@ class RichTextEditor {
     /** Whether the task at hand is a press on the canvas, so the focus it gives the canvas keeps the caret where it was pressed. */
     #isPressed = false;
 
-    /** Whether a composition is under way in the canvas, whose text no labeled text is drawn over until it ends. */
-    #isComposing = false;
-
     /** The canvas as the source its edits read and write, the commit they take from it, and whether one went unheard. */
     #textSource;
     #commit = null;
@@ -133,8 +130,6 @@ class RichTextEditor {
         // A copy and a cut carry the text a labeled text stands for.
         target.addEventListener('copy', () => this.#textLabels.revealSelected(), { signal });
         target.addEventListener('cut', () => this.#textLabels.revealSelected(), { signal });
-        target.addEventListener('compositionstart', () => { this.#isComposing = true; }, { signal });
-        target.addEventListener('compositionend', () => { this.#isComposing = false; }, { signal });
         target.addEventListener('drop', event => this.#handleDrop(event), { signal });
 
         // Every drag the document starts or ends passes the document, the canvas's own among them, so no drag outlives its end there.
@@ -672,10 +667,8 @@ class RichTextEditor {
             return;
         }
 
-        // The labels the edits call for are drawn as they commit, and over a composition's text once it ends.
-        if (!this.#isComposing) {
-            this.#textLabels.matchTouched();
-        }
+        // The labels the edits call for are drawn as they commit.
+        this.#textLabels.matchTouched();
 
         if (this.#commit) {
             this.#commit();

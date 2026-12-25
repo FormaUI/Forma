@@ -13,12 +13,18 @@ export class Canvas {
     /** The zero-width character carrying a pending format at a collapsed caret until something is typed into it, one no text holds. */
     static PendingMarker = '\uFEFF';
 
+    /**
+     * The attribute holding the text a labeled text stands for, named afresh as the page loads the canvas, so no document's markup
+     * can hold a labeled text the canvas didn't draw.
+     */
+    static TextLabelAttribute = `data-forma-text-${crypto.getRandomValues(new Uint32Array(1))[0].toString(36)}`;
+
     /** A labeled text, drawn as its label while its attribute holds the text it stands for, which the canvas counts in its place. */
-    static TextLabelSelector = '[data-forma-text]';
+    static TextLabelSelector = `[${Canvas.TextLabelAttribute}]`;
 
     /** The text a labeled text stands for. */
     static storedTextOf(label) {
-        return label.getAttribute('data-forma-text') ?? '';
+        return label.getAttribute(Canvas.TextLabelAttribute) ?? '';
     }
 
     /** The text a range covers, each labeled text in it as the text it stands for. */

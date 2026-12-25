@@ -27,6 +27,11 @@
     line-height: var(--line-height-prose);
 }
 
+/* The element the document stands in lays its content out as the page's own. */
+.forma-composer-preview-page ::deep > .forma-composer-preview-content {
+    display: contents;
+}
+
 /* A sheet keeps its size at any preview width and carries a 20mm printer's margin. */
 .forma-composer-preview-sheet {
     max-inline-size: none;

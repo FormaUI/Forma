@@ -180,12 +180,31 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
      A text insertion's labels are asked before the editor writes it. Both meet the design's rule that a label is asked
      before its text is written, as [the decision record](decisions.md#a-suggestions-labels-are-held-before-its-list-shows-it)
      sets out.
-   - The Preview draws its labels through a script of its own, `RichTextPreview.js`, over the same `TextLabels`, in
-     its blocks alone, since its renderer owns the text standing loose in its page.
+   - The Preview draws its labels through a script of its own, `RichTextPreview.js`, over the same `TextLabels`. Its
+     renderer tracks only the top-level nodes of the markup it renders, so the document stands in one content element
+     laid out as the page's own children, and the script labels every text inside it, as
+     [the decision record](decisions.md#the-previews-document-stands-in-one-element) sets out.
+   - The canvas draws no label in the block an input method composes in until the composition ends, then matches that
+     block, as [the decision record](decisions.md#a-label-waits-out-a-composition-in-its-block) sets out.
+   - The attribute holding a label's stored text is named afresh as each page loads the canvas, so a document's markup
+     can't carry a labeled text the canvas didn't draw, as
+     [the decision record](decisions.md#a-labels-stored-text-is-held-under-a-name-each-page-load-makes) sets out.
+   - After a refresh, the canvas holds again the labels of the suggestions an open list shows, since the refresh dropped
+     them, and an answer to an ask made before the refresh is held nowhere.
    - `ComposerTextLabel` refuses an empty text or label, as `Suggestion` does.
-   - Browser checks also prove a labeled text stepped over and deleted whole, and the Preview showing its label and
-     the Source view its stored text; script tests prove the editor committing and copying the stored text and asking
-     nothing during a composition.
+   - Browser checks also prove a labeled text stepped over and deleted whole, the Preview showing its label and the
+     Source view its stored text, a late label keeping the caret at the start of the paragraph after it, the Preview
+     labeling a document whose text stands in no block, and no label drawn in the paragraph an input method composes
+     in until it commits.
+   - Script tests also prove the editor committing and copying the stored text and asking nothing during a
+     composition, a bolded label kept whole, a span the canvas didn't draw taken as the text it shows, a block no edit
+     touched left as it stands, the selection and the remembered and frozen ranges kept where they stand and in their
+     direction as labels are drawn and revealed, an ask a refresh repeated kept until the later ask settles, and the
+     Preview's copy and drag carrying the stored text.
+   - bUnit also proves a stored file's name labeled before the canvas writes it, an answer given after a plugin's
+     labels changed held nowhere, an open list's suggestions labeled again after a refresh and a closed list's not, a
+     failed or malformed answer reported through the component, and the Preview's content element, its refresh and its
+     refusal of a pattern that won't compile.
 
 ## Accessibility and integration
 

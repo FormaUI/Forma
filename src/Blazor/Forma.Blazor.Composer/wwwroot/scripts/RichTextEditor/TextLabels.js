@@ -38,7 +38,11 @@ export class TextLabels {
     #answersTaken = new WeakMap();
 
     #observer = new MutationObserver(records => this.#collect(records));
+    #controller = new AbortController();
     #isDisposed = false;
+
+    /** Whether a composition is under way in the canvas, whose block no label is drawn in until it ends. */
+    #isComposing = false;
 
     /** Whether the text standing loose in the canvas, outside its blocks, is left as it stands, as where a renderer owns it. */
     #leavesLooseText;
@@ -54,6 +58,14 @@ export class TextLabels {
         this.#memory = memory;
         this.#ask = ask;
         this.#leavesLooseText = leavesLooseText;
+
+        // An input method composes into a text node of its own, which drawing a label in its block would take from it.
+        const { signal } = this.#controller;
+        canvas.element.addEventListener('compositionstart', () => { this.#isComposing = true; }, { signal });
+        canvas.element.addEventListener('compositionend', () => {
+            this.#isComposing = false;
+            this.matchTouched();
+        }, { signal });
     }
 
     /**
@@ -77,7 +89,7 @@ export class TextLabels {
             const expression = TextLabels.#compile(pattern);
 
             if (expression) {
-                configuredPlugins.push({ id: plugin, pattern, expression, labels: new Map(), asked: new Set(), waiting: new Map(), refreshes: 0 });
+                configuredPlugins.push({ id: plugin, pattern, expression, labels: new Map(), asked: new Map(), waiting: new Map(), refreshes: 0 });
             } else {
                 failedPlugins.push(plugin);
             }
@@ -209,11 +221,7 @@ export class TextLabels {
             return;
         }
 
-        this.#memory.keepAcross(() => {
-            for (const label of labels) {
-                label.replaceWith(Canvas.storedTextOf(label));
-            }
-        });
+        this.#memory.replaceRuns(labels.map(label => ({ run: [label], nodes: [document.createTextNode(Canvas.storedTextOf(label))] })));
 
         requestAnimationFrame(() => {
             if (!this.#isDisposed) {
@@ -253,13 +261,17 @@ export class TextLabels {
             }
         }
 
-        selection.removeAllRanges();
-        selection.addRange(wholeRange);
+        // A selection made backward, its focus at its start, keeps its focus there.
+        const isBackward = !range.collapsed && selection.focusNode === range.startContainer && selection.focusOffset === range.startOffset;
+        const ends = [[wholeRange.startContainer, wholeRange.startOffset], [wholeRange.endContainer, wholeRange.endOffset]];
+        const [anchor, focus] = isBackward ? ends.reverse() : ends;
+        selection.setBaseAndExtent(...anchor, ...focus);
     }
 
     dispose() {
         this.#isDisposed = true;
         this.#observer.disconnect();
+        this.#controller.abort();
     }
 
     /** The elements under a matched element that are matched with it: every one, or every one but a block of its own. */
@@ -319,8 +331,9 @@ export class TextLabels {
         // The edits made since the canvas last heard of them are matched next, apart from the drawing made here.
         this.#collect(this.#observer.takeRecords());
 
-        const rebuilds = [];
+        const replacements = [];
         const unheld = new Map();
+        const composingBlock = this.#composingBlock();
 
         for (const [element, descends] of elements) {
             if (!element.isConnected || !this.#canvas.contains(element)) {
@@ -328,20 +341,22 @@ export class TextLabels {
             }
 
             for (const run of this.#runsIn(element, descends)) {
+                // The block a composition is under way in is matched once it ends.
+                if (composingBlock && this.#blockOf(run[0]) === composingBlock) {
+                    this.#touch(composingBlock, TextLabels.#InlineOnly);
+                    continue;
+                }
+
                 const segments = this.#segmentsOf(run, unheld);
 
                 if (segments && !TextLabels.#shows(run, segments)) {
-                    rebuilds.push([run, segments]);
+                    replacements.push({ run, nodes: segments.map(segment => (segment.plugin === undefined ? document.createTextNode(segment.text) : TextLabels.#draw(segment))) });
                 }
             }
         }
 
-        if (rebuilds.length > 0) {
-            this.#memory.keepAcross(() => {
-                for (const [run, segments] of rebuilds) {
-                    TextLabels.#rebuild(run, segments);
-                }
-            });
+        if (replacements.length > 0) {
+            this.#memory.replaceRuns(replacements);
         }
 
         // What drawing changed is no edit.
@@ -360,13 +375,21 @@ export class TextLabels {
         }
     }
 
-    // Asks a plugin for the labels of texts, and takes its answer once it comes.
+    // The block holding the caret of a composition under way in the canvas.
+    #composingBlock() {
+        const focusNode = window.getSelection()?.focusNode;
+
+        return this.#isComposing && focusNode && this.#canvas.contains(focusNode) ? this.#blockOf(focusNode) : null;
+    }
+
+    // Asks a plugin for the labels of texts, each text asked for by this ask until another asks for it, and takes its answer once it comes.
     #askFor(plugin, texts, draw) {
+        const answer = this.#ask(plugin.id, texts);
+
         for (const text of texts) {
-            plugin.asked.add(text);
+            plugin.asked.set(text, answer);
         }
 
-        const answer = this.#ask(plugin.id, texts);
         this.#answersTaken.set(answer, this.#takeAnswer(plugin, texts, plugin.refreshes, answer, draw));
     }
 
@@ -385,7 +408,9 @@ export class TextLabels {
             return;
         } finally {
             for (const text of texts) {
-                plugin.asked.delete(text);
+                if (plugin.asked.get(text) === answer) {
+                    plugin.asked.delete(text);
+                }
             }
         }
 
@@ -551,21 +576,12 @@ export class TextLabels {
                 && segment.label === segments[index].label);
     }
 
-    static #rebuild(run, segments) {
-        const nodes = segments.map(segment => (segment.plugin === undefined ? document.createTextNode(segment.text) : TextLabels.#draw(segment)));
-        run[0].before(...nodes);
-
-        for (const node of run) {
-            node.remove();
-        }
-    }
-
     // A label is the inline's text, never markup, and its stored text an attribute a screen reader doesn't read.
     static #draw({ text, plugin, label }) {
         const element = document.createElement('span');
         element.className = TextLabels.ClassName;
         element.contentEditable = 'false';
-        element.dataset.formaText = text;
+        element.setAttribute(Canvas.TextLabelAttribute, text);
         element.dataset.formaTextPlugin = plugin;
         element.textContent = label;
 

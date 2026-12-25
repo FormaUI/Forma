@@ -36,6 +36,10 @@ public sealed partial class FormaSuggestionList : FormaComponentBase
     /// <summary>Readies the field for the suggestions found, before the list shows them.</summary>
     [Parameter] public Func<IReadOnlyList<Suggestion>, CancellationToken, Task>? PrepareSuggestionsAsync { get; set; }
 
+    /// <summary>Whether a session of the list is open, its latest search asked or answered.</summary>
+    internal bool IsOpen
+        => _search is not null && !IsDisposed;
+
     private ElementReference ListElement { get; set; }
 
     private string ListboxId
