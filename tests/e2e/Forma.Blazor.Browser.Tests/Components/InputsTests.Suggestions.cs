@@ -155,10 +155,12 @@ public sealed partial class InputsTests
             // Act
             await SearchAsync(page, "#check", "@a");
 
-            // Assert — the members whose name or handle starts with the text, and the suggestion of no group after them
+            // Assert — the members whose name or handle starts with the text, and the suggestion of no group after them, the field
+            // controlling the list and naming it while no option is active
             await Assertions.Expect(Labels(page, "#check")).ToHaveTextAsync(["Ana Levi", "Ana Cohen", "Adam Berg", "Everyone"]);
             await Assertions.Expect(field).ToHaveAttributeAsync("aria-expanded", "true");
             await Assertions.Expect(field).ToHaveAttributeAsync("aria-controls", "check-suggestions-listbox");
+            await Assertions.Expect(field).ToHaveAttributeAsync("aria-activedescendant", "check-suggestions-listbox");
 
             // Act
             await field.PressSequentiallyAsync("n");

@@ -353,9 +353,9 @@ APG has no pattern for a list opened inside a multi-line field, so the text area
 | --- | --- | --- |
 | Role | `combobox`, where `Suggestions` is set and the render is interactive | `textbox`, as before, the canvas with `aria-multiline` |
 | `aria-autocomplete` | `list` | `list` |
-| `aria-expanded` | `true` while the list is open, otherwise `false` | left off, since `textbox` doesn't support it |
-| `aria-controls` | the list's id while it is open | the list's id while it is open |
-| `aria-activedescendant` | the active option's id | the active option's id |
+| `aria-expanded` | `true` from the list's first answer until it closes, otherwise `false` | left off, since `textbox` doesn't support it |
+| `aria-controls` | the list's id from its first answer until it closes | the list's id from its first answer until it closes |
+| `aria-activedescendant` | the active option's id, or the list's id while the field controls it and no option is active | the same |
 
 - **The list is a `listbox` named *Suggestions*.** Each suggestion is an `option` with `aria-setsize` and
   `aria-posinset`, and its description is its `aria-describedby`. The active option carries `aria-selected` and a mark
@@ -365,6 +365,13 @@ APG has no pattern for a list opened inside a multi-line field, so the text area
   `aria-setsize` and `aria-posinset` count the suggestions of the whole list.
 - **The browser sets the active state,** `aria-activedescendant` and `aria-selected`, since it owns the active option.
   C# never renders them, so a render never undoes what the browser set.
+- **The field is marked open once the list holds the answer to the session's latest search.** Before then, the list
+  shows busy and the field is marked closed. A screen reader that counts the options as the field expands, as TalkBack
+  does, then counts the answer the status region speaks, never an empty list.
+- **While no option is active, the field's active descendant is the list.** Chromium makes an option reachable by a
+  phone's screen reader only while the field's active descendant names an element and the field controls the option.
+  With the list named, TalkBack moves through the options, and a double tap accepts one with the focus staying in the
+  field. Enter still accepts only the active option, which the arrow keys set.
 - **A status region, in the page from the field's first render,** says what the list holds as it opens and narrows:
   *Searching…*, *No matches*, the count, or that more match than are shown. It speaks the count alone, so the active
   option is spoken once, through `aria-activedescendant`.

@@ -293,10 +293,11 @@ describe('TextSuggestions', () => {
             pause();
         });
 
-        it('stays unset as the list opens', () => {
+        it('stays unset as the list opens, the field naming the listbox in its place', () => {
             answer(1, ['@ana', '@anabel']);
 
-            expect(activeOptionId()).toBeNull();
+            expect(activeOptionId()).toBe('listbox');
+            expect(listbox.querySelector('[aria-selected]')).toBeNull();
         });
 
         it('steps down from the first option and up from the last, staying at either end', () => {
@@ -328,7 +329,7 @@ describe('TextSuggestions', () => {
 
             expect(press('ArrowDown', field, { shiftKey: true }).defaultPrevented).toBe(false);
             expect(press('ArrowUp', field, { shiftKey: true }).defaultPrevented).toBe(false);
-            expect(activeOptionId()).toBeNull();
+            expect(activeOptionId()).toBe('listbox');
         });
 
         it('takes the arrows while the list is busy, moving nothing', () => {
@@ -353,7 +354,8 @@ describe('TextSuggestions', () => {
             press('ArrowDown');
             type('Hi @ana');
 
-            expect(activeOptionId()).toBeNull();
+            expect(activeOptionId()).toBe('listbox');
+            expect(listbox.querySelector('[aria-selected]')).toBeNull();
             expect(listbox.getAttribute('aria-busy')).toBe('true');
             expect(press('Enter').defaultPrevented).toBe(false);
         });
@@ -365,7 +367,8 @@ describe('TextSuggestions', () => {
             pause();
             answer(2, ['@ana']);
 
-            expect(activeOptionId()).toBeNull();
+            expect(activeOptionId()).toBe('listbox');
+            expect(listbox.querySelector('[aria-selected]')).toBeNull();
         });
 
         it('is cleared where a render takes its option away', () => {
@@ -374,7 +377,7 @@ describe('TextSuggestions', () => {
             listbox.innerHTML = '';
             mutations.flush();
 
-            expect(activeOptionId()).toBeNull();
+            expect(activeOptionId()).toBe('listbox');
         });
 
         it('leaves Enter to the field where no option is active', () => {
@@ -1040,27 +1043,64 @@ describe('TextSuggestions', () => {
     });
 
     describe('the field\'s state', () => {
-        it('names the listbox the field controls while the list is open', () => {
+        it('names the listbox the field controls once the open list holds its first answer, until it closes', () => {
             offer();
             type('Hi @an');
-
-            expect(field.hasAttribute('aria-controls')).toBe(false);
-
             pause();
 
+            expect(isShown()).toBe(true);
+            expect(field.hasAttribute('aria-controls')).toBe(false);
+            expect(field.hasAttribute('aria-activedescendant')).toBe(false);
+
+            answer(1, ['@ana', '@anabel']);
+
             expect(field.getAttribute('aria-controls')).toBe('listbox');
+            expect(field.getAttribute('aria-activedescendant')).toBe('listbox');
 
             press('Escape');
 
             expect(field.hasAttribute('aria-controls')).toBe(false);
+            expect(field.hasAttribute('aria-activedescendant')).toBe(false);
         });
 
-        it('says whether a combobox is expanded as the list opens and closes', () => {
+        it('holds the field unmarked while the list holds only an answer to an earlier search', () => {
+            offer();
+            type('Hi @an');
+            pause();
+            type('Hi @ana');
+            pause();
+            answer(1, ['@ana', '@anabel']);
+
+            expect(field.hasAttribute('aria-controls')).toBe(false);
+
+            answer(2, ['@ana']);
+
+            expect(field.getAttribute('aria-controls')).toBe('listbox');
+        });
+
+        it('keeps the field marked while a later search is under way', () => {
+            offer();
+            type('Hi @an');
+            pause();
+            answer(1, ['@ana', '@anabel']);
+            type('Hi @ana');
+            pause();
+
+            expect(listbox.getAttribute('aria-busy')).toBe('true');
+            expect(field.getAttribute('aria-controls')).toBe('listbox');
+            expect(field.getAttribute('aria-activedescendant')).toBe('listbox');
+        });
+
+        it('says a combobox is expanded once the open list holds its first answer, and collapsed as it closes', () => {
             field.setAttribute('role', 'combobox');
             field.setAttribute('aria-expanded', 'false');
             offer();
             type('Hi @an');
             pause();
+
+            expect(field.getAttribute('aria-expanded')).toBe('false');
+
+            answer(1, ['@ana', '@anabel']);
 
             expect(field.getAttribute('aria-expanded')).toBe('true');
 
@@ -1073,6 +1113,7 @@ describe('TextSuggestions', () => {
             offer();
             type('Hi @an');
             pause();
+            answer(1, ['@ana', '@anabel']);
 
             expect(field.hasAttribute('aria-expanded')).toBe(false);
         });
@@ -1082,10 +1123,13 @@ describe('TextSuggestions', () => {
             const suggestions = offer();
             type('Hi @an');
             pause();
+            answer(1, ['@ana', '@anabel']);
+            press('ArrowDown');
             suggestions.dispose();
 
             expect(field.getAttribute('aria-expanded')).toBe('false');
             expect(field.hasAttribute('aria-controls')).toBe(false);
+            expect(field.hasAttribute('aria-activedescendant')).toBe(false);
         });
     });
 

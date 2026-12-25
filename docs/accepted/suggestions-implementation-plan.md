@@ -251,7 +251,8 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
      options available*, counting the options before the first answer is drawn, and then the status region's *8
      suggestions*. Where an answer is already drawn as the list opens, it speaks *expanded, 8 autocomplete options
      available*.
-   - Open for the maintainer: the field's `aria-activedescendant` names the listbox while the list is open and no
-     option is active, so a phone's screen reader reaches each option. The proposal: take it, with the field expanded
-     and controlling the list once the list holds its first answer, so the combo box's own count agrees with the
-     status region's; checked under NVDA before it's built.
+   - Departure: the field is marked open, controlling the list and a combobox expanded, from the first answer to the
+     session's latest search, and while no option is active its `aria-activedescendant` names the listbox, so a
+     phone's screen reader reaches each option, as
+     [the decision](../../DECISIONS.md#a-field-names-its-suggestion-list-while-no-option-is-active) records. Script
+     tests and browser checks hold the field's state as the list opens, narrows and closes.

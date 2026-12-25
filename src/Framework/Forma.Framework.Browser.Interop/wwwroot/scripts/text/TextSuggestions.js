@@ -72,6 +72,8 @@ export class TextSuggestions {
     #session = null;
     /** Whether the list is shown for the session, which it is from the session's first search. */
     #isShown = false;
+    /** Whether the field is marked as controlling the list, which it is from the first answer to the session's latest search rendered. */
+    #isMarkedOpen = false;
     /** Where the stretch the reader dismissed, or the text an accepted suggestion wrote, starts, while the caret stays in it. */
     #dismissedStart = null;
     #pauseTimer = null;
@@ -391,7 +393,6 @@ export class TextSuggestions {
         this.#isShown = true;
         this.#renderedRevision = this.#readRenderedRevision();
         this.#popover.open();
-        this.#markOpen(true);
 
         // Each handler checks its binding's predicate again, since a host's remap of the action replaces the binding.
         // A key with Shift stays the field's, as Shift+ArrowDown extends the selection and Shift+Enter breaks a line.
@@ -466,6 +467,7 @@ export class TextSuggestions {
         }
 
         this.#isShown = false;
+        this.#markOpen(false);
         this.#deactivate();
         this.#listObserver?.disconnect();
         this.#listObserver = null;
@@ -475,11 +477,11 @@ export class TextSuggestions {
         this.#listRegistration = null;
         this.#listbox()?.removeAttribute('aria-busy');
         this.#popover.close();
-        this.#markOpen(false);
     }
 
-    // The field names the listbox it controls while the list is open, and a combobox says whether it is expanded.
+    // The field names the listbox it controls once the open list holds an answer, and a combobox says whether it is expanded.
     #markOpen(isOpen) {
+        this.#isMarkedOpen = isOpen;
         const listboxId = this.#listbox()?.id;
 
         if (isOpen && listboxId) {
@@ -490,6 +492,19 @@ export class TextSuggestions {
 
         if (this.#field.getAttribute('role') === 'combobox') {
             this.#field.setAttribute('aria-expanded', String(isOpen));
+        }
+
+        this.#markActive();
+    }
+
+    // The field names its active option, and the listbox while the list is marked open with none active.
+    #markActive() {
+        const id = !this.#isMarkedOpen ? null : this.#activeOption ? this.#activeOption.id : this.#listbox()?.id;
+
+        if (!id) {
+            this.#field.removeAttribute('aria-activedescendant');
+        } else if (this.#field.getAttribute('aria-activedescendant') !== id) {
+            this.#field.setAttribute('aria-activedescendant', id);
         }
     }
 
@@ -506,11 +521,16 @@ export class TextSuggestions {
             this.#deactivate();
         }
 
+        const isActionable = this.#isActionable();
         const listbox = this.#listbox();
-        const busy = String(!this.#isActionable());
+        const busy = String(!isActionable);
 
         if (listbox && listbox.getAttribute('aria-busy') !== busy) {
             listbox.setAttribute('aria-busy', busy);
+        }
+
+        if (isActionable && !this.#isMarkedOpen) {
+            this.#markOpen(true);
         }
     }
 
@@ -557,13 +577,10 @@ export class TextSuggestions {
     }
 
     #activate(option) {
-        this.#deactivate();
+        this.#activeOption?.removeAttribute('aria-selected');
         this.#activeOption = option;
         option.setAttribute('aria-selected', 'true');
-
-        if (option.id) {
-            this.#field.setAttribute('aria-activedescendant', option.id);
-        }
+        this.#markActive();
 
         // The nearest container between the option and the list that scrolls keeps the option in view.
         for (let element = option.parentElement; element; element = element.parentElement) {
@@ -583,7 +600,7 @@ export class TextSuggestions {
     #deactivate() {
         this.#activeOption?.removeAttribute('aria-selected');
         this.#activeOption = null;
-        this.#field.removeAttribute('aria-activedescendant');
+        this.#markActive();
     }
 
     /**

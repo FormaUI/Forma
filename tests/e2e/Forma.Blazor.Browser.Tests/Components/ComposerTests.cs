@@ -1939,9 +1939,12 @@ public sealed class ComposerTests
             await TypeAtEndAsync(page, "check", " @a");
             await RunSearchAsync(page, "check");
 
-            // Assert — the members whose name or handle starts with the text, the list the canvas controls
+            // Assert — the members whose name or handle starts with the text, the list the canvas controls and names while no option
+            // is active
             await Assertions.Expect(GetLabels(page, "check")).ToHaveTextAsync(["Ana Levi", "Ana Cohen", "Adam Berg"]);
-            await Assertions.Expect(canvas).ToHaveAttributeAsync("aria-controls", (await GetListbox(page, "check").GetAttributeAsync("id"))!);
+            var listboxId = (await GetListbox(page, "check").GetAttributeAsync("id"))!;
+            await Assertions.Expect(canvas).ToHaveAttributeAsync("aria-controls", listboxId);
+            await Assertions.Expect(canvas).ToHaveAttributeAsync("aria-activedescendant", listboxId);
 
             // Act
             await canvas.PressSequentiallyAsync("n");

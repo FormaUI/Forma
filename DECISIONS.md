@@ -68,6 +68,24 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 - **Supersedes:** in part, [Three composer fixes wait for `1.0.0-rc.5`](#three-composer-fixes-wait-for-100-rc5): the
   release that carries them.
 
+## A field names its suggestion list while no option is active
+
+*December 25, 2026, by the maintainer, taking the proposal of the session building step 8 of
+[the suggestions plan](docs/accepted/suggestions-implementation-plan.md). · In force*
+
+- **Decided:** a field offering suggestions is marked open, controlling the list and a combobox expanded, from the
+  first answer to the session's latest search until the list closes. While it's marked open and no option is active,
+  its `aria-activedescendant` names the listbox. Enter still accepts only the active option, as
+  [the suggestions design](docs/accepted/suggestions-design.md#accessibility) states.
+- **Why:** on the Android emulator, TalkBack stopped on the list whole, *Suggestions. List*, and reached none of its
+  options, since Chromium gives an option the focusable state only while the field's `aria-activedescendant` names an
+  element and the field controls the option. With the listbox named, TalkBack speaks each option and a double tap
+  accepts it, the focus staying in the field. Chromium counts the options as the field expands, so a field marked open
+  before the first answer was spoken as *expanded, 0 autocomplete options available*.
+- **Turned down:** giving each option `tabindex="-1"`, whose double tap moves the focus to the option, ending the
+  session with nothing accepted; and naming the first option as the list opens, which TalkBack speaks as selected at
+  once and which Enter would accept unchosen.
+
 ## The designs and plans in `docs/accepted/` are approved
 
 *December 25, 2026, by the maintainer, answering the roadmap's question. · In force*
@@ -2404,6 +2422,7 @@ declaration to its own package. · Superseded in part by [A locale file format i
 
 ### Text and suggestions
 
+- [A field names its suggestion list while no option is active](#a-field-names-its-suggestion-list-while-no-option-is-active)
 - [A suggestion's labels are held before its list shows it](#a-suggestions-labels-are-held-before-its-list-shows-it)
 - [A search that never reached .NET closes its list](#a-search-that-never-reached-net-closes-its-list)
 - [A field's suggestions read a stretch typed before they attached](#a-fields-suggestions-read-a-stretch-typed-before-they-attached)
