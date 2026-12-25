@@ -4,7 +4,7 @@
 
 Forma has 90 components, which [the component catalog](component-catalog.md) lists, and runs statically, under
 Interactive Server, WebAssembly and Auto, and in Blazor Hybrid on WPF, Windows Forms and MAUI on Windows.
-The next release plans
+`1.0.0-rc.6`, the next release, plans
 [a text field driver](#39-a-text-field-driver-for-a-hosts-component-tests) and
 [three composer fixes](#40-three-composer-fixes). A finished row's model time comes from `Measure-WorkTime` over the
 commits between release tags, and an open row's is a range estimated from comparable finished rows. [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
@@ -52,8 +52,8 @@ keeps each feature's history.
 | 36 | [The changes `1.0.0-rc.4` released](../CHANGELOG.md#100-rc4) | `1.0.0-rc.4` | 16.8 h | ☑ Released |
 | 37 | [The changes `1.0.0-rc.5` released](../CHANGELOG.md#100-rc5) | `1.0.0-rc.5` | 15.4 h | ☑ Released |
 | 38 | [Labeled text and the suggestions' checks](https://github.com/FormaUI/Forma/blob/a86a49c718207a3dac890145017046a62ac30e5e/docs/accepted/suggestions-implementation-plan.md) | `1.0.0-rc.5` | 2.7 h | ☑ Released |
-| 39 | [A text field driver for a host's component tests](../REQUESTS.md#62-a-text-field-driven-by-a-hosts-component-tests) | After `1.0.0-rc.5` | ~2–4 h | ☐ Next |
-| 40 | [Three composer fixes](../DECISIONS.md#three-composer-fixes-wait-for-100-rc5) | After `1.0.0-rc.5` | ~2–4 h | ☐ Next |
+| 39 | [A text field driver for a host's component tests](../REQUESTS.md#62-a-text-field-driven-by-a-hosts-component-tests) | `1.0.0-rc.6` | ~3–5 h | ◐ Implementing |
+| 40 | [Three composer fixes](../DECISIONS.md#three-composer-fixes-wait-for-100-rc5) | `1.0.0-rc.6` | ~10–15 h | ◐ Implementing |
 | 41 | [One type for a range of text](../DECISIONS.md#one-type-for-a-range-of-text-after-100-rc4) | After `1.0.0-rc.4` | ~4–8 h | ☐ Later |
 | 42 | [The DOM watcher and engine's steps 5 to 11](accepted/dom-watcher-engine-implementation-plan.md) | Unscheduled | ~20–40 h | ☐ Later |
 | 43 | [The composer's later phases](accepted/composer-implementation-plan.md#phases) | Unscheduled | ~20–40 h | ☐ Later |
@@ -70,13 +70,13 @@ None.
 
 A package a host's bUnit tests type into Forma's text fields with, holding an edit unsent and then releasing it, as
 [a host's request 62](../REQUESTS.md#62-a-text-field-driven-by-a-hosts-component-tests) asks. It's planned for
-the release after `1.0.0-rc.5`, as [the decision](../DECISIONS.md#100-rc5-ships-without-the-text-field-driver-and-the-three-composer-fixes) records, and [designed](../DECISIONS.md#the-text-field-driver-and-the-three-composer-fixes-are-designed).
+`1.0.0-rc.6`, the release after `1.0.0-rc.5`, as [the decision](../DECISIONS.md#100-rc5-ships-without-the-text-field-driver-and-the-three-composer-fixes) records, and [designed](../DECISIONS.md#the-text-field-driver-and-the-three-composer-fixes-are-designed).
 
 ### 40. Three composer fixes
 
 An asynchronous host's answer to an undo or a redo, a refused change's selections, and the markup a paste or a drop
 brings, each set out in [the decision](../DECISIONS.md#three-composer-fixes-wait-for-100-rc5). They're planned for
-the release after `1.0.0-rc.5`, as [the later decision](../DECISIONS.md#100-rc5-ships-without-the-text-field-driver-and-the-three-composer-fixes) records, and [designed](../DECISIONS.md#the-text-field-driver-and-the-three-composer-fixes-are-designed).
+`1.0.0-rc.6`, the release after `1.0.0-rc.5`, as [the later decision](../DECISIONS.md#100-rc5-ships-without-the-text-field-driver-and-the-three-composer-fixes) records, and [designed](../DECISIONS.md#the-text-field-driver-and-the-three-composer-fixes-are-designed).
 
 ### 41. One type for a range of text
 
