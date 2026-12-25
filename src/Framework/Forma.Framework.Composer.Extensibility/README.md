@@ -103,6 +103,11 @@ and one of three kinds.
 | `IComposerFeaturePlugin` | A capability around the editors, such as a formatting command, a dialog or an upload. |
 | `IComposerViewPlugin` | A read-only way of looking at an editor's document, such as a rendered preview or its source, with a command bar of its own: its `Kind` from `ComposerViews`, `Title`, `Icon` and `ViewComponent`. |
 
+A feature plugin can also be an `ISuggestionProvider`, offering suggestions as the author types one of its triggers,
+or an `IComposerTextLabelPlugin`, showing each stretch of the rich text editor's text its pattern matches by a label
+it gives, as [the composer's README](https://github.com/FormaUI/Forma/blob/main/src/Blazor/Forma.Blazor.Composer/README.md#labeled-text)
+sets out.
+
 `IComposerPlugin` carries what every kind contributes. Only `Id` and `IsAvailableAsync` are
 required.
 

@@ -145,6 +145,8 @@ formaui-net.Blazor.Composer
     staticwebassets/scripts/RichTextEditor/SelectionInspector.js
     staticwebassets/scripts/RichTextEditor/SelectionMemory.js
     staticwebassets/scripts/RichTextEditor/TableEditor.js
+    staticwebassets/scripts/RichTextEditor/TextLabels.js
+    staticwebassets/scripts/RichTextPreview.js
     staticwebassets/scripts/SelectionFollower.js
 
 formaui-net.Blazor.DataView

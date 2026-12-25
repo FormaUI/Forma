@@ -1078,6 +1078,149 @@ describe('RichTextEditor', () => {
         });
     });
 
+    describe('labeled text', () => {
+        const members = { plugin: 'members', pattern: '@[a-z]+' };
+        const asks = () => owner.invokeMethodAsync.mock.calls.filter(([method]) => method === 'GetTextLabelsAsync');
+
+        // The editor attached over "Hi", its members' label for "@ana" held, and the document "Hi @ana" written through its source.
+        function attachLabeled() {
+            editor.innerHTML = '<p>Hi</p>';
+            const handle = attach(editor, { owner, debounceDelay: 300 });
+            handle.configureTextLabels([members]);
+            handle.holdTextLabels('members', ['@ana'], [{ text: '@ana', label: 'Ana Levi' }]);
+            TextSources.of(editor).write('<p>Hi @ana</p>');
+
+            return handle;
+        }
+
+        function selectParagraph() {
+            const range = document.createRange();
+            range.selectNodeContents(editor.querySelector('p'));
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            document.dispatchEvent(new Event('selectionchange'));
+        }
+
+        it('draws the label of a text written, and commits the text it stands for', () => {
+            attachLabeled();
+            const { source, commits } = listenToCommits();
+
+            editor.dispatchEvent(new Event('input', { bubbles: true }));
+            vi.advanceTimersByTime(300);
+
+            const label = editor.querySelector('.forma-text-label');
+            expect(label.textContent).toBe('Ana Levi');
+            expect(label.dataset.formaText).toBe('@ana');
+            expect(source.read()).toBe('<p>Hi @ana</p>');
+            expect(commits).toEqual(['<p>Hi @ana</p>']);
+            expect(asks()).toEqual([]);
+        });
+
+        it('keeps its labels drawn as its owner writes the document it already holds', () => {
+            attachLabeled();
+            const label = editor.querySelector('.forma-text-label');
+
+            TextSources.of(editor).write('<p>Hi @ana</p>');
+
+            expect(editor.querySelector('.forma-text-label')).toBe(label);
+        });
+
+        it('asks its owner for the labels of the texts typed as its edits commit', () => {
+            const handle = attach(editor, { owner, debounceDelay: 300 });
+            handle.configureTextLabels([members]);
+
+            editor.querySelector('p').append(' @bo');
+            editor.dispatchEvent(new Event('input', { bubbles: true }));
+            vi.advanceTimersByTime(300);
+
+            expect(asks()).toEqual([['GetTextLabelsAsync', 'members', ['@bo']]]);
+        });
+
+        it('asks for the labels of a composition\'s text once the composition ends', () => {
+            const handle = attach(editor, { owner, debounceDelay: 300 });
+            handle.configureTextLabels([members]);
+            editor.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+            editor.querySelector('p').append(' @bo');
+            editor.dispatchEvent(new Event('input', { bubbles: true }));
+            vi.advanceTimersByTime(300);
+            const asksWhileComposing = asks().length;
+
+            editor.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+            editor.dispatchEvent(new Event('input', { bubbles: true }));
+            vi.advanceTimersByTime(300);
+
+            expect(asksWhileComposing).toBe(0);
+            expect(asks()).toEqual([['GetTextLabelsAsync', 'members', ['@bo']]]);
+        });
+
+        it('copies the text a selected label stands for, and draws the label again on the next frame', () => {
+            attachLabeled();
+            selectParagraph();
+
+            editor.dispatchEvent(new Event('copy', { bubbles: true }));
+            const copied = editor.innerHTML;
+            vi.advanceTimersByTime(16);
+
+            expect(copied).toBe('<p>Hi @ana</p>');
+            expect(editor.querySelector('.forma-text-label').textContent).toBe('Ana Levi');
+        });
+
+        it('cuts the text a selected label stands for', () => {
+            attachLabeled();
+            selectParagraph();
+
+            editor.dispatchEvent(new Event('cut', { bubbles: true }));
+
+            expect(editor.innerHTML).toBe('<p>Hi @ana</p>');
+        });
+
+        it('drags the text a selected label stands for', () => {
+            attachLabeled();
+            selectParagraph();
+
+            editor.querySelector('p').dispatchEvent(new Event('dragstart', { bubbles: true }));
+
+            expect(editor.innerHTML).toBe('<p>Hi @ana</p>');
+        });
+
+        it('draws the label of a text pasted as the paste commits', () => {
+            editor.innerHTML = '<p>Hi</p>';
+            const handle = attach(editor, { owner });
+            handle.configureTextLabels([members]);
+            handle.holdTextLabels('members', ['@ana'], [{ text: '@ana', label: 'Ana Levi' }]);
+            const { commits } = listenToCommits();
+            const range = document.createRange();
+            range.setStart(editor.querySelector('p').firstChild, 2);
+            range.collapse(true);
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(range);
+            const transfer = new DataTransfer();
+            transfer.setData('text/plain', ' @ana');
+
+            editor.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: transfer }));
+
+            expect(editor.querySelector('.forma-text-label')?.textContent).toBe('Ana Levi');
+            expect(commits).toEqual(['<p>Hi @ana</p>']);
+        });
+
+        it('prefills the link dialog with the text a selected label stands for', () => {
+            const handle = attachLabeled();
+            selectParagraph();
+
+            expect(handle.beginLinkDialog().value.text).toBe('Hi @ana');
+        });
+
+        it('answers no plugin and asks nothing once disposed', () => {
+            const handle = attach(editor, { owner });
+            handle.dispose();
+
+            expect(handle.configureTextLabels([members])).toEqual([]);
+            expect(handle.matchTextLabels(['@ana'])).toEqual([]);
+            expect(asks()).toEqual([]);
+        });
+    });
+
     describe('text insertion', () => {
         function selectWithin(startNode, startOffset, endNode, endOffset) {
             const range = document.createRange();

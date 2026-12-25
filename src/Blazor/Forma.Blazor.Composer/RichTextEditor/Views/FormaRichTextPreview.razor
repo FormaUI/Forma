@@ -2,7 +2,7 @@
 @inherits FormaComponentBase
 
 <div class="forma-composer-preview" role="region" aria-label="@L["Document Preview"]">
-    <article class="@PageClass" style="@PageStyle">
+    <article @ref="_pageElement" class="@PageClass" style="@PageStyle">
         @((MarkupString)Content)
     </article>
 </div>

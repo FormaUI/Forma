@@ -3,6 +3,7 @@ namespace Forma.Blazor.Components.Composer.RichTextEditor.Views;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
+using Forma.Blazor.Components.Composer.Interop;
 using Forma.Framework.Browser;
 using Forma.Framework.Browser.Interop.Operations;
 using Forma.Framework.Composer.Documents;
@@ -10,6 +11,7 @@ using Forma.Framework.Composer.Editing;
 using Forma.Framework.Composer.Plugins;
 
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 /// <summary>The rich text document laid out as a reader will see it, at the page size and zoom its view plugin holds.</summary>
 /// <param name="nativeOperations">The host's native operations, which print and save where its web view can't.</param>
@@ -24,6 +26,9 @@ public sealed partial class FormaRichTextPreview(INativeOperations? nativeOperat
     /// <summary>The view plugin cascaded by the composer surface.</summary>
     [CascadingParameter] public IComposerViewPlugin? ViewPlugin { get; set; }
 
+    /// <summary>The composer whose label plugins the page shows text by.</summary>
+    [CascadingParameter] private FormaComposer? Owner { get; set; }
+
     /// <inheritdoc />
     protected override Type LocaleSourceType
         => typeof(FormaRichTextEditor);
@@ -31,6 +36,14 @@ public sealed partial class FormaRichTextPreview(INativeOperations? nativeOperat
     private RichTextPreviewViewPlugin _previewPlugin = default!;
     private Print _print = default!;
     private Download _download = default!;
+    private RichTextPreview _page = default!;
+    private TextLabelSource _textLabels = default!;
+    private DotNetObjectReference<FormaRichTextPreview>? _selfReference;
+    private ElementReference _pageElement;
+    private bool _isAttached;
+
+    /// <summary>The content the page's labels were last drawn over.</summary>
+    private string? _labeledContent;
 
     // The page draws its content as markup, so it takes the content of an HTML document alone.
     private string Content
@@ -68,12 +81,62 @@ public sealed partial class FormaRichTextPreview(INativeOperations? nativeOperat
     {
         _print = new Print(Context.JS, nativeOperations);
         _download = new Download(Context.JS, nativeOperations);
+        _page = new RichTextPreview(Context.JS);
+        _selfReference = DotNetObjectReference.Create(this);
+        _textLabels = new TextLabelSource(
+            plugin => RunRequestAsync(async () => await _page.RefreshTextLabelsAsync(plugin.Id)),
+            DispatchExceptionAsync);
 
         _previewPlugin = ViewPlugin as RichTextPreviewViewPlugin
             ?? throw new InvalidOperationException($"{nameof(FormaRichTextPreview)} requires a cascaded {nameof(RichTextPreviewViewPlugin)}.");
 
         _previewPlugin.PrintRequested += HandlePrintRequested;
         _previewPlugin.ExportHtmlRequested += HandleExportHtmlRequested;
+    }
+
+    // The page draws the labels of the plugins in play on the editor once its script runs, and again over each document it shows.
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _isAttached = await _page.AttachAsync(_pageElement, _selfReference!);
+        }
+
+        if (!_isAttached || IsDisposed)
+        {
+            return;
+        }
+
+        if (await _textLabels.SyncAsync(Owner?.TextLabelPlugins ?? []))
+        {
+            _labeledContent = Content;
+            await _textLabels.ReportFailedPatternsAsync(await _page.ConfigureTextLabelsAsync(_textLabels.Plugins));
+        }
+        else if (_textLabels.Plugins.Count > 0 && !string.Equals(_labeledContent, Content, StringComparison.Ordinal))
+        {
+            _labeledContent = Content;
+            await _page.MatchTextLabelsAsync();
+        }
+    }
+
+    /// <summary>Gives the labels the plugin named <paramref name="plugin"/> shows <paramref name="texts"/> by, for the page to draw.</summary>
+    /// <remarks>A plugin not in play on the editor, or texts that are none or hold one that is none, are refused and logged, and answer no labels.</remarks>
+    [JSInvokable]
+    public async Task<IReadOnlyList<TextLabelDto>> GetTextLabelsAsync(string? plugin, IReadOnlyList<string?>? texts)
+    {
+        if (IsDisposed)
+        {
+            return [];
+        }
+
+        if (_textLabels.Find(plugin) is not { } labelPlugin || texts is null || texts.Any(text => text is null))
+        {
+            RichTextEditorLog.TextLabelsRefused(Context.Logger, Context.RuntimeId);
+            return [];
+        }
+
+        return await _textLabels.AskAsync(labelPlugin, [.. texts.Select(text => text!)], _textLabels.Token);
     }
 
     private void HandlePrintRequested()
@@ -102,8 +165,12 @@ public sealed partial class FormaRichTextPreview(INativeOperations? nativeOperat
         _previewPlugin.PrintRequested -= HandlePrintRequested;
         _previewPlugin.ExportHtmlRequested -= HandleExportHtmlRequested;
 
+        _textLabels?.Dispose();
+        _selfReference?.Dispose();
+
         await _print.DisposeAsync();
         await _download.DisposeAsync();
+        await _page.DisposeAsync();
         await base.DisposeAsyncCore();
     }
 }

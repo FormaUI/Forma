@@ -236,6 +236,55 @@ The list opens, narrows and writes a suggestion as a text field's does, as
   can pass it once written, and the composer refuses it as it refuses typing past the limit.
 - **A disabled or read-only composer opens no list,** and a composer rendered statically offers nothing.
 
+## Labeled text
+
+**A feature plugin that is also an `IComposerTextLabelPlugin` shows each stretch of the rich text editor's text that
+its pattern matches by a label it gives,** while the document keeps the text. A mention stored as `@ana.levi` reads
+Ana Levi in the canvas and the Preview, and the Source view, the document and what a host saves hold `@ana.levi`. A
+plugin is in play where a suggestions plugin would be, and one plugin can both suggest a mention and label it:
+
+```csharp
+using Forma.Framework.Composer.Plugins;
+
+public sealed class MemberLabelsPlugin(MemberDirectory directory) : IComposerFeaturePlugin, IComposerTextLabelPlugin
+{
+    public string Id => "member-labels";
+
+    public string TextLabelPattern => @"@[\p{L}.]+";
+
+    public event Action? TextLabelsChanged;
+
+    public ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
+        => ValueTask.FromResult(true);
+
+    public async ValueTask<IReadOnlyList<ComposerTextLabel>> GetTextLabelsAsync(IReadOnlyCollection<string> texts, CancellationToken cancellationToken = default)
+    {
+        var members = await directory.FindByHandlesAsync(texts, cancellationToken);
+
+        return [.. members.Select(member => new ComposerTextLabel(member.Handle, member.Name))];
+    }
+
+    // A member renamed, so the editor asks for its labels again.
+    public void OnMemberRenamed()
+        => TextLabelsChanged?.Invoke();
+}
+```
+
+- **The pattern is the source of an ECMAScript regular expression,** which the browser matches with the flags `g` and
+  `u`, so `\p{L}` matches a letter of any script. A pattern the browser won't compile fails the component with an
+  `ArgumentException` naming the plugin and the pattern.
+- **A match lies within one text of one block,** and a match of no length labels nothing. Plugins match in the order
+  they're registered, and where two matches overlap, the earlier plugin's wins.
+- **The editor asks a plugin for the labels of the texts it holds none for,** as an edit commits and as it loads a
+  document, and draws each label once the plugin answers. A text the plugin leaves out stays as typed. An accepted
+  suggestion and an inserted text are labeled before they're written, so a mention never shows its handle first.
+- **Raising `TextLabelsChanged` asks the plugin again for every text it labels.** The text and the caret stay where
+  they are, and the refresh is no undo step.
+- **A label behaves as one character.** The caret steps over it and a deletion removes it whole. Copy, cut and drag
+  carry the text it stands for, and so does the link dialog's text. Undo and redo restore the text, and its label is
+  drawn again.
+- **A label is text, never markup,** and a screen reader reads the label.
+
 ## What a host supplies
 
 Each registration is optional and enables one thing.

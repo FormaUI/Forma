@@ -33,7 +33,7 @@
 
     @if (IsOffering)
     {
-        <FormaSuggestionList @ref="SuggestionList" ListId="@SuggestionListId" Provider="SuggestionProvider!" MaxLength="MaxLength" />
+        <FormaSuggestionList @ref="SuggestionList" ListId="@SuggestionListId" Provider="SuggestionProvider!" MaxLength="MaxLength" PrepareSuggestionsAsync="PrimeSuggestionLabelsAsync" />
     }
 
     <div class="forma-composer-rich-text-announcer" role="status" aria-live="polite">@_announcement</div>

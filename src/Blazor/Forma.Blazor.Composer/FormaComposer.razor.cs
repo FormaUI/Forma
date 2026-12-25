@@ -57,6 +57,7 @@ public sealed partial class FormaComposer(
     private IComposerViewPlugin? _activeView;
     private IReadOnlyList<IComposerPlugin> _surfacePlugins = [];
     private CompositeSuggestionProvider? _suggestionProvider;
+    private IReadOnlyList<IComposerTextLabelPlugin> _textLabelPlugins = [];
     private bool _isInitialized;
     private bool _isJsStarted;
     private readonly ComposerChrome _chrome = new();
@@ -365,6 +366,9 @@ public sealed partial class FormaComposer(
         // The plugins in play on the active editor that are providers offer their suggestions in it, merged in the order they're registered.
         List<ISuggestionProvider> providers = [.. _pluginCatalog.GetSurfacePlugins(_activeEditor).OfType<ISuggestionProvider>()];
         _suggestionProvider = providers.Count == 0 ? null : new CompositeSuggestionProvider(providers);
+
+        // The plugins in play on the active editor that label text label it in the rich text canvas, matching in the order they're registered.
+        _textLabelPlugins = [.. _pluginCatalog.GetSurfacePlugins(_activeEditor).OfType<IComposerTextLabelPlugin>()];
     }
 
     /// <inheritdoc />
@@ -1045,6 +1049,10 @@ public sealed partial class FormaComposer(
     /// <summary>The provider of the suggestions the active editor offers, merging those of the plugins in play on it that are providers.</summary>
     internal CompositeSuggestionProvider? SuggestionProvider
         => _suggestionProvider;
+
+    /// <summary>The plugins in play on the active editor whose labels the rich text canvas shows text by, in the order they're registered.</summary>
+    internal IReadOnlyList<IComposerTextLabelPlugin> TextLabelPlugins
+        => _textLabelPlugins;
 
     /// <summary>Whether a state is available to undo to, a document the host bound since the history's last state counting as one.</summary>
     internal bool CanUndo

@@ -13,6 +13,25 @@ export class Canvas {
     /** The zero-width character carrying a pending format at a collapsed caret until something is typed into it, one no text holds. */
     static PendingMarker = '\uFEFF';
 
+    /** A labeled text, drawn as its label while its attribute holds the text it stands for, which the canvas counts in its place. */
+    static TextLabelSelector = '[data-forma-text]';
+
+    /** The text a labeled text stands for. */
+    static storedTextOf(label) {
+        return label.getAttribute('data-forma-text') ?? '';
+    }
+
+    /** The text a range covers, each labeled text in it as the text it stands for. */
+    static textOf(range) {
+        const content = range.cloneContents();
+
+        for (const label of content.querySelectorAll(Canvas.TextLabelSelector)) {
+            label.replaceWith(Canvas.storedTextOf(label));
+        }
+
+        return content.textContent;
+    }
+
     /** The element a node belongs to, stepping out of a text node onto its parent. */
     static elementOf(node) {
         return node?.nodeType === Node.TEXT_NODE ? node.parentElement : node;
@@ -75,12 +94,64 @@ export class Canvas {
      * left out, so the offsets stand in the text the canvas commits.
      */
     offsetsOf(range) {
-        const before = document.createRange();
-        before.selectNodeContents(this.#element);
-        before.setEnd(range.startContainer, range.startOffset);
-        const start = Canvas.#countOf(before.toString());
+        if (!this.#element.querySelector(Canvas.TextLabelSelector)) {
+            const before = document.createRange();
+            before.selectNodeContents(this.#element);
+            before.setEnd(range.startContainer, range.startOffset);
+            const start = Canvas.#countOf(before.toString());
 
-        return { start, end: start + Canvas.#countOf(range.toString()) };
+            return { start, end: start + Canvas.#countOf(range.toString()) };
+        }
+
+        return { start: this.#countBefore(range.startContainer, range.startOffset), end: this.#countBefore(range.endContainer, range.endOffset) };
+    }
+
+    // How many characters stand before a boundary point, a labeled text counted as the text it stands for and a point inside one at its end.
+    #countBefore(container, offset) {
+        const label = Canvas.elementOf(container)?.closest(Canvas.TextLabelSelector);
+        const boundary = document.createRange();
+
+        if (label && label !== this.#element && this.#element.contains(label)) {
+            boundary.setStartAfter(label);
+        } else {
+            boundary.setStart(container, offset);
+        }
+
+        const walker = this.#walkCounted();
+        let count = 0;
+
+        for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+            if (node === boundary.startContainer) {
+                count += Canvas.#countOf(node.data.slice(0, boundary.startOffset));
+                break;
+            }
+
+            if (boundary.comparePoint(node, 0) >= 0) {
+                break;
+            }
+
+            count += Canvas.#countedLengthOf(node);
+        }
+
+        return count;
+    }
+
+    // Walks what the canvas counts, in document order: its texts, and each labeled text whole, the label drawn inside it passed over.
+    #walkCounted() {
+        return document.createTreeWalker(this.#element, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+            acceptNode: node => {
+                if (node.nodeType === Node.ELEMENT_NODE) {
+                    return node.matches(Canvas.TextLabelSelector) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+                }
+
+                return node.parentElement?.closest(Canvas.TextLabelSelector) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+            },
+        });
+    }
+
+    // How many characters a text or a labeled text counts for.
+    static #countedLengthOf(node) {
+        return node.nodeType === Node.TEXT_NODE ? Canvas.#countOf(node.data) : Canvas.storedTextOf(node).length;
     }
 
     /** The range between two offsets counted as offsetsOf counts them, an offset past the text standing at its end. */
@@ -103,22 +174,34 @@ export class Canvas {
         range.collapse(false);
 
         const ends = [[start, startsInNext, bound => range.setStart(...bound)], [end, false, bound => range.setEnd(...bound)]];
-        const walker = document.createTreeWalker(this.#element, NodeFilter.SHOW_TEXT);
+        const walker = this.#walkCounted();
         let passed = 0;
 
         while (ends.length > 0 && walker.nextNode()) {
             const node = walker.currentNode;
-            const count = Canvas.#countOf(node.data);
+            const count = Canvas.#countedLengthOf(node);
 
             while (ends.length > 0 && (ends[0][1] ? ends[0][0] < passed + count : ends[0][0] <= passed + count)) {
                 const [offset, , place] = ends.shift();
-                place([node, Canvas.#indexAfter(node.data, Math.max(0, offset - passed))]);
+                place(Canvas.#boundIn(node, Math.max(0, offset - passed)));
             }
 
             passed += count;
         }
 
         return range;
+    }
+
+    // Where a count of characters into a text or a labeled text stands: in the text, or before or after the labeled text, which no
+    // boundary falls inside.
+    static #boundIn(node, count) {
+        if (node.nodeType === Node.TEXT_NODE) {
+            return [node, Canvas.#indexAfter(node.data, count)];
+        }
+
+        const index = Array.prototype.indexOf.call(node.parentNode.childNodes, node);
+
+        return [node.parentNode, count === 0 ? index : index + 1];
     }
 
     /** How many characters of a text the canvas counts, its pending-format markers left out. */

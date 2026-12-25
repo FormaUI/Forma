@@ -17,6 +17,7 @@ import { MediaMarkup } from './RichTextEditor/MediaMarkup.js';
 import { ContentWriter } from './RichTextEditor/ContentWriter.js';
 import { SelectionInspector } from './RichTextEditor/SelectionInspector.js';
 import { CaretText } from './RichTextEditor/CaretText.js';
+import { TextLabels } from './RichTextEditor/TextLabels.js';
 
 export function attach(target, options = {}) {
     return new RichTextEditor(target, options);
@@ -40,6 +41,7 @@ class RichTextEditor {
     #writer;
     #inspector;
     #caretText;
+    #textLabels;
 
     #owner;
     #debounceDelay;
@@ -49,6 +51,9 @@ class RichTextEditor {
 
     /** Whether the task at hand is a press on the canvas, so the focus it gives the canvas keeps the caret where it was pressed. */
     #isPressed = false;
+
+    /** Whether a composition is under way in the canvas, whose text no labeled text is drawn over until it ends. */
+    #isComposing = false;
 
     /** The canvas as the source its edits read and write, the commit they take from it, and whether one went unheard. */
     #textSource;
@@ -78,7 +83,8 @@ class RichTextEditor {
         this.#tables = new TableEditor(this.#canvas);
         this.#writer = new ContentWriter(this.#canvas, this.#memory);
         this.#inspector = new SelectionInspector(this.#canvas, this.#links);
-        this.#caretText = new CaretText(this.#canvas);
+        this.#caretText = new CaretText(this.#canvas, () => this.#markup());
+        this.#textLabels = new TextLabels(this.#canvas, this.#memory, (plugin, texts) => this.#owner.invokeMethodAsync('GetTextLabelsAsync', plugin, texts));
 
         this.#owner = owner;
         this.#debounceDelay = debounceDelay;
@@ -87,7 +93,7 @@ class RichTextEditor {
         // write its text around the caret.
         this.#textSource = TextSources.provide(target, {
             commitsUnchanged: false,
-            read: () => InlineFormatter.stripMarkers(this.#canvas.html),
+            read: () => this.#markup(),
             write: html => this.#write(html),
             selection: () => this.#selectionOffsets(),
             holdsFocus: () => target.contains(target.ownerDocument.activeElement),
@@ -123,6 +129,12 @@ class RichTextEditor {
         target.addEventListener('keyup', () => this.#reportSelection(), { signal });
         target.addEventListener('dblclick', event => this.#handleDoubleClick(event), { signal });
         target.addEventListener('paste', event => this.#handlePaste(event), { signal });
+
+        // A copy and a cut carry the text a labeled text stands for.
+        target.addEventListener('copy', () => this.#textLabels.revealSelected(), { signal });
+        target.addEventListener('cut', () => this.#textLabels.revealSelected(), { signal });
+        target.addEventListener('compositionstart', () => { this.#isComposing = true; }, { signal });
+        target.addEventListener('compositionend', () => { this.#isComposing = false; }, { signal });
         target.addEventListener('drop', event => this.#handleDrop(event), { signal });
 
         // Every drag the document starts or ends passes the document, the canvas's own among them, so no drag outlives its end there.
@@ -198,6 +210,39 @@ class RichTextEditor {
 
         this.#controller.abort();
         this.#textSource.dispose();
+        this.#textLabels.dispose();
+    }
+
+    /** The markup the canvas commits: each labeled text as the text it stands for, and no pending-format marker. */
+    #markup() {
+        return InlineFormatter.stripMarkers(TextLabels.markupOf(this.#canvas.element));
+    }
+
+    /**
+     * Takes the plugins whose labels the canvas draws, in registration order, each with the pattern its text matches, and answers the
+     * plugins whose pattern won't compile.
+     */
+    configureTextLabels(plugins) {
+        return this.#isDisposed ? [] : this.#textLabels.configure(plugins ?? []);
+    }
+
+    /** Asks a plugin again for the labels of every text it matched, as its labels changed. */
+    refreshTextLabels(plugin) {
+        if (!this.#isDisposed) {
+            this.#textLabels.refresh(plugin);
+        }
+    }
+
+    /** Answers, for each plugin, the stretches of the texts its pattern matches whose labels the canvas doesn't hold. */
+    matchTextLabels(texts) {
+        return this.#isDisposed ? [] : this.#textLabels.matchTexts(texts ?? []);
+    }
+
+    /** Holds the labels a plugin gave for texts asked for before they're written. */
+    holdTextLabels(plugin, texts, labels) {
+        if (!this.#isDisposed) {
+            this.#textLabels.hold(plugin, texts ?? [], labels ?? []);
+        }
     }
 
     /**
@@ -240,12 +285,13 @@ class RichTextEditor {
 
     // A document of the owner's own, written through the canvas's edits.
     #write(html) {
-        // The comparison ignores pending-format markers, so a round trip leaves a pending mark armed.
-        if (InlineFormatter.stripMarkers(this.#canvas.html) !== html) {
+        // The comparison ignores pending-format markers and labels, so a round trip leaves a pending mark armed and a label drawn.
+        if (this.#markup() !== html) {
             this.#canvas.html = html;
             this.#lastSelectionKey = null;
             // The rewrite detached every node the remembered selection pointed into.
             this.#memory.forget();
+            this.#textLabels.matchAll();
         }
     }
 
@@ -261,12 +307,17 @@ class RichTextEditor {
             return Transfer.of({ text: '', href: null, name: null, opensInNewTab: false, count: 0 });
         }
 
-        const selectedText = frozenRange.collapsed ? '' : frozenRange.toString();
+        const selectedText = frozenRange.collapsed ? '' : Canvas.textOf(frozenRange);
         const touchedLinks = this.#links.getTouchingLinks(frozenRange, selector);
         const singleLink = touchedLinks.length === 1 ? touchedLinks[0] : null;
+        const linkRange = document.createRange();
+
+        if (singleLink) {
+            linkRange.selectNodeContents(singleLink);
+        }
 
         return Transfer.of({
-            text: selectedText || (singleLink ? singleLink.textContent : ''),
+            text: selectedText || (singleLink ? Canvas.textOf(linkRange) : ''),
             href: singleLink?.getAttribute('href') ?? null,
             name: singleLink?.getAttribute('name') ?? null,
             opensInNewTab: singleLink?.getAttribute('target') === '_blank',
@@ -514,6 +565,7 @@ class RichTextEditor {
                 this.#canvas.html = value ?? '';
                 // The rewrite detached every node the remembered selection pointed into.
                 this.#memory.forget();
+                this.#textLabels.matchAll();
                 break;
 
             case 'pasteText':
@@ -620,6 +672,11 @@ class RichTextEditor {
             return;
         }
 
+        // The labels the edits call for are drawn as they commit, and over a composition's text once it ends.
+        if (!this.#isComposing) {
+            this.#textLabels.matchTouched();
+        }
+
         if (this.#commit) {
             this.#commit();
         } else {
@@ -647,6 +704,7 @@ class RichTextEditor {
         const element = Canvas.elementOf(selection.anchorNode);
 
         if (element && this.#canvas.contains(element)) {
+            this.#textLabels.keepSelectionWhole();
             this.#reportSelection();
         }
     }
@@ -695,7 +753,7 @@ class RichTextEditor {
 
     #createLink(data) {
         const range = this.#memory.peek();
-        const selectedText = range && !range.collapsed ? range.toString() : '';
+        const selectedText = range && !range.collapsed ? Canvas.textOf(range) : '';
         const html = Links.markup(data, selectedText);
 
         if (!html) {
@@ -778,6 +836,9 @@ class RichTextEditor {
             this.#drag = null;
             return;
         }
+
+        // A drag moves the text a labeled text stands for.
+        this.#textLabels.revealSelected();
 
         const range = this.#canvas.currentRange();
         const drag = {

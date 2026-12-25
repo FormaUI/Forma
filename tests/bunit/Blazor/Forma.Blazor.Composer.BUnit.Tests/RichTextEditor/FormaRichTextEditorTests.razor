@@ -1397,4 +1397,323 @@
             }
         }
     }
+
+    public sealed class TextLabels
+    {
+        private const string PreviewPath = "./_content/Forma.Blazor.Composer/scripts/RichTextPreview.js";
+
+        private sealed class TestModel
+        {
+            public ComposerDocument Body { get; set; } = new(ComposerDocumentFormat.Html, "<p>Hi @ana</p>");
+        }
+
+        // A pattern the browser won't compile, its group never closed.
+        private const string UnclosedPattern = "(@";
+
+        private static readonly Dictionary<string, string> Names = new(StringComparer.Ordinal) { ["@ana"] = "Ana Levi", ["@bo"] = "Bo Chen" };
+
+        // A plugin that labels each "#" and a channel's name, holding no label for any.
+        private sealed class ChannelLabelsPlugin : IComposerFeaturePlugin, IComposerTextLabelPlugin
+        {
+            public string Id
+                => "channels";
+
+            public string TextLabelPattern
+                => "#\\p{L}+";
+
+            public event Action? TextLabelsChanged
+            {
+                add { }
+                remove { }
+            }
+
+            public ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
+                => ValueTask.FromResult(true);
+
+            public ValueTask<IReadOnlyList<ComposerTextLabel>> GetTextLabelsAsync(IReadOnlyCollection<string> texts, CancellationToken cancellationToken = default)
+                => ValueTask.FromResult<IReadOnlyList<ComposerTextLabel>>([]);
+        }
+
+        // A composer whose rich text editor labels members by the plugin, then channels, and suggests members.
+        private static ComposerDefinition Labeling(MemberLabelsPlugin members) => ComposerDefinition.Create(composer => composer
+            .AddRichTextEditor(editor => editor
+                .AddFeaturePlugin(_ => members)
+                .AddFeaturePlugin<ChannelLabelsPlugin>()
+                .AddFeaturePlugin(_ => new MemberSuggestionsPlugin("suggestions", "ana", "andrés"))));
+
+        // The labeling composer with the preview beside its canvas.
+        private static ComposerDefinition LabelingWithPreview(MemberLabelsPlugin members) => ComposerDefinition.Create(composer => composer
+            .AddRichTextEditor(editor => editor
+                .AddFeaturePlugin(_ => members)
+                .AddViewPlugin<RichTextPreviewViewPlugin>()));
+
+        private static MemberLabelsPlugin CreateMembers(string pattern = "@\\p{L}+")
+            => new("members", pattern, Names);
+
+        private static BunitJSModuleInterop SetUpCanvas(FormaRichTextEditorTests ctx, params string[] failedPlugins)
+        {
+            var canvas = ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
+            canvas.Setup<JsonElement>("configureTextLabels", _ => true).SetResult(InteropAnswer.Of(failedPlugins));
+
+            return canvas;
+        }
+
+        private static FormaRichTextEditor GetEditor(IRenderedComponent<IComponent> cut)
+            => cut.FindComponent<FormaRichTextEditor>().Instance;
+
+        [Fact]
+        public void Should_send_its_canvas_the_pattern_of_each_label_plugin_in_scope_in_registration_order()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            var canvas = SetUpCanvas(ctx);
+            var model = new TestModel();
+
+            // Act
+            ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="Labeling(CreateMembers())" />);
+
+            // Assert
+            var configure = Assert.Single(canvas.Invocations, invocation => invocation.Identifier == "configureTextLabels");
+            var patterns = JsonSerializer.SerializeToElement(configure.Arguments[0], JsonSerializerOptions.Web).EnumerateArray()
+                .Select(plugin => (plugin.GetProperty("plugin").GetString(), plugin.GetProperty("pattern").GetString()));
+            Assert.Equal([("members", "@\\p{L}+"), ("channels", "#\\p{L}+")], patterns);
+        }
+
+        [Fact]
+        public async Task Should_answer_its_canvas_the_labels_a_plugin_gives_for_the_texts_asked_alone()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            SetUpCanvas(ctx);
+            var members = CreateMembers();
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="Labeling(members)" />);
+
+            // Act
+            var labels = await cut.InvokeAsync(() => GetEditor(cut).GetTextLabelsAsync("members", ["@ana", "@nobody"]));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal([new TextLabelDto { Text = "@ana", Label = "Ana Levi" }], labels),
+                () => Assert.Equal([["@ana", "@nobody"]], members.Asks));
+        }
+
+        [Theory]
+        [InlineData("other")]
+        [InlineData(null)]
+        public async Task Should_refuse_an_ask_naming_a_plugin_not_in_scope_asking_no_plugin(string? plugin)
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            SetUpCanvas(ctx);
+            var members = CreateMembers();
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="Labeling(members)" />);
+
+            // Act
+            var labels = await cut.InvokeAsync(() => GetEditor(cut).GetTextLabelsAsync(plugin, ["@ana"]));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(labels),
+                () => Assert.Empty(members.Asks));
+        }
+
+        [Fact]
+        public async Task Should_refuse_an_ask_whose_texts_hold_one_that_is_none_asking_no_plugin()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            SetUpCanvas(ctx);
+            var members = CreateMembers();
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="Labeling(members)" />);
+
+            // Act
+            var labels = await cut.InvokeAsync(() => GetEditor(cut).GetTextLabelsAsync("members", ["@ana", null]));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(labels),
+                () => Assert.Empty(members.Asks));
+        }
+
+        [Fact]
+        public async Task Should_ask_its_canvas_to_refresh_a_plugin_s_labels_as_they_change_recording_nothing()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            var canvas = SetUpCanvas(ctx);
+            var members = CreateMembers();
+            var model = new TestModel();
+            var history = new ComposerHistory();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="Labeling(members)" History="history" />);
+
+            // Act
+            await cut.InvokeAsync(() => members.Rename(new Dictionary<string, string>(StringComparer.Ordinal) { ["@ana"] = "Ana Levi-Cohen" }));
+
+            // Assert
+            var refresh = Assert.Single(canvas.Invocations, invocation => invocation.Identifier == "refreshTextLabels");
+            Assert.Multiple(
+                () => Assert.Equal(["members"], refresh.Arguments),
+                () => Assert.False(history.CanUndo),
+                () => Assert.Equal("<p>Hi @ana</p>", model.Body.Content));
+        }
+
+        [Fact]
+        public async Task Should_stop_refreshing_a_plugin_s_labels_once_it_is_gone()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            var canvas = SetUpCanvas(ctx);
+            var members = CreateMembers();
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="Labeling(members)" />);
+            await cut.InvokeAsync(() => ctx.DisposeComponentsAsync());
+
+            // Act
+            members.Rename(Names);
+
+            // Assert
+            Assert.DoesNotContain(canvas.Invocations, invocation => invocation.Identifier == "refreshTextLabels");
+        }
+
+        [Fact]
+        public void Should_fail_for_a_label_pattern_the_browser_won_t_compile_naming_the_plugin_and_the_pattern()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            SetUpCanvas(ctx, "members");
+            var model = new TestModel();
+
+            // Act
+            var failure = Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="Labeling(CreateMembers(UnclosedPattern))" />));
+
+            // Assert
+            Assert.Equal("The plugin \"members\" names the text label pattern \"(@\", which the browser won't compile as an ECMAScript regular expression with the flags g and u.", failure.Message);
+        }
+
+        [Fact]
+        public void Should_fail_for_a_label_plugin_naming_no_pattern_sending_its_canvas_no_plugin()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            var canvas = SetUpCanvas(ctx);
+            var model = new TestModel();
+
+            // Act
+            var failure = Assert.Throws<ArgumentException>(() => ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="Labeling(CreateMembers(null!))" />));
+
+            // Assert
+            var configure = Assert.Single(canvas.Invocations, invocation => invocation.Identifier == "configureTextLabels");
+            Assert.Multiple(
+                () => Assert.StartsWith("The plugin \"members\" names no text label pattern.", failure.Message, StringComparison.Ordinal),
+                () => Assert.Equal(0, JsonSerializer.SerializeToElement(configure.Arguments[0], JsonSerializerOptions.Web).GetArrayLength()));
+        }
+
+        [Fact]
+        public async Task Should_hold_the_labels_of_the_suggestions_found_in_its_canvas_before_the_list_shows_them()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            var probe = new SuggestionsProbe(ctx);
+            _ = new TextFieldProbe(ctx, probe.Engine);
+            var canvas = SetUpCanvas(ctx);
+            var match = canvas.Setup<JsonElement>("matchTextLabels", _ => true);
+            var members = CreateMembers();
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="Labeling(members)" />);
+
+            // Act — the canvas answers which texts it matched once the list waited on it
+            var searching = probe.SearchAsync(1, 1, "@", "an", 19);
+            var optionsWhileMatching = cut.FindAll("[role=listbox] [role=option]").Count;
+            await cut.InvokeAsync(() => match.SetResult(InteropAnswer.Of(new[] { new { Plugin = "members", Texts = new[] { "@ana" } } })));
+            await searching;
+
+            // Assert — the texts matched, their labels asked for, then held, before the list showed the suggestions
+            var matched = Assert.Single(canvas.Invocations, invocation => invocation.Identifier == "matchTextLabels");
+            var held = Assert.Single(canvas.Invocations, invocation => invocation.Identifier == "holdTextLabels");
+            Assert.Multiple(
+                () => Assert.Equal(0, optionsWhileMatching),
+                () => Assert.Equal(["@ana", "@andrés"], (IEnumerable<string>)matched.Arguments[0]!),
+                () => Assert.Equal([["@ana"]], members.Asks),
+                () => Assert.Equal("members", held.Arguments[0]),
+                () => Assert.Equal(["@ana"], (IEnumerable<string>)held.Arguments[1]!),
+                () => Assert.Equal([new TextLabelDto { Text = "@ana", Label = "Ana Levi" }], (IEnumerable<TextLabelDto>)held.Arguments[2]!),
+                () => Assert.Equal(2, cut.FindAll("[role=listbox] [role=option]").Count));
+        }
+
+        [Fact]
+        public async Task Should_hold_the_labels_of_a_text_insertion_in_its_canvas_before_writing_it()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            _ = new TextFieldProbe(ctx);
+            var canvas = SetUpCanvas(ctx);
+            canvas.Setup<JsonElement>("matchTextLabels", _ => true).SetResult(InteropAnswer.Of(new[] { new { Plugin = "members", Texts = new[] { "@bo" } } }));
+            canvas.Setup<JsonElement>("writeText", _ => true).SetResult(InteropAnswer.Of(new RichTextCommandResult()));
+            var members = CreateMembers();
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="Labeling(members)" />);
+            var composer = cut.FindComponent<FormaComposer>().Instance;
+
+            // Act
+            await cut.InvokeAsync(async () => await ((IComposerInteraction)composer).TryInsertAsync(new TextInsertion { Text = "Hi @bo" }));
+
+            // Assert — matched, held, then written
+            Assert.Multiple(
+                () => Assert.Equal(
+                    ["matchTextLabels", "holdTextLabels", "writeText"],
+                    canvas.Invocations.Select(invocation => invocation.Identifier).Where(identifier => identifier is "matchTextLabels" or "holdTextLabels" or "writeText")),
+                () => Assert.Equal([["@bo"]], members.Asks));
+        }
+
+        [Fact]
+        public async Task Should_refuse_a_match_its_canvas_answers_for_a_plugin_not_in_scope_asking_no_plugin()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            _ = new TextFieldProbe(ctx);
+            var canvas = SetUpCanvas(ctx);
+            canvas.Setup<JsonElement>("matchTextLabels", _ => true).SetResult(InteropAnswer.Of(new[] { new { Plugin = "other", Texts = new[] { "@bo" } } }));
+            canvas.Setup<JsonElement>("writeText", _ => true).SetResult(InteropAnswer.Of(new RichTextCommandResult()));
+            var members = CreateMembers();
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="Labeling(members)" />);
+            var composer = cut.FindComponent<FormaComposer>().Instance;
+
+            // Act
+            await cut.InvokeAsync(async () => await ((IComposerInteraction)composer).TryInsertAsync(new TextInsertion { Text = "Hi @bo" }));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(members.Asks),
+                () => Assert.DoesNotContain(canvas.Invocations, invocation => invocation.Identifier == "holdTextLabels"),
+                () => Assert.Contains(canvas.Invocations, invocation => invocation.Identifier == "writeText"));
+        }
+
+        [Fact]
+        public async Task Should_draw_labels_in_its_preview_and_again_over_each_document_it_shows()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            SetUpCanvas(ctx);
+            var preview = ctx.JSInterop.SetupModule(PreviewPath).SetupModule("attach", _ => true);
+            preview.Setup<JsonElement>("configureTextLabels", _ => true).SetResult(InteropAnswer.Of(Array.Empty<string>()));
+            var members = CreateMembers();
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="LabelingWithPreview(members)" />);
+            cut.FindAll("[role=tab]")[1].Click();
+            var labels = await cut.InvokeAsync(() => cut.FindComponent<FormaRichTextPreview>().Instance.GetTextLabelsAsync("members", ["@ana"]));
+
+            // Act
+            cut.FindComponent<FormaComposer>().Render(parameters => parameters.Add(p => p.Value, new ComposerDocument(ComposerDocumentFormat.Html, "<p>Hi @bo</p>")));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Single(preview.Invocations, invocation => invocation.Identifier == "configureTextLabels"),
+                () => Assert.Single(preview.Invocations, invocation => invocation.Identifier == "matchTextLabels"),
+                () => Assert.Equal([new TextLabelDto { Text = "@ana", Label = "Ana Levi" }], labels));
+        }
+    }
 }

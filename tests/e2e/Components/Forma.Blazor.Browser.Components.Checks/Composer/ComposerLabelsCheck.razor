@@ -1,0 +1,81 @@
+@page "/{Runtime}/composer-labels"
+@using Forma.Blazor.Components.Composer
+@using Forma.Framework.Composer.Documents
+@using Forma.Framework.Composer.Plugins
+
+@* A rich text composer showing each member's handle by the name a plugin gives it, its document written where the check reads it,
+   with commands that hold the plugin's answers, give them, and rename a member, and whether the answers are held. *@
+<FormaComposer Id="check" @bind-Value="_document" Plugins="_plugins" />
+<output id="result">@(_document?.Content)</output>
+<output id="answers">@(_labels.IsHeld ? "held" : "given")</output>
+<button id="hold" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="_labels.Hold">Hold Labels</button>
+<button id="release" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="_labels.Release">Give Labels</button>
+<button id="rename" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="_labels.Rename">Rename Member</button>
+
+@code {
+    private readonly MemberLabels _labels = new();
+    private ComposerDefinition _plugins = ComposerDefinition.Empty;
+    private ComposerDocument? _document = new(ComposerDocumentFormat.Html, "<p>Draft text</p>");
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+        => _plugins = ComposerDefinition.Create(composer => composer
+            .AddRichTextEditor(editor => editor.TryAddDefaultFeatures().AddFeaturePlugin(_ => _labels))
+            .TryAddDefaultPlugins());
+
+    // A feature plugin showing each member's handle by the member's name, its answers held while the check holds them.
+    private sealed class MemberLabels : IComposerFeaturePlugin, IComposerTextLabelPlugin
+    {
+        private TaskCompletionSource _answers = CreateGiven();
+        private IReadOnlyDictionary<string, string> _names = new Dictionary<string, string>
+        {
+            ["@ana.levi"] = "Ana Levi",
+            ["@adam.berg"] = "Adam Berg",
+        };
+
+        public string Id
+            => "members";
+
+        public string TextLabelPattern
+            => @"@[a-z]+\.[a-z]+";
+
+        public bool IsHeld
+            => !_answers.Task.IsCompleted;
+
+        public event Action? TextLabelsChanged;
+
+        public ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
+            => ValueTask.FromResult(true);
+
+        public async ValueTask<IReadOnlyList<ComposerTextLabel>> GetTextLabelsAsync(IReadOnlyCollection<string> texts, CancellationToken cancellationToken = default)
+        {
+            await _answers.Task.WaitAsync(cancellationToken);
+
+            return [.. texts.Where(_names.ContainsKey).Select(text => new ComposerTextLabel(text, _names[text]))];
+        }
+
+        public void Hold()
+            => _answers = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Release()
+            => _answers.TrySetResult();
+
+        public void Rename()
+        {
+            _names = new Dictionary<string, string>
+            {
+                ["@ana.levi"] = "Ana Levi-Cohen",
+                ["@adam.berg"] = "Adam Berg",
+            };
+            TextLabelsChanged?.Invoke();
+        }
+
+        private static TaskCompletionSource CreateGiven()
+        {
+            var answers = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            answers.SetResult();
+
+            return answers;
+        }
+    }
+}

@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 
 using Forma.Blazor.Components.Composer.PlainTextEditor;
 using Forma.Blazor.Components.Composer.RichTextEditor;
+using Forma.Blazor.Showcase.Features.Members;
 using Forma.Framework.Composer.Assets;
 using Forma.Framework.Composer.Documents;
 using Forma.Framework.Composer.Editing;
@@ -431,4 +432,38 @@ public sealed class SuggestionsPlugin(string id, ISuggestionProvider provider) :
     /// <inheritdoc />
     public Task<SuggestionMatches> FindSuggestionsAsync(SuggestionSearch search, CancellationToken cancellationToken)
         => provider.FindSuggestionsAsync(search, cancellationToken);
+}
+
+/// <summary>A feature plugin showing each member's handle by the member's name, the document keeping the handle.</summary>
+/// <param name="id">The plugin's identifier.</param>
+public sealed class MemberLabelsPlugin(string id) : IComposerFeaturePlugin, IComposerTextLabelPlugin
+{
+    /// <inheritdoc />
+    public string Id
+        => id;
+
+    /// <inheritdoc />
+    public string TextLabelPattern
+        => @"@\p{L}+\.\p{L}+";
+
+    /// <inheritdoc />
+    public event Action? TextLabelsChanged
+    {
+        add { }
+        remove { }
+    }
+
+    /// <inheritdoc />
+    public ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
+        => ValueTask.FromResult(true);
+
+    /// <inheritdoc />
+    public ValueTask<IReadOnlyList<ComposerTextLabel>> GetTextLabelsAsync(IReadOnlyCollection<string> texts, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(texts);
+
+        // A handle's dot stands for the space in the member's name.
+        return ValueTask.FromResult<IReadOnlyList<ComposerTextLabel>>(
+            [.. texts.Select(text => new ComposerTextLabel(text, text[1..].Replace('.', ' '))).Where(label => ShowcaseMemberDirectory.Contains(label.Label))]);
+    }
 }

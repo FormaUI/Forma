@@ -2258,6 +2258,137 @@ public sealed class ComposerTests
             => page.Locator($"#{composer} .forma-suggestion-status");
     }
 
+    public sealed class ComposerLabels(BrowserHost host)
+    {
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_draw_a_label_its_plugin_gives_late_keeping_the_caret_where_the_writer_typed_on_meanwhile(string runtime)
+        {
+            // Arrange — the plugin's answers held, and a handle typed and committed, which the canvas asks the plugin to label
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-labels");
+            await using var _ = context;
+            await page.Locator("#hold").DispatchEventAsync("click");
+            await Assertions.Expect(page.Locator("#answers")).ToHaveTextAsync("held");
+            await TypeAtEndAsync(page, canvas, " @ana.levi");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text @ana.levi</p>");
+
+            // Act — typed on while the answer is held, then the answer given, the focus staying in the canvas
+            await page.Keyboard.TypeAsync(" and");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text @ana.levi and</p>");
+            await Assertions.Expect(GetLabels(canvas)).ToHaveCountAsync(0);
+            await page.Locator("#release").DispatchEventAsync("click");
+            await Assertions.Expect(GetLabels(canvas)).ToHaveTextAsync(["Ana Levi"]);
+            await page.Keyboard.TypeAsync("X");
+
+            // Assert — typed where the caret stood as the label was drawn, the document keeping the handle
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text @ana.levi andX</p>");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_draw_the_label_its_plugin_renames_keeping_the_caret_where_it_stood(string runtime)
+        {
+            // Arrange — a handle typed and labeled, the caret at the end of the text after it
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-labels");
+            await using var _ = context;
+            await TypeAtEndAsync(page, canvas, " @ana.levi is here");
+            await Assertions.Expect(GetLabels(canvas)).ToHaveTextAsync(["Ana Levi"]);
+
+            // Act — the member renamed, the focus staying in the canvas, then typed on
+            await page.Locator("#rename").DispatchEventAsync("click");
+            await Assertions.Expect(GetLabels(canvas)).ToHaveTextAsync(["Ana Levi-Cohen"]);
+            await page.Keyboard.TypeAsync("!");
+
+            // Assert
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text @ana.levi is here!</p>");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_draw_the_labels_of_the_text_an_undo_and_a_redo_restore(string runtime)
+        {
+            // Arrange — a handle typed and labeled, then a word typed at the start of the text
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-labels");
+            await using var _ = context;
+            await WaitForInputRouteAsync(page, "#check .forma-composer-rich-text-canvas", "composer.undo");
+            await TypeAtEndAsync(page, canvas, " @ana.levi");
+            await Assertions.Expect(GetLabels(canvas)).ToHaveTextAsync(["Ana Levi"]);
+            await PressWhenEnabledAsync(canvas, "Home");
+            await page.Keyboard.TypeAsync("Hi ");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Hi Draft text @ana.levi</p>");
+
+            // Act
+            await PressWhenEnabledAsync(canvas, "ControlOrMeta+Z");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text @ana.levi</p>");
+            var labelsUndone = await GetLabels(canvas).AllTextContentsAsync();
+            await GetCommand(page, "Redo").ClickAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Hi Draft text @ana.levi</p>");
+
+            // Assert
+            Assert.Equal(["Ana Levi"], labelsUndone);
+            await Assertions.Expect(GetLabels(canvas)).ToHaveTextAsync(["Ana Levi"]);
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_step_over_a_labeled_text_and_delete_it_as_one_character(string runtime)
+        {
+            // Arrange — a handle typed and labeled, the caret stepped back to just after it
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-labels");
+            await using var _ = context;
+            await TypeAtEndAsync(page, canvas, " @ana.levi now");
+            await Assertions.Expect(GetLabels(canvas)).ToHaveTextAsync(["Ana Levi"]);
+            for (var step = 0; step < " now".Length; step++)
+            {
+                await PressWhenEnabledAsync(canvas, "ArrowLeft");
+            }
+
+            // Act — one step back over the label and a letter typed before it, then one step on over it and one deletion back
+            await PressWhenEnabledAsync(canvas, "ArrowLeft");
+            await page.Keyboard.TypeAsync("X");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text X@ana.levi now</p>");
+            await PressWhenEnabledAsync(canvas, "ArrowRight");
+            await PressWhenEnabledAsync(canvas, "Backspace");
+
+            // Assert — the label gone whole, the space before " now" kept as the engine keeps a space where two words meet
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync(new Regex("^<p>Draft text X( |&nbsp;)now</p>$"));
+            await Assertions.Expect(GetLabels(canvas)).ToHaveCountAsync(0);
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_show_its_labels_in_the_preview_and_the_text_they_stand_for_in_the_source(string runtime)
+        {
+            // Arrange — a handle typed and labeled
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-labels");
+            await using var _ = context;
+            await TypeAtEndAsync(page, canvas, " @ana.levi");
+            await Assertions.Expect(GetLabels(canvas)).ToHaveTextAsync(["Ana Levi"]);
+
+            // Act
+            await page.Locator("#check").GetByRole(AriaRole.Tab, new() { Name = "Preview", Exact = true }).ClickAsync();
+            var previewLabels = page.Locator("#check .forma-composer-preview .forma-text-label");
+            await Assertions.Expect(previewLabels).ToHaveTextAsync(["Ana Levi"]);
+            await page.Locator("#check").GetByRole(AriaRole.Tab, new() { Name = "Source", Exact = true }).ClickAsync();
+
+            // Assert
+            await Assertions.Expect(page.Locator("#check .forma-composer-source-code")).ToContainTextAsync("@ana.levi");
+        }
+
+        // Types the text at the end of the canvas's text, once it holds the focus.
+        private static async Task TypeAtEndAsync(IPage page, ILocator canvas, string text)
+        {
+            await canvas.ClickAsync();
+            await PressWhenEnabledAsync(canvas, "End");
+            await WaitInPageAsync(page, "() => document.querySelector('#check .forma-composer-rich-text-canvas') === document.activeElement", DescribeFocus, null, "The canvas didn't take the focus");
+            await page.Keyboard.TypeAsync(text);
+        }
+
+        // The labels the canvas draws.
+        private static ILocator GetLabels(ILocator canvas)
+            => canvas.Locator(".forma-text-label");
+    }
+
     // The page's composer, once its canvas answers input; a check that fails there ends, giving its runtime's turn to the next.
     private static async Task<(IBrowserContext Context, IPage Page, ILocator Canvas)> OpenComposerAsync(BrowserHost host, string runtime, string path = "composer", Func<IPage, Task>? prepare = null)
     {

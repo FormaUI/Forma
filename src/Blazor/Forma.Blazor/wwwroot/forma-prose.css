@@ -1,7 +1,7 @@
 /*
     forma-prose.css — The look of a document the composer authored, inside any element carrying
-    the forma-prose class: headings, paragraphs, quotes, code, lists, tables, figures, links and
-    the placeholders the composer stores.
+    the forma-prose class: headings, paragraphs, quotes, code, lists, tables, figures, links, the
+    placeholders the composer stores, and the labels it shows text by.
 */
 
 /* Each block takes its base direction from its first strong character; a block with its own
@@ -62,6 +62,16 @@
     font-size: 0.875em;
     background-color: var(--muted-bg-color);
     border-radius: var(--radius-sm);
+}
+
+/* A labeled text, drawn as the label its plugin gives it; the outline is the edge forced colors
+   draw, where they drop the background. */
+.forma-prose .forma-text-label {
+    padding-inline: 0.125rem;
+    color: var(--primary-ink-color);
+    background-color: var(--primary-subtle-color);
+    border-radius: var(--radius-sm);
+    outline: 1px solid transparent;
 }
 
 .forma-prose pre {

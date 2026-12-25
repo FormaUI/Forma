@@ -10,6 +10,8 @@ describe('CaretText', () => {
     let canvas;
     /** @type {CaretText} */
     let caretText;
+    /** The markup the canvas commits, as the editor reads it. */
+    let readMarkup;
 
     // Lays the markup in the canvas, a `|` in its text standing for the caret.
     function layOut(markup) {
@@ -45,7 +47,8 @@ describe('CaretText', () => {
         document.body.innerHTML = '<div id="canvas" contenteditable="true"></div>';
         element = document.querySelector('#canvas');
         canvas = new Canvas(element);
-        caretText = new CaretText(canvas);
+        readMarkup = vi.fn(() => element.innerHTML);
+        caretText = new CaretText(canvas, readMarkup);
     });
 
     afterEach(() => cleanUp(() => vi.restoreAllMocks()));
@@ -93,13 +96,12 @@ describe('CaretText', () => {
 
         it('serializes the markup only as its length or revision is asked for, and once', () => {
             layOut('<p>Hi @an|</p>');
-            const html = vi.spyOn(canvas, 'html', 'get');
 
             const around = caretText.readAroundCaret();
-            const readsBeforeAsking = html.mock.calls.length;
+            const readsBeforeAsking = readMarkup.mock.calls.length;
             const asked = [around.length, around.revision, around.length];
 
-            expect({ readsBeforeAsking, reads: html.mock.calls.length, asked }).toEqual({
+            expect({ readsBeforeAsking, reads: readMarkup.mock.calls.length, asked }).toEqual({
                 readsBeforeAsking: 0,
                 reads: 1,
                 asked: ['<p>Hi @an</p>'.length, '<p>Hi @an</p>', '<p>Hi @an</p>'.length],

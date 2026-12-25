@@ -33,6 +33,9 @@ internal static class ShowcaseMemberDirectory
     private static readonly IReadOnlyList<SelectOption<int>> Members =
         [.. GivenNames.SelectMany(given => FamilyNames.Select(family => $"{given} {family}")).Select((name, index) => new SelectOption<int>(index + 1, name))];
 
+    // Every member's name, as its option labels it.
+    private static readonly HashSet<string> Names = [.. Members.Select(member => member.Label)];
+
     /// <summary>How many members the directory holds.</summary>
     public static int Count
         => Members.Count;
@@ -56,6 +59,11 @@ internal static class ShowcaseMemberDirectory
 
         return new SelectOptionMatches<int>([.. matching.Take(PageSize)]) { TotalCount = matching.Count };
     }
+
+    /// <summary>Whether the directory holds a member of that name.</summary>
+    /// <param name="name">The name, as the member's option labels it.</param>
+    public static bool Contains(string name)
+        => Names.Contains(name);
 
     /// <summary>The name of the member a value numbers.</summary>
     /// <param name="value">The member's number.</param>

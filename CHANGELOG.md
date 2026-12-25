@@ -65,6 +65,16 @@ set out. What Forma gained before its first release, month by month, is in [the 
   suggestion and then the suggestion, and `formaui-net.Blazor.Composer` depends on
   `formaui-net.Framework.Suggestions`. It's the third part of
   [a second host's request 59](docs/features-status.md#a-second-hosts-requests).
+- A `FormaComposer` feature plugin that is also an `IComposerTextLabelPlugin` shows each stretch of the rich text
+  editor's text that its `TextLabelPattern` matches by the `ComposerTextLabel` it gives, the document keeping the
+  text, as [the composer's README](src/Blazor/Forma.Blazor.Composer/README.md#labeled-text) and
+  [the suggestions design](docs/suggestions-design.md#labeled-text) set out. The pattern is an ECMAScript regular
+  expression the browser matches with the flags `g` and `u`, and one it won't compile fails the component with
+  `ArgumentException`. A label behaves as one character, copy, cut and drag carry the text it stands for, and the
+  Preview shows it. Raising `TextLabelsChanged` asks the plugin again, keeping the text and the caret and recording no
+  undo step. A `ComposerTextLabel` refuses an empty text or label. `FormaSuggestionList` takes
+  `PrepareSuggestionsAsync`, which it awaits with the suggestions a search found before it shows them. It's the fourth
+  part of [a second host's request 59](docs/features-status.md#a-second-hosts-requests).
 
 ## `1.0.0-rc.4`
 

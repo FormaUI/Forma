@@ -7,6 +7,20 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A suggestion's labels are held before its list shows it
+
+*December 25, 2026, by the session building step 7 of [the suggestions plan](suggestions-implementation-plan.md).*
+
+- **Decided:** `FormaSuggestionList` takes `PrepareSuggestionsAsync`, which it awaits with the suggestions a search
+  found before it shows them, once the search is still the latest. The rich text editor gives it a call that asks the
+  label plugins in play for the labels of those suggestions' texts and holds them in the canvas, so an accepted
+  suggestion is written labeled, with no round trip between the acceptance and the write.
+- **Why:** [the design](suggestions-design.md#when-the-canvas-asks) has a suggestion labeled before it's written, and
+  the acceptance is written in the browser beside its commits, as step 6's decision keeps it. Asking at acceptance
+  would put a round trip to .NET between the two commits.
+- **Turned down:** a provider that wraps the plugins' providers and asks for the labels of what they find, which hides
+  the labels' asks inside the search and can't tell whether its answer is still shown.
+
 ## The composer's editors commit an acceptance through the suggestions behavior
 
 *December 25, 2026, by the session building step 6 of [the suggestions plan](suggestions-implementation-plan.md).*

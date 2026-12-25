@@ -33,6 +33,9 @@ public sealed partial class FormaSuggestionList : FormaComponentBase
     /// <summary>The greatest number of characters the field accepts, which marks a suggestion that would lengthen it past them unavailable.</summary>
     [Parameter] public int? MaxLength { get; set; }
 
+    /// <summary>Readies the field for the suggestions found, before the list shows them.</summary>
+    [Parameter] public Func<IReadOnlyList<Suggestion>, CancellationToken, Task>? PrepareSuggestionsAsync { get; set; }
+
     private ElementReference ListElement { get; set; }
 
     private string ListboxId
@@ -132,6 +135,11 @@ public sealed partial class FormaSuggestionList : FormaComponentBase
         try
         {
             matches = await provider.FindSuggestionsAsync(new SuggestionSearch(search.Trigger, search.Text), cancellationToken);
+
+            if (PrepareSuggestionsAsync is { } prepareSuggestionsAsync && _suggestions.IsCurrent(search))
+            {
+                await prepareSuggestionsAsync(matches.Suggestions, cancellationToken);
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

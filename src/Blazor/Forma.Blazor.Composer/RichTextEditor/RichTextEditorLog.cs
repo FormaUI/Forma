@@ -14,6 +14,12 @@ internal static partial class RichTextEditorLog
     [LoggerMessage(Level = LogLevel.Debug, Message = "A selection the browser reported to {RuntimeId} carries no list of styles or a style that is none, and was refused.")]
     public static partial void SelectionRefused(ILogger logger, Guid runtimeId);
 
+    [LoggerMessage(Level = LogLevel.Debug, Message = "An ask for text labels the browser sent {RuntimeId} names a plugin not in play on its editor, or texts that are none, and was refused.")]
+    public static partial void TextLabelsRefused(ILogger logger, Guid runtimeId);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "A match of text labels the browser answered {RuntimeId} names a plugin not in play on its editor, or texts that are none, and was refused.")]
+    public static partial void TextLabelMatchRefused(ILogger logger, Guid runtimeId);
+
     [LoggerMessage(Level = LogLevel.Debug, Message = "The command {Command} wasn't run for {RuntimeId}, since its canvas isn't attached.")]
     public static partial void CommandNotRun(ILogger logger, string command, Guid runtimeId);
 }

@@ -164,13 +164,28 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
      edit, so its edits take where the replacement began. It writes and measures a stretch from the text holding its
      trigger, so a stretch that starts a block, or follows a line break or a picture, leaves what stands before it.
 7. **Labeled text,** [Labeled text](suggestions-design.md#labeled-text): `IComposerTextLabelPlugin`, the canvas's
-   matching of the blocks an edit touched, its asks, its refresh on `TextLabelsChanged`, and `TextLabels.mjs`.
+   matching of the blocks an edit touched, its asks, its refresh on `TextLabelsChanged`, and `TextLabels.js`. ✅ The
+   composer's README has a section on a host's label plugin, and the composer's Showcase suggestions tab shows each
+   member's handle by the member's name.
    - Gate: bUnit proves labels asked once for each changed set, a refresh dropping an earlier one's answer and making
      no history entry, a pattern that won't compile failing the component, and an accepted suggestion and a text
      insertion labeled before they're written. Script tests prove the pattern's rules, labels drawn and serialized
      away, a labeled text stepped over and deleted whole, copied, cut, pasted and dragged as its stored text, and the
      Source view showing the stored text. Browser checks prove a delayed label, a refresh keeping the caret, and undo
      and redo over labeled text.
+   - The canvas's labels are `TextLabels.js`, beside the editor's other modules, which the folder names `.js`, where
+     the step named `TextLabels.mjs`.
+   - A suggestion's labels are asked as its list is about to show it, through `FormaSuggestionList`'s
+     `PrepareSuggestionsAsync`, which the rich text editor gives its asks, and held until the suggestion is written.
+     A text insertion's labels are asked before the editor writes it. Both meet the design's rule that a label is asked
+     before its text is written, as [the decision record](decisions.md#a-suggestions-labels-are-held-before-its-list-shows-it)
+     sets out.
+   - The Preview draws its labels through a script of its own, `RichTextPreview.js`, over the same `TextLabels`, in
+     its blocks alone, since its renderer owns the text standing loose in its page.
+   - `ComposerTextLabel` refuses an empty text or label, as `Suggestion` does.
+   - Browser checks also prove a labeled text stepped over and deleted whole, and the Preview showing its label and
+     the Source view its stored text; script tests prove the editor committing and copying the stored text and asking
+     nothing during a composition.
 
 ## Accessibility and integration
 

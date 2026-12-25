@@ -4,22 +4,26 @@
  */
 
 import { Canvas } from './Canvas.js';
-import { InlineFormatter } from './InlineFormatter.js';
 
 export class CaretText {
-    /** The content a stretch of text can't reach across, beside a block's boundary: a line break, and content that isn't text. */
-    static BreakSelector = 'br, img, video, audio, iframe, object, embed, svg, canvas, hr, input, textarea, select, button';
+    /** The content a stretch of text can't reach across, beside a block's boundary: a line break, content that isn't text, and a labeled text. */
+    static BreakSelector = `br, img, video, audio, iframe, object, embed, svg, canvas, hr, input, textarea, select, button, ${Canvas.TextLabelSelector}`;
 
     #canvas;
+    #readMarkup;
 
-    /** @param {Canvas} canvas */
-    constructor(canvas) {
+    /**
+     * @param {Canvas} canvas
+     * @param {() => string} readMarkup Reads the markup the canvas commits.
+     */
+    constructor(canvas, readMarkup) {
         this.#canvas = canvas;
+        this.#readMarkup = readMarkup;
     }
 
-    /** The text the canvas commits, whose markup is the revision a replacement is checked against. */
+    /** The markup the canvas commits, the revision a replacement is checked against. */
     get revision() {
-        return InlineFormatter.stripMarkers(this.#canvas.html);
+        return this.#readMarkup();
     }
 
     /**

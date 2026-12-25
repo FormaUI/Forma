@@ -4,6 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 
 using Forma.Blazor.Components.Composer.Dialogs;
 using Forma.Framework.Composer.Editing;
+using Forma.Framework.Composer.Plugins;
 using Forma.Framework.JavaScript.Interop;
 
 using Microsoft.AspNetCore.Components;
@@ -46,6 +47,25 @@ internal sealed class RichTextEditor(IJSEnvironment js)
     public ValueTask<RichTextCommandResult?> WriteTextAsync(string text)
         => InvokeAsync("writeText", RichTextEditorJsonContext.Default.RichTextCommandResult, text);
 
+    /// <summary>Takes the plugins whose labels the canvas shows text by, in the order they match, and answers those whose pattern the browser won't compile.</summary>
+    public ValueTask<string[]?> ConfigureTextLabelsAsync(IEnumerable<IComposerTextLabelPlugin> plugins)
+        => InvokeAsync(
+            "configureTextLabels",
+            RichTextEditorJsonContext.Default.StringArray,
+            [plugins.Select(plugin => new TextLabelPattern { Plugin = plugin.Id, Pattern = plugin.TextLabelPattern }).ToArray()]);
+
+    /// <summary>Asks the plugin named <paramref name="plugin"/> again for the labels of every text it matched in the canvas.</summary>
+    public ValueTask<bool> RefreshTextLabelsAsync(string plugin)
+        => InvokeAsync("refreshTextLabels", plugin);
+
+    /// <summary>Answers, for each plugin, the stretches of <paramref name="texts"/> its pattern matches whose labels the canvas doesn't hold.</summary>
+    public ValueTask<TextLabelMatchDto[]?> MatchTextLabelsAsync(IReadOnlyList<string> texts)
+        => InvokeAsync("matchTextLabels", RichTextEditorJsonContext.Default.TextLabelMatchDtoArray, texts);
+
+    /// <summary>Holds the <paramref name="labels"/> the plugin named <paramref name="plugin"/> gave for <paramref name="texts"/>, asked for before they're written.</summary>
+    public ValueTask<bool> HoldTextLabelsAsync(string plugin, IReadOnlyList<string> texts, IReadOnlyList<TextLabelDto> labels)
+        => InvokeAsync("holdTextLabels", plugin, texts, labels);
+
     /// <summary>Executes a rich text formatting command on the active selection.</summary>
     public ValueTask<RichTextCommandResult?> ExecuteCommandAsync(string command, string? value = null)
         => InvokeAsync("exec", RichTextEditorJsonContext.Default.RichTextCommandResult, command, value);
@@ -61,6 +81,15 @@ internal sealed class RichTextEditor(IJSEnvironment js)
     /// <summary>Executes the command that puts <paramref name="insertion"/> into the document at the active selection.</summary>
     public ValueTask<RichTextCommandResult?> ExecuteCommandAsync(string command, ComposerInsertion insertion)
         => InvokeAsync("exec", RichTextEditorJsonContext.Default.RichTextCommandResult, command, insertion);
+
+    /// <summary>A plugin's identifier and the pattern of the text it labels.</summary>
+    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties)]
+    private sealed record TextLabelPattern
+    {
+        public required string Plugin { get; init; }
+
+        public required string Pattern { get; init; }
+    }
 
     /// <summary>The options the script attaches with.</summary>
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties)]
@@ -94,6 +123,24 @@ internal sealed record RichTextLinkTargetDto
     public bool OpensInNewTab { get; init; }
 
     public int Count { get; init; }
+}
+
+/// <summary>The label a text is shown by in the rich text canvas.</summary>
+[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties)]
+public sealed record TextLabelDto
+{
+    public required string Text { get; init; }
+
+    public required string Label { get; init; }
+}
+
+/// <summary>The stretches of texts a plugin's pattern matches whose labels the rich text canvas doesn't hold.</summary>
+[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties)]
+public sealed record TextLabelMatchDto
+{
+    public string? Plugin { get; init; }
+
+    public IReadOnlyList<string?>? Texts { get; init; }
 }
 
 /// <summary>A selection snapshot reported by the rich text editor.</summary>

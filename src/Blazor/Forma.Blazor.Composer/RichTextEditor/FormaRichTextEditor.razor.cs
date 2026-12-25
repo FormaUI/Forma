@@ -99,6 +99,8 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
 
     private RichTextEditorPlugin _editorPlugin = default!;
 
+    private TextLabelSource _textLabels = default!;
+
     private bool IsDisabled
         => Composer?.IsDisabled ?? false;
 
@@ -145,6 +147,9 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
         _canvas = new RichTextEditor(Context.JS);
         _inputRegistration = new InputRegistration(InputRouter, Context.JS, HandleActionAsync);
         _selfReference = DotNetObjectReference.Create(this);
+        _textLabels = new TextLabelSource(
+            plugin => RunRequestAsync(() => _canvas.RefreshTextLabelsAsync(plugin.Id).AsTask()),
+            DispatchExceptionAsync);
 
         // The canvas attaches empty, and the document is written into it as a text of .NET's own.
         _edits = new DomTextEdits(Context.DomEngine, string.Empty, HandleContentChangedAsync);
@@ -207,6 +212,7 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
         // The canvas's script provides the document its edits read, so they follow it once it is attached.
         if (_isAttached)
         {
+            await SyncTextLabelsAsync();
             await _edits.SyncAsync(_editorElement, _canvasText, EditOptions);
 
             // A canvas that takes no edits offers nothing, and an accepted suggestion is an operation of its own on the history.
@@ -331,6 +337,25 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
 
         _activeStyles = selection.ActiveStyles;
         await Interaction.ReportSelectionAsync(selection);
+    }
+
+    /// <summary>Gives the labels the plugin named <paramref name="plugin"/> shows <paramref name="texts"/> by, for the canvas to draw.</summary>
+    /// <remarks>A plugin not in play on the editor, or texts that are none or hold one that is none, are refused and logged, and answer no labels.</remarks>
+    [JSInvokable]
+    public async Task<IReadOnlyList<TextLabelDto>> GetTextLabelsAsync(string? plugin, IReadOnlyList<string?>? texts)
+    {
+        if (IsDisposed)
+        {
+            return [];
+        }
+
+        if (_textLabels.Find(plugin) is not { } labelPlugin || texts is null || texts.Any(text => text is null))
+        {
+            RichTextEditorLog.TextLabelsRefused(Context.Logger, Context.RuntimeId);
+            return [];
+        }
+
+        return await _textLabels.AskAsync(labelPlugin, [.. texts.Select(text => text!)], _textLabels.Token);
     }
 
     /// <summary>Reopens the image dialog on an image in the document.</summary>
@@ -600,7 +625,11 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
         {
             ResourceInsertion resource when IsAllowed(resource) => await ExecuteCommandAsync(InsertResourceCommand, resource),
             ResourceInsertion resource => await ExecuteCommandAsync(InsertTextCommand, resource.Name),
-            TextInsertion { Text.Length: > 0 } text => await ApplyCommandAsync(InsertTextCommand, () => _canvas.WriteTextAsync(text.Text)),
+            TextInsertion { Text.Length: > 0 } text => await ApplyCommandAsync(InsertTextCommand, async () =>
+            {
+                await PrimeTextLabelsAsync([text.Text], _textLabels.Token);
+                return await _canvas.WriteTextAsync(text.Text);
+            }),
             _ => false,
         });
 
@@ -647,6 +676,50 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
     }
 
     // A plugin's request runs on the renderer apart from the plugin's call, and its failure is the editor's own, as one from an event is.
+    // The canvas shows text by the labels of the plugins in play on the editor; a pattern the browser won't compile fails the component.
+    private async Task SyncTextLabelsAsync()
+    {
+        if (await _textLabels.SyncAsync(Owner?.TextLabelPlugins ?? []))
+        {
+            await _textLabels.ReportFailedPatternsAsync(await _canvas.ConfigureTextLabelsAsync(_textLabels.Plugins));
+        }
+    }
+
+    // The suggestions' texts are labeled as they're written, their labels asked for before the list shows them.
+    private Task PrimeSuggestionLabelsAsync(IReadOnlyList<Suggestion> suggestions, CancellationToken cancellationToken)
+        => PrimeTextLabelsAsync([.. suggestions.Select(suggestion => suggestion.Text)], cancellationToken);
+
+    // The labels of texts about to be written are asked for, and held in the canvas, before they're written, so none shows unlabeled first.
+    private async Task PrimeTextLabelsAsync(IReadOnlyList<string> texts, CancellationToken cancellationToken)
+    {
+        if (!_isAttached || _textLabels.Plugins.Count == 0 || texts.Count == 0)
+        {
+            return;
+        }
+
+        using var primeCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _textLabels.Token);
+
+        foreach (var match in await _canvas.MatchTextLabelsAsync(texts) ?? [])
+        {
+            if (match is null || _textLabels.Find(match.Plugin) is not { } plugin || match.Texts is not { } matchedTexts || matchedTexts.Any(text => text is null))
+            {
+                RichTextEditorLog.TextLabelMatchRefused(Context.Logger, Context.RuntimeId);
+                continue;
+            }
+
+            string[] unheldTexts = [.. matchedTexts.Select(text => text!)];
+            var labels = await _textLabels.AskAsync(plugin, unheldTexts, primeCancellation.Token);
+
+            // A text an ask that was cut short gave no label is asked for again once the canvas shows it.
+            if (primeCancellation.IsCancellationRequested)
+            {
+                return;
+            }
+
+            await _canvas.HoldTextLabelsAsync(plugin.Id, unheldTexts, labels);
+        }
+    }
+
     [SuppressMessage("Design", "CA1031", Justification = "The request failing is the component's own failure, handed to the renderer as it would be from an event.")]
     private async Task RunRequestAsync(Func<Task> request)
     {
@@ -748,6 +821,8 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
             _editorPlugin.ImageDialogRequested -= HandleImageDialogRequested;
             _editorPlugin.EmbedDialogRequested -= HandleEmbedDialogRequested;
         }
+
+        _textLabels?.Dispose();
 
         await _inputRegistration.DisposeAsync();
         _editsRegistration?.Dispose();

@@ -13,7 +13,7 @@
 
 <div class="demo-section">
     <h2>@L["Mentions and Dynamic Tags"]</h2>
-    <p class="description">@L["Typing @ in the canvas opens a list at the caret: the members whose name holds what follows it, and the tags a host fills in as it sends the text, each offered by a plugin of the composer's. An accepted suggestion is an edit of its own, so Undo takes it back alone."]</p>
+    <p class="description">@L["Typing @ in the canvas opens a list at the caret: the members whose name holds what follows it, and the tags a host fills in as it sends the text, each offered by a plugin of the composer's. An accepted suggestion is an edit of its own, so Undo takes it back alone. A third plugin shows each member's handle by the member's name, which the document keeps as the handle."]</p>
     <div class="demo-box">
         <FormaComposer @bind-Value="_richTextDoc" Plugins="_richTextPlugins" />
     </div>
@@ -42,11 +42,13 @@
     {
         var members = new SuggestionsPlugin("members", new ShowcaseMemberSuggestions(() => L["Members"].Value, GetTeam));
         var tags = new SuggestionsPlugin("tags", new ShowcaseTagSuggestions(() => L["Dynamic Tags"].Value, GetDynamicTags));
+        var labels = new MemberLabelsPlugin("member-labels");
 
         _richTextPlugins = ComposerDefinition.Create(composer => composer
             .AddRichTextEditor(editor => editor
                 .AddFeaturePlugin<BasicFormattingPlugin>()
-                .AddFeaturePlugin(_ => tags))
+                .AddFeaturePlugin(_ => tags)
+                .AddFeaturePlugin(_ => labels))
             .AddFeaturePlugin(_ => members));
         _plainTextPlugins = ComposerDefinition.Create(composer => composer.AddFeaturePlugin(_ => members));
     }

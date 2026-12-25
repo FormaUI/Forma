@@ -110,6 +110,42 @@ export class SelectionMemory {
         }
     }
 
+    /**
+     * Makes a change that rebuilds nodes of the canvas and leaves its text as it was, keeping the current selection, where it lies in the
+     * canvas, and the remembered and frozen ones over the same text.
+     */
+    keepAcross(change) {
+        const offsetsOf = range => (range && this.#canvas.contains(range.startContainer) && this.#canvas.contains(range.endContainer)
+            ? this.#canvas.offsetsOf(range)
+            : null);
+        const rangeAt = offsets => this.#canvas.rangeAt(offsets.start, offsets.end);
+        const currentOffsets = offsetsOf(this.#canvas.currentRange());
+        const savedOffsets = offsetsOf(this.#savedRange);
+        const frozenOffsets = offsetsOf(this.#frozenRange);
+        const isFrozenHeld = this.#isFrozen && !this.isFrozenLost;
+
+        change();
+
+        if (currentOffsets) {
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(rangeAt(currentOffsets));
+        }
+
+        if (savedOffsets) {
+            this.#savedRange = rangeAt(savedOffsets);
+        }
+
+        if (frozenOffsets) {
+            this.#frozenRange = rangeAt(frozenOffsets);
+
+            // The text the frozen range covers is drawn anew, so a range still holding covers what it covers now.
+            if (isFrozenHeld) {
+                this.#frozenText = this.#frozenRange.toString();
+            }
+        }
+    }
+
     /** Forgets the remembered and frozen selections; a frozen one counts as lost until it is released. */
     forget() {
         this.#savedRange = null;
