@@ -84,7 +84,7 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
      a web view at the device's own size is open.
    - The anchor as a rectangle, and the placement asked for again, land with the caret's rectangle in step 4, their
      first consumer.
-4. **The caret's rectangle, the stretch and the replacement.** `CaretGeometry`, the anchored popover's rectangle
+4. **The caret's rectangle, the stretch and the replacement.** ✅ `CaretGeometry`, the anchored popover's rectangle
    anchor and its placement asked for again, the text source's three members, and `TextSuggestions` with its session,
    its pause, its routes, its dismissal and its checks before writing, as
    [Where a stretch starts and ends](suggestions-design.md#where-a-stretch-starts-and-ends),
@@ -93,6 +93,18 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
    - Gate: script tests prove every row of the design's table of stretches, the 64-character bound, a dismissed
      stretch, `isComposing` and `compositionend`, a `beforeinput` Enter, each check before writing rejecting a stale
      replacement, a replacement through a field's source and a provided one, and `CaretGeometry` against a mirror.
+   - The browser's half landed, `text/TextSuggestions.js`. Its C# half, its options, its search and its acceptance
+     reaching .NET through the engine, lands with the text fields in step 5, its first consumer. Its DOMQL vocabulary,
+     `@field.suggestions`, waits for the request model of
+     [the DOM watcher and engine](dom-watcher-engine-implementation-plan.md), as every capability's does.
+   - The listbox carries the search revision it was rendered for as `data-forma-search-revision`, and each option the
+     text it writes as `data-forma-suggestion-text`. The browser marks the listbox `aria-busy` while its options
+     aren't actionable, and accepts no option drawn `aria-disabled`.
+   - Departure: a text field's document revision is its text itself, which its source compares as it replaces, where
+     the design names the text edits' revision, since a field that updates on change advances no revision as the
+     reader types.
+   - Departure: a caret that moves from the stretch's end closes the list, a move within the stretch among them, since
+     an acceptance writes only where the caret ends the stretch.
 
 ## The text fields
 
@@ -102,7 +114,7 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
      before it cancelled, a late answer dropped, an option too long for the field drawn unavailable, the ARIA of
      [Accessibility](suggestions-design.md#accessibility), each group's heading among it, a static render inert, a bad
      trigger throwing, and an email box refusing a provider. Browser checks, in every interactive runtime, WebKit and
-     the web view, prove typing a trigger, narrowing, accepting by Enter and by a click, Tab leaving, Escape, blur and a
+     the web view, prove typing a trigger, narrowing, accepting by Enter and by a click, the caret left after the text written, Tab leaving, Escape, blur and a
      caret move dismissing, the list placed in left-to-right and right-to-left text and after a line wraps, the rows of
      [The list's rows](suggestions-design.md#the-lists-rows) aligned across groups, a separator after a group, and
      wrapped at a narrow width, a composition typed through CDP's IME events, an accepted suggestion reaching the

@@ -272,6 +272,58 @@ describe('AnchoredPopover', () => {
         expect(popover.style.top).toBe('496px');
     });
 
+    describe('a rectangle anchor', () => {
+        // A position in a field's text, as wide as nothing, in a field laid out in the context's direction.
+        const caretAt = left => new DOMRect(left, 100, 0, 30);
+
+        it('hangs from the rectangle as each placement measures it', () => {
+            const measure = vi.fn(() => caretAt(360));
+            const handle = attach(popover, { anchor: { measure, context: anchor }, align: 'start' });
+
+            handle.open();
+
+            expect(measure).toHaveBeenCalledTimes(1);
+            expect(popover.style.left).toBe('360px');
+            expect(popover.style.top).toBe('134px');
+            expect(popover.style.getPropertyValue('--forma-popover-anchor-inline-size')).toBe('0px');
+        });
+
+        it('reads the direction of the element giving its context', () => {
+            anchor.style.direction = 'rtl';
+            const handle = attach(popover, { anchor: { measure: () => caretAt(360), context: anchor }, align: 'start' });
+
+            handle.open();
+
+            // The rectangle's right edge minus the popover's width.
+            expect(popover.style.left).toBe('160px');
+        });
+
+        it('places the popover again on request, as the rectangle moves with nothing scrolled or resized', () => {
+            let left = 360;
+            const handle = attach(popover, { anchor: { measure: () => caretAt(left), context: anchor }, align: 'start' });
+            handle.open();
+            left = 420;
+            handle.place();
+
+            expect(popover.hasAttribute('data-forma-placed')).toBe(false);
+
+            frames.flush();
+
+            expect(popover.style.left).toBe('420px');
+        });
+
+        it('places nothing on request while closed', () => {
+            const measure = vi.fn(() => caretAt(360));
+            const handle = attach(popover, { anchor: { measure, context: anchor } });
+            handle.open();
+            handle.close();
+            handle.place();
+
+            expect(frames.pending).toBe(0);
+            expect(measure).toHaveBeenCalledTimes(1);
+        });
+    });
+
     describe('marking where it stands', () => {
         const isPlaced = () => popover.hasAttribute('data-forma-placed');
 

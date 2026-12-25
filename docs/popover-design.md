@@ -29,6 +29,10 @@ surface. One component owns them so no consumer can leave one out.
   where focus returns, and the consumer hears once the popover is positioned, for content
   that takes focus or attaches a behavior of its own. One positioning path serves every
   browser.
+- **An element or a rectangle.** The anchor is an element, or a rectangle measured at each
+  placement with the element whose direction it is read in, as the position of a trigger in a
+  field's text is read in its field's. A rectangle can move with nothing scrolled or resized, as
+  a stretch does when its line wraps, so its consumer asks for the popover to be placed again.
 - **Within the part of the page the reader sees.** The viewport a placement measures is the
   visual viewport, its offsets and its size, which a pinch zoom moves and shrinks and a
   phone's keyboard shrinks while the window keeps its size, so the popover follows the visual

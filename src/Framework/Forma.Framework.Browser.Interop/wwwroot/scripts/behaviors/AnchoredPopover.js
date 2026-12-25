@@ -1,8 +1,8 @@
 /**
  * AnchoredPopover — a popover in the top layer kept positioned against its anchor
  *
- * The handle measures the anchor, applies the popover's position, and keeps the two
- * together for as long as the popover is open, within the part of the page the reader sees,
+ * The handle measures the anchor, an element or a rectangle, applies the popover's position, and keeps
+ * the two together for as long as the popover is open, within the part of the page the reader sees,
  * publishing the anchor's inline size on the popover as --forma-popover-anchor-inline-size and
  * the room on the side it takes as --forma-popover-available-block-size, which its content caps
  * its height by. The popover carries data-forma-placed while
@@ -29,15 +29,21 @@ const RoomProperty = '--forma-popover-available-block-size';
 const PlacementAttributes = ['style', PlacedAttribute];
 
 /**
+ * @typedef {{ measure: () => DOMRectReadOnly, context: Element }} AnchorRectangle
+ *   A rectangle the popover hangs from, measured in the viewport's coordinates at each placement, and the element whose direction it
+ *   is read in, as a position in a field's text is in its field's.
+ */
+
+/**
  * @param {HTMLElement} target The popover.
  * @param {{
- *   anchor: HTMLElement,
+ *   anchor: Element | AnchorRectangle,
  *   keepsFocus?: boolean,
  *   side?: 'below' | 'above',
  *   align?: 'auto' | 'start' | 'end' | 'center',
  *   focusSelector?: string | null
  * }} options
- *   The element the popover hangs from, whether Tab moves between the popover's own controls, the side of the
+ *   The element or the rectangle the popover hangs from, whether Tab moves between the popover's own controls, the side of the
  *   anchor the popover takes where there is room, flipping to the other where there isn't, which inline edge
  *   of the anchor the popover lines up with: its reading-start edge, its reading-end edge, the edge away from the
  *   nearer side of the viewport, or the anchor's middle, and the controls an opening's focus lands on, every
@@ -78,6 +84,13 @@ class AnchoredPopover {
         this.#side = side;
         this.#align = align;
         this.#focusSelector = focusSelector;
+    }
+
+    /** Places the popover again where it is open, as an anchor that is a rectangle moves with nothing scrolled or resized. */
+    place() {
+        if (this.#placement) {
+            this.#schedule();
+        }
     }
 
     /**
@@ -219,7 +232,8 @@ class AnchoredPopover {
     }
 
     #position() {
-        const anchor = this.#anchor.getBoundingClientRect();
+        const anchor = this.#anchor instanceof Element ? this.#anchor.getBoundingClientRect() : this.#anchor.measure();
+        const anchorContext = this.#anchor instanceof Element ? this.#anchor : this.#anchor.context;
         const visible = this.#measureVisibleArea();
 
         // The anchor's width, which a popover that should read as its anchor's own, such as a field's list, keeps as its least.
@@ -244,7 +258,7 @@ class AnchoredPopover {
         this.#placedSize = size;
         const preferredInlineStart = this.#align === 'center'
             ? anchor.left + (anchor.width - width) / 2
-            : this.#hangsFromLeftEdge(anchor, visible, Direction.isRightToLeft(this.#anchor)) ? anchor.left : anchor.right - width;
+            : this.#hangsFromLeftEdge(anchor, visible, Direction.isRightToLeft(anchorContext)) ? anchor.left : anchor.right - width;
 
         // A popover the visible area holds stands inside it; a wider one keeps its place in the window, so a pan brings the rest into view.
         const area = width + 2 * Gap <= visible.right - visible.left ? visible : { left: 0, right: document.documentElement.clientWidth };
