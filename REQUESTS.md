@@ -13,17 +13,19 @@ with what the code does and its state. A request answered in `1.0.0-preview.27` 
 
 ### 67. A plugin's dialog without the shell's Insert
 
-*Answered · `1.0.0-rc.5`, on `dev` until its release*
+*Answered · `1.0.0-rc.5`*
 
 - **Asked by:** a second host.
 - **What the code does:** `FormaComposerDialog` drew Cancel and Insert beneath every plugin's body, and `ComposerInsertionRequest` had no way to leave Insert out, so a body that confirms the item a reader picks, as a list of tags writing the one pressed, offered an Insert that could only refuse, pressed with nothing picked. A request leaves Insert out with `ShowConfirmAction` now, and the dialog offers Cancel alone, as [the composer design](docs/accepted/composer-design.md#34a-dialogs-and-insertion) sets out.
+- **Answered in:** [`1.0.0-rc.5`](CHANGELOG.md#100-rc5)
 
 ### 66. A composer dialog that fills a phone's screen
 
-*Answered · `1.0.0-rc.5`, on `dev` until its release*
+*Answered · `1.0.0-rc.5`*
 
 - **Asked by:** a second host.
 - **What the code does:** `FormaComposerDialog`, the shell every dialog the composer opens is drawn in, its own link, image, table, video and embed dialogs and a plugin's alike, drew its `FormaDialog` without `FullScreenOnPhone`, so on a phone, at 390 by 844, each stood inset at 352 by 760 with its form scrolling inside it, where the host's other dialogs that hold a form fill the screen. The shell fills a phone's screen now, as [the composer design](docs/accepted/composer-design.md#34a-dialogs-and-insertion) sets out.
+- **Answered in:** [`1.0.0-rc.5`](CHANGELOG.md#100-rc5)
 
 ### 65. A breadcrumb's links a touch target each way
 
@@ -58,10 +60,11 @@ with what the code does and its state. A request answered in `1.0.0-preview.27` 
 
 ### 61. One period where a hole's value ends in one and the text goes on with one
 
-*Answered · `1.0.0-rc.5`, on `dev` until its release*
+*Answered · `1.0.0-rc.5`*
 
 - **Asked by:** a second host.
 - **What the code does:** `LocalizedFormat` wrote each hole's value and the text after it as they stood, so `"Confirmed until {Time}."` read in Spanish "Confirmado hasta el 23 de diciembre de 2026, 5:19 a. m..", the time on a 12-hour clock ending in its designator's period and the text adding its own. Where the text a hole writes ends in a period and the text right after the hole starts with one, it now writes one period, and every other character as it stands, so "¿A las 5 p. m.?" keeps both its marks, as [the localization README](src/Framework/Forma.Framework.Localization/README.md#holes) sets out.
+- **Answered in:** [`1.0.0-rc.5`](CHANGELOG.md#100-rc5)
 
 ### 60. A composer dialog that writes text and closes itself
 
@@ -74,10 +77,11 @@ with what the code does and its state. A request answered in `1.0.0-preview.27` 
 
 ### 59. Suggestions opened by a typed character
 
-*Answered · `1.0.0-rc.5`, on `dev` until its release*
+*Answered · `1.0.0-rc.5`*
 
 - **Asked by:** a second host.
 - **What the code does:** `FormaTextBox`, `FormaTextArea` and the composer's editors offer a host's suggestions as a trigger is typed, and the composer's rich text editor shows a stretch of its text a host's plugin matches by the label the plugin gives, as [the suggestions design](docs/accepted/suggestions-design.md) sets out. The host asks for a list of its own opened at the caret as a character it names is typed, narrowed by what is typed after it, each narrowing answered by the host, and the choice replacing what was typed with the text the host gives; and for the composer to show a stretch of its text the host matches by a label the host gives, the document keeping the text itself.
+- **Answered in:** [`1.0.0-rc.5`](CHANGELOG.md#100-rc5)
 
 ### 58. A toast seen above an open modal dialog
 

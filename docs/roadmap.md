@@ -1,10 +1,10 @@
 # Roadmap
 
-**Latest release** [`1.0.0-rc.4`](../CHANGELOG.md#100-rc4) · **On dev** [`1.0.0-rc.5`](../CHANGELOG.md#100-rc5) · [Changelog](../CHANGELOG.md) · [Decisions](../DECISIONS.md) · [Requests](../REQUESTS.md) · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md)
+**Latest release** [`1.0.0-rc.5`](../CHANGELOG.md#100-rc5) · [Changelog](../CHANGELOG.md) · [Decisions](../DECISIONS.md) · [Requests](../REQUESTS.md) · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md)
 
 Forma has 90 components, which [the component catalog](component-catalog.md) lists, and runs statically, under
 Interactive Server, WebAssembly and Auto, and in Blazor Hybrid on WPF, Windows Forms and MAUI on Windows.
-`dev` holds [`1.0.0-rc.5`'s changes](../CHANGELOG.md#100-rc5). The release after it plans
+The next release plans
 [a text field driver](#39-a-text-field-driver-for-a-hosts-component-tests) and
 [three composer fixes](#40-three-composer-fixes). A finished row's model time comes from `Measure-WorkTime` over the
 commits between release tags, and an open row's is a range estimated from comparable finished rows. [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
@@ -50,8 +50,8 @@ keeps each feature's history.
 | 34 | [The changes `1.0.0-rc.2` released](../CHANGELOG.md#100-rc2) | `1.0.0-rc.2` | 2.5 h | ☑ Released |
 | 35 | [The changes `1.0.0-rc.3` released](../CHANGELOG.md#100-rc3) | `1.0.0-rc.3` | 7.3 h | ☑ Released |
 | 36 | [The changes `1.0.0-rc.4` released](../CHANGELOG.md#100-rc4) | `1.0.0-rc.4` | 16.8 h | ☑ Released |
-| 37 | [The changes on `dev` for `1.0.0-rc.5`](../CHANGELOG.md#100-rc5): suggestions in the text fields and the composer's editors, labeled text in the composer, and a second host's requests 61, 66 and 67 | `1.0.0-rc.5` | 11.2 h | ☑ On dev |
-| 38 | [Labeled text and the suggestions' checks](https://github.com/FormaUI/Forma/blob/a86a49c718207a3dac890145017046a62ac30e5e/docs/accepted/suggestions-implementation-plan.md) | `1.0.0-rc.5` | 2.7 h | ☑ On dev |
+| 37 | [The changes `1.0.0-rc.5` released](../CHANGELOG.md#100-rc5) | `1.0.0-rc.5` | 15.4 h | ☑ Released |
+| 38 | [Labeled text and the suggestions' checks](https://github.com/FormaUI/Forma/blob/a86a49c718207a3dac890145017046a62ac30e5e/docs/accepted/suggestions-implementation-plan.md) | `1.0.0-rc.5` | 2.7 h | ☑ Released |
 | 39 | [A text field driver for a host's component tests](../REQUESTS.md#62-a-text-field-driven-by-a-hosts-component-tests) | After `1.0.0-rc.5` | ~2–4 h | ☐ Next |
 | 40 | [Three composer fixes](../DECISIONS.md#three-composer-fixes-wait-for-100-rc5) | After `1.0.0-rc.5` | ~2–4 h | ☐ Next |
 | 41 | [One type for a range of text](../DECISIONS.md#one-type-for-a-range-of-text-after-100-rc4) | After `1.0.0-rc.4` | ~4–8 h | ☐ Later |
