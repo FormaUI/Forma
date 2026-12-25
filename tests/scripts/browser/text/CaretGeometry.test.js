@@ -3,9 +3,10 @@ import { CaretGeometry } from '#browser/text/CaretGeometry.js';
 import { cleanUp } from '#support/cleanup.js';
 import { sizeScroller } from '#support/platform.js';
 
-/** What the mirror held as the character at the position was measured, and the box the test DOM drew that character in. */
+/** What the mirror held as the character at the position was measured, the box the test DOM drew that character in, and the mirror's. */
 let measured;
 let characterBox;
+let mirrorFrame;
 
 // A field laid out at a place of its own: its border box, the padding box inside its one-pixel border, and its scroll.
 function layOut(field, { scrollLeft = 0, scrollTop = 0 } = {}) {
@@ -17,16 +18,20 @@ beforeEach(() => {
     document.body.innerHTML = '<textarea id="field" style="font-family: Georgia; font-size: 20px; line-height: 24px; letter-spacing: 1px; padding: 4px 6px; white-space: pre-wrap"></textarea>'
         + '<input id="line" style="font-size: 16px; padding: 2px 8px">';
     characterBox = { left: 140, right: 152, top: 60, bottom: 84 };
+    mirrorFrame = { left: 101, top: 51 };
     measured = null;
 
     // The test DOM lays nothing out, so the character's box is the one the test gives, taken with what its mirror held.
     vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function () {
         const line = this.parentElement;
-        measured = { character: this.textContent, line, mirror: line.parentElement, before: line.firstChild.textContent };
+        measured = { character: this.textContent, line, mirror: line.parentElement, before: line.firstChild.textContent, after: this.nextSibling?.textContent ?? '' };
         const { left, right, top, bottom } = characterBox;
 
         return [new DOMRect(left, top, right - left, bottom - top)];
     });
+
+    // The mirror stands where the page lays it, over the field's padding box unless a test moves it.
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => new DOMRect(mirrorFrame.left, mirrorFrame.top, 300, 80));
 });
 
 afterEach(() => cleanUp(() => vi.restoreAllMocks()));
@@ -42,6 +47,16 @@ describe('CaretGeometry', () => {
 
             expect(measured.before).toBe('Hi ');
             expect(measured.character).toBe('@');
+        });
+
+        it('holds the text after the character too, so the character\'s word breaks and its direction resolves as the field\'s do', () => {
+            const field = document.querySelector('#field');
+            field.value = 'Hi @anabel';
+            layOut(field);
+
+            new CaretGeometry(field).measure(3);
+
+            expect(measured.after).toBe('anabel');
         });
 
         it('lays its mirror over the field\'s content box, in the field\'s own type and wrapping', () => {
@@ -94,6 +109,18 @@ describe('CaretGeometry', () => {
             expect(new CaretGeometry(field).measure(5).x).toBe(152);
         });
 
+        it('measures the character against its mirror, wherever the page moves the mirror', () => {
+            const field = document.querySelector('#field');
+            field.value = 'Hi @ana';
+            layOut(field);
+            mirrorFrame = { left: 11, top: 21 };
+            characterBox = { left: 50, right: 62, top: 30, bottom: 54 };
+
+            const rect = new CaretGeometry(field).measure(3);
+
+            expect({ x: rect.x, y: rect.y, height: rect.height }).toEqual({ x: 140, y: 60, height: 24 });
+        });
+
         it('moves the position by the field\'s scroll', () => {
             const field = document.querySelector('#field');
             field.value = 'Hi @ana';
@@ -121,6 +148,7 @@ describe('CaretGeometry', () => {
 
             expect(measured.before).toBe('Hi @ana');
             expect(measured.character).toBe('\u200B');
+            expect(measured.after).toBe('');
         });
 
         it('keeps a character past the Basic Multilingual Plane whole', () => {
