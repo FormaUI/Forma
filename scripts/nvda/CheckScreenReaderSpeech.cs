@@ -226,12 +226,12 @@ static Step[] TreeHandOff(bool rightToLeft)
     ];
 }
 
-// The checkbox named by its label: announced as one, then its state as Space turns it on and off.
+// The first checkbox its label names: announced as one, then its state as Space turns it on and off.
 static Step[] CheckBoxState(string label)
 {
     return [
         new("open the page", null, []),
-        new("focus the box", page => page.Locator("label.forma-checkbox-label").Filter(new() { HasTextString = label }).Locator("input").FocusAsync(), [label, "check box", "not checked"]),
+        new("focus the box", page => page.Locator("label.forma-checkbox-label").Filter(new() { HasTextString = label }).Locator("input").First.FocusAsync(), [label, "check box", "not checked"]),
         new("check it", page => page.Keyboard.PressAsync("Space"), ["checked"]),
         new("clear it", page => page.Keyboard.PressAsync("Space"), ["not checked"]),
     ];
