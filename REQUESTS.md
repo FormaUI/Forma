@@ -515,6 +515,25 @@ with what the code does and its state. A request answered in `1.0.0-preview.27` 
 The requests Forma filed with other projects, newest first: each under the number the project that answers it gave it,
 with what Forma needed and the release that answers it. Each producer's record states the request in full.
 
+### Dev-Workflows 36. A stable package can pin another of its project's packages exactly
+
+*Open · a decision for Dev-Workflows' design*
+
+- **Needed:** a package that depends on another of its project's packages at exactly its version, from the first
+  stable release on, as `formaui-net.Framework.Browser.Testing` depends on `formaui-net.Framework.Browser.Interop`,
+  whose internals it reads. In `1.0.0-rc.6`'s tooling, two parts refuse that:
+  - the release check, `Test-ReleasePackage`, gives a stable NuGet dependency only as `$on` or `[$on, )`, so it reports
+    the driver's `[1.0.0]`;
+  - the decisions publish a package because a package it depends on is published only under a pre-release, so a
+    stable release that changes Interop alone carries the driver forward pinning the earlier Interop, and a host
+    restoring both fails with NU1107.
+- **Asked:** the release check accepts a dependency the package declares exact, at any version, and a package that
+  pins another exactly is published whenever that one is.
+- **Blocks:** Forma's first stable release carrying the driver. Its pre-releases pin exactly already, which both parts
+  accept.
+- **Meanwhile:** the driver keeps its exact pin.
+- **Producer's record:** [Dev-Workflows' request 36](https://github.com/AlonSoft-net/Dev-Workflows/blob/6b940d425bf1d166d0720ea818a1c20abcaf5cca/REQUESTS.md#36-a-stable-package-can-pin-another-of-its-projects-packages-exactly)
+
 ### Dev-Workflows 35. The documents action's metadata loads in a GitHub run
 
 *Answered · Dev-Workflows `1.0.0-rc.6`*
