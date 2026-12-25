@@ -51,7 +51,7 @@ with what the code does and its state. A request answered in `1.0.0-preview.27` 
 
 ### 62. A text field driven by a host's component tests
 
-*Planned · `1.0.0-rc.5`*
+*Planned · the release after `1.0.0-rc.5`*
 
 - **Asked by:** a host.
 - **What the code does:** A Forma text field sends what the reader types through its edits script, which a bUnit context doesn't run. Forma's own tests drive the field through `TextFieldProbe`, which can take a field's typing unsent until it releases it, but that probe is test support no package ships. So a host's bUnit test can't press a form's save while a `FormaNumberInput`'s or a `FormaTextBox`'s edit is unsettled, and check what `EditContext.SettleEditsAsync` holds back. The host asks for a package its component tests can type into those fields with, holding an edit unsent and then releasing it.

@@ -25,6 +25,22 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## `1.0.0-rc.5` ships without the text field driver and the three composer fixes
+
+*December 25, 2026, by the maintainer, taking a session's recommendation. · In force*
+
+- **Decided:** `1.0.0-rc.5` releases today with what `dev` holds, the suggestions' checks and Dev-Workflows
+  `1.0.0-rc.6`. The release after it carries
+  [the text field driver a host's request 62 asks for](REQUESTS.md#62-a-text-field-driven-by-a-hosts-component-tests)
+  and [the three composer fixes](#three-composer-fixes-wait-for-100-rc5), each built from a design the maintainer
+  approves.
+- **Why:** a host needs `1.0.0-rc.5` before 16:00 UTC today. The driver and the fixes each need a design approved, its
+  build and its own review, about four hours with agents building them side by side.
+- **Turned down:** holding `1.0.0-rc.5` until the driver and the fixes are in it; and releasing it with no work started
+  on them.
+- **Supersedes:** in part, [Three composer fixes wait for `1.0.0-rc.5`](#three-composer-fixes-wait-for-100-rc5): the
+  release that carries them.
+
 ## The designs and plans in `docs/accepted/` are approved
 
 *December 25, 2026, by the maintainer, answering the roadmap's question. · In force*
@@ -334,7 +350,7 @@ departure from [the suggestions design](docs/accepted/suggestions-design.md#wher
 
 ## Three composer fixes wait for `1.0.0-rc.5`
 
-*December 24, 2026, by the maintainer, taking a session's recommendation, for `1.0.0-rc.4`. · In force*
+*December 24, 2026, by the maintainer, taking a session's recommendation, for `1.0.0-rc.4`. · Superseded in part by [`1.0.0-rc.5` ships without the text field driver and the three composer fixes](#100-rc5-ships-without-the-text-field-driver-and-the-three-composer-fixes): the release that carries them*
 
 - **Decided:** `1.0.0-rc.4` ships without three composer fixes, which `1.0.0-rc.5` carries, as
   [the features status](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md#the-composers-later-phases) lists them:
@@ -2289,6 +2305,7 @@ declaration to its own package. · Superseded in part by [A locale file format i
 
 ### Releases and packages
 
+- [`1.0.0-rc.5` ships without the text field driver and the three composer fixes](#100-rc5-ships-without-the-text-field-driver-and-the-three-composer-fixes)
 - [A push to `candidate` packs the release's packages whatever its change reaches](#a-push-to-candidate-packs-the-releases-packages-whatever-its-change-reaches)
 - [Three composer fixes wait for `1.0.0-rc.5`](#three-composer-fixes-wait-for-100-rc5)
 - [Every pack validates each package against a baseline or declares it has none](#every-pack-validates-each-package-against-a-baseline-or-declares-it-has-none)
