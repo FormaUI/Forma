@@ -166,8 +166,10 @@ public sealed partial class InputsTests
             await field.PressSequentiallyAsync("n");
             await RunSearchAsync(page, "#check");
 
-            // Assert
+            // Assert — the narrower answer, the field still marked open with no option active
             await Assertions.Expect(Labels(page, "#check")).ToHaveTextAsync(["Ana Levi", "Ana Cohen"]);
+            await Assertions.Expect(field).ToHaveAttributeAsync("aria-expanded", "true");
+            await Assertions.Expect(field).ToHaveAttributeAsync("aria-activedescendant", "check-suggestions-listbox");
         }
 
         [Theory]
@@ -595,12 +597,17 @@ public sealed partial class InputsTests
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_say_it_is_searching_until_a_slow_provider_answers_and_leave_an_earlier_search_s_late_answer_unshown(string runtime)
         {
-            // Arrange — a search the provider holds, and a narrower one typed while it waits, which reaches the provider too
+            // Arrange — a search the provider holds, its list shown with the field marked closed, and a narrower one typed while it
+            // waits, which reaches the provider too
             var (context, page) = await OpenAsync(host, runtime);
             await using var _ = context;
             var field = page.Locator("#slow");
             await SendHeldSearchAsync(page, "#slow", "@a", 1);
             await Assertions.Expect(Status(page, "#slow")).ToHaveTextAsync("Searching…");
+            await Assertions.Expect(page.Locator("#slow-suggestions")).ToBeVisibleAsync();
+            await Assertions.Expect(field).ToHaveAttributeAsync("aria-expanded", "false");
+            await Assertions.Expect(field).Not.ToHaveAttributeAsync("aria-controls", new Regex(".*"));
+            await Assertions.Expect(field).Not.ToHaveAttributeAsync("aria-activedescendant", new Regex(".*"));
             await field.PressSequentiallyAsync("n");
             await TimerHold.RunAsync(page);
             await Assertions.Expect(page.Locator("#held-searches")).ToHaveTextAsync("2");
@@ -608,10 +615,13 @@ public sealed partial class InputsTests
             // Act — the narrower search answered first
             await AnswerAsync(page);
 
-            // Assert
+            // Assert — the field marked open once its list holds the answer
             await Assertions.Expect(page.Locator("#slow-suggestions-listbox")).ToHaveAttributeAsync("aria-busy", "false");
             await Assertions.Expect(Labels(page, "#slow")).ToHaveTextAsync(["Ana Levi", "Ana Cohen"]);
             await Assertions.Expect(Status(page, "#slow")).ToHaveTextAsync("2 suggestions");
+            await Assertions.Expect(field).ToHaveAttributeAsync("aria-expanded", "true");
+            await Assertions.Expect(field).ToHaveAttributeAsync("aria-controls", "slow-suggestions-listbox");
+            await Assertions.Expect(field).ToHaveAttributeAsync("aria-activedescendant", "slow-suggestions-listbox");
 
             // Act — the earlier search answered late, with a member the narrower one left out
             await AnswerAsync(page);
