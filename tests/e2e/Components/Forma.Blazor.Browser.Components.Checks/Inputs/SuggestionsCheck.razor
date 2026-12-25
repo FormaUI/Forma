@@ -4,7 +4,10 @@
 @* A text box in a form offering members, dynamic tags and an ungrouped suggestion after them, its value, the changes it took, the
    field changes its form heard and what the form submitted shown where the check reads them; a text area of at most 24 characters
    counting them, beside a suggestion longer than it has room for; a narrow text area, whose text wraps; a text box in a disabled
-   fieldset; one in right-to-left text; and a switch to another provider's guests and one making the first text box read-only. *@
+   fieldset; one in right-to-left text; one whose provider reads a host's syntax, `@@` before a handle and `@member:` before
+   one; one whose provider answers only as the check says, the latest search waiting first, whatever the search's token, with
+   how many searches reached it; one offering more suggestions than its list shows at once; and a switch to another provider's guests
+   and one making the first text box read-only. *@
 <EditForm EditContext="_editContext" OnValidSubmit="Submit">
     <FormaTextBox Id="check" Label="Subject" ReadOnly="_isLocked" Suggestions="_suggestions" Value="@_model.Subject" ValueChanged="TakeSubject" ValueExpression="() => _model.Subject" />
     <FormaTextArea Id="area" Label="Message" MaxLength="24" ShowCharacterCount="true" Style="inline-size: 16rem" Suggestions="_suggestions" @bind-Value="_model.Message" />
@@ -17,6 +20,10 @@
 <div dir="rtl">
     <FormaTextBox Id="rtl" Label="נושא" Suggestions="_suggestions" @bind-Value="_rightToLeft" />
 </div>
+<FormaTextBox Id="mention" Label="Mention" Suggestions="_hostSyntax" @bind-Value="_mention" />
+<FormaTextBox Id="slow" Label="Assignee" Suggestions="_held" @bind-Value="_assignee" />
+<FormaButton Id="answer" OnClick="_held.Answer">Answer</FormaButton>
+<FormaTextBox Id="many" Label="Recipient" Suggestions="_numbered" @bind-Value="_recipient" />
 <FormaButton Id="swap" OnClick="Swap">Offer guests</FormaButton>
 <FormaButton Id="lock" OnClick="Lock">Lock the subject</FormaButton>
 <output id="result">@_model.Subject</output>
@@ -24,6 +31,7 @@
 <output id="field-changes">@_fieldChanges</output>
 <output id="message">@_model.Message</output>
 <output id="submitted">@_submitted</output>
+<output id="held-searches">@_held.Searches</output>
 
 @code {
     private static readonly IReadOnlyList<Suggestion> Members =
@@ -47,7 +55,13 @@
 
     private readonly Entry _model = new();
     private ISuggestionProvider _suggestions = new CompositeSuggestionProvider(new Listed("Members", Members), new Listed("Dynamic Tags", Tags), new Listed(null, Everyone));
+    private readonly HostSyntax _hostSyntax = new();
+    private readonly Numbered _numbered = new();
+    private Held _held = default!;
     private bool _isLocked;
+    private string? _mention;
+    private string? _assignee;
+    private string? _recipient;
     private EditContext _editContext = default!;
     private string? _notes;
     private string? _fenced;
@@ -58,6 +72,7 @@
 
     protected override void OnInitialized()
     {
+        _held = new Held(() => _ = InvokeAsync(StateHasChanged));
         _editContext = new EditContext(_model);
         _editContext.OnFieldChanged += (_, _) =>
         {
@@ -92,9 +107,79 @@
         public Task<SuggestionMatches> FindSuggestionsAsync(SuggestionSearch search, CancellationToken cancellationToken)
             => Task.FromResult(new SuggestionMatches([.. suggestions.Where(suggestion => IsMatch(suggestion, search.Text))]));
 
-        private static bool IsMatch(Suggestion suggestion, string text)
+        public static bool IsMatch(Suggestion suggestion, string text)
             => suggestion.Text[1..].StartsWith(text, StringComparison.OrdinalIgnoreCase)
                 || suggestion.Label.Split(' ').Any(word => word.StartsWith(text, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // A host's syntax over the members: a search text after `@@` names a handle as `@an`, and one after `@member:` as `member:an`,
+    // each answered by the members it starts, written in that syntax.
+    private sealed class HostSyntax : ISuggestionProvider
+    {
+        private const string MemberPrefix = "member:";
+
+        public IReadOnlyList<string> Triggers { get; } = ["@"];
+
+        public string? Group
+            => null;
+
+        public Task<SuggestionMatches> FindSuggestionsAsync(SuggestionSearch search, CancellationToken cancellationToken)
+            => Task.FromResult(new SuggestionMatches(
+                search.Text.StartsWith('@') ? Write("@@", search.Text[1..])
+                : search.Text.StartsWith(MemberPrefix, StringComparison.Ordinal) ? Write("@member:", search.Text[MemberPrefix.Length..])
+                : []));
+
+        private static IReadOnlyList<Suggestion> Write(string syntax, string handle)
+            => [.. Members.Where(member => Listed.IsMatch(member, handle)).Select(member => new Suggestion(syntax + member.Text[1..], member.Label) { Description = member.Description })];
+    }
+
+    // Thirty members for any search, more than the list shows at once.
+    private sealed class Numbered : ISuggestionProvider
+    {
+        public IReadOnlyList<string> Triggers { get; } = ["@"];
+
+        public string? Group
+            => null;
+
+        public Task<SuggestionMatches> FindSuggestionsAsync(SuggestionSearch search, CancellationToken cancellationToken)
+            => Task.FromResult(new SuggestionMatches([.. Enumerable.Range(1, 30).Select(Write)]));
+
+        private static Suggestion Write(int number)
+            => new($"@member.{number.ToString(CultureInfo.InvariantCulture)}", $"Member {number.ToString(CultureInfo.InvariantCulture)}");
+    }
+
+    // Members answered only as the check presses Answer, the latest search still waiting first, none heeding its token, as a slow
+    // provider may not; each search it was asked for is counted as it arrives.
+    private sealed class Held(Action searched) : ISuggestionProvider
+    {
+        private readonly List<TaskCompletionSource> _waiting = [];
+
+        public IReadOnlyList<string> Triggers { get; } = ["@"];
+
+        public string? Group
+            => null;
+
+        public int Searches { get; private set; }
+
+        public async Task<SuggestionMatches> FindSuggestionsAsync(SuggestionSearch search, CancellationToken cancellationToken)
+        {
+            var answer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _waiting.Add(answer);
+            Searches++;
+            searched();
+            await answer.Task;
+
+            return new SuggestionMatches([.. Members.Where(member => Listed.IsMatch(member, search.Text))]);
+        }
+
+        public void Answer()
+        {
+            if (_waiting is [.., var latest])
+            {
+                _waiting.RemoveAt(_waiting.Count - 1);
+                latest.SetResult();
+            }
+        }
     }
 
     private sealed class Entry

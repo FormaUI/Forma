@@ -92,6 +92,50 @@ public sealed partial class InputsTests
             })
             """;
 
+        // Whether the list of the field the argument names stands placed, and whole inside the part of the page the reader sees, which the
+        // visual viewport sets.
+        private const string IsListInView = """
+            id => {
+                const list = document.getElementById(`${id}-suggestions`);
+
+                if (!list?.hasAttribute('data-forma-placed')) {
+                    return false;
+                }
+
+                const box = list.getBoundingClientRect();
+                const top = visualViewport.offsetTop;
+
+                return box.height > 0 && box.top >= top - 1 && box.bottom <= top + visualViewport.height + 1;
+            }
+            """;
+
+        private const string DescribeListInView = """
+            id => {
+                const box = document.getElementById(`${id}-suggestions`).getBoundingClientRect();
+
+                return `the list stood from ${box.top} to ${box.bottom}, the reader seeing from ${visualViewport.offsetTop} to ${visualViewport.offsetTop + visualViewport.height}`;
+            }
+            """;
+
+        // Each option's outline, its style and whether its color is the system's highlight, read against an element that forced colors
+        // leave to draw the highlight as given.
+        private const string ReadOutlines = """
+            options => {
+                const probe = document.createElement('span');
+                probe.style.forcedColorAdjust = 'none';
+                probe.style.color = 'Highlight';
+                document.body.append(probe);
+                const highlight = getComputedStyle(probe).color;
+                probe.remove();
+
+                return options.map(option => {
+                    const style = getComputedStyle(option);
+
+                    return style.outlineStyle === 'none' ? 'none' : `${style.outlineStyle} ${style.outlineColor === highlight ? 'Highlight' : style.outlineColor}`;
+                });
+            }
+            """;
+
         // The field and the text before its trigger, in left-to-right and in right-to-left text.
         private static readonly string[] LeftToRightTrigger = ["check", "Hi "];
         private static readonly string[] RightToLeftTrigger = ["rtl", "שלום "];
@@ -519,6 +563,159 @@ public sealed partial class InputsTests
             Assert.Equal("Hi @ana.levi", await field.InputValueAsync());
         }
 
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_hand_its_provider_a_host_s_syntax_as_typed_and_write_the_text_the_provider_gives(string runtime)
+        {
+            // Arrange — a provider that reads a search text after `@@` as a handle, and one after `@member:` as a member's
+            var (context, page) = await OpenAsync(host, runtime);
+            await using var _ = context;
+            var field = page.Locator("#mention");
+            await SearchAsync(page, "#mention", "@@an");
+            await Assertions.Expect(Labels(page, "#mention")).ToHaveTextAsync(["Ana Levi", "Ana Cohen"]);
+            await ComponentChecks.PressWhenEnabledAsync(field, "ArrowDown");
+            await ComponentChecks.PressWhenEnabledAsync(field, "Enter");
+            await Assertions.Expect(field).ToHaveValueAsync("@@ana.levi");
+
+            // Act
+            await field.PressSequentiallyAsync(" @member:an");
+            await RunSearchAsync(page, "#mention");
+            await Assertions.Expect(Labels(page, "#mention")).ToHaveTextAsync(["Ana Levi", "Ana Cohen"]);
+            await ComponentChecks.PressWhenEnabledAsync(field, "ArrowDown");
+            await ComponentChecks.PressWhenEnabledAsync(field, "ArrowDown");
+            await ComponentChecks.PressWhenEnabledAsync(field, "Enter");
+
+            // Assert — each stretch written in the syntax it was typed in
+            await Assertions.Expect(field).ToHaveValueAsync("@@ana.levi @member:ana.cohen");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_say_it_is_searching_until_a_slow_provider_answers_and_leave_an_earlier_search_s_late_answer_unshown(string runtime)
+        {
+            // Arrange — a search the provider holds, and a narrower one typed while it waits, which reaches the provider too
+            var (context, page) = await OpenAsync(host, runtime);
+            await using var _ = context;
+            var field = page.Locator("#slow");
+            await SendHeldSearchAsync(page, "#slow", "@a", 1);
+            await Assertions.Expect(Status(page, "#slow")).ToHaveTextAsync("Searching…");
+            await field.PressSequentiallyAsync("n");
+            await TimerHold.RunAsync(page);
+            await Assertions.Expect(page.Locator("#held-searches")).ToHaveTextAsync("2");
+
+            // Act — the narrower search answered first
+            await AnswerAsync(page);
+
+            // Assert
+            await Assertions.Expect(page.Locator("#slow-suggestions-listbox")).ToHaveAttributeAsync("aria-busy", "false");
+            await Assertions.Expect(Labels(page, "#slow")).ToHaveTextAsync(["Ana Levi", "Ana Cohen"]);
+            await Assertions.Expect(Status(page, "#slow")).ToHaveTextAsync("2 suggestions");
+
+            // Act — the earlier search answered late, with a member the narrower one left out
+            await AnswerAsync(page);
+
+            // Assert — the list still shows the narrower search's answer
+            await ComponentChecks.SettleAsync(page);
+            await Assertions.Expect(Labels(page, "#slow")).ToHaveTextAsync(["Ana Levi", "Ana Cohen"]);
+            await Assertions.Expect(Status(page, "#slow")).ToHaveTextAsync("2 suggestions");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_stay_closed_once_dismissed_while_its_provider_was_still_searching(string runtime)
+        {
+            // Arrange — a search the provider holds
+            var (context, page) = await OpenAsync(host, runtime);
+            await using var _ = context;
+            var field = page.Locator("#slow");
+            await SendHeldSearchAsync(page, "#slow", "@an", 1);
+            await ComponentChecks.PressWhenEnabledAsync(field, "Escape");
+            await Assertions.Expect(page.Locator("#slow-suggestions")).ToBeHiddenAsync();
+
+            // Act — the dismissed search answered
+            await AnswerAsync(page);
+
+            // Assert — nothing of the answer shown, and the field still holding the focus
+            await ComponentChecks.SettleAsync(page);
+            await Assertions.Expect(page.Locator("#slow-suggestions")).ToBeHiddenAsync();
+            await Assertions.Expect(Status(page, "#slow")).ToHaveTextAsync(string.Empty);
+            await Assertions.Expect(field).ToHaveAttributeAsync("aria-expanded", "false");
+            await ComponentChecks.ExpectFocusedAsync(page, field);
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.ZoomRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_place_its_list_inside_the_part_of_the_page_a_zoom_leaves_in_view(string runtime)
+        {
+            // Arrange — the field moved down to stand a fifth of the window from its top, its list open below it
+            var (context, page) = await OpenAsync(host, runtime);
+            await using var _ = context;
+            await page.Locator("#check").EvaluateAsync(
+                "field => { const form = field.closest('form'); form.style.marginBlockStart = `${parseFloat(getComputedStyle(form).marginBlockStart) + innerHeight / 5 - field.getBoundingClientRect().top}px`; }");
+            await SearchAsync(page, "#check", "@a");
+            var list = (await page.Locator("#check-suggestions").BoundingBoxAsync())!;
+            var session = await page.Context.NewCDPSessionAsync(page);
+
+            // Act — the page zoomed to three times its size, which leaves the reader the window's top left third, its bottom edge across
+            // the list
+            await session.SendAsync("Emulation.setPageScaleFactor", new Dictionary<string, object> { ["pageScaleFactor"] = 3 });
+            await ComponentChecks.WaitInPageAsync(
+                page,
+                "bottom => visualViewport.scale === 3 && visualViewport.offsetTop + visualViewport.height < bottom",
+                "bottom => `the page is zoomed ${visualViewport.scale} times, the reader seeing from ${visualViewport.offsetTop} to ${visualViewport.offsetTop + visualViewport.height} of a list that stood to ${bottom}`",
+                (double)(list.Y + list.Height),
+                "The zoom didn't leave the list's bottom out of view");
+
+            // Assert
+            await ComponentChecks.WaitInPageAsync(page, IsListInView, DescribeListInView, "check", "The list didn't stand inside the zoomed part of the page");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_outline_its_active_option_in_the_system_s_highlight_in_forced_colors(string runtime)
+        {
+            // Arrange — forced colors paint every fill in the page's color, so the active option's tint is gone
+            var (context, page) = await OpenAsync(host, runtime);
+            await using var _ = context;
+            await page.EmulateMediaAsync(new() { ForcedColors = ForcedColors.Active });
+            var field = page.Locator("#check");
+            await SearchAsync(page, "#check", "@an");
+
+            // Act
+            await ComponentChecks.PressWhenEnabledAsync(field, "ArrowDown");
+            await Assertions.Expect(field).ToHaveAttributeAsync("aria-activedescendant", "check-suggestions-option-0");
+
+            // Assert — the active option outlined in the highlight, and the other drawn without an outline
+            Assert.Equal(["solid Highlight", "none"], await Options(page, "#check").EvaluateAllAsync<string[]>(ReadOutlines));
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.TouchRuntimes), MemberType = typeof(ComponentChecks))]
+        [MemberData(nameof(ComponentChecks.HybridRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_scroll_its_list_under_a_finger_s_drag_and_accept_nothing(string runtime)
+        {
+            // Arrange — a touch screen, and a list of more suggestions than it shows at once
+            var (context, page) = await OpenAsync(host, runtime);
+            await using var _ = context;
+            var touchScreen = await TouchScreen.OpenAsync(page);
+            var field = page.Locator("#many");
+            await SearchAsync(page, "#many", "@m");
+
+            // Act — a finger dragged up the list from its second option
+            await touchScreen.DragAsync(Options(page, "#many").Nth(1), 0, -120);
+
+            // Assert — the list scrolled and stays open, and the field holds its text as typed
+            await ComponentChecks.WaitInPageAsync(
+                page,
+                "() => document.querySelector('#many-suggestions-listbox').scrollTop > 0",
+                "() => `the list stood scrolled ${document.querySelector('#many-suggestions-listbox').scrollTop}px`",
+                null,
+                "The list didn't scroll under the finger's drag");
+            await ComponentChecks.SettleAsync(page);
+            await Assertions.Expect(page.Locator("#many-suggestions")).ToBeVisibleAsync();
+            await Assertions.Expect(field).ToHaveValueAsync("@m");
+        }
+
         // Opens the check page with the suggestions' pause held, so each search goes once the check runs it.
         private static Task<(IBrowserContext Context, IPage Page)> OpenAsync(BrowserHost host, string runtime, Func<IPage, Task>? prepare = null)
             => ComponentChecks.OpenAsync(host, runtime, "suggestions", async page =>
@@ -548,6 +745,21 @@ public sealed partial class InputsTests
             await Assertions.Expect(page.Locator($"{selector}-suggestions-listbox")).ToHaveAttributeAsync("aria-busy", "false");
             await Assertions.Expect(page.Locator($"{selector}-suggestions")).ToHaveAttributeAsync("data-forma-placed", string.Empty);
         }
+
+        // Types the text in the field whose provider holds its answers, and runs the search the text starts, until that many searches have
+        // reached the provider.
+        private static async Task SendHeldSearchAsync(IPage page, string selector, string text, int searches)
+        {
+            await ComponentChecks.WaitForInteractionAsync(page, selector, "suggestions");
+            await ScriptHold.ActAsync(page, () => page.Locator(selector).PressSequentiallyAsync(text));
+            await ComponentChecks.WaitForInteractionAsync(page, selector, "suggestions");
+            await TimerHold.RunAsync(page);
+            await Assertions.Expect(page.Locator("#held-searches")).ToHaveTextAsync(searches.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        // Answers the latest search the held provider is still waiting on, pressing Answer through the page so the field keeps the focus.
+        private static async Task AnswerAsync(IPage page)
+            => await page.Locator("#answer").EvaluateAsync("button => button.click()");
 
         // Runs every pause the page holds, answering how many there were, each a search that was to go.
         private static Task<int> RunHeldSearchesAsync(IPage page)
