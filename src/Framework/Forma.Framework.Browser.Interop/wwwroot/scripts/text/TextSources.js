@@ -124,7 +124,7 @@ class FieldSource {
         const field = this.#field;
         const length = field.value.length - (end - start) + text.length;
 
-        if (field.value !== revision || field.disabled || field.readOnly || (field.maxLength >= 0 && length > field.maxLength && text.length > end - start)) {
+        if (field.value !== revision || field.matches(':disabled') || field.readOnly || (field.maxLength >= 0 && length > field.maxLength && text.length > end - start)) {
             return false;
         }
 

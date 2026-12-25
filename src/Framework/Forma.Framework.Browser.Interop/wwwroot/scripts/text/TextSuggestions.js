@@ -84,6 +84,10 @@ export class TextSuggestions {
     #activeOption = null;
     /** Whether an accepted suggestion is being written, whose own input finds no stretch. */
     #isAccepting = false;
+    /** Whether a composition is under way in the field, which takes precedence over the list. */
+    #isComposing = false;
+    /** Whether the latest key pressed in the field was an Enter, which the key's own routes decide. */
+    #isEnterPressed = false;
 
     /**
      * @param {HTMLElement} field The field the reader types in, or an element whose script provides the text it holds.
@@ -100,10 +104,11 @@ export class TextSuggestions {
         this.#name = name;
         this.#report = report;
 
-        // Numbering goes on from the previous registration, so no answer to one of its searches reads as one to a search of this one.
+        // Numbering goes on from the previous registration, so no answer to one of its searches reads as one to a search of this one,
+        // and a stretch dismissed in the same field stays dismissed.
         this.#sessionCount = predecessor?.#sessionCount ?? 0;
         this.#searchCount = predecessor?.#searchCount ?? 0;
-        this.#dismissedStart = predecessor?.#dismissedStart ?? null;
+        this.#dismissedStart = predecessor?.#field === field ? predecessor.#dismissedStart : null;
 
         this.#popover = attachAnchoredPopover(list, {
             anchor: { measure: () => this.#source.measurePosition(this.#session?.start ?? 0), context: field },
@@ -115,12 +120,20 @@ export class TextSuggestions {
 
         // The stretch is read from the text after each input, never from the keys that made it, and once a composition commits.
         field.addEventListener('input', event => event.isComposing || this.#follow(), { signal });
-        field.addEventListener('compositionend', () => this.#follow(), { signal });
+        field.addEventListener('compositionstart', () => { this.#isComposing = true; }, { signal });
+        field.addEventListener('compositionend', () => {
+            this.#isComposing = false;
+            this.#follow();
+        }, { signal });
         field.addEventListener('blur', () => this.#end(), { signal });
 
-        // Some keyboards send an Enter as an input alone, with no key.
+        // Some keyboards send an Enter as an input alone, with no key; an Enter key's line break, as Shift+Enter makes, stays the field's.
+        field.addEventListener('keydown', event => { this.#isEnterPressed = event.key === 'Enter'; }, { signal });
         field.addEventListener('beforeinput', event => {
-            if (LineBreakInputs.has(event.inputType) && !event.isComposing && this.#activeOption && this.#isActionable()) {
+            const isKeyless = !this.#isEnterPressed;
+            this.#isEnterPressed = false;
+
+            if (LineBreakInputs.has(event.inputType) && isKeyless && !event.isComposing && this.#activeOption && this.#isActionable()) {
                 event.preventDefault();
                 this.#accept(this.#activeOption);
             }
@@ -215,24 +228,47 @@ export class TextSuggestions {
         this.#popover.dispose();
     }
 
-    /** The stretch the caret stands at the end of now, in the text the source counts, with what the text stood at as it was read. */
-    #readStretch() {
+    /** The text around the caret of a field that takes edits, a field in a disabled fieldset among those that don't. */
+    #readAroundCaret() {
         const field = /** @type {HTMLInputElement} */ (this.#field);
 
-        if (field.disabled === true || field.readOnly === true) {
+        if (field.matches(':disabled') || field.readOnly === true) {
             return null;
         }
 
-        const around = this.#source.readAroundCaret?.() ?? null;
+        return this.#source.readAroundCaret?.() ?? null;
+    }
+
+    /** The stretch the caret stands at the end of, in the text the source counts, with what the text stood at as it was read. */
+    #stretchOf(around) {
         const stretch = around ? TextSuggestions.findStretch(around, this.#triggers) : null;
 
         if (!stretch) {
             return null;
         }
 
-        const start = around.caret - (around.before.length - stretch.start);
+        const start = TextSuggestions.#offsetOf(around, stretch.start);
 
         return { start, end: around.caret, trigger: stretch.trigger, text: stretch.text, length: around.length, revision: around.revision };
+    }
+
+    /** Where a place in the text before the caret stands in the text the source counts. */
+    static #offsetOf(around, index) {
+        return around.caret - (around.before.length - index);
+    }
+
+    // A dismissal lasts while the nearest trigger before the caret is the dismissed stretch's, whatever the caret stands before, so
+    // typing within the stretch keeps it; a caret that leaves the stretch, or a trigger that starts another, ends it.
+    #followDismissal(around) {
+        if (this.#dismissedStart === null) {
+            return;
+        }
+
+        const start = around ? TextSuggestions.#findTrigger(around.before, this.#triggers) : null;
+
+        if (start === null || TextSuggestions.#offsetOf(around, start) !== this.#dismissedStart) {
+            this.#dismissedStart = null;
+        }
     }
 
     // A dismissed stretch stays dismissed while the reader types on in it; a new stretch ends the session before it and opens one of
@@ -242,11 +278,9 @@ export class TextSuggestions {
             return;
         }
 
-        const stretch = this.#readStretch();
-
-        if (this.#dismissedStart !== null && stretch?.start !== this.#dismissedStart) {
-            this.#dismissedStart = null;
-        }
+        const around = this.#readAroundCaret();
+        this.#followDismissal(around);
+        const stretch = this.#stretchOf(around);
 
         if (!stretch || stretch.start === this.#dismissedStart) {
             this.#end();
@@ -281,7 +315,7 @@ export class TextSuggestions {
             return;
         }
 
-        const around = this.#source.readAroundCaret?.() ?? null;
+        const around = this.#readAroundCaret();
         const session = this.#session;
 
         if (session && around?.revision === session.revision && around.caret === session.end) {
@@ -292,13 +326,7 @@ export class TextSuggestions {
             this.#end();
         }
 
-        if (this.#dismissedStart !== null) {
-            const start = around ? TextSuggestions.#findTrigger(around.before, this.#triggers) : null;
-
-            if (start === null || around.caret - (around.before.length - start) !== this.#dismissedStart) {
-                this.#dismissedStart = null;
-            }
-        }
+        this.#followDismissal(around);
     }
 
     #schedule() {
@@ -332,11 +360,12 @@ export class TextSuggestions {
         this.#popover.open();
 
         // Each handler checks its binding's predicate again, since a host's remap of the action replaces the binding.
+        // A key with Shift stays the field's, as Shift+ArrowDown extends the selection and Shift+Enter breaks a line.
         const isOpen = () => this.#isShown;
         const route = (action, key, step) => ({
             action,
             priority: 1,
-            bindings: [{ type: 'keydown', key, when: isOpen }],
+            bindings: [{ type: 'keydown', key, modifiers: { shift: false }, when: isOpen }],
             handle: () => isOpen() && this.#step(step),
         });
 
@@ -347,7 +376,7 @@ export class TextSuggestions {
                 {
                     action: Actions.accept,
                     priority: 1,
-                    bindings: [{ type: 'keydown', key: 'Enter', when: () => this.#activeOption !== null }],
+                    bindings: [{ type: 'keydown', key: 'Enter', modifiers: { shift: false }, when: () => this.#activeOption !== null }],
                     handle: () => this.#activeOption && this.#accept(this.#activeOption),
                 },
             ],
@@ -508,20 +537,20 @@ export class TextSuggestions {
     }
 
     /**
-     * Writes the option's text in place of the stretch, once the session is open on the field the reader is in, the options are the
-     * answer to its latest search, and the stretch stands as that search found it, the caret at its end; the text source checks the
-     * text stands at the revision searched, the field takes edits and the text fits it. A replacement refused leaves the list busy
-     * until a new search is answered, or closes it where the stretch has gone.
+     * Writes the option's text in place of the stretch, once the session is open on the field the reader is in, no composition is
+     * under way, the options are the answer to its latest search, and the stretch stands as that search found it, the caret at its
+     * end; the text source checks the text stands at the revision searched, the field takes edits and the text fits it. A replacement
+     * refused leaves the list busy until a new search is answered, or closes it where the stretch has gone.
      */
     #accept(option) {
         const session = this.#session;
 
-        if (!session || !this.#isActionable() || !this.#source.holdsFocus() || option.getAttribute('aria-disabled') === 'true') {
+        if (!session || this.#isComposing || !this.#isActionable() || !this.#source.holdsFocus() || option.getAttribute('aria-disabled') === 'true') {
             return;
         }
 
         const text = option.getAttribute(TextAttribute);
-        const stretch = this.#readStretch();
+        const stretch = this.#stretchOf(this.#readAroundCaret());
 
         if (text === null || !stretch || stretch.start !== session.start || stretch.end !== session.end || stretch.text !== session.searchedText) {
             this.#follow();

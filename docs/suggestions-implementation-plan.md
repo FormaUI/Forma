@@ -114,8 +114,9 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
      before it cancelled, a late answer dropped, an option too long for the field drawn unavailable, the ARIA of
      [Accessibility](suggestions-design.md#accessibility), each group's heading among it, a static render inert, a bad
      trigger throwing, and an email box refusing a provider. Browser checks, in every interactive runtime, WebKit and
-     the web view, prove typing a trigger, narrowing, accepting by Enter and by a click, the caret left after the text written, Tab leaving, Escape, blur and a
-     caret move dismissing, the list placed in left-to-right and right-to-left text and after a line wraps, the rows of
+     the web view, prove typing a trigger, narrowing, accepting by Enter and by a click, the caret left after the text
+     written, Tab leaving, Escape, blur and a caret move dismissing, a field in a disabled fieldset opening no list, the
+     list placed in left-to-right and right-to-left text and after a line wraps, the rows of
      [The list's rows](suggestions-design.md#the-lists-rows) aligned across groups, a separator after a group, and
      wrapped at a narrow width, a composition typed through CDP's IME events, an accepted suggestion reaching the
      bound value once with its validation and character count, a form submitted after an acceptance, and each page

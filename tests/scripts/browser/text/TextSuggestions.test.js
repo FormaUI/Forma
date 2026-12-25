@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { TextSuggestions } from '#browser/text/TextSuggestions.js';
 import { TextSources } from '#browser/text/TextSources.js';
+import { CaretGeometry } from '#browser/text/CaretGeometry.js';
+import { requestDismiss } from '#input/InputRouter.js';
 import { cleanUp, disposeEach } from '#support/cleanup.js';
 import { recordMutationObservers, stubAnimationFrames, stubPopover, stubResizeObserver } from '#support/platform.js';
 
@@ -68,8 +70,8 @@ function answer(revision, texts, { disabled = [] } = {}) {
     mutations.flush();
 }
 
-function press(key, target = field) {
-    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, composed: true });
+function press(key, target = field, init = {}) {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, composed: true, ...init });
     target.dispatchEvent(event);
 
     return event;
@@ -321,6 +323,14 @@ describe('TextSuggestions', () => {
             expect(activeOptionId()).toBe('option-0');
         });
 
+        it('leaves an arrow with Shift to the field, which extends its selection', () => {
+            answer(1, ['@ana', '@anabel']);
+
+            expect(press('ArrowDown', field, { shiftKey: true }).defaultPrevented).toBe(false);
+            expect(press('ArrowUp', field, { shiftKey: true }).defaultPrevented).toBe(false);
+            expect(activeOptionId()).toBeNull();
+        });
+
         it('takes the arrows while the list is busy, moving nothing', () => {
             const event = press('ArrowDown');
 
@@ -445,6 +455,26 @@ describe('TextSuggestions', () => {
             expect(field.value).toBe('Hi @ana, then');
         });
 
+        it('leaves Shift+Enter, and the line break it makes, to the field', () => {
+            press('ArrowDown');
+            const enter = press('Enter', field, { shiftKey: true });
+            const lineBreak = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertLineBreak' });
+            field.dispatchEvent(lineBreak);
+
+            expect(enter.defaultPrevented).toBe(false);
+            expect(lineBreak.defaultPrevented).toBe(false);
+            expect(field.value).toBe('Hi @an, then');
+            expect(reportsBesideSearches(report)).toEqual([]);
+        });
+
+        it('accepts nothing while a composition is under way, which takes precedence', () => {
+            field.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+            listbox.querySelector('#option-1').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+
+            expect(field.value).toBe('Hi @an, then');
+            expect(reportsBesideSearches(report)).toEqual([]);
+        });
+
         it('leaves an Enter sent as an input alone to the field where no option is active', () => {
             const paragraph = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertParagraph' });
             field.dispatchEvent(paragraph);
@@ -498,7 +528,7 @@ describe('TextSuggestions', () => {
             press('ArrowDown');
         });
 
-        it('rejects a replacement in a field the reader has left', () => {
+        it('writes nothing for an option clicked once the reader has left the field', () => {
             document.querySelector('#outside').focus();
             listbox.querySelector('#option-0').dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
@@ -547,17 +577,15 @@ describe('TextSuggestions', () => {
             expect(isShown()).toBe(false);
         });
 
-        it('rejects a replacement in a field made read-only or disabled', () => {
-            field.readOnly = true;
+        it.each([
+            ['read-only', () => { field.readOnly = true; }],
+            ['disabled', () => { field.disabled = true; }],
+        ])('rejects a replacement in a field made %s, closing the list', (_, disable) => {
+            disable();
             press('Enter');
 
             expect(field.value).toBe('Hi @an');
-
-            field.readOnly = false;
-            field.disabled = true;
-            listbox.querySelector('#option-0')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-
-            expect(field.value).toBe('Hi @an');
+            expect(isShown()).toBe(false);
         });
 
         it('rejects a replacement the field hasn\'t room for, whole', () => {
@@ -675,6 +703,28 @@ describe('TextSuggestions', () => {
             expect(searches(report).at(-1)).toMatchObject({ session: 2, text: 'anab' });
         });
 
+        it('keeps a dismissed stretch dismissed as the reader types within it', () => {
+            press('Escape');
+            field.setSelectionRange(5, 5);
+            field.dispatchEvent(new Event('selectionchange', { bubbles: true }));
+            type('Hi @axn', 6);
+            field.setSelectionRange(7, 7);
+            field.dispatchEvent(new Event('selectionchange', { bubbles: true }));
+            type('Hi @axny');
+            pause();
+
+            expect(searches(report)).toHaveLength(1);
+        });
+
+        it('dismisses the stretch on a close request, as a phone\'s back gesture makes', () => {
+            requestDismiss(list);
+            type('Hi @ana');
+            pause();
+
+            expect(isShown()).toBe(false);
+            expect(searches(report)).toHaveLength(1);
+        });
+
         it('opens a list again for a trigger that starts a new stretch after a dismissed one', () => {
             press('Escape');
             type('Hi @an @b');
@@ -777,6 +827,77 @@ describe('TextSuggestions', () => {
 
             expect(searches(report).map(({ session, revision }) => ({ session, revision }))).toEqual([{ session: 1, revision: 1 }, { session: 2, revision: 2 }]);
             expect(successor).toBeInstanceOf(TextSuggestions);
+        });
+
+        it('keeps a stretch dismissed in its field dismissed', () => {
+            const report = vi.fn().mockResolvedValue(undefined);
+            const predecessor = offer({}, { report });
+            type('@an');
+            pause();
+            press('Escape');
+            offer({}, { report, predecessor });
+            predecessor.dispose();
+            type('@ana');
+            pause();
+
+            expect(searches(report)).toHaveLength(1);
+        });
+
+        it('opens a list for a stretch in another field, whatever was dismissed in the field before it', () => {
+            const report = vi.fn().mockResolvedValue(undefined);
+            const predecessor = offer({}, { report });
+            type('@an');
+            pause();
+            press('Escape');
+            predecessor.dispose();
+            const other = document.createElement('textarea');
+            document.body.append(other);
+            offered.push(new TextSuggestions(other, { triggers: ['@'], list }, { name: 'owner o, registration 2.2', report, predecessor }));
+            other.focus();
+            other.value = '@ana';
+            other.setSelectionRange(4, 4);
+            other.dispatchEvent(new InputEvent('input', { bubbles: true }));
+            pause();
+
+            expect(searches(report).at(-1)).toMatchObject({ session: 2, text: 'ana' });
+        });
+    });
+
+    describe('placing the list', () => {
+        let left;
+        let measure;
+
+        beforeEach(() => {
+            left = 360;
+            measure = vi.spyOn(CaretGeometry.prototype, 'measure').mockImplementation(() => new DOMRect(left, 100, 0, 30));
+            Object.defineProperty(list, 'offsetWidth', { value: 200, configurable: true });
+            Object.defineProperty(list, 'offsetHeight', { value: 150, configurable: true });
+        });
+
+        it('hangs the list from the stretch\'s trigger, placing it again as the search text changes', () => {
+            offer();
+            type('Hi @an');
+            pause();
+
+            expect(measure).toHaveBeenLastCalledWith(3);
+            expect(list.style.left).toBe('360px');
+
+            // The search text grows past the line's end, and the trigger wraps with it.
+            left = 120;
+            type('Hi @anabel');
+            frames.flush();
+
+            expect(measure).toHaveBeenLastCalledWith(3);
+            expect(list.style.left).toBe('120px');
+        });
+
+        it('hangs it from the trigger\'s right in a right-to-left field', () => {
+            field.style.direction = 'rtl';
+            offer();
+            type('שלום @אנ');
+            pause();
+
+            expect(list.style.left).toBe('160px');
         });
     });
 
