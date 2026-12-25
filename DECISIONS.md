@@ -86,7 +86,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 ## Suggestions wait for a keyboard seen composing as it types
 
 *December 25, 2026, by the maintainer, taking the proposal of the session building step 5 of
-[the suggestions plan](docs/accepted/suggestions-implementation-plan.md). · In force*
+[the suggestions plan](https://github.com/FormaUI/Forma/blob/a86a49c718207a3dac890145017046a62ac30e5e/docs/accepted/suggestions-implementation-plan.md). · In force*
 
 - **Decided:** the suggestions keep their rule that a composition takes precedence, as
   [the suggestions design](docs/accepted/suggestions-design.md#composition-and-virtual-keyboards) states, for a keyboard
@@ -102,7 +102,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 ## A field names its suggestion list while no option is active
 
 *December 25, 2026, by the maintainer, taking the proposal of the session building step 8 of
-[the suggestions plan](docs/accepted/suggestions-implementation-plan.md). · In force*
+[the suggestions plan](https://github.com/FormaUI/Forma/blob/a86a49c718207a3dac890145017046a62ac30e5e/docs/accepted/suggestions-implementation-plan.md). · In force*
 
 - **Decided:** a field offering suggestions is marked open, controlling the list and a combobox expanded, from the
   first answer to the session's latest search until the list closes. While it's marked open and no option is active,
@@ -274,7 +274,7 @@ superseded the same day by [the designs and plans in `docs/accepted/` are approv
 
 ## The Preview's document stands in one element
 
-*December 25, 2026, by the session building step 7 of [the suggestions plan](docs/accepted/suggestions-implementation-plan.md), on
+*December 25, 2026, by the session building step 7 of [the suggestions plan](https://github.com/FormaUI/Forma/blob/a86a49c718207a3dac890145017046a62ac30e5e/docs/accepted/suggestions-implementation-plan.md), on
 the step's independent review. · In force*
 
 - **Decided:** the composer's Preview renders the document inside one content element, laid out with
@@ -287,7 +287,7 @@ the step's independent review. · In force*
 
 ## A label waits out a composition in its block
 
-*December 25, 2026, by the session building step 7 of [the suggestions plan](docs/accepted/suggestions-implementation-plan.md), on
+*December 25, 2026, by the session building step 7 of [the suggestions plan](https://github.com/FormaUI/Forma/blob/a86a49c718207a3dac890145017046a62ac30e5e/docs/accepted/suggestions-implementation-plan.md), on
 the step's independent review. · In force*
 
 - **Decided:** while an input method composes, the rich text editor's canvas matches every block an edit touched but
@@ -302,7 +302,7 @@ the step's independent review. · In force*
 
 ## A label's stored text is held under a name each page load makes
 
-*December 25, 2026, by the session building step 7 of [the suggestions plan](docs/accepted/suggestions-implementation-plan.md), on
+*December 25, 2026, by the session building step 7 of [the suggestions plan](https://github.com/FormaUI/Forma/blob/a86a49c718207a3dac890145017046a62ac30e5e/docs/accepted/suggestions-implementation-plan.md), on
 the step's independent review. · In force*
 
 - **Decided:** the rich text editor's canvas and the Preview hold a label's stored text in a `data-forma-text-`
@@ -315,7 +315,7 @@ the step's independent review. · In force*
 
 ## A suggestion's labels are held before its list shows it
 
-*December 25, 2026, by the session building step 7 of [the suggestions plan](docs/accepted/suggestions-implementation-plan.md). · In force*
+*December 25, 2026, by the session building step 7 of [the suggestions plan](https://github.com/FormaUI/Forma/blob/a86a49c718207a3dac890145017046a62ac30e5e/docs/accepted/suggestions-implementation-plan.md). · In force*
 
 - **Decided:** `FormaSuggestionList` takes `PrepareSuggestionsAsync`, which it awaits with the suggestions a search
   found before it shows them, once the search is still the latest. The rich text editor gives it a call that asks the
@@ -329,7 +329,7 @@ the step's independent review. · In force*
 
 ## The composer's editors commit an acceptance through the suggestions behavior
 
-*December 25, 2026, by the session building step 6 of [the suggestions plan](docs/accepted/suggestions-implementation-plan.md). · In force*
+*December 25, 2026, by the session building step 6 of [the suggestions plan](https://github.com/FormaUI/Forma/blob/a86a49c718207a3dac890145017046a62ac30e5e/docs/accepted/suggestions-implementation-plan.md). · In force*
 
 - **Decided:** `TextSuggestionOptions.CommitsAcceptance` has the suggestions behavior dispatch `change` on the field
   before and after it writes an acceptance. The composer's plain text and rich text editors set it, and the text fields
@@ -343,7 +343,7 @@ the step's independent review. · In force*
 
 ## A search that never reached .NET closes its list
 
-*December 25, 2026, by the session building step 5 of [the suggestions plan](docs/accepted/suggestions-implementation-plan.md), on
+*December 25, 2026, by the session building step 5 of [the suggestions plan](https://github.com/FormaUI/Forma/blob/a86a49c718207a3dac890145017046a62ac30e5e/docs/accepted/suggestions-implementation-plan.md), on
 the step's independent review, a departure the plan records. · In force*
 
 - **Decided:** where the browser's report of a search fails, as it does while a Server circuit is down, and the search
@@ -356,7 +356,7 @@ the step's independent review, a departure the plan records. · In force*
 
 ## A field's suggestions read a stretch typed before they attached
 
-*December 25, 2026, by the session building step 5 of [the suggestions plan](docs/accepted/suggestions-implementation-plan.md), a
+*December 25, 2026, by the session building step 5 of [the suggestions plan](https://github.com/FormaUI/Forma/blob/a86a49c718207a3dac890145017046a62ac30e5e/docs/accepted/suggestions-implementation-plan.md), a
 departure from [the suggestions design](docs/accepted/suggestions-design.md#where-a-stretch-starts-and-ends) the plan records. · In force*
 
 - **Decided:** the browser reads the stretch at the caret as a field's suggestions attach, where the field holds the
@@ -788,7 +788,7 @@ gives a pack with no previous version. · In force*
 requests 59 and 60. · In force*
 
 - **Decided:** [the suggestions design](docs/accepted/suggestions-design.md) states the area, and
-  [its implementation plan](docs/accepted/suggestions-implementation-plan.md) the order it is built in, text insertion and dialog
+  [its implementation plan](https://github.com/FormaUI/Forma/blob/a86a49c718207a3dac890145017046a62ac30e5e/docs/accepted/suggestions-implementation-plan.md) the order it is built in, text insertion and dialog
   cancellation first, releasable alone. In particular:
   - the list part stays internal;
   - the contract is its own assembly, `Forma.Framework.Suggestions`, independent of Blazor, ASP.NET Core and the

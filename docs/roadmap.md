@@ -51,7 +51,7 @@ keeps each feature's history.
 | 35 | [The changes `1.0.0-rc.3` released](../CHANGELOG.md#100-rc3) | `1.0.0-rc.3` | 7.3 h | ☑ Released |
 | 36 | [The changes `1.0.0-rc.4` released](../CHANGELOG.md#100-rc4) | `1.0.0-rc.4` | 16.8 h | ☑ Released |
 | 37 | [The changes on `dev` for `1.0.0-rc.5`](../CHANGELOG.md#100-rc5): suggestions in the text fields and the composer's editors, labeled text in the composer, and a second host's requests 61, 66 and 67 | `1.0.0-rc.5` | 11.2 h | ☑ On dev |
-| 38 | [Labeled text and the suggestions' checks](accepted/suggestions-implementation-plan.md) | `1.0.0-rc.5` | 2.7 h | ☑ On dev |
+| 38 | [Labeled text and the suggestions' checks](https://github.com/FormaUI/Forma/blob/a86a49c718207a3dac890145017046a62ac30e5e/docs/accepted/suggestions-implementation-plan.md) | `1.0.0-rc.5` | 2.7 h | ☑ On dev |
 | 39 | [A text field driver for a host's component tests](../REQUESTS.md#62-a-text-field-driven-by-a-hosts-component-tests) | After `1.0.0-rc.5` | ~2–4 h | ☐ Next |
 | 40 | [Three composer fixes](../DECISIONS.md#three-composer-fixes-wait-for-100-rc5) | After `1.0.0-rc.5` | ~2–4 h | ☐ Next |
 | 41 | [One type for a range of text](../DECISIONS.md#one-type-for-a-range-of-text-after-100-rc4) | After `1.0.0-rc.4` | ~4–8 h | ☐ Later |
@@ -115,6 +115,8 @@ Mac to run the checks. [The WebView design](accepted/webview-design.md#native-op
 | Gap | What closes it | Dependency |
 | --- | --- | --- |
 | NVDA's focus moves onto a field's suggestion list as the list opens, so whether it reads the caret's moves and a deleted character while the list is open is unchecked | The maintainer's check by hand, and where they go unread, the list named only once a touch has been seen, as [the decision](../DECISIONS.md#100-rc5-ships-a-field-naming-its-suggestion-list-before-a-desktop-screen-readers-editing-is-checked) records | The maintainer's check |
+| What a phone's keyboard changes for a field's suggestions in a web view laid out at the device's own size is unchecked, since the Android checks lay a page out at the size Playwright gives it, which holds while a keyboard opens | A check on the Android emulator of a page at the device's own size with its keyboard open | None |
+| `@field.suggestions`, the DOMQL vocabulary [the suggestions design](accepted/suggestions-design.md#where-each-part-lives) names, isn't built | It lands with the request model of [the DOM watcher and engine's steps 5 to 11](#42-the-dom-watcher-and-engines-steps-5-to-11), as every capability's vocabulary does | Row 42 |
 | A composer plugin's `ComposerInputTrigger` fires nothing, since no editor watches its text for one | An editor fires the trigger's command, sharing the text observation [the suggestions design](accepted/suggestions-design.md#concepts) sets out where it can | None |
 | A composer command lost in WebKit on Windows, twice, pressed just after the editor lost the focus | The next occurrence's report tells a stalled load from a command run on another selection, and its cause is fixed | None |
 | A WebKit page on Windows drew no animation frame for the composer's Browse Files check in [run 51768688094](https://github.com/FormaUI/Forma/actions/runs/51768688094), every WebKit process idle | The next occurrence's report tells a hidden page from a held rendering update, and its cause is fixed | None |

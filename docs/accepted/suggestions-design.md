@@ -1,7 +1,8 @@
 # Suggestions and labeled text design
 
 This design covers three capabilities a host asked of Forma's text fields and its composer, and the rules a change to
-them must keep. [The implementation plan](suggestions-implementation-plan.md) holds the steps and what has landed.
+them must keep. [The implementation plan at its last commit](https://github.com/FormaUI/Forma/blob/a86a49c718207a3dac890145017046a62ac30e5e/docs/accepted/suggestions-implementation-plan.md) keeps the order it was built in and what each
+step found.
 
 - **Suggestions.** `FormaTextBox`, `FormaTextArea` and both of the composer's editors open a host's list at the caret
   when the reader types a character the host names, such as `@`. What the reader types after it narrows the list, the
@@ -128,7 +129,8 @@ as one character of its own.
 
 ## Where a stretch starts and ends
 
-The browser finds the stretch after each `input` event and at `compositionend`. Every rule is about the text as it
+The browser finds the stretch after each `input` event, at `compositionend`, and as it attaches to a field that holds
+the focus, so a stretch typed before the field's scripts loaded opens the list. Every rule is about the text as it
 stands, never about the keys that made it.
 
 - **A trigger starts a stretch** where it stands at the start of the text, at the start of a block, or after white
@@ -170,8 +172,9 @@ A session is identified by:
 - **the session number:** a number the browser mints for each stretch it opens a list on;
 - **the trigger, and the replacement range:** where the stretch starts and the caret ends it;
 - **the search revision:** a number the browser advances with each search it sends;
-- **the document revision:** the revision of the surface's text the search was sent at, the field's text edits'
-  revision in a text field, and the canvas's own in the composer.
+- **the document revision:** the revision of the surface's text the search was sent at. In a text field it is the
+  text itself, which the field's source compares as it replaces, since a field that updates on change advances no
+  revision as the reader types. In the composer it is the canvas's own.
 
 ### Who owns what
 
@@ -183,7 +186,7 @@ Each piece of state has one owner, and there is no round-trip for a key the list
 | The 300 ms pause before a search is sent | The matching rules: which providers are asked, and how their answers merge |
 | Measuring the caret, and placing and following the list | The suggestions' models, and rendering the options |
 | The active option, its highlight and scrolling it into view, among the options received | Localization and the announcements |
-| Dismissing the list at once, on Escape, blur, a press outside or the caret leaving | The document: its changes, validation and history |
+| Dismissing the list at once, on Escape, blur, a press outside or the caret moving from the stretch's end | The document: its changes, validation and history |
 | Checking a replacement is still valid, and writing it | Writing a text insertion's place in the document, through the editor that takes it |
 
 ### The search
@@ -197,6 +200,9 @@ Each piece of state has one owner, and there is no round-trip for a key the list
    provider did with the token, so a provider that ignores cancellation can't put an old answer on the list. The
    listbox carries the revision it was rendered for.
 5. **The browser takes the options as actionable** once the rendered revision is the latest it sent.
+
+A search the browser can't send to .NET, as one sent while a Server circuit is down, ends its session in the browser.
+The list closes until the reader types on, rather than staying open with nothing to answer it.
 
 A stale answer is never actionable:
 
@@ -265,7 +271,11 @@ arrive.
 - **The merged `TotalCount` is the sum, for each provider, of its `TotalCount` or its count of suggestions,** where
   any provider gives one, and null where none does.
 - **A provider that throws fails the component,** as a single provider's failure does, and the others' answers to
-  that search aren't shown.
+  that search aren't shown. Its failure cancels the token the others were handed, and the search throws it once every
+  provider asked has settled. A failure a provider throws as it is asked leaves the providers after it unasked.
+- **The merge is `CompositeSuggestionProvider`,** a provider made of the providers it merges, in the contract's
+  assembly. It checks each provider's triggers as it is given one, so a text field and the composer each throw where
+  they make it.
 
 ## The list's rows
 
@@ -307,7 +317,7 @@ field throughout.
 | Enter | Accepts the active option. With none active, Enter is the field's own |
 | Tab, Shift+Tab | The page's focus navigation, which closes the list as the field loses the focus |
 | Escape | Closes the list and dismisses the stretch. The next Escape is the field's or its container's, such as a dialog's |
-| ArrowLeft, ArrowRight, Home, End | The caret's, closing the list where the caret leaves the stretch |
+| ArrowLeft, ArrowRight, Home, End | The caret's, closing the list as the caret moves from the stretch's end, within the stretch too, since an acceptance writes only where the caret ends the stretch |
 
 - **No option is active as the list opens, or as an answer replaces another,** so Enter never inserts what the reader
   didn't choose.
@@ -328,6 +338,10 @@ field throughout.
 - **IME composition takes precedence.** A key pressed while a composition is under way is never taken, and an input
   while composing sends nothing. The stretch is read again at `compositionend`, so a reader typing in Japanese or
   Chinese searches on the committed text.
+- **A keyboard that composes each word as it is typed is held to the same rule:** no search is sent until the word
+  commits, and a tap on an option is refused while the composition lasts, as
+  [the decision](../../DECISIONS.md#suggestions-wait-for-a-keyboard-seen-composing-as-it-types) records. Gboard on
+  Android types into a field one plain insertion to a key, outside any composition.
 - **The stretch is read from the text after each input,** never from `keydown`, since a virtual keyboard reports a
   typed character's key as `Unidentified`, and predictive text replaces a whole word in one input.
 - **An Enter a keyboard sends as `beforeinput` alone,** an `insertLineBreak` or an `insertParagraph` with no Enter key,
@@ -370,9 +384,11 @@ APG has no pattern for a list opened inside a multi-line field, so the text area
   does, then counts the answer the status region speaks, never an empty list.
 - **While no option is active, the field's active descendant is the list.** Chromium makes an option reachable by a
   phone's screen reader only while the field's active descendant names an element and the field controls the option.
-  With the list named, TalkBack moves through the options, and a double tap accepts one with the focus staying in the
-  field. Enter still accepts only the active option, which the arrow keys set. A desktop screen reader names the list
-  once, as it opens, and then speaks each option alone as the arrow keys make it active.
+  With the list named, TalkBack's focus moves onto the list as it holds its first answer, while the input focus stays
+  in the field, so typing goes on and narrows the list. A swipe reaches each option, and a double tap accepts one with
+  the focus staying in the field. Enter still accepts only the active option, which the arrow keys set. A desktop
+  screen reader names the list once, as it opens, and then speaks each option alone as the arrow keys make it active,
+  as [the decision](../../DECISIONS.md#a-field-names-its-suggestion-list-while-no-option-is-active) records.
 - **A status region, in the page from the field's first render,** says what the list holds as it opens and narrows:
   *Searching…*, *No matches*, the count, or that more match than are shown. It speaks the count alone, so the active
   option is spoken once, through `aria-activedescendant`.
@@ -519,6 +535,9 @@ public sealed record TextInsertion : ComposerInsertion
 - **The composer freezes the editor's selection as a plugin's dialog opens,** as the link dialog's opening does, so the
   selection a body's own controls take doesn't move it. The frozen selection carries the document revision it was
   taken at.
+- **The composer freezes the selection of its own editors alone,** and gives them alone the focus after a dialog's
+  insertion. A host's own editor has nothing frozen, so its dialog's insertion goes to the last selection the editor
+  reported, and the focus returns to what opened the dialog.
 - **Closing the dialog, or opening another in its place, releases the frozen selection.**
 - **An insertion is refused where the frozen selection no longer holds:** the document was replaced, as by the host
   binding another value, or changed so the selection's range is gone.
@@ -579,6 +598,8 @@ public interface IComposerTextLabelPlugin : IComposerPlugin
 public sealed record ComposerTextLabel(string Text, string Label);
 ```
 
+`ComposerTextLabel` refuses an empty `Text` or `Label`, as `Suggestion` does.
+
 ### The pattern
 
 - **The browser's `RegExp` is authoritative.** The canvas builds the pattern with the flags `g` and `u`, so it matches
@@ -596,8 +617,12 @@ public sealed record ComposerTextLabel(string Text, string Label);
 - **The canvas matches only the blocks an edit touched,** as it commits, and every block as it loads a document, so a
   keystroke never rescans the document.
 - **It asks a plugin for the texts whose labels it doesn't hold,** and only when the set of matched texts changes.
-- **An accepted suggestion and a text insertion are labeled as they're written:** the composer asks for the label
-  before the canvas writes the text, so it never shows unlabeled first.
+- **An accepted suggestion and a text insertion are labeled as they're written,** so neither shows unlabeled first. A
+  suggestion's labels are asked as its list is about to show it, and held until it is written. A text insertion's are
+  asked before the editor writes it, as
+  [the decision record](../../DECISIONS.md#a-suggestions-labels-are-held-before-its-list-shows-it) sets out.
+- **The canvas draws no label in the block an input method composes in** until the composition ends, then matches
+  that block, as [the decision record](../../DECISIONS.md#a-label-waits-out-a-composition-in-its-block) sets out.
 - **A text with no label is shown as the text itself.**
 
 ### Refreshing the labels
@@ -608,6 +633,8 @@ changing. The canvas then asks again for every text that plugin matched in its s
 - keeps the document's text as it is, and the caret where it was, where it is outside the labels redrawn;
 - makes no history entry, and doesn't mark the document modified;
 - drops an answer to an earlier refresh;
+- holds again the labels of the suggestions an open list shows, which the refresh dropped, and holds an answer to an
+  ask made before the refresh nowhere;
 - refreshes only the editors in the plugin's scope.
 
 ### How a labeled text behaves
@@ -619,7 +646,12 @@ changing. The canvas then asks again for every text that plugin matched in its s
   matches the pattern is labeled as it lands. Dragging a labeled text moves the stored text.
 - **Undo and redo restore the stored text,** and the restored document is labeled from what the canvas holds.
 - **A screen reader reads the label,** with the stored text hidden from it.
-- **The Preview view shows labels, and the Source view shows the stored text.**
+- **The attribute holding a label's stored text is named afresh as each page loads the canvas,** so a document's
+  markup can't carry a labeled text the canvas didn't draw, as
+  [the decision record](../../DECISIONS.md#a-labels-stored-text-is-held-under-a-name-each-page-load-makes) sets out.
+- **The Preview view shows labels, and the Source view shows the stored text.** The Preview's document stands in one
+  content element, laid out as the page's own children, and every text inside it is labeled, as
+  [the decision record](../../DECISIONS.md#the-previews-document-stands-in-one-element) sets out.
 
 ## The anchored popover and the visual viewport
 
@@ -631,10 +663,10 @@ types. The anchored popover measures the room it has against the visual viewport
 - scrolling, of the page and of every scrolling ancestor of the anchor;
 - resizing, and the anchor's direction changing.
 
-It flips above the anchor where the room below is too small, and caps its height at the room it has. The anchor can be
-a rectangle with an element giving its context, such as the caret's rectangle in a field, and the handle places the
-popover again on request, as the stretch grows or a line wraps. [The popover design](popover-design.md) states the
-popover itself.
+It takes the side its content fits on, and publishes the room it has there, which the list caps its height by,
+scrolling its rows within it. The anchor can be a rectangle with an element giving its context, such as the caret's
+rectangle in a field, and the handle places the popover again on request, as the stretch grows or a line wraps.
+[The popover design](popover-design.md) states the popover itself.
 
 ## Render modes
 
@@ -650,16 +682,16 @@ popover itself.
 
 | Part | Assembly and folder | Kind |
 | --- | --- | --- |
-| `ISuggestionProvider`, `SuggestionSearch`, `Suggestion`, `SuggestionMatches` | `Forma.Framework.Suggestions`, at its root | Contracts |
+| `ISuggestionProvider`, `SuggestionSearch`, `Suggestion`, `SuggestionMatches`, `CompositeSuggestionProvider` | `Forma.Framework.Suggestions`, at its root | Contracts, and the merge |
 | `TextSuggestions`: the behavior's options, its session state and its actions | `Forma.Framework.Browser.Interop`, `Text/` | An engine behavior, with the DOMQL vocabulary `@field.suggestions` |
 | `text/TextSuggestions.js` | `Forma.Framework.Browser.Interop`, `wwwroot/scripts/text/` | A behavior, composing the anchored popover and its router registration in script, so C# holds only the outermost behavior |
 | `text/CaretGeometry.js` | the same folder | A concept class: the rectangle of a position in an `input` or a `textarea`, measured through a mirror of the field's text and style |
 | `TextSources`: the stretch before the caret, the rectangle of a position, and a replacement of a range at a revision | the same folder | Members of a text source. A field's own source implements them over `selectionStart`, `setRangeText` and `CaretGeometry`, and each composer editor provides its own |
 | The anchored popover's rectangle anchor, re-placing and visual viewport | `behaviors/AnchoredPopover.js` | Script alone; its C# contract stays as it is |
-| `FormaSuggestionList`, the list part | `Forma.Blazor`, `Components/Inputs/` | An internal part, which `Forma.Blazor` makes visible to `Forma.Blazor.Composer` |
+| `FormaSuggestionList`, the list part | `Forma.Blazor`, `Components/Inputs/` | A part a field drives through an internal sync, so it offers nothing outside a field, though Razor declares it public. `Forma.Blazor` makes its internals visible to `Forma.Blazor.Composer` |
 | `Suggestions` on `FormaTextBox` and `FormaTextArea` | `Forma.Blazor`, `Components/Inputs/` | Parameters |
 | `IComposerTextLabelPlugin`, `ComposerTextLabel`, `TextInsertion`, `ComposerHistoryState`, `IComposerDialogInteraction.CancelAsync` | `Forma.Framework.Composer.Extensibility`: `Plugins/`, `Editing/` and `Dialogs/` | Contracts |
-| The canvas's suggestions and labels | `Forma.Blazor.Composer`: `FormaRichTextEditor` renders the list part, and `wwwroot/scripts/RichTextEditor/TextLabels.mjs` draws and strips labeled text as the canvas serializes, as the canvas strips its pending-format markers | A module of the editor's component script |
+| The canvas's suggestions and labels | `Forma.Blazor.Composer`: `FormaRichTextEditor` renders the list part, and `wwwroot/scripts/RichTextEditor/TextLabels.js` draws and strips labeled text as the canvas serializes, as the canvas strips its pending-format markers, and `wwwroot/scripts/RichTextPreview.js` draws the Preview's labels over the same module | A module of the editor's component script, and the Preview's component script |
 | The plain text editor's suggestions | `Forma.Blazor.Composer`: `FormaPlainTextEditor` renders the list part over its `<textarea>` | The text area's mechanism |
 
 ## Strings
