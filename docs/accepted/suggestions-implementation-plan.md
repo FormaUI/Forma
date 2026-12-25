@@ -139,11 +139,15 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
      which the README states and a browser check holds each engine to.
    - Found: Chromium reports a text box's client box without its padding, so the caret's measure reads a text box's
      padding box from its borders, and a text area's from its client box, which both engines report whole.
-   - Open for the maintainer: a keyboard that composes each word as it is typed, as Android's Gboard does, keeps a
-     composition under way through the search text, so no search is sent until the word commits, and a tap on an
-     option is refused while the composition lasts. The proposal: search the composed text once it stands unchanged
-     for the pause, and accept a tap during a composition, the write ending it, while the keys stay the keyboard's;
-     checked on the Android emulator with Gboard before it's built.
+   - Found: on the Android emulator, Gboard 17.2 types into a text box and a text area in the web view one plain
+     insertion to a key, outside any composition. A search goes out at each key, a tap on an option is accepted, a
+     space ends the stretch and closes the list, and a Backspace into the stretch opens it again.
+   - Open for the maintainer: a keyboard that composes each word as it is typed keeps a composition under way through
+     the search text, so no search is sent until the word commits, and a tap on an option is refused while the
+     composition lasts. Gboard on the emulator types plainly in the web view, so the case stands unobserved on every
+     keyboard the checks reach. The proposal: leave it unbuilt until a keyboard a reader uses is seen composing in a
+     field, and then search the composed text once it stands unchanged for the pause, and accept a tap during a
+     composition, the write ending it, while the keys stay the keyboard's.
 
 ## The composer's editors
 
@@ -214,9 +218,40 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
      [the active option's announcement](suggestions-design.md#accessibility);
    - a phone's screen reader, its keyboard, and a touch that scrolls the list accepting nothing, on the Android
      emulator;
-   - English, Spanish and Hebrew, mixed direction, zoom and forced colors;
+   - English, Spanish and Hebrew, mixed direction, zoom and forced colors; ✅
    - the regression cases: a delayed provider, a delayed label, an edit and an acceptance made together, a dismissal
-     while a search is under way, a cancel during a confirmation, and a document replaced while a dialog is open;
-   - a host's integration cases, `@@` and `@member:`, as a provider's search texts.
+     while a search is under way, a cancel during a confirmation, and a document replaced while a dialog is open; ✅
+   - a host's integration cases, `@@` and `@member:`, as a provider's search texts. ✅
    - Gate: each check passes in the runtimes it names, and the READMEs and the composer's design say what a host does
      to offer suggestions and labels.
+   - Browser checks prove, in every runtime, a host's `@@` and `@member:` handed as typed to a provider in a text box
+     and to a plugin in each editor, and the text it gives written. They also prove a slow provider's list saying it is
+     searching until the answer comes, an earlier search's late answer left unshown, and a list dismissed during a
+     search staying closed. In the composer, a dialog cancelled while its body answers inserts nothing, and each editor
+     refuses a dialog's text once the host replaced the document while the dialog was open. A delayed label is step 7's
+     check, and an edit and an acceptance made together step 6's.
+   - Browser checks prove the list placed within the part of a zoomed page the reader sees, on the Server; the active
+     option outlined in the system's highlight under forced colors, on the Server and in WebKit; and a finger's drag
+     scrolling the list and accepting nothing, on the Server, in the web view and on Android.
+   - The Showcase's suggestions tabs, walked in English, Spanish and Hebrew, at 200% zoom and under forced colors, show
+     the list in place in either direction, Latin names in a right-to-left list among them. The text area's tab has a
+     field in a modal dialog, whose list opens inside the dialog.
+   - Found: on the Android emulator, TalkBack speaks the status region once for each search, *8 suggestions*, *4
+     suggestions*, *2 suggestions*, and *Searching…* where the answer takes longer than a moment. Escape closes the
+     list and keeps the focus in the field, and a tap on an option accepts it with TalkBack on. Back hides the keyboard
+     and leaves the list open.
+   - Found: TalkBack stops on the list whole, as *Suggestions. List*, and on none of its options, so a reader using it
+     can neither hear a suggestion nor accept one. Chromium on Android gives an option of a field's list the focusable
+     state only while the field names an element as its `aria-activedescendant`, and no option is active as the list
+     opens. With the field's `aria-activedescendant` naming the listbox, TalkBack speaks an option's description, name
+     and position, *Sales. Ana Cohen. 2 of 2. In list Suggestions*, and a double-tap accepts it, the focus staying in
+     the field. An option given `tabindex="-1"` is spoken too, but a double-tap moves the focus to it, the field's blur
+     ends the session, and nothing is accepted.
+   - Found: as a text box's list opens, Chromium on Android speaks the combo box's own *expanded, 0 autocomplete
+     options available*, counting the options before the first answer is drawn, and then the status region's *8
+     suggestions*. Where an answer is already drawn as the list opens, it speaks *expanded, 8 autocomplete options
+     available*.
+   - Open for the maintainer: the field's `aria-activedescendant` names the listbox while the list is open and no
+     option is active, so a phone's screen reader reaches each option. The proposal: take it, with the field expanded
+     and controlling the list once the list holds its first answer, so the combo box's own count agrees with the
+     status region's; checked under NVDA before it's built.
