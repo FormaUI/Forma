@@ -302,11 +302,13 @@ formaui-net.Framework.Browser.Interop
     staticwebassets/scripts/scrolling/ScrollStateObserver.js
     staticwebassets/scripts/StateDelivery.js
     staticwebassets/scripts/text/AutofillObserver.js
+    staticwebassets/scripts/text/CaretGeometry.js
     staticwebassets/scripts/text/CharacterCount.js
     staticwebassets/scripts/text/SubmissionHold.js
     staticwebassets/scripts/text/TextEdits.js
     staticwebassets/scripts/text/TextSelectionObserver.js
     staticwebassets/scripts/text/TextSources.js
+    staticwebassets/scripts/text/TextSuggestions.js
 
 formaui-net.Framework.Browser.Maui
     lib/net11.0/Forma.Framework.Browser.Maui.dll
