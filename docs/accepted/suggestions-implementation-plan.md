@@ -125,7 +125,8 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
    - The engine's half landed, `DomTextSuggestions`: the engine attaches a field's suggestions and hands each search
      to its owner, cancelling the one it supersedes, and drops a search of a session that ended or at a revision the
      searches passed. The browser tells .NET a session's end once, whether the reader dismissed its list or accepted a
-     suggestion, and sets the field's `aria-controls`, and a combobox's `aria-expanded`, while the list is open.
+     suggestion, and sets the field's `aria-controls`, and a combobox's `aria-expanded`, while the list is open; step 8
+     sets them from the list's first answer instead.
    - Departure: `FormaSuggestionList` is public, since Razor declares every component class public, and the sync a field
      drives it by is internal, so the list offers nothing outside a field. Its provider is the field's
      `CompositeSuggestionProvider`, which the field makes of the host's provider. `Forma.Blazor` makes its internals
@@ -253,4 +254,13 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
      session's latest search, and while no option is active its `aria-activedescendant` names the listbox, so a
      phone's screen reader reaches each option, as
      [the decision](../../DECISIONS.md#a-field-names-its-suggestion-list-while-no-option-is-active) records. Script
-     tests and browser checks hold the field's state as the list opens, narrows and closes.
+     tests and browser checks hold the field's state while the list waits for its first answer, as it holds an answer
+     and narrows, and as it closes. NVDA's scenarios fail where a step hears the list's name, the count or an option
+     more than once.
+   - Found: with the field naming the listbox, TalkBack's focus moves from the field onto the list as the list holds
+     its first answer, speaking *Suggestions. List* in place of the field. A text box's combo box speaks *expanded, 8
+     autocomplete options available* for that first answer alone. The input focus stays in the field, so typing goes on
+     and narrows the list. A swipe from the list reaches each option, *Design. Ana Levi. 1 of 2. In list Suggestions*,
+     and a double-tap on an option accepts it, the focus staying in the field: in a text area as built, and in a text
+     box with the same attributes set by hand. Escape and an acceptance clear the field's state, and TalkBack's focus
+     returns to the field.
