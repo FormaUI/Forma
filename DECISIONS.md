@@ -5,7 +5,25 @@ The decisions a later session must keep for Forma, newest first, as
 sets out: each with what was decided, who decided it and when, why, and what was turned down. A decision that another
 document states, such as a design or a skill, is kept by that document, and its entry links it. A decision that
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
-decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
+decision goes to the maintainer first. The entries whose date no record shows follow the dated ones. The [Index](#index)
+names the record's areas, and [Decisions by area](#decisions-by-area), at its end, lists each area's entries in force.
+
+## Index
+
+| Area | Its decisions |
+| --- | --- |
+| [Releases and packages](#releases-and-packages) | What a release carries, how its version and packages are set, and what it may break |
+| [The build and its checks](#the-build-and-its-checks) | How the build, the gates, CI and the checks run, and what each change runs |
+| [Records and the order of work](#records-and-the-order-of-work) | Where the project's records keep what, and what is built when |
+| [The repository's conventions](#the-repositorys-conventions) | How the library is organized and its code written |
+| [The composer](#the-composer) | The composer's editors, its canvas, its history and its plugins |
+| [Text and suggestions](#text-and-suggestions) | Text edits, ranges and the suggestions offered in a field |
+| [Focus, keyboard and pointer](#focus-keyboard-and-pointer) | Where the focus goes, and how keys, presses and dialogs take input |
+| [Security](#security) | What a reader's content may cost, and what the sanitizer and embedded content allow |
+| [Charts and the world map](#charts-and-the-world-map) | How the charts and the world map lay out, scale and draw their data |
+| [Data views and virtualization](#data-views-and-virtualization) | How a data view reads, orders, selects and draws its items |
+| [Localization](#localization) | How locale files are read and their texts and counts written |
+| [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
 ## Each script's heavy part runs through `Invoke-HeavyRun`
 
@@ -2238,3 +2256,164 @@ declaration to its own package. · Superseded in part by [A locale file format i
 - **Turned down:** a `NoWarn` in the root `Directory.Build.targets` behind a condition naming `Forma.Blazor.Tests`,
   where `tests/Directory.Build.props` already set `NoWarn` for that scope; and sections of the root `.editorconfig`
   keyed by path globs for the JavaScript interop assembly and the tests.
+
+## Decisions by area
+
+### Releases and packages
+
+- [A push to `candidate` packs the release's packages whatever its change reaches](#a-push-to-candidate-packs-the-releases-packages-whatever-its-change-reaches)
+- [Three composer fixes wait for `1.0.0-rc.5`](#three-composer-fixes-wait-for-100-rc5)
+- [Every pack validates each package against a baseline or declares it has none](#every-pack-validates-each-package-against-a-baseline-or-declares-it-has-none)
+- [Forma's contract changes before `1.0.0` wherever a better design calls for it](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it)
+- [Forma's release candidates add compatibly](#formas-release-candidates-add-compatibly)
+- [Forma's next release is its first release candidate, `1.0.0-rc.1`](#formas-next-release-is-its-first-release-candidate-100-rc1)
+- [The complete set installs into a consumer written from the release manifest](#the-complete-set-installs-into-a-consumer-written-from-the-release-manifest)
+- [Package validation compares a package with its previous release candidate or stable version](#package-validation-compares-a-package-with-its-previous-release-candidate-or-stable-version)
+- [Forma takes Dev-Workflows `1.0.0-rc.3` before its next release](#forma-takes-dev-workflows-100-rc3-before-its-next-release)
+- [`1.0.0-preview.32` carries the check's finished fixes, and the rest follows it](#100-preview32-carries-the-checks-finished-fixes-and-the-rest-follows-it)
+- [Forma's packages take the version of the release that last changed them](#formas-packages-take-the-version-of-the-release-that-last-changed-them)
+- [A release leaves nothing open](#a-release-leaves-nothing-open)
+
+### The build and its checks
+
+- [Each script's heavy part runs through `Invoke-HeavyRun`](#each-scripts-heavy-part-runs-through-invoke-heavyrun)
+- [Forma's documents check pins each document a package ships, by its own path](#formas-documents-check-pins-each-document-a-package-ships-by-its-own-path)
+- [The Android JDK's checksums are pinned in the repository](#the-android-jdks-checksums-are-pinned-in-the-repository)
+- [A CI job stops at a time limit, and a watchdog finds a stall](#a-ci-job-stops-at-a-time-limit-and-a-watchdog-finds-a-stall)
+- [Leftovers are removed from the first listing on](#leftovers-are-removed-from-the-first-listing-on)
+- [The security scan has the Showcase close each connection](#the-security-scan-has-the-showcase-close-each-connection)
+- [The security scan is held to the pages the Showcase's home page links to](#the-security-scan-is-held-to-the-pages-the-showcases-home-page-links-to)
+- [The check pages' policy allows Playwright's screenshot rule by its hash](#the-check-pages-policy-allows-playwrights-screenshot-rule-by-its-hash)
+- [An early run's hold lets the browser load each script that passes](#an-early-runs-hold-lets-the-browser-load-each-script-that-passes)
+- [A third party's format is checked through Forma's packages in every full run](#a-third-partys-format-is-checked-through-formas-packages-in-every-full-run)
+- [A wide change set lands through an integration branch](#a-wide-change-set-lands-through-an-integration-branch)
+- [A change to the build's own scripts reaches no browser check](#a-change-to-the-builds-own-scripts-reaches-no-browser-check)
+
+### Records and the order of work
+
+- [The designs and plans no record shows approved stand in `docs/accepted/`, their approval unknown](#the-designs-and-plans-no-record-shows-approved-stand-in-docsaccepted-their-approval-unknown)
+- [The roadmap takes the features status's live work, and its history stays at its last commit](#the-roadmap-takes-the-features-statuss-live-work-and-its-history-stays-at-its-last-commit)
+- [The component catalog and the component roadmap stay beside the roadmap](#the-component-catalog-and-the-component-roadmap-stay-beside-the-roadmap)
+- [Supersession pairs follow the superseded entry's own line](#supersession-pairs-follow-the-superseded-entrys-own-line)
+- [No new component starts for now](#no-new-component-starts-for-now)
+
+### The repository's conventions
+
+- [Forma's repository is public, and nothing committed names a private host or the legacy application](#formas-repository-is-public-and-nothing-committed-names-a-private-host-or-the-legacy-application)
+- [A capability is one behavior, and a new aspect of it is an option](#a-capability-is-one-behavior-and-a-new-aspect-of-it-is-an-option)
+- [Forma is one library, with no paid tier](#forma-is-one-library-with-no-paid-tier)
+- [A reference is favored over an id where it serves better](#a-reference-is-favored-over-an-id-where-it-serves-better)
+- [A test project has a README only where its code needs one](#a-test-project-has-a-readme-only-where-its-code-needs-one)
+- [Forma's scale targets come from what any host may give it](#formas-scale-targets-come-from-what-any-host-may-give-it)
+- [A Showcase page's tabs come from its variant files](#a-showcase-pages-tabs-come-from-its-variant-files)
+- [A concept gets a project of its own, however small](#a-concept-gets-a-project-of-its-own-however-small)
+- [Code that stays is written in its own language's idiom](#code-that-stays-is-written-in-its-own-languages-idiom)
+- [Configuration sits in the file of the scope it applies to](#configuration-sits-in-the-file-of-the-scope-it-applies-to)
+
+### The composer
+
+- [The Preview's document stands in one element](#the-previews-document-stands-in-one-element)
+- [A label waits out a composition in its block](#a-label-waits-out-a-composition-in-its-block)
+- [A label's stored text is held under a name each page load makes](#a-labels-stored-text-is-held-under-a-name-each-page-load-makes)
+- [The composer's editors commit an acceptance through the suggestions behavior](#the-composers-editors-commit-an-acceptance-through-the-suggestions-behavior)
+- [A plugin's request leaves its dialog's Insert out](#a-plugins-request-leaves-its-dialogs-insert-out)
+- [The composer's canvas and preview hold what their document positions](#the-composers-canvas-and-preview-hold-what-their-document-positions)
+- [A bind of the document before the composer's change undoes the change, which waits on for its answer](#a-bind-of-the-document-before-the-composers-change-undoes-the-change-which-waits-on-for-its-answer)
+- [A host's answer to the composer's change takes that change's place in its history](#a-hosts-answer-to-the-composers-change-takes-that-changes-place-in-its-history)
+- [An Undo's restore takes the focus where the reader moved it in the meantime](#an-undos-restore-takes-the-focus-where-the-reader-moved-it-in-the-meantime)
+- [The rich text canvas tells its own drag by its start and keeps what it moves as it was](#the-rich-text-canvas-tells-its-own-drag-by-its-start-and-keeps-what-it-moves-as-it-was)
+- [A document the host binds is a state of the composer's history](#a-document-the-host-binds-is-a-state-of-the-composers-history)
+- [A composer's canvas takes what a transfer carries unless its host bounds it](#a-composers-canvas-takes-what-a-transfer-carries-unless-its-host-bounds-it)
+- [A composer's canvas takes at most a mebibyte of characters](#a-composers-canvas-takes-at-most-a-mebibyte-of-characters)
+- [An editor of the composer shows a document of its own format alone](#an-editor-of-the-composer-shows-a-document-of-its-own-format-alone)
+
+### Text and suggestions
+
+- [A suggestion's labels are held before its list shows it](#a-suggestions-labels-are-held-before-its-list-shows-it)
+- [A search that never reached .NET closes its list](#a-search-that-never-reached-net-closes-its-list)
+- [A field's suggestions read a stretch typed before they attached](#a-fields-suggestions-read-a-stretch-typed-before-they-attached)
+- [One type for a range of text, after `1.0.0-rc.4`](#one-type-for-a-range-of-text-after-100-rc4)
+- [The text edits carry the caret](#the-text-edits-carry-the-caret)
+- [Suggestions are listed under their source's heading](#suggestions-are-listed-under-their-sources-heading)
+- [A host makes its suggestions distinct to the reader](#a-host-makes-its-suggestions-distinct-to-the-reader)
+- [Suggestions, labeled text and text insertion are built as their design states](#suggestions-labeled-text-and-text-insertion-are-built-as-their-design-states)
+- [Inserted values aren't bidi-isolated](#inserted-values-arent-bidi-isolated)
+
+### Focus, keyboard and pointer
+
+- [A check box no label encloses takes a finger's press around it](#a-check-box-no-label-encloses-takes-a-fingers-press-around-it)
+- [A busy dialog takes no dismissal](#a-busy-dialog-takes-no-dismissal)
+- [A closing dialog hands the focus to the element its owner names](#a-closing-dialog-hands-the-focus-to-the-element-its-owner-names)
+- [The editor that takes a dialog's insertion takes the focus](#the-editor-that-takes-a-dialogs-insertion-takes-the-focus)
+- [A toast stands above a modal dialog and outside its boundary](#a-toast-stands-above-a-modal-dialog-and-outside-its-boundary)
+- [A control not yet ready keeps its focus](#a-control-not-yet-ready-keeps-its-focus)
+- [A toolbar's roving focus skips a freeze pane's scroll arrows](#a-toolbars-roving-focus-skips-a-freeze-panes-scroll-arrows)
+- [A shortcut matches the key in its place under a layout of another script](#a-shortcut-matches-the-key-in-its-place-under-a-layout-of-another-script)
+- [A focus rule keeps a transparent outline beside its ring](#a-focus-rule-keeps-a-transparent-outline-beside-its-ring)
+
+### Security
+
+- [The bounds on what a reader's content costs](#the-bounds-on-what-a-readers-content-costs)
+- [Foreign content stays the policy's, built in its own namespace](#foreign-content-stays-the-policys-built-in-its-own-namespace)
+- [The sanitizer writes an element's text content escaped](#the-sanitizer-writes-an-elements-text-content-escaped)
+- [The sanitizer removes a noscript with its content under every policy](#the-sanitizer-removes-a-noscript-with-its-content-under-every-policy)
+- [A sanitized select holds only what every parser builds alike](#a-sanitized-select-holds-only-what-every-parser-builds-alike)
+- [Sanitized markup stands in a container no host link, button or nobr encloses](#sanitized-markup-stands-in-a-container-no-host-link-button-or-nobr-encloses)
+- [An embedded player's frame opens no popups](#an-embedded-players-frame-opens-no-popups)
+- [Foreign content stays the policy's, proven contained](#foreign-content-stays-the-policys-proven-contained)
+- [The sanitizer reopens no formatting element](#the-sanitizer-reopens-no-formatting-element)
+- [A host vouches for a PDF the file viewer embeds](#a-host-vouches-for-a-pdf-the-file-viewer-embeds)
+- [Sanitized markup stays inside its container](#sanitized-markup-stays-inside-its-container)
+- [A file viewer embeds only a trusted PDF in an object](#a-file-viewer-embeds-only-a-trusted-pdf-in-an-object)
+
+### Charts and the world map
+
+- [A chart's render at long spans stays as it is until a slot's content is decided](#a-charts-render-at-long-spans-stays-as-it-is-until-a-slots-content-is-decided)
+- [The chart layout finds a series' last value and a span's dates once](#the-chart-layout-finds-a-series-last-value-and-a-spans-dates-once)
+- [The chart frame stays public, checking its own parameters](#the-chart-frame-stays-public-checking-its-own-parameters)
+- [A chart refuses values and times its arithmetic can't hold](#a-chart-refuses-values-and-times-its-arithmetic-cant-hold)
+- [A chart's value axis steps by what its format writes at the scale's magnitude](#a-charts-value-axis-steps-by-what-its-format-writes-at-the-scales-magnitude)
+- [A statically rendered world map shows its table's toggle](#a-statically-rendered-world-map-shows-its-tables-toggle)
+- [A figure may draw its interactive marks with native elements](#a-figure-may-draw-its-interactive-marks-with-native-elements)
+- [The world map's densest classes border their countries in the surface in print, and its patterns keep their size](#the-world-maps-densest-classes-border-their-countries-in-the-surface-in-print-and-its-patterns-keep-their-size)
+- [The world map classes equal shares, as written, and dots only what can't be seen](#the-world-map-classes-equal-shares-as-written-and-dots-only-what-cant-be-seen)
+- [The world map is built as its design states](#the-world-map-is-built-as-its-design-states)
+- [A chart's value axis steps by what its format writes](#a-charts-value-axis-steps-by-what-its-format-writes)
+
+### Data views and virtualization
+
+- [A data view orders only the drawn items a selection changes](#a-data-view-orders-only-the-drawn-items-a-selection-changes)
+- [A data view reads its set in the set's own order for a selection's members](#a-data-view-reads-its-set-in-the-sets-own-order-for-a-selections-members)
+- [A virtualizer takes no measured item smaller than a quarter of its size](#a-virtualizer-takes-no-measured-item-smaller-than-a-quarter-of-its-size)
+- [A data view shows an error where its source fails to load](#a-data-view-shows-an-error-where-its-source-fails-to-load)
+- [A virtualizing data view checks its master box by the members it selects](#a-virtualizing-data-view-checks-its-master-box-by-the-members-it-selects)
+- [A statically rendered data view opens sorted as its address says](#a-statically-rendered-data-view-opens-sorted-as-its-address-says)
+- [A data view leaves out what the browser or a source sends past what it can draw](#a-data-view-leaves-out-what-the-browser-or-a-source-sends-past-what-it-can-draw)
+
+### Localization
+
+- [A plural field naming an argument it isn't given is a text that can't be evaluated](#a-plural-field-naming-an-argument-it-isnt-given-is-a-text-that-cant-be-evaluated)
+- [A satellite assembly that can't load is logged](#a-satellite-assembly-that-cant-load-is-logged)
+- [A localized text a translator broke shows its key's text](#a-localized-text-a-translator-broke-shows-its-keys-text)
+- [A plural count is formatted in the formatting culture](#a-plural-count-is-formatted-in-the-formatting-culture)
+- [A locale file format is declared once, and the runtime names none](#a-locale-file-format-is-declared-once-and-the-runtime-names-none)
+- [The library's build embeds every format's locale files](#the-librarys-build-embeds-every-formats-locale-files)
+- [Forma's word for the concept is localization](#formas-word-for-the-concept-is-localization)
+
+### Components and services
+
+- [The authorize route view is built now, on a branch of its own until `1.0.0` is released](#the-authorize-route-view-is-built-now-on-a-branch-of-its-own-until-100-is-released)
+- [The authorize route view is built as its design states](#the-authorize-route-view-is-built-as-its-design-states)
+- [A browser-called handler runs its work at once](#a-browser-called-handler-runs-its-work-at-once)
+- [A page drag the drop lost its token for is told by its start](#a-page-drag-the-drop-lost-its-token-for-is-told-by-its-start)
+- [A print frame's language and a dropped transfer stay as they are](#a-print-frames-language-and-a-dropped-transfer-stay-as-they-are)
+- [A breadcrumb takes its drops through the drop zone](#a-breadcrumb-takes-its-drops-through-the-drop-zone)
+- [An explorer drag given up is told apart by the drop, not by its end](#an-explorer-drag-given-up-is-told-apart-by-the-drop-not-by-its-end)
+- [A slider takes an off-step value at its nearest step](#a-slider-takes-an-off-step-value-at-its-nearest-step)
+- [A tab added late takes its place in the strip](#a-tab-added-late-takes-its-place-in-the-strip)
+- [A browser-called handler hands a host's failure to the renderer](#a-browser-called-handler-hands-a-hosts-failure-to-the-renderer)
+- [A file viewer shows a file with no preview where its provider fails](#a-file-viewer-shows-a-file-with-no-preview-where-its-provider-fails)
+- [A theme's revision stops at the highest whole number a script holds](#a-themes-revision-stops-at-the-highest-whole-number-a-script-holds)
+- [A failed share is reported in the menu, and an external service's failure ends nothing](#a-failed-share-is-reported-in-the-menu-and-an-external-services-failure-ends-nothing)
+- [The window manager goes on in its caller's context](#the-window-manager-goes-on-in-its-callers-context)
+- [The side navigation lays out its section and folds in place](#the-side-navigation-lays-out-its-section-and-folds-in-place)
