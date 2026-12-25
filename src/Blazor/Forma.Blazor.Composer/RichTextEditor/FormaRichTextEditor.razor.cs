@@ -364,7 +364,7 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
     /// <returns>The markup the composer's sanitizer keeps, which is <see langword="null"/> where none goes in.</returns>
     /// <remarks>
     /// Markup longer than the composer's maximum length, or that can't be read, is refused, and markup that reaches a disposed editor
-    /// goes in nowhere; each is logged, and answers <see langword="null"/>.
+    /// goes in nowhere, as does markup that reaches an editor in no composer; each is logged, and answers <see langword="null"/>.
     /// </remarks>
     [JSInvokable]
     public async Task<string?> SanitizeMarkupAsync(JSTransfer markup)
@@ -411,7 +411,13 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
             return null;
         }
 
-        return Composer is { } composer ? composer.Sanitizer.Sanitize(text) : null;
+        if (Composer is not { } composer)
+        {
+            RichTextEditorLog.MarkupUncomposed(Context.Logger, Context.RuntimeId);
+            return null;
+        }
+
+        return composer.Sanitizer.Sanitize(text);
     }
 
     /// <summary>Reopens the image dialog on an image in the document.</summary>

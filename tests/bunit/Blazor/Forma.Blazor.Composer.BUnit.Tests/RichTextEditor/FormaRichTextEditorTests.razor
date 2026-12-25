@@ -2074,6 +2074,26 @@
         }
 
         [Fact]
+        public async Task Should_log_markup_that_reaches_an_editor_in_no_composer()
+        {
+            // Arrange — the canvas rendered with its editor's plugin and no composer
+            using var ctx = new FormaRichTextEditorTests();
+            using var loggerFactory = new FakeLoggerFactory();
+            ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);
+            ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
+            IComposerEditorPlugin plugin = new RichTextEditorPlugin();
+            var editor = ctx.Render(@<CascadingValue Value="plugin"><FormaRichTextEditor /></CascadingValue>).FindComponent<FormaRichTextEditor>();
+
+            // Act
+            var sanitized = await editor.InvokeAsync(() => editor.Instance.SanitizeMarkupAsync(CreateTransfer(Pasted)));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Null(sanitized),
+                () => Assert.Contains(loggerFactory.Entries, entry => entry.Level == LogLevel.Debug && entry.Category == typeof(FormaRichTextEditor).FullName && entry.Message.Contains("stands in no composer", StringComparison.Ordinal)));
+        }
+
+        [Fact]
         public async Task Should_log_markup_that_reaches_a_disposed_editor()
         {
             // Arrange
