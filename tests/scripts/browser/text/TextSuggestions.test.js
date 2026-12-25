@@ -489,6 +489,16 @@ describe('TextSuggestions', () => {
             expect(field.value).toBe('Hi @ana, then');
         });
 
+        it('accepts the active option on a keyless Enter once the window loses the focus with an Enter key down', () => {
+            press('ArrowDown');
+            press('Enter', field, { shiftKey: true });
+            window.dispatchEvent(new Event('blur'));
+            const lineBreak = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertLineBreak' });
+            field.dispatchEvent(lineBreak);
+
+            expect(lineBreak.defaultPrevented).toBe(true);
+        });
+
         it('accepts nothing while a composition is under way, which takes precedence', () => {
             field.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
             listbox.querySelector('#option-1').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));

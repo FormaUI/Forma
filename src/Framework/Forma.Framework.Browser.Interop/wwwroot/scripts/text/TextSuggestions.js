@@ -128,16 +128,18 @@ export class TextSuggestions {
         field.addEventListener('blur', () => this.#end(), { signal });
 
         // Some keyboards send an Enter as an input alone, with no key; an Enter key's line break, as Shift+Enter makes, stays the field's.
-        // The window hears each key ahead of the router, which stops the keys it routes before they reach the field.
+        // The window hears each key ahead of the router, which stops the keys it routes before they reach the field, and a window
+        // that loses the focus hears no key's release.
         const view = field.ownerDocument.defaultView;
         view.addEventListener('keydown', event => {
-            this.#isEnterDown = event.key === 'Enter' && event.target instanceof Node && field.contains(event.target);
+            this.#isEnterDown = event.key === 'Enter' && event.composedPath().includes(field);
         }, { capture: true, signal });
         view.addEventListener('keyup', event => {
             if (event.key === 'Enter') {
                 this.#isEnterDown = false;
             }
         }, { capture: true, signal });
+        view.addEventListener('blur', () => { this.#isEnterDown = false; }, { signal });
         field.addEventListener('beforeinput', event => {
             if (LineBreakInputs.has(event.inputType) && !this.#isEnterDown && !event.isComposing && this.#activeOption && this.#isActionable()) {
                 event.preventDefault();
