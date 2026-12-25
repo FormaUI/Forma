@@ -14,6 +14,9 @@
     private string _words = string.Empty;
     private bool _answersAsItCloses;
 
+    /// <summary>The answers the page counts.</summary>
+    [CascadingParameter] public CheckDialogAnswers? Answers { get; set; }
+
     /// <inheritdoc />
     public string Title => "Words";
 
@@ -24,6 +27,8 @@
         {
             await _closed.Task;
         }
+
+        Answers?.Record();
 
         return new TextInsertion { Text = _words };
     }

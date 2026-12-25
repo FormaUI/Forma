@@ -926,12 +926,14 @@ public sealed class ComposerTests
             await dialog.GetByRole(AriaRole.Checkbox, new() { Name = "Answer as It Closes" }).CheckAsync();
             await dialog.GetByRole(AriaRole.Button, new() { Name = "Insert", Exact = true }).ClickAsync();
             await MakeRoundTripAsync(page);
+            await Assertions.Expect(page.Locator("#answers")).ToHaveTextAsync("0");
 
             // Act — the dialog cancelled while its body is still answering
             await PressWhenEnabledAsync(dialog.GetByRole(AriaRole.Textbox, new() { Name = "Words" }), "Escape");
 
-            // Assert — the dialog closed, and the answer its body gave as it closed put nothing in
+            // Assert — the dialog closed, its body answered as it closed, and the answer put nothing in
             await Assertions.Expect(dialog).ToHaveCountAsync(0);
+            await Assertions.Expect(page.Locator("#answers")).ToHaveTextAsync("1");
             await SettleAsync(page);
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text</p>");
         }
