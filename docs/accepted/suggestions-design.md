@@ -371,7 +371,8 @@ APG has no pattern for a list opened inside a multi-line field, so the text area
 - **While no option is active, the field's active descendant is the list.** Chromium makes an option reachable by a
   phone's screen reader only while the field's active descendant names an element and the field controls the option.
   With the list named, TalkBack moves through the options, and a double tap accepts one with the focus staying in the
-  field. Enter still accepts only the active option, which the arrow keys set.
+  field. Enter still accepts only the active option, which the arrow keys set. A desktop screen reader names the list
+  once, as it opens, and then speaks each option alone as the arrow keys make it active.
 - **A status region, in the page from the field's first render,** says what the list holds as it opens and narrows:
   *Searching…*, *No matches*, the count, or that more match than are shown. It speaks the count alone, so the active
   option is spoken once, through `aria-activedescendant`.

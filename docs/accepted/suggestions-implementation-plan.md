@@ -211,12 +211,12 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
 
 ## Accessibility and integration
 
-8. **The screen reader, phone and integration checks,** across the fields and both editors:
+8. **The screen reader, phone and integration checks,** across the fields and both editors: ✅
    - NVDA's speech of the list's name, its count and the active option, once each, in a text box, a text area and the
      canvas, inside a modal dialog among them, which decides
-     [the active option's announcement](suggestions-design.md#accessibility);
+     [the active option's announcement](suggestions-design.md#accessibility); ✅
    - a phone's screen reader, its keyboard, and a touch that scrolls the list accepting nothing, on the Android
-     emulator;
+     emulator; ✅
    - English, Spanish and Hebrew, mixed direction, zoom and forced colors; ✅
    - the regression cases: a delayed provider, a delayed label, an edit and an acceptance made together, a dismissal
      while a search is under way, a cancel during a confirmation, and a document replaced while a dialog is open; ✅
@@ -264,3 +264,8 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
      and a double-tap on an option accepts it, the focus staying in the field: in a text area as built, and in a text
      box with the same attributes set by hand. Escape and an acceptance clear the field's state, and TalkBack's focus
      returns to the field.
+   - Found: NVDA, in Chrome on Windows, speaks the list's name once, as the list holds its first answer, after the
+     count: *Searching…*, *2 suggestions*, *Suggestions list*. Each option is spoken alone as the arrow keys make it
+     active, its group with the first: *Members grouping*, *Yael Bianchi Engineering 1 of 2*, then *Yael Biton Design 2
+     of 2*. The same holds in a text box, in a text area in a modal dialog and in the composer's canvas, in English and
+     in Hebrew, and nothing is spoken twice.
