@@ -225,9 +225,12 @@ export class TextSuggestions {
         return text.slice(isPaired ? index - 2 : index - 1, index);
     }
 
-    /** Closes the list where it is open, leaving the stretch to open it again as the reader types on. */
+    /** Closes the list where it is open, leaving the stretch to open it again as the reader types on, and answers whether it was. */
     dismiss() {
+        const isOpen = this.#session !== null;
         this.#end({ isReported: false });
+
+        return isOpen;
     }
 
     dispose() {
@@ -366,6 +369,7 @@ export class TextSuggestions {
         this.#isShown = true;
         this.#renderedRevision = this.#readRenderedRevision();
         this.#popover.open();
+        this.#markOpen(true);
 
         // Each handler checks its binding's predicate again, since a host's remap of the action replaces the binding.
         // A key with Shift stays the field's, as Shift+ArrowDown extends the selection and Shift+Enter breaks a line.
@@ -449,6 +453,22 @@ export class TextSuggestions {
         this.#listRegistration = null;
         this.#listbox()?.removeAttribute('aria-busy');
         this.#popover.close();
+        this.#markOpen(false);
+    }
+
+    // The field names the listbox it controls while the list is open, and a combobox says whether it is expanded.
+    #markOpen(isOpen) {
+        const listboxId = this.#listbox()?.id;
+
+        if (isOpen && listboxId) {
+            this.#field.setAttribute('aria-controls', listboxId);
+        } else {
+            this.#field.removeAttribute('aria-controls');
+        }
+
+        if (this.#field.getAttribute('role') === 'combobox') {
+            this.#field.setAttribute('aria-expanded', String(isOpen));
+        }
     }
 
     // An answer that replaces another leaves no option active, and the listbox reads as busy while its options are unactionable.

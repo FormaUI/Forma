@@ -383,6 +383,32 @@ describe('DomEngine', () => {
         });
     });
 
+    describe('suggestions', () => {
+        beforeEach(() => {
+            pane.insertAdjacentHTML('beforeend', '<textarea id="mention"></textarea>');
+        });
+
+        it('sends each search through the owner\'s receiver under the registration\'s token, and closes its list on the owner\'s command', async () => {
+            const field = document.querySelector('#mention');
+            const list = stubPopover();
+            list.innerHTML = '<div role="listbox" id="mentions"></div>';
+            const receiver = fakeOwner();
+            await attach(runtimeKey, receiver, { token: '6', generation: 1, capability: 'suggestions', target: field, options: { triggers: ['@'], list } });
+
+            field.focus();
+            field.value = 'Hi @an';
+            field.setSelectionRange(6, 6);
+            field.dispatchEvent(new InputEvent('input', { bubbles: true }));
+            vi.advanceTimersByTime(300);
+            const wasShown = list.matches(':popover-open');
+
+            expect(receiver.invokeMethodAsync).toHaveBeenCalledExactlyOnceWith('SearchSuggestionsAsync', '6', 1, 1, '@', 'an', 6);
+            expect(wasShown).toBe(true);
+            expect(invoke(runtimeKey, '6', 1, 'dismiss')).toBe(true);
+            expect(list.matches(':popover-open')).toBe(false);
+        });
+    });
+
     describe('run', () => {
         it('runs a capability\'s command on the target with no interaction attached first', async () => {
             const isMoving = await run('scroll', 'step', viewport, 1, { axis: 'inline' });

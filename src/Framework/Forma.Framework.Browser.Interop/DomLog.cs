@@ -35,6 +35,9 @@ internal static partial class DomLog
     [LoggerMessage(Level = LogLevel.Debug, Message = "The edit of registration {Token} at revision {Revision} stands further ahead of the text {RuntimeId} holds than its field's edits reach; its field sends its whole text in its place.")]
     public static partial void EditTooFarAhead(ILogger logger, string token, int revision, Guid runtimeId);
 
+    [LoggerMessage(Level = LogLevel.Debug, Message = "The search of registration {Token} at revision {Revision} isn't one its field's suggestions could send, and {RuntimeId} refused it.")]
+    public static partial void SearchRefused(ILogger logger, string token, int revision, Guid runtimeId);
+
     [LoggerMessage(Level = LogLevel.Debug, Message = "A {Operation} report the browser sent {RuntimeId} named no registration or carried no value, and was refused.")]
     public static partial void ReportRefused(ILogger logger, string operation, Guid runtimeId);
 

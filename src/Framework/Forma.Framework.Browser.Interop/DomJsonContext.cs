@@ -16,6 +16,7 @@ using Forma.Framework.Browser.Interop.Operations;
 [JsonSerializable(typeof(TextSelection))]
 [JsonSerializable(typeof(TextRange))]
 [JsonSerializable(typeof(bool))]
+[JsonSerializable(typeof(bool?))]
 [JsonSerializable(typeof(int?))]
 [JsonSerializable(typeof(string[]))]
 internal sealed partial class DomJsonContext : JsonSerializerContext;

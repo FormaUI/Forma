@@ -4,7 +4,7 @@ using Forma.Framework.JavaScript.Interop;
 
 using Microsoft.JSInterop;
 
-/// <summary>An owner's receiver of what its registrations report from the browser: the states its observations measure and the edits its text fields make.</summary>
+/// <summary>An owner's receiver of what its registrations report from the browser: the states its observations measure, the edits its text fields make and the searches their suggestions send.</summary>
 /// <remarks>What the browser sends is refused rather than thrown on: a report naming no registration or carrying no value is discarded and logged under the owner.</remarks>
 public sealed class DomReceiver
 {
@@ -52,6 +52,32 @@ public sealed class DomReceiver
         }
 
         return _session.TryGetEditTarget(token, out var edits) ? edits.ReceiveReplacementAsync(revision, text) : text.DiscardAsync().AsTask();
+    }
+
+    /// <summary>Delivers the search the text field whose suggestions <paramref name="token"/> holds sent for <paramref name="session"/> at <paramref name="revision"/>: the <paramref name="trigger"/>, the search <paramref name="text"/> and the <paramref name="fieldLength"/> of the field's text.</summary>
+    /// <returns>A task that completes as the field's suggestions have handled the search.</returns>
+    [JSInvokable]
+    public Task SearchSuggestionsAsync(string token, int session, int revision, string trigger, string text, int fieldLength)
+    {
+        if (token is null || trigger is null || text is null)
+        {
+            return RefuseAsync("search", null);
+        }
+
+        return _session.TryGetSuggestionTarget(token, out var suggestions) ? suggestions.ReceiveSearchAsync(session, revision, trigger, text, fieldLength) : Task.CompletedTask;
+    }
+
+    /// <summary>Delivers the end the reader gave <paramref name="session"/>, dismissing its list or accepting a suggestion, in the text field whose suggestions <paramref name="token"/> holds.</summary>
+    /// <returns>A task that completes as the field's suggestions have ended the session.</returns>
+    [JSInvokable]
+    public Task EndSuggestionsAsync(string token, int session)
+    {
+        if (token is null)
+        {
+            return RefuseAsync("end", null);
+        }
+
+        return _session.TryGetSuggestionTarget(token, out var suggestions) ? suggestions.ReceiveEndAsync(session) : Task.CompletedTask;
     }
 
     private Task RefuseAsync(string operation, JSTransfer? transfer)

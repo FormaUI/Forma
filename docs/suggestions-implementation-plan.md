@@ -93,7 +93,7 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
    - Gate: script tests prove every row of the design's table of stretches, the 64-character bound, a dismissed
      stretch, `isComposing` and `compositionend`, a `beforeinput` Enter, each check before writing rejecting a stale
      replacement, a replacement through a field's source and a provided one, and `CaretGeometry` against a mirror.
-   - The browser's half landed, `text/TextSuggestions.js`. Its C# half, its options, its search and its acceptance
+   - The browser's half landed, `text/TextSuggestions.js`. Its C# half, its options, its search and its session's end
      reaching .NET through the engine, lands with the text fields in step 5, its first consumer. Its DOMQL vocabulary,
      `@field.suggestions`, waits for the request model of
      [the DOM watcher and engine](dom-watcher-engine-implementation-plan.md), as every capability's does.
@@ -122,6 +122,15 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
      bound value once with its validation and character count, a form submitted after an acceptance, and each page
      rendered statically. They also check which input types take the selection APIs in each engine, and record what
      each engine's undo does after an acceptance, which the fields' README states.
+   - The engine's half landed, `DomTextSuggestions`: the engine attaches a field's suggestions and hands each search
+     to its owner, cancelling the one it supersedes, and drops a search of a session that ended or at a revision the
+     searches passed. The browser tells .NET a session's end once, whether the reader dismissed its list or accepted a
+     suggestion, and sets the field's `aria-controls`, and a combobox's `aria-expanded`, while the list is open.
+   - Open for the maintainer: a keyboard that composes each word as it is typed, as Android's Gboard does, keeps a
+     composition under way through the search text, so no search is sent until the word commits, and a tap on an
+     option is refused while the composition lasts. The proposal: search the composed text once it stands unchanged
+     for the pause, and accept a tap during a composition, the write ending it, while the keys stay the keyboard's;
+     checked on the Android emulator with Gboard before it's built.
 
 ## The composer's editors
 

@@ -806,11 +806,16 @@ describe('TextSuggestions', () => {
             expect(reportsBesideSearches(report)).toEqual([['EndSuggestionsAsync', 1]]);
         });
 
-        it('closes the list on its owner\'s command, telling it nothing', () => {
-            offered.at(-1).dismiss();
-
+        it('closes the list on its owner\'s command, telling it nothing and answering that it was open', () => {
+            expect(offered.at(-1).dismiss()).toBe(true);
             expect(isShown()).toBe(false);
             expect(reportsBesideSearches(report)).toEqual([]);
+        });
+
+        it('answers its owner\'s command that no list was open where none was', () => {
+            offered.at(-1).dismiss();
+
+            expect(offered.at(-1).dismiss()).toBe(false);
         });
 
         it('closes the list on a press outside it and the field, the press going on', () => {
@@ -930,6 +935,56 @@ describe('TextSuggestions', () => {
             pause();
 
             expect(list.style.left).toBe('160px');
+        });
+    });
+
+    describe('the field\'s state', () => {
+        it('names the listbox the field controls while the list is open', () => {
+            offer();
+            type('Hi @an');
+
+            expect(field.hasAttribute('aria-controls')).toBe(false);
+
+            pause();
+
+            expect(field.getAttribute('aria-controls')).toBe('listbox');
+
+            press('Escape');
+
+            expect(field.hasAttribute('aria-controls')).toBe(false);
+        });
+
+        it('says whether a combobox is expanded as the list opens and closes', () => {
+            field.setAttribute('role', 'combobox');
+            field.setAttribute('aria-expanded', 'false');
+            offer();
+            type('Hi @an');
+            pause();
+
+            expect(field.getAttribute('aria-expanded')).toBe('true');
+
+            type('Hi @an ');
+
+            expect(field.getAttribute('aria-expanded')).toBe('false');
+        });
+
+        it('leaves a text box\'s expanded state alone, which its role doesn\'t take', () => {
+            offer();
+            type('Hi @an');
+            pause();
+
+            expect(field.hasAttribute('aria-expanded')).toBe(false);
+        });
+
+        it('closes a combobox as it is disposed', () => {
+            field.setAttribute('role', 'combobox');
+            const suggestions = offer();
+            type('Hi @an');
+            pause();
+            suggestions.dispose();
+
+            expect(field.getAttribute('aria-expanded')).toBe('false');
+            expect(field.hasAttribute('aria-controls')).toBe(false);
         });
     });
 

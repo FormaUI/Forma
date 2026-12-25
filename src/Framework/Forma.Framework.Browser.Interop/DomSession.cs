@@ -19,6 +19,7 @@ internal sealed class DomSession
     private readonly List<IDomRegistration> _registrations = [];
     private readonly Dictionary<string, Func<int, JsonElement, Task>> _stateTargets = [];
     private readonly Dictionary<string, DomTextEdits> _editTargets = [];
+    private readonly Dictionary<string, DomTextSuggestions> _suggestionTargets = [];
     private readonly HashSet<DomRoot> _reachedRoots = [];
     private DomBridge? _ownBridge;
     private DotNetObjectReference<DomReceiver>? _receiver;
@@ -89,6 +90,14 @@ internal sealed class DomSession
     public bool TryGetEditTarget(string token, [NotNullWhen(true)] out DomTextEdits? edits)
         => _editTargets.TryGetValue(token, out edits);
 
+    /// <summary>Routes the searches and session ends the browser delivers under <paramref name="token"/> to <paramref name="suggestions"/>.</summary>
+    public void AddSuggestionTarget(string token, DomTextSuggestions suggestions)
+        => _suggestionTargets[token] = suggestions;
+
+    /// <summary>Gets the text field's suggestions the browser delivers under <paramref name="token"/>.</summary>
+    public bool TryGetSuggestionTarget(string token, [NotNullWhen(true)] out DomTextSuggestions? suggestions)
+        => _suggestionTargets.TryGetValue(token, out suggestions);
+
     /// <summary>Starts bringing every text field's edits back in step with its field, as the connection comes back.</summary>
     public void BeginResync()
     {
@@ -104,6 +113,7 @@ internal sealed class DomSession
         _registrations.Remove(registration);
         _stateTargets.Remove(registration.Token);
         _editTargets.Remove(registration.Token);
+        _suggestionTargets.Remove(registration.Token);
     }
 
     /// <summary>The owner's established observations, each by its token and current generation.</summary>
