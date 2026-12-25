@@ -4,8 +4,7 @@
 
 Forma has 90 components, which [the component catalog](component-catalog.md) lists, and runs statically, under
 Interactive Server, WebAssembly and Auto, and in Blazor Hybrid on WPF, Windows Forms and MAUI on Windows.
-`dev` holds [`1.0.0-rc.5`'s changes](../CHANGELOG.md#100-rc5) so far, and the release plans
-[the suggestions' checks](#38-labeled-text-and-the-suggestions-checks). The release after it plans
+`dev` holds [`1.0.0-rc.5`'s changes](../CHANGELOG.md#100-rc5). The release after it plans
 [a text field driver](#39-a-text-field-driver-for-a-hosts-component-tests) and
 [three composer fixes](#40-three-composer-fixes). A finished row's model time comes from `Measure-WorkTime` over the
 commits between release tags, and an open row's is a range estimated from comparable finished rows. [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
@@ -52,7 +51,7 @@ keeps each feature's history.
 | 35 | [The changes `1.0.0-rc.3` released](../CHANGELOG.md#100-rc3) | `1.0.0-rc.3` | 7.3 h | ☑ Released |
 | 36 | [The changes `1.0.0-rc.4` released](../CHANGELOG.md#100-rc4) | `1.0.0-rc.4` | 16.8 h | ☑ Released |
 | 37 | [The changes on `dev` for `1.0.0-rc.5`](../CHANGELOG.md#100-rc5): suggestions in the text fields and the composer's editors, labeled text in the composer, and a second host's requests 61, 66 and 67 | `1.0.0-rc.5` | 11.2 h | ☑ On dev |
-| 38 | [Labeled text and the suggestions' checks](accepted/suggestions-implementation-plan.md) | `1.0.0-rc.5` | ~6–10 h | ◐ Implementing |
+| 38 | [Labeled text and the suggestions' checks](accepted/suggestions-implementation-plan.md) | `1.0.0-rc.5` | 2.7 h | ☑ On dev |
 | 39 | [A text field driver for a host's component tests](../REQUESTS.md#62-a-text-field-driven-by-a-hosts-component-tests) | After `1.0.0-rc.5` | ~2–4 h | ☐ Next |
 | 40 | [Three composer fixes](../DECISIONS.md#three-composer-fixes-wait-for-100-rc5) | After `1.0.0-rc.5` | ~2–4 h | ☐ Next |
 | 41 | [One type for a range of text](../DECISIONS.md#one-type-for-a-range-of-text-after-100-rc4) | After `1.0.0-rc.4` | ~4–8 h | ☐ Later |
@@ -66,14 +65,6 @@ keeps each feature's history.
 None.
 
 ## The work
-
-### 38. Labeled text and the suggestions' checks
-
-Steps 7 and 8 of the suggestions plan, the rest of a second host's
-[request 59](../REQUESTS.md#59-suggestions-opened-by-a-typed-character): the composer showing a stretch of its text
-the host matches by a label, and the screen reader, phone and integration checks across the fields and both editors.
-Steps 1 to 7 are on `dev`, and step 8 is on its integration branch, NVDA's run of its speech checks still to pass.
-[The plan](accepted/suggestions-implementation-plan.md)
 
 ### 39. A text field driver for a host's component tests
 
