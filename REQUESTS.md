@@ -512,6 +512,19 @@ with what the code does and its state. A request answered in `1.0.0-preview.27` 
 The requests Forma filed with other projects, newest first: each under the number the project that answers it gave it,
 with what Forma needed and the release that answers it. Each producer's record states the request in full.
 
+### Dev-Workflows 35. The documents action's metadata loads in a GitHub run
+
+*Open · waits for a Dev-Workflows release*
+
+- **Needed:** `actions/documents/action.yml` loading in a GitHub run. In `1.0.0-rc.5`, its description is a plain
+  scalar holding a colon and a space, which YAML refuses, so the runner fails the documents job before its first step,
+  as it did in [run 51784624433](https://github.com/FormaUI/Forma/actions/runs/51784624433). Every other job of that
+  run passed.
+- **Blocks:** every integration branch's landing, since one lands only on a passing run of `full.yml` on its tip, and
+  with it the release of `1.0.0-rc.5`.
+- **Meanwhile:** Forma's workflows stay as they are, and its branches wait for the release that carries the fix,
+  which Forma takes in a commit of its own before running them again.
+
 ### Dev-Workflows 34. A CI run caches what it downloads, keyed by what pins it
 
 *Open · planned for Dev-Workflows `1.1.0`*
