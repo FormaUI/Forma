@@ -68,6 +68,22 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 - **Supersedes:** in part, [Three composer fixes wait for `1.0.0-rc.5`](#three-composer-fixes-wait-for-100-rc5): the
   release that carries them.
 
+## Suggestions wait for a keyboard seen composing as it types
+
+*December 25, 2026, by the maintainer, taking the proposal of the session building step 5 of
+[the suggestions plan](docs/accepted/suggestions-implementation-plan.md). · In force*
+
+- **Decided:** the suggestions keep their rule that a composition takes precedence, as
+  [the suggestions design](docs/accepted/suggestions-design.md#composition-and-virtual-keyboards) states, for a keyboard
+  that composes each word as it's typed: no search is sent until the word commits, and a tap on an option is refused
+  while the composition lasts. Nothing is built for that keyboard until one a reader uses is seen composing in a
+  field. Then the composed text is searched once it stands unchanged for the pause, and a tap during a composition is
+  accepted, the write ending it, while the keys stay the keyboard's.
+- **Why:** Gboard 17.2 on the Android emulator types into a field in the web view one plain insertion to a key,
+  outside any composition, so no keyboard the checks reach composes as it types, and a change for one couldn't be
+  checked.
+- **Turned down:** building the change now, against a keyboard nobody has seen behave that way.
+
 ## A field names its suggestion list while no option is active
 
 *December 25, 2026, by the maintainer, taking the proposal of the session building step 8 of
@@ -2422,6 +2438,7 @@ declaration to its own package. · Superseded in part by [A locale file format i
 
 ### Text and suggestions
 
+- [Suggestions wait for a keyboard seen composing as it types](#suggestions-wait-for-a-keyboard-seen-composing-as-it-types)
 - [A field names its suggestion list while no option is active](#a-field-names-its-suggestion-list-while-no-option-is-active)
 - [A suggestion's labels are held before its list shows it](#a-suggestions-labels-are-held-before-its-list-shows-it)
 - [A search that never reached .NET closes its list](#a-search-that-never-reached-net-closes-its-list)

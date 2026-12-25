@@ -142,12 +142,10 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
    - Found: on the Android emulator, Gboard 17.2 types into a text box and a text area in the web view one plain
      insertion to a key, outside any composition. A search goes out at each key, a tap on an option is accepted, a
      space ends the stretch and closes the list, and a Backspace into the stretch opens it again.
-   - Open for the maintainer: a keyboard that composes each word as it is typed keeps a composition under way through
-     the search text, so no search is sent until the word commits, and a tap on an option is refused while the
-     composition lasts. Gboard on the emulator types plainly in the web view, so the case stands unobserved on every
-     keyboard the checks reach. The proposal: leave it unbuilt until a keyboard a reader uses is seen composing in a
-     field, and then search the composed text once it stands unchanged for the pause, and accept a tap during a
-     composition, the write ending it, while the keys stay the keyboard's.
+   - Found: a keyboard that composes each word as it is typed keeps a composition under way through the search text,
+     so no search is sent until the word commits, and a tap on an option is refused while the composition lasts. It
+     stays as it is until a keyboard a reader uses is seen composing in a field, as
+     [the decision](../../DECISIONS.md#suggestions-wait-for-a-keyboard-seen-composing-as-it-types) records.
 
 ## The composer's editors
 
