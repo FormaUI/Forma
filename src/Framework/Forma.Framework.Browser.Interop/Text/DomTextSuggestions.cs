@@ -173,7 +173,7 @@ public sealed class DomTextSuggestions : IAsyncDisposable, IDomRegistrationHost<
         => PassSearch();
 
     private static SuggestionsDescription DescribeSuggestions(TextSuggestionOptions options)
-        => new() { Triggers = options.Triggers, List = options.List };
+        => new() { Triggers = options.Triggers, List = options.List, CommitsAcceptance = options.CommitsAcceptance };
 
     private async Task EndAsync()
     {
@@ -211,12 +211,14 @@ public sealed class DomTextSuggestions : IAsyncDisposable, IDomRegistrationHost<
         return true;
     }
 
-    /// <summary>The suggestions as the browser reads them: the triggers, and the list.</summary>
+    /// <summary>The suggestions as the browser reads them: the triggers, the list, and whether an acceptance commits at once.</summary>
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties)]
     private sealed record SuggestionsDescription
     {
         public required IReadOnlyList<string> Triggers { get; init; }
 
         public required ElementReference List { get; init; }
+
+        public required bool CommitsAcceptance { get; init; }
     }
 }

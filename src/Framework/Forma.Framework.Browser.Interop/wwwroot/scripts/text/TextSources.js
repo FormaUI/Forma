@@ -20,7 +20,7 @@ import { CaretGeometry } from './CaretGeometry.js';
  *   coordinates, as wide as nothing.
  * @property {(start: number, end: number, text: string, revision: unknown) => boolean} [replace] Puts the text in place of the range,
  *   the caret after it, as an edit the element's edits hear as they hear typing, where the text stands at the revision, the element
- *   takes edits and the text it leaves fits the element; returns whether it did.
+ *   takes edits and the text it leaves fits the element's own maximum length, where it has one; returns whether it did.
  */
 
 /**

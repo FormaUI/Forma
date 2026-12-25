@@ -187,6 +187,55 @@ editor and reached from the switcher.
 | `RichTextPreviewViewPlugin` | The document as a reader sees it, at the width on offer, on a paper size or at a device width, turned to landscape or zoomed; printed, or exported as an HTML file. |
 | `RichTextSourceViewPlugin` | The document's HTML one block per numbered line; copied, or downloaded. |
 
+## Suggestions at the caret
+
+**A feature plugin that is also an `ISuggestionProvider` offers its suggestions as the author types one of its
+triggers,** such as `@`, in the rich text editor and the plain text editor alike. A plugin registered at the
+composer's root is in play in every editor, and one registered under an editor in that editor alone.
+[`Forma.Framework.Suggestions`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Suggestions/README.md)
+sets out writing a provider:
+
+```csharp
+using Forma.Framework.Composer.Plugins;
+using Forma.Framework.Suggestions;
+
+public sealed class MemberSuggestionsPlugin(MemberDirectory directory) : IComposerFeaturePlugin, ISuggestionProvider
+{
+    public string Id => "members";
+
+    public IReadOnlyList<string> Triggers { get; } = ["@"];
+
+    public ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
+        => ValueTask.FromResult(true);
+
+    public Task<SuggestionMatches> FindSuggestionsAsync(SuggestionSearch search, CancellationToken cancellationToken)
+        => directory.FindAsync(search.Text, cancellationToken);
+}
+```
+
+```csharp
+builder.Services.AddFormaComposer(composer => composer
+    .AddRichTextEditor(editor => editor.TryAddDefaultFeatures())
+    .TryAddDefaultPlugins()
+    .AddFeaturePlugin<MemberSuggestionsPlugin>());
+```
+
+The list opens, narrows and writes a suggestion as a text field's does, as
+[the library's README](https://github.com/FormaUI/Forma/blob/main/README.md#suggestions-at-the-caret) sets out.
+
+- **The plugins in play on the active editor offer their suggestions together,** merged in the order they're
+  registered, as `CompositeSuggestionProvider` merges them.
+- **An accepted suggestion is an undo step of its own.** The editor commits what the author typed before it, then the
+  suggestion, so Undo takes the suggestion back alone, the caret where it began, and Redo writes it again, the caret
+  after it.
+- **The rich text editor reads what follows a trigger across its formatting,** so `@a<b>na</b>` searches for `ana`.
+  What the author typed lies within one block: a block's boundary, a line break and content other than text, such as
+  a picture, end it.
+- **A suggestion that would take the document past `ComposerOptions.MaxLength` is shown unavailable,** and choosing
+  it writes nothing. The rich text editor's limit counts its markup, so near it a suggestion holding `&`, `<` or `>`
+  can pass it once written, and the composer refuses it as it refuses typing past the limit.
+- **A disabled or read-only composer opens no list,** and a composer rendered statically offers nothing.
+
 ## What a host supplies
 
 Each registration is optional and enables one thing.

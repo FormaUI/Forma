@@ -1790,6 +1790,474 @@ public sealed class ComposerTests
         }
     }
 
+    public sealed class ComposerSuggestions(BrowserHost host)
+    {
+        // How far the list's start edge stands from the start edge of the last trigger in the composer's canvas: from its left edge in
+        // left-to-right text, from its right edge in right-to-left text.
+        private const string ReadStartOffset = """
+            composer => {
+                const canvas = document.querySelector(`#${composer} .forma-composer-rich-text-canvas`);
+                const walker = document.createTreeWalker(canvas, NodeFilter.SHOW_TEXT);
+                let trigger = null;
+
+                for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+                    const offset = node.data.lastIndexOf('@');
+
+                    if (offset >= 0) {
+                        trigger = [node, offset];
+                    }
+                }
+
+                const range = document.createRange();
+                range.setStart(trigger[0], trigger[1]);
+                range.setEnd(trigger[0], trigger[1] + 1);
+                const box = range.getBoundingClientRect();
+                const list = document.querySelector(`#${composer} .forma-suggestion-list`).getBoundingClientRect();
+
+                return getComputedStyle(canvas).direction === 'rtl' ? list.right - box.right : list.left - box.left;
+            }
+            """;
+
+        // Where the list stands from the last trigger in the composer's canvas: how far its left edge stands from the trigger's, how far its
+        // top stands from the trigger's bottom, the trigger's height, and how far the trigger's top stands below its block's top.
+        private const string ReadPlacement = """
+            composer => {
+                const canvas = document.querySelector(`#${composer} .forma-composer-rich-text-canvas`);
+                const walker = document.createTreeWalker(canvas, NodeFilter.SHOW_TEXT);
+                let trigger = null;
+
+                for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+                    const offset = node.data.lastIndexOf('@');
+
+                    if (offset >= 0) {
+                        trigger = [node, offset];
+                    }
+                }
+
+                const range = document.createRange();
+                range.setStart(trigger[0], trigger[1]);
+                range.setEnd(trigger[0], trigger[1] + 1);
+                const box = range.getBoundingClientRect();
+                const block = trigger[0].parentElement.closest('p').getBoundingClientRect();
+                const list = document.querySelector(`#${composer} .forma-suggestion-list`).getBoundingClientRect();
+
+                return [list.left - box.left, list.top - box.bottom, box.height, box.top - block.top];
+            }
+            """;
+
+        // A text wider than the check's canvas, which wraps before what follows it.
+        private const string WideText = "The quarterly figures are ready for review, with the regional breakdowns, the forecast for the coming year, "
+            + "the notes from every team that contributed to them, and the questions still open for the planning meeting next week";
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_open_its_list_in_each_editor_as_a_trigger_is_typed_and_narrow_it_as_the_search_text_grows(string runtime)
+        {
+            // Arrange
+            var (context, page) = await OpenSuggestionsAsync(host, runtime);
+            await using var _ = context;
+            var canvas = GetEditable(page, "check");
+
+            // Act
+            await TypeAtEndAsync(page, "check", " @a");
+            await RunSearchAsync(page, "check");
+
+            // Assert — the members whose name or handle starts with the text, the list the canvas controls
+            await Assertions.Expect(GetLabels(page, "check")).ToHaveTextAsync(["Ana Levi", "Ana Cohen", "Adam Berg"]);
+            await Assertions.Expect(canvas).ToHaveAttributeAsync("aria-controls", (await GetListbox(page, "check").GetAttributeAsync("id"))!);
+
+            // Act
+            await canvas.PressSequentiallyAsync("n");
+            await RunSearchAsync(page, "check");
+
+            // Assert
+            await Assertions.Expect(GetLabels(page, "check")).ToHaveTextAsync(["Ana Levi", "Ana Cohen"]);
+
+            // Act — the plain text editor
+            await TypeAtEndAsync(page, "plain", " @ad");
+            await RunSearchAsync(page, "plain");
+
+            // Assert
+            await Assertions.Expect(GetLabels(page, "plain")).ToHaveTextAsync(["Adam Berg"]);
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_commit_the_canvas_s_typing_before_an_acceptance_and_undo_and_redo_each_to_the_caret_on_its_side(string runtime)
+        {
+            // Arrange — the canvas's pause before it commits held, so its typing stands uncommitted as the suggestion is accepted
+            var (context, page) = await OpenSuggestionsAsync(host, runtime, "RichTextEditor");
+            await using var _ = context;
+            var canvas = GetEditable(page, "check");
+            await TypeAtEndAsync(page, "check", " Hi @an");
+            await WaitForListAsync(page, "check");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text</p>");
+
+            // Act
+            await PressWhenEnabledAsync(canvas, "ArrowDown");
+            await PressWhenEnabledAsync(canvas, "Enter");
+
+            // Assert — the stretch replaced, the caret after the text written, and the list closed
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text Hi @ana.levi</p>");
+            await Assertions.Expect(GetList(page, "check")).ToBeHiddenAsync();
+            await WaitForCanvasSelectionAsync(page, "Draft text Hi @ana.levi", 23);
+
+            // Act and assert — the acceptance undone alone, then the typing, then both redone
+            await GetCommand(page, "Undo").ClickAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text Hi @an</p>");
+            await WaitForCanvasSelectionAsync(page, "Draft text Hi @an", 17);
+            await GetCommand(page, "Undo").ClickAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text</p>");
+            await WaitForCanvasSelectionAsync(page, "Draft text", 10);
+            await GetCommand(page, "Redo").ClickAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text Hi @an</p>");
+            await GetCommand(page, "Redo").ClickAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text Hi @ana.levi</p>");
+            await WaitForCanvasSelectionAsync(page, "Draft text Hi @ana.levi", 23);
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_commit_the_plain_text_typed_before_an_acceptance_and_undo_and_redo_each_to_the_caret_on_its_side(string runtime)
+        {
+            // Arrange — the plain text composer takes its text as its edit commits, so its typing stands uncommitted as the suggestion is
+            // accepted
+            var (context, page) = await OpenSuggestionsAsync(host, runtime);
+            await using var _ = context;
+            var editor = GetEditable(page, "plain");
+            await TypeAtEndAsync(page, "plain", " Hi @an");
+            await RunSearchAsync(page, "plain");
+            await Assertions.Expect(page.Locator("#plain-result")).ToHaveTextAsync("Draft text");
+
+            // Act
+            await PressWhenEnabledAsync(editor, "ArrowDown");
+            await PressWhenEnabledAsync(editor, "Enter");
+
+            // Assert
+            await Assertions.Expect(page.Locator("#plain-result")).ToHaveTextAsync("Draft text Hi @ana.levi");
+            await Assertions.Expect(GetList(page, "plain")).ToBeHiddenAsync();
+            await WaitForPlainSelectionAsync(page, 23);
+
+            // Act and assert — the acceptance undone alone, then the typing, then both redone
+            await GetCommand(page, "Undo", "plain").ClickAsync();
+            await Assertions.Expect(editor).ToHaveValueAsync("Draft text Hi @an");
+            await WaitForPlainSelectionAsync(page, 17);
+            await GetCommand(page, "Undo", "plain").ClickAsync();
+            await Assertions.Expect(editor).ToHaveValueAsync("Draft text");
+            await WaitForPlainSelectionAsync(page, 10);
+            await GetCommand(page, "Redo", "plain").ClickAsync();
+            await GetCommand(page, "Redo", "plain").ClickAsync();
+            await Assertions.Expect(editor).ToHaveValueAsync("Draft text Hi @ana.levi");
+            await Assertions.Expect(page.Locator("#plain-result")).ToHaveTextAsync("Draft text Hi @ana.levi");
+            await WaitForPlainSelectionAsync(page, 23);
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_write_an_option_clicked_and_keep_the_focus_in_its_canvas(string runtime)
+        {
+            // Arrange
+            var (context, page) = await OpenSuggestionsAsync(host, runtime);
+            await using var _ = context;
+            await TypeAtEndAsync(page, "check", " @an");
+            await RunSearchAsync(page, "check");
+
+            // Act
+            await GetOptions(page, "check").Nth(1).ClickAsync();
+
+            // Assert
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text @ana.cohen</p>");
+            await Assertions.Expect(GetList(page, "check")).ToBeHiddenAsync();
+            await WaitForCanvasSelectionAsync(page, "Draft text @ana.cohen", 21);
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_close_its_canvas_s_list_on_escape_and_as_the_caret_leaves_the_stretch(string runtime)
+        {
+            // Arrange
+            var (context, page) = await OpenSuggestionsAsync(host, runtime);
+            await using var _ = context;
+            var canvas = GetEditable(page, "check");
+            await TypeAtEndAsync(page, "check", " @an");
+            await RunSearchAsync(page, "check");
+
+            // Act
+            await PressWhenEnabledAsync(canvas, "Escape");
+            await canvas.PressSequentiallyAsync("a");
+
+            // Assert — the list closed, saying nothing more of what it held, and the stretch typed on in searches nothing
+            await Assertions.Expect(GetList(page, "check")).ToBeHiddenAsync();
+            await Assertions.Expect(GetStatus(page, "check")).ToHaveTextAsync(string.Empty);
+            Assert.Equal(0, await RunHeldSearchesAsync(page));
+
+            // Act
+            await canvas.PressSequentiallyAsync(" @ad");
+            await RunSearchAsync(page, "check");
+            await PressWhenEnabledAsync(canvas, "ArrowLeft");
+
+            // Assert — the caret moved alone, which closes the list, writing nothing
+            await Assertions.Expect(GetList(page, "check")).ToBeHiddenAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text @ana @ad</p>");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_list_each_plugin_s_suggestions_under_its_group_in_the_order_the_plugins_are_registered(string runtime)
+        {
+            // Arrange
+            var (context, page) = await OpenSuggestionsAsync(host, runtime);
+            await using var _ = context;
+
+            // Act — every suggestion, under the trigger alone, in the canvas
+            await TypeAtEndAsync(page, "check", " @");
+            await RunSearchAsync(page, "check");
+
+            // Assert — the tags' plugin, registered under the rich text editor, before the members', registered at the root after it
+            await Assertions.Expect(GetListbox(page, "check").Locator("[role=group] > .forma-suggestion-heading")).ToHaveTextAsync(["Dynamic Tags", "Members"]);
+
+            // Act — in the plain text editor
+            await PressWhenEnabledAsync(GetEditable(page, "check"), "Escape");
+            await TypeAtEndAsync(page, "plain", " @");
+            await RunSearchAsync(page, "plain");
+
+            // Assert — the members alone, since the tags' plugin is registered under the rich text editor
+            await Assertions.Expect(GetListbox(page, "plain").Locator("[role=group] > .forma-suggestion-heading")).ToHaveTextAsync(["Members"]);
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_hang_its_canvas_s_list_from_the_trigger_s_start_edge_in_either_direction(string runtime)
+        {
+            // Arrange
+            var (context, page) = await OpenSuggestionsAsync(host, runtime);
+            await using var _ = context;
+            await WaitForCanvasAsync(page, "#rtl");
+
+            // Act
+            await TypeAtEndAsync(page, "check", " @");
+            await RunSearchAsync(page, "check");
+            var leftToRight = await page.EvaluateAsync<double>(ReadStartOffset, "check");
+            await PressWhenEnabledAsync(GetEditable(page, "check"), "Escape");
+            await TypeAtEndAsync(page, "rtl", " @");
+            await RunSearchAsync(page, "rtl");
+            var rightToLeft = await page.EvaluateAsync<double>(ReadStartOffset, "rtl");
+
+            // Assert
+            Assert.True(Math.Abs(leftToRight) <= 2, $"The list stands {leftToRight}px from the left edge of a trigger in left-to-right text.");
+            Assert.True(Math.Abs(rightToLeft) <= 2, $"The list stands {rightToLeft}px from the right edge of a trigger in right-to-left text.");
+        }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.EngineRuntimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_hang_its_canvas_s_list_below_a_trigger_that_starts_a_block_or_follows_a_wrapped_line(string runtime)
+        {
+            // Arrange
+            var (context, page) = await OpenSuggestionsAsync(host, runtime);
+            await using var _ = context;
+            var canvas = GetEditable(page, "check");
+
+            // Act — a trigger at the start of a new paragraph
+            await TypeAtEndAsync(page, "check", string.Empty);
+            await PressWhenEnabledAsync(canvas, "Enter");
+            await canvas.PressSequentiallyAsync("@");
+            await RunSearchAsync(page, "check");
+            var atBlockStart = await page.EvaluateAsync<double[]>(ReadPlacement, "check");
+            await PressWhenEnabledAsync(canvas, "Escape");
+
+            // Act — a trigger after a text wider than the canvas, which wraps before it
+            await page.Keyboard.InsertTextAsync($" {WideText}");
+            await canvas.PressSequentiallyAsync(" @");
+            await RunSearchAsync(page, "check");
+            var afterWrap = await page.EvaluateAsync<double[]>(ReadPlacement, "check");
+
+            // Assert — the list's start edge at the trigger's, its top at the trigger's line's bottom
+            Assert.True(Math.Abs(atBlockStart[0]) <= 2, $"The list stands {atBlockStart[0]}px from the left edge of a trigger that starts a block.");
+            Assert.True(Math.Abs(atBlockStart[1]) < atBlockStart[2] / 2, $"The list stands {atBlockStart[1]}px from the bottom of a trigger that starts a block, of {atBlockStart[2]}px.");
+            Assert.True(afterWrap[3] >= afterWrap[2], $"The text didn't wrap before its trigger: the trigger stands {afterWrap[3]}px below its block's top.");
+            Assert.True(Math.Abs(afterWrap[0]) <= 2, $"The list stands {afterWrap[0]}px from the left edge of a trigger on a wrapped line.");
+            Assert.True(Math.Abs(afterWrap[1]) < afterWrap[2] / 2, $"The list stands {afterWrap[1]}px from the bottom of a trigger on a wrapped line, of {afterWrap[2]}px.");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_write_a_suggestion_typed_at_the_start_of_a_block_over_the_stretch_alone(string runtime)
+        {
+            // Arrange — a trigger typed at the start of a new paragraph
+            var (context, page) = await OpenSuggestionsAsync(host, runtime);
+            await using var _ = context;
+            var canvas = GetEditable(page, "check");
+            await TypeAtEndAsync(page, "check", string.Empty);
+            await PressWhenEnabledAsync(canvas, "Enter");
+            await canvas.PressSequentiallyAsync("@an");
+            await RunSearchAsync(page, "check");
+
+            // Act
+            await PressWhenEnabledAsync(canvas, "ArrowDown");
+            await PressWhenEnabledAsync(canvas, "Enter");
+
+            // Assert — the paragraph before it kept whole, and the suggestion in a paragraph of its own
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text</p><p>@ana.levi</p>");
+            await WaitForCanvasSelectionAsync(page, "@ana.levi", 9);
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_close_its_canvas_s_list_as_tab_moves_on_or_the_canvas_loses_the_focus(string runtime)
+        {
+            // Arrange
+            var (context, page) = await OpenSuggestionsAsync(host, runtime);
+            await using var _ = context;
+            var canvas = GetEditable(page, "check");
+            await TypeAtEndAsync(page, "check", " @an");
+            await RunSearchAsync(page, "check");
+
+            // Act
+            await PressWhenEnabledAsync(canvas, "Tab");
+
+            // Assert — the focus gone on from the canvas, writing nothing
+            await Assertions.Expect(GetList(page, "check")).ToBeHiddenAsync();
+            await Assertions.Expect(GetStatus(page, "check")).ToHaveTextAsync(string.Empty);
+            await Assertions.Expect(canvas).Not.ToBeFocusedAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text @an</p>");
+
+            // Act — a stretch typed anew, then a press outside the composer
+            await TypeAtEndAsync(page, "check", " @ad");
+            await RunSearchAsync(page, "check");
+            await page.Locator("#result").ClickAsync();
+
+            // Assert
+            await Assertions.Expect(GetList(page, "check")).ToBeHiddenAsync();
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text @an @ad</p>");
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_open_no_list_in_a_read_only_composer_s_canvas(string runtime)
+        {
+            // Arrange — the same input typed in a canvas that takes edits, which searches once the pause passes
+            var (context, page) = await OpenSuggestionsAsync(host, runtime);
+            await using var _ = context;
+            await WaitForCanvasAsync(page, "#locked");
+            await TypeAtEndAsync(page, "check", " @an");
+            Assert.Equal(1, await RunHeldSearchesAsync(page));
+
+            // Act — the input a script writes in the read-only canvas, its caret after the stretch
+            await WriteCanvasInputAsync(page, "locked", " @an");
+
+            // Assert
+            Assert.Equal(0, await RunHeldSearchesAsync(page));
+            await Assertions.Expect(GetList(page, "locked")).ToBeHiddenAsync();
+        }
+
+        [Theory]
+        [InlineData("server")]
+        public async Task Should_search_the_text_an_input_method_commits_in_its_canvas_and_nothing_while_it_composes(string runtime)
+        {
+            // Arrange — every suggestion listed, and a composition under way after the trigger
+            var (context, page) = await OpenSuggestionsAsync(host, runtime);
+            await using var _ = context;
+            await TypeAtEndAsync(page, "check", " @");
+            await RunSearchAsync(page, "check");
+            var session = await page.Context.NewCDPSessionAsync(page);
+            await session.SendAsync("Input.imeSetComposition", new Dictionary<string, object> { ["text"] = "あな", ["selectionStart"] = 2, ["selectionEnd"] = 2 });
+            await Assertions.Expect(GetEditable(page, "check")).ToHaveTextAsync("Draft text @あな");
+            Assert.Equal(0, await RunHeldSearchesAsync(page));
+
+            // Act
+            await session.SendAsync("Input.insertText", new Dictionary<string, object> { ["text"] = "あな" });
+            await RunSearchAsync(page, "check");
+
+            // Assert
+            await Assertions.Expect(GetLabels(page, "check")).ToHaveTextAsync(["あなた"]);
+        }
+
+        // Opens the check page with the timers of the script named held, so each goes once the check runs it, once its canvas takes input.
+        private static async Task<(IBrowserContext Context, IPage Page)> OpenSuggestionsAsync(BrowserHost host, string runtime, string held = "TextSuggestions")
+        {
+            var (context, page, _) = await OpenComposerAsync(host, runtime, "composer-suggestions", page => TimerHold.InstallAsync(page, held));
+
+            return (context, page);
+        }
+
+        // Types the text at the end of the text of the composer of that id, once its suggestions listen.
+        private static async Task TypeAtEndAsync(IPage page, string composer, string text)
+        {
+            var editable = GetEditable(page, composer);
+            await WaitForInteractionAsync(page, EditableSelector(composer), "suggestions");
+            await FocusWhenEnabledAsync(editable);
+            await PressWhenEnabledAsync(editable, "End");
+            await editable.PressSequentiallyAsync(text);
+        }
+
+        // Runs the pause the typing started, which sends the search, and waits until the list stands answered.
+        private static async Task RunSearchAsync(IPage page, string composer)
+        {
+            await TimerHold.RunAsync(page);
+            await WaitForListAsync(page, composer);
+        }
+
+        // Waits until the composer's list stands placed with its answer actionable.
+        private static async Task WaitForListAsync(IPage page, string composer)
+        {
+            await Assertions.Expect(GetListbox(page, composer)).ToHaveAttributeAsync("aria-busy", "false");
+            await Assertions.Expect(GetList(page, composer)).ToHaveAttributeAsync("data-forma-placed", string.Empty);
+        }
+
+        // Runs every pause the page holds, answering how many there were, each a search that was to go.
+        private static Task<int> RunHeldSearchesAsync(IPage page)
+            => page.EvaluateAsync<int>("() => globalThis.formaRunHeldTimers()");
+
+        // Appends the text to the first paragraph of the canvas of the composer of that id, as a script writes it, with the caret after it.
+        private static async Task WriteCanvasInputAsync(IPage page, string composer, string text)
+            => await page.EvaluateAsync(
+                """
+                ([composer, text]) => {
+                    const canvas = document.querySelector(`#${composer} .forma-composer-rich-text-canvas`);
+                    const paragraph = canvas.querySelector('p');
+                    paragraph.append(text);
+                    paragraph.normalize();
+                    const caret = document.createRange();
+                    caret.setStart(paragraph.firstChild, paragraph.firstChild.data.length);
+                    getSelection().removeAllRanges();
+                    getSelection().addRange(caret);
+                    canvas.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text.at(-1) }));
+                }
+                """,
+                new[] { composer, text });
+
+        // Waits until the canvas holds the focus with its caret at that offset of that text, as an acceptance or a restore leaves it.
+        private static Task WaitForCanvasSelectionAsync(IPage page, string text, int offset)
+            => WaitInPageAsync(page, "range => { const selection = getSelection(); const anchor = selection.anchorNode; return document.querySelector('#check .forma-composer-rich-text-canvas') === document.activeElement && anchor?.nodeType === Node.TEXT_NODE && anchor.data === range.text && selection.isCollapsed && selection.anchorOffset === range.offset; }", DescribeSelection, new { text, offset }, $"The canvas didn't take the focus with its caret at {offset} of '{text}'");
+
+        // Waits until the plain text composer's textarea holds the focus with its caret at that offset.
+        private static Task WaitForPlainSelectionAsync(IPage page, int offset)
+            => WaitInPageAsync(page, "offset => { const textarea = document.querySelector('#plain textarea'); return textarea === document.activeElement && textarea.selectionStart === offset && textarea.selectionEnd === offset; }", "() => { const textarea = document.querySelector('#plain textarea'); return `${textarea.selectionStart} to ${textarea.selectionEnd} of ${textarea.value}, the focus on ${document.activeElement?.outerHTML.slice(0, 80)}`; }", offset, $"The textarea didn't take the focus with its caret at {offset}");
+
+        private static string EditableSelector(string composer)
+            => $"#{composer} .forma-composer-rich-text-canvas, #{composer} textarea";
+
+        // The canvas or the textarea of the composer of that id.
+        private static ILocator GetEditable(IPage page, string composer)
+            => page.Locator(EditableSelector(composer));
+
+        private static ILocator GetList(IPage page, string composer)
+            => page.Locator($"#{composer} .forma-suggestion-list");
+
+        private static ILocator GetListbox(IPage page, string composer)
+            => GetList(page, composer).Locator("[role=listbox]");
+
+        private static ILocator GetOptions(IPage page, string composer)
+            => GetListbox(page, composer).Locator("[role=option]");
+
+        private static ILocator GetLabels(IPage page, string composer)
+            => GetOptions(page, composer).Locator(".forma-suggestion-label");
+
+        // The status that says what the composer's list holds.
+        private static ILocator GetStatus(IPage page, string composer)
+            => page.Locator($"#{composer} .forma-suggestion-status");
+    }
+
     // The page's composer, once its canvas answers input; a check that fails there ends, giving its runtime's turn to the next.
     private static async Task<(IBrowserContext Context, IPage Page, ILocator Canvas)> OpenComposerAsync(BrowserHost host, string runtime, string path = "composer", Func<IPage, Task>? prepare = null)
     {

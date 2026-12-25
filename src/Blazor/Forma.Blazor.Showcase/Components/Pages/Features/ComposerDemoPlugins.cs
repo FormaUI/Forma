@@ -11,6 +11,7 @@ using Forma.Framework.Composer.Documents;
 using Forma.Framework.Composer.Editing;
 using Forma.Framework.Composer.Plugins;
 using Forma.Framework.Icons;
+using Forma.Framework.Suggestions;
 using Forma.Framework.Toolbar;
 
 /// <summary>A source-oriented editor, numbering its lines in a gutter and renaming a symbol from a row of its own.</summary>
@@ -404,4 +405,30 @@ public sealed partial class LongParagraphPlugin(RichTextEditorPlugin editor) : I
 
     [GeneratedRegex("<[^>]*>")]
     private static partial Regex Tags();
+}
+
+/// <summary>A feature plugin offering the suggestions of <paramref name="provider"/> in the editors it is in play on.</summary>
+/// <param name="id">The plugin's identifier.</param>
+/// <param name="provider">The provider whose suggestions the plugin offers.</param>
+public sealed class SuggestionsPlugin(string id, ISuggestionProvider provider) : IComposerFeaturePlugin, ISuggestionProvider
+{
+    /// <inheritdoc />
+    public string Id
+        => id;
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Triggers
+        => provider.Triggers;
+
+    /// <inheritdoc />
+    public string? Group
+        => provider.Group;
+
+    /// <inheritdoc />
+    public ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
+        => ValueTask.FromResult(true);
+
+    /// <inheritdoc />
+    public Task<SuggestionMatches> FindSuggestionsAsync(SuggestionSearch search, CancellationToken cancellationToken)
+        => provider.FindSuggestionsAsync(search, cancellationToken);
 }

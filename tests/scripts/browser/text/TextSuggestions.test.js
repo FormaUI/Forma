@@ -548,6 +548,49 @@ describe('TextSuggestions', () => {
         });
     });
 
+    describe('an acceptance committed at once', () => {
+        /** The events the field heard, each as its type and its input type. */
+        let heard;
+
+        function offerTyped(options) {
+            offer(options);
+            type('Hi @an');
+            pause();
+            answer(1, ['@ana']);
+            heard = [];
+
+            for (const type of ['beforeinput', 'input', 'change']) {
+                field.addEventListener(type, event => heard.push(event.inputType ? `${event.type} ${event.inputType}` : event.type));
+            }
+        }
+
+        it('commits the typing before the suggestion, then the suggestion, where it commits acceptances', () => {
+            offerTyped({ commitsAcceptance: true });
+            press('ArrowDown');
+            press('Enter');
+
+            expect(heard).toEqual(['change', 'beforeinput insertReplacementText', 'input insertReplacementText', 'change']);
+        });
+
+        it('commits no suggestion the field refused', () => {
+            offerTyped({ commitsAcceptance: true });
+            field.maxLength = 6;
+            press('ArrowDown');
+            press('Enter');
+
+            expect(heard).toEqual(['change']);
+            expect(field.value).toBe('Hi @an');
+        });
+
+        it('leaves the commit to the field\'s own update mode by default', () => {
+            offerTyped({});
+            press('ArrowDown');
+            press('Enter');
+
+            expect(heard).toEqual(['beforeinput insertReplacementText', 'input insertReplacementText']);
+        });
+    });
+
     describe('the checks before writing', () => {
         let report;
 

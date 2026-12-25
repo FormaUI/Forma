@@ -8,6 +8,7 @@ using System.Text.Json.Serialization.Metadata;
 using Forma.Blazor.Components.Composer.Dialogs;
 using Forma.Blazor.Components.Composer.Interop;
 using Forma.Blazor.Components.Composer.RichTextEditor.Plugins;
+using Forma.Blazor.Components.Inputs;
 using Forma.Framework.Browser;
 using Forma.Framework.Browser.Interop.Text;
 using Forma.Framework.Composer.Documents;
@@ -17,6 +18,7 @@ using Forma.Framework.Input;
 using Forma.Framework.Input.Interop;
 using Forma.Framework.JavaScript.Interop;
 using Forma.Framework.Sanitization;
+using Forma.Framework.Suggestions;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -53,7 +55,10 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
 
     // The canvas commits at its own pace, so each edit it sends is a commit.
     private TextEditOptions EditOptions
-        => new() { MaxLength = ComposerOptions?.MaxLength ?? ComposerOptions.DefaultMaxLength };
+        => new() { MaxLength = MaxLength };
+
+    private int MaxLength
+        => ComposerOptions?.MaxLength ?? ComposerOptions.DefaultMaxLength;
 
     private ElementReference _editorElement;
     private DotNetObjectReference<FormaRichTextEditor>? _selfReference;
@@ -110,6 +115,18 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
 
     private bool IsSelectionBarShown
         => Composer?.IsSelectionBarShown ?? true;
+
+    // The suggestions of the plugins in play on the editor that are providers, offered once the canvas's script runs.
+    private CompositeSuggestionProvider? SuggestionProvider
+        => Owner?.SuggestionProvider;
+
+    private bool IsOffering
+        => SuggestionProvider is not null && RendererInfo.IsInteractive;
+
+    private string SuggestionListId
+        => $"forma-{Context.RuntimeId:N}-suggestions";
+
+    private FormaSuggestionList? SuggestionList { get; set; }
 
     // The canvas draws its content as markup, so it takes the content of an HTML document alone.
     private string? DocumentContent
@@ -191,6 +208,12 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
         if (_isAttached)
         {
             await _edits.SyncAsync(_editorElement, _canvasText, EditOptions);
+
+            // A canvas that takes no edits offers nothing, and an accepted suggestion is an operation of its own on the history.
+            if (IsOffering && SuggestionList is { } suggestionList && !IsDisposed)
+            {
+                await suggestionList.SyncAsync(_editorElement, shouldOffer: ContentEditable, commitsAcceptance: true);
+            }
 
             if (_shownSelection is { } shownSelection)
             {

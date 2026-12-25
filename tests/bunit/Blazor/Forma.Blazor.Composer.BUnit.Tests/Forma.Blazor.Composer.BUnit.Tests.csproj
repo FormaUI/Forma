@@ -20,6 +20,7 @@
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Toolbar\Forma.Framework.Toolbar.csproj" />
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Media\Forma.Framework.Media.csproj" />
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Sanitization\Forma.Framework.Sanitization.csproj" />
+        <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Suggestions\Forma.Framework.Suggestions.csproj" />
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Css\Forma.Framework.Css.csproj" />
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Events\Forma.Framework.Events.csproj" />
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Icons\Forma.Framework.Icons.csproj" />

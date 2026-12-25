@@ -95,15 +95,15 @@ public sealed partial class FormaSuggestionList : FormaComponentBase
         _askedProvider = Provider;
     }
 
-    /// <summary>Brings the list in step with its field: <paramref name="field"/> offering the provider's suggestions while <paramref name="shouldOffer"/>.</summary>
-    internal async Task SyncAsync(ElementReference field, bool shouldOffer)
+    /// <summary>Brings the list in step with its field: <paramref name="field"/> offering the provider's suggestions while <paramref name="shouldOffer"/>, committing an acceptance at once where <paramref name="commitsAcceptance"/>.</summary>
+    internal async Task SyncAsync(ElementReference field, bool shouldOffer, bool commitsAcceptance = false)
     {
         if (IsDisposed)
         {
             return;
         }
 
-        await _suggestions.SyncAsync(field, new TextSuggestionOptions { Triggers = Provider.Triggers, List = ListElement }, shouldOffer);
+        await _suggestions.SyncAsync(field, new TextSuggestionOptions { Triggers = Provider.Triggers, List = ListElement, CommitsAcceptance = commitsAcceptance }, shouldOffer);
 
         // A field that stops offering has closed its list in the browser and passed its session, so the list says nothing more of what
         // it held, whatever answered before the session passed.

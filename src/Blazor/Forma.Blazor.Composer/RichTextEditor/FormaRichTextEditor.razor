@@ -12,6 +12,7 @@
          aria-describedby="@Composer?.DescribedBy"
          aria-disabled="@(IsCanvasDisabled ? "true" : null)"
          aria-readonly="@(IsReadOnly ? "true" : null)"
+         aria-autocomplete="@(IsOffering ? "list" : null)"
          tabindex="0"
          spellcheck="true">
         @if (!RendererInfo.IsInteractive)
@@ -28,6 +29,11 @@
     @if (!IsDisabled && !IsReadOnly && _isAttached && IsSelectionBarShown)
     {
         <FormaRichTextSelectionBar EditorElement="_editorElement" OnCommand="HandleCommand" />
+    }
+
+    @if (IsOffering)
+    {
+        <FormaSuggestionList @ref="SuggestionList" ListId="@SuggestionListId" Provider="SuggestionProvider!" MaxLength="MaxLength" />
     }
 
     <div class="forma-composer-rich-text-announcer" role="status" aria-live="polite">@_announcement</div>

@@ -13,5 +13,10 @@
               disabled="@(IsDisabled && !ShowsDisabledReason)"
               readonly="@(IsReadOnly || ShowsDisabledReason)"
               aria-disabled="@(ShowsDisabledReason ? "true" : null)"
+              aria-autocomplete="@(IsOffering ? "list" : null)"
               spellcheck="false"></textarea>
+    @if (IsOffering)
+    {
+        <FormaSuggestionList @ref="SuggestionList" ListId="@SuggestionListId" Provider="SuggestionProvider!" MaxLength="MaxLength" />
+    }
 </div>

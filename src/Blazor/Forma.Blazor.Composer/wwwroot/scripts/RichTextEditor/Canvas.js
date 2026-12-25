@@ -85,11 +85,24 @@ export class Canvas {
 
     /** The range between two offsets counted as offsetsOf counts them, an offset past the text standing at its end. */
     rangeAt(start, end) {
+        return this.#rangeBetween(start, end, false);
+    }
+
+    /**
+     * The range over the characters between two offsets counted as offsetsOf counts them, starting in the text holding the first of them,
+     * so it reaches back past nothing before them: a block's boundary, a line break or content that isn't text.
+     */
+    rangeOver(start, end) {
+        return this.#rangeBetween(start, end, start < end);
+    }
+
+    // An offset where one text ends and the next begins stands at the end of the first, or at the start of the next where startsInNext.
+    #rangeBetween(start, end, startsInNext) {
         const range = document.createRange();
         range.selectNodeContents(this.#element);
         range.collapse(false);
 
-        const ends = [[start, bound => range.setStart(...bound)], [end, bound => range.setEnd(...bound)]];
+        const ends = [[start, startsInNext, bound => range.setStart(...bound)], [end, false, bound => range.setEnd(...bound)]];
         const walker = document.createTreeWalker(this.#element, NodeFilter.SHOW_TEXT);
         let passed = 0;
 
@@ -97,8 +110,8 @@ export class Canvas {
             const node = walker.currentNode;
             const count = Canvas.#countOf(node.data);
 
-            while (ends.length > 0 && ends[0][0] <= passed + count) {
-                const [offset, place] = ends.shift();
+            while (ends.length > 0 && (ends[0][1] ? ends[0][0] < passed + count : ends[0][0] <= passed + count)) {
+                const [offset, , place] = ends.shift();
                 place([node, Canvas.#indexAfter(node.data, Math.max(0, offset - passed))]);
             }
 

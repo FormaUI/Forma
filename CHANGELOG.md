@@ -56,6 +56,15 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `InvalidOperationException`. The Spanish and Hebrew locale packs carry the list's strings, and `formaui-net.Blazor`
   depends on `formaui-net.Framework.Suggestions`. It's the second part of
   [a second host's request 59](docs/features-status.md#a-second-hosts-requests).
+- A `FormaComposer` feature plugin that is also an `ISuggestionProvider` offers its suggestions in the rich text editor
+  and the plain text editor it's in play on, as [the composer's README](src/Blazor/Forma.Blazor.Composer/README.md#suggestions-at-the-caret)
+  and [the suggestions design](docs/suggestions-design.md#the-composer) set out. The plugins in play on the active
+  editor are merged in the order they're registered. An accepted suggestion is an undo step of its own, after the
+  typing before it, and the rich text editor reads what follows a trigger across its formatting. The suggestions
+  behavior's `TextSuggestionOptions` takes `CommitsAcceptance`, which commits the typing before an accepted
+  suggestion and then the suggestion, and `formaui-net.Blazor.Composer` depends on
+  `formaui-net.Framework.Suggestions`. It's the third part of
+  [a second host's request 59](docs/features-status.md#a-second-hosts-requests).
 
 ## `1.0.0-rc.4`
 

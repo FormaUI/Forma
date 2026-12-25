@@ -16,6 +16,7 @@ import { TableEditor } from './RichTextEditor/TableEditor.js';
 import { MediaMarkup } from './RichTextEditor/MediaMarkup.js';
 import { ContentWriter } from './RichTextEditor/ContentWriter.js';
 import { SelectionInspector } from './RichTextEditor/SelectionInspector.js';
+import { CaretText } from './RichTextEditor/CaretText.js';
 
 export function attach(target, options = {}) {
     return new RichTextEditor(target, options);
@@ -38,6 +39,7 @@ class RichTextEditor {
     #tables;
     #writer;
     #inspector;
+    #caretText;
 
     #owner;
     #debounceDelay;
@@ -76,11 +78,13 @@ class RichTextEditor {
         this.#tables = new TableEditor(this.#canvas);
         this.#writer = new ContentWriter(this.#canvas, this.#memory);
         this.#inspector = new SelectionInspector(this.#canvas, this.#links);
+        this.#caretText = new CaretText(this.#canvas);
 
         this.#owner = owner;
         this.#debounceDelay = debounceDelay;
 
-        // The document's edits read the canvas through its markup, which the canvas commits at its own pace.
+        // The document's edits read the canvas through its markup, which the canvas commits at its own pace, and its suggestions read and
+        // write its text around the caret.
         this.#textSource = TextSources.provide(target, {
             commitsUnchanged: false,
             read: () => InlineFormatter.stripMarkers(this.#canvas.html),
@@ -97,6 +101,9 @@ class RichTextEditor {
                     onCommit();
                 }
             },
+            readAroundCaret: () => this.#caretText.readAroundCaret(),
+            measurePosition: offset => this.#caretText.measurePosition(offset),
+            replace: (start, end, text, revision) => this.#replace(start, end, text, revision),
         });
 
         const { signal } = this.#controller;
@@ -191,6 +198,30 @@ class RichTextEditor {
 
         this.#controller.abort();
         this.#textSource.dispose();
+    }
+
+    /**
+     * Writes the text in place of the range between the offsets, the caret after it, as an edit the canvas's edits hear as they hear
+     * typing, announced first so they take where it began; where the canvas's markup stands at the revision and the canvas takes edits.
+     */
+    #replace(start, end, text, revision) {
+        const element = this.#canvas.element;
+
+        // The composer's maximum length holds in .NET, which refuses an edit past it whether typed or written here.
+        if (this.#isDisposed || !element.isContentEditable || this.#caretText.revision !== revision) {
+            return false;
+        }
+
+        const init = { bubbles: true, composed: true, inputType: 'insertReplacementText', data: text };
+
+        if (!element.dispatchEvent(new InputEvent('beforeinput', { ...init, cancelable: true }))) {
+            return false;
+        }
+
+        this.#caretText.write(start, end, text);
+        element.dispatchEvent(new InputEvent('input', init));
+
+        return true;
     }
 
     /** Commits what the canvas holds through its edits at once, cutting its pause short. */

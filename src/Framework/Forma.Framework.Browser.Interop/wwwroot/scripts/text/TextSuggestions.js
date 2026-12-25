@@ -86,6 +86,8 @@ export class TextSuggestions {
     #isAccepting = false;
     /** Whether a composition is under way in the field, which takes precedence over the list. */
     #isComposing = false;
+    /** Whether an accepted suggestion is committed at once, the typing before it committed first. */
+    #commitsAcceptance;
     /** Whether an Enter key is down in the field, whose line break the key's own routes decide. */
     #isEnterDown = false;
     /** The reports to the owner not yet handled: each settles once it has reached the owner, or once what its failure calls for is done. */
@@ -93,13 +95,15 @@ export class TextSuggestions {
 
     /**
      * @param {HTMLElement} field The field the reader types in, or an element whose script provides the text it holds.
-     * @param {{ triggers: string[], list: HTMLElement }} options The characters that open the list, and the list, a manual popover that
-     *   is or holds the listbox its owner renders the latest answer in.
+     * @param {{ triggers: string[], list: HTMLElement, commitsAcceptance?: boolean }} options The characters that open the list; the list,
+     *   a manual popover that is or holds the listbox its owner renders the latest answer in; and whether an accepted suggestion is
+     *   committed at once, the typing before it committed first, so each is an edit of its own.
      * @param {Owner} owner The registration as messages name it, how the searches reach the owner, and the suggestions the field's
      *   previous registration offered.
      */
-    constructor(field, { triggers, list }, { name, report, predecessor }) {
+    constructor(field, { triggers, list, commitsAcceptance = false }, { name, report, predecessor }) {
         this.#field = field;
+        this.#commitsAcceptance = commitsAcceptance;
         this.#source = TextSources.of(field);
         this.#triggers = new Set(triggers);
         this.#list = list;
@@ -607,7 +611,16 @@ export class TextSuggestions {
         this.#isAccepting = true;
 
         try {
+            // A field's edits commit on its change, as the input router commits the field holding the focus before it routes an action.
+            if (this.#commitsAcceptance) {
+                this.#commit();
+            }
+
             isReplaced = this.#source.replace?.(session.start, session.end, text, session.searchedRevision) ?? false;
+
+            if (isReplaced && this.#commitsAcceptance) {
+                this.#commit();
+            }
         } finally {
             this.#isAccepting = false;
         }
@@ -623,6 +636,11 @@ export class TextSuggestions {
 
         // Typing on after the text written opens no list until a trigger starts a stretch again.
         this.#end({ isStretchDismissed: true });
+    }
+
+    /** Commits the field's edits as they stand. */
+    #commit() {
+        this.#field.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
     /** Reports to the owner, logging a report that couldn't reach it and doing what its failure calls for. */

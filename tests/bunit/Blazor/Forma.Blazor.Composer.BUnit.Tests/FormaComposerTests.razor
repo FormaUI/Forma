@@ -10,6 +10,7 @@
 @using Forma.Framework.Composer.Dialogs
 @using Forma.Framework.Input
 @using Forma.Framework.Input.Keyboard
+@using Forma.Framework.Suggestions
 @using System.Globalization
 @using Microsoft.Extensions.Time.Testing
 @using Forma.Blazor.Components.Composer.Dialogs
@@ -3833,6 +3834,175 @@
                 () => Assert.Equal(1, frozenOnOpen),
                 () => Assert.Equal(0, releasedOnOpen),
                 () => Assert.Single(canvas.Invocations, invocation => invocation.Identifier == "releaseSelection"));
+        }
+    }
+
+    public sealed class Suggestions
+    {
+        private const string TextEntryPath = "./_content/forma/browser/scripts/operations/TextEntry.js";
+
+        private sealed class TestModel
+        {
+            public ComposerDocument Body { get; set; } = new(ComposerDocumentFormat.PlainText, string.Empty);
+        }
+
+        // A second editor drawing its document in a textarea, which plugins can be registered under.
+        private sealed class OtherPlainTextEditorPlugin : IComposerEditorPlugin
+        {
+            public string Id => "other";
+            public string Title => "Other";
+            public Icon Icon => Glyph.File;
+            public ComposerDocumentFormat Format => ComposerDocumentFormat.PlainText;
+            public Type EditorComponent => typeof(FormaPlainTextEditor);
+            public ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken = default) => ValueTask.FromResult(true);
+        }
+
+        // The texts of the options the composer's list shows, in order.
+        private static IReadOnlyList<string?> FindOptionTexts(IRenderedComponent<IComponent> cut)
+            => [.. cut.FindAll("[role=listbox] [role=option]").Select(option => option.GetAttribute("data-forma-suggestion-text"))];
+
+        [Fact]
+        public async Task Should_offer_the_suggestions_of_every_plugin_in_its_editor_s_scope_merged_in_the_order_they_are_registered()
+        {
+            // Arrange — one plugin registered under the plain text editor, the other at the composer's root after it
+            using var ctx = new FormaComposerTests();
+            var probe = new SuggestionsProbe(ctx);
+            _ = new TextFieldProbe(ctx, probe.Engine);
+            var guests = new MemberSuggestionsPlugin("guests", "andrés");
+            var members = new MemberSuggestionsPlugin("members", "ana", "bea");
+            var plugins = ComposerDefinition.Create(composer => composer
+                .AddPlainTextEditor(editor => editor.AddFeaturePlugin(_ => guests))
+                .AddFeaturePlugin(_ => members));
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="plugins" />);
+
+            // Act
+            await probe.SearchAsync(1, 1, "@", "an", 3);
+
+            // Assert
+            SuggestionSearch[] asked = [new("@", "an")];
+            Assert.Multiple(
+                () => Assert.Equal(["@andrés", "@ana"], FindOptionTexts(cut)),
+                () => Assert.Equal(asked, guests.Searches),
+                () => Assert.Equal(asked, members.Searches));
+        }
+
+        [Fact]
+        public void Should_offer_the_suggestions_of_a_plugin_registered_under_another_editor_only_once_that_editor_is_active()
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            var probe = new SuggestionsProbe(ctx);
+            _ = new TextFieldProbe(ctx, probe.Engine);
+            var plugins = ComposerDefinition.Create(composer => composer
+                .AddPlainTextEditor()
+                .AddEditorPlugin<OtherPlainTextEditorPlugin>(editor => editor.AddFeaturePlugin(_ => new MemberSuggestionsPlugin("members", "ana"))));
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="plugins" />);
+            var autocompleteBefore = cut.Find("textarea").GetAttribute("aria-autocomplete");
+            var listsBefore = cut.FindAll("[role=listbox]").Count;
+            var attachesBefore = probe.Attaches.Count;
+
+            // Act
+            cut.FindAll("[role=tab]")[1].Click();
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Null(autocompleteBefore),
+                () => Assert.Equal(0, listsBefore),
+                () => Assert.Equal(0, attachesBefore),
+                () => Assert.Equal("list", cut.Find("textarea").GetAttribute("aria-autocomplete")),
+                () => Assert.Single(cut.FindAll("[role=listbox]")),
+                () => Assert.Single(probe.Attaches));
+        }
+
+        [Fact]
+        public void Should_attach_its_textarea_s_suggestions_committing_each_acceptance_at_once()
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            var probe = new SuggestionsProbe(ctx);
+            _ = new TextFieldProbe(ctx, probe.Engine);
+            var plugins = ComposerDefinition.Create(composer => composer.AddFeaturePlugin(_ => new MemberSuggestionsPlugin("members", "ana")));
+            var model = new TestModel();
+
+            // Act
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="plugins" />);
+
+            // Assert
+            var attach = Assert.Single(probe.Attaches);
+            Assert.Multiple(
+                () => Assert.Equal(cut.Find("textarea").GetAttribute("blazor:elementReference"), ((ElementReference)SuggestionsProbe.GetRequestField(attach, "target")!).Id),
+                () => Assert.True((bool)SuggestionsProbe.GetOption(attach, "commitsAcceptance")!),
+                () => Assert.Equal("list", cut.Find("textarea").GetAttribute("aria-autocomplete")));
+        }
+
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        public void Should_offer_no_suggestions_in_a_composer_that_takes_no_edits(bool readOnly, bool disabled)
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            var probe = new SuggestionsProbe(ctx);
+            _ = new TextFieldProbe(ctx, probe.Engine);
+            var plugins = ComposerDefinition.Create(composer => composer.AddFeaturePlugin(_ => new MemberSuggestionsPlugin("members", "ana")));
+            var model = new TestModel();
+
+            // Act
+            ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="plugins" ReadOnly="readOnly" Disabled="disabled" />);
+
+            // Assert
+            Assert.Empty(probe.Attaches);
+        }
+
+        [Theory]
+        [InlineData(TextUpdate.Input)]
+        [InlineData(TextUpdate.Change)]
+        public async Task Should_undo_an_accepted_suggestion_alone_to_the_caret_it_began_at_and_redo_it_to_the_caret_after_it(TextUpdate updateOn)
+        {
+            // Arrange — "Hi @an" typed, then "@ana" accepted in place of "@an", the acceptance committing the typing before it and itself
+            using var ctx = new FormaComposerTests();
+            var probe = new SuggestionsProbe(ctx);
+            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var textEntry = ctx.JSInterop.SetupModule(TextEntryPath);
+            var selection = textEntry.Setup<JsonElement>("readSelection", _ => true);
+            var plugins = ComposerDefinition.Create(composer => composer.AddFeaturePlugin(_ => new MemberSuggestionsPlugin("members", "ana")));
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="plugins" Options="@(new ComposerOptions { PlainTextUpdateOn = updateOn })" />);
+            var composer = cut.FindComponent<FormaComposer>().Instance;
+            var textarea = cut.Find("textarea");
+            fields.Select(textarea, 0, 0);
+            await fields.TypeAsync(textarea, "Hi @an");
+            fields.Select(textarea, 6, 6);
+            selection.SetResult(InteropAnswer.Of(new TextRange { Start = 6, End = 6 }));
+            await fields.CommitAsync(textarea);
+            await fields.TypeAsync(textarea, "Hi @ana");
+            fields.Select(textarea, 7, 7);
+            selection.SetResult(InteropAnswer.Of(new TextRange { Start = 7, End = 7 }));
+            await fields.CommitAsync(textarea);
+
+            // Act
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Undo));
+            var acceptanceUndone = (model.Body.Content, WrittenSelection(textEntry));
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Undo));
+            var typingUndone = (model.Body.Content, WrittenSelection(textEntry));
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Redo));
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Redo));
+            var redone = (model.Body.Content, WrittenSelection(textEntry));
+
+            // Assert — the first undo takes the suggestion alone back to the text typed before it
+            Assert.Multiple(
+                () => Assert.Equal(("Hi @an", (6, 6)), acceptanceUndone),
+                () => Assert.Equal((string.Empty, (0, 0)), typingUndone),
+                () => Assert.Equal(("Hi @ana", (7, 7)), redone));
+
+            static (int Start, int End) WrittenSelection(BunitJSModuleInterop textEntry)
+            {
+                var written = textEntry.Invocations.Last(invocation => invocation.Identifier == "writeSelection");
+
+                return ((int)written.Arguments[1]!, (int)written.Arguments[2]!);
+            }
         }
     }
 }

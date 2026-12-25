@@ -1015,6 +1015,69 @@ describe('RichTextEditor', () => {
         });
     });
 
+    describe('a suggestion\'s replacement', () => {
+        // The caret stands after "Hi @an" in the canvas's one paragraph, the editor attached.
+        function attachTyped() {
+            editor.innerHTML = '<p>Hi @an</p>';
+            attach(editor, { owner });
+            const range = document.createRange();
+            range.setStart(editor.querySelector('p').firstChild, 6);
+            range.collapse(true);
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(range);
+
+            return TextSources.of(editor);
+        }
+
+        it('reads the text around the caret through its source', () => {
+            const source = attachTyped();
+
+            expect(source.readAroundCaret()).toEqual({ before: 'Hi @an', after: '', caret: 6, length: 13, revision: '<p>Hi @an</p>' });
+        });
+
+        it('writes the text in place of the range as an edit its edits hear, announced first, and commits it once its edits pause', () => {
+            const source = attachTyped();
+            const { commits } = listenToCommits();
+            const heard = [];
+            editor.addEventListener('beforeinput', event => heard.push(`${event.type} ${event.inputType} ${event.data}`));
+            editor.addEventListener('input', event => heard.push(`${event.type} ${event.inputType} ${event.data}`));
+
+            const isReplaced = source.replace(3, 6, '@ana', source.readAroundCaret().revision);
+            vi.advanceTimersByTime(400);
+
+            expect(isReplaced).toBe(true);
+            expect(editor.innerHTML).toBe('<p>Hi @ana</p>');
+            expect(heard).toEqual(['beforeinput insertReplacementText @ana', 'input insertReplacementText @ana']);
+            expect(commits).toEqual(['<p>Hi @ana</p>']);
+        });
+
+        it('refuses a replacement at a revision its markup has left', () => {
+            const source = attachTyped();
+            const { revision } = source.readAroundCaret();
+            editor.querySelector('p').append(' there');
+
+            expect(source.replace(3, 6, '@ana', revision)).toBe(false);
+            expect(editor.innerHTML).toBe('<p>Hi @an there</p>');
+        });
+
+        it('refuses a replacement where the canvas takes no edits', () => {
+            const source = attachTyped();
+            const { revision } = source.readAroundCaret();
+            editor.setAttribute('contenteditable', 'false');
+
+            expect(source.replace(3, 6, '@ana', revision)).toBe(false);
+            expect(editor.innerHTML).toBe('<p>Hi @an</p>');
+        });
+
+        it('refuses a replacement whose announcement a listener cancelled', () => {
+            const source = attachTyped();
+            editor.addEventListener('beforeinput', event => event.preventDefault());
+
+            expect(source.replace(3, 6, '@ana', source.readAroundCaret().revision)).toBe(false);
+            expect(editor.innerHTML).toBe('<p>Hi @an</p>');
+        });
+    });
+
     describe('text insertion', () => {
         function selectWithin(startNode, startOffset, endNode, endOffset) {
             const range = document.createRange();

@@ -4,6 +4,7 @@ global using System.Threading.Tasks;
 global using Bunit;
 
 global using Forma.Blazor.Components.Feedback;
+global using Forma.Blazor.Composer.BUnit.Tests.Support;
 global using Forma.Framework.Feedback;
 global using Forma.Framework.Input;
 global using Forma.Framework.Localization;

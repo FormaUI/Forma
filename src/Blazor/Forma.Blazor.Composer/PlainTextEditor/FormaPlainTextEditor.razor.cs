@@ -11,6 +11,7 @@ using Forma.Framework.Composer.Editing;
 using Forma.Framework.Composer.Plugins;
 using Forma.Framework.Input;
 using Forma.Framework.Input.Interop;
+using Forma.Framework.Suggestions;
 
 using Microsoft.AspNetCore.Components;
 
@@ -99,6 +100,18 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase, IEditorSe
     private TextEditOptions EditOptions
         => new() { SendsOnInput = !UpdatesOnChange, MaxLength = MaxLength };
 
+    // The suggestions of the plugins in play on the editor that are providers, offered once the textarea's scripts run.
+    private CompositeSuggestionProvider? SuggestionProvider
+        => Owner?.SuggestionProvider;
+
+    private bool IsOffering
+        => SuggestionProvider is not null && RendererInfo.IsInteractive;
+
+    private string SuggestionListId
+        => $"forma-{Context.RuntimeId:N}-suggestions";
+
+    private FormaSuggestionList? SuggestionList { get; set; }
+
     /// <inheritdoc />
     protected override void OnInitialized()
     {
@@ -147,6 +160,12 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase, IEditorSe
         if (_selection is { } selection)
         {
             await selection.SyncAsync(_textareaElement, SelectionOptions, !UpdatesOnChange);
+        }
+
+        // A textarea that takes no edits offers nothing, and an accepted suggestion is an operation of its own on the history.
+        if (IsOffering && SuggestionList is { } suggestionList && !IsDisposed)
+        {
+            await suggestionList.SyncAsync(_textareaElement, shouldOffer: !IsDisabled && !IsReadOnly, commitsAcceptance: true);
         }
 
         await routesSync;

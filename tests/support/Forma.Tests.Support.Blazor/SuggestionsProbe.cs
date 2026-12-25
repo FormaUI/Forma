@@ -1,16 +1,19 @@
-namespace Forma.Blazor.BUnit.Tests.Support;
+namespace Forma.Tests.Blazor;
 
 using System.Text.Json;
+
+using Bunit;
 
 using Forma.Framework.Browser.Interop;
 using Forma.Tests.Browser;
 using Forma.Tests.Interop;
 
+using Microsoft.JSInterop;
+
 /// <summary>A stand-in for the suggestions script under a bUnit context: it takes each field's suggestions attaching, sends the searches and the session ends a test makes through the owner's receiver as the browser does, and answers each dismissal as the browser does, holding the next attach or dismissal where a test asks.</summary>
 public sealed class SuggestionsProbe
 {
     private readonly BunitContext _context;
-    private readonly BunitJSModuleInterop _engine;
     private readonly AttachHandler _attach;
     private readonly DismissHandler _dismiss;
     private HeldAnswer? _heldAttach;
@@ -22,17 +25,20 @@ public sealed class SuggestionsProbe
         ArgumentNullException.ThrowIfNull(context);
 
         _context = context;
-        _engine = context.JSInterop.SetupModule(FakeDomBrowser.EnginePath);
-        _engine.Mode = JSRuntimeMode.Loose;
+        Engine = context.JSInterop.SetupModule(FakeDomBrowser.EnginePath);
+        Engine.Mode = JSRuntimeMode.Loose;
         _attach = new AttachHandler(this);
-        _engine.AddInvocationHandler(_attach);
+        Engine.AddInvocationHandler(_attach);
         _dismiss = new DismissHandler(this);
-        _engine.AddInvocationHandler(_dismiss);
+        Engine.AddInvocationHandler(_dismiss);
     }
+
+    /// <summary>The engine's module, which a probe of another capability takes its own interactions on.</summary>
+    public BunitJSModuleInterop Engine { get; }
 
     /// <summary>Every attach of a field's suggestions so far, in order.</summary>
     public IReadOnlyList<JSRuntimeInvocation> Attaches
-        => [.. _engine.Invocations.Where(invocation => invocation.Identifier == "attach" && FakeDomBrowser.GetRequestField(invocation.Arguments, "capability") is "suggestions")];
+        => [.. Engine.Invocations.Where(invocation => invocation.Identifier == "attach" && FakeDomBrowser.GetRequestField(invocation.Arguments, "capability") is "suggestions")];
 
     /// <summary>Every detach of a field's suggestions so far, in order.</summary>
     public IReadOnlyList<JSRuntimeInvocation> Detaches
@@ -41,13 +47,13 @@ public sealed class SuggestionsProbe
         {
             var tokens = Attaches.Select(attach => (string?)FakeDomBrowser.GetRequestField(attach.Arguments, "token")).ToHashSet();
 
-            return [.. _engine.Invocations.Where(invocation => invocation.Identifier == "detach" && tokens.Contains((string?)invocation.Arguments[1]))];
+            return [.. Engine.Invocations.Where(invocation => invocation.Identifier == "detach" && tokens.Contains((string?)invocation.Arguments[1]))];
         }
     }
 
     /// <summary>How many times an owner asked the browser to close a field's list.</summary>
     public int Dismissals
-        => _engine.Invocations.Count(invocation => invocation.Identifier == "invoke" && invocation.Arguments[3] is "dismiss");
+        => Engine.Invocations.Count(invocation => invocation.Identifier == "invoke" && invocation.Arguments[3] is "dismiss");
 
     /// <summary>Reads a field of what an attach asked the browser for: <c>token</c>, <c>generation</c>, <c>capability</c>, <c>target</c> or <c>options</c>.</summary>
     public static object? GetRequestField(JSRuntimeInvocation attach, string field)

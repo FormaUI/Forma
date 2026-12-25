@@ -147,14 +147,22 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
 
 ## The composer's editors
 
-6. **Suggestions in the rich text canvas and the plain text editor,** a plugin that is a provider offering its
-   suggestions in its scope, an acceptance recorded as one history operation, and a suggestions tab on the composer's
-   Showcase page.
+6. **Suggestions in the rich text canvas and the plain text editor.** ✅ A plugin that is a provider offers its
+   suggestions in its scope, an acceptance is recorded as one history operation, and the composer's Showcase page has a
+   suggestions tab.
    - Gate: bUnit proves the providers in scope asked and merged, an acceptance recorded as one operation, and undo and
      redo restoring the text and the selection on each side of it. Script tests prove a stretch read across inline
      formatting and ended at a block's boundary and at non-text content, and a replacement through the canvas's
      source. Browser checks prove each editor's suggestions as step 5's prove the fields', with an edit and an
      acceptance made together.
+   - The editors attach their suggestions with `TextSuggestionOptions.CommitsAcceptance`, an option of the suggestions
+     behavior that dispatches the field's `change` before it writes a suggestion and again after it. So the canvas and
+     the textarea each commit the typing before an acceptance, then the acceptance, as
+     [History](suggestions-design.md#history) states.
+   - The canvas reads and writes its text around the caret through `CaretText`, behind its source's
+     `readAroundCaret`, `measurePosition` and `replace`, and announces a replacement as an `insertReplacementText`
+     edit, so its edits take where the replacement began. It writes and measures a stretch from the text holding its
+     trigger, so a stretch that starts a block, or follows a line break or a picture, leaves what stands before it.
 7. **Labeled text,** [Labeled text](suggestions-design.md#labeled-text): `IComposerTextLabelPlugin`, the canvas's
    matching of the blocks an edit touched, its asks, its refresh on `TextLabelsChanged`, and `TextLabels.mjs`.
    - Gate: bUnit proves labels asked once for each changed set, a refresh dropping an earlier one's answer and making

@@ -22,6 +22,7 @@ using Forma.Framework.Localization;
 using Forma.Framework.Plugins;
 using Forma.Framework.Resources;
 using Forma.Framework.Sanitization;
+using Forma.Framework.Suggestions;
 
 using Microsoft.AspNetCore.Components;
 
@@ -55,6 +56,7 @@ public sealed partial class FormaComposer(
     private IReadOnlyList<IComposerViewPlugin>? _activeViews;
     private IComposerViewPlugin? _activeView;
     private IReadOnlyList<IComposerPlugin> _surfacePlugins = [];
+    private CompositeSuggestionProvider? _suggestionProvider;
     private bool _isInitialized;
     private bool _isJsStarted;
     private readonly ComposerChrome _chrome = new();
@@ -359,6 +361,10 @@ public sealed partial class FormaComposer(
         _commandRegistry.RegisterPlugins(inPlay);
         _keyBindingCatalog = new ComposerKeyBindingCatalog([ComposerKeyBindingSource.Default, .. inPlay]);
         _attachOptions = _surfacePlugins.OfType<FileUploadPlugin>().FirstOrDefault()?.Options ?? FileUploadPluginOptions.Default;
+
+        // The plugins in play on the active editor that are providers offer their suggestions in it, merged in the order they're registered.
+        List<ISuggestionProvider> providers = [.. _pluginCatalog.GetSurfacePlugins(_activeEditor).OfType<ISuggestionProvider>()];
+        _suggestionProvider = providers.Count == 0 ? null : new CompositeSuggestionProvider(providers);
     }
 
     /// <inheritdoc />
@@ -1035,6 +1041,10 @@ public sealed partial class FormaComposer(
     // Whether the host bound a document other than the history's last state, which the next record or move of the history records first.
     private bool IsBoundDocumentStanding
         => _recordedDocument is { } recordedDocument && !IsSameDocument(CurrentDocument, recordedDocument);
+
+    /// <summary>The provider of the suggestions the active editor offers, merging those of the plugins in play on it that are providers.</summary>
+    internal CompositeSuggestionProvider? SuggestionProvider
+        => _suggestionProvider;
 
     /// <summary>Whether a state is available to undo to, a document the host bound since the history's last state counting as one.</summary>
     internal bool CanUndo

@@ -40,7 +40,21 @@
     "Gutter Markers": "Marcadores del Margen",
     "Flag Long Paragraphs pushes a marker into the gutter beside every block over forty words, level with the block however the text wraps or scrolls; press a marker to land on its block, and press the command again to take the markers back.": "Marcar Párrafos Largos coloca un marcador en el margen junto a cada bloque de más de cuarenta palabras, a la altura del bloque aunque el texto se ajuste o se desplace; presiona un marcador para ir a su bloque, y presiona el comando de nuevo para retirar los marcadores.",
     "Subscript and Superscript": "Subíndice y Superíndice",
-    "The basic formatting plugin offers subscript and superscript where its options include them, as a chemical formula or a footnote mark needs; the default formatting leaves them out. Ctrl+, and Ctrl+. apply them too.": "El complemento de formato básico ofrece subíndice y superíndice donde sus opciones los incluyen, como lo necesitan una fórmula química o una marca de nota al pie; el formato predeterminado los omite. Ctrl+, y Ctrl+. también los aplican."
+    "The basic formatting plugin offers subscript and superscript where its options include them, as a chemical formula or a footnote mark needs; the default formatting leaves them out. Ctrl+, and Ctrl+. apply them too.": "El complemento de formato básico ofrece subíndice y superíndice donde sus opciones los incluyen, como lo necesitan una fórmula química o una marca de nota al pie; el formato predeterminado los omite. Ctrl+, y Ctrl+. también los aplican.",
+    "Mentions and Dynamic Tags": "Menciones y Etiquetas Dinámicas",
+    "Typing @ in the canvas opens a list at the caret: the members whose name holds what follows it, and the tags a host fills in as it sends the text, each offered by a plugin of the composer's. An accepted suggestion is an edit of its own, so Undo takes it back alone.": "Escribir @ en el lienzo abre una lista junto al cursor: los miembros cuyo nombre contiene lo que sigue, y las etiquetas que la aplicación completa al enviar el texto, cada grupo ofrecido por un complemento del compositor. Una sugerencia aceptada es una edición propia, así que Deshacer la revierte sola.",
+    "In Plain Text": "En Texto sin Formato",
+    "The plain text editor offers the same list. The members' plugin is registered at the composer's root, where a plugin is in play in every editor, and the tags' plugin above is registered under the rich text editor, which alone offers its tags.": "El editor de texto sin formato ofrece la misma lista. El complemento de los miembros está registrado en la raíz del compositor, donde un complemento actúa en todos los editores, y el complemento de las etiquetas de arriba está registrado bajo el editor de texto enriquecido, el único que ofrece sus etiquetas.",
+    "Members": "Miembros",
+    "Dynamic Tags": "Etiquetas Dinámicas",
+    "Design": "Diseño",
+    "Sales": "Ventas",
+    "Support": "Soporte",
+    "Engineering": "Ingeniería",
+    "Year": "Año",
+    "Date": "Fecha",
+    "Weekday": "Día de la Semana",
+    "Time": "Hora"
   },
   "FormaDataViewPage": {
     "The library's collection component: an engine that manages a set of items and their selection, sort, page, address and states, and interchangeable views, built in or the host's own, that present them. The grid, the list and the cards are three views of one data view, and a view switch chooses among them.": "El componente de colección de la biblioteca: un motor que gestiona un conjunto de elementos y su selección, orden, página, dirección y estados, y vistas intercambiables, integradas o propias del anfitrión, que los presentan. La tabla, la lista y las tarjetas son tres vistas de una misma vista de datos, y un conmutador de vista elige entre ellas.",

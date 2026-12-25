@@ -1309,5 +1309,92 @@
                 () => Assert.Equal(HostileMarkup, cut.Find("textarea").GetAttribute("value")),
                 () => Assert.Equal(new ComposerDocument(ComposerDocumentFormat.PlainText, HostileMarkup), model.Body));
         }
+
+        private static readonly ComposerDefinition RichTextWithSuggestions = ComposerDefinition.Create(composer => composer
+            .AddRichTextEditor(editor => editor.AddFeaturePlugin(_ => new MemberSuggestionsPlugin("members", "ana", "andrés"))));
+
+        [Fact]
+        public async Task Should_offer_the_suggestions_of_the_plugins_in_scope_in_its_canvas_committing_each_acceptance_at_once()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            var probe = new SuggestionsProbe(ctx);
+            _ = new TextFieldProbe(ctx, probe.Engine);
+            ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichTextWithSuggestions" />);
+
+            // Act
+            await probe.SearchAsync(1, 1, "@", "an", 19);
+
+            // Assert — the suggestions attach to the element whose edits the canvas sends
+            var attach = Assert.Single(probe.Attaches);
+            var editsAttach = Assert.Single(probe.Engine.Invocations, invocation => invocation.Identifier == "attach" && SuggestionsProbe.GetRequestField(invocation, "capability") is "edits");
+            Assert.Multiple(
+                () => Assert.Equal(SuggestionsProbe.GetRequestField(editsAttach, "target"), SuggestionsProbe.GetRequestField(attach, "target")),
+                () => Assert.True((bool)SuggestionsProbe.GetOption(attach, "commitsAcceptance")!),
+                () => Assert.Equal("list", GetCanvas(cut).GetAttribute("aria-autocomplete")),
+                () => Assert.Equal(["@ana", "@andrés"], cut.FindAll("[role=listbox] [role=option]").Select(option => option.GetAttribute("data-forma-suggestion-text"))));
+        }
+
+        [Fact]
+        public void Should_offer_no_suggestions_in_a_canvas_that_takes_no_edits()
+        {
+            // Arrange
+            using var ctx = new FormaRichTextEditorTests();
+            var probe = new SuggestionsProbe(ctx);
+            _ = new TextFieldProbe(ctx, probe.Engine);
+            ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
+            var model = new TestModel();
+
+            // Act
+            ctx.Render(@<FormaComposer @bind-Value="model.Body" ReadOnly="true" Plugins="RichTextWithSuggestions" />);
+
+            // Assert
+            Assert.Empty(probe.Attaches);
+        }
+
+        [Fact]
+        public async Task Should_undo_a_suggestion_accepted_in_its_canvas_alone_to_the_caret_it_began_at_and_redo_it_to_the_caret_after_it()
+        {
+            // Arrange — " @an" typed at the paragraph's end, then "@ana" accepted in place of "@an", the acceptance committing the typing
+            // before it and itself
+            using var ctx = new FormaRichTextEditorTests();
+            var probe = new SuggestionsProbe(ctx);
+            var fields = new TextFieldProbe(ctx, probe.Engine);
+            var canvas = ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
+            var model = new TestModel();
+            var cut = ctx.Render(@<FormaComposer @bind-Value="model.Body" Plugins="RichTextWithSuggestions" />);
+            var composer = cut.FindComponent<FormaComposer>().Instance;
+            fields.Select(GetCanvas(cut), 12, 12);
+            await fields.TypeAsync(GetCanvas(cut), "<p>Initial Text @an</p>");
+            fields.Select(GetCanvas(cut), 16, 16);
+            await fields.CommitAsync(GetCanvas(cut));
+            await fields.TypeAsync(GetCanvas(cut), "<p>Initial Text @ana</p>");
+            fields.Select(GetCanvas(cut), 17, 17);
+            await fields.CommitAsync(GetCanvas(cut));
+
+            // Act
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Undo));
+            var acceptanceUndone = (model.Body.Content, SelectedRange());
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Undo));
+            var typingUndone = (model.Body.Content, SelectedRange());
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Redo));
+            await cut.InvokeAsync(() => composer.HandleCommandAsync(ComposerCommands.Redo));
+            var redone = (model.Body.Content, SelectedRange());
+
+            // Assert — the first undo takes the suggestion alone back to the text typed before it
+            Assert.Multiple(
+                () => Assert.Equal(("<p>Initial Text @an</p>", (16, 16)), acceptanceUndone),
+                () => Assert.Equal(("<p>Initial Text</p>", (12, 12)), typingUndone),
+                () => Assert.Equal(("<p>Initial Text @ana</p>", (17, 17)), redone));
+
+            (int Start, int End) SelectedRange()
+            {
+                var selected = canvas.Invocations.Last(invocation => invocation.Identifier == "select");
+
+                return ((int)selected.Arguments[0]!, (int)selected.Arguments[1]!);
+            }
+        }
     }
 }

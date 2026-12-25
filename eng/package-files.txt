@@ -134,6 +134,7 @@ formaui-net.Blazor.Composer
     staticwebassets/scripts/RichTextEditor.js
     staticwebassets/scripts/RichTextEditor/BlockFormatter.js
     staticwebassets/scripts/RichTextEditor/Canvas.js
+    staticwebassets/scripts/RichTextEditor/CaretText.js
     staticwebassets/scripts/RichTextEditor/ContentWriter.js
     staticwebassets/scripts/RichTextEditor/Fragments.js
     staticwebassets/scripts/RichTextEditor/InlineFormatter.js

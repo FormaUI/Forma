@@ -18,6 +18,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="Forma.Blazor.Server" />
+        <InternalsVisibleTo Include="Forma.Blazor.Composer" />
     </ItemGroup>
 
     <!-- An icon drawn as markup without its component, as a data view writes one into each of its items, carries the icon's scope

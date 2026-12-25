@@ -1,0 +1,78 @@
+@page "/composer/suggestions"
+@rendermode InteractiveServer
+@using Forma.Blazor.Components.Composer
+@using Forma.Blazor.Components.Composer.RichTextEditor.Plugins
+@using Forma.Blazor.Showcase.Features.Suggestions
+@using Forma.Framework.Composer.Documents
+@using Forma.Framework.Composer.Plugins
+@using Forma.Framework.Suggestions
+@inject TimeProvider Clock
+
+<h1>FormaComposer</h1>
+<p class="description">@L["An authoring surface a host assembles from plugins: rich text, Markdown, code or whole page layouts, each bringing its own toolbar rows. Nothing about the content is built in, so a new kind of editing is a plugin rather than a fork."]</p>
+
+<div class="demo-section">
+    <h2>@L["Mentions and Dynamic Tags"]</h2>
+    <p class="description">@L["Typing @ in the canvas opens a list at the caret: the members whose name holds what follows it, and the tags a host fills in as it sends the text, each offered by a plugin of the composer's. An accepted suggestion is an edit of its own, so Undo takes it back alone."]</p>
+    <div class="demo-box">
+        <FormaComposer @bind-Value="_richTextDoc" Plugins="_richTextPlugins" />
+    </div>
+</div>
+
+<div class="demo-section">
+    <h2>@L["In Plain Text"]</h2>
+    <p class="description">@L["The plain text editor offers the same list. The members' plugin is registered at the composer's root, where a plugin is in play in every editor, and the tags' plugin above is registered under the rich text editor, which alone offers its tags."]</p>
+    <div class="demo-box">
+        <FormaComposer @bind-Value="_plainTextDoc" Plugins="_plainTextPlugins" />
+    </div>
+</div>
+
+@code {
+    private ComposerDocument _richTextDoc = new(ComposerDocumentFormat.Html, "<p>Thanks for the report. </p>");
+    private ComposerDocument _plainTextDoc = new(ComposerDocumentFormat.PlainText, "Thanks for the report. ");
+    private ComposerDefinition _richTextPlugins = ComposerDefinition.Empty;
+    private ComposerDefinition _plainTextPlugins = ComposerDefinition.Empty;
+
+    /// <inheritdoc />
+    protected override Type LocaleSourceType
+        => typeof(FormaComposerPage);
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        var members = new SuggestionsPlugin("members", new ShowcaseMemberSuggestions(() => L["Members"].Value, GetTeam));
+        var tags = new SuggestionsPlugin("tags", new ShowcaseTagSuggestions(() => L["Dynamic Tags"].Value, GetDynamicTags));
+
+        _richTextPlugins = ComposerDefinition.Create(composer => composer
+            .AddRichTextEditor(editor => editor
+                .AddFeaturePlugin<BasicFormattingPlugin>()
+                .AddFeaturePlugin(_ => tags))
+            .AddFeaturePlugin(_ => members));
+        _plainTextPlugins = ComposerDefinition.Create(composer => composer.AddFeaturePlugin(_ => members));
+    }
+
+    // Each member works in one of four teams.
+    private string GetTeam(int member)
+        => (member % 4) switch
+        {
+            0 => L["Design"].Value,
+            1 => L["Sales"].Value,
+            2 => L["Support"].Value,
+            _ => L["Engineering"].Value,
+        };
+
+    // Each tag is described by the value it stands for now, in the reader's language.
+    private IReadOnlyList<Suggestion> GetDynamicTags()
+    {
+        var now = Clock.GetLocalNow();
+        var culture = CultureState.Culture;
+
+        return
+        [
+            new("@year", L["Year"].Value) { Description = now.ToString("yyyy", culture), Icon = Glyph.Category },
+            new("@date", L["Date"].Value) { Description = now.ToString("D", culture), Icon = Glyph.Category },
+            new("@weekday", L["Weekday"].Value) { Description = now.ToString("dddd", culture), Icon = Glyph.Category },
+            new("@time", L["Time"].Value) { Description = now.ToString("t", culture), Icon = Glyph.Category },
+        ];
+    }
+}

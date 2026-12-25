@@ -1,0 +1,72 @@
+@page "/{Runtime}/composer-suggestions"
+@using Forma.Blazor.Components.Composer
+@using Forma.Framework.Composer.Documents
+@using Forma.Framework.Composer.Plugins
+@using Forma.Framework.Suggestions
+
+@* A rich text composer offering members from a plugin at its root and dynamic tags from one under its editor; a plain text one offering
+   the members alone, taking its text as its edit commits; a rich text one in right-to-left text; and a read-only rich text one; their
+   documents written where the check reads them. *@
+<FormaComposer Id="check" @bind-Value="_document" Plugins="RichText" />
+<output id="result">@(_document?.Content)</output>
+<FormaComposer Id="plain" @bind-Value="_plainDocument" Plugins="PlainText" Options="CommittingOptions" />
+<output id="plain-result">@(_plainDocument?.Content)</output>
+<div dir="rtl">
+    <FormaComposer Id="rtl" @bind-Value="_rightToLeftDocument" Plugins="RichText" />
+</div>
+<FormaComposer Id="locked" @bind-Value="_lockedDocument" Plugins="RichText" ReadOnly />
+
+@code {
+    private static readonly IReadOnlyList<Suggestion> Members =
+    [
+        new("@ana.levi", "Ana Levi") { Description = "Design" },
+        new("@ana.cohen", "Ana Cohen") { Description = "Sales" },
+        new("@adam.berg", "Adam Berg") { Description = "Support" },
+        new("@あなた", "あなた") { Description = "Design" },
+    ];
+
+    private static readonly IReadOnlyList<Suggestion> Tags =
+    [
+        new("@year", "Year") { Description = "2026" },
+        new("@date", "Date") { Description = "December 25, 2026" },
+    ];
+
+    private static readonly ComposerDefinition RichText = ComposerDefinition.Create(composer => composer
+        .AddRichTextEditor(editor => editor.TryAddDefaultFeatures().AddFeaturePlugin(_ => new Listed("tags", "Dynamic Tags", Tags)))
+        .TryAddDefaultPlugins()
+        .AddFeaturePlugin(_ => new Listed("members", "Members", Members)));
+
+    private static readonly ComposerDefinition PlainText = ComposerDefinition.Create(composer => composer
+        .AddPlainTextEditor(editor => editor.TryAddDefaultFeatures())
+        .TryAddDefaultPlugins()
+        .AddFeaturePlugin(_ => new Listed("members", "Members", Members)));
+
+    private static readonly ComposerOptions CommittingOptions = new() { PlainTextUpdateOn = TextUpdate.Change };
+
+    private ComposerDocument? _document = new(ComposerDocumentFormat.Html, "<p>Draft text</p>");
+    private ComposerDocument? _plainDocument = new(ComposerDocumentFormat.PlainText, "Draft text");
+    private ComposerDocument? _rightToLeftDocument = new(ComposerDocumentFormat.Html, "<p>שלום</p>");
+    private ComposerDocument? _lockedDocument = new(ComposerDocumentFormat.Html, "<p>Draft text</p>");
+
+    // A feature plugin suggesting those whose text after the trigger, or a word of whose label, starts with the search text.
+    private sealed class Listed(string id, string group, IReadOnlyList<Suggestion> suggestions) : IComposerFeaturePlugin, ISuggestionProvider
+    {
+        public string Id
+            => id;
+
+        public IReadOnlyList<string> Triggers { get; } = ["@"];
+
+        public string? Group
+            => group;
+
+        public ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
+            => ValueTask.FromResult(true);
+
+        public Task<SuggestionMatches> FindSuggestionsAsync(SuggestionSearch search, CancellationToken cancellationToken)
+            => Task.FromResult(new SuggestionMatches([.. suggestions.Where(suggestion => IsMatch(suggestion, search.Text))]));
+
+        private static bool IsMatch(Suggestion suggestion, string text)
+            => suggestion.Text[1..].StartsWith(text, StringComparison.OrdinalIgnoreCase)
+                || suggestion.Label.Split(' ').Any(word => word.StartsWith(text, StringComparison.OrdinalIgnoreCase));
+    }
+}

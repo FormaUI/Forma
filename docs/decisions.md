@@ -7,6 +7,20 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## The composer's editors commit an acceptance through the suggestions behavior
+
+*December 25, 2026, by the session building step 6 of [the suggestions plan](suggestions-implementation-plan.md).*
+
+- **Decided:** `TextSuggestionOptions.CommitsAcceptance` has the suggestions behavior dispatch `change` on the field
+  before and after it writes an acceptance. The composer's plain text and rich text editors set it, and the text fields
+  leave it off.
+- **Why:** the composer's history records a step at each commit, and its editors commit on `change`. Dispatching it on
+  each side of the write keeps the text typed before the acceptance as a step of its own, and the acceptance as the
+  next, with both commits in the browser beside the write and no round trip to .NET between them.
+- **Turned down:** committing from .NET before and after the write, which lets an input arriving during the round trip
+  fall between the two commits; and a commit member on the text source the behavior writes through, which gives every
+  field a member only the composer's editors use.
+
 ## A search that never reached .NET closes its list
 
 *December 25, 2026, by the session building step 5 of [the suggestions plan](suggestions-implementation-plan.md), on
