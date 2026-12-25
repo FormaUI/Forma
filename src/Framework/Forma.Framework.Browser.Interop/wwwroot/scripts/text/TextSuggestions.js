@@ -86,8 +86,8 @@ export class TextSuggestions {
     #isAccepting = false;
     /** Whether a composition is under way in the field, which takes precedence over the list. */
     #isComposing = false;
-    /** Whether the latest key pressed in the field was an Enter, which the key's own routes decide. */
-    #isEnterPressed = false;
+    /** Whether an Enter key is down in the field, whose line break the key's own routes decide. */
+    #isEnterDown = false;
 
     /**
      * @param {HTMLElement} field The field the reader types in, or an element whose script provides the text it holds.
@@ -128,12 +128,18 @@ export class TextSuggestions {
         field.addEventListener('blur', () => this.#end(), { signal });
 
         // Some keyboards send an Enter as an input alone, with no key; an Enter key's line break, as Shift+Enter makes, stays the field's.
-        field.addEventListener('keydown', event => { this.#isEnterPressed = event.key === 'Enter'; }, { signal });
+        // The window hears each key ahead of the router, which stops the keys it routes before they reach the field.
+        const view = field.ownerDocument.defaultView;
+        view.addEventListener('keydown', event => {
+            this.#isEnterDown = event.key === 'Enter' && event.target instanceof Node && field.contains(event.target);
+        }, { capture: true, signal });
+        view.addEventListener('keyup', event => {
+            if (event.key === 'Enter') {
+                this.#isEnterDown = false;
+            }
+        }, { capture: true, signal });
         field.addEventListener('beforeinput', event => {
-            const isKeyless = !this.#isEnterPressed;
-            this.#isEnterPressed = false;
-
-            if (LineBreakInputs.has(event.inputType) && isKeyless && !event.isComposing && this.#activeOption && this.#isActionable()) {
+            if (LineBreakInputs.has(event.inputType) && !this.#isEnterDown && !event.isComposing && this.#activeOption && this.#isActionable()) {
                 event.preventDefault();
                 this.#accept(this.#activeOption);
             }

@@ -467,6 +467,28 @@ describe('TextSuggestions', () => {
             expect(reportsBesideSearches(report)).toEqual([]);
         });
 
+        it('accepts the active option on a keyless Enter after an Enter key that made no line break', () => {
+            field.addEventListener('keydown', event => event.key === 'Enter' && event.preventDefault());
+            press('Enter');
+            press('ArrowDown');
+            const lineBreak = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertLineBreak' });
+            field.dispatchEvent(lineBreak);
+
+            expect(lineBreak.defaultPrevented).toBe(true);
+            expect(field.value).toBe('Hi @ana, then');
+        });
+
+        it('accepts the active option on a keyless Enter once an Enter key is released', () => {
+            press('ArrowDown');
+            press('Enter', field, { shiftKey: true });
+            field.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+            const lineBreak = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertLineBreak' });
+            field.dispatchEvent(lineBreak);
+
+            expect(lineBreak.defaultPrevented).toBe(true);
+            expect(field.value).toBe('Hi @ana, then');
+        });
+
         it('accepts nothing while a composition is under way, which takes precedence', () => {
             field.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
             listbox.querySelector('#option-1').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
