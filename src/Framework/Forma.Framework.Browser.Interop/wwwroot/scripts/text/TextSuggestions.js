@@ -430,7 +430,7 @@ export class TextSuggestions {
         this.#hide();
 
         if (isReported && session.searchRevision !== null) {
-            this.#send('DismissSuggestionsAsync', session.number);
+            this.#send('EndSuggestionsAsync', session.number);
         }
     }
 
@@ -565,7 +565,6 @@ export class TextSuggestions {
             return;
         }
 
-        const index = this.#options().indexOf(option);
         let isReplaced = false;
         this.#isAccepting = true;
 
@@ -585,8 +584,7 @@ export class TextSuggestions {
         }
 
         // Typing on after the text written opens no list until a trigger starts a stretch again.
-        this.#end({ isReported: false, isStretchDismissed: true });
-        this.#send('AcceptSuggestionAsync', session.number, session.searchRevision, index);
+        this.#end({ isStretchDismissed: true });
     }
 
     #send(method, ...args) {

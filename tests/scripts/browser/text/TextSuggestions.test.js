@@ -225,7 +225,7 @@ describe('TextSuggestions', () => {
                 { session: 1, revision: 1, trigger: '@', text: 'an', length: 3 },
                 { session: 2, revision: 2, trigger: '@', text: 'b', length: 6 },
             ]);
-            expect(reportsBesideSearches(report)).toEqual([['DismissSuggestionsAsync', 1]]);
+            expect(reportsBesideSearches(report)).toEqual([['EndSuggestionsAsync', 1]]);
         });
 
         it('searches a trigger alone', () => {
@@ -419,12 +419,12 @@ describe('TextSuggestions', () => {
             expect(heard).toEqual(['beforeinput insertReplacementText @ana', 'input insertReplacementText @ana']);
         });
 
-        it('tells the owner which option it accepted after the edit, and closes the list', () => {
+        it('tells the owner the session ended after the edit, and closes the list', () => {
             press('ArrowDown');
             press('ArrowDown');
             press('Enter');
 
-            expect(reportsBesideSearches(report)).toEqual([['AcceptSuggestionAsync', 1, 1, 1]]);
+            expect(reportsBesideSearches(report)).toEqual([['EndSuggestionsAsync', 1]]);
             expect(isShown()).toBe(false);
             expect(activeOptionId()).toBeNull();
         });
@@ -433,7 +433,7 @@ describe('TextSuggestions', () => {
             listbox.querySelector('#option-1').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 
             expect(field.value).toBe('Hi @ana.levi, then');
-            expect(reportsBesideSearches(report)).toEqual([['AcceptSuggestionAsync', 1, 1, 1]]);
+            expect(reportsBesideSearches(report)).toEqual([['EndSuggestionsAsync', 1]]);
         });
 
         it('keeps the focus in the field as the list is pressed', () => {
@@ -528,13 +528,13 @@ describe('TextSuggestions', () => {
             expect(searches(report).at(-1)).toMatchObject({ session: 2, text: 'b' });
         });
 
-        it('tells the owner of the acceptance alone where the text written holds no trigger', () => {
+        it('tells the owner of the session\'s end once where the text written holds no trigger', () => {
             answer(1, ['Ana Levi']);
             press('ArrowDown');
             press('Enter');
 
             expect(field.value).toBe('Hi Ana Levi, then');
-            expect(reportsBesideSearches(report)).toEqual([['AcceptSuggestionAsync', 1, 1, 0]]);
+            expect(reportsBesideSearches(report)).toEqual([['EndSuggestionsAsync', 1]]);
         });
 
         it('refuses an option drawn unavailable', () => {
@@ -565,7 +565,7 @@ describe('TextSuggestions', () => {
             listbox.querySelector('#option-0').dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
             expect(field.value).toBe('Hi @an');
-            expect(reportsBesideSearches(report)).toEqual([['DismissSuggestionsAsync', 1]]);
+            expect(reportsBesideSearches(report)).toEqual([['EndSuggestionsAsync', 1]]);
         });
 
         it('rejects options rendered for a search before the latest', () => {
@@ -704,7 +704,7 @@ describe('TextSuggestions', () => {
 
             expect(event.defaultPrevented).toBe(true);
             expect(isShown()).toBe(false);
-            expect(reportsBesideSearches(report)).toEqual([['DismissSuggestionsAsync', 1]]);
+            expect(reportsBesideSearches(report)).toEqual([['EndSuggestionsAsync', 1]]);
         });
 
         it('leaves the next Escape to the field', () => {
@@ -769,7 +769,7 @@ describe('TextSuggestions', () => {
             document.querySelector('#outside').focus();
 
             expect(isShown()).toBe(false);
-            expect(reportsBesideSearches(report)).toEqual([['DismissSuggestionsAsync', 1]]);
+            expect(reportsBesideSearches(report)).toEqual([['EndSuggestionsAsync', 1]]);
         });
 
         it('closes the list as the caret leaves the end of the stretch', () => {
@@ -777,7 +777,7 @@ describe('TextSuggestions', () => {
             field.dispatchEvent(new Event('selectionchange', { bubbles: true }));
 
             expect(isShown()).toBe(false);
-            expect(reportsBesideSearches(report)).toEqual([['DismissSuggestionsAsync', 1]]);
+            expect(reportsBesideSearches(report)).toEqual([['EndSuggestionsAsync', 1]]);
         });
 
         it('opens nothing as the caret alone moves back to a stretch', () => {
@@ -803,7 +803,7 @@ describe('TextSuggestions', () => {
             type('Hi @an ');
 
             expect(isShown()).toBe(false);
-            expect(reportsBesideSearches(report)).toEqual([['DismissSuggestionsAsync', 1]]);
+            expect(reportsBesideSearches(report)).toEqual([['EndSuggestionsAsync', 1]]);
         });
 
         it('closes the list on its owner\'s command, telling it nothing', () => {
@@ -826,7 +826,7 @@ describe('TextSuggestions', () => {
             type('Hi @an @b ');
             pause();
 
-            expect(reportsBesideSearches(report)).toEqual([['DismissSuggestionsAsync', 1]]);
+            expect(reportsBesideSearches(report)).toEqual([['EndSuggestionsAsync', 1]]);
         });
     });
 
