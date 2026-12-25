@@ -2,7 +2,8 @@
 @inherits FormaInputBase<string?>
 
 @{
-    // The value is the browser's while the reader edits it, which the box's edits carry to the component.
+    // The value is the browser's while the reader edits it, which the box's edits carry to the component. A box offering suggestions
+    // renders itself collapsed, and the browser marks it expanded while its list is open, which no render writes over.
     RenderFragment box =
         @<input id="@ElementId"
                 data-rid="@Context.RuntimeId"
@@ -26,7 +27,18 @@
                 autocapitalize="@AutoCapitalizeValue"
                 spellcheck="@SpellCheckValue"
                 autocomplete="@Options.AutoComplete"
-                aria-required="@(Required ? "true" : null)" />;
+                aria-required="@(Required ? "true" : null)"
+                role="@(IsOffering ? "combobox" : null)"
+                aria-autocomplete="@(IsOffering ? "list" : null)"
+                aria-expanded="@(IsOffering ? "false" : null)" />;
+
+    RenderFragment suggestionList =
+        @<text>
+            @if (IsOffering)
+            {
+                <FormaSuggestionList @ref="SuggestionList" ListId="@SuggestionListId" Provider="_suggestionProvider!" MaxLength="Options.MaxLength" />
+            }
+        </text>;
 }
 
 @if (HasLabel || HasDescription)
@@ -34,6 +46,7 @@
     <FormaField Label="@Label" TargetId="@ElementId" Field="@FieldIdentifier" ElementIds="FieldElementIds" Description="@Description" Required="@Required" style="@FieldStyle">
         <ChildContent>
             @box
+            @suggestionList
             @DisabledReasonTooltip
         </ChildContent>
     </FormaField>
@@ -41,5 +54,6 @@
 else
 {
     @box
+    @suggestionList
     @DisabledReasonTooltip
 }

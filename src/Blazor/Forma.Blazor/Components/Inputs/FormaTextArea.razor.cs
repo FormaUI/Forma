@@ -7,6 +7,7 @@ using Forma.Framework.Browser;
 using Forma.Framework.Browser.Interop;
 using Forma.Framework.Browser.Interop.Text;
 using Forma.Framework.Css;
+using Forma.Framework.Suggestions;
 
 using Microsoft.AspNetCore.Components;
 
@@ -34,7 +35,21 @@ public sealed partial class FormaTextArea : FormaInputBase<string?>
     /// <summary>When the value reaches the component, as each character is typed or as the field commits its edit.</summary>
     [Parameter] public TextUpdate UpdateOn { get; set; }
 
+    /// <summary>The provider of the suggestions the field offers as the reader types one of its triggers.</summary>
+    [Parameter] public ISuggestionProvider? Suggestions { get; set; }
+
     private DomTextEdits _edits = default!;
+    private ISuggestionProvider? _offeredSuggestions;
+    private CompositeSuggestionProvider? _suggestionProvider;
+
+    private FormaSuggestionList? SuggestionList { get; set; }
+
+    // A statically rendered field offers nothing, rendering as a field with no provider does.
+    private bool IsOffering
+        => _suggestionProvider is not null && RendererInfo.IsInteractive;
+
+    private string SuggestionListId
+        => $"{ElementId}-suggestions";
 
     private string CountId
         => $"{ElementId}-count";
@@ -100,11 +115,25 @@ public sealed partial class FormaTextArea : FormaInputBase<string?>
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(maxLength, 1);
         }
+
+        if (!ReferenceEquals(Suggestions, _offeredSuggestions))
+        {
+            _suggestionProvider = Suggestions is null ? null : new CompositeSuggestionProvider(Suggestions);
+            _offeredSuggestions = Suggestions;
+        }
     }
 
     /// <inheritdoc />
-    protected override Task OnAfterRenderAsync(bool firstRender)
-        => _edits.SyncAsync(RootElement, CurrentValueAsString, EditOptions);
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await _edits.SyncAsync(RootElement, CurrentValueAsString, EditOptions);
+
+        // A read-only field offers nothing, and one made so closes its list.
+        if (IsOffering && SuggestionList is { } suggestionList && !IsDisposed)
+        {
+            await suggestionList.SyncAsync(RootElement, shouldOffer: !ReadOnly);
+        }
+    }
 
     private Task HandleTextChangedAsync(TextChange change)
     {

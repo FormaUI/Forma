@@ -656,13 +656,16 @@ popover itself.
 
 ## Strings
 
-All are in `Forma.Blazor/Components/Inputs`, in the section `FormaSuggestionList`, in every language pack:
+All are in `Forma.Blazor/Components/Inputs`, in every language pack. The section `FormaSuggestionList` holds the
+list's own:
 
 - `Suggestions`, the list's name, a label;
-- `Searching…`, `No matches`, and `Showing {Shown} of {Total} matches. Type more to narrow them.`, the combo box's
-  wording, kept word for word so a pack carries one translation of each;
 - `[$ plural; one: # suggestion; other: # suggestions; $]`;
 - `Too long for this field`, the description of an option whose text the field hasn't room for.
+
+The file's shared section holds `Searching…`, `No matches`, and
+`Showing {Shown} of {Total} matches. Type more to narrow them.`, the wording the list shares word for word with the
+combo box and the multi-select, so a pack carries one translation of each.
 
 The composer's refusal of a text insertion it can't take is its existing *This could not be inserted into the
 document.*

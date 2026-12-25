@@ -6,7 +6,8 @@
     "Clear": "Borrar",
     "No options available yet": "Aún no hay opciones disponibles",
     "Searching…": "Buscando…",
-    "Showing {Shown} of {Total} matches. Type more to narrow them.": "Mostrando {Shown} de {Total} resultados. Escribe más para acotarlos."
+    "Showing {Shown} of {Total} matches. Type more to narrow them.": "Mostrando {Shown} de {Total} resultados. Escribe más para acotarlos.",
+    "No matches": "Sin resultados"
   },
   "FormaCalendar": {
     "Previous Month": "Mes Anterior",
@@ -19,7 +20,6 @@
   },
   "FormaComboBox": {
     "Show Options": "Mostrar Opciones",
-    "No matches": "Sin resultados",
     "Add \"{Text}\"": "Agregar \"{Text}\"",
     "[$ plural; one: # option; other: # options; $]": "[$ plural; one: # opción; other: # opciones; $]",
     "\"{Text}\" wasn't added.": "\"{Text}\" no se agregó.",
@@ -53,7 +53,6 @@
   },
   "FormaMultiSelect": {
     "Search": "Buscar",
-    "No matches": "Sin resultados",
     "Add New": "Agregar Nuevo",
     "Select Options": "Seleccionar Opciones",
     "{Selected} selected": "[$ [Selected] plural; one: # seleccionado; other: # seleccionados; $]",
@@ -88,6 +87,11 @@
   },
   "FormaSelect": {
     "Select an Option": "Seleccionar una Opción"
+  },
+  "FormaSuggestionList": {
+    "Suggestions": "Sugerencias",
+    "[$ plural; one: # suggestion; other: # suggestions; $]": "[$ plural; one: # sugerencia; other: # sugerencias; $]",
+    "Too long for this field": "Demasiado largo para este campo"
   },
   "FormaTextArea": {
     "{Characters} of {Allowed} characters": "{Characters} de {Allowed} caracteres",

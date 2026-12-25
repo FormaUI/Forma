@@ -108,7 +108,7 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
 
 ## The text fields
 
-5. **`Suggestions` on `FormaTextBox` and `FormaTextArea`,** with the list part, `FormaSuggestionList`, its strings in
+5. **`Suggestions` on `FormaTextBox` and `FormaTextArea`.** ✅ The list part, `FormaSuggestionList`, its strings in
    every language pack, and a suggestions tab on each field's Showcase page.
    - Gate: bUnit proves the list rendered for a search's answer, each search asked once after the pause and the one
      before it cancelled, a late answer dropped, an option too long for the field drawn unavailable, the ARIA of
@@ -126,6 +126,19 @@ sets out. Its package's `CompatibilitySuppressions.xml` admits the break where p
      to its owner, cancelling the one it supersedes, and drops a search of a session that ended or at a revision the
      searches passed. The browser tells .NET a session's end once, whether the reader dismissed its list or accepted a
      suggestion, and sets the field's `aria-controls`, and a combobox's `aria-expanded`, while the list is open.
+   - Departure: `FormaSuggestionList` is public, since Razor declares every component class public, and the sync a field
+     drives it by is internal, so the list offers nothing outside a field. Its provider is the field's
+     `CompositeSuggestionProvider`, which the field makes of the host's provider. `Forma.Blazor` makes its internals
+     visible to `Forma.Blazor.Composer` with step 6, the list's second consumer.
+   - Departure: the browser also reads the stretch as it attaches to a field that holds the focus, so a stretch typed
+     before the field's scripts loaded opens the list, as the field's edits take the text typed before they listened.
+   - Departure: a search the browser couldn't send to .NET, as one sent while a Server circuit is down, ends its
+     session in the browser, so the list closes until the reader types on rather than staying open with nothing to
+     answer it.
+   - Found: in Chromium and in WebKit, an undo right after an acceptance leaves the text as the acceptance wrote it,
+     which the README states and a browser check holds each engine to.
+   - Found: Chromium reports a text box's client box without its padding, so the caret's measure reads a text box's
+     padding box from its borders, and a text area's from its client box, which both engines report whole.
    - Open for the maintainer: a keyboard that composes each word as it is typed, as Android's Gboard does, keeps a
      composition under way through the search text, so no search is sent until the word commits, and a tap on an
      option is refused while the composition lasts. The proposal: search the composed text once it stands unchanged

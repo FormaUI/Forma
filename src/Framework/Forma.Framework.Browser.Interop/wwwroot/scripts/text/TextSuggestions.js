@@ -88,6 +88,8 @@ export class TextSuggestions {
     #isComposing = false;
     /** Whether an Enter key is down in the field, whose line break the key's own routes decide. */
     #isEnterDown = false;
+    /** The reports to the owner not yet handled: each settles once it has reached the owner, or once what its failure calls for is done. */
+    #reports = new Set();
 
     /**
      * @param {HTMLElement} field The field the reader types in, or an element whose script provides the text it holds.
@@ -154,6 +156,12 @@ export class TextSuggestions {
         // A press on the list leaves the focus in the field, so a phone's keyboard stays up.
         list.addEventListener('pointerdown', event => event.preventDefault(), { signal });
         list.addEventListener('mousedown', event => event.preventDefault(), { signal });
+
+        // A stretch the reader typed before the field listened, as where its scripts loaded after typing began, opens the list now; a
+        // registration replacing one whose list was closed leaves the stretch at the caret closed, as a caret moved alone does.
+        if (this.#source.holdsFocus() && (!predecessor || predecessor.#session !== null)) {
+            this.#follow();
+        }
     }
 
     /**
@@ -225,12 +233,14 @@ export class TextSuggestions {
         return text.slice(isPaired ? index - 2 : index - 1, index);
     }
 
-    /** Closes the list where it is open, leaving the stretch to open it again as the reader types on, and answers whether it was. */
+    /** Closes the list where it is open, leaving the stretch to open it again as the reader types on. */
     dismiss() {
-        const isOpen = this.#session !== null;
         this.#end({ isReported: false });
+    }
 
-        return isOpen;
+    /** Settles once every report made to the owner so far has been handled. */
+    reportsHandled() {
+        return Promise.allSettled([...this.#reports]).then(() => {});
     }
 
     dispose() {
@@ -362,7 +372,15 @@ export class TextSuggestions {
         }
 
         this.#refresh();
-        this.#send('SearchSuggestionsAsync', session.number, session.searchRevision, session.trigger, session.text, session.length);
+
+        // A search that never reached the owner, as one sent while a circuit is down, is answered by nothing, so its list closes until the
+        // reader types on.
+        const { searchRevision } = session;
+        this.#send('SearchSuggestionsAsync', [session.number, searchRevision, session.trigger, session.text, session.length], () => {
+            if (this.#session === session && session.searchRevision === searchRevision) {
+                this.#end();
+            }
+        });
     }
 
     #show() {
@@ -434,7 +452,7 @@ export class TextSuggestions {
         this.#hide();
 
         if (isReported && session.searchRevision !== null) {
-            this.#send('EndSuggestionsAsync', session.number);
+            this.#send('EndSuggestionsAsync', [session.number]);
         }
     }
 
@@ -607,9 +625,13 @@ export class TextSuggestions {
         this.#end({ isStretchDismissed: true });
     }
 
-    #send(method, ...args) {
-        Promise.resolve(this.#report(method, ...args)).catch(error => {
+    /** Reports to the owner, logging a report that couldn't reach it and doing what its failure calls for. */
+    #send(method, args, onFailed = null) {
+        const sending = Promise.resolve(this.#report(method, ...args)).then(() => {}, error => {
             console.error(`Forma: the suggestions of ${this.#name} could not reach their owner.`, error);
+            onFailed?.();
         });
+        this.#reports.add(sending);
+        sending.then(() => this.#reports.delete(sending));
     }
 }

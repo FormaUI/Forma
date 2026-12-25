@@ -1,0 +1,67 @@
+@page "/text-area/suggestions"
+@rendermode InteractiveServer
+@using Forma.Blazor.Components.Inputs
+@using Forma.Blazor.Showcase.Features.Suggestions
+@using Forma.Framework.Suggestions
+@inject TimeProvider Clock
+
+<h1>FormaTextArea</h1>
+<p class="description">@L["A multi-line field wearing the same chrome as FormaTextBox: the floating label, focus ring and validation styling all come from the shared FormaField."]</p>
+
+<div class="demo-section">
+    <h2>@L["Mentions and Dynamic Tags"]</h2>
+    <p class="description">@L["Typing @ opens a list beside the caret, on whichever line it stands: the members whose name holds what follows it, and the tags a host fills in as it sends the text. The arrow keys move through the list, Enter or a click writes the suggestion chosen, and Escape closes it."]</p>
+    <div class="demo-box">
+        <FormaTextArea @bind-Value="_message" Label="@L["Message"]" Rows="5" Suggestions="_suggestions" />
+        <p class="demo-note">@L["Value"]: <code>@_message</code></p>
+    </div>
+</div>
+
+<div class="demo-section">
+    <h2>@L["Within a Length Limit"]</h2>
+    <p class="description">@L["A suggestion that would make the text longer than the field allows stays in the list, shown unavailable, and the count follows each suggestion written."]</p>
+    <div class="demo-box">
+        <FormaTextArea @bind-Value="_shortMessage" Label="@L["Short Message"]" MaxLength="60" ShowCharacterCount="true" Suggestions="_suggestions" />
+    </div>
+</div>
+
+@code {
+    private CompositeSuggestionProvider _suggestions = default!;
+    private string? _message;
+    private string? _shortMessage;
+
+    /// <inheritdoc />
+    protected override Type LocaleSourceType
+        => typeof(FormaTextAreaPage);
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+        => _suggestions = new CompositeSuggestionProvider(
+            new ShowcaseMemberSuggestions(() => L["Members"].Value, GetTeam),
+            new ShowcaseTagSuggestions(() => L["Dynamic Tags"].Value, GetDynamicTags));
+
+    // Each member works in one of four teams.
+    private string GetTeam(int member)
+        => (member % 4) switch
+        {
+            0 => L["Design"].Value,
+            1 => L["Sales"].Value,
+            2 => L["Support"].Value,
+            _ => L["Engineering"].Value,
+        };
+
+    // Each tag is described by the value it stands for now, in the reader's language.
+    private IReadOnlyList<Suggestion> GetDynamicTags()
+    {
+        var now = Clock.GetLocalNow();
+        var culture = CultureState.Culture;
+
+        return
+        [
+            new("@year", L["Year"].Value) { Description = now.ToString("yyyy", culture), Icon = Glyph.Category },
+            new("@date", L["Date"].Value) { Description = now.ToString("D", culture), Icon = Glyph.Category },
+            new("@weekday", L["Weekday"].Value) { Description = now.ToString("dddd", culture), Icon = Glyph.Category },
+            new("@time", L["Time"].Value) { Description = now.ToString("t", culture), Icon = Glyph.Category },
+        ];
+    }
+}

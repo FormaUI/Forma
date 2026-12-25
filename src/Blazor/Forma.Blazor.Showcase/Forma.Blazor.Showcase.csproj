@@ -50,6 +50,7 @@
         <ProjectReference Include="..\..\AddOns\Forma.AddOns.Composer.Plugins.Explorer\Forma.AddOns.Composer.Plugins.Explorer.csproj" />
         <ProjectReference Include="..\..\AddOns\Forma.AddOns.Share.Targets\Forma.AddOns.Share.Targets.csproj" />
         <ProjectReference Include="..\..\Framework\Forma.Framework.Share\Forma.Framework.Share.csproj" />
+        <ProjectReference Include="..\..\Framework\Forma.Framework.Suggestions\Forma.Framework.Suggestions.csproj" />
     </ItemGroup>
 
     <!-- The languages the Showcase ships in, each a locale pack; an application names its packs, and a library never does. -->

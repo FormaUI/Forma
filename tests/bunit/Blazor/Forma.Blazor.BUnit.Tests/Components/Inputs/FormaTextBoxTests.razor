@@ -1,6 +1,7 @@
 @inherits FormaBunitContext
 @using System.Text.Json
 @using Forma.Tests.Browser
+@using Forma.Framework.Suggestions
 @code {
     public sealed class Component
     {
@@ -986,6 +987,200 @@
             => [.. js.Invocations
                 .Where(invocation => invocation.Identifier == "Blazor._internal.domWrapper.focus")
                 .Select(invocation => Assert.IsType<ElementReference>(invocation.Arguments[0]).Id)];
+    }
+
+    public sealed class Suggestions
+    {
+        [Fact]
+        public void Should_offer_its_suggestions_as_a_collapsed_combobox_its_list_completes()
+        {
+            // Arrange
+            using var ctx = new FormaTextBoxTests();
+            _ = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var model = new FakeModel();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTextBox Id="handle" @bind-Value="model.Text" Suggestions="provider" />
+            </FakeFormHost>);
+
+            // Assert
+            var input = cut.Find("input");
+            Assert.Multiple(
+                () => Assert.Equal("combobox", input.GetAttribute("role")),
+                () => Assert.Equal("list", input.GetAttribute("aria-autocomplete")),
+                () => Assert.Equal("false", input.GetAttribute("aria-expanded")),
+                () => Assert.Equal("listbox", cut.Find("#handle-suggestions [role=listbox]").GetAttribute("role")));
+        }
+
+        [Fact]
+        public void Should_render_a_plain_box_where_it_offers_no_suggestions()
+        {
+            // Arrange
+            using var ctx = new FormaTextBoxTests();
+            var probe = new SuggestionsProbe(ctx);
+            var model = new FakeModel();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTextBox @bind-Value="model.Text" />
+            </FakeFormHost>);
+
+            // Assert
+            var input = cut.Find("input");
+            Assert.Multiple(
+                () => Assert.Null(input.GetAttribute("role")),
+                () => Assert.Null(input.GetAttribute("aria-autocomplete")),
+                () => Assert.Null(input.GetAttribute("aria-expanded")),
+                () => Assert.Empty(cut.FindAll(".forma-suggestion-list")),
+                () => Assert.Empty(probe.Attaches));
+        }
+
+        [Fact]
+        public void Should_ask_the_browser_to_offer_its_provider_s_triggers_in_its_list()
+        {
+            // Arrange
+            using var ctx = new FormaTextBoxTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@", "#"]);
+            var model = new FakeModel();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTextBox Id="handle" @bind-Value="model.Text" Suggestions="provider" />
+            </FakeFormHost>);
+
+            // Assert
+            var attach = Assert.Single(probe.Attaches);
+            Assert.Multiple(
+                () => Assert.Equal(["@", "#"], (IEnumerable<string>)SuggestionsProbe.GetOption(attach, "triggers")!),
+                () => Assert.Equal(cut.Find("#handle-suggestions").GetAttribute("blazor:elementReference"), ((ElementReference)SuggestionsProbe.GetOption(attach, "list")!).Id),
+                () => Assert.Equal(cut.Find("input").GetAttribute("blazor:elementReference"), ((ElementReference)SuggestionsProbe.GetRequestField(attach, "target")!).Id));
+        }
+
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        public void Should_offer_nothing_while_it_is_disabled_or_read_only(bool isDisabled, bool isReadOnly)
+        {
+            // Arrange
+            using var ctx = new FormaTextBoxTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var model = new FakeModel();
+
+            // Act
+            ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTextBox @bind-Value="model.Text" Suggestions="provider" Disabled="isDisabled" ReadOnly="isReadOnly" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Empty(probe.Attaches);
+        }
+
+        [Fact]
+        public void Should_withdraw_its_offer_as_it_becomes_disabled()
+        {
+            // Arrange
+            using var ctx = new FormaTextBoxTests();
+            var probe = new SuggestionsProbe(ctx);
+            string? text = null;
+            var cut = ctx.Render<FormaTextBox>(parameters => parameters
+                .Add(p => p.Value, text)
+                .Add(p => p.ValueExpression, () => text)
+                .Add(p => p.Suggestions, new HeldSuggestionProvider(["@"])));
+
+            // Act
+            cut.Render(parameters => parameters.Add(p => p.Disabled, true));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Single(probe.Attaches),
+                () => Assert.Single(probe.Detaches));
+        }
+
+        [Fact]
+        public void Should_withdraw_its_list_as_its_suggestions_are_taken_away()
+        {
+            // Arrange
+            using var ctx = new FormaTextBoxTests();
+            var probe = new SuggestionsProbe(ctx);
+            string? text = null;
+            var cut = ctx.Render<FormaTextBox>(parameters => parameters
+                .Add(p => p.Value, text)
+                .Add(p => p.ValueExpression, () => text)
+                .Add(p => p.Suggestions, new HeldSuggestionProvider(["@"])));
+
+            // Act
+            cut.Render(parameters => parameters.Add(p => p.Suggestions, (ISuggestionProvider?)null));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Null(cut.Find("input").GetAttribute("role")),
+                () => Assert.Empty(cut.FindAll(".forma-suggestion-list")),
+                () => Assert.Single(probe.Detaches));
+        }
+
+        [Fact]
+        public void Should_offer_nothing_when_rendered_statically()
+        {
+            // Arrange
+            using var ctx = new FormaTextBoxTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var model = new FakeModel();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTextBox @bind-Value="model.Text" Suggestions="provider" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Null(cut.Find("input").GetAttribute("role")),
+                () => Assert.Null(cut.Find("input").GetAttribute("aria-autocomplete")),
+                () => Assert.Empty(cut.FindAll(".forma-suggestion-list")),
+                () => Assert.Empty(probe.Attaches));
+        }
+
+        [Fact]
+        public void Should_refuse_a_provider_naming_a_trigger_that_is_not_punctuation_or_a_symbol()
+        {
+            // Arrange
+            using var ctx = new FormaTextBoxTests();
+            _ = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["a"]);
+            var model = new FakeModel();
+
+            // Act
+            var act = () => ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTextBox @bind-Value="model.Text" Suggestions="provider" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Throws<ArgumentException>(act);
+        }
+
+        [Fact]
+        public void Should_refuse_to_offer_suggestions_in_an_email_box()
+        {
+            // Arrange
+            using var ctx = new FormaTextBoxTests();
+            _ = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var options = new TextBoxOptions { Type = TextInputType.Email };
+            var model = new FakeModel();
+
+            // Act
+            var act = () => ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTextBox @bind-Value="model.Text" Options="options" Suggestions="provider" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Throws<InvalidOperationException>(act);
+        }
     }
 
     public sealed class Refusal

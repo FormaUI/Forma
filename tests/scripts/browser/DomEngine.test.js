@@ -404,7 +404,8 @@ describe('DomEngine', () => {
 
             expect(receiver.invokeMethodAsync).toHaveBeenCalledExactlyOnceWith('SearchSuggestionsAsync', '6', 1, 1, '@', 'an', 6);
             expect(wasShown).toBe(true);
-            expect(invoke(runtimeKey, '6', 1, 'dismiss')).toBe(true);
+            invoke(runtimeKey, '6', 1, 'dismiss');
+
             expect(list.matches(':popover-open')).toBe(false);
         });
     });

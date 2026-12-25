@@ -45,6 +45,17 @@ set out. What Forma gained before its first release, month by month, is in [the 
   picker and a data grid's column options cap their height by, scrolling through what the room leaves out, and a
   host's own content in a `FormaPopover` can cap itself by it. It's part of
   [a second host's request 59](docs/features-status.md#a-second-hosts-requests).
+- `FormaTextBox` and `FormaTextArea` take `Suggestions`, an `ISuggestionProvider`, and offer its suggestions at the
+  caret as the reader types one of its triggers, as [the README](README.md#suggestions-at-the-caret) and
+  [the suggestions design](docs/suggestions-design.md#the-text-fields) set out. The list opens once the reader pauses
+  after a trigger that starts a word, and narrows as they type on. ArrowDown and ArrowUp choose an option, and Enter or
+  a click writes its text in place of what was typed, which the value, its validation and the character count hear
+  once, as they hear typing. The list shows each group under its heading, every label and description aligned in two
+  columns, and a suggestion longer than the field has room for unavailable. A disabled or read-only field opens no
+  list, a field rendered statically offers none, and a text box of `TextInputType.Email` refuses a provider with
+  `InvalidOperationException`. The Spanish and Hebrew locale packs carry the list's strings, and `formaui-net.Blazor`
+  depends on `formaui-net.Framework.Suggestions`. It's the second part of
+  [a second host's request 59](docs/features-status.md#a-second-hosts-requests).
 
 ## `1.0.0-rc.4`
 

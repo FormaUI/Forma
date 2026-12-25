@@ -458,7 +458,7 @@ public sealed class DomTextSuggestionsTests
         {
             // Arrange
             using var loggerFactory = new FakeLoggerFactory();
-            var browser = CreateBrowser(command => command == "dismiss" ? true : null);
+            var browser = CreateBrowser();
             await using var watcher = new DomWatcher(browser.CreateEnvironment(loggerFactory));
             await using var engine = new DomEngine(watcher);
             List<(TextSuggestionSearch Search, CancellationToken Token)> searches = [];
@@ -475,6 +475,61 @@ public sealed class DomTextSuggestionsTests
                 () => Assert.Equal(["end"], ends),
                 () => Assert.True(searches[0].Token.IsCancellationRequested),
                 () => Assert.DoesNotContain(loggerFactory.Entries, entry => entry.Message.Contains("refused", StringComparison.Ordinal)));
+        }
+
+        [Fact]
+        public async Task Should_pass_the_session_before_the_browser_closes_its_list_as_it_is_dismissed()
+        {
+            // Arrange — the browser reads whether the search stands cancelled as it is asked to close the list
+            using var loggerFactory = new FakeLoggerFactory();
+            List<(TextSuggestionSearch Search, CancellationToken Token)> searches = [];
+            bool? wasCancelled = null;
+            var browser = CreateBrowser(command =>
+            {
+                wasCancelled = command == "dismiss" ? searches[0].Token.IsCancellationRequested : wasCancelled;
+                return null;
+            });
+            await using var watcher = new DomWatcher(browser.CreateEnvironment(loggerFactory));
+            await using var engine = new DomEngine(watcher);
+            await using var suggestions = await OfferAsync(engine, searches);
+            await SearchAsync(browser, 1, 1, "an");
+
+            // Act
+            await suggestions.DismissAsync();
+
+            // Assert
+            Assert.True(wasCancelled);
+        }
+
+        [Fact]
+        public async Task Should_pass_a_session_the_browser_opened_while_its_dismissal_was_on_its_way()
+        {
+            // Arrange — the browser sends the next session's search before it takes the dismissal, which closes that session
+            using var loggerFactory = new FakeLoggerFactory();
+            FakeDomBrowser? browser = null;
+            Task? arriving = null;
+            browser = CreateBrowser(command =>
+            {
+                arriving = command == "dismiss" ? SearchAsync(browser!, 2, 2, "b") : arriving;
+                return null;
+            });
+            await using var watcher = new DomWatcher(browser.CreateEnvironment(loggerFactory));
+            await using var engine = new DomEngine(watcher);
+            List<(TextSuggestionSearch Search, CancellationToken Token)> searches = [];
+            List<string> ends = [];
+            await using var suggestions = await OfferAsync(engine, searches, ends);
+            await SearchAsync(browser, 1, 1, "an");
+
+            // Act
+            await suggestions.DismissAsync();
+            await arriving!;
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(2, searches.Count),
+                () => Assert.True(searches[1].Token.IsCancellationRequested),
+                () => Assert.False(suggestions.IsCurrent(searches[1].Search)),
+                () => Assert.Equal(["end"], ends));
         }
 
         [Fact]
@@ -544,6 +599,31 @@ public sealed class DomTextSuggestionsTests
                 () => Assert.Single(searches),
                 () => Assert.True(searches[0].Token.IsCancellationRequested),
                 () => Assert.False(suggestions.IsCurrent(searches[0].Search)));
+        }
+
+        [Fact]
+        public async Task Should_refuse_a_search_arriving_as_its_disposal_cancels_the_one_under_way()
+        {
+            // Arrange — the browser sends the next session's search as the search under way hears its cancellation
+            using var loggerFactory = new FakeLoggerFactory();
+            var browser = CreateBrowser();
+            await using var watcher = new DomWatcher(browser.CreateEnvironment(loggerFactory));
+            await using var engine = new DomEngine(watcher);
+            List<(TextSuggestionSearch Search, CancellationToken Token)> searches = [];
+            Task? arriving = null;
+            var suggestions = await OfferAsync(engine, searches, searchHandler: (_, cancellationToken) =>
+            {
+                cancellationToken.Register(() => arriving = SearchAsync(browser, 2, 2, "b"));
+                return Task.CompletedTask;
+            });
+            await SearchAsync(browser, 1, 1, "an");
+
+            // Act
+            await suggestions.DisposeAsync();
+            await arriving!;
+
+            // Assert
+            Assert.Single(searches);
         }
     }
 }

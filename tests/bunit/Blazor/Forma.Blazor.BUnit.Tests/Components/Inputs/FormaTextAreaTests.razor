@@ -1,5 +1,6 @@
 @inherits FormaBunitContext
 @using Forma.Framework.Browser
+@using Forma.Framework.Suggestions
 @code {
     public sealed class Component
     {
@@ -645,6 +646,155 @@
 
             // Assert
             Assert.Throws<ArgumentOutOfRangeException>(act);
+        }
+    }
+
+    public sealed class Suggestions
+    {
+        [Fact]
+        public void Should_offer_its_suggestions_as_a_text_area_its_list_completes()
+        {
+            // Arrange
+            using var ctx = new FormaTextAreaTests();
+            _ = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var model = new FakeModel();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTextArea Id="notes" @bind-Value="model.Text" Label="Notes" Suggestions="provider" />
+            </FakeFormHost>);
+
+            // Assert
+            var textarea = cut.Find("textarea");
+            Assert.Multiple(
+                () => Assert.Null(textarea.GetAttribute("role")),
+                () => Assert.Equal("list", textarea.GetAttribute("aria-autocomplete")),
+                () => Assert.Null(textarea.GetAttribute("aria-expanded")),
+                () => Assert.Equal("listbox", cut.Find("#notes-suggestions [role=listbox]").GetAttribute("role")));
+        }
+
+        [Fact]
+        public void Should_ask_the_browser_to_offer_its_provider_s_triggers_in_its_list()
+        {
+            // Arrange
+            using var ctx = new FormaTextAreaTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@", "#"]);
+            var model = new FakeModel();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTextArea Id="notes" @bind-Value="model.Text" Label="Notes" Suggestions="provider" />
+            </FakeFormHost>);
+
+            // Assert
+            var attach = Assert.Single(probe.Attaches);
+            Assert.Multiple(
+                () => Assert.Equal(["@", "#"], (IEnumerable<string>)SuggestionsProbe.GetOption(attach, "triggers")!),
+                () => Assert.Equal(cut.Find("#notes-suggestions").GetAttribute("blazor:elementReference"), ((ElementReference)SuggestionsProbe.GetOption(attach, "list")!).Id),
+                () => Assert.Equal(cut.Find("textarea").GetAttribute("blazor:elementReference"), ((ElementReference)SuggestionsProbe.GetRequestField(attach, "target")!).Id));
+        }
+
+        [Fact]
+        public void Should_offer_nothing_while_read_only()
+        {
+            // Arrange
+            using var ctx = new FormaTextAreaTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var model = new FakeModel();
+
+            // Act
+            ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTextArea @bind-Value="model.Text" Label="Notes" ReadOnly="true" Suggestions="provider" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Empty(probe.Attaches);
+        }
+
+        [Fact]
+        public void Should_offer_the_triggers_of_the_provider_it_is_given_next()
+        {
+            // Arrange
+            using var ctx = new FormaTextAreaTests();
+            var probe = new SuggestionsProbe(ctx);
+            string? text = null;
+            var cut = ctx.Render<FormaTextArea>(parameters => parameters
+                .Add(p => p.Value, text)
+                .Add(p => p.ValueExpression, () => text)
+                .Add(p => p.Label, "Notes")
+                .Add(p => p.Suggestions, new HeldSuggestionProvider(["@"])));
+
+            // Act
+            cut.Render(parameters => parameters.Add(p => p.Suggestions, new HeldSuggestionProvider(["#"])));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(2, probe.Attaches.Count),
+                () => Assert.Equal(["#"], (IEnumerable<string>)SuggestionsProbe.GetOption(probe.Attaches[^1], "triggers")!));
+        }
+
+        [Fact]
+        public void Should_refuse_a_provider_naming_a_trigger_that_is_not_punctuation_or_a_symbol()
+        {
+            // Arrange
+            using var ctx = new FormaTextAreaTests();
+            _ = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["a"]);
+            var model = new FakeModel();
+
+            // Act
+            var act = () => ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTextArea @bind-Value="model.Text" Label="Notes" Suggestions="provider" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Throws<ArgumentException>(act);
+        }
+
+        [Fact]
+        public void Should_offer_nothing_when_rendered_statically()
+        {
+            // Arrange
+            using var ctx = new FormaTextAreaTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var model = new FakeModel();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTextArea @bind-Value="model.Text" Label="Notes" Suggestions="provider" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Null(cut.Find("textarea").GetAttribute("aria-autocomplete")),
+                () => Assert.Empty(cut.FindAll(".forma-suggestion-list")),
+                () => Assert.Empty(probe.Attaches));
+        }
+
+        [Fact]
+        public async Task Should_mark_a_suggestion_that_would_lengthen_it_past_its_maximum_unavailable()
+        {
+            // Arrange — "@a" holds two characters, and "@augusta" would leave eight
+            using var ctx = new FormaTextAreaTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var model = new FakeModel();
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaTextArea Id="notes" @bind-Value="model.Text" Label="Notes" MaxLength="7" Suggestions="provider" />
+            </FakeFormHost>);
+            var searching = probe.SearchAsync(1, 1, "@", "a", 2);
+
+            // Act
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release(new Suggestion("@ada", "Ada Lovelace"), new Suggestion("@augusta", "Augusta King")));
+
+            // Assert
+            await searching;
+            Assert.Equal([null, "true"], cut.FindAll("#notes-suggestions [role=option]").Select(option => option.GetAttribute("aria-disabled")));
         }
     }
 

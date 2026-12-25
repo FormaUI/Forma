@@ -1,0 +1,676 @@
+@inherits FormaBunitContext
+@using AngleSharp.Dom
+@using Forma.Framework.Suggestions
+@code {
+    public FormaSuggestionListTests()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+    }
+
+    // A box offering the provider's suggestions, whose list part the tests read.
+    private static IRenderedComponent<FormaTextBox> RenderBox(FormaSuggestionListTests ctx, ISuggestionProvider provider, int? maxLength = null)
+    {
+        string? text = null;
+
+        return ctx.Render<FormaTextBox>(parameters => parameters
+            .Add(p => p.Id, "note")
+            .Add(p => p.Value, text)
+            .Add(p => p.ValueExpression, () => text)
+            .Add(p => p.Options, new TextBoxOptions { MaxLength = maxLength })
+            .Add(p => p.Suggestions, provider));
+    }
+
+    // The options the list renders, in order.
+    private static IReadOnlyList<IElement> FindOptions(IRenderedComponent<FormaTextBox> cut)
+        => [.. cut.FindAll("#note-suggestions-listbox [role=option]")];
+
+    private static string FindStatus(IRenderedComponent<FormaTextBox> cut)
+        => cut.Find(".forma-suggestion-status").TextContent;
+
+    public sealed class Rendering
+    {
+        [Fact]
+        public void Should_render_a_manual_popover_holding_an_empty_listbox_until_a_search_is_answered()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            _ = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+
+            // Act
+            var cut = RenderBox(ctx, provider);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("manual", cut.Find("#note-suggestions").GetAttribute("popover")),
+                () => Assert.Equal("listbox", cut.Find("#note-suggestions-listbox").GetAttribute("role")),
+                () => Assert.Empty(FindOptions(cut)),
+                () => Assert.Empty(cut.FindAll(".forma-suggestion-note")),
+                () => Assert.Equal(string.Empty, FindStatus(cut)));
+        }
+
+        [Fact]
+        public void Should_name_its_listbox()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            _ = new SuggestionsProbe(ctx);
+
+            // Act
+            var cut = RenderBox(ctx, new HeldSuggestionProvider(["@"]));
+
+            // Assert
+            Assert.Equal("Suggestions", cut.Find("#note-suggestions-listbox").GetAttribute("aria-label"));
+        }
+
+        [Fact]
+        public async Task Should_say_it_is_searching_while_the_first_answer_is_on_its_way()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider);
+
+            // Act
+            var searching = probe.SearchAsync(1, 1, "@", "a", 2);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal("Searching…", cut.Find(".forma-suggestion-note").TextContent),
+                () => Assert.Equal("Searching…", FindStatus(cut)),
+                () => Assert.Empty(FindOptions(cut)));
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release());
+            await searching;
+        }
+
+        [Fact]
+        public async Task Should_render_an_option_for_each_suggestion_its_search_found_in_order()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider);
+            var searching = probe.SearchAsync(1, 1, "@", "a", 2);
+
+            // Act
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release(new Suggestion("@ada", "Ada Lovelace"), new Suggestion("@alan", "Alan Turing")));
+
+            // Assert
+            await searching;
+            var options = FindOptions(cut);
+            Assert.Multiple(
+                () => Assert.Equal(["note-suggestions-option-0", "note-suggestions-option-1"], options.Select(option => option.Id)),
+                () => Assert.Equal(["@ada", "@alan"], options.Select(option => option.GetAttribute("data-forma-suggestion-text"))),
+                () => Assert.Equal(["2", "2"], options.Select(option => option.GetAttribute("aria-setsize"))),
+                () => Assert.Equal(["1", "2"], options.Select(option => option.GetAttribute("aria-posinset"))),
+                () => Assert.Equal(["Ada Lovelace", "Alan Turing"], options.Select(option => cut.Find($"#{option.GetAttribute("aria-labelledby")}").TextContent)),
+                () => Assert.All(options, option => Assert.Null(option.GetAttribute("aria-describedby"))));
+        }
+
+        [Fact]
+        public async Task Should_name_the_search_revision_its_options_answer()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider);
+            var searching = probe.SearchAsync(1, 4, "@", "a", 2);
+
+            // Act
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release(new Suggestion("@ada", "Ada Lovelace")));
+
+            // Assert
+            await searching;
+            Assert.Equal("4", cut.Find("#note-suggestions-listbox").GetAttribute("data-forma-search-revision"));
+        }
+
+        [Fact]
+        public async Task Should_describe_an_option_by_its_description_and_its_icon_s_label_drawn_once()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider);
+            var searching = probe.SearchAsync(1, 1, "@", "a", 2);
+
+            // Act
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release(new Suggestion("@ada", "Ada Lovelace") { Description = "ada@example.com", Icon = Glyph.Plus, IconLabel = "Member" }));
+
+            // Assert
+            await searching;
+            var option = Assert.Single(FindOptions(cut));
+            var description = cut.Find("#note-suggestions-option-0-description");
+            Assert.Multiple(
+                () => Assert.Equal("note-suggestions-option-0-description note-suggestions-option-0-icon-label", option.GetAttribute("aria-describedby")),
+                () => Assert.Equal("ada@example.com", description.TextContent.Trim()),
+                () => Assert.Equal("true", description.GetAttribute("aria-hidden")),
+                () => Assert.Equal("Member", cut.Find("#note-suggestions-option-0-icon-label").TextContent),
+                () => Assert.NotNull(option.QuerySelector(".forma-suggestion-icon svg")),
+                () => Assert.Contains("has-icons", cut.Find("#note-suggestions-listbox").ClassList));
+        }
+
+        [Fact]
+        public async Task Should_draw_no_icon_column_where_no_suggestion_has_an_icon()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider);
+            var searching = probe.SearchAsync(1, 1, "@", "a", 2);
+
+            // Act
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release(new Suggestion("@ada", "Ada Lovelace")));
+
+            // Assert
+            await searching;
+            Assert.DoesNotContain("has-icons", cut.Find("#note-suggestions-listbox").ClassList);
+        }
+
+        [Fact]
+        public async Task Should_head_each_group_and_set_the_suggestions_after_a_group_apart()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider);
+            var searching = probe.SearchAsync(1, 1, "@", "a", 2);
+
+            // Act
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release(
+                new Suggestion("@ada", "Ada Lovelace") { Group = "Members" },
+                new Suggestion("@alan", "Alan Turing") { Group = "Members" },
+                new Suggestion("@all", "Everyone")));
+
+            // Assert
+            await searching;
+            var group = cut.Find("#note-suggestions-listbox > [role=group]");
+            var heading = cut.Find($"#{group.GetAttribute("aria-labelledby")}");
+            var children = cut.Find("#note-suggestions-listbox").Children;
+            Assert.Multiple(
+                () => Assert.Equal("Members", heading.TextContent),
+                () => Assert.Equal("presentation", heading.GetAttribute("role")),
+                () => Assert.Equal(["@ada", "@alan"], group.QuerySelectorAll("[role=option]").Select(option => option.GetAttribute("data-forma-suggestion-text"))),
+                () => Assert.Equal(["group", "presentation", "option"], children.Select(child => child.GetAttribute("role"))),
+                () => Assert.Contains("forma-suggestion-separator", children[1].ClassList),
+                () => Assert.Equal(["1", "2", "3"], FindOptions(cut).Select(option => option.GetAttribute("aria-posinset"))));
+        }
+
+        [Fact]
+        public async Task Should_head_a_group_again_where_it_comes_back_after_another()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider);
+            var searching = probe.SearchAsync(1, 1, "@", "a", 2);
+
+            // Act
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release(
+                new Suggestion("@ada", "Ada Lovelace") { Group = "Members" },
+                new Suggestion("@agenda", "Agenda") { Group = "Dynamic Tags" },
+                new Suggestion("@alan", "Alan Turing") { Group = "Members" }));
+
+            // Assert
+            await searching;
+            var groups = cut.FindAll("#note-suggestions-listbox > [role=group]");
+            var headings = groups.Select(group => cut.Find($"#{group.GetAttribute("aria-labelledby")}")).ToList();
+            Assert.Multiple(
+                () => Assert.Equal(["Members", "Dynamic Tags", "Members"], headings.Select(heading => heading.TextContent)),
+                () => Assert.Equal(3, headings.Select(heading => heading.Id).Distinct().Count()),
+                () => Assert.Equal(["@ada", "@agenda", "@alan"], FindOptions(cut).Select(option => option.GetAttribute("data-forma-suggestion-text"))));
+        }
+
+        [Fact]
+        public async Task Should_set_no_separator_before_suggestions_no_group_precedes()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider);
+            var searching = probe.SearchAsync(1, 1, "@", "a", 2);
+
+            // Act
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release(
+                new Suggestion("@all", "Everyone"),
+                new Suggestion("@ada", "Ada Lovelace") { Group = "Members" }));
+
+            // Assert
+            await searching;
+            Assert.Equal(["option", "group"], cut.Find("#note-suggestions-listbox").Children.Select(child => child.GetAttribute("role")));
+        }
+
+        [Fact]
+        public async Task Should_mark_a_suggestion_that_would_lengthen_the_field_past_its_maximum_unavailable()
+        {
+            // Arrange — "hi @a" holds five characters, so "@ada" leaves seven and "@augusta" eleven
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider, maxLength: 10);
+            var searching = probe.SearchAsync(1, 1, "@", "a", 5);
+
+            // Act
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release(new Suggestion("@ada", "Ada Lovelace"), new Suggestion("@augusta", "Augusta King")));
+
+            // Assert
+            await searching;
+            var options = FindOptions(cut);
+            Assert.Multiple(
+                () => Assert.Null(options[0].GetAttribute("aria-disabled")),
+                () => Assert.DoesNotContain("forma-suggestion-option-unavailable", options[0].ClassList),
+                () => Assert.Equal("true", options[1].GetAttribute("aria-disabled")),
+                () => Assert.Contains("forma-suggestion-option-unavailable", options[1].ClassList),
+                () => Assert.Equal("note-suggestions-option-1-description", options[1].GetAttribute("aria-describedby")),
+                () => Assert.Equal("Too long for this field", cut.Find("#note-suggestions-option-1-description").TextContent.Trim()));
+        }
+
+        [Fact]
+        public async Task Should_offer_a_suggestion_that_brings_the_field_to_its_maximum()
+        {
+            // Arrange — "hi @a" holds five characters, and "@augusta" leaves eleven
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider, maxLength: 11);
+            var searching = probe.SearchAsync(1, 1, "@", "a", 5);
+
+            // Act
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release(new Suggestion("@augusta", "Augusta King")));
+
+            // Assert
+            await searching;
+            Assert.Null(Assert.Single(FindOptions(cut)).GetAttribute("aria-disabled"));
+        }
+
+        [Theory]
+        [InlineData(1, "1 suggestion")]
+        [InlineData(2, "2 suggestions")]
+        public async Task Should_say_how_many_suggestions_it_holds(int count, string expected)
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider);
+            var searching = probe.SearchAsync(1, 1, "@", "a", 2);
+
+            // Act
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release([.. Enumerable.Range(0, count).Select(index => new Suggestion($"@a{index}", $"A {index}"))]));
+
+            // Assert
+            await searching;
+            Assert.Multiple(
+                () => Assert.Equal(expected, FindStatus(cut)),
+                () => Assert.Empty(cut.FindAll(".forma-suggestion-note")));
+        }
+
+        [Fact]
+        public async Task Should_say_that_nothing_matches()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider);
+            var searching = probe.SearchAsync(1, 1, "@", "zz", 3);
+
+            // Act
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release());
+
+            // Assert
+            await searching;
+            Assert.Multiple(
+                () => Assert.Equal("No matches", cut.Find(".forma-suggestion-note").TextContent),
+                () => Assert.Equal("No matches", FindStatus(cut)),
+                () => Assert.Empty(FindOptions(cut)));
+        }
+
+        [Fact]
+        public async Task Should_say_how_many_more_match_than_it_shows()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider);
+            var searching = probe.SearchAsync(1, 1, "@", "a", 2);
+
+            // Act
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release(new SuggestionMatches([new Suggestion("@ada", "Ada Lovelace"), new Suggestion("@alan", "Alan Turing")]) { TotalCount = 1200 }));
+
+            // Assert
+            await searching;
+            Assert.Multiple(
+                () => Assert.Equal("Showing 2 of 1,200 matches. Type more to narrow them.", cut.Find(".forma-suggestion-note").TextContent),
+                () => Assert.Equal("Showing 2 of 1,200 matches. Type more to narrow them.", FindStatus(cut)));
+        }
+
+        [Fact]
+        public async Task Should_keep_the_answer_it_shows_while_the_next_search_is_on_its_way()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider);
+            var first = probe.SearchAsync(1, 1, "@", "a", 2);
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release(new Suggestion("@ada", "Ada Lovelace"), new Suggestion("@alan", "Alan Turing")));
+            await first;
+
+            // Act
+            var second = probe.SearchAsync(1, 2, "@", "ad", 3);
+            await provider.WaitForSearchesAsync(2, second);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(2, FindOptions(cut).Count),
+                () => Assert.Equal("1", cut.Find("#note-suggestions-listbox").GetAttribute("data-forma-search-revision")),
+                () => Assert.Equal("Searching…", FindStatus(cut)),
+                () => Assert.Empty(cut.FindAll(".forma-suggestion-note")));
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[1].Release(new Suggestion("@ada", "Ada Lovelace")));
+            await second;
+        }
+    }
+
+    public sealed class Searching
+    {
+        [Fact]
+        public async Task Should_ask_its_provider_once_for_each_search_the_browser_sends()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@", "#"]);
+            var cut = RenderBox(ctx, provider);
+
+            // Act
+            var first = probe.SearchAsync(1, 1, "@", "a", 2);
+            var second = probe.SearchAsync(1, 2, "#", "an", 3);
+            await provider.WaitForSearchesAsync(2, second);
+
+            // Assert
+            Assert.Equal([new SuggestionSearch("@", "a"), new SuggestionSearch("#", "an")], provider.Searches.Select(search => search.Search));
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release());
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[1].Release());
+            await Task.WhenAll(first, second);
+        }
+
+        [Fact]
+        public async Task Should_cancel_the_search_a_later_one_passes()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider);
+            var first = probe.SearchAsync(1, 1, "@", "a", 2);
+
+            // Act
+            var second = probe.SearchAsync(1, 2, "@", "an", 3);
+            await provider.WaitForSearchesAsync(2, second);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.True(provider.Searches[0].CancellationToken.IsCancellationRequested),
+                () => Assert.False(provider.Searches[1].CancellationToken.IsCancellationRequested));
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release());
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[1].Release());
+            await Task.WhenAll(first, second);
+        }
+
+        [Fact]
+        public async Task Should_leave_an_answer_that_arrives_after_a_later_search_unrendered()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider);
+            var first = probe.SearchAsync(1, 1, "@", "a", 2);
+
+            // Act — the first answer reaches the renderer behind the second search
+            var second = await probe.SearchPastAnswerAsync(() => provider.Searches[0].Release(new Suggestion("@ada", "Ada Lovelace")), 1, 2, "@", "an", 3);
+            await provider.WaitForSearchesAsync(2, second);
+            await first;
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(FindOptions(cut)),
+                () => Assert.Equal("Searching…", FindStatus(cut)));
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[1].Release());
+            await second;
+        }
+
+        [Fact]
+        public async Task Should_cancel_its_search_and_clear_its_list_as_its_session_ends()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider);
+            var first = probe.SearchAsync(1, 1, "@", "a", 2);
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release(new Suggestion("@ada", "Ada Lovelace")));
+            await first;
+            var second = probe.SearchAsync(1, 2, "@", "ad", 3);
+            await provider.WaitForSearchesAsync(2, second);
+
+            // Act
+            await probe.EndAsync(1);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.True(provider.Searches[1].CancellationToken.IsCancellationRequested),
+                () => Assert.Empty(FindOptions(cut)),
+                () => Assert.Null(cut.Find("#note-suggestions-listbox").GetAttribute("data-forma-search-revision")),
+                () => Assert.Equal(string.Empty, FindStatus(cut)));
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[1].Release(new Suggestion("@ada", "Ada Lovelace")));
+            await second;
+            Assert.Empty(FindOptions(cut));
+        }
+
+        [Fact]
+        public async Task Should_clear_the_answer_of_the_session_before_as_a_new_session_searches()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider);
+            var first = probe.SearchAsync(1, 1, "@", "a", 2);
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release(new Suggestion("@ada", "Ada Lovelace")));
+            await first;
+
+            // Act
+            var second = probe.SearchAsync(2, 2, "@", "b", 6);
+            await provider.WaitForSearchesAsync(2, second);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Empty(FindOptions(cut)),
+                () => Assert.Equal("Searching…", FindStatus(cut)));
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[1].Release());
+            await second;
+        }
+
+        [Fact]
+        public async Task Should_close_its_list_as_its_provider_changes()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider);
+            var searching = probe.SearchAsync(1, 1, "@", "a", 2);
+
+            // Act
+            cut.Render(parameters => parameters.Add(p => p.Suggestions, new HeldSuggestionProvider(["@"])));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(1, probe.Dismissals),
+                () => Assert.True(provider.Searches[0].CancellationToken.IsCancellationRequested),
+                () => Assert.Equal(string.Empty, FindStatus(cut)));
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release());
+            await searching;
+        }
+
+        [Fact]
+        public void Should_close_no_list_as_its_provider_changes_with_none_open()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var cut = RenderBox(ctx, new HeldSuggestionProvider(["@"]));
+
+            // Act
+            cut.Render(parameters => parameters.Add(p => p.Suggestions, new HeldSuggestionProvider(["@"])));
+
+            // Assert
+            Assert.Equal(0, probe.Dismissals);
+        }
+
+        [Fact]
+        public async Task Should_leave_an_answer_of_the_provider_it_no_longer_asks_unrendered()
+        {
+            // Arrange — the list closes as its provider changes, its dismissal still on its way as the old provider answers
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider);
+            var searching = probe.SearchAsync(1, 1, "@", "a", 2);
+            var dismissal = probe.HoldDismissal();
+            cut.Render(parameters => parameters.Add(p => p.Suggestions, new HeldSuggestionProvider(["@"])));
+
+            // Act
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release(new Suggestion("@ada", "Ada Lovelace")));
+
+            // Assert
+            Assert.Empty(FindOptions(cut));
+            await cut.ReleaseAsync(dismissal.Release);
+            await searching;
+        }
+
+        [Fact]
+        public async Task Should_hand_the_renderer_no_failure_of_the_provider_it_no_longer_asks()
+        {
+            // Arrange — the list closes as its provider changes, its dismissal still on its way as the old provider fails
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider);
+            var searching = probe.SearchAsync(1, 1, "@", "a", 2);
+            var dismissal = probe.HoldDismissal();
+            cut.Render(parameters => parameters.Add(p => p.Suggestions, new HeldSuggestionProvider(["@"])));
+
+            // Act
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Fail(new InvalidOperationException("The directory is down.")));
+            await searching;
+
+            // Assert
+            Assert.False(ctx.Renderer.UnhandledException.IsCompleted);
+            await cut.ReleaseAsync(dismissal.Release);
+        }
+
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        public async Task Should_say_nothing_more_of_what_it_held_once_its_field_stops_offering(bool isDisabled, bool isReadOnly)
+        {
+            // Arrange — the list showing an answer, and the next search on its way
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider);
+            var answering = probe.SearchAsync(1, 1, "@", "a", 2);
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release(new Suggestion("@ada", "Ada Lovelace")));
+            await answering;
+            var searching = probe.SearchAsync(1, 2, "@", "ad", 3);
+            await provider.WaitForSearchesAsync(2, searching);
+
+            // Act
+            cut.Render(parameters => parameters.Add(p => p.Disabled, isDisabled).Add(p => p.ReadOnly, isReadOnly));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(string.Empty, FindStatus(cut)),
+                () => Assert.Empty(FindOptions(cut)),
+                () => Assert.Empty(cut.FindAll(".forma-suggestion-note")));
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[1].Release());
+            await searching;
+        }
+
+        [Fact]
+        public async Task Should_say_nothing_of_an_answer_that_arrived_as_its_field_stopped_offering()
+        {
+            // Arrange — the field's suggestions still attaching as the field is disabled, and a search on its way
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var attaching = probe.HoldAttach();
+            var provider = new HeldSuggestionProvider(["@"]);
+            var cut = RenderBox(ctx, provider);
+            var searching = probe.SearchAsync(1, 1, "@", "a", 2);
+            cut.Render(parameters => parameters.Add(p => p.Disabled, true));
+
+            // Act — the answer arrives before the attach does
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Release(new Suggestion("@ada", "Ada Lovelace")));
+            await searching;
+            await cut.ReleaseAsync(attaching.Release);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(string.Empty, FindStatus(cut)),
+                () => Assert.Empty(FindOptions(cut)));
+        }
+
+        [Fact]
+        public async Task Should_hand_its_provider_s_failure_to_the_renderer()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var failure = new InvalidOperationException("The directory is down.");
+            var cut = RenderBox(ctx, provider);
+            var searching = probe.SearchAsync(1, 1, "@", "a", 2);
+
+            // Act — the search ends once the list has handled the failure
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Fail(failure));
+            await searching;
+
+            // Assert
+            var dispatched = ctx.Renderer.UnhandledException;
+            Assert.True(dispatched.IsCompleted);
+            Assert.Same(failure, await dispatched);
+        }
+
+        [Fact]
+        public async Task Should_hand_a_cancellation_its_search_never_asked_for_to_the_renderer()
+        {
+            // Arrange
+            using var ctx = new FormaSuggestionListTests();
+            var probe = new SuggestionsProbe(ctx);
+            var provider = new HeldSuggestionProvider(["@"]);
+            var failure = new OperationCanceledException("The directory gave up.");
+            var cut = RenderBox(ctx, provider);
+            var searching = probe.SearchAsync(1, 1, "@", "a", 2);
+
+            // Act — the search ends once the list has handled the failure
+            await cut.ReleaseOffRendererAsync(() => provider.Searches[0].Fail(failure));
+            await searching;
+
+            // Assert
+            var dispatched = ctx.Renderer.UnhandledException;
+            Assert.True(dispatched.IsCompleted);
+            Assert.Same(failure, await dispatched);
+        }
+    }
+}

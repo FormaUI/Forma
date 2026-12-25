@@ -1,0 +1,184 @@
+/* ============================================================
+   FormaSuggestionList — the suggestions a text field offers at the caret
+   A manual popover the browser places beside the trigger, its panel
+   holding the listbox: each group under its heading, every label and
+   every description in one column aligned across the whole list.
+   ============================================================ */
+
+/* The popover in the top layer, placed by the script through left/top, with the UA's own inset, margin and box cleared. */
+.forma-suggestion-list {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    overflow: visible;
+    z-index: var(--z-index-popover);
+    max-inline-size: calc(100vw - var(--space-4));
+    /* The room its content caps its height by, which each placement publishes, the viewport's height until the first. */
+    --forma-popover-available-block-size: 100dvh;
+}
+
+/* Without popover support the list could never close, so it never shows. */
+@supports not selector(:popover-open) {
+    .forma-suggestion-list {
+        display: none;
+    }
+}
+
+/* The panel has a width of its own, which its rows are laid out against, no taller than the room its popover has. */
+.forma-suggestion-panel {
+    display: flex;
+    flex-direction: column;
+    container-type: inline-size;
+    inline-size: min(24rem, calc(100vw - var(--space-4)));
+    max-block-size: var(--forma-popover-available-block-size);
+    background: var(--popover-bg-color);
+    border: 1px solid var(--popover-border-color);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-medium);
+}
+
+/* The label column is as wide as the widest label, up to half the list, and every description starts after it. */
+.forma-suggestion-listbox {
+    display: grid;
+    grid-template-columns: [label] fit-content(50%) [description] minmax(0, 1fr);
+    column-gap: var(--space-3);
+    align-content: start;
+    max-block-size: calc(var(--target-size-md) * 8);
+    overflow-y: auto;
+    padding-block: var(--space-1);
+}
+
+.forma-suggestion-listbox.has-icons {
+    grid-template-columns: [icon] auto [label] fit-content(50%) [description] minmax(0, 1fr);
+}
+
+/* A group and each option take the list's columns as their own, so their cells align across the whole list. */
+.forma-suggestion-group,
+.forma-suggestion-option {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+}
+
+.forma-suggestion-heading {
+    grid-column: 1 / -1;
+    padding-block: var(--space-1);
+    padding-inline: var(--space-3);
+    background: var(--muted-bg-color);
+    color: var(--text-secondary-color);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.forma-suggestion-separator {
+    grid-column: 1 / -1;
+    block-size: 0;
+    margin-block: var(--space-1);
+    border-block-start: 1px solid var(--border-color);
+}
+
+.forma-suggestion-option {
+    align-items: center;
+    min-block-size: var(--target-size-md);
+    padding-block: var(--space-1);
+    padding-inline: var(--space-3);
+    font-size: var(--font-size-sm);
+    color: var(--text-primary-color);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.forma-suggestion-icon {
+    grid-column: icon;
+    display: inline-flex;
+}
+
+.forma-suggestion-label {
+    grid-column: label;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+.forma-suggestion-description {
+    grid-column: description;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-2);
+    min-inline-size: 0;
+    color: var(--text-secondary-color);
+    overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+    .forma-suggestion-option:not(.forma-suggestion-option-unavailable):hover {
+        background-color: var(--hover-bg-color);
+    }
+}
+
+/* The active option is outlined as well as tinted, so it reads without color, and in forced colors in the system's highlight. */
+.forma-suggestion-option[aria-selected="true"] {
+    background-color: var(--hover-bg-color);
+    outline: 2px solid var(--focus-color);
+    outline-offset: -2px;
+}
+
+@media (forced-colors: active) {
+    .forma-suggestion-option[aria-selected="true"] {
+        outline-color: Highlight;
+    }
+}
+
+/* An option whose text the field hasn't room for reads in the disabled tone, and says why. */
+.forma-suggestion-option-unavailable,
+.forma-suggestion-option-unavailable .forma-suggestion-description {
+    color: var(--disabled-text-color);
+    cursor: default;
+}
+
+/* Beneath the options: that the first answer is on its way, that nothing matches, or that more match than are shown. */
+.forma-suggestion-note {
+    padding-block: var(--space-2);
+    padding-inline: var(--space-3);
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary-color);
+}
+
+/* Visually hidden; what the list holds, read to a screen reader. */
+.forma-suggestion-status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* A list too narrow for both columns draws every description under its label. */
+@container (inline-size < 18rem) {
+    .forma-suggestion-listbox {
+        grid-template-columns: [label description] minmax(0, 1fr);
+    }
+
+    .forma-suggestion-listbox.has-icons {
+        grid-template-columns: [icon] auto [label description] minmax(0, 1fr);
+    }
+
+    .forma-suggestion-description {
+        grid-row: 2;
+    }
+}
+
+@media (pointer: coarse) {
+    .forma-suggestion-listbox {
+        max-block-size: calc(var(--target-size-touch) * 8);
+    }
+
+    .forma-suggestion-option {
+        min-block-size: var(--target-size-touch);
+    }
+}

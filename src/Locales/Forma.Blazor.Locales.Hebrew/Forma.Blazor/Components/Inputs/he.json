@@ -5,7 +5,8 @@
     "Your text couldn't be confirmed. Try again to send it as it is.": "לא ניתן היה לאשר את הטקסט שלך. נסה שוב כדי לשלוח אותו כפי שהוא.",
     "Clear": "נקה",
     "Searching…": "מחפש…",
-    "Showing {Shown} of {Total} matches. Type more to narrow them.": "מוצגות {Shown} מתוך {Total} תוצאות. הקלד עוד כדי לצמצם אותן."
+    "Showing {Shown} of {Total} matches. Type more to narrow them.": "מוצגות {Shown} מתוך {Total} תוצאות. הקלד עוד כדי לצמצם אותן.",
+    "No matches": "אין תוצאות"
   },
   "FormaCalendar": {
     "Previous Month": "החודש הקודם",
@@ -18,7 +19,6 @@
   },
   "FormaComboBox": {
     "Show Options": "הצגת אפשרויות",
-    "No matches": "אין תוצאות",
     "Add \"{Text}\"": "הוספת \"{Text}\"",
     "[$ plural; one: # option; other: # options; $]": "[$ plural; one: אפשרות אחת; two: שתי אפשרויות; other: # אפשרויות; $]",
     "\"{Text}\" wasn't added.": "\"{Text}\" לא נוסף.",
@@ -52,7 +52,6 @@
   },
   "FormaMultiSelect": {
     "Search": "חיפוש",
-    "No matches": "אין תוצאות",
     "No options available yet": "אין עדיין אפשרויות זמינות",
     "Add New": "הוסף חדש",
     "Select Options": "בחר אפשרויות",
@@ -89,6 +88,11 @@
   "FormaSelect": {
     "Select an Option": "בחר אפשרות",
     "No options available yet": "אין עדיין אפשרויות זמינות"
+  },
+  "FormaSuggestionList": {
+    "Suggestions": "הצעות",
+    "[$ plural; one: # suggestion; other: # suggestions; $]": "[$ plural; one: הצעה אחת; two: שתי הצעות; other: # הצעות; $]",
+    "Too long for this field": "ארוך מדי לשדה זה"
   },
   "FormaTextArea": {
     "{Characters} of {Allowed} characters": "{Characters} מתוך {Allowed} תווים",

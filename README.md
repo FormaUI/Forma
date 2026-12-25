@@ -199,6 +199,47 @@ submit waits, fails the validation, so `OnValidSubmit` sees what the reader subm
 `ValidateAsync` waits the same way. `SettleEditsAsync` waits alone, for an action of the host's own that reads the
 form without validating it.
 
+### Suggestions at the caret
+
+**`FormaTextBox` and `FormaTextArea` offer suggestions as the reader types a trigger,** such as `@`, where
+`Suggestions` names a provider. A provider is an `ISuggestionProvider`, and
+[`Forma.Framework.Suggestions`](https://github.com/FormaUI/Forma/blob/main/src/Framework/Forma.Framework.Suggestions/README.md)
+sets out writing one and merging several:
+
+```razor
+@using Forma.Framework.Suggestions
+
+<FormaTextBox @bind-Value="Model.Subject" Label="Subject" Suggestions="_suggestions" />
+<FormaTextArea @bind-Value="Model.Message" Label="Message" Suggestions="_suggestions" />
+
+@code {
+    private ISuggestionProvider _suggestions = default!;
+
+    protected override void OnInitialized()
+        => _suggestions = new CompositeSuggestionProvider(new MemberSuggestions(Directory), new TagSuggestions());
+}
+```
+
+The list opens once the reader pauses after a trigger that starts a word, and narrows as they type on. ArrowDown and
+ArrowUp choose an option, and Enter or a click writes its text in place of the trigger and what followed it, the caret
+after it. Escape closes the list, and typing on after it opens none until a trigger starts another word.
+
+- **Pass the same provider on each render,** held in a field as above. A field given another provider closes its open
+  list, so a provider made in the markup, as `Suggestions="new TagSuggestions()"`, closes it on each render.
+- **An accepted suggestion is an edit like typing.** The value, `ValueChanged`, validation and the character count
+  each hear it once, a field that updates on change commits it with the rest of its text, and a form's submit waits
+  for it as it waits for typing.
+- **An undo takes no accepted suggestion back.** In Chromium and in WebKit, Safari's engine, an undo right after an
+  acceptance leaves the text as the acceptance wrote it.
+- **A suggestion longer than the field has room for is shown unavailable,** measured against the field's
+  `MaxLength`, and choosing it writes nothing.
+- **A disabled or read-only field opens no list,** a field in a disabled `fieldset` among them, and turning on a
+  field's `Disabled` or `ReadOnly` closes its list.
+- **A field rendered statically offers nothing.** It renders as a field without a provider does, and offers
+  suggestions once it renders interactively.
+- **A text box of `TextInputType.Email` refuses a provider,** throwing `InvalidOperationException`, since the browser
+  gives an email input no selection to write a suggestion through.
+
 ### Markup and addresses from data
 
 **Markup a component renders from data has passed a sanitizer first.** `FormaComposer` holds every document it shows

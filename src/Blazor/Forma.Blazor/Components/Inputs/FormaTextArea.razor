@@ -17,7 +17,12 @@
                   maxlength="@MaxLength"
                   value="@ShownText"
                   aria-required="@(Required ? "true" : null)"
-                  aria-describedby="@DescribedBy"></textarea>
+                  aria-describedby="@DescribedBy"
+                  aria-autocomplete="@(IsOffering ? "list" : null)"></textarea>
+        @if (IsOffering)
+        {
+            <FormaSuggestionList @ref="SuggestionList" ListId="@SuggestionListId" Provider="_suggestionProvider!" MaxLength="MaxLength" />
+        }
         @if (ShowCharacterCount)
         {
             <div class="forma-textarea-count">

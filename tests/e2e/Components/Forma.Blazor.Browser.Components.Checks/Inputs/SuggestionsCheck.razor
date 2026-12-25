@@ -1,0 +1,106 @@
+@page "/{Runtime}/suggestions"
+@using Forma.Framework.Suggestions
+
+@* A text box in a form offering members, dynamic tags and an ungrouped suggestion after them, its value, the changes it took, the
+   field changes its form heard and what the form submitted shown where the check reads them; a text area of at most 24 characters
+   counting them, beside a suggestion longer than it has room for; a narrow text area, whose text wraps; a text box in a disabled
+   fieldset; one in right-to-left text; and a switch to another provider's guests and one making the first text box read-only. *@
+<EditForm EditContext="_editContext" OnValidSubmit="Submit">
+    <FormaTextBox Id="check" Label="Subject" ReadOnly="_isLocked" Suggestions="_suggestions" Value="@_model.Subject" ValueChanged="TakeSubject" ValueExpression="() => _model.Subject" />
+    <FormaTextArea Id="area" Label="Message" MaxLength="24" ShowCharacterCount="true" Style="inline-size: 16rem" Suggestions="_suggestions" @bind-Value="_model.Message" />
+    <FormaButton Id="submit" Type="ButtonType.Submit">Send</FormaButton>
+</EditForm>
+<FormaTextArea Id="notes" Label="Notes" Rows="4" Style="inline-size: 12rem" Suggestions="_suggestions" @bind-Value="_notes" />
+<fieldset id="fence" disabled>
+    <FormaTextBox Id="fenced" Label="Fenced" Suggestions="_suggestions" @bind-Value="_fenced" />
+</fieldset>
+<div dir="rtl">
+    <FormaTextBox Id="rtl" Label="נושא" Suggestions="_suggestions" @bind-Value="_rightToLeft" />
+</div>
+<FormaButton Id="swap" OnClick="Swap">Offer guests</FormaButton>
+<FormaButton Id="lock" OnClick="Lock">Lock the subject</FormaButton>
+<output id="result">@_model.Subject</output>
+<output id="changes">@_changes</output>
+<output id="field-changes">@_fieldChanges</output>
+<output id="message">@_model.Message</output>
+<output id="submitted">@_submitted</output>
+
+@code {
+    private static readonly IReadOnlyList<Suggestion> Members =
+    [
+        new("@ana.levi", "Ana Levi") { Description = "Design" },
+        new("@ana.cohen", "Ana Cohen") { Description = "Sales" },
+        new("@adam.berg", "Adam Berg") { Description = "Support" },
+        new("@bartholomew.featherstonehaugh", "Bartholomew Featherstonehaugh") { Description = "Engineering" },
+        new("@あなた", "あなた") { Description = "Design" },
+    ];
+
+    private static readonly IReadOnlyList<Suggestion> Tags =
+    [
+        new("@year", "Year") { Description = "2026" },
+        new("@date", "Date") { Description = "December 25, 2026" },
+    ];
+
+    private static readonly IReadOnlyList<Suggestion> Everyone = [new("@all", "Everyone") { Description = "Every member" }];
+
+    private static readonly IReadOnlyList<Suggestion> Guests = [new("@anika.patel", "Anika Patel") { Description = "Guest" }];
+
+    private readonly Entry _model = new();
+    private ISuggestionProvider _suggestions = new CompositeSuggestionProvider(new Listed("Members", Members), new Listed("Dynamic Tags", Tags), new Listed(null, Everyone));
+    private bool _isLocked;
+    private EditContext _editContext = default!;
+    private string? _notes;
+    private string? _fenced;
+    private string? _rightToLeft;
+    private int _changes;
+    private int _fieldChanges;
+    private string? _submitted;
+
+    protected override void OnInitialized()
+    {
+        _editContext = new EditContext(_model);
+        _editContext.OnFieldChanged += (_, _) =>
+        {
+            _fieldChanges++;
+            StateHasChanged();
+        };
+    }
+
+    private void TakeSubject(string? subject)
+    {
+        _model.Subject = subject;
+        _changes++;
+    }
+
+    private void Submit()
+        => _submitted = _model.Subject;
+
+    private void Swap()
+        => _suggestions = new CompositeSuggestionProvider(new Listed("Guests", Guests));
+
+    private void Lock()
+        => _isLocked = true;
+
+    // Suggestions whose text after the trigger, or a word of whose label, starts with the search text.
+    private sealed class Listed(string? group, IReadOnlyList<Suggestion> suggestions) : ISuggestionProvider
+    {
+        public IReadOnlyList<string> Triggers { get; } = ["@"];
+
+        public string? Group
+            => group;
+
+        public Task<SuggestionMatches> FindSuggestionsAsync(SuggestionSearch search, CancellationToken cancellationToken)
+            => Task.FromResult(new SuggestionMatches([.. suggestions.Where(suggestion => IsMatch(suggestion, search.Text))]));
+
+        private static bool IsMatch(Suggestion suggestion, string text)
+            => suggestion.Text[1..].StartsWith(text, StringComparison.OrdinalIgnoreCase)
+                || suggestion.Label.Split(' ').Any(word => word.StartsWith(text, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private sealed class Entry
+    {
+        public string? Subject { get; set; }
+
+        public string? Message { get; set; }
+    }
+}

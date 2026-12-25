@@ -75,28 +75,27 @@ public sealed class DomTextSuggestions : IAsyncDisposable, IDomRegistrationHost<
     /// <summary>Closes the field's list where it is open, ending its session.</summary>
     public async Task DismissAsync()
     {
-        if (IsDisposed || _search is null)
+        // The session passes before the browser closes its list, so its search stands cancelled whatever it does meanwhile.
+        if (IsDisposed || !PassSearch())
         {
             return;
         }
 
+        // The dismissal answers nothing, which reads as null.
         await _registration.TryInvokeAsync("invoke", DomJsonContext.Default.NullableBoolean, createsState: false, _session.RuntimeKey, _registration.Token, _registration.Generation, "dismiss");
-        await EndAsync();
+
+        // A session the browser opened while the dismissal was on its way is the one it closed, so it passes too.
+        PassSearch();
+        await RunEndHandlerAsync();
     }
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
-        _search = null;
-
-        if (_searchCancellation is not null)
-        {
-            await _searchCancellation.CancelAsync();
-        }
-
+        // Releasing the registration passes the session open, cancelling its search, and refuses every search from then on.
+        await _registration.DisposeAsync();
         _searchCancellation?.Dispose();
         _searchCancellation = null;
-        await _registration.DisposeAsync();
     }
 
     /// <summary>Takes the search the field sent for <paramref name="session"/> at <paramref name="revision"/>: the trigger, the search text, and the length of the field's text.</summary>
@@ -176,14 +175,17 @@ public sealed class DomTextSuggestions : IAsyncDisposable, IDomRegistrationHost<
     private static SuggestionsDescription DescribeSuggestions(TextSuggestionOptions options)
         => new() { Triggers = options.Triggers, List = options.List };
 
-    [SuppressMessage("Design", "CA1031", Justification = "A handler's failure is the owner's, logged under it, and leaves later sessions to be handled.")]
     private async Task EndAsync()
     {
-        if (!PassSearch())
+        if (PassSearch())
         {
-            return;
+            await RunEndHandlerAsync();
         }
+    }
 
+    [SuppressMessage("Design", "CA1031", Justification = "A handler's failure is the owner's, logged under it, and leaves later sessions to be handled.")]
+    private async Task RunEndHandlerAsync()
+    {
         try
         {
             await _endHandler();

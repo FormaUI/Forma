@@ -6,6 +6,7 @@ using Forma.Framework.Browser;
 using Forma.Framework.Browser.Interop;
 using Forma.Framework.Browser.Interop.Text;
 using Forma.Framework.Css;
+using Forma.Framework.Suggestions;
 
 using Microsoft.AspNetCore.Components;
 
@@ -17,6 +18,8 @@ public sealed partial class FormaTextBox : FormaInputBase<string?>, IDisableable
     private IDomObservation<AutofillWatchOptions, AutofillState>? _autofillState;
     private bool _isAutofilled;
     private DomTextEdits _edits = default!;
+    private ISuggestionProvider? _offeredSuggestions;
+    private CompositeSuggestionProvider? _suggestionProvider;
 
     /// <summary>The placeholder text shown when the input is empty.</summary>
     [Parameter] public string? Placeholder { get; set; }
@@ -42,8 +45,20 @@ public sealed partial class FormaTextBox : FormaInputBase<string?>, IDisableable
     /// <summary>How wide the box stands, where null fills the space it is given.</summary>
     [Parameter] public CssLength? Width { get; set; }
 
+    /// <summary>The provider of the suggestions the box offers as the reader types one of its triggers.</summary>
+    [Parameter] public ISuggestionProvider? Suggestions { get; set; }
+
+    private FormaSuggestionList? SuggestionList { get; set; }
+
     private bool HasLabel
         => !string.IsNullOrWhiteSpace(Label);
+
+    // A statically rendered box offers nothing, rendering as a box with no provider does.
+    private bool IsOffering
+        => _suggestionProvider is not null && RendererInfo.IsInteractive;
+
+    private string SuggestionListId
+        => $"{ElementId}-suggestions";
 
     /// <inheritdoc />
     protected override bool HasFieldContainer
@@ -150,6 +165,18 @@ public sealed partial class FormaTextBox : FormaInputBase<string?>, IDisableable
                 ArgumentOutOfRangeException.ThrowIfGreaterThan(lowerBound, maxLength, nameof(Options));
             }
         }
+
+        // An email box gives a script no caret to find a stretch at or write a suggestion in.
+        if (Suggestions is not null && Options.Type is TextInputType.Email)
+        {
+            throw new InvalidOperationException($"A {nameof(FormaTextBox)} of {nameof(TextInputType)}.{nameof(TextInputType.Email)} can't offer {nameof(Suggestions)}, since an email box has no caret a script can read or write at.");
+        }
+
+        if (!ReferenceEquals(Suggestions, _offeredSuggestions))
+        {
+            _suggestionProvider = Suggestions is null ? null : new CompositeSuggestionProvider(Suggestions);
+            _offeredSuggestions = Suggestions;
+        }
     }
 
     /// <inheritdoc />
@@ -164,6 +191,12 @@ public sealed partial class FormaTextBox : FormaInputBase<string?>, IDisableable
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await _edits.SyncAsync(RootElement, CurrentValueAsString, EditOptions);
+
+        // A disabled or read-only box offers nothing, and one made so closes its list.
+        if (IsOffering && SuggestionList is { } suggestionList && !IsDisposed)
+        {
+            await suggestionList.SyncAsync(RootElement, shouldOffer: !Disabled && !ReadOnly);
+        }
 
         // Taken away while its text synced, it has no context left to watch the field through.
         if (IsDisposed)

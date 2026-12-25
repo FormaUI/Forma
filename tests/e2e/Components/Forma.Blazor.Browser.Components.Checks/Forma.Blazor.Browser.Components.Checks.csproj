@@ -30,6 +30,7 @@
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Icons\Forma.Framework.Icons.csproj" />
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Input\Forma.Framework.Input.csproj" />
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Share\Forma.Framework.Share.csproj" />
+        <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Suggestions\Forma.Framework.Suggestions.csproj" />
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Toolbar\Forma.Framework.Toolbar.csproj" />
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Composer.Extensibility\Forma.Framework.Composer.Extensibility.csproj" />
         <ProjectReference Include="..\..\..\..\src\Framework\Forma.Framework.Media\Forma.Framework.Media.csproj" />

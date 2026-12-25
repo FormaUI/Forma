@@ -7,6 +7,34 @@ document states, such as a design or a skill, is kept by that document, and its 
 changes keeps its entry, marked superseded and linked to the entry that replaces it. A change that would reverse a
 decision goes to the maintainer first. The entries whose date no record shows follow the dated ones.
 
+## A search that never reached .NET closes its list
+
+*December 25, 2026, by the session building step 5 of [the suggestions plan](suggestions-implementation-plan.md), on
+the step's independent review, a departure the plan records.*
+
+- **Decided:** where the browser's report of a search fails, as it does while a Server circuit is down, and the search
+  is still its session's latest, the browser ends the session and closes the list. The reader's next key in the
+  stretch opens a new session, which searches once the pause passes.
+- **Why:** nothing answers a search that never reached .NET, so its list otherwise stays open, busy or showing an
+  older answer that can't be chosen, until the reader edits the stretch.
+- **Turned down:** sending each open session's latest search again as the circuit reconnects, which adds a resync path
+  to the engine for a list the reader can reopen by typing.
+
+## A field's suggestions read a stretch typed before they attached
+
+*December 25, 2026, by the session building step 5 of [the suggestions plan](suggestions-implementation-plan.md), a
+departure from [the suggestions design](suggestions-design.md#where-a-stretch-starts-and-ends) the plan records.*
+
+- **Decided:** the browser reads the stretch at the caret as a field's suggestions attach, where the field holds the
+  focus and the registration is the field's first or replaces one whose list was open. A stretch typed before the
+  field's scripts loaded then opens the list, as the field's edits take the text typed before they listened.
+- **Why:** a page whose scripts load after the reader starts typing, as an interactive page can on a slow connection,
+  otherwise opens no list until the next key, and a list kept open as its registration is replaced stays open.
+- **Turned down:** reading the stretch as every registration attaches to a field holding the focus, which opens a
+  list the reader never typed for where a field made editable again holds its caret after an old stretch, since
+  moving the caret alone never opens the list; and reading it after an input alone, as the design states, which leaves
+  that page's list closed.
+
 ## The Android JDK's checksums are pinned in the repository
 
 *December 25, 2026, by a session, as Adoptium took its API offline over a security incident.*

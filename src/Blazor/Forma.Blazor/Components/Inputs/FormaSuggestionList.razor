@@ -1,0 +1,85 @@
+@namespace Forma.Blazor.Components.Inputs
+@inherits FormaComponentBase
+
+@{
+    // An option is named by its label and described by its description, its icon's label and why it is unavailable, so the description
+    // drawn beside the label is read once.
+    RenderFragment<SuggestionRow> option = row =>
+        @<div id="@GetOptionId(row.Index)"
+              class="@(row.IsTooLong ? "forma-suggestion-option forma-suggestion-option-unavailable" : "forma-suggestion-option")"
+              role="option"
+              aria-setsize="@row.SetSize"
+              aria-posinset="@(row.Index + 1)"
+              aria-labelledby="@GetLabelId(row.Index)"
+              aria-describedby="@GetOptionDescribedBy(row)"
+              aria-disabled="@(row.IsTooLong ? "true" : null)"
+              data-forma-suggestion-text="@row.Suggestion.Text">
+            @if (row.Suggestion.Icon is { } icon)
+            {
+                <span class="forma-suggestion-icon"><FormaIcon Icon="icon" Size="IconSize.Small" /></span>
+            }
+            <span id="@GetLabelId(row.Index)" class="forma-suggestion-label" dir="auto">@row.Suggestion.Label</span>
+            @if (row.Suggestion.Description is not null || row.IsTooLong)
+            {
+                <span id="@GetDescriptionId(row.Index)" class="forma-suggestion-description" aria-hidden="true">
+                    @if (row.Suggestion.Description is { } description)
+                    {
+                        <span dir="auto">@description</span>
+                    }
+                    @if (row.IsTooLong)
+                    {
+                        <span class="forma-suggestion-unavailable">@L["Too long for this field"]</span>
+                    }
+                </span>
+            }
+            @if (row.Suggestion.IconLabel is { } iconLabel)
+            {
+                <span id="@GetIconLabelId(row.Index)" hidden>@iconLabel</span>
+            }
+        </div>;
+}
+
+@* A manual popover, which the browser opens beside the trigger, places and closes; a press on it keeps the focus in the field. *@
+<div id="@ListId" class="forma-suggestion-list" popover="manual" @ref="ListElement">
+    <div class="forma-suggestion-panel">
+        <div id="@ListboxId"
+             class="@ListboxClass"
+             role="listbox"
+             aria-label="@L["Suggestions"]"
+             data-forma-search-revision="@_answer?.Search.Revision">
+            @if (_answer is { } answer)
+            {
+                @foreach (var run in answer.Runs)
+                {
+                    @if (run.Group is { } group)
+                    {
+                        var headingId = GetHeadingId(run.Position);
+                        <div class="forma-suggestion-group" role="group" aria-labelledby="@headingId">
+                            <div id="@headingId" class="forma-suggestion-heading" role="presentation" dir="auto">@group</div>
+                            @foreach (var row in run.Rows)
+                            {
+                                @option(row)
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        @if (run.FollowsGroup)
+                        {
+                            <div class="forma-suggestion-separator" role="presentation"></div>
+                        }
+                        @foreach (var row in run.Rows)
+                        {
+                            @option(row)
+                        }
+                    }
+                }
+            }
+        </div>
+        @if (PanelNote is { } note)
+        {
+            <div class="forma-suggestion-note">@note</div>
+        }
+    </div>
+</div>
+<div class="forma-suggestion-status" role="status">@StatusText</div>

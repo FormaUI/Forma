@@ -1,0 +1,69 @@
+@page "/text-box/suggestions"
+@rendermode InteractiveServer
+@using Forma.Blazor.Components.Inputs
+@using Forma.Blazor.Showcase.Features.Suggestions
+@using Forma.Framework.Suggestions
+@inject TimeProvider Clock
+
+<h1>FormaTextBox</h1>
+<p class="description">@L["A plain single-line text field: the box every Forma input draws, without the floating label and validation chrome FormaField adds. It needs no surrounding form, which is what makes it the one to reach for in a toolbar, a filter row or a grid cell."]</p>
+
+<div class="demo-section">
+    <h2>@L["Mentions and Dynamic Tags"]</h2>
+    <p class="description">@L["Typing @ opens a list at the caret: the members whose name holds what follows it, and the tags a host fills in as it sends the text. The arrow keys move through the list, Enter or a click writes the suggestion chosen, and Escape closes it."]</p>
+    <div class="demo-box">
+        <FormaTextBox @bind-Value="_subject" Label="@L["Subject"]" Suggestions="_suggestions" />
+        <p class="demo-note">@L["Value"]: <code>@_subject</code></p>
+    </div>
+</div>
+
+<div class="demo-section">
+    <h2>@L["Within a Length Limit"]</h2>
+    <p class="description">@L["A suggestion that would make the text longer than the box allows stays in the list, shown unavailable, and the list says why."]</p>
+    <div class="demo-box">
+        <FormaTextBox @bind-Value="_shortSubject" Label="@L["Short Subject"]" Options="LimitedOptions" Suggestions="_suggestions" />
+    </div>
+</div>
+
+@code {
+    private static readonly TextBoxOptions LimitedOptions = new() { MaxLength = 20 };
+
+    private CompositeSuggestionProvider _suggestions = default!;
+    private string? _subject;
+    private string? _shortSubject;
+
+    /// <inheritdoc />
+    protected override Type LocaleSourceType
+        => typeof(FormaTextBoxPage);
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+        => _suggestions = new CompositeSuggestionProvider(
+            new ShowcaseMemberSuggestions(() => L["Members"].Value, GetTeam),
+            new ShowcaseTagSuggestions(() => L["Dynamic Tags"].Value, GetDynamicTags));
+
+    // Each member works in one of four teams.
+    private string GetTeam(int member)
+        => (member % 4) switch
+        {
+            0 => L["Design"].Value,
+            1 => L["Sales"].Value,
+            2 => L["Support"].Value,
+            _ => L["Engineering"].Value,
+        };
+
+    // Each tag is described by the value it stands for now, in the reader's language.
+    private IReadOnlyList<Suggestion> GetDynamicTags()
+    {
+        var now = Clock.GetLocalNow();
+        var culture = CultureState.Culture;
+
+        return
+        [
+            new("@year", L["Year"].Value) { Description = now.ToString("yyyy", culture), Icon = Glyph.Category },
+            new("@date", L["Date"].Value) { Description = now.ToString("D", culture), Icon = Glyph.Category },
+            new("@weekday", L["Weekday"].Value) { Description = now.ToString("dddd", culture), Icon = Glyph.Category },
+            new("@time", L["Time"].Value) { Description = now.ToString("t", culture), Icon = Glyph.Category },
+        ];
+    }
+}

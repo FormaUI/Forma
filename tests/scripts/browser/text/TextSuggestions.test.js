@@ -806,16 +806,19 @@ describe('TextSuggestions', () => {
             expect(reportsBesideSearches(report)).toEqual([['EndSuggestionsAsync', 1]]);
         });
 
-        it('closes the list on its owner\'s command, telling it nothing and answering that it was open', () => {
-            expect(offered.at(-1).dismiss()).toBe(true);
+        it('closes the list on its owner\'s command, telling it nothing', () => {
+            offered.at(-1).dismiss();
+
             expect(isShown()).toBe(false);
             expect(reportsBesideSearches(report)).toEqual([]);
         });
 
-        it('answers its owner\'s command that no list was open where none was', () => {
+        it('does nothing on its owner\'s command where no list is open', () => {
+            offered.at(-1).dismiss();
             offered.at(-1).dismiss();
 
-            expect(offered.at(-1).dismiss()).toBe(false);
+            expect(isShown()).toBe(false);
+            expect(reportsBesideSearches(report)).toEqual([]);
         });
 
         it('closes the list on a press outside it and the field, the press going on', () => {
@@ -848,6 +851,61 @@ describe('TextSuggestions', () => {
             pause();
 
             expect(searches(report)).toEqual([{ session: 1, revision: 1, trigger: '@', text: 'か', length: 5 }]);
+        });
+    });
+
+    describe('attaching', () => {
+        // The reader typed the text before the suggestions listened, so no input reached them.
+        function typeUnheard(text) {
+            field.focus();
+            field.value = text;
+            field.setSelectionRange(text.length, text.length);
+        }
+
+        it('opens a list for a stretch the reader typed before it attached to the field holding the focus', () => {
+            const report = vi.fn().mockResolvedValue(undefined);
+            typeUnheard('Hi @an');
+            offer({}, { report });
+            pause();
+
+            expect(searches(report)).toEqual([{ session: 1, revision: 1, trigger: '@', text: 'an', length: 6 }]);
+            expect(isShown()).toBe(true);
+        });
+
+        it('opens nothing for a stretch in a field that doesn\'t hold the focus as it attaches', () => {
+            const report = vi.fn().mockResolvedValue(undefined);
+            typeUnheard('@an');
+            field.blur();
+            offer({}, { report });
+            pause();
+
+            expect(searches(report)).toEqual([]);
+            expect(isShown()).toBe(false);
+        });
+
+        it('leaves the stretch at the caret closed as it replaces a registration whose list was closed', () => {
+            const report = vi.fn().mockResolvedValue(undefined);
+            const predecessor = offer({}, { report });
+            typeUnheard('@an');
+            offer({}, { report, predecessor });
+            predecessor.dispose();
+            pause();
+
+            expect(searches(report)).toEqual([]);
+            expect(isShown()).toBe(false);
+        });
+
+        it('carries an open list on as it replaces the registration that showed it', () => {
+            const report = vi.fn().mockResolvedValue(undefined);
+            const predecessor = offer({}, { report });
+            type('@an');
+            pause();
+            offer({}, { report, predecessor });
+            predecessor.dispose();
+            pause();
+
+            expect(searches(report).map(({ session, revision, text }) => ({ session, revision, text }))).toEqual([{ session: 1, revision: 1, text: 'an' }, { session: 2, revision: 2, text: 'an' }]);
+            expect(isShown()).toBe(true);
         });
     });
 
@@ -1009,12 +1067,44 @@ describe('TextSuggestions', () => {
             const failure = new Error('The circuit is gone.');
             const report = vi.fn().mockRejectedValue(failure);
             const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
-            offer({}, { report });
+            const suggestions = offer({}, { report });
             type('@an');
             pause();
-            await report.mock.results[0].value.catch(() => {});
+            await suggestions.reportsHandled();
 
             expect(errors).toHaveBeenCalledWith('Forma: the suggestions of owner o, registration 2.1 could not reach their owner.', failure);
+        });
+
+        it('closes the list of a search that never reached its owner until the reader types on', async () => {
+            const report = vi.fn().mockRejectedValueOnce(new Error('The circuit is down.')).mockResolvedValue(undefined);
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            const suggestions = offer({}, { report });
+            type('@an');
+            pause();
+            await suggestions.reportsHandled();
+
+            expect(isShown()).toBe(false);
+            expect(reportsBesideSearches(report)).toEqual([['EndSuggestionsAsync', 1]]);
+
+            type('@ana');
+            pause();
+
+            expect(isShown()).toBe(true);
+            expect(searches(report).at(-1)).toEqual({ session: 2, revision: 2, trigger: '@', text: 'ana', length: 4 });
+        });
+
+        it('keeps the list open for a later search of its session', async () => {
+            const report = vi.fn().mockRejectedValueOnce(new Error('The circuit is down.')).mockResolvedValue(undefined);
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            const suggestions = offer({}, { report });
+            type('@an');
+            pause();
+            type('@ana');
+            pause();
+            await suggestions.reportsHandled();
+
+            expect(isShown()).toBe(true);
+            expect(reportsBesideSearches(report)).toEqual([]);
         });
     });
 });
