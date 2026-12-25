@@ -16,7 +16,7 @@ function layOut(field, { scrollLeft = 0, scrollTop = 0 } = {}) {
 
 beforeEach(() => {
     document.body.innerHTML = '<textarea id="field" style="font-family: Georgia; font-size: 20px; line-height: 24px; letter-spacing: 1px; padding: 4px 6px; white-space: pre-wrap"></textarea>'
-        + '<input id="line" style="font-size: 16px; padding: 2px 8px">';
+        + '<input id="line" style="font-size: 16px; border: 1px solid; padding: 2px 8px">';
     characterBox = { left: 140, right: 152, top: 60, bottom: 84 };
     mirrorFrame = { left: 101, top: 51 };
     measured = null;
@@ -88,6 +88,19 @@ describe('CaretGeometry', () => {
             expect(measured.line.style.whiteSpace).toBe('pre');
             expect({ display: measured.mirror.style.display, alignItems: measured.mirror.style.alignItems, height: measured.mirror.style.height })
                 .toEqual({ display: 'flex', alignItems: 'center', height: '76px' });
+        });
+
+        it('lays a single-line field\'s mirror over its padding box, whatever client box its engine reports', () => {
+            const field = document.querySelector('#line');
+            field.value = 'Hi @ana';
+            layOut(field);
+            // Chromium reports a text box's client box without its padding.
+            sizeScroller(field, { clientLeft: 9, clientWidth: 284 });
+
+            const rect = new CaretGeometry(field).measure(3);
+
+            expect({ left: measured.mirror.style.left, width: measured.mirror.style.width }).toEqual({ left: '101px', width: '284px' });
+            expect(rect.x).toBe(140);
         });
 
         it('measures the position at the reading-start edge of the character after it, as wide as nothing and as tall as its text', () => {

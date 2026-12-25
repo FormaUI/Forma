@@ -37,7 +37,7 @@ export class CaretGeometry {
     measure(offset) {
         const field = this.#field;
         const style = getComputedStyle(field);
-        const bounds = field.getBoundingClientRect();
+        const view = this.#measureView(style);
         const isRightToLeft = style.direction === 'rtl';
         const paddingInline = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
         const paddingBlock = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
@@ -51,10 +51,10 @@ export class CaretGeometry {
 
         Object.assign(mirror.style, {
             position: 'fixed',
-            left: `${bounds.left + field.clientLeft}px`,
-            top: `${bounds.top + field.clientTop}px`,
+            left: `${view.left}px`,
+            top: `${view.top}px`,
             boxSizing: 'content-box',
-            width: `${Math.max(0, field.clientWidth - paddingInline)}px`,
+            width: `${Math.max(0, view.width - paddingInline)}px`,
             border: '0',
             margin: '0',
             overflow: 'hidden',
@@ -66,7 +66,7 @@ export class CaretGeometry {
         const line = field.ownerDocument.createElement('div');
 
         if (field instanceof HTMLInputElement) {
-            Object.assign(mirror.style, { display: 'flex', alignItems: 'center', height: `${Math.max(0, field.clientHeight - paddingBlock)}px` });
+            Object.assign(mirror.style, { display: 'flex', alignItems: 'center', height: `${Math.max(0, view.height - paddingBlock)}px` });
             Object.assign(line.style, { whiteSpace: 'pre', flex: 'none', minWidth: '100%' });
         }
 
@@ -85,17 +85,35 @@ export class CaretGeometry {
             // The character is measured against the mirror, so a transformed ancestor that moves the mirror moves its character with it.
             const frame = mirror.getBoundingClientRect();
             const box = character.getClientRects()[0] ?? character.getBoundingClientRect();
-            const viewLeft = bounds.left + field.clientLeft;
-            const viewTop = bounds.top + field.clientTop;
             const edge = (isRightToLeft ? box.right : box.left) - frame.left;
-            const x = clamp(viewLeft + edge - field.scrollLeft, viewLeft, viewLeft + field.clientWidth);
-            const top = clamp(viewTop + box.top - frame.top - field.scrollTop, viewTop, viewTop + field.clientHeight);
-            const bottom = clamp(viewTop + box.bottom - frame.top - field.scrollTop, viewTop, viewTop + field.clientHeight);
+            const x = clamp(view.left + edge - field.scrollLeft, view.left, view.right);
+            const top = clamp(view.top + box.top - frame.top - field.scrollTop, view.top, view.bottom);
+            const bottom = clamp(view.top + box.bottom - frame.top - field.scrollTop, view.top, view.bottom);
 
             return new DOMRect(x, top, 0, bottom - top);
         } finally {
             mirror.remove();
         }
+    }
+
+    /**
+     * The part of the field its text shows in, its padding box less a scroll bar, in the viewport's coordinates. A text box's is read
+     * from its borders, since Chromium counts a text box's padding out of the client box it reports.
+     * @param {CSSStyleDeclaration} style The field's computed style.
+     * @returns {DOMRect}
+     */
+    #measureView(style) {
+        const field = this.#field;
+        const bounds = field.getBoundingClientRect();
+
+        if (field instanceof HTMLInputElement) {
+            const left = parseFloat(style.borderLeftWidth);
+            const top = parseFloat(style.borderTopWidth);
+
+            return new DOMRect(bounds.left + left, bounds.top + top, bounds.width - left - parseFloat(style.borderRightWidth), bounds.height - top - parseFloat(style.borderBottomWidth));
+        }
+
+        return new DOMRect(bounds.left + field.clientLeft, bounds.top + field.clientTop, field.clientWidth, field.clientHeight);
     }
 }
 
