@@ -25,6 +25,33 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## The text field driver and the three composer fixes are designed
+
+*December 25, 2026, by the maintainer, approving a session's three proposals and its answers to their questions. · In force*
+
+- **Decided:** the release after `1.0.0-rc.5` builds three designs, each written into its design document in the
+  change that first builds it:
+  - [A host's request 62](REQUESTS.md#62-a-text-field-driven-by-a-hosts-component-tests) is answered by
+    `Forma.Framework.Browser.Testing`, a Framework package whose `TextFieldDriver` stands in for the edits script
+    under bUnit. It's Forma's test helper `TextFieldProbe`, renamed and made public whole, and Forma's own tests use
+    it in its place. It depends on `Forma.Framework.Browser.Interop` at exactly its version. A host's test leaves the
+    input router's script to bUnit's loose mode, as the package's README shows.
+  - The composer awaits the task of the host's `ValueChanged` handler, and the document bound when it completes
+    answers the change, the undo or the redo, as
+    [the first two composer fixes](#three-composer-fixes-wait-for-100-rc5) need. A refused undo is taken as the
+    host's bind. A handler's exception goes to the renderer, as any event handler's does. A form's settle doesn't wait
+    for a handler under way.
+  - The markup a paste or a drop brings goes through the registered sanitizer before the canvas takes it, as
+    [the third composer fix](#three-composer-fixes-wait-for-100-rc5) needs. The browser's sanitizer still runs first,
+    and the canvas drops the declarations that change nothing it shows.
+- **Why:** each design fixes its fault where it starts, and adds to the public contract only what its fault needs.
+  A throwing handler is a fault the host has to see, which breaks only a host whose handler throws unseen, under
+  [Forma's contract changes before `1.0.0` wherever a better design calls for it](#formas-contract-changes-before-100-wherever-a-better-design-calls-for-it).
+- **Turned down:** a test package named for bUnit, `Forma.Framework.Browser.BUnit`; a driver that also answers the
+  input router's script; logging a throwing handler and going on; a settle that waits for a handler under way; moving
+  the history back for a refused undo; sending a transfer's markup to .NET without the browser's pass; and dropping a
+  paste's declarations that change what the canvas shows.
+
 ## `1.0.0-rc.5` ships without the text field driver and the three composer fixes
 
 *December 25, 2026, by the maintainer, taking a session's recommendation. · In force*
@@ -2305,6 +2332,7 @@ declaration to its own package. · Superseded in part by [A locale file format i
 
 ### Releases and packages
 
+- [The text field driver and the three composer fixes are designed](#the-text-field-driver-and-the-three-composer-fixes-are-designed)
 - [`1.0.0-rc.5` ships without the text field driver and the three composer fixes](#100-rc5-ships-without-the-text-field-driver-and-the-three-composer-fixes)
 - [A push to `candidate` packs the release's packages whatever its change reaches](#a-push-to-candidate-packs-the-releases-packages-whatever-its-change-reaches)
 - [Three composer fixes wait for `1.0.0-rc.5`](#three-composer-fixes-wait-for-100-rc5)

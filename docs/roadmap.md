@@ -79,13 +79,13 @@ Steps 1 to 7 are on `dev`, and step 8 is on its integration branch, NVDA's run o
 
 A package a host's bUnit tests type into Forma's text fields with, holding an edit unsent and then releasing it, as
 [a host's request 62](../REQUESTS.md#62-a-text-field-driven-by-a-hosts-component-tests) asks. It's planned for
-the release after `1.0.0-rc.5`, as [the decision](../DECISIONS.md#100-rc5-ships-without-the-text-field-driver-and-the-three-composer-fixes) records, its design drafted for the maintainer's approval.
+the release after `1.0.0-rc.5`, as [the decision](../DECISIONS.md#100-rc5-ships-without-the-text-field-driver-and-the-three-composer-fixes) records, and [designed](../DECISIONS.md#the-text-field-driver-and-the-three-composer-fixes-are-designed).
 
 ### 40. Three composer fixes
 
 An asynchronous host's answer to an undo or a redo, a refused change's selections, and the markup a paste or a drop
 brings, each set out in [the decision](../DECISIONS.md#three-composer-fixes-wait-for-100-rc5). They're planned for
-the release after `1.0.0-rc.5`, as [the later decision](../DECISIONS.md#100-rc5-ships-without-the-text-field-driver-and-the-three-composer-fixes) records, their designs drafted for the maintainer's approval.
+the release after `1.0.0-rc.5`, as [the later decision](../DECISIONS.md#100-rc5-ships-without-the-text-field-driver-and-the-three-composer-fixes) records, and [designed](../DECISIONS.md#the-text-field-driver-and-the-three-composer-fixes-are-designed).
 
 ### 41. One type for a range of text
 
