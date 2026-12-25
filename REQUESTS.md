@@ -74,11 +74,11 @@ with what the code does and its state. A request answered in `1.0.0-preview.27` 
 
 ### 59. Suggestions opened by a typed character
 
-*In progress · `1.0.0-rc.5` carries the parts on `dev`, and step 8 of its plan is unscheduled*
+*In progress · `1.0.0-rc.5` carries the parts on `dev`, and step 8 of its plan*
 
 - **Asked by:** a second host.
 - **What the code does:** `FormaTextBox`, `FormaTextArea` and the composer's editors offer a host's suggestions as a trigger is typed, and the composer's rich text editor shows a stretch of its text a host's plugin matches by the label the plugin gives. The host asks for a list of its own opened at the caret as a character it names is typed, narrowed by what is typed after it, each narrowing answered by the host, and the choice replacing what was typed with the text the host gives; and for the composer to show a stretch of its text the host matches by a label the host gives, the document keeping the text itself.
-- **Where it stands:** Designed and approved, as [the suggestions design](docs/accepted/suggestions-design.md) states; its contract, `Forma.Framework.Suggestions`, and the anchored popover's visual viewport implemented for `1.0.0-rc.5`, the browser's half of a suggestion session implemented, suggestions in `FormaTextBox`, `FormaTextArea` and the composer's editors and labeled text in the composer implemented for `1.0.0-rc.5`, and step 8 of [its plan](docs/accepted/suggestions-implementation-plan.md) open.
+- **Where it stands:** Designed and approved, as [the suggestions design](docs/accepted/suggestions-design.md) states; its contract, `Forma.Framework.Suggestions`, and the anchored popover's visual viewport implemented for `1.0.0-rc.5`, the browser's half of a suggestion session implemented, suggestions in `FormaTextBox`, `FormaTextArea` and the composer's editors and labeled text in the composer implemented for `1.0.0-rc.5`, and step 8 of [its plan](docs/accepted/suggestions-implementation-plan.md), its checks, built for `1.0.0-rc.5`, NVDA's run of them still to pass, landing once [Dev-Workflows' request 35](#dev-workflows-35-the-documents-actions-metadata-loads-in-a-github-run) is answered.
 
 ### 58. A toast seen above an open modal dialog
 
