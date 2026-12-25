@@ -63,6 +63,14 @@ Scenario[] scenarios =
     new("A date and a time under one label", "he", "/he/date-time-picker", DateTimePickerNames("מתחיל", "תאריך", "שעה")),
     new("A currency input and its currency", "en", "/currency-input", CurrencyInputCurrency("Price")),
     new("A currency input and its currency", "he", "/he/currency-input", CurrencyInputCurrency("מחיר")),
+    new("A text box's suggestions", "en", "/text-box/suggestions", TextBoxSuggestions("Subject", "Suggestions", "2 suggestions")),
+    new("A text box's suggestions", "he", "/he/text-box/suggestions", TextBoxSuggestions("נושא", "הצעות", "שתי הצעות")),
+    new("A text area's suggestions in a modal dialog", "en", "/text-area/suggestions",
+        DialogTextAreaSuggestions("Write a Reply", "Message", "Suggestions", "2 suggestions")),
+    new("A text area's suggestions in a modal dialog", "he", "/he/text-area/suggestions",
+        DialogTextAreaSuggestions("כתיבת תשובה", "הודעה", "הצעות", "שתי הצעות")),
+    new("The composer canvas's suggestions", "en", "/composer/suggestions", CanvasSuggestions("Suggestions", "2 suggestions")),
+    new("The composer canvas's suggestions", "he", "/he/composer/suggestions", CanvasSuggestions("הצעות", "שתי הצעות")),
 ];
 
 using var playwright = await Playwright.CreateAsync().ConfigureAwait(false);
@@ -255,6 +263,52 @@ static Step[] CurrencyInputCurrency(string label)
     return [
         new("open the page", null, []),
         new("focus the amount", page => page.Locator(".forma-currency-input").First.FocusAsync(), [label, "spin button", "USD"]),
+    ];
+}
+
+// The first text box offering suggestions on its page: the field named as a combobox, then the members a handle's start finds.
+static Step[] TextBoxSuggestions(string label, string listName, string count)
+{
+    return [
+        new("open the page", null, []),
+        new("focus the field", page => page.GetByLabel(label, new() { Exact = true }).First.FocusAsync(), [label, "combo box"]),
+        .. MemberSuggestions(listName, count, "@yael.bi"),
+    ];
+}
+
+// The text area in the modal dialog its page opens: the members a handle's start finds, listed inside the dialog.
+static Step[] DialogTextAreaSuggestions(string button, string label, string listName, string count)
+{
+    return [
+        new("open the page", null, []),
+        new("open the dialog", page => page.GetByRole(AriaRole.Button, new() { Name = button, Exact = true }).ClickAsync(), ["dialog"]),
+        new("focus the field", page => page.GetByRole(AriaRole.Dialog).GetByLabel(label, new() { Exact = true }).FocusAsync(), [label, "edit"]),
+        .. MemberSuggestions(listName, count, "@yael.bi"),
+    ];
+}
+
+// The first composer's canvas on its page, its caret at the end of its text: the members a handle's start finds.
+static Step[] CanvasSuggestions(string listName, string count)
+{
+    return [
+        new("open the page", null, []),
+        new("focus the canvas at its end", async page =>
+        {
+            await page.Locator(".forma-composer-rich-text-canvas").First.FocusAsync().ConfigureAwait(false);
+            await page.Keyboard.PressAsync("Control+End").ConfigureAwait(false);
+        }, ["edit"]),
+        .. MemberSuggestions(listName, count, " @yael.bi"),
+    ];
+}
+
+// A handle's start typed: the count the status speaks once the provider answers, then the list's name and each option as the down
+// arrow makes it active, with its place among the list's options, each spoken once.
+static Step[] MemberSuggestions(string listName, string count, string typed)
+{
+    return [
+        new("type a handle's start", page => page.Keyboard.TypeAsync(typed), [count], TimeSpan.FromSeconds(15)),
+        new("make the first suggestion active", page => page.Keyboard.PressAsync("ArrowDown"), [listName, "Yael Bianchi", "1 of 2"]),
+        new("make the second suggestion active", page => page.Keyboard.PressAsync("ArrowDown"), ["Yael Biton", "2 of 2"]),
     ];
 }
 
