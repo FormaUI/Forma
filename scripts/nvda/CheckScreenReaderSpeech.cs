@@ -98,9 +98,14 @@ foreach (var scenario in scenarios)
     var page = await browser.NewPageAsync(new() { ViewportSize = new() { Width = 1280, Height = 1000 } }).ConfigureAwait(false);
     await page.BringToFrontAsync().ConfigureAwait(false);
 
+    // A step's speech runs until the next step begins, so whether a step heard an utterance it expects once more than once is read then.
+    (Step Step, int Mark)? previous = null;
+
     foreach (var step in scenario.Steps)
     {
         var mark = speech.Count;
+        failureCount += RecordRepeat(previous, mark);
+        previous = (step, mark);
 
         try
         {
@@ -141,7 +146,26 @@ foreach (var scenario in scenarios)
         }
     }
 
+    failureCount += RecordRepeat(previous, speech.Count);
     await page.CloseAsync().ConfigureAwait(false);
+}
+
+// Records a step that heard one of the utterances it expects once more than once before the next step began, and counts it as a failure.
+int RecordRepeat((Step Step, int Mark)? spoken, int end)
+{
+    if (spoken is not ({ IsHeardOnce: true } step, var start) || speech.GetFirstRepeatedUtterance(start, end, step.Expect) is not { } repeated)
+    {
+        return 0;
+    }
+
+    transcript.AppendLine(CultureInfo.InvariantCulture, $"## {step.Description}: repeated \"{repeated.Text}\"");
+
+    foreach (var utterance in repeated.HeardUtterances)
+    {
+        transcript.AppendLine(CultureInfo.InvariantCulture, $"  {utterance.Sequence,4}  {utterance.Text}");
+    }
+
+    return 1;
 }
 
 await File.WriteAllTextAsync(positionalArguments[2], transcript.ToString()).ConfigureAwait(false);
@@ -306,9 +330,9 @@ static Step[] CanvasSuggestions(string listName, string count)
 static Step[] MemberSuggestions(string listName, string count, string typed)
 {
     return [
-        new("type a handle's start", page => page.Keyboard.TypeAsync(typed), [count], TimeSpan.FromSeconds(15)),
-        new("make the first suggestion active", page => page.Keyboard.PressAsync("ArrowDown"), [listName, "Yael Bianchi", "1 of 2"]),
-        new("make the second suggestion active", page => page.Keyboard.PressAsync("ArrowDown"), ["Yael Biton", "2 of 2"]),
+        new("type a handle's start", page => page.Keyboard.TypeAsync(typed), [count], TimeSpan.FromSeconds(15), IsHeardOnce: true),
+        new("make the first suggestion active", page => page.Keyboard.PressAsync("ArrowDown"), [listName, "Yael Bianchi", "1 of 2"], IsHeardOnce: true),
+        new("make the second suggestion active", page => page.Keyboard.PressAsync("ArrowDown"), ["Yael Biton", "2 of 2"], IsHeardOnce: true),
     ];
 }
 
@@ -370,9 +394,12 @@ static Task PressBoxAsync(IPage page, int section, int item)
 /// <summary>A page in a culture, and the steps taken on it.</summary>
 internal sealed record Scenario(string Name, string Culture, string Path, Step[] Steps);
 
-/// <summary>An action, and the utterances it must be followed by, in order.</summary>
+/// <summary>An action, and the utterances it must be followed by, in order, each heard once where the step says so.</summary>
 /// <remarks>A step with no action opens the scenario's page.</remarks>
-internal sealed record Step(string Description, Func<IPage, Task>? Act, string[] Expect, TimeSpan? Timeout = null);
+internal sealed record Step(string Description, Func<IPage, Task>? Act, string[] Expect, TimeSpan? Timeout = null, bool IsHeardOnce = false);
+
+/// <summary>An expected utterance heard more than once, and what the step heard.</summary>
+internal sealed record Repeat(string Text, IReadOnlyList<Utterance> HeardUtterances);
 
 /// <summary>One utterance the recorder wrote.</summary>
 internal sealed record Utterance(int Sequence, string Text);
@@ -410,6 +437,27 @@ internal sealed class SpeechLog(string path)
         }
     }
 
+    /// <summary>The first expected utterance matched more than once among those recorded from the start up to the end.</summary>
+    public Repeat? GetFirstRepeatedUtterance(int start, int end, string[] expectedUtterances)
+    {
+        var heardUtterances = Read().Skip(start).Take(end - start).ToList();
+
+        foreach (var text in expectedUtterances)
+        {
+            var words = WordsOf(text);
+
+            if (heardUtterances.Sum(utterance => words.Matches(utterance.Text).Count) > 1)
+            {
+                return new Repeat(text, heardUtterances);
+            }
+        }
+
+        return null;
+    }
+
+    private static Regex WordsOf(string text)
+        => new($@"(?<!\w){Regex.Escape(text)}(?!\w)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
     private static string? GetFirstMissingUtterance(List<Utterance> heardUtterances, string[] expectedUtterances)
     {
         var index = 0;
@@ -417,7 +465,7 @@ internal sealed class SpeechLog(string path)
 
         foreach (var text in expectedUtterances)
         {
-            var words = new Regex($@"(?<!\w){Regex.Escape(text)}(?!\w)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            var words = WordsOf(text);
             Match? match = null;
 
             for (; index < heardUtterances.Count; index++, offset = 0)
