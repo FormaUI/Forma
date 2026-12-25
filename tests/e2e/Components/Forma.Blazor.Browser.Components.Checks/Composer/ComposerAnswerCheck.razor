@@ -1,0 +1,46 @@
+@page "/{Runtime}/composer-answer"
+@using Forma.Blazor.Components.Composer
+@using Forma.Framework.Composer.Documents
+@using Forma.Framework.Composer.Plugins
+
+@* A rich text composer whose host's handler takes the document it was given last once its answers are given, holding them while the
+   check holds them, with the document the host holds and the one its handler was given last written where the check reads them. *@
+<FormaComposer Id="check" Value="_document" ValueChanged="TakeAsync" ValueExpression="() => _document" Plugins="RichText" />
+<output id="result">@(_document?.Content)</output>
+<output id="received">@(_received?.Content)</output>
+<output id="answers">@(_answers.Task.IsCompleted ? "given" : "held")</output>
+<button id="hold" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="Hold">Hold Answers</button>
+<button id="release" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="Release">Give Answers</button>
+
+@code {
+    private static readonly ComposerDefinition RichText = ComposerDefinition.Create(composer => composer
+        .AddRichTextEditor(editor => editor.TryAddDefaultFeatures())
+        .TryAddDefaultPlugins());
+
+    private TaskCompletionSource _answers = CreateGiven();
+    private ComposerDocument? _document = new(ComposerDocumentFormat.Html, "<p>Draft text</p>");
+    private ComposerDocument? _received;
+
+    // The host renders as its handler first awaits, binding the document it held, and takes the document it was given last once its
+    // answers are given.
+    private async Task TakeAsync(ComposerDocument document)
+    {
+        _received = document;
+        await _answers.Task;
+        _document = _received;
+    }
+
+    private void Hold()
+        => _answers = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private void Release()
+        => _answers.TrySetResult();
+
+    private static TaskCompletionSource CreateGiven()
+    {
+        var answers = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        answers.SetResult();
+
+        return answers;
+    }
+}

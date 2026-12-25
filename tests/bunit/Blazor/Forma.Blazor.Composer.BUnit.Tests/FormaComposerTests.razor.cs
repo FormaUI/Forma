@@ -67,6 +67,17 @@ public sealed partial class FormaComposerTests
         public static ComposerDocument TrimEnd(ComposerDocument document)
             => document with { Content = document.Content.TrimEnd() };
 
+        /// <summary>The document the host binds unchanged, as a host taking what it's given does.</summary>
+        public static ComposerDocument Keep(ComposerDocument document)
+            => document;
+
+        /// <summary>Binds a document of the host's own, as a host loading its next record does.</summary>
+        public void Load(ComposerDocument document)
+        {
+            Document = document;
+            StateHasChanged();
+        }
+
         protected override void OnInitialized()
             => Document = Initial;
 

@@ -451,21 +451,29 @@ render adds no undo step. Two documents are the same where their format, their c
 attachments are, the attachments compared item by item, so a host binding back a copy of the document the composer
 raised, in a list of its own, adds no state.
 
-**A document the host binds in answer to the composer's own change takes that change's place.** A document the host
-binds after the composer raised a change of its own answers that change, since a host that binds the composer renders it
-again once the change reaches it. The rule takes that render for granted: a host whose handler renders nothing has the
-next document it binds taken as its answer.
+**A document the host binds in answer to the composer's own change takes that change's place.** The composer invokes
+the host's `ValueChanged` handler itself and keeps the task it returns. Until every handler it started has completed,
+the composer's document is its own: a document the host binds meanwhile, as the first render of a host whose handler
+awaits binds the document from before the change, changes nothing it shows or records. The document the host has bound
+once its handlers complete answers the changes raised while they ran, since Blazor renders a host whose handler
+completes before the task the composer awaits completes. A handler that completes as it's invoked, before its host has
+rendered, as one within an event whose renders the renderer runs once the event's handler returns, is answered once the
+composer has rendered after it.
 
-- **An answer other than the change's document,** as a host normalizing what it takes binds, replaces the state the
-  change recorded, keeping that state's two selections, so an undo of the change takes one step and a redo comes back to
-  the host's document.
-- **An answer the same as the change's document** leaves the state as it is.
-- **The document the composer held before the change,** as a host refusing the change binds, undoes the change: the
-  state below stands as an undo of the change shows it, and nothing is left to redo. A host whose handler completes
-  after its render binds that document first too, so the change waits on, and the next other document the host binds
-  before the composer's next change, undo or redo takes the change's place as an answer does.
+- **An answer the same as the last change's document** leaves the states as they are.
+- **An answer other than the last change's document,** as a host normalizing what it takes binds, replaces the state
+  that change recorded, keeping that state's two selections, so an undo of the change takes one step and a redo comes
+  back to the host's document.
+- **The document the composer held before the first of the changes,** as a host refusing them binds, refuses them: they
+  come off the history, the state below them stands as an undo of them shows it, and nothing is left to redo.
 
-A document the host binds after its answer, or after an undo or a redo, is a state of its own, as above.
+An undo or a redo is answered the same way: its restored document stands, and any other document the host answers with
+is a state of its own, as is the document a host refusing the undo binds back. A document the host binds while no
+handler runs is a state of its own, as above.
+
+A handler that throws still completes the wait, and the composer hands its exception to the renderer through
+`ComponentBase.DispatchExceptionAsync`, as Blazor treats an event handler that throws, so it reaches the host's error
+boundary. A form's settle doesn't wait for a handler under way.
 
 **Each state keeps two selections:** its `Selection`, the caret as it stood when the state was committed, and its
 `PreviousSelection`, where the caret stood in the state below as the change to it began. A state the reader's typing

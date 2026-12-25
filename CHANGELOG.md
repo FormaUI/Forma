@@ -23,6 +23,38 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `formaui-net.Framework.Browser.Interop` at exactly its own version, a stable release's included. It answers
   [a host's request 62](REQUESTS.md#62-a-text-field-driven-by-a-hosts-component-tests).
 
+### Fixed issues
+
+- `FormaComposer` takes a host's answer to a change, an undo or a redo once the host's `ValueChanged` handler completes,
+  as [the suggestions design](docs/accepted/suggestions-design.md#history) and
+  [the composer design](docs/accepted/composer-design.md#37-what-the-host-binds) set out. While the handler runs, the
+  composer shows and records its own document, so under a host whose handler awaits before it takes the document, the
+  typing and the caret stay where they are, and an undo stands with its redo offered, where the host's first render
+  showed the document from before them. The document the host has bound once its handlers complete answers every change
+  raised meanwhile: the document from before the first refuses them all, and the next document the host binds is a
+  state of its own with no selection, where it took the refused change's place with that change's selections. An undo
+  or a redo the host answers with another document leaves the host's document a state of its own, under a host that
+  answers as it takes the document too. One change breaks what `1.0.0-rc.5` allowed:
+  - **An exception the host's `ValueChanged` handler throws goes to the renderer,** as an event handler's does, where
+    the composer dropped it, so a failing handler is seen. It reaches the host's error boundary, and under Interactive
+    Server with no boundary it ends the circuit. A host whose handler can fail and goes on catches what it throws:
+
+    ```csharp
+    private async Task SaveAsync(ComposerDocument body)
+    {
+        _body = body;
+
+        try
+        {
+            await _store.SaveAsync(body);
+        }
+        catch (StoreUnavailableException)
+        {
+            _isSaveFailed = true;
+        }
+    }
+    ```
+
 ## `1.0.0-rc.5`
 
 *December 25, 2026*

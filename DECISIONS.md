@@ -25,6 +25,39 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## The composer takes the host's answer once the host's handler completes
+
+*December 25, 2026, by the maintainer, approving a session's design, for `1.0.0-rc.6`; the answer to a handler that
+completes as it's invoked by the session building it. · In force*
+
+- **Decided:** the composer invokes the host's `ValueChanged` handler itself and keeps the task it returns, and holds
+  its own document while a handler it started runs, so a document the host binds meanwhile changes nothing it shows or
+  records. The document the host has bound once its handlers complete answers the changes, the undo or the redo they
+  were raised for. The last change's document lets the changes stand, the document before the first refuses them all,
+  with nothing left waiting, and any other takes the last change's place with its selections. An undo or a redo
+  answered with another document, a refusal of it among them, leaves the host's document a state of its own, as does a
+  document the host binds while no handler runs. A handler that completes as it's invoked, before its host has
+  rendered, is answered once the composer has rendered after it. A handler's exception goes to the renderer, and a
+  form's settle doesn't wait for a handler under way. The design is in
+  [the suggestions design](docs/accepted/suggestions-design.md#history) and
+  [the composer design](docs/accepted/composer-design.md#37-what-the-host-binds).
+- **Why:** `InputBase`'s `CurrentValue` discards the task of the host's handler, so the composer guessed the answer from
+  the binds alone. The first render of a host whose handler awaits bound the document from before an undo, a redo or a
+  change, which the canvas then showed, and a refused change waited on, so the host's next document took its place with
+  the refused change's selections. A handler that completes as it's invoked within an event has its host's render run
+  once the event's handler returns, after the handler's task completed, so answering it at once would take the
+  composer's own document as a normalizing host's answer and leave every change two undo steps.
+- **Turned down:** telling a late answer from a refusal by timing or by the document's reference; raising each change
+  only after the previous handler completes, which holds the bound value back; keeping `CurrentValue` and reading the
+  answer from a later render; logging a throwing handler and going on; a settle that waits for a handler under way; and
+  moving the history back for a refused undo. *By the session:* answering a handler that completes as it's invoked at
+  once whatever the host bound.
+- **Supersedes:** in part,
+  [A bind of the document before the composer's change undoes the change, which waits on for its answer](#a-bind-of-the-document-before-the-composers-change-undoes-the-change-which-waits-on-for-its-answer):
+  the change that waits on; and in part,
+  [A host's answer to the composer's change takes that change's place in its history](#a-hosts-answer-to-the-composers-change-takes-that-changes-place-in-its-history):
+  the first document the host binds as the answer.
+
 ## `1.0.0-rc.5` ships a field naming its suggestion list before a desktop screen reader's editing is checked
 
 *December 25, 2026, by the maintainer, taking a session's recommendation. · In force*
@@ -465,7 +498,7 @@ release ships in it. · In force*
 
 ## A bind of the document before the composer's change undoes the change, which waits on for its answer
 
-*December 24, 2026, by a session, from an independent review of the answer rule in the next entry, for `1.0.0-rc.4`. · In force*
+*December 24, 2026, by a session, from an independent review of the answer rule in the next entry, for `1.0.0-rc.4`. · Superseded in part by [The composer takes the host's answer once the host's handler completes](#the-composer-takes-the-hosts-answer-once-the-hosts-handler-completes): the change that waits on*
 
 - **Decided:** where the document a host binds after the composer's change is the one the composer held before it, the
   change is undone, the state below standing as an undo of the change shows it with nothing left to redo, and the
@@ -483,7 +516,7 @@ release ships in it. · In force*
 
 ## A host's answer to the composer's change takes that change's place in its history
 
-*December 24, 2026, by the maintainer, approving a session's proposal, for `1.0.0-rc.4`. · In force*
+*December 24, 2026, by the maintainer, approving a session's proposal, for `1.0.0-rc.4`. · Superseded in part by [The composer takes the host's answer once the host's handler completes](#the-composer-takes-the-hosts-answer-once-the-hosts-handler-completes): the first document the host binds as the answer*
 
 - **Decided:** the first document a host binds after the composer raised a change of its own answers that change. An
   answer other than the change's document, as a host normalizing what it takes binds, replaces the state the change
@@ -2436,6 +2469,7 @@ declaration to its own package. · Superseded in part by [A locale file format i
 
 ### The composer
 
+- [The composer takes the host's answer once the host's handler completes](#the-composer-takes-the-hosts-answer-once-the-hosts-handler-completes)
 - [The Preview's document stands in one element](#the-previews-document-stands-in-one-element)
 - [A label waits out a composition in its block](#a-label-waits-out-a-composition-in-its-block)
 - [A label's stored text is held under a name each page load makes](#a-labels-stored-text-is-held-under-a-name-each-page-load-makes)

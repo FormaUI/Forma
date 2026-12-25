@@ -97,8 +97,8 @@ public sealed partial class FormaComposer(
     // The document of the history's top state, as the composer last recorded or restored it, which a document the host binds leaves behind.
     private ComposerDocument? _recordedDocument;
 
-    // The composer's own change raised to the host, until a bind of the host's answers it.
-    private RaisedChange? _raisedChange;
+    // The host's answer to the documents the composer raised, until the host's handlers have completed and the composer has taken it.
+    private HostAnswer? _hostAnswer;
 
     /// <summary>The options of the composer.</summary>
     [Parameter] public ComposerOptions Options { get; set; } = ComposerOptions.Default;
@@ -376,9 +376,18 @@ public sealed partial class FormaComposer(
     {
         ArgumentNullException.ThrowIfNull(Options);
         ArgumentOutOfRangeException.ThrowIfLessThan(Options.MaxLength, 1, nameof(Options));
-        SanitizeValue();
-        TakeAnswer();
-        ReviseDocument();
+
+        // While the host's answer is awaited, the composer's document is its own, and the document the host binds waits to answer it.
+        if (_hostAnswer is { } hostAnswer)
+        {
+            hostAnswer.Bind(Value);
+            Value = hostAnswer.HeldDocument;
+        }
+        else
+        {
+            SanitizeValue();
+            ReviseDocument();
+        }
 
         if (_isInitialized)
         {
@@ -394,6 +403,13 @@ public sealed partial class FormaComposer(
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // A handler that completed as it was invoked has rendered its host by the composer's next render.
+        if (_hostAnswer is { RunningHandlers: 0, IsDueAfterRender: true } dueAnswer)
+        {
+            await TakeAnswerAsync(dueAnswer);
+            StateHasChanged();
+        }
+
         // The shell reads its title, notice and messages off the body, which the renderer creates as the shell renders.
         if (_dialog is not null && !_isDialogBodyReady && DialogBody is not null)
         {
@@ -567,11 +583,84 @@ public sealed partial class FormaComposer(
         return true;
     }
 
-    // The composer's document becomes the one given, at the next revision.
+    // The composer's document becomes the one given, at the next revision, and goes to the host where it differs from the bound value, as
+    // InputBase's CurrentValue sends it. The composer keeps the task of the host's handler, and holds its document until every handler it
+    // started has completed, so it takes the host's answer from the document the host has bound by then. A handler that completes as it's
+    // invoked without the host binding, as one within an event whose renders the renderer runs once the event's handler returns, has its
+    // answer taken once the composer has rendered after it.
     private void TakeDocument(ComposerDocument document)
     {
-        CurrentValue = document;
+        if (document == Value)
+        {
+            return;
+        }
+
+        var hostAnswer = _hostAnswer ??= new HostAnswer();
+        hostAnswer.HeldDocument = document;
+        hostAnswer.RunningHandlers++;
+        Value = document;
         ReviseDocument();
+
+        var bindsBefore = hostAnswer.Binds;
+        var handler = InvokeValueChangedAsync(document);
+        EditContext?.NotifyFieldChanged(FieldIdentifier);
+
+        if (handler.IsCompleted && ValueChanged.HasDelegate && hostAnswer.Binds == bindsBefore)
+        {
+            hostAnswer.IsDueAfterRender = true;
+        }
+
+        _ = AwaitHandlerAsync(handler, hostAnswer);
+    }
+
+    // The host's handler, with what it throws as it's invoked in the task it answers.
+    private async Task InvokeValueChangedAsync(ComposerDocument document)
+        => await ValueChanged.InvokeAsync(document);
+
+    // A handler that throws still completes its wait, and its exception goes to the renderer once the composer has taken the host's answer,
+    // as an event handler's does.
+    [SuppressMessage("Design", "CA1031", Justification = "A host's handler failing is the host's failure, handed to the renderer as it would be from an event.")]
+    private async Task AwaitHandlerAsync(Task handler, HostAnswer hostAnswer)
+    {
+        var isCompletedAsInvoked = handler.IsCompleted;
+
+        try
+        {
+            try
+            {
+                await handler;
+            }
+            finally
+            {
+                await CompleteHandlerAsync(hostAnswer, isCompletedAsInvoked);
+            }
+        }
+        catch (Exception exception)
+        {
+            await DispatchExceptionAsync(exception);
+        }
+    }
+
+    // The last of the host's handlers to complete has the composer take the host's answer, at once or once the composer has rendered. A
+    // handler that completed as it was invoked leaves the render to the step that raised its document, which renders the composer.
+    private async Task CompleteHandlerAsync(HostAnswer hostAnswer, bool isCompletedAsInvoked)
+    {
+        hostAnswer.RunningHandlers--;
+
+        if (hostAnswer.RunningHandlers > 0 || IsDisposed)
+        {
+            return;
+        }
+
+        if (!hostAnswer.IsDueAfterRender)
+        {
+            await TakeAnswerAsync(hostAnswer);
+        }
+
+        if (!isCompletedAsInvoked)
+        {
+            StateHasChanged();
+        }
     }
 
     // The revision moves on as the document differs from the one it stood at, compared by value, so a host binding an equal document
@@ -935,53 +1024,69 @@ public sealed partial class FormaComposer(
         return Task.CompletedTask;
     }
 
-    // The composer's own change goes on the history and, where it differs from the document bound, to the host, whose binds answer it.
+    // The composer's own change goes on the history and, where it differs from the document bound, to the host, whose answer is awaited
+    // with the changes raised since the last undo or redo.
     private void RaiseChange(ComposerDocument document, ComposerSelection? selection, ComposerSelection? previousSelection = null)
     {
         var documentBefore = CurrentDocument;
         Record(document, selection, previousSelection);
-        _raisedChange = document != Value ? new RaisedChange(new ComposerHistoryState(document, selection) { PreviousSelection = previousSelection }, documentBefore) : null;
+
+        if (document == Value)
+        {
+            return;
+        }
+
+        var hostAnswer = _hostAnswer ??= new HostAnswer();
+        hostAnswer.DocumentBeforeChanges ??= documentBefore;
+        hostAnswer.LastChange = new ComposerHistoryState(document, selection) { PreviousSelection = previousSelection };
+
+        if (!IsSameDocument(document, documentBefore))
+        {
+            hostAnswer.RecordedChanges++;
+        }
+
         TakeDocument(document);
     }
 
-    // A document the host binds after the composer raised its own change answers that change. The document before the change, as a host
-    // refusing the change binds, and as one whose handler completes after its render binds first, undoes the change with nothing left to
-    // redo, and the change waits on. Any other, as a host normalizing what it takes binds, takes the place of the state the change recorded,
-    // with its selections, so an undo of the change takes one step.
-    private void TakeAnswer()
+    // The document the host bound by the time its handlers completed becomes the composer's, and answers the changes they were raised for.
+    // The last change's document lets them stand. The document before the first refuses them: they come off the history, the state below
+    // them standing as an undo of them shows it, with nothing left to redo. Any other, as a host normalizing what it takes binds, takes the
+    // place of the state the last change recorded, with its selections, so an undo of the change takes one step. An undo's or a redo's
+    // document, answered by another, leaves the host's a state of its own, as any document the host binds is.
+    private async Task TakeAnswerAsync(HostAnswer hostAnswer)
     {
-        if (_raisedChange is not { } raisedChange)
+        if (!ReferenceEquals(_hostAnswer, hostAnswer))
         {
             return;
         }
 
-        var raisedState = raisedChange.State;
+        _hostAnswer = null;
 
-        if (IsSameDocument(CurrentDocument, raisedChange.DocumentBefore) && !IsSameDocument(CurrentDocument, raisedState.Document))
+        if (hostAnswer.HasBound)
         {
-            if (!raisedChange.IsUndone && IsSameDocument(_recordedDocument, raisedState.Document))
+            Value = hostAnswer.BoundDocument;
+        }
+
+        SanitizeValue();
+        ReviseDocument();
+
+        if (hostAnswer.LastChange is { } lastChange
+            && !IsSameDocument(CurrentDocument, lastChange.Document)
+            && IsSameDocument(_recordedDocument, lastChange.Document))
+        {
+            if (IsSameDocument(CurrentDocument, hostAnswer.DocumentBeforeChanges))
             {
-                UndoRecordedChange();
-                raisedChange.IsUndone = true;
+                TakeOffRefusedChanges(hostAnswer.RecordedChanges);
             }
-
-            return;
+            else
+            {
+                TakeOffRecordedState();
+                _history.Record(CurrentDocument, lastChange.Selection, lastChange.PreviousSelection);
+                _recordedDocument = CurrentDocument;
+            }
         }
 
-        _raisedChange = null;
-
-        if (!IsBoundDocumentStanding || !IsSameDocument(_recordedDocument, raisedChange.IsUndone ? raisedChange.DocumentBefore : raisedState.Document))
-        {
-            return;
-        }
-
-        if (!raisedChange.IsUndone)
-        {
-            TakeOffRecordedState();
-        }
-
-        _history.Record(CurrentDocument, raisedState.Selection, raisedState.PreviousSelection);
-        _recordedDocument = CurrentDocument;
+        await RealignEditorAsync();
     }
 
     // The history's last state comes off it, leaving the state below it on top as it was recorded.
@@ -997,10 +1102,18 @@ public sealed partial class FormaComposer(
         }
     }
 
-    // The history's last state is undone, the state below it taking the selection the undo shows, and nothing is left to redo.
-    private void UndoRecordedChange()
+    // The history's last states, as many as the refused changes recorded, are undone, the state below them taking the selection the undo
+    // shows, and nothing is left to redo.
+    private void TakeOffRefusedChanges(int recordedChanges)
     {
-        if (_history.Undo() is { } restoredState)
+        ComposerHistoryState? restoredState = null;
+
+        for (var undone = 0; undone < recordedChanges && _history.Undo() is { } belowState; undone++)
+        {
+            restoredState = belowState;
+        }
+
+        if (restoredState is not null)
         {
             _history.Record(restoredState.Document, restoredState.Selection);
         }
@@ -1014,12 +1127,18 @@ public sealed partial class FormaComposer(
     }
 
     // Every state goes on the history through here, once the document the host bound since the history's last state is a state of its own.
+    // A record of the document the change awaiting the host's answer raised is that change's state as the history now holds it.
     private void Record(ComposerDocument document, ComposerSelection? selection, ComposerSelection? previousSelection = null)
     {
         RecordBoundDocument();
 
         _history.Record(document, selection, previousSelection);
         _recordedDocument = document;
+
+        if (_hostAnswer is { LastChange: { } lastChange } hostAnswer && IsSameDocument(document, lastChange.Document))
+        {
+            hostAnswer.LastChange = new ComposerHistoryState(document, selection) { PreviousSelection = previousSelection ?? lastChange.PreviousSelection };
+        }
     }
 
     // A document the host bound since the history's last state becomes a state of its own, with no selection, since none was committed with
@@ -1112,10 +1231,13 @@ public sealed partial class FormaComposer(
             return;
         }
 
+        // The restored document is the history's top state before it goes to the host, so another document the host answers with, at once
+        // or once its handler completes, is a state of its own.
         var editor = _activeEditor;
-        _raisedChange = null;
-        TakeDocument(Sanitize(restoredState.Document));
-        _recordedDocument = CurrentDocument;
+        var restoredDocument = Sanitize(restoredState.Document);
+        _hostAnswer?.ForgetChanges();
+        _recordedDocument = restoredDocument;
+        TakeDocument(restoredDocument);
 
         await RealignEditorAsync();
 
@@ -1248,15 +1370,52 @@ public sealed partial class FormaComposer(
     /// <summary>The selection the editor held as a dialog opened, and the revision of the document it was taken in.</summary>
     private readonly record struct DialogSelection(ComposerSelection Selection, int Revision);
 
-    /// <summary>The composer's own change raised to the host: the state it recorded, and the document the composer held before it.</summary>
-    private sealed class RaisedChange(ComposerHistoryState state, ComposerDocument documentBefore)
+    /// <summary>The host's answer the composer awaits to the documents it raised: the handlers still running, the composer's document
+    /// meanwhile, the changes raised since the last undo or redo, and the document the host bound last.</summary>
+    private sealed class HostAnswer
     {
-        public ComposerHistoryState State { get; } = state;
+        /// <summary>How many of the host's handlers the composer started that haven't completed.</summary>
+        public int RunningHandlers { get; set; }
 
-        public ComposerDocument DocumentBefore { get; } = documentBefore;
+        /// <summary>The document the composer raised last, which it shows and records whatever the host binds meanwhile.</summary>
+        public ComposerDocument? HeldDocument { get; set; }
 
-        /// <summary>Whether a bind of <see cref="DocumentBefore"/> undid the change.</summary>
-        public bool IsUndone { get; set; }
+        /// <summary>Whether the answer is taken once the composer has rendered after the host's handlers completed.</summary>
+        public bool IsDueAfterRender { get; set; }
+
+        /// <summary>The document the composer held before the first of the changes, or null where none was raised.</summary>
+        public ComposerDocument? DocumentBeforeChanges { get; set; }
+
+        /// <summary>The last change's state, as the history holds it, or null where none was raised.</summary>
+        public ComposerHistoryState? LastChange { get; set; }
+
+        /// <summary>How many states the changes put on the history.</summary>
+        public int RecordedChanges { get; set; }
+
+        /// <summary>How many times the host bound a document while its handlers ran.</summary>
+        public int Binds { get; private set; }
+
+        /// <summary>Whether the host bound a document while its handlers ran.</summary>
+        public bool HasBound
+            => Binds > 0;
+
+        /// <summary>The document the host bound last.</summary>
+        public ComposerDocument? BoundDocument { get; private set; }
+
+        /// <summary>Takes a document the host bound.</summary>
+        public void Bind(ComposerDocument? document)
+        {
+            BoundDocument = document;
+            Binds++;
+        }
+
+        /// <summary>Drops the changes, which an undo or a redo leaves answered by nothing the host binds.</summary>
+        public void ForgetChanges()
+        {
+            DocumentBeforeChanges = null;
+            LastChange = null;
+            RecordedChanges = 0;
+        }
     }
 
     /// <summary>The edits of the editor in the surface, joined to the composer until the editor leaves.</summary>

@@ -2923,6 +2923,255 @@
         }
     }
 
+    public sealed class HostAnswers
+    {
+        private const string TextEntryPath = "./_content/forma/browser/scripts/operations/TextEntry.js";
+
+        private static readonly ComposerOptions OnChange = new() { PlainTextUpdateOn = TextUpdate.Change };
+
+        [Fact]
+        public async Task Should_keep_an_undo_shown_with_its_redo_offered_while_the_host_s_handler_runs()
+        {
+            // Arrange — "hello!" typed after "hello" and answered, then the host's handler held before it takes each document
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldDriver(ctx);
+            ctx.JSInterop.SetupModule(TextEntryPath).Setup<JsonElement>("readSelection", _ => true).SetResult(InteropAnswer.Of(new TextRange { Start = 6, End = 6 }));
+            var cut = ctx.Render<NormalizingHost>(parameters => parameters
+                .Add(p => p.Initial, new ComposerDocument(ComposerDocumentFormat.PlainText, "hello"))
+                .Add(p => p.Normalize, NormalizingHost.Keep)
+                .Add(p => p.Options, OnChange));
+            var composer = cut.FindComponent<FormaComposer>();
+            await fields.ChangeAsync(cut.Find("textarea"), "hello!");
+            var gate = new TaskCompletionSource();
+            cut.Render(parameters => parameters.Add(p => p.Gate, gate));
+
+            // Act
+            await cut.InvokeAsync(() => composer.Instance.HandleCommandAsync(ComposerCommands.Undo));
+            var held = Read(cut, fields);
+            await cut.ReleaseAsync(gate.SetResult);
+
+            // Assert — the undone document stands, with its redo offered, before the host's handler completes and after
+            Assert.Equal((("hello", "hello", false), ("hello", "hello", false)), (held, Read(cut, fields)));
+
+            static (string? Content, string Text, bool IsRedoDisabled) Read(IRenderedComponent<NormalizingHost> cut, TextFieldDriver fields)
+                => (cut.FindComponent<FormaComposer>().Instance.Value?.Content, fields.GetText(cut.Find("textarea")), cut.Find("button[aria-label=Redo]").HasAttribute("disabled"));
+        }
+
+        [Fact]
+        public async Task Should_keep_the_editor_s_text_while_the_host_s_handler_runs()
+        {
+            // Arrange — the host's handler held before it takes each document
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldDriver(ctx);
+            ctx.JSInterop.SetupModule(TextEntryPath).Setup<JsonElement>("readSelection", _ => true).SetResult(InteropAnswer.Of(new TextRange { Start = 6, End = 6 }));
+            var history = new ComposerHistory();
+            var gate = new TaskCompletionSource();
+            var cut = ctx.Render<NormalizingHost>(parameters => parameters
+                .Add(p => p.Initial, new ComposerDocument(ComposerDocumentFormat.PlainText, "hello"))
+                .Add(p => p.Normalize, NormalizingHost.Keep)
+                .Add(p => p.Options, OnChange)
+                .Add(p => p.History, history)
+                .Add(p => p.Gate, gate));
+            var composer = cut.FindComponent<FormaComposer>();
+
+            // Act
+            await fields.ChangeAsync(cut.Find("textarea"), "hello!");
+            var held = (composer.Instance.Value?.Content, fields.GetText(cut.Find("textarea")));
+            await cut.ReleaseAsync(gate.SetResult);
+
+            // Assert — the typing stands while the handler runs, and once it completes, as one undo step
+            Assert.Equal((("hello!", "hello!"), ("hello!", "hello!", true)), (held, (composer.Instance.Value?.Content, fields.GetText(cut.Find("textarea")), history.CanUndo)));
+        }
+
+        [Fact]
+        public async Task Should_redo_to_a_document_the_host_binds_after_refusing_a_change_with_no_selection()
+        {
+            // Arrange — "!" typed after "hello" and taken, then "?" typed before it and refused by the host, which binds back "hello!", then
+            // the host loads another document
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldDriver(ctx);
+            var textEntry = ctx.JSInterop.SetupModule(TextEntryPath);
+            var selection = textEntry.Setup<JsonElement>("readSelection", _ => true);
+            var cut = ctx.Render<NormalizingHost>(parameters => parameters
+                .Add(p => p.Initial, new ComposerDocument(ComposerDocumentFormat.PlainText, "hello"))
+                .Add(p => p.Normalize, document => document.Content.Contains('?', StringComparison.Ordinal) ? document with { Content = "hello!" } : document)
+                .Add(p => p.Options, OnChange));
+            var composer = cut.FindComponent<FormaComposer>();
+            var textarea = cut.Find("textarea");
+            fields.Select(textarea, 5, 5);
+            selection.SetResult(InteropAnswer.Of(new TextRange { Start = 6, End = 6 }));
+            await fields.ChangeAsync(textarea, "hello!");
+            fields.Select(textarea, 0, 0);
+            selection.SetResult(InteropAnswer.Of(new TextRange { Start = 1, End = 1 }));
+            await fields.ChangeAsync(textarea, "?hello!");
+            await cut.InvokeAsync(() => cut.Instance.Load(new ComposerDocument(ComposerDocumentFormat.PlainText, "other")));
+
+            // Act
+            await cut.InvokeAsync(() => composer.Instance.HandleCommandAsync(ComposerCommands.Undo));
+            var undone = composer.Instance.Value?.Content;
+            var written = CountWrittenSelections(textEntry);
+            await cut.InvokeAsync(() => composer.Instance.HandleCommandAsync(ComposerCommands.Redo));
+
+            // Assert — the undo goes back to "hello!", and the redo to "other" writes no caret, rather than where the refused typing ended
+            Assert.Equal(("hello!", "other", written), (undone, composer.Instance.Value?.Content, CountWrittenSelections(textEntry)));
+
+            static int CountWrittenSelections(BunitJSModuleInterop textEntry)
+                => textEntry.Invocations.Count(invocation => invocation.Identifier == "writeSelection");
+        }
+
+        [Fact]
+        public async Task Should_answer_the_changes_raised_while_the_host_s_handler_runs_together()
+        {
+            // Arrange — under a host binding back each document with the white space it ends in trimmed, its handler held, "hello!" and then
+            // "hello!  " are typed after "hello" and committed
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldDriver(ctx);
+            var selection = ctx.JSInterop.SetupModule(TextEntryPath).Setup<JsonElement>("readSelection", _ => true);
+            var history = new ComposerHistory();
+            var gate = new TaskCompletionSource();
+            var cut = ctx.Render<NormalizingHost>(parameters => parameters
+                .Add(p => p.Initial, new ComposerDocument(ComposerDocumentFormat.PlainText, "hello"))
+                .Add(p => p.Normalize, NormalizingHost.TrimEnd)
+                .Add(p => p.Options, OnChange)
+                .Add(p => p.History, history)
+                .Add(p => p.Gate, gate));
+            var composer = cut.FindComponent<FormaComposer>();
+            var textarea = cut.Find("textarea");
+            selection.SetResult(InteropAnswer.Of(new TextRange { Start = 6, End = 6 }));
+            await fields.ChangeAsync(textarea, "hello!");
+            selection.SetResult(InteropAnswer.Of(new TextRange { Start = 8, End = 8 }));
+            await fields.ChangeAsync(textarea, "hello!  ");
+
+            // Act
+            await cut.ReleaseAsync(gate.SetResult);
+            var answered = (composer.Instance.Value?.Content, history.CanRedo);
+            await cut.InvokeAsync(() => composer.Instance.HandleCommandAsync(ComposerCommands.Undo));
+
+            // Assert — the host's document takes the last change's place, which merges into the first, so one undo goes back to "hello"
+            Assert.Equal((("hello!", false), "hello", false), (answered, composer.Instance.Value?.Content, history.CanUndo));
+        }
+
+        [Fact]
+        public async Task Should_take_every_change_raised_while_the_host_s_handler_runs_off_once_the_host_refuses_them()
+        {
+            // Arrange — under a host binding back "hello" for each document, its handler held, "hello!" and then "hello!?" are typed after
+            // "hello" and committed
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldDriver(ctx);
+            ctx.JSInterop.SetupModule(TextEntryPath).Setup<JsonElement>("readSelection", _ => true).SetResult(InteropAnswer.Of(new TextRange { Start = 6, End = 6 }));
+            var history = new ComposerHistory();
+            var gate = new TaskCompletionSource();
+            var initial = new ComposerDocument(ComposerDocumentFormat.PlainText, "hello");
+            var cut = ctx.Render<NormalizingHost>(parameters => parameters
+                .Add(p => p.Initial, initial)
+                .Add(p => p.Normalize, _ => initial)
+                .Add(p => p.Options, OnChange)
+                .Add(p => p.History, history)
+                .Add(p => p.Gate, gate));
+            var composer = cut.FindComponent<FormaComposer>();
+            var textarea = cut.Find("textarea");
+            await fields.ChangeAsync(textarea, "hello!");
+            await fields.ChangeAsync(textarea, "hello!?");
+
+            // Act
+            await cut.ReleaseAsync(gate.SetResult);
+
+            // Assert — the editor shows "hello" again, with nothing to undo or redo
+            Assert.Equal(("hello", "hello", false, false), (composer.Instance.Value?.Content, fields.GetText(cut.Find("textarea")), history.CanUndo, history.CanRedo));
+        }
+
+        [Fact]
+        public async Task Should_undo_a_change_raised_within_an_event_in_one_step_under_a_host_normalizing_each_document()
+        {
+            // Arrange — under a host binding back each document with the white space it ends in trimmed, as it takes it, the attachment of
+            // "hello  " is removed by a click, whose renders the renderer runs once the click's handler returns
+            using var ctx = new FormaComposerTests();
+            var history = new ComposerHistory();
+            var cut = ctx.Render<NormalizingHost>(parameters => parameters
+                .Add(p => p.Initial, new ComposerDocument(ComposerDocumentFormat.PlainText, "hello  ") { Attachments = [new ResourceInfo("/files/brief.pdf")] })
+                .Add(p => p.Normalize, NormalizingHost.TrimEnd)
+                .Add(p => p.History, history));
+            var composer = cut.FindComponent<FormaComposer>();
+            await cut.Find("button[aria-label='Remove brief.pdf']").ClickAsync(new());
+            var answered = (composer.Instance.Value?.Content, composer.Instance.Value?.Attachments.Count);
+
+            // Act
+            await cut.InvokeAsync(() => composer.Instance.HandleCommandAsync(ComposerCommands.Undo));
+
+            // Assert — the host's document took the removal's place, so one undo brings the attachment back, the host trimming the
+            // document as it takes it
+            Assert.Equal((("hello", 0), ("hello", 1), false), (answered, (composer.Instance.Value?.Content, composer.Instance.Value?.Attachments.Count), history.CanUndo));
+        }
+
+        [Fact]
+        public async Task Should_take_another_document_the_host_answers_an_undo_with_as_a_state_of_its_own()
+        {
+            // Arrange — under a host binding back each document with the white space it ends in trimmed, as it takes it, "!" is typed after
+            // "hello  ", which the host bound as it loaded
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldDriver(ctx);
+            ctx.JSInterop.SetupModule(TextEntryPath).Setup<JsonElement>("readSelection", _ => true).SetResult(InteropAnswer.Of(new TextRange { Start = 8, End = 8 }));
+            var cut = ctx.Render<NormalizingHost>(parameters => parameters
+                .Add(p => p.Initial, new ComposerDocument(ComposerDocumentFormat.PlainText, "hello  "))
+                .Add(p => p.Normalize, NormalizingHost.TrimEnd)
+                .Add(p => p.Options, OnChange));
+            var composer = cut.FindComponent<FormaComposer>();
+            await fields.ChangeAsync(cut.Find("textarea"), "hello  !");
+
+            // Act
+            await cut.InvokeAsync(() => composer.Instance.HandleCommandAsync(ComposerCommands.Undo));
+
+            // Assert — the host's "hello" stands in answer to the undo as a state of its own, which offers the undo back past it and no redo
+            Assert.Equal(("hello", false, true), (composer.Instance.Value?.Content, cut.Find("button[aria-label=Undo]").HasAttribute("disabled"), cut.Find("button[aria-label=Redo]").HasAttribute("disabled")));
+        }
+
+        [Fact]
+        public async Task Should_hand_what_the_host_s_handler_throws_to_the_renderer()
+        {
+            // Arrange — a host whose handler fails
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldDriver(ctx);
+            ctx.JSInterop.SetupModule(TextEntryPath).Setup<JsonElement>("readSelection", _ => true).SetResult(InteropAnswer.Of(new TextRange { Start = 6, End = 6 }));
+            var document = new ComposerDocument(ComposerDocumentFormat.PlainText, "hello");
+            var cut = ctx.Render(@<FormaComposer Value="document"
+                                                ValueExpression="() => document"
+                                                ValueChanged="@((ComposerDocument changed) => Task.FromException(new InvalidOperationException("The host's handler failed.")))"
+                                                Options="OnChange" />);
+            var composer = cut.FindComponent<FormaComposer>();
+
+            // Act
+            await fields.ChangeAsync(cut.Find("textarea"), "hello!");
+
+            // Assert — the renderer has the failure, and the composer took its own document
+            Assert.True(ctx.Renderer.UnhandledException.IsCompletedSuccessfully);
+            Assert.Equal(("The host's handler failed.", "hello!"), ((await ctx.Renderer.UnhandledException).Message, composer.Instance.Value?.Content));
+        }
+
+        [Fact]
+        public async Task Should_take_a_document_the_host_binds_at_once_where_it_handles_no_change()
+        {
+            // Arrange — a host binding a document, with no handler, once "hello!" is typed after "hello"
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldDriver(ctx);
+            ctx.JSInterop.SetupModule(TextEntryPath).Setup<JsonElement>("readSelection", _ => true).SetResult(InteropAnswer.Of(new TextRange { Start = 6, End = 6 }));
+            var history = new ComposerHistory();
+            var document = new ComposerDocument(ComposerDocumentFormat.PlainText, "hello");
+            var cut = ctx.Render<FormaComposer>(parameters => parameters
+                .Add(p => p.Value, document)
+                .Add(p => p.ValueExpression, () => document)
+                .Add(p => p.Options, OnChange)
+                .Add(p => p.History, history));
+            await fields.ChangeAsync(cut.Find("textarea"), "hello!");
+
+            // Act
+            cut.Render(parameters => parameters.Add(p => p.Value, new ComposerDocument(ComposerDocumentFormat.PlainText, "other")));
+            await cut.InvokeAsync(() => cut.Instance.HandleCommandAsync(ComposerCommands.Undo));
+
+            // Assert — the host's document stood at once, so the undo goes back to the typing it replaced
+            Assert.Equal("hello!", cut.Instance.Value?.Content);
+        }
+    }
+
     public sealed class PluginDialogs
     {
         private sealed class TestModel
@@ -3698,6 +3947,33 @@
             // Assert — one undo goes back to the document before the insertion with "Content" selected again, and the redo comes back to
             // the host's document, rather than to the one the insertion raised
             Assert.Equal(("Initial Text", ("Initial Content", false, (8, 15)), "Initial Text"), (inserted, undone, composer.Instance.Value?.Content));
+        }
+
+        [Fact]
+        public async Task Should_undo_a_text_insertion_to_the_selection_it_went_over_under_a_host_answering_once_its_handler_completes()
+        {
+            // Arrange — the host's handler, held, binds back each document with the white space it ends in trimmed, and "Text  " goes over
+            // "Content" and is answered
+            using var ctx = new FormaComposerTests();
+            _ = new TextFieldDriver(ctx);
+            var textEntry = SetUpSelection(ctx);
+            var history = new ComposerHistory();
+            var gate = new TaskCompletionSource();
+            var cut = ctx.Render<NormalizingHost>(parameters => parameters
+                .Add(p => p.Initial, new ComposerDocument(ComposerDocumentFormat.PlainText, "Initial Content"))
+                .Add(p => p.Normalize, NormalizingHost.TrimEnd)
+                .Add(p => p.History, history)
+                .Add(p => p.Gate, gate));
+            var composer = cut.FindComponent<FormaComposer>();
+            await cut.InvokeAsync(async () => await ((IComposerInteraction)composer.Instance).TryInsertAsync(new TextInsertion { Text = "Text  " }));
+            await cut.ReleaseAsync(gate.SetResult);
+            var answered = composer.Instance.Value?.Content;
+
+            // Act
+            await cut.InvokeAsync(() => composer.Instance.HandleCommandAsync(ComposerCommands.Undo));
+
+            // Assert — one undo goes back to the document before the insertion with "Content" selected again
+            Assert.Equal(("Initial Text", "Initial Content", false, (8, 15)), (answered, composer.Instance.Value?.Content, history.CanUndo, GetWrittenSelections(textEntry).Last()));
         }
 
         [Fact]

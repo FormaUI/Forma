@@ -798,6 +798,57 @@ public sealed class ComposerTests
         }
     }
 
+    public sealed class ComposerAnswer(BrowserHost host)
+    {
+        /// <summary>The runtimes the composer takes a host's answer in, which it does on the .NET side: the Server and WebAssembly.</summary>
+        public static TheoryData<string> AnswerRuntimes { get; } = [.. ((string[])["server", "webassembly"]).Select(runtime => new TheoryDataRow<string>(runtime).WithTrait("Runtime", runtime))];
+
+        [Theory]
+        [MemberData(nameof(AnswerRuntimes))]
+        public async Task Should_keep_its_typing_its_undo_and_its_redo_on_the_canvas_while_the_host_s_handler_runs(string runtime)
+        {
+            // Arrange — the host's answers held, which its handler awaits after a render that binds the document it holds
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-answer");
+            await using var _ = context;
+            var result = page.Locator("#result");
+            var received = page.Locator("#received");
+            await page.Locator("#hold").DispatchEventAsync("click");
+            await Assertions.Expect(page.Locator("#answers")).ToHaveTextAsync("held");
+
+            // Act — " more" typed, then, its answer given, the text made bold and the answer held again, then undone and redone
+            await canvas.ClickAsync();
+            await PressWhenEnabledAsync(canvas, "End");
+            await WaitInPageAsync(page, "() => document.querySelector('#check .forma-composer-rich-text-canvas') === document.activeElement", DescribeFocus, null, "The canvas didn't take the focus");
+            await page.Keyboard.TypeAsync(" more");
+            await Assertions.Expect(received).ToHaveTextAsync("<p>Draft text more</p>");
+            await SettleAsync(page);
+            var typed = (await canvas.TextContentAsync(), await result.TextContentAsync());
+            await page.Locator("#release").DispatchEventAsync("click");
+            await Assertions.Expect(result).ToHaveTextAsync("<p>Draft text more</p>");
+            await PressWhenEnabledAsync(canvas, "ControlOrMeta+A");
+            await WaitInPageAsync(page, "() => getSelection().toString() === 'Draft text more'", DescribeSelection, null, "The canvas's text wasn't all selected");
+            await GetCommand(page, "Bold").ClickAsync();
+            await Assertions.Expect(result).ToHaveTextAsync("<p><b>Draft text more</b></p>");
+            await page.Locator("#hold").DispatchEventAsync("click");
+            await Assertions.Expect(page.Locator("#answers")).ToHaveTextAsync("held");
+            await GetCommand(page, "Undo").ClickAsync();
+            await Assertions.Expect(received).ToHaveTextAsync("<p>Draft text more</p>");
+            await SettleAsync(page);
+            var undone = (await canvas.Locator("b").CountAsync(), await GetCommand(page, "Redo").IsEnabledAsync());
+            await GetCommand(page, "Redo").ClickAsync();
+            await Assertions.Expect(received).ToHaveTextAsync("<p><b>Draft text more</b></p>");
+            await SettleAsync(page);
+            var redone = await canvas.Locator("b").CountAsync();
+            await page.Locator("#release").DispatchEventAsync("click");
+
+            // Assert — the canvas held the typing, the undo with its redo offered, and the redo while the handler ran, and the host took
+            // the redone document
+            Assert.Equal((("Draft text more", "<p>Draft text</p>"), (0, true), 1), (typed, undone, redone));
+            await Assertions.Expect(result).ToHaveTextAsync("<p><b>Draft text more</b></p>");
+            await Assertions.Expect(canvas.Locator("b")).ToHaveTextAsync("Draft text more");
+        }
+    }
+
     public sealed class ComposerText(BrowserHost host)
     {
         // Writes words into the composer of that id through its plugin's dialog, typed into the dialog's own field, the plugin row open.
