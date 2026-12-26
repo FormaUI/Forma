@@ -483,14 +483,14 @@ theme. It offers them in one of two layouts:
 Either way, the picker switches the page however the page is rendered:
 
 - **Interactive,** it calls the switch, and the page changes in place.
-- **Statically rendered,** it posts the choice to an endpoint the server maps, `MapFormaThemes()`, at the one address
-  `_forma/themes` under the document's base, which the picker and the endpoint share, so neither is told the other's
-  address. The lists
-  post from a form with an Apply button. Each group of buttons is a form of its own, which carries the other
-  choice in force, so a button posts its own choice beside it. The endpoint writes the store first, one revision
-  past the latest it knows of, then the cookie with that revision, and redirects back to the page, so a reader
-  with no script running still switches. A store that fails leaves the cookie holding the choice beside the
-  earlier revision, so the browser draws the new choice and the store keeps its earlier one.
+- **Statically rendered,** it posts the choice to an endpoint the server maps, `MapFormaThemes()`, at one address the
+  two share, so neither is told the other's: the endpoint answers at `_forma/themes` under the application's path
+  base, and the picker posts there under the document's base, which an application sets to that path base. The lists
+  post from a form with an Apply button. Each group of buttons is a form of its own, which carries the other choice in
+  force, so a button posts its own choice beside it. The endpoint writes the store first, one revision past the latest
+  it knows of, then the cookie with that revision, and redirects back to the page, so a reader with no script running
+  still switches. A store that fails leaves the cookie holding the choice beside the earlier revision, so the browser
+  draws the new choice and the store keeps its earlier one.
 
 ### A statically rendered picker's posts
 
