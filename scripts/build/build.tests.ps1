@@ -1629,6 +1629,26 @@ catch {
     $unbalanced = [pscustomobject]@{ Name = $unbalancedName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
+# A component's markup declares no span of its own, so in a sample whose @code block nests a record naming Bar, the
+# component names Bar beside the record.
+$markupNestedName = "a name in a type nested in a component's markup counts for the component too"
+
+try {
+    $module = Get-Module Forma.Build
+    $typeGraph = & $module {
+        $sample = @{ 'src/Sample/FormaThing.razor' = "<div></div>`n`n@code {`n    private sealed record Row(Bar Value);`n}`n"; 'src/Sample/Bar.cs' = "public class Bar`n{`n}`n" }
+        Get-TypeGraph -Path @($sample.Keys | Sort-Object) -NamingText $sample
+    }
+
+    $wrong = @(
+        if (-not $typeGraph.Users.ContainsKey('Bar@src/Sample/Bar') -or -not $typeGraph.Users['Bar@src/Sample/Bar'].Contains('FormaThing@src/Sample/FormaThing')) { "Bar was named by $(@($typeGraph.Users['Bar@src/Sample/Bar']) -join ', ') rather than by FormaThing among others" }
+    )
+    $markupNested = [pscustomobject]@{ Name = $markupNestedName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $markupNested = [pscustomobject]@{ Name = $markupNestedName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
 # The Linux tier copies the working tree as it stands, so its listing runs for real against a repository made for the
 # purpose: a file committed, one changed, one new, one deleted from the tree, and the build's output, which git ignores.
 $treeFolder = Join-Path $temporaryFolder "forma-tree-$([guid]::NewGuid().ToString('N'))"
@@ -2202,7 +2222,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
