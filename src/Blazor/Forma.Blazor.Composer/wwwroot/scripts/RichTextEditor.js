@@ -925,9 +925,11 @@ class RichTextEditor {
     }
 
     /**
-     * Puts sanitized markup in over a range, selecting past it, takes out of what it put in each declaration that changes nothing the
-     * canvas shows, other than those of the properties declared around it, as a drag's move does, and commits. A transfer still on its
-     * way to where this one goes, or into what it replaces, goes in past it, as it would at the caret this one leaves.
+     * Puts sanitized markup in over a range, takes out of what it put in each declaration that changes nothing the canvas shows, other
+     * than those of the properties declared around it, as a drag's move does, and commits. The selection goes past it where the canvas
+     * holds the focus and the reader's selection still stands where the transfer was to go, and the remembered selection does where it
+     * stands there; either left elsewhere stays where the reader put it. A transfer still on its way to where this one goes, or into
+     * what it replaces, goes in past it, as it would at the caret this one leaves.
      */
     #putMarkup(markup, range) {
         const around = range?.cloneRange();
@@ -935,33 +937,62 @@ class RichTextEditor {
         const declaredProperties = around ? this.#inline.declaredPropertiesOf(around) : new Set();
         const stylesBefore = new Map(Array.from(this.#canvas.element.querySelectorAll('[style]'), element => [element, element.getAttribute('style')]));
         const followingRanges = range ? this.#memory.heldWithin(range) : [];
-        const insertedNodes = this.#writer.insertHtmlAt(markup, range);
+        const selected = this.#canvas.currentRange();
+        const remembered = this.#memory.peek();
+        const isSelectionFollowing = range !== null && this.#holdsFocus() && selected !== null && RichTextEditor.#standsAt(selected, range);
+        const isMemoryFollowing = range !== null && !isSelectionFollowing && remembered !== null && RichTextEditor.#standsAt(remembered, range);
+        // A range moves as the insertion splits and joins the texts it stands in, where WebKit's selection keeps its offset in the text
+        // it stood in, so the reader's selection is kept as a range of its own, and put back where the selection left it.
+        const readerRange = !isSelectionFollowing && selected !== null && this.#canvas.contains(selected.startContainer) ? selected.cloneRange() : null;
+        const { insertedNodes, caret } = this.#writer.insertHtmlAt(markup, range);
 
         if (insertedNodes.length > 0) {
             const inserted = document.createRange();
             inserted.setStartBefore(insertedNodes[0]);
             inserted.setEndAfter(insertedNodes.at(-1));
-            // The caret the insertion left, a range of its own, moves as the styles dropped and the texts joined move what it stands by.
-            const selected = this.#canvas.currentRange();
-            const caret = selected && this.#canvas.contains(selected.startContainer) ? selected.cloneRange() : null;
 
+            // The caret is a live range, which moves as the styles dropped and the texts joined move what it stands by.
             this.#inline.dropRedundantStyles(inserted, declaredProperties, stylesBefore);
             this.#canvas.normalize();
+        }
 
-            if (caret) {
+        if (caret) {
+            if (isSelectionFollowing) {
                 const selection = window.getSelection();
                 selection.removeAllRanges();
-                selection.addRange(caret);
+                selection.addRange(caret.cloneRange());
                 this.#memory.save();
+            } else if (isMemoryFollowing) {
+                this.#memory.remember(caret);
+            }
 
-                for (const following of followingRanges) {
-                    following.setStart(caret.endContainer, caret.endOffset);
-                    following.collapse(true);
-                }
+            for (const following of followingRanges) {
+                following.setStart(caret.endContainer, caret.endOffset);
+                following.collapse(true);
             }
         }
 
+        const current = readerRange ? this.#canvas.currentRange() : null;
+
+        if (readerRange && (current === null || !RichTextEditor.#standsAt(current, readerRange))) {
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(readerRange);
+        }
+
         this.#flushContent();
+    }
+
+    /** Whether the canvas holds the focus. */
+    #holdsFocus() {
+        return this.#canvas.contains(this.#canvas.element.ownerDocument.activeElement);
+    }
+
+    // Whether a range stands where another does, at both of its ends.
+    static #standsAt(range, place) {
+        return range.startContainer.getRootNode() === place.startContainer.getRootNode()
+            && range.compareBoundaryPoints(Range.START_TO_START, place) === 0
+            && range.compareBoundaryPoints(Range.END_TO_END, place) === 0;
     }
 
     static #carriesContent(transfer) {

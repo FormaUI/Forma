@@ -1723,6 +1723,7 @@ describe('RichTextEditor', () => {
                 const handle = attach(editor, { owner });
                 const { answers, sent } = holdAnswers();
                 const { commits } = listenToCommits();
+                editor.focus();
                 placeCaret(5);
 
                 pasteMarkup('<b onclick="x()">Bold</b><script>x()</script>');
@@ -1736,6 +1737,89 @@ describe('RichTextEditor', () => {
                 expect(editor.innerHTML).toBe('<p>Hello<i>Kept</i> world</p>');
                 expect(commits).toEqual(['<p>Hello<i>Kept</i> world</p>']);
                 expect(TextSources.of(editor).selection()).toEqual({ start: 9, end: 9 });
+            });
+
+            // The engine the script tests run in leaves a range in the text a node is inserted into where the browser moves it past the
+            // node, so the reader's caret stands in another paragraph than the paste's place.
+            it('leaves the caret where the reader moved it and typed while the markup was on its way', async () => {
+                editor.innerHTML = '<p>Hello world</p><p>Second</p>';
+                const handle = attach(editor, { owner });
+                const { answers, sent } = holdAnswers();
+                editor.focus();
+                placeCaret(5);
+
+                pasteMarkup('<b>X</b>');
+                await sent(1);
+                const second = editor.querySelectorAll('p')[1].firstChild;
+                second.data = 'Second!';
+                selectWithin(second, 7, second, 7);
+                answers[0].resolve('<b>X</b>');
+                await handle.pasteCompletion;
+                const caret = window.getSelection().getRangeAt(0);
+
+                expect(editor.innerHTML).toBe('<p>Hello<b>X</b> world</p><p>Second!</p>');
+                expect([caret.startContainer, caret.startOffset, caret.collapsed]).toEqual([second, 7, true]);
+            });
+
+            it('leaves the caret past text pasted while the markup was on its way', async () => {
+                editor.innerHTML = '<p>Hello world</p><p>Second</p>';
+                const handle = attach(editor, { owner });
+                const { answers, sent } = holdAnswers();
+                editor.focus();
+                placeCaret(5);
+
+                pasteMarkup('<b>X</b>');
+                await sent(1);
+                const second = editor.querySelectorAll('p')[1].firstChild;
+                selectWithin(second, 6, second, 6);
+                editor.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: createTransfer({ 'text/plain': '!' }) }));
+                answers[0].resolve('<b>X</b>');
+                await handle.pasteCompletion;
+
+                expect(editor.innerHTML).toBe('<p>Hello<b>X</b> world</p><p>Second!</p>');
+                expect(TextSources.of(editor).selection()).toEqual({ start: 19, end: 19 });
+            });
+
+            it('leaves the selection outside the canvas once the focus left it, and the next insertion past the markup', async () => {
+                document.body.insertAdjacentHTML('beforeend', '<p id="outside">Elsewhere</p><button id="away">Away</button>');
+                const handle = attach(editor, { owner });
+                const { answers, sent } = holdAnswers();
+                editor.focus();
+                placeCaret(5);
+
+                pasteMarkup('<b>X</b>');
+                await sent(1);
+                document.querySelector('#away').focus();
+                const outside = document.querySelector('#outside').firstChild;
+                selectWithin(outside, 2, outside, 2);
+                answers[0].resolve('<b>X</b>');
+                await handle.pasteCompletion;
+                const selected = window.getSelection().anchorNode;
+                handle.exec('insertText', '!');
+
+                expect(selected).toBe(outside);
+                expect(editor.innerHTML).toBe('<p>Hello<b>X</b>! world</p>');
+            });
+
+            it('leaves the selection in the canvas where it stood once the focus left the canvas, and the next insertion past the markup', async () => {
+                document.body.insertAdjacentHTML('beforeend', '<button id="away">Away</button>');
+                const handle = attach(editor, { owner });
+                const { answers, sent } = holdAnswers();
+                editor.focus();
+                const text = editor.querySelector('p').firstChild;
+                placeCaret(5);
+
+                pasteMarkup('<b>X</b>');
+                await sent(1);
+                document.querySelector('#away').focus();
+                answers[0].resolve('<b>X</b>');
+                await handle.pasteCompletion;
+                const caret = window.getSelection().getRangeAt(0);
+                const stood = [caret.startContainer, caret.startOffset];
+                handle.exec('insertText', '!');
+
+                expect(stood).toEqual([text, 5]);
+                expect(editor.innerHTML).toBe('<p>Hello<b>X</b>! world</p>');
             });
 
             it('puts nothing in where the owner refused it', async () => {

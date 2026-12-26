@@ -13,15 +13,22 @@ export class ContentWriter {
         this.#memory = memory;
     }
 
-    /** Inserts markup over the remembered selection, appending at the end when none survives, and answers the nodes it inserted. */
+    /** Inserts markup over the remembered selection, appending at the end when none survives, and selects past it. */
     insertHtml(html) {
         if (!html) {
-            return [];
+            return;
         }
 
         this.#memory.restore();
+        const { caret } = this.insertHtmlAt(html, this.#usableRange());
 
-        return this.insertHtmlAt(html, this.#usableRange());
+        if (caret) {
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(caret);
+        }
+
+        this.#memory.save();
     }
 
     /**
@@ -34,7 +41,11 @@ export class ContentWriter {
         return this.#usableRange()?.cloneRange() ?? null;
     }
 
-    /** Inserts markup over a range of the canvas, appending at the end where the range is null, and answers the nodes it inserted. */
+    /**
+     * Inserts markup over a range of the canvas, appending at the end where the range is null, leaving the selection where it stands,
+     * and answers the nodes it inserted and the caret past them, the range itself collapsed there, which is null where it appended or
+     * inserted nothing.
+     */
     insertHtmlAt(html, range) {
         const template = document.createElement('template');
         template.innerHTML = html;
@@ -42,8 +53,7 @@ export class ContentWriter {
 
         if (!range) {
             this.#canvas.element.appendChild(template.content);
-            this.#memory.save();
-            return insertedNodes;
+            return { insertedNodes, caret: null };
         }
 
         range.deleteContents();
@@ -78,14 +88,10 @@ export class ContentWriter {
 
         if (lastNode) {
             range.collapse(true);
-            const selection = window.getSelection();
-            selection.removeAllRanges();
-            selection.addRange(range);
         }
-        this.#memory.save();
 
         // A trailing spacer paragraph dropped on the way is no longer what the insertion left.
-        return insertedNodes.filter(node => node.isConnected);
+        return { insertedNodes: insertedNodes.filter(node => node.isConnected), caret: lastNode ? range : null };
     }
 
     /** Inserts plain text over the remembered selection, appending at the end when none survives. */

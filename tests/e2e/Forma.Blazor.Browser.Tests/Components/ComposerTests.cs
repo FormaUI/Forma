@@ -1353,6 +1353,28 @@ public sealed class ComposerTests
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>XDraftY text</p>");
         }
 
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_keep_the_caret_where_the_writer_moved_it_while_a_paste_s_markup_was_on_its_way(string runtime)
+        {
+            // Arrange — the markup a paste sends .NET held in the page, as a slow connection carries it late
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text", page => InteropHold.InstallDeliveryAsync(page, "SanitizeMarkupAsync"));
+            await using var _ = context;
+            await PlaceCanvasCaretAsync(page, canvas);
+            await canvas.EvaluateAsync("canvas => { const transfer = new DataTransfer(); transfer.setData('text/html', '<b>X</b>'); transfer.setData('text/plain', 'X'); canvas.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true })); }");
+            await PressWhenEnabledAsync(canvas, "End");
+            await TypeInCanvasAsync(page, "!");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft text!</p>");
+
+            // Act — the paste's markup let through once the writer typed at the end, then typed on at once
+            await InteropHold.ReleaseAsync(page);
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft<b>X</b> text!</p>");
+            await page.Keyboard.TypeAsync("?");
+
+            // Assert — typed where the writer left the caret, rather than past the pasted markup
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft<b>X</b> text!?</p>");
+        }
+
         // Adds a box the check drags "Z" from, from outside any editor, as a drop from another page hands it.
         private static async Task AddDragSourceAsync(IPage page)
             => await page.EvaluateAsync("() => { const source = document.createElement('div'); source.id = 'drag-source'; source.draggable = true; source.textContent = 'Z'; source.style.cssText = 'position: fixed; inset-inline-end: 1rem; inset-block-end: 1rem; padding: 1rem; z-index: 1'; source.addEventListener('dragstart', event => event.dataTransfer.setData('text/plain', 'Z')); document.body.append(source); }");
