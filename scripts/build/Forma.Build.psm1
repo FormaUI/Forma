@@ -4527,7 +4527,8 @@ function ConvertTo-TypeNamingText {
 Indexes the types the product declares and the types and files naming each.
 
 .DESCRIPTION
-Each type is known by its name and the file declaring it, the file's path up to the first dot of its name, as Name@path.
+Each type is known by its name and the file declaring it, the file's path up to the first dot of its name, as Name@path;
+a partial type and a component, by its name and its project's folder, so that all its parts in the project are one type.
 In a file declaring a type by a name, the name stands for that type alone, and elsewhere for every type of the name; a
 name after a dot is a member's.
 
@@ -4537,26 +4538,30 @@ The repository's C# and Razor files, relative to its root with forward slashes; 
 .PARAMETER NamingText
 Each file's text as it names types, as ConvertTo-TypeNamingText gives it.
 
+.PARAMETER ProjectFolder
+The projects' folders, longest first, each ending in a slash.
+
 .OUTPUTS
-The files declaring each name, the types each file declares, the interfaces each type implements, the private nested
-types, the files naming each name, and the types naming each type.
+The files declaring each name, the types each file declares, each by its name, the interfaces each type implements, the
+private nested types, the files naming each name, and the types naming each type.
 #>
 function Get-TypeGraph {
     [CmdletBinding()]
     [OutputType([psobject])]
     param(
         [Parameter(Mandatory)] [AllowEmptyCollection()] [string[]] $Path,
-        [Parameter(Mandatory)] [hashtable] $NamingText
+        [Parameter(Mandatory)] [hashtable] $NamingText,
+        [AllowEmptyCollection()] [string[]] $ProjectFolder = @()
     )
 
     # The types the product declares, each by the files declaring it: a component by its markup and the code beside it,
     # and every class, record, struct, interface and enum by the code declaring it; the interfaces each implements; and
-    # the span of its file each declaration runs over, its braces. Each type is known by its name and the
-    # file declaring it, the file's path up to the first dot of its name, as Name@path: a component's markup and code
-    # declare one type, and two wrappers that each nest an AttachOptions declare two.
+    # the span of its file each declaration runs over, its braces. A component's markup and code declare one type, and
+    # two wrappers that each nest an AttachOptions declare two.
     $declaredBy = @{}
     $typesNamed = @{}
     $declares = @{}
+    $keyIn = @{}
     $implements = @{}
     $spans = @{}
     $component = @{}
@@ -4569,12 +4574,13 @@ function Get-TypeGraph {
         }
 
         $declarer = $file -replace '\.[^/]*$'
-        $names = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+        $project = $ProjectFolder | Where-Object { $file.StartsWith($_, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+        $keys = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
         $fileSpans = [System.Collections.Generic.List[object]]::new()
 
         if ($file -match '/(?<component>[A-Z]\w*)\.razor$') {
-            $null = $names.Add($Matches['component'])
-            $component[$file] = "$($Matches['component'])@$declarer"
+            $keys[$Matches['component']] = "$($Matches['component'])@$(if ($project) { $project } else { $declarer })"
+            $component[$file] = $keys[$Matches['component']]
         }
 
         $declarations = [regex]::Matches($NamingText[$file], '\b(?:class|record|struct|interface|enum)\s+(?<name>[A-Z]\w*)(?:<[^>{]*>)?\s*(?:\([^)]*\))?(?:\s*:(?<bases>[^{;]*))?')
@@ -4591,19 +4597,23 @@ function Get-TypeGraph {
         for ($index = 0; $index -lt $declarations.Count; $index++) {
             $match = $declarations[$index]
             $name = $match.Groups['name'].Value
-            $null = $names.Add($name)
+            $lineStart = $NamingText[$file].LastIndexOf("`n", [System.Math]::Max($match.Index - 1, 0)) + 1
+            $modifiers = $NamingText[$file].Substring($lineStart, $match.Index - $lineStart)
+
+            # A partial type is its project's, so that all its parts there are one type.
+            if (-not $keys.ContainsKey($name)) { $keys[$name] = "$name@$(if ($project -and $modifiers -match '\bpartial\b') { $project } else { $declarer })" }
+
+            $key = $keys[$name]
 
             # A declaration runs over its braces, or to its semicolon where it has none.
             $bodyStart = $mask.IndexOfAny([char[]]'{;', $match.Index + $match.Length)
             $end = if ($bodyStart -lt 0) { $NamingText[$file].Length } elseif ($mask[$bodyStart] -eq ';') { $bodyStart + 1 } elseif ($closing.ContainsKey($bodyStart)) { $closing[$bodyStart] + 1 } else { $NamingText[$file].Length }
             $basesGroup = $match.Groups['bases']
-            $fileSpans.Add(@($match.Index, $end, "$name@$declarer", $(if ($basesGroup.Success) { $basesGroup.Index } else { -1 }), $(if ($basesGroup.Success) { $basesGroup.Index + $basesGroup.Length } else { -1 })))
+            $fileSpans.Add(@($match.Index, $end, $key, $(if ($basesGroup.Success) { $basesGroup.Index } else { -1 }), $(if ($basesGroup.Success) { $basesGroup.Index + $basesGroup.Length } else { -1 })))
 
             # A nested type declared private, or private protected, in any of its parts is its container's alone.
-            $lineStart = $NamingText[$file].LastIndexOf("`n", [System.Math]::Max($match.Index - 1, 0)) + 1
-
-            if ($NamingText[$file].Substring($lineStart, $match.Index - $lineStart) -match '\bprivate\b') {
-                $null = $privateTypes.Add("$name@$declarer")
+            if ($modifiers -match '\bprivate\b') {
+                $null = $privateTypes.Add($key)
             }
 
             # A service reaches the code naming the interface it is registered for; a component's interfaces mark what it
@@ -4613,18 +4623,19 @@ function Get-TypeGraph {
             }
 
             foreach ($base in [regex]::Matches($match.Groups['bases'].Value, '\bI[A-Z]\w*')) {
-                $bases.Add(@("$name@$declarer", $base.Value, $file))
+                $bases.Add(@($key, $base.Value, $file))
             }
         }
 
-        $declares[$file] = [System.Collections.Generic.HashSet[string]]::new([string[]]@($names | ForEach-Object { "$_@$declarer" }), [System.StringComparer]::Ordinal)
+        $declares[$file] = [System.Collections.Generic.HashSet[string]]::new([string[]]@($keys.Values), [System.StringComparer]::Ordinal)
+        $keyIn[$file] = $keys
         $spans[$file] = $fileSpans
 
-        foreach ($name in $names) {
+        foreach ($name in $keys.Keys) {
             if (-not $declaredBy.ContainsKey($name)) { $declaredBy[$name] = [System.Collections.Generic.List[string]]::new() }
             if (-not $typesNamed.ContainsKey($name)) { $typesNamed[$name] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal) }
             $declaredBy[$name].Add($file)
-            $null = $typesNamed[$name].Add("$name@$declarer")
+            $null = $typesNamed[$name].Add($keys[$name])
         }
     }
 
@@ -4633,8 +4644,7 @@ function Get-TypeGraph {
     $typesOf = {
         param($Name, $File)
 
-        $type = "$Name@$($File -replace '\.[^/]*$')"
-        if ($declares.ContainsKey($File) -and $declares[$File].Contains($type)) { $type } else { $typesNamed[$Name] }
+        if ($keyIn.ContainsKey($File) -and $keyIn[$File].ContainsKey($Name)) { $keyIn[$File][$Name] } else { $typesNamed[$Name] }
     }
 
     # The types a name in a type's own base list stands for, never that type: an interface extending another of its name
@@ -4703,6 +4713,7 @@ function Get-TypeGraph {
     [pscustomobject]@{
         DeclaredBy   = $declaredBy
         Declares     = $declares
+        KeyIn        = $keyIn
         Implements   = $implements
         PrivateTypes = $privateTypes
         NamedIn      = $namedIn
@@ -4773,9 +4784,13 @@ function Get-AffectedCheck {
         $texts[$file] = if ([System.IO.File]::Exists($full)) { ConvertTo-TypeNamingText -Text ([System.IO.File]::ReadAllText($full)) } else { '' }
     }
 
-    $typeGraph = Get-TypeGraph -Path $files -NamingText $texts
+    # Each project's folder, longest first, so a file is given to the project nearest to it.
+    $folders = @($graph.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Project = $_.Key; Folder = $_.Value.Folder } } | Sort-Object { $_.Folder.Length } -Descending)
+
+    $typeGraph = Get-TypeGraph -Path $files -NamingText $texts -ProjectFolder @($folders | ForEach-Object Folder)
     $declaredBy = $typeGraph.DeclaredBy
     $declares = $typeGraph.Declares
+    $keyIn = $typeGraph.KeyIn
     $implements = $typeGraph.Implements
     $privateTypes = $typeGraph.PrivateTypes
     $namedIn = $typeGraph.NamedIn
@@ -4811,9 +4826,6 @@ function Get-AffectedCheck {
     if ($exampleProjects.Count -gt 0) {
         $hostProjects.UnionWith([string[]]@(Get-ProjectClosure -Graph $graph -Project $exampleProjects))
     }
-
-    # Each project's folder, longest first, so a file is given to the project nearest to it.
-    $folders = @($graph.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Project = $_.Key; Folder = $_.Value.Folder } } | Sort-Object { $_.Folder.Length } -Descending)
 
     # Whether some host is built from the project declaring a type, by the path its name carries.
     $inHost = @{}
@@ -4991,7 +5003,7 @@ function Get-AffectedCheck {
 
                 $owned = $fileName.Split('.')[0]
 
-                if ($declaredBy.ContainsKey($owned)) { $declaredBy[$owned] | Where-Object { ((Split-Path -Parent $_) -replace '\\', '/') -eq $folder } | ForEach-Object { "$owned@$($_ -replace '\.[^/]*$')" } }
+                if ($declaredBy.ContainsKey($owned)) { $declaredBy[$owned] | Where-Object { ((Split-Path -Parent $_) -replace '\\', '/') -eq $folder } | ForEach-Object { $keyIn[$_][$owned] } }
 
                 if ($source -match '\.(js|ts|mjs)$') {
                     $script = "$([System.IO.Path]::GetFileNameWithoutExtension($source)).js"
