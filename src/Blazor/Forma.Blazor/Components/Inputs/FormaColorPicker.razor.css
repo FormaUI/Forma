@@ -37,7 +37,7 @@
 }
 
 @media (hover: hover) {
-    .forma-color-picker-swatch-wrapper:hover .forma-color-picker-swatch {
+    .forma-color-picker-swatch-wrapper:not(:has(:disabled)):hover .forma-color-picker-swatch {
         border-color: var(--primary-ink-color);
     }
 }
@@ -53,6 +53,10 @@
     border: none;
     padding: 0;
     touch-action: manipulation;
+}
+
+.forma-color-picker-native:disabled {
+    cursor: not-allowed;
 }
 
 .forma-color-picker-native:focus-visible + .forma-color-picker-swatch {

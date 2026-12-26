@@ -51,6 +51,11 @@ public sealed partial class FormaColorPicker : FormaInputBase<string>
         ? (int)Math.Round(alpha / 255.0 * 100)
         : 100;
 
+    // The swatch's color input and the opacity slider change the color through the component, which a static render doesn't run, and
+    // stand disabled beside a hex field the host disables.
+    private bool AreColorControlsDisabled
+        => !RendererInfo.IsInteractive || AdditionalAttributes?.GetValueOrDefault("disabled") is not (null or false);
+
     // The swatch shows the color the picker holds, never text it couldn't read as one.
     private string? SwatchStyle
         => CurrentValue is { } color && IsValidHex(color) ? $"background-color: {color}" : null;

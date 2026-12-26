@@ -25,6 +25,7 @@
                     <input type="color"
                            class="forma-color-picker-native"
                            aria-label="@L["Choose Color"]"
+                           disabled="@AreColorControlsDisabled"
                            @bind:get="RgbHex"
                            @bind:set="HandleNativeInput"
                            @bind:event="oninput" />
@@ -39,6 +40,7 @@
                            type="range"
                            class="forma-color-picker-alpha"
                            min="0" max="100" step="1"
+                           disabled="@AreColorControlsDisabled"
                            @bind:get="AlphaPercent"
                            @bind:set="HandleAlphaInput"
                            @bind:event="oninput"

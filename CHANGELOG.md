@@ -99,6 +99,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   page's HTML, as it did when a form failed its validation. The reader types it again there. Rendered interactively, it
   shows its value as before.
 
+- `FormaColorPicker` draws its color well and its opacity slider disabled on a static page, where nothing takes what
+  they choose, and beside a hex field the host disables. They looked usable there, and a color chosen with them was
+  lost when the form posted. Its hex field still takes a color typed into it.
+
 ## `1.0.0-rc.5`
 
 *December 25, 2026*
