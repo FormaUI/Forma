@@ -103,6 +103,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   they choose, and beside a hex field the host disables. They looked usable there, and a color chosen with them was
   lost when the form posted. Its hex field still takes a color typed into it.
 
+- `FormaFilePicker` and `FormaImagePicker` draw their file input disabled on a static page, where nothing takes the
+  files chosen, and their drop zone unavailable, as while they read the files they were given. They looked usable
+  there, and the files chosen went nowhere.
+
 ## `1.0.0-rc.5`
 
 *December 25, 2026*

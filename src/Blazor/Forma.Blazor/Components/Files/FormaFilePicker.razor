@@ -8,8 +8,8 @@
      @attributes="AdditionalAttributes"
      @ref="RootElement"
      aria-busy="@_isBusy">
-    <label @ref="_dropZoneElement" class="forma-file-picker-drop-zone @(_isBusy ? "forma-file-picker-busy" : "")">
-        <InputFile class="forma-file-picker-input" accept="@Options.Accept" multiple="@Options.AllowMultipleFiles" disabled="@_isBusy" OnChange="HandleChangeAsync" />
+    <label @ref="_dropZoneElement" class="forma-file-picker-drop-zone">
+        <InputFile class="forma-file-picker-input" accept="@Options.Accept" multiple="@Options.AllowMultipleFiles" disabled="@IsInputDisabled" OnChange="HandleChangeAsync" />
         <span class="forma-file-picker-icon" aria-hidden="true"><FormaIcon Icon="Glyph.CloudUpload" Size="IconSize.Display" /></span>
         @* One prompt for a pointer that can drop and one for a finger that can't, the stylesheet showing the one that fits, which is
            the input's accessible name. *@

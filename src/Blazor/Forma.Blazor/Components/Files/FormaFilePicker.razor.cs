@@ -53,6 +53,10 @@ public sealed partial class FormaFilePicker : FormaElementBase
     private string EffectiveTouchPrompt
         => TouchPrompt ?? L["Tap to choose files"];
 
+    // A static render hands the files to no one, so its input takes none.
+    private bool IsInputDisabled
+        => _isBusy || !RendererInfo.IsInteractive;
+
     /// <inheritdoc />
     protected override void OnInitialized()
         => _fileDropZone = new FileDropZone(Context.JS);

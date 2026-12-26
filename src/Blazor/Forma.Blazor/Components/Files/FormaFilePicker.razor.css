@@ -26,7 +26,7 @@
 }
 
 @media (hover: hover) {
-    .forma-file-picker-drop-zone:hover {
+    .forma-file-picker-drop-zone:not(:has(:disabled)):hover {
         border-color: var(--primary-ink-color);
         background-color: var(--hover-bg-color);
     }
@@ -46,7 +46,8 @@
     color: var(--text-primary-color);
 }
 
-.forma-file-picker-drop-zone.forma-file-picker-busy {
+/* The input is disabled while the picker reads what it was given, and in a static render, where nothing reads it. */
+.forma-file-picker-drop-zone:has(:disabled) {
     opacity: 0.6;
     cursor: not-allowed;
 }
