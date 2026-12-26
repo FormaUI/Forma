@@ -4478,12 +4478,12 @@ Works out the browser checks a set of changed files reaches, each with why it wa
 .DESCRIPTION
 A check is chosen for what it opens, as Get-BrowserCheckMap reads it: check pages by their paths and hosts. A change
 reaches the types it changes, a component by its markup, code, stylesheet or script, a type by the code declaring it, a
-script by the code naming its file; and each type reaches every type whose code names it, and every type declaring an
-interface of the product's that it implements reaches the code naming the interface, where a check host or an example
-is built from the type's project, outward. Types of one name are told apart by the file declaring them: in a file
-declaring a type by a name, the name stands for that type alone, and elsewhere for every type of the name. A check page
-whose markup names a type reached is reached, and so is a host whose code or pages name one, and a check is reached
-where it opens a page or a host reached.
+script by the code naming its file, and a module in a folder named for the script beside it as that script; and each
+type reaches every type whose code names it, and every type declaring an interface of the product's that it implements
+reaches the code naming the interface, where a check host or an example is built from the type's project, outward.
+Types of one name are told apart by the file declaring them: in a file declaring a type by a name, the name stands for
+that type alone, and elsewhere for every type of the name. A check page whose markup names a type reached is reached,
+and so is a host whose code or pages name one, and a check is reached where it opens a page or a host reached.
 
 A change reaches more where what it changed declares no type:
 
@@ -4840,21 +4840,31 @@ function Get-AffectedCheck {
             continue
         }
 
-        if ($path.StartsWith('src/', [System.StringComparison]::Ordinal)) {
-            $folder = (Split-Path -Parent $path) -replace '\\', '/'
-            $fileName = [System.IO.Path]::GetFileName($path)
+        # A module in a folder named for the script beside it, {Name}/*.js behind {Name}.js, reaches what that script
+        # reaches.
+        $source = $path
+        $shown = $path
+
+        if ($path -match '^(?<folder>src/.+)/(?<entry>[^/]+)/[^/]+\.(js|mjs)$' -and [System.IO.File]::Exists((Join-Path $root "$($Matches['folder'])/$($Matches['entry']).js"))) {
+            $source = "$($Matches['folder'])/$($Matches['entry']).js"
+            $shown = "$path, a module of $($Matches['entry']).js"
+        }
+
+        if ($source.StartsWith('src/', [System.StringComparison]::Ordinal)) {
+            $folder = (Split-Path -Parent $source) -replace '\\', '/'
+            $fileName = [System.IO.Path]::GetFileName($source)
 
             # The types the file declares; for a file beside a component carrying its name, its stylesheet or script, the
             # component; and for a script, the types whose code names its file.
             $types = @(@(
-                if ($declares.ContainsKey($path)) { $declares[$path] }
+                if ($declares.ContainsKey($source)) { $declares[$source] }
 
                 $owned = $fileName.Split('.')[0]
 
                 if ($declaredBy.ContainsKey($owned)) { $declaredBy[$owned] | Where-Object { ((Split-Path -Parent $_) -replace '\\', '/') -eq $folder } | ForEach-Object { "$owned@$($_ -replace '\.[^/]*$')" } }
 
-                if ($path -match '\.(js|ts|mjs)$') {
-                    $script = "$([System.IO.Path]::GetFileNameWithoutExtension($path)).js"
+                if ($source -match '\.(js|ts|mjs)$') {
+                    $script = "$([System.IO.Path]::GetFileNameWithoutExtension($source)).js"
 
                     foreach ($file in $files) {
                         if ($declares.ContainsKey($file) -and $texts[$file].Contains($script, [System.StringComparison]::Ordinal)) { $declares[$file] }
@@ -4863,7 +4873,7 @@ function Get-AffectedCheck {
             ) | Sort-Object -Unique)
 
             if ($types.Count -gt 0) {
-                foreach ($type in $types) { & $addType $type "$($type.Split('@')[0]) changed, $path" }
+                foreach ($type in $types) { & $addType $type "$($type.Split('@')[0]) changed, $shown" }
                 continue
             }
 
@@ -4871,17 +4881,17 @@ function Get-AffectedCheck {
             $neighbors = @($files | Where-Object { ((Split-Path -Parent $_) -replace '\\', '/') -eq $folder -and $declares.ContainsKey($_) } | ForEach-Object { $declares[$_] } | Sort-Object -Unique)
 
             if ($neighbors.Count -gt 0) {
-                foreach ($neighbor in $neighbors) { & $addType $neighbor "$path, beside $($neighbor.Split('@')[0]), changed" }
+                foreach ($neighbor in $neighbors) { & $addType $neighbor "$shown, beside $($neighbor.Split('@')[0]), changed" }
                 continue
             }
 
-            if (-not $reachedHosts.ContainsKey('examples')) { $reachedHosts['examples'] = "$path, in $projectName, which the examples' packages carry, changed" }
+            if (-not $reachedHosts.ContainsKey('examples')) { $reachedHosts['examples'] = "$shown, in $projectName, which the examples' packages carry, changed" }
         }
 
         # Any other file reaches every host built from its project.
         foreach ($name in $hostClosures.Keys) {
             if ($hostClosures[$name].Contains($project) -and -not $reachedHosts.ContainsKey($name)) {
-                $reachedHosts[$name] = "$path, in $projectName, which $($hostTitles[$name]) is built from, changed"
+                $reachedHosts[$name] = "$shown, in $projectName, which $($hostTitles[$name]) is built from, changed"
             }
         }
     }

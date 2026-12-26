@@ -1372,6 +1372,29 @@ catch {
     $hostImplementer = [pscustomobject]@{ Name = $hostImplementerName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
+# The editor's script is an entry, RichTextEditor.js, with its modules in RichTextEditor/ beside it, so a change to one
+# of them, run for real here, reaches what the entry reaches rather than every host built from the composer.
+$moduleName = "a module in a folder named for the script beside it reaches what that script reaches"
+
+try {
+    $module = Get-Module Forma.Build
+    $reached = & $module {
+        param($Root)
+
+        $context = Initialize-BuildContext -RepositoryRoot $Root
+        @(Get-AffectedCheck -Context $context -ChangedPath @('src/Blazor/Forma.Blazor.Composer/wwwroot/scripts/RichTextEditor/Canvas.js'))
+    } $repositoryRoot
+
+    $wrong = @(
+        if ($reached.Name -notcontains 'ComposerTests+Composer' -or @($reached | Where-Object Name -EQ 'ComposerTests+Composer' | ForEach-Object Reasons | Where-Object { $_.Contains('RichTextEditor/Canvas.js, a module of RichTextEditor.js', [System.StringComparison]::Ordinal) }).Count -eq 0) { "the editor's module didn't reach the composer's checks as a module of the editor's script: $(@($reached | Where-Object Name -EQ 'ComposerTests+Composer' | ForEach-Object Reasons | Select-Object -First 1))" }
+        if ($reached.Name -contains 'MenusTests+OverflowMenu') { "the editor's module reached the overflow menu's checks: $(@($reached | Where-Object Name -EQ 'MenusTests+OverflowMenu' | ForEach-Object Reasons | Select-Object -First 1))" }
+    )
+    $scriptModule = [pscustomobject]@{ Name = $moduleName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $scriptModule = [pscustomobject]@{ Name = $moduleName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
 # The Linux tier copies the working tree as it stands, so its listing runs for real against a repository made for the
 # purpose: a file committed, one changed, one new, one deleted from the tree, and the build's output, which git ignores.
 $treeFolder = Join-Path $temporaryFolder "forma-tree-$([guid]::NewGuid().ToString('N'))"
@@ -1945,7 +1968,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
