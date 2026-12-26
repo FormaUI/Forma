@@ -63,6 +63,23 @@
         }
 
         [Fact]
+        public void Should_scroll_by_its_scrollbar_in_a_static_render_where_its_arrows_would_step_nothing()
+        {
+            // Arrange
+            using var ctx = new FormaFreezePaneTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+
+            // Act
+            var cut = ctx.Render(@<FormaFreezePane Options="FreezePaneOptions.Arrows"><button>One</button></FormaFreezePane>);
+
+            // Assert
+            var root = cut.Find(".forma-freeze-pane");
+            Assert.Multiple(
+                () => Assert.Contains("forma-freeze-pane-scrollbar", root.ClassList),
+                () => Assert.DoesNotContain("forma-freeze-pane-arrows", root.ClassList));
+        }
+
+        [Fact]
         public async Task Should_show_only_the_forward_arrow_at_the_start()
         {
             // Arrange

@@ -107,6 +107,11 @@ set out. What Forma gained before its first release, month by month, is in [the 
   files chosen, and their drop zone unavailable, as while they read the files they were given. They looked usable
   there, and the files chosen went nowhere.
 
+- `FormaFreezePane` in its arrows form scrolls by its scrollbar on a static page, where its arrows can't step, and so
+  do `FormaTabs`, `FormaLinkTabs`, `FormaCommandBar`, `FormaToolbar`'s command bar and `FormaDataGrid`, which draw
+  their content in one. The pane hid its scrollbar there and drew no arrows, so a mouse couldn't reach the content past
+  its end.
+
 ## `1.0.0-rc.5`
 
 *December 25, 2026*

@@ -48,8 +48,9 @@ public sealed partial class FormaFreezePane : FormaElementBase
     private bool IsMeasured
         => _state is not null;
 
+    // A static render runs no arrow, so it scrolls by its scrollbar.
     private bool ShowsArrows
-        => Options.Navigation == ScrollNavigation.Arrows;
+        => Options.Navigation == ScrollNavigation.Arrows && RendererInfo.IsInteractive;
 
     private bool CanScrollBack
         => _state?.CanScrollBack ?? false;
