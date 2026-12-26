@@ -295,14 +295,17 @@
             BreadcrumbItem<string>[] items = [new("Home", "/") { Children = children }];
             var cut = ctx.Render(@<FormaBreadcrumb Items="items" OnItemClick="(string? v) => clicked = v" />);
             cut.Find(".forma-breadcrumb-chevron").Click();
+            var child = cut.Find("a.forma-dropdown-menu-item");
+            var address = child.GetAttribute("href");
 
             // Act
-            var child = cut.Find("a.forma-dropdown-menu-item");
             child.Click();
 
-            // Assert
-            Assert.Equal("/races", child.GetAttribute("href"));
-            Assert.Null(clicked);
+            // Assert — the menu closed as the link was followed, raising no click
+            Assert.Multiple(
+                () => Assert.Equal("/races", address),
+                () => Assert.Empty(cut.FindAll(".forma-dropdown-menu")),
+                () => Assert.Null(clicked));
         }
 
         [Theory]
