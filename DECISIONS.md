@@ -29,12 +29,12 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 *December 26, 2026, by the maintainer, deciding an independent review's finding, for `1.0.0-rc.6`. · In force*
 
-- **Decided:** a paste or a drop always puts something in. `FormaRichTextEditor.SanitizeMarkupAsync` still reads the
-  markup the browser sends up to three bytes for each character the composer's maximum length counts, and measures
-  what the registered sanitizer keeps of it against that length. Where it answers no markup, the canvas puts the
-  transfer's plain text in at the place the markup was to go, as
-  [the composer's design](docs/accepted/composer-design.md#34-engine-built-ins-shared-by-every-editor)
-  states. A transfer that carries no plain text puts nothing in.
+- **Decided:** a paste or a drop whose markup the composer refuses puts in its plain text.
+  `FormaRichTextEditor.SanitizeMarkupAsync` still reads the markup the browser sends up to three bytes for each
+  character the composer's maximum length counts, and measures what the registered sanitizer keeps of it against that
+  length. Where it answers no markup, the canvas puts the transfer's plain text in at the place the markup was to go,
+  as [the composer's design](docs/accepted/composer-design.md#34-engine-built-ins-shared-by-every-editor)
+  states. A transfer that carries no plain text puts nothing in, nor does a call that fails.
 - **Why:** the length was measured on the browser's markup, before the sanitizer shrinks it, so a few paragraphs of a
   styled page were refused though what's kept fits, and the reader saw nothing happen.
 - **Turned down:** measuring the markup as the browser sends it, and a refusal that puts nothing in.
