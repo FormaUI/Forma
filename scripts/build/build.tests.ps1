@@ -1395,6 +1395,29 @@ catch {
     $scriptModule = [pscustomobject]@{ Name = $moduleName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
+# PluginRegistry nests a private Entry, and the check box's check page holds the word "Entry" alone of what a change to
+# PluginRegistry reaches, so that change, run for real here, reaches the composer's checks and never the check box's.
+$privateName = "a check page or a host never matches a private nested type by its name, which it can't name"
+
+try {
+    $module = Get-Module Forma.Build
+    $reached = & $module {
+        param($Root)
+
+        $context = Initialize-BuildContext -RepositoryRoot $Root
+        @(Get-AffectedCheck -Context $context -ChangedPath @('src/Framework/Forma.Framework.Plugins/PluginRegistry.cs'))
+    } $repositoryRoot
+
+    $wrong = @(
+        if ($reached.Name -notcontains 'ComposerTests+Composer') { "the plugin registry reached $(@($reached.Name) -join ', ') rather than the composer's checks" }
+        if ($reached.Name -contains 'InputsTests+CheckBox') { "the plugin registry reached the check box's checks: $(@($reached | Where-Object Name -EQ 'InputsTests+CheckBox' | ForEach-Object Reasons | Select-Object -First 1))" }
+    )
+    $privateType = [pscustomobject]@{ Name = $privateName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $privateType = [pscustomobject]@{ Name = $privateName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
 # The Linux tier copies the working tree as it stands, so its listing runs for real against a repository made for the
 # purpose: a file committed, one changed, one new, one deleted from the tree, and the build's output, which git ignores.
 $treeFolder = Join-Path $temporaryFolder "forma-tree-$([guid]::NewGuid().ToString('N'))"
@@ -1968,7 +1991,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $privateType, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }

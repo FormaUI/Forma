@@ -4483,7 +4483,8 @@ type reaches every type whose code names it, and every type declaring an interfa
 reaches the code naming the interface, where a check host or an example is built from the type's project, outward.
 Types of one name are told apart by the file declaring them: in a file declaring a type by a name, the name stands for
 that type alone, and elsewhere for every type of the name. A check page whose markup names a type reached is reached,
-and so is a host whose code or pages name one, and a check is reached where it opens a page or a host reached.
+and so is a host whose code or pages name one, unless the type is a private nested type, which they can't name; and a
+check is reached where it opens a page or a host reached.
 
 A change reaches more where what it changed declares no type:
 
@@ -4546,6 +4547,7 @@ function Get-AffectedCheck {
     $implements = @{}
     $spans = @{}
     $bases = [System.Collections.Generic.List[object]]::new()
+    $privateTypes = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
 
     foreach ($file in $files) {
         if (-not $file.StartsWith('src/', [System.StringComparison]::Ordinal)) {
@@ -4567,6 +4569,13 @@ function Get-AffectedCheck {
             $name = $match.Groups['name'].Value
             $null = $names.Add($name)
             $fileSpans.Add(@($match.Index, $(if ($index + 1 -lt $declarations.Count) { $declarations[$index + 1].Index } else { $texts[$file].Length }), "$name@$declarer"))
+
+            # A nested type declared private, or private protected, in any of its parts is its container's alone.
+            $lineStart = $texts[$file].LastIndexOf("`n", [System.Math]::Max($match.Index - 1, 0)) + 1
+
+            if ($texts[$file].Substring($lineStart, $match.Index - $lineStart) -match '\bprivate\b') {
+                $null = $privateTypes.Add("$name@$declarer")
+            }
 
             # A service reaches the code naming the interface it is registered for; a component's interfaces mark what it
             # is, which the code naming them reads of every component alike.
@@ -4897,8 +4906,12 @@ function Get-AffectedCheck {
     }
 
     # The types reached reach the check pages naming them, and the hosts whose code or pages name them, by their names
-    # alone, since the hosts and pages declare none of the product's types.
+    # alone, since the hosts and pages declare none of the product's types; a private nested type is one they can't name.
     foreach ($type in $reachedTypes.Keys) {
+        if ($privateTypes.Contains($type)) {
+            continue
+        }
+
         $name = $type.Split('@')[0]
 
         foreach ($page in $pages) {
