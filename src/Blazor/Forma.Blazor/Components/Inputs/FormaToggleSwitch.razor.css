@@ -76,6 +76,16 @@
     color: var(--forma-toggle-switch-on-mark-color, var(--primary-fg-color));
 }
 
+.forma-toggle-switch-on-mark,
+.forma-toggle-switch-off-mark {
+    display: contents;
+}
+
+.forma-toggle-switch-input:checked + .forma-toggle-switch-track .forma-toggle-switch-off-mark,
+.forma-toggle-switch-input:not(:checked) + .forma-toggle-switch-track .forma-toggle-switch-on-mark {
+    display: none;
+}
+
 /* ---------- knob ---------- */
 .forma-toggle-switch-knob {
     position: absolute;

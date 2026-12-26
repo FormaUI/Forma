@@ -26,8 +26,11 @@
                        disabled="@(Disabled && !ShowsDisabledReason)"
                        aria-disabled="@AriaDisabled" />
                 <span class="forma-toggle-switch-track" aria-hidden="true">
-                    @* The mark shows on and off apart from the track color. *@
-                    <span class="forma-toggle-switch-mark"><FormaIcon Icon="@(CurrentValue ? Glyph.Check : Glyph.Cross)" /></span>
+                    @* The mark shows on and off apart from the track color, the stylesheet showing the one the input's state holds. *@
+                    <span class="forma-toggle-switch-mark">
+                        <span class="forma-toggle-switch-on-mark"><FormaIcon Icon="Glyph.Check" /></span>
+                        <span class="forma-toggle-switch-off-mark"><FormaIcon Icon="Glyph.Cross" /></span>
+                    </span>
                     <span class="forma-toggle-switch-knob"></span>
                 </span>
             </label>

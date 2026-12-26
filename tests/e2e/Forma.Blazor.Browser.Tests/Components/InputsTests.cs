@@ -152,6 +152,28 @@ public sealed partial class InputsTests
             await Assertions.Expect(toggleSwitch).Not.ToBeCheckedAsync();
         }
 
+        [Fact]
+        public async Task Should_mark_the_state_a_reader_toggles_it_to_on_a_static_page()
+        {
+            // Arrange — the switch off, its cross shown
+            var (context, page) = await host.OpenPageAsync(await host.GetComponentsAddressAsync());
+            await using var _ = context;
+            await PageNavigations.GotoAsync(page, "static/toggle-switch");
+            await Assertions.Expect(page.Locator("#runtime")).ToHaveTextAsync("Static False");
+            var onMark = page.Locator(".forma-toggle-switch-on-mark svg");
+            var offMark = page.Locator(".forma-toggle-switch-off-mark svg");
+            await Assertions.Expect(offMark).ToBeVisibleAsync();
+            await Assertions.Expect(onMark).Not.ToBeVisibleAsync();
+
+            // Act — no renderer runs the click, so the mark follows the input alone
+            await page.Locator("label.forma-toggle-switch").ClickAsync();
+
+            // Assert
+            await Assertions.Expect(page.Locator("#check")).ToBeCheckedAsync();
+            await Assertions.Expect(onMark).ToBeVisibleAsync();
+            await Assertions.Expect(offMark).Not.ToBeVisibleAsync();
+        }
+
         [Theory]
         [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_stand_at_its_row_s_end_under_a_coarse_pointer_and_beside_its_label_under_a_fine_one(string runtime)

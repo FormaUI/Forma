@@ -68,13 +68,16 @@
             Assert.Equal("switch", cut.Find("input[type='checkbox']").GetAttribute("role"));
         }
 
-        [Fact]
-        public void Should_mark_the_on_state_without_relying_on_colour()
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Should_draw_the_on_and_off_marks_whatever_its_state_without_relying_on_colour(bool toggle)
         {
-            // Arrange
+            // Arrange — the stylesheet shows the mark the input's state holds, so a static page's toggle shows its own
             using var ctx = new FormaToggleSwitchTests();
-            var model = new FakeModel { Toggle = true };
-            var expected = ctx.Render(@<FormaIcon Icon="Glyph.Check" />).Find("path").GetAttribute("d");
+            var model = new FakeModel { Toggle = toggle };
+            var check = ctx.Render(@<FormaIcon Icon="Glyph.Check" />).Find("path").GetAttribute("d");
+            var cross = ctx.Render(@<FormaIcon Icon="Glyph.Cross" />).Find("path").GetAttribute("d");
 
             // Act
             var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
@@ -82,24 +85,9 @@
             </FakeFormHost>);
 
             // Assert
-            Assert.Equal(expected, cut.Find(".forma-toggle-switch-mark svg path").GetAttribute("d"));
-        }
-
-        [Fact]
-        public void Should_mark_the_off_state_without_relying_on_colour()
-        {
-            // Arrange
-            using var ctx = new FormaToggleSwitchTests();
-            var model = new FakeModel { Toggle = false };
-            var expected = ctx.Render(@<FormaIcon Icon="Glyph.Cross" />).Find("path").GetAttribute("d");
-
-            // Act
-            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
-                <FormaToggleSwitch @bind-Value="model.Toggle" />
-            </FakeFormHost>);
-
-            // Assert
-            Assert.Equal(expected, cut.Find(".forma-toggle-switch-mark svg path").GetAttribute("d"));
+            Assert.Multiple(
+                () => Assert.Equal(check, cut.Find(".forma-toggle-switch-mark .forma-toggle-switch-on-mark svg path").GetAttribute("d")),
+                () => Assert.Equal(cross, cut.Find(".forma-toggle-switch-mark .forma-toggle-switch-off-mark svg path").GetAttribute("d")));
         }
 
         [Fact]

@@ -90,6 +90,11 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `1.0.0-rc.5` allowed: a host that passed an address calls `MapFormaThemes()` with none, and a form of its own that
   posts a switch posts to `SwitchPath` under the application's root.
 
+- `FormaToggleSwitch` on a static page marks the state a reader toggles it to, its check while on and its cross while
+  off. It drew the mark of the state it was rendered in, so a switch turned on still showed its cross. It draws both
+  marks now, `.forma-toggle-switch-on-mark` and `.forma-toggle-switch-off-mark` inside `.forma-toggle-switch-mark`, and
+  its stylesheet shows the one its input's state holds, in every render mode.
+
 ## `1.0.0-rc.5`
 
 *December 25, 2026*
