@@ -246,7 +246,8 @@ public sealed class LayoutTests
             // Assert — the pane's root, its id first, carries the form it takes
             var root = html.IndexOf("id=\"freeze-pane\"", StringComparison.Ordinal);
             Assert.True(root >= 0, html);
-            var rootTag = html[root..html.IndexOf('>', root)];
+            var fromRoot = html.AsSpan(root);
+            var rootTag = fromRoot[..fromRoot.IndexOf('>')].ToString();
             Assert.Contains(form, rootTag, StringComparison.Ordinal);
         }
 
