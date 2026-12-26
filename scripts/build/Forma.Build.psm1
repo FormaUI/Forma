@@ -4591,8 +4591,16 @@ function Get-TypeGraph {
         $closing = @{}
         $opened = [System.Collections.Generic.Stack[int]]::new()
 
+        $isBalanced = $true
+
         foreach ($brace in [regex]::Matches($mask, '[{}]')) {
-            if ($brace.Value -eq '{') { $opened.Push($brace.Index) } elseif ($opened.Count -gt 0) { $closing[$opened.Pop()] = $brace.Index }
+            if ($brace.Value -eq '{') { $opened.Push($brace.Index) } elseif ($opened.Count -gt 0) { $closing[$opened.Pop()] = $brace.Index } else { $isBalanced = $false }
+        }
+
+        # Where the braces don't balance, as where an interpolated string nests quotes the mask can't follow, each
+        # declaration runs to the end of its file, which holds every name its braces could.
+        if (-not $isBalanced -or $opened.Count -gt 0) {
+            $closing = @{}
         }
 
         for ($index = 0; $index -lt $declarations.Count; $index++) {
