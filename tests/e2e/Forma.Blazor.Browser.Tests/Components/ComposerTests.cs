@@ -868,7 +868,7 @@ public sealed class ComposerTests
             await GetCommand(page, "Redo").ClickAsync();
             await Assertions.Expect(result).ToHaveTextAsync("<p>Draft text more</p>");
             await PressWhenEnabledAsync(canvas, "ControlOrMeta+A");
-            await WaitInPageAsync(page, "() => getSelection().toString() === 'Draft text more'", DescribeSelection, null, "The canvas's text wasn't all selected");
+            await WaitInPageAsync(page, "() => getSelection().rangeCount > 0 && getSelection().getRangeAt(0).toString() === 'Draft text more'", DescribeSelection, null, "The canvas's text wasn't all selected");
             await GetCommand(page, "Bold").ClickAsync();
             await Assertions.Expect(result).ToHaveTextAsync("<p><b>Draft text more</b></p>");
             await page.Locator("#hold").DispatchEventAsync("click");
