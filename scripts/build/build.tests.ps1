@@ -1325,8 +1325,9 @@ catch {
     $sameName = [pscustomobject]@{ Name = $sameNameName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
-# IDataView extends INotifyStateChanged and names Virtualize, so a change to Virtualize, run for real here, reaches the
-# code naming INotifyStateChanged through IDataView, and the reason says so.
+# RichTextEditorPlugin implements IComposerEditorPlugin and names FormaRichTextEditor by its type, whose wrapper names the
+# editor's script, so a change to the script, run for real here, reaches the code naming IComposerEditorPlugin through
+# RichTextEditorPlugin, and the reason says so.
 $implementerName = "a reason that follows an interface a type implements names the type implementing it"
 
 try {
@@ -1335,12 +1336,12 @@ try {
         param($Root)
 
         $context = Initialize-BuildContext -RepositoryRoot $Root
-        @(Get-AffectedCheck -Context $context -ChangedPath @('src/Framework/Forma.Framework.Browser.Interop/Components/Virtualize.cs') | ForEach-Object Reasons)
+        @(Get-AffectedCheck -Context $context -ChangedPath @('src/Blazor/Forma.Blazor.Composer/wwwroot/scripts/RichTextEditor.js') | ForEach-Object Reasons)
     } $repositoryRoot
 
     $wrong = @(
-        if (@($reasons | Where-Object { $_.Contains('INotifyStateChanged; IDataView, which implements INotifyStateChanged, names Virtualize', [System.StringComparison]::Ordinal) }).Count -eq 0) { "no reason named IDataView as what implements INotifyStateChanged and names Virtualize: $(@($reasons | Where-Object { $_.Contains('INotifyStateChanged', [System.StringComparison]::Ordinal) } | Select-Object -First 1))" }
-        if (@($reasons | Where-Object { $_.Contains('INotifyStateChanged, which names Virtualize', [System.StringComparison]::Ordinal) }).Count -gt 0) { 'a reason said INotifyStateChanged names Virtualize, leaving out the type implementing it' }
+        if (@($reasons | Where-Object { $_.Contains('IComposerEditorPlugin; RichTextEditorPlugin, which implements IComposerEditorPlugin, names FormaRichTextEditor', [System.StringComparison]::Ordinal) }).Count -eq 0) { "no reason named RichTextEditorPlugin as what implements IComposerEditorPlugin and names FormaRichTextEditor: $(@($reasons | Where-Object { $_.Contains('IComposerEditorPlugin', [System.StringComparison]::Ordinal) } | Select-Object -First 1))" }
+        if (@($reasons | Where-Object { $_.Contains('IComposerEditorPlugin, which names FormaRichTextEditor', [System.StringComparison]::Ordinal) }).Count -gt 0) { 'a reason said IComposerEditorPlugin names FormaRichTextEditor, leaving out the type implementing it' }
     )
     $implementer = [pscustomobject]@{ Name = $implementerName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
 }
