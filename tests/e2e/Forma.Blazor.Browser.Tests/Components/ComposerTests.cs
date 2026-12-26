@@ -822,6 +822,21 @@ public sealed class ComposerTests
 
     public sealed class ComposerAnswer(BrowserHost host)
     {
+        // Whether the canvas's caret stands collapsed at the offset given into its text.
+        private const string CaretAt = """
+            offset => {
+                const selection = getSelection();
+                const canvas = document.querySelector('#check .forma-composer-rich-text-canvas');
+                if (!selection.isCollapsed || !selection.anchorNode || !canvas.contains(selection.anchorNode)) {
+                    return false;
+                }
+                const before = document.createRange();
+                before.selectNodeContents(canvas);
+                before.setEnd(selection.anchorNode, selection.anchorOffset);
+                return before.toString().length === offset;
+            }
+            """;
+
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_keep_its_typing_its_undo_and_its_redo_on_the_canvas_while_the_host_s_handler_runs(string runtime)
@@ -834,7 +849,8 @@ public sealed class ComposerTests
             await page.Locator("#hold").DispatchEventAsync("click");
             await Assertions.Expect(page.Locator("#answers")).ToHaveTextAsync("held");
 
-            // Act — " more" typed, then, its answer given, the text made bold and the answer held again, then undone and redone
+            // Act — " more" typed, then, its answer given, the caret moved to the start and the typing undone and redone, then the text made
+            // bold and the answer held again, then undone and redone
             await canvas.ClickAsync();
             await PressWhenEnabledAsync(canvas, "End");
             await WaitInPageAsync(page, "() => document.querySelector('#check .forma-composer-rich-text-canvas') === document.activeElement", DescribeFocus, null, "The canvas didn't take the focus");
@@ -843,6 +859,13 @@ public sealed class ComposerTests
             await SettleAsync(page);
             var typed = (await canvas.TextContentAsync(), await result.TextContentAsync());
             await page.Locator("#release").DispatchEventAsync("click");
+            await Assertions.Expect(result).ToHaveTextAsync("<p>Draft text more</p>");
+            await PressWhenEnabledAsync(canvas, "Home");
+            await WaitInPageAsync(page, CaretAt, DescribeSelection, 0, "The caret didn't go to the paragraph's start");
+            await GetCommand(page, "Undo").ClickAsync();
+            await Assertions.Expect(result).ToHaveTextAsync("<p>Draft text</p>");
+            await WaitInPageAsync(page, CaretAt, DescribeSelection, 10, "The undo didn't put the caret back where the typing began");
+            await GetCommand(page, "Redo").ClickAsync();
             await Assertions.Expect(result).ToHaveTextAsync("<p>Draft text more</p>");
             await PressWhenEnabledAsync(canvas, "ControlOrMeta+A");
             await WaitInPageAsync(page, "() => getSelection().toString() === 'Draft text more'", DescribeSelection, null, "The canvas's text wasn't all selected");
@@ -861,7 +884,7 @@ public sealed class ComposerTests
             await page.Locator("#release").DispatchEventAsync("click");
 
             // Assert — the canvas held the typing, the undo with its redo offered, and the redo while the handler ran, and the host took
-            // the redone document
+            // the redone document; the undo of the answered typing put the caret back where the typing began, as its state records
             Assert.Equal((("Draft text more", "<p>Draft text</p>"), (0, true), 1), (typed, undone, redone));
             await Assertions.Expect(result).ToHaveTextAsync("<p><b>Draft text more</b></p>");
             await Assertions.Expect(canvas.Locator("b")).ToHaveTextAsync("Draft text more");
