@@ -822,11 +822,8 @@ public sealed class ComposerTests
 
     public sealed class ComposerAnswer(BrowserHost host)
     {
-        /// <summary>The runtimes the composer takes a host's answer in, which it does on the .NET side: the Server and WebAssembly.</summary>
-        public static TheoryData<string> AnswerRuntimes { get; } = [.. ((string[])["server", "webassembly"]).Select(runtime => new TheoryDataRow<string>(runtime).WithTrait("Runtime", runtime))];
-
         [Theory]
-        [MemberData(nameof(AnswerRuntimes))]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_keep_its_typing_its_undo_and_its_redo_on_the_canvas_while_the_host_s_handler_runs(string runtime)
         {
             // Arrange — the host's answers held, which its handler awaits after a render that binds the document it holds
