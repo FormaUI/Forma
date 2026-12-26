@@ -80,15 +80,20 @@ set out. What Forma gained before its first release, month by month, is in [the 
   or a quotation. The blocks then read bold, and the saved document nested them in inline markup, as `<b><h2>` does.
   The canvas now splits those inline elements around the blocks.
 
-- `FormaBreadcrumb` opens a child item's `Url` from the menu under its chevron, as it opens a top-level item's, in every
-  render mode. The menu drew every child as a command raising `OnItemClick`, so a child given a `Url` led nowhere, and
-  one under a host handling the click raised it. A child with no `Url` still raises `OnItemClick`.
+- `FormaBreadcrumb` opens a child item's `Url` from the menu under its chevron, as it opens a top-level item's. The menu
+  drew every child as a command raising `OnItemClick`, so a child given a `Url` led nowhere, and one under a host
+  handling the click raised it. A child with no `Url` still raises `OnItemClick`.
 
 - `MapFormaThemes()` maps its endpoint at `/_forma/themes`, `ThemeApplicationBuilderExtensions.SwitchPath`, where a
   statically rendered `FormaThemePicker` posts, as [the theme design](docs/accepted/theme-design.md#the-picker) sets
   out. It took another address, which left every static picker posting where nothing answered. This breaks what
-  `1.0.0-rc.5` allowed: a host that passed an address calls `MapFormaThemes()` with none, and a form of its own that
-  posts a switch posts to `SwitchPath` under the application's root.
+  `1.0.0-rc.5` allowed. `MapFormaThemes()` takes no address now, so a host that passed one calls it with none, an
+  assembly built against `1.0.0-rc.5` no longer finds the method it called and is built again, and a form of the host's
+  own that posts a switch posts to `SwitchPath` under the application's root:
+
+  ```csharp
+  app.MapFormaThemes();
+  ```
 
 - `FormaToggleSwitch` on a static page marks the state a reader toggles it to, its check while on and its cross while
   off. It drew the mark of the state it was rendered in, so a switch turned on still showed its cross. It draws both
@@ -101,13 +106,14 @@ set out. What Forma gained before its first release, month by month, is in [the 
   types it, so such a host reads an empty password from that form as unchanged. Rendered interactively, the box shows
   its value as before.
 
-- `FormaColorPicker` draws its color well and its opacity slider disabled on a static page, where nothing takes what
-  they choose, and beside a hex field the host disables. They looked usable there, and a color chosen with them was
-  lost when the form posted. Its hex field still takes a color typed into it.
+- `FormaColorPicker` draws its color well and its alpha slider disabled on a static page, where nothing takes what they
+  choose, and beside a hex field the host disables. They looked usable there, and a color chosen with them was lost
+  when the form posted. Its hex field still takes a color typed into it.
 
 - `FormaFilePicker` and `FormaImagePicker` draw their file input disabled on a static page, where nothing takes the
   files chosen, and their drop zone unavailable, as while they read the files they were given. They looked usable
-  there, and the files chosen went nowhere.
+  there, and the files chosen went nowhere. The drop zone's `forma-file-picker-busy` class is gone; a host's stylesheet
+  marks an unavailable drop zone by its disabled input, `.forma-file-picker-drop-zone:has(:disabled)`.
 
 - On a static page, `FormaSearchBox` with no `name` among its attributes, `FormaTimeBox` with none among its
   `InputAttributes`, `FormaCalendar`'s month and year, and `FormaPlainTextEditor`'s text draw disabled, since nothing

@@ -31,7 +31,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 rendering defects found before it. · In force*
 
 - **Decided:** `MapFormaThemes()` maps its endpoint at `ThemeApplicationBuilderExtensions.SwitchPath`,
-  `/_forma/themes`, and takes no other address. A statically rendered `FormaThemePicker` posts to that address under
+  `/_forma/themes`, and takes no address argument. A statically rendered `FormaThemePicker` posts to that address under
   the document's base, as [the theme design](docs/accepted/theme-design.md#the-picker) states.
 - **Why:** the picker posts to that one address, so an endpoint the host mapped at another left every static picker
   posting where nothing answered. One address keeps the picker and the endpoint in step with nothing between them.
