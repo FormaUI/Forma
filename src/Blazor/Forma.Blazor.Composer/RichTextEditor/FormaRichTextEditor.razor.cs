@@ -363,9 +363,9 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
     /// <param name="markup">The markup, as the transfer carries it.</param>
     /// <returns>The markup the composer's sanitizer keeps, which is <see langword="null"/> where none goes in.</returns>
     /// <remarks>
-    /// Markup the composer's sanitizer keeps more of than the composer's maximum length, or that can't be read, is refused, and markup
-    /// that reaches a disposed editor goes in nowhere, as does markup that reaches an editor in no composer; each is logged, and answers
-    /// <see langword="null"/>, where the canvas puts in the transfer's text instead.
+    /// Markup the composer's sanitizer keeps more of than the composer's maximum length, markup that can't be read, and markup that
+    /// reaches a disposed editor or one in no composer are each logged and answered with <see langword="null"/>, for which a canvas still
+    /// standing puts in the transfer's text.
     /// </remarks>
     [JSInvokable]
     public async Task<string?> SanitizeMarkupAsync(JSTransfer markup)

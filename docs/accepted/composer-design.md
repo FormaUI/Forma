@@ -157,7 +157,7 @@ These are not plugins, because a plugin can be absent and these cannot:
 | Conversion | `IComposerDocumentConverter` | §5. |
 | Sanitization | `IHtmlSanitizer` | §6. Not optional. |
 | Asset loading | `IComposerAssetLoader` | §3.2. |
-| Clipboard | `IHtmlSanitizer` | The markup a paste or a drop brings passes the browser's sanitizer, which cleans a word processor's markup, and then the registered one before the canvas shows it, so the canvas holds what the document will. The declarations it brings that change nothing the canvas shows are dropped. The markup is read up to three bytes for each character the composer's maximum length counts, and what the registered sanitizer keeps of it is measured against that length. Where either is too long, the transfer's text goes in instead. |
+| Clipboard | `IHtmlSanitizer` | The markup a paste or a drop brings passes the browser's sanitizer, which cleans a word processor's markup, and then the registered one before the canvas shows it, so the canvas holds what the document will. The declarations it brings that change nothing the canvas shows are dropped. The markup is read up to three bytes for each character the composer's maximum length counts, and what the registered sanitizer keeps of it is measured against that length. Where the editor answers no markup, whether the markup was too long, couldn't be read or the sanitizer kept none of it, the transfer's text goes in at the place the markup was to go. |
 | Syntax highlighting | `IComposerSyntaxHighlighter` | §7. |
 | Dialogs and insertion | `ComposerInsertionRequest`, `IComposerInsertionDialog`, `IComposerDialogInteraction`, `ComposerInsertion` | §3.4a. |
 
