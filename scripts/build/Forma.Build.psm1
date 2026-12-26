@@ -4806,7 +4806,8 @@ reaches the code naming the interface, where a check host or an example is built
 Types of one name are told apart by the file declaring them: in a file declaring a type by a name, the name stands for
 that type alone, and elsewhere for every type of the name. A check page whose markup names a type reached is reached,
 and so is a host whose code or pages name one, unless the type is a private nested type, which they can't name; and a
-check is reached where it opens a page or a host reached.
+check is reached where it opens a page or a host reached, or where its file names a type reached of a product project
+that the browser checks are built from and no host is.
 
 A change reaches more where what it changed declares no type:
 
@@ -4816,7 +4817,8 @@ A change reaches more where what it changed declares no type:
 - any other file of a product project, a stylesheet or locale file among them, reaches the types of its folder where
   it holds any, and otherwise every check opening a host built from its project, but for a module in a folder named
   for the script beside it, {Name}/*.js behind {Name}.js, which reaches what its importers reach alone;
-- a support project of the tests and a file outside every project that the build reads reach every check;
+- a support project of the tests, a file outside every project that the build reads, and a file declaring no type in a
+  product project that the browser checks are built from and no host is reach every check;
 - the documents, the workflows, the script tests, the build's own scripts, the task scripts and the sandbox reach none.
 
 .PARAMETER Context
@@ -4900,6 +4902,10 @@ function Get-AffectedCheck {
     if ($exampleProjects.Count -gt 0) {
         $hostProjects.UnionWith([string[]]@(Get-ProjectClosure -Graph $graph -Project $exampleProjects))
     }
+
+    # The product's projects the browser checks are built from and no host is, such as a testing library, whose types
+    # only the checks' own code can name.
+    $checksOnly = [System.Collections.Generic.HashSet[string]]::new([string[]]@(Get-ProjectClosure -Graph $graph -Project $Context.BrowserChecks | Where-Object { $graph.ContainsKey($_) -and $graph[$_].Folder.StartsWith('src/', [System.StringComparison]::Ordinal) -and -not $hostProjects.Contains($_) }), [System.StringComparer]::OrdinalIgnoreCase)
 
     # Whether some host is built from the project declaring a type, by the path its name carries.
     $inHost = @{}
@@ -5152,6 +5158,11 @@ function Get-AffectedCheck {
                     continue
                 }
 
+                if ($checksOnly.Contains($sourceOwner.Project)) {
+                    if (-not $everything) { $everything = "$shown, in $sourceProjectName, which the browser checks are built from, changed" }
+                    continue
+                }
+
                 if (-not $reachedHosts.ContainsKey('examples')) { $reachedHosts['examples'] = "$shown, in $sourceProjectName, which the examples' packages carry, changed" }
             }
 
@@ -5188,6 +5199,31 @@ function Get-AffectedCheck {
                         $reachedHosts[$hostName] = "$([System.IO.Path]::GetFileName($file)), of $($hostTitles[$hostName]), names $name; $($reachedTypes[$type])"
                         break
                     }
+                }
+            }
+        }
+    }
+
+    # The types reached of a project the checks alone are built from reach the checks whose files name them.
+    if ($checksOnly.Count -gt 0) {
+        $checkTexts = @{}
+        $namingChecks = [System.Collections.Generic.HashSet[object]]::new()
+
+        foreach ($type in $reachedTypes.Keys) {
+            $declarer = $type.Substring($type.IndexOf('@') + 1)
+            $owner = $folders | Where-Object { $declarer.StartsWith($_.Folder, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+
+            if ($privateTypes.Contains($type) -or -not $owner -or -not $checksOnly.Contains($owner.Project)) {
+                continue
+            }
+
+            $name = $type.Split('@')[0]
+
+            foreach ($check in $checks) {
+                if (-not $checkTexts.ContainsKey($check.File)) { $checkTexts[$check.File] = [System.IO.File]::ReadAllText($check.File) }
+                if (-not $namingChecks.Contains($check) -and $checkTexts[$check.File] -match "(?<![.\w])$name\b") {
+                    $check.Reasons.Add("$([System.IO.Path]::GetFileName($check.File)) names $name; $($reachedTypes[$type])")
+                    $null = $namingChecks.Add($check)
                 }
             }
         }

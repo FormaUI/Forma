@@ -1548,6 +1548,30 @@ catch {
     $partialParts = [pscustomobject]@{ Name = $partialPartsName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
+# The browser checks are built from the themes' testing library, which no host is built from, and ThemesTests.cs names
+# its ColorVision, so a change to ColorVision.cs, run for real here, reaches the themes' checks, as their file names a
+# type the change reached.
+$checksOnlyName = "a type of a product project the checks alone are built from reaches the checks whose files name it"
+
+try {
+    $module = Get-Module Forma.Build
+    $reached = & $module {
+        param($Root)
+
+        $context = Initialize-BuildContext -RepositoryRoot $Root
+        @(Get-AffectedCheck -Context $context -ChangedPath @('src/Framework/Forma.Framework.Themes.Testing/ColorVision.cs'))
+    } $repositoryRoot
+
+    $contrast = @($reached | Where-Object Name -EQ 'ThemesTests+Contrast' | ForEach-Object Reasons)
+    $wrong = @(
+        if (@($contrast | Where-Object { $_.StartsWith('ThemesTests.cs names ', [System.StringComparison]::Ordinal) -and $_.EndsWith('ColorVision changed, src/Framework/Forma.Framework.Themes.Testing/ColorVision.cs', [System.StringComparison]::Ordinal) }).Count -eq 0) { "the color vision type reached $(@($reached).Count) checks, $(@($reached | ForEach-Object Name | Select-Object -First 5) -join ', '), rather than the themes' contrast checks as named by their file" }
+    )
+    $checksOnly = [pscustomobject]@{ Name = $checksOnlyName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $checksOnly = [pscustomobject]@{ Name = $checksOnlyName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
 # The Linux tier copies the working tree as it stands, so its listing runs for real against a repository made for the
 # purpose: a file committed, one changed, one new, one deleted from the tree, and the build's output, which git ignores.
 $treeFolder = Join-Path $temporaryFolder "forma-tree-$([guid]::NewGuid().ToString('N'))"
@@ -2121,7 +2145,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
