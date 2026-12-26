@@ -4473,6 +4473,35 @@ function Test-LoopServedCheck {
 
 <#
 .SYNOPSIS
+Gives the text of a C# or Razor file as it names types: without its comment lines, using directives and namespace
+declarations, whose segments may spell a type's name but name none, and with each using alias as the type it stands for.
+
+.DESCRIPTION
+A using alias stands for its target without the target's namespaces, its type arguments included, since the code names
+that target by the alias alone: `using Map = System.Collections.Generic.Dictionary<string, Foo>;` stands for
+`Dictionary<string, Foo>`. A using statement, `using var x = new Foo();` or `using (…)`, names what it names.
+
+.PARAMETER Text
+The file's text.
+
+.OUTPUTS
+The text, each line holding a directive, a comment or a namespace declaration left empty.
+#>
+function ConvertTo-TypeNamingText {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)] [AllowEmptyString()] [string] $Text)
+
+    $aliased = [regex]::Replace($Text, '(?m)^[ \t]*(?:global[ \t]+)?@?using[ \t]+\w+[ \t]*=[ \t]*(?<target>[^;\r\n]+?)[ \t]*;?[ \t]*\r?$', {
+            param($Match)
+            [regex]::Replace($Match.Groups['target'].Value, '(?:@?\w+\s*\.\s*)+(?=\w)', '')
+        })
+
+    [regex]::Replace($aliased, '(?m)^[ \t]*(?:///?.*|(?:global[ \t]+)?using[ \t]+(?:static[ \t]+)?[\w.]+[ \t]*;.*|@using[ \t]+(?:static[ \t]+)?[\w.]+[ \t]*\r?|@?namespace\b.*)$', '')
+}
+
+<#
+.SYNOPSIS
 Works out the browser checks a set of changed files reaches, each with why it was chosen.
 
 .DESCRIPTION
@@ -4531,9 +4560,7 @@ function Get-AffectedCheck {
 
     foreach ($file in $files) {
         $full = Join-Path $root $file
-        # Comments, using directives and namespace declarations name no type, though their segments may spell one; a using
-        # alias names the type it stands for, by its last segment, since the code names that type by the alias alone.
-        $texts[$file] = if ([System.IO.File]::Exists($full)) { [regex]::Replace([regex]::Replace([System.IO.File]::ReadAllText($full), '(?m)^\s*@?using\s+\w+\s*=\s*(?:[\w.]+\.)?(?<type>[A-Z]\w*)\b.*$', '${type}'), '(?m)^\s*(///?.*|@?using\b.*|@?namespace\b.*)$', '') } else { '' }
+        $texts[$file] = if ([System.IO.File]::Exists($full)) { ConvertTo-TypeNamingText -Text ([System.IO.File]::ReadAllText($full)) } else { '' }
     }
 
     # The types the product declares, each by the files declaring it: a component by its markup and the code beside it,

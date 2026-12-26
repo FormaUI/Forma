@@ -1418,6 +1418,34 @@ catch {
     $privateType = [pscustomobject]@{ Name = $privateName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
+# A file names types past its directives: a sample file shows which names stay, and the input inspector's script, run for
+# real here, reaches FormaInputInspector, which names the script's wrapper only through a using alias.
+$namingTextName = "a file names types past its directives and comments: a using alias stands for its target with its type arguments, and a using statement names what it names"
+
+try {
+    $module = Get-Module Forma.Build
+    $named = & $module {
+        param($Root)
+
+        $sample = "using System.Text;`r`nglobal using static Forma.Statics;`r`n@using Forma.Razors`r`nusing Inspector = Framework.Input.Interop.InputInspector;`r`nusing Map = System.Collections.Generic.Dictionary<string, Forma.Mapped>;`r`nnamespace Forma.Spaces;`r`n/// <see cref=""Commented""/>`r`npublic class Holder`r`n{`r`n    void Run()`r`n    {`r`n        using var reader = new Disposed();`r`n        using (Scoped.Begin()) { }`r`n    }`r`n}`r`n"
+        $context = Initialize-BuildContext -RepositoryRoot $Root
+
+        @{
+            Names     = @([regex]::Matches((ConvertTo-TypeNamingText -Text $sample), '(?<![.\w])[A-Z]\w*') | ForEach-Object Value)
+            Inspector = @(Get-AffectedCheck -Context $context -ChangedPath @('src/Framework/Forma.Framework.Input.Interop/wwwroot/scripts/InputInspector.js'))
+        }
+    } $repositoryRoot
+
+    $wrong = @(
+        if ((@($named.Names) -join ',') -ne 'InputInspector,Dictionary,Mapped,Holder,Run,Disposed,Scoped') { "the sample named $(@($named.Names) -join ', ') rather than InputInspector, Dictionary, Mapped, Holder, Run, Disposed and Scoped" }
+        if ($named.Inspector.Name -notcontains 'DebuggingTests+InputInspector') { "the input inspector's script reached $(@($named.Inspector.Name) -join ', ') rather than the input inspector's checks" }
+    )
+    $namingText = [pscustomobject]@{ Name = $namingTextName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $namingText = [pscustomobject]@{ Name = $namingTextName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
 # The Linux tier copies the working tree as it stands, so its listing runs for real against a repository made for the
 # purpose: a file committed, one changed, one new, one deleted from the tree, and the build's output, which git ignores.
 $treeFolder = Join-Path $temporaryFolder "forma-tree-$([guid]::NewGuid().ToString('N'))"
@@ -1991,7 +2019,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $privateType, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $privateType, $namingText, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
