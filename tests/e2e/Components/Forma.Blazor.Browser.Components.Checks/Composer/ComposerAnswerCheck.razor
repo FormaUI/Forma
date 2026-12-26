@@ -22,7 +22,7 @@
     private ComposerDocument? _received;
 
     // The host renders as its handler first awaits, binding the document it held, and takes the document it was given last once its
-    // answers are given.
+    // answers are given, its handler resuming within the click that gives them.
     private async Task TakeAsync(ComposerDocument document)
     {
         _received = document;
@@ -31,14 +31,14 @@
     }
 
     private void Hold()
-        => _answers = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        => _answers = new TaskCompletionSource();
 
     private void Release()
         => _answers.TrySetResult();
 
     private static TaskCompletionSource CreateGiven()
     {
-        var answers = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var answers = new TaskCompletionSource();
         answers.SetResult();
 
         return answers;

@@ -452,13 +452,13 @@ attachments are, the attachments compared item by item, so a host binding back a
 raised, in a list of its own, adds no state.
 
 **A document the host binds in answer to the composer's own change takes that change's place.** The composer invokes
-the host's `ValueChanged` handler itself and keeps the task it returns. Until every handler it started has completed,
-the composer's document is its own: a document the host binds meanwhile, as the first render of a host whose handler
-awaits binds the document from before the change, changes nothing it shows or records. The document the host has bound
-once its handlers complete answers the changes raised while they ran, since Blazor renders a host whose handler
-completes before the task the composer awaits completes. A handler that completes as it's invoked, before its host has
-rendered, as one within an event whose renders the renderer runs once the event's handler returns, is answered once the
-composer has rendered after it.
+the host's `ValueChanged` handler itself and keeps the task it returns. Until every handler it started has completed and
+the composer has rendered after them, the composer's document is its own: a document the host binds meanwhile, as the
+first render of a host whose handler awaits binds the document from before the change, changes nothing it shows or
+records. The document the host has bound by then answers the changes raised while they ran. Blazor renders a host once
+its handler completes, and that render runs by the composer's next render, even where it's queued: within an event,
+whose renders the renderer runs once the event's handler returns, and where the handler resumes within another event
+that completes what it awaits, as a confirmation's button does under WebAssembly.
 
 - **An answer the same as the last change's document** leaves the states as they are.
 - **An answer other than the last change's document,** as a host normalizing what it takes binds, replaces the state

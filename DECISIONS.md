@@ -128,8 +128,8 @@ markup longer than the composer's maximum length*
 
 ## The composer takes the host's answer once the host's handler completes
 
-*December 25, 2026, by the maintainer, approving a session's design, for `1.0.0-rc.6`; the answer to a handler that
-completes as it's invoked by the session building it. · In force*
+*December 25, 2026, by the maintainer, approving a session's design, for `1.0.0-rc.6`; the answer taken once the
+composer has rendered by the session building it. · In force*
 
 - **Decided:** the composer invokes the host's `ValueChanged` handler itself and keeps the task it returns, and holds
   its own document while a handler it started runs, so a document the host binds meanwhile changes nothing it shows or
@@ -137,9 +137,9 @@ completes as it's invoked by the session building it. · In force*
   were raised for. The last change's document lets the changes stand, the document before the first refuses them all,
   with nothing left waiting, and any other takes the last change's place with its selections. An undo or a redo
   answered with another document, a refusal of it among them, leaves the host's document a state of its own, as does a
-  document the host binds while no handler runs. A handler that completes as it's invoked, before its host has
-  rendered, is answered once the composer has rendered after it. A handler's exception goes to the renderer, and a
-  form's settle doesn't wait for a handler under way. The design is in
+  document the host binds while no handler runs. A handler's exception goes to the renderer, and a form's settle
+  doesn't wait for a handler under way. *By the session:* the composer takes every answer once it has rendered after
+  the last of its handlers completed, by which time the host's render after its handler has run. The design is in
   [the suggestions design](docs/accepted/suggestions-design.md#history) and
   [the composer design](docs/accepted/composer-design.md#37-what-the-host-binds).
 - **Why:** `InputBase`'s `CurrentValue` discards the task of the host's handler, so the composer guessed the answer from
@@ -147,12 +147,15 @@ completes as it's invoked by the session building it. · In force*
   change, which the canvas then showed, and a refused change waited on, so the host's next document took its place with
   the refused change's selections. A handler that completes as it's invoked within an event has its host's render run
   once the event's handler returns, after the handler's task completed, so answering it at once would take the
-  composer's own document as a normalizing host's answer and leave every change two undo steps.
+  composer's own document as a normalizing host's answer and leave every change two undo steps. A handler that resumes
+  as another event completes what it awaits, as a confirmation's button does, runs within that event where nothing
+  posts its continuation, as under WebAssembly, so its host's render is queued as well.
 - **Turned down:** telling a late answer from a refusal by timing or by the document's reference; raising each change
   only after the previous handler completes, which holds the bound value back; keeping `CurrentValue` and reading the
   answer from a later render; logging a throwing handler and going on; a settle that waits for a handler under way; and
   moving the history back for a refused undo. *By the session:* answering a handler that completes as it's invoked at
-  once whatever the host bound.
+  once whatever the host bound, and answering a handler that completes later at once beside a render's wait for one
+  that completes as it's invoked, two paths where one serves both.
 - **Supersedes:** in part,
   [A bind of the document before the composer's change undoes the change, which waits on for its answer](#a-bind-of-the-document-before-the-composers-change-undoes-the-change-which-waits-on-for-its-answer):
   the change that waits on; and in part,

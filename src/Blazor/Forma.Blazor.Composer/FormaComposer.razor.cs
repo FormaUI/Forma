@@ -403,7 +403,7 @@ public sealed partial class FormaComposer(
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // A handler that completed as it was invoked has rendered its host by the composer's next render.
+        // The host has rendered after its handlers completed by the composer's next render, so its bind is the answer.
         if (_hostAnswer is { RunningHandlers: 0, IsDueAfterRender: true } dueAnswer)
         {
             await TakeAnswerAsync(dueAnswer);
@@ -585,9 +585,8 @@ public sealed partial class FormaComposer(
 
     // The composer's document becomes the one given, at the next revision, and goes to the host where it differs from the bound value, as
     // InputBase's CurrentValue sends it. The composer keeps the task of the host's handler, and holds its document until every handler it
-    // started has completed, so it takes the host's answer from the document the host has bound by then. A handler that completes as it's
-    // invoked without the host binding, as one within an event whose renders the renderer runs once the event's handler returns, has its
-    // answer taken once the composer has rendered after it.
+    // started has completed and the composer has rendered after them, so it takes the host's answer from the document the host has bound
+    // by then.
     private void TakeDocument(ComposerDocument document)
     {
         if (document == Value)
@@ -601,14 +600,8 @@ public sealed partial class FormaComposer(
         Value = document;
         ReviseDocument();
 
-        var bindsBefore = hostAnswer.Binds;
         var handler = InvokeValueChangedAsync(document);
         EditContext?.NotifyFieldChanged(FieldIdentifier);
-
-        if (handler.IsCompleted && ValueChanged.HasDelegate && hostAnswer.Binds == bindsBefore)
-        {
-            hostAnswer.IsDueAfterRender = true;
-        }
 
         _ = AwaitHandlerAsync(handler, hostAnswer);
     }
@@ -622,8 +615,6 @@ public sealed partial class FormaComposer(
     [SuppressMessage("Design", "CA1031", Justification = "A host's handler failing is the host's failure, handed to the renderer as it would be from an event.")]
     private async Task AwaitHandlerAsync(Task handler, HostAnswer hostAnswer)
     {
-        var isCompletedAsInvoked = handler.IsCompleted;
-
         try
         {
             try
@@ -632,7 +623,7 @@ public sealed partial class FormaComposer(
             }
             finally
             {
-                await CompleteHandlerAsync(hostAnswer, isCompletedAsInvoked);
+                CompleteHandler(hostAnswer);
             }
         }
         catch (Exception exception)
@@ -641,9 +632,10 @@ public sealed partial class FormaComposer(
         }
     }
 
-    // The last of the host's handlers to complete has the composer take the host's answer, at once or once the composer has rendered. A
-    // handler that completed as it was invoked leaves the render to the step that raised its document, which renders the composer.
-    private async Task CompleteHandlerAsync(HostAnswer hostAnswer, bool isCompletedAsInvoked)
+    // The last of the host's handlers to complete has the composer take the host's answer once it has rendered, since the host's render
+    // after its handler may still be queued, as within an event or where a handler resumes inline as another event completes what it
+    // awaits.
+    private void CompleteHandler(HostAnswer hostAnswer)
     {
         hostAnswer.RunningHandlers--;
 
@@ -652,15 +644,8 @@ public sealed partial class FormaComposer(
             return;
         }
 
-        if (!hostAnswer.IsDueAfterRender)
-        {
-            await TakeAnswerAsync(hostAnswer);
-        }
-
-        if (!isCompletedAsInvoked)
-        {
-            StateHasChanged();
-        }
+        hostAnswer.IsDueAfterRender = true;
+        StateHasChanged();
     }
 
     // The revision moves on as the document differs from the one it stood at, compared by value, so a host binding an equal document
@@ -1048,11 +1033,11 @@ public sealed partial class FormaComposer(
         TakeDocument(document);
     }
 
-    // The document the host bound by the time its handlers completed becomes the composer's, and answers the changes they were raised for.
-    // The last change's document lets them stand. The document before the first refuses them: they come off the history, the state below
-    // them standing as an undo of them shows it, with nothing left to redo. Any other, as a host normalizing what it takes binds, takes the
-    // place of the state the last change recorded, with its selections, so an undo of the change takes one step. An undo's or a redo's
-    // document, answered by another, leaves the host's a state of its own, as any document the host binds is.
+    // The document the host bound by the composer's render after its handlers completed becomes the composer's, and answers the changes they
+    // were raised for. The last change's document lets them stand. The document before the first refuses them: they come off the history,
+    // the state below them standing as an undo of them shows it, with nothing left to redo. Any other, as a host normalizing what it takes
+    // binds, takes the place of the state the last change recorded, with its selections, so an undo of the change takes one step. An undo's
+    // or a redo's document, answered by another, leaves the host's a state of its own, as any document the host binds is.
     private async Task TakeAnswerAsync(HostAnswer hostAnswer)
     {
         if (!ReferenceEquals(_hostAnswer, hostAnswer))
@@ -1392,12 +1377,8 @@ public sealed partial class FormaComposer(
         /// <summary>How many states the changes put on the history.</summary>
         public int RecordedChanges { get; set; }
 
-        /// <summary>How many times the host bound a document while its handlers ran.</summary>
-        public int Binds { get; private set; }
-
         /// <summary>Whether the host bound a document while its handlers ran.</summary>
-        public bool HasBound
-            => Binds > 0;
+        public bool HasBound { get; private set; }
 
         /// <summary>The document the host bound last.</summary>
         public ComposerDocument? BoundDocument { get; private set; }
@@ -1406,7 +1387,7 @@ public sealed partial class FormaComposer(
         public void Bind(ComposerDocument? document)
         {
             BoundDocument = document;
-            Binds++;
+            HasBound = true;
         }
 
         /// <summary>Drops the changes, which an undo or a redo leaves answered by nothing the host binds.</summary>

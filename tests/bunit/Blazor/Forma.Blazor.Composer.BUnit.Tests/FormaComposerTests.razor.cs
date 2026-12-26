@@ -54,7 +54,8 @@ public sealed partial class FormaComposerTests
 
         [Parameter] public IComposerHistory? History { get; set; }
 
-        /// <summary>The gate the host's handler waits on before it binds back its answer, where null binds it back at once.</summary>
+        /// <summary>The gate the host's handler waits on before it binds back its answer, where null binds it back at once. The host's
+        /// Release button lets it go within the button's click, where the handler resumes.</summary>
         [Parameter] public TaskCompletionSource? Gate { get; set; }
 
         public ComposerDocument Document { get; private set; } = default!;
@@ -91,6 +92,16 @@ public sealed partial class FormaComposerTests
             builder.AddComponentParameter(4, nameof(FormaComposer.Options), Options);
             builder.AddComponentParameter(5, nameof(FormaComposer.History), History);
             builder.CloseComponent();
+
+            if (Gate is { } gate)
+            {
+                builder.OpenElement(6, "button");
+                builder.AddAttribute(7, "type", "button");
+                builder.AddAttribute(8, "class", "release");
+                builder.AddAttribute(9, "onclick", EventCallback.Factory.Create(this, () => gate.TrySetResult()));
+                builder.AddContent(10, "Release");
+                builder.CloseElement();
+            }
         }
 
         // The host takes what it makes of the document once its gate, where it has one, is let go, and renders before then too.

@@ -3020,6 +3020,30 @@
         }
 
         [Fact]
+        public async Task Should_take_the_answer_of_a_handler_that_resumes_within_another_event_once_the_host_has_rendered()
+        {
+            // Arrange — the host's handler held before it takes each document, and "hello!" typed after "hello"
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldDriver(ctx);
+            ctx.JSInterop.SetupModule(TextEntryPath).Setup<JsonElement>("readSelection", _ => true).SetResult(InteropAnswer.Of(new TextRange { Start = 6, End = 6 }));
+            var history = new ComposerHistory();
+            var cut = ctx.Render<NormalizingHost>(parameters => parameters
+                .Add(p => p.Initial, new ComposerDocument(ComposerDocumentFormat.PlainText, "hello"))
+                .Add(p => p.Normalize, NormalizingHost.Keep)
+                .Add(p => p.Options, OnChange)
+                .Add(p => p.History, history)
+                .Add(p => p.Gate, new TaskCompletionSource()));
+            var composer = cut.FindComponent<FormaComposer>();
+            await fields.ChangeAsync(cut.Find("textarea"), "hello!");
+
+            // Act — the gate let go by a click, within which the handler resumes and its host's render waits for the click to end
+            await cut.Find("button.release").ClickAsync(new());
+
+            // Assert — the host's "hello!" answers the typing, which stands as a state of its own to undo
+            Assert.Equal(("hello!", "hello!", true), (cut.Instance.Document.Content, composer.Instance.Value?.Content, history.CanUndo));
+        }
+
+        [Fact]
         public async Task Should_answer_the_changes_raised_while_the_host_s_handler_runs_together()
         {
             // Arrange — under a host binding back each document with the white space it ends in trimmed, its handler held, "hello!" and then
