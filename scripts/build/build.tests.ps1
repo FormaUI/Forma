@@ -1463,7 +1463,7 @@ try {
     $named = & $module {
         param($Root)
 
-        $sample = "using System.Text;`r`nglobal using static Forma.Statics;`r`n@using Forma.Razors`r`nusing Inspector = Framework.Input.Interop.InputInspector;`r`nusing Probe = Forma.Probes.ProbeTarget; // the probe`r`nusing Map = System.Collections.Generic.Dictionary<string, Forma.Mapped>;`r`nnamespace Forma.Spaces;`r`n/// <see cref=""Commented""/>`r`npublic class Holder`r`n{`r`n    void Run()`r`n    {`r`n        using var reader = new Disposed();`r`n        using (Scoped.Begin()) { }`r`n    }`r`n}`r`n"
+        $sample = "using System.Text;`r`nglobal using static Forma.Statics;`r`n@using Forma.Razors`r`nusing Inspector = Framework.Input.Interop.InputInspector;`r`nusing Probe = Forma.Probes.ProbeTarget; // the probe`r`nusing Shown = Forma.Shows.ShownTarget; /* the shown */`r`nusing Map = System.Collections.Generic.Dictionary<string, Forma.Mapped>;`r`nnamespace Forma.Spaces;`r`n/// <see cref=""Commented""/>`r`npublic class Holder`r`n{`r`n    void Run()`r`n    {`r`n        using var reader = new Disposed();`r`n        using (Scoped.Begin()) { }`r`n    }`r`n}`r`n"
         $context = Initialize-BuildContext -RepositoryRoot $Root
 
         @{
@@ -1473,7 +1473,7 @@ try {
     } $repositoryRoot
 
     $wrong = @(
-        if ((@($named.Names) -join ',') -ne 'InputInspector,ProbeTarget,Dictionary,Mapped,Holder,Run,Disposed,Scoped') { "the sample named $(@($named.Names) -join ', ') rather than InputInspector, ProbeTarget, Dictionary, Mapped, Holder, Run, Disposed and Scoped" }
+        if ((@($named.Names) -join ',') -ne 'InputInspector,ProbeTarget,ShownTarget,Dictionary,Mapped,Holder,Run,Disposed,Scoped') { "the sample named $(@($named.Names) -join ', ') rather than InputInspector, ProbeTarget, ShownTarget, Dictionary, Mapped, Holder, Run, Disposed and Scoped" }
         if (@($named.Inspector | ForEach-Object Name) -notcontains 'DebuggingTests+InputInspector') { "the input inspector's script reached $(@($named.Inspector | ForEach-Object Name) -join ', ') rather than the input inspector's checks" }
     )
     $namingText = [pscustomobject]@{ Name = $namingTextName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
