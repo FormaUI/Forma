@@ -95,9 +95,11 @@ set out. What Forma gained before its first release, month by month, is in [the 
   marks now, `.forma-toggle-switch-on-mark` and `.forma-toggle-switch-off-mark` inside `.forma-toggle-switch-mark`, and
   its stylesheet shows the one its input's state holds, in every render mode.
 
-- `FormaPasswordBox` writes no value into a static response, so a password a reader posted never comes back in the
-  page's HTML, as it did when a form failed its validation. The reader types it again there. Rendered interactively, it
-  shows its value as before.
+- `FormaPasswordBox` writes no value into a static response, nor its strength or the advice on it, so a password a
+  reader posted never comes back in the page's HTML, as it did when a form failed its validation. The reader types it
+  again there. A static form whose box the host fills with a password it keeps posts the box empty unless the reader
+  types it, so such a host reads an empty password from that form as unchanged. Rendered interactively, the box shows
+  its value as before.
 
 - `FormaColorPicker` draws its color well and its opacity slider disabled on a static page, where nothing takes what
   they choose, and beside a hex field the host disables. They looked usable there, and a color chosen with them was

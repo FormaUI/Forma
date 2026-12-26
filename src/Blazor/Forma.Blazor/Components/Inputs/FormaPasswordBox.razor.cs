@@ -56,9 +56,9 @@ public sealed partial class FormaPasswordBox : FormaInputBase<string?>
         => new() { SendsOnInput = true, MaxLength = MaxLength };
 
     private PasswordStrength? Strength
-        => !StrengthOptions.ShowMeter || string.IsNullOrEmpty(CurrentValue) ? null
+        => !StrengthOptions.ShowMeter || string.IsNullOrEmpty(RenderedValue) ? null
             : _hasForbiddenTerm ? PasswordStrength.Weak
-            : (StrengthOptions.Evaluator ?? Rate)(CurrentValue);
+            : (StrengthOptions.Evaluator ?? Rate)(RenderedValue);
 
     // A point for each scored length and each character class drawn on, less one for low variety.
     private static PasswordStrength Rate(string value)
@@ -157,6 +157,11 @@ public sealed partial class FormaPasswordBox : FormaInputBase<string?>
     private string? RenderedText
         => RendererInfo.IsInteractive ? ShownText : null;
 
+    // The password the box holds as it renders, which the strength and the advice rate: none in a static response, so the page says
+    // nothing of a password it doesn't show.
+    private string? RenderedValue
+        => RendererInfo.IsInteractive ? CurrentValue : null;
+
     // Every criterion the built-in rating still withholds.
     private IEnumerable<string> Advise(string value)
     {
@@ -246,9 +251,9 @@ public sealed partial class FormaPasswordBox : FormaInputBase<string?>
     {
         ValidateForbiddenTerms();
 
-        _advice = !StrengthOptions.ShowAdvice || string.IsNullOrEmpty(CurrentValue) || _hasForbiddenTerm
+        _advice = !StrengthOptions.ShowAdvice || string.IsNullOrEmpty(RenderedValue) || _hasForbiddenTerm
             ? []
-            : [.. (StrengthOptions.Advisor ?? Advise)(CurrentValue)];
+            : [.. (StrengthOptions.Advisor ?? Advise)(RenderedValue)];
     }
 
     private void HandleValidationRequested(object? sender, ValidationRequestedEventArgs args)
