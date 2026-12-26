@@ -4514,7 +4514,7 @@ function ConvertTo-TypeNamingText {
     [OutputType([string])]
     param([Parameter(Mandatory)] [AllowEmptyString()] [string] $Text)
 
-    $aliased = [regex]::Replace($Text, '(?m)^[ \t]*(?:global[ \t]+)?@?using[ \t]+\w+[ \t]*=[ \t]*(?<target>[^;\r\n]+?)[ \t]*;?[ \t]*\r?$', {
+    $aliased = [regex]::Replace($Text, '(?m)^[ \t]*(?:global[ \t]+)?@?using[ \t]+\w+[ \t]*=[ \t]*(?<target>[^;\r\n]+?)[ \t]*;?[ \t]*(?://[^\r\n]*)?\r?$', {
             param($Match)
             [regex]::Replace($Match.Groups['target'].Value, '(?:@?\w+\s*\.\s*)+(?=\w)', '')
         })

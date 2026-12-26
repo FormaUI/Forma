@@ -1456,14 +1456,14 @@ catch {
 
 # A file names types past its directives: a sample file shows which names stay, and the input inspector's script, run for
 # real here, reaches FormaInputInspector, which names the script's wrapper only through a using alias.
-$namingTextName = "a file names types past its directives and comments: a using alias stands for its target with its type arguments, and a using statement names what it names"
+$namingTextName = "a file names types past its directives and comments: a using alias stands for its target with its type arguments, whatever comment follows it, and a using statement names what it names"
 
 try {
     $module = Get-Module Forma.Build
     $named = & $module {
         param($Root)
 
-        $sample = "using System.Text;`r`nglobal using static Forma.Statics;`r`n@using Forma.Razors`r`nusing Inspector = Framework.Input.Interop.InputInspector;`r`nusing Map = System.Collections.Generic.Dictionary<string, Forma.Mapped>;`r`nnamespace Forma.Spaces;`r`n/// <see cref=""Commented""/>`r`npublic class Holder`r`n{`r`n    void Run()`r`n    {`r`n        using var reader = new Disposed();`r`n        using (Scoped.Begin()) { }`r`n    }`r`n}`r`n"
+        $sample = "using System.Text;`r`nglobal using static Forma.Statics;`r`n@using Forma.Razors`r`nusing Inspector = Framework.Input.Interop.InputInspector;`r`nusing Probe = Forma.Probes.ProbeTarget; // the probe`r`nusing Map = System.Collections.Generic.Dictionary<string, Forma.Mapped>;`r`nnamespace Forma.Spaces;`r`n/// <see cref=""Commented""/>`r`npublic class Holder`r`n{`r`n    void Run()`r`n    {`r`n        using var reader = new Disposed();`r`n        using (Scoped.Begin()) { }`r`n    }`r`n}`r`n"
         $context = Initialize-BuildContext -RepositoryRoot $Root
 
         @{
@@ -1473,7 +1473,7 @@ try {
     } $repositoryRoot
 
     $wrong = @(
-        if ((@($named.Names) -join ',') -ne 'InputInspector,Dictionary,Mapped,Holder,Run,Disposed,Scoped') { "the sample named $(@($named.Names) -join ', ') rather than InputInspector, Dictionary, Mapped, Holder, Run, Disposed and Scoped" }
+        if ((@($named.Names) -join ',') -ne 'InputInspector,ProbeTarget,Dictionary,Mapped,Holder,Run,Disposed,Scoped') { "the sample named $(@($named.Names) -join ', ') rather than InputInspector, ProbeTarget, Dictionary, Mapped, Holder, Run, Disposed and Scoped" }
         if (@($named.Inspector | ForEach-Object Name) -notcontains 'DebuggingTests+InputInspector') { "the input inspector's script reached $(@($named.Inspector | ForEach-Object Name) -join ', ') rather than the input inspector's checks" }
     )
     $namingText = [pscustomobject]@{ Name = $namingTextName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
