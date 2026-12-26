@@ -42,6 +42,62 @@
         }
 
         [Fact]
+        public void Should_disable_its_well_and_its_alpha_on_a_static_page_and_keep_its_hex_field()
+        {
+            // Arrange
+            using var ctx = new FormaColorPickerTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+            var model = new FakeModel { Color = "#FF5533" };
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaColorPicker @bind-Value="model.Color" Label="Brand color" ShowAlpha="true" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.True(cut.Find(".forma-color-picker-native").HasAttribute("disabled")),
+                () => Assert.True(cut.Find(".forma-color-picker-alpha").HasAttribute("disabled")),
+                () => Assert.False(cut.Find(".forma-color-picker-hex-input").HasAttribute("disabled")));
+        }
+
+        [Fact]
+        public void Should_disable_its_well_and_its_alpha_beside_a_hex_field_the_host_disables()
+        {
+            // Arrange
+            using var ctx = new FormaColorPickerTests();
+            var model = new FakeModel { Color = "#FF5533" };
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaColorPicker @bind-Value="model.Color" Label="Brand color" ShowAlpha="true" disabled />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.True(cut.Find(".forma-color-picker-native").HasAttribute("disabled")),
+                () => Assert.True(cut.Find(".forma-color-picker-alpha").HasAttribute("disabled")));
+        }
+
+        [Fact]
+        public void Should_offer_its_well_and_its_alpha_where_it_renders_interactively()
+        {
+            // Arrange
+            using var ctx = new FormaColorPickerTests();
+            var model = new FakeModel { Color = "#FF5533" };
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaColorPicker @bind-Value="model.Color" Label="Brand color" ShowAlpha="true" />
+            </FakeFormHost>);
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.False(cut.Find(".forma-color-picker-native").HasAttribute("disabled")),
+                () => Assert.False(cut.Find(".forma-color-picker-alpha").HasAttribute("disabled")));
+        }
+
+        [Fact]
         public void Should_render_hex_input_with_value()
         {
             // Arrange

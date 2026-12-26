@@ -25,6 +25,22 @@
                 () => Assert.Equal("forma-file-picker-dragging", InteropPayload.GetValue(options, "activeClass")));
         }
 
+        [Theory]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        public void Should_offer_its_file_input_only_where_it_renders_interactively(bool isInteractive, bool isDisabled)
+        {
+            // Arrange
+            using var ctx = new FormaFilePickerTests();
+            ctx.SetRendererInfo(new RendererInfo(isInteractive ? "Server" : "Static", isInteractive));
+
+            // Act
+            var cut = ctx.Render(@<FormaFilePicker OnFilesSelected="@(_ => Task.CompletedTask)" />);
+
+            // Assert
+            Assert.Equal(isDisabled, cut.Find(".forma-file-picker-input").HasAttribute("disabled"));
+        }
+
         [Fact]
         public void Should_render_the_default_prompt()
         {
