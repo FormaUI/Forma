@@ -29,13 +29,18 @@ export class ScrollContainer {
         return this.#slack() > 1;
     }
 
+    /** How far the content stands from its start along the axis. */
+    get offset() {
+        return this.#isBlock ? this.#element.scrollTop : Math.abs(this.#element.scrollLeft);
+    }
+
     /**
      * Measures where the content stands.
      * @param {{ frozenSelector?: string | null, viewportExtent?: boolean }} options
      * @returns {ScrollState}
      */
     measure({ frozenSelector = null, viewportExtent = false } = {}) {
-        const offset = this.#offset();
+        const offset = this.offset;
         const slack = this.#slack();
         const region = frozenSelector ? this.#frozenRegion(frozenSelector) : { extent: 0, corner: 0 };
 
@@ -62,7 +67,7 @@ export class ScrollContainer {
         }
 
         const inset = frozenSelector ? this.#frozenRegion(frozenSelector).extent : 0;
-        const offset = this.#offset();
+        const offset = this.offset;
         const target = direction > 0
             ? positions.find(position => position - inset > offset + 1)
             : positions.findLast(position => position - inset < offset - 1);
@@ -84,7 +89,7 @@ export class ScrollContainer {
      * @param {number} distance Pixels toward the end, or toward the start where negative.
      */
     moveBy(distance) {
-        const offset = this.#offset();
+        const offset = this.offset;
         const nextOffset = Math.max(0, Math.min(this.#slack(), offset + distance));
 
         if (Math.abs(nextOffset - offset) < 1) {
@@ -110,7 +115,7 @@ export class ScrollContainer {
         const start = this.#isBlock ? rect.top - box.top : isMirrored ? box.right - rect.right : rect.left - box.left;
         const end = this.#isBlock ? rect.bottom - box.top : isMirrored ? box.right - rect.left : rect.right - box.left;
         const viewEnd = this.#isBlock ? this.#element.clientHeight : this.#element.clientWidth;
-        const offset = this.#offset();
+        const offset = this.offset;
         const startDistance = start - inset;
         const endDistance = end - viewEnd;
 
@@ -132,10 +137,6 @@ export class ScrollContainer {
 
     #isMirrored() {
         return !this.#isBlock && Direction.isRightToLeft(this.#element);
-    }
-
-    #offset() {
-        return this.#isBlock ? this.#element.scrollTop : Math.abs(this.#element.scrollLeft);
     }
 
     #slack() {
@@ -166,7 +167,7 @@ export class ScrollContainer {
     /** The distinct starts of the stops along the axis, sorted. */
     #stopPositions(selector) {
         const box = this.#element.getBoundingClientRect();
-        const offset = this.#offset();
+        const offset = this.offset;
         const isMirrored = this.#isMirrored();
         const starts = new Set();
 

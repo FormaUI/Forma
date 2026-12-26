@@ -127,6 +127,12 @@ set out. What Forma gained before its first release, month by month, is in [the 
   their content in one. The pane hid its scrollbar there and drew no arrows, so a mouse couldn't reach the content past
   its end.
 
+- `FormaTabs` and `FormaLinkTabs`, and a `FormaFreezePane` given a `CurrentSelector`, stay where a reader scrolls them
+  away from the current item. Under a mouse, the reader's scroll drew the back arrow beside the viewport, which narrowed
+  it, and the pane brought the current item back into view, so its arrows couldn't move the strip past that item. The
+  pane brings the current item back as it resizes only until the reader scrolls, and again once another item becomes
+  current.
+
 ## `1.0.0-rc.5`
 
 *December 25, 2026*

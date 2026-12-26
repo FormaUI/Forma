@@ -62,15 +62,21 @@ export class ScrollInteraction {
     }
 }
 
-/** Keeps the element a selector marks current in a container's view: as the container opens, as it resizes, and as another element becomes current. */
+/**
+ * Keeps the element a selector marks current in a container's view: as the container opens, as it resizes until the
+ * reader scrolls it, and as another element becomes current.
+ */
 class CurrentInView {
     #target;
     #container;
     #selector;
     #frozenSelector;
     #currentElement = null;
+    #revealedOffset = 0;
+    #hasReaderScrolled = false;
     #targetSize;
     #mutations;
+    #listeners = new AbortController();
 
     /**
      * @param {HTMLElement} target The scroll container.
@@ -85,16 +91,33 @@ class CurrentInView {
         this.#frozenSelector = frozenSelector;
 
         // A container narrowed after it opens, as by an arrow appearing beside it, would otherwise cover the element again.
-        this.#targetSize = ResizeObserverPool.observe(target, () => this.#reveal());
+        this.#targetSize = ResizeObserverPool.observe(target, () => this.#revealResized());
+        target.addEventListener('scroll', () => this.#noteScroll(), { passive: true, signal: this.#listeners.signal });
         this.#mutations = new MutationObserver(() => this.#revealChanged());
         this.#mutations.observe(target, { subtree: true, childList: true, attributes: true });
         this.#reveal();
     }
 
     dispose() {
+        this.#listeners.abort();
         this.#targetSize.dispose();
         this.#mutations.disconnect();
         this.#currentElement = null;
+    }
+
+    // A scroll that leaves the content where the last reveal put it is that reveal's own.
+    #noteScroll() {
+        if (Math.abs(this.#container.offset - this.#revealedOffset) >= 1) {
+            this.#hasReaderScrolled = true;
+        }
+    }
+
+    // The reader's own scroll can narrow the container, by drawing the arrow back to the start beside it, so a resize after
+    // it leaves the reader's place.
+    #revealResized() {
+        if (!this.#hasReaderScrolled) {
+            this.#reveal();
+        }
     }
 
     // Only another element becoming current moves the content, so a reader who scrolled away keeps their place as the page redraws.
@@ -106,9 +129,12 @@ class CurrentInView {
 
     #reveal() {
         this.#currentElement = this.#target.querySelector(this.#selector);
+        this.#hasReaderScrolled = false;
 
         if (this.#currentElement && this.#target.isConnected) {
             this.#container.reveal(this.#currentElement, { frozenSelector: this.#frozenSelector });
         }
+
+        this.#revealedOffset = this.#container.offset;
     }
 }

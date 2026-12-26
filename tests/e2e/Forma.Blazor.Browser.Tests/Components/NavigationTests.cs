@@ -82,6 +82,36 @@ public sealed partial class NavigationTests
             await Assertions.Expect(page.Locator("#link-tabs [aria-current]")).ToHaveCountAsync(1);
             await ComponentChecks.WaitForInStripViewAsync(page, "#narrow-link-tabs [aria-current=page]");
         }
+
+        [Theory]
+        [MemberData(nameof(ComponentChecks.Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_stay_where_the_reader_moves_its_strip_away_from_its_current_tab(string runtime)
+        {
+            // Arrange — the narrow strip opens at its start, on its first tab, which is current
+            var (context, page) = await ComponentChecks.OpenAsync(host, runtime, "link-tabs");
+            await using var _ = context;
+            await ComponentChecks.ReleaseScriptsAsync(page);
+            var viewport = page.Locator("#narrow-link-tabs .forma-freeze-pane-viewport");
+            var isCoarse = await page.EvaluateAsync<bool>("() => matchMedia('(pointer: coarse)').matches");
+
+            // Act — a pointer presses the forward arrow, whose scroll draws the back arrow beside the strip and so narrows it; a
+            // finger, which has no arrows, drags the strip toward its end
+            if (isCoarse)
+            {
+                await (await TouchScreen.OpenAsync(page)).DragAsync(viewport, -100, 0);
+            }
+            else
+            {
+                await ComponentChecks.WaitForInputScopeAsync(page, "#narrow-link-tabs .forma-freeze-pane-arrow-forward");
+                await page.Locator("#narrow-link-tabs .forma-freeze-pane-arrow-forward").ClickAsync();
+                await Assertions.Expect(page.Locator("#narrow-link-tabs .forma-freeze-pane-arrow-back")).ToBeVisibleAsync();
+            }
+
+            // Assert — once the strip has been measured at the width it scrolled to, two frames on, it stays where the reader moved it
+            await ComponentChecks.SettleAsync(page);
+            await page.EvaluateAsync("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
+            Assert.NotEqual(0, await viewport.EvaluateAsync<double>("viewport => viewport.scrollLeft"));
+        }
     }
 
     public sealed class SideNavigation(BrowserHost host)

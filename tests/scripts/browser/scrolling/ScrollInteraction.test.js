@@ -311,6 +311,51 @@ describe('ScrollInteraction keeping the current element in view', () => {
         expect(track.scrollTo).toHaveBeenCalledExactlyOnceWith({ left: 340, behavior: 'instant' });
     });
 
+    it('brings it back into view as the track narrows after the scroll that revealed it', () => {
+        attachInteraction({ current: '[aria-current=page]' });
+        track.dispatchEvent(new Event('scroll'));
+        rect(track.querySelector('#second'), 100, 300);
+        rect(track, 0, 260);
+        sizeScroller(track, { clientWidth: 260 });
+        track.scrollTo.mockClear();
+
+        resizes.latest().deliver([{ target: track }]);
+
+        expect(track.scrollTo).toHaveBeenCalledExactlyOnceWith({ left: 340, behavior: 'instant' });
+    });
+
+    it('leaves the track where the reader scrolled it as the track narrows', () => {
+        attachInteraction({ current: '[aria-current=page]' });
+        track.scrollLeft = 120;
+        track.dispatchEvent(new Event('scroll'));
+        rect(track.querySelector('#second'), 280, 480);
+        rect(track, 0, 260);
+        sizeScroller(track, { clientWidth: 260 });
+        track.scrollTo.mockClear();
+
+        resizes.latest().deliver([{ target: track }]);
+
+        expect(track.scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('brings a newly current element back into view as the track narrows after the reader scrolled', () => {
+        attachInteraction({ current: '[aria-current=page]' });
+        track.scrollLeft = 120;
+        track.dispatchEvent(new Event('scroll'));
+        rect(track.querySelector('#first'), -120, 80);
+        track.querySelector('#second').removeAttribute('aria-current');
+        track.querySelector('#first').setAttribute('aria-current', 'page');
+        mutations.latest().deliver([]);
+        rect(track.querySelector('#first'), 100, 300);
+        rect(track, 0, 260);
+        sizeScroller(track, { clientWidth: 260 });
+        track.scrollTo.mockClear();
+
+        resizes.latest().deliver([{ target: track }]);
+
+        expect(track.scrollTo).toHaveBeenCalledExactlyOnceWith({ left: 40, behavior: 'instant' });
+    });
+
     it('brings another element into view as it becomes current', () => {
         attachInteraction({ current: '[aria-current=page]' });
         rect(track.querySelector('#first'), -300, -100);
