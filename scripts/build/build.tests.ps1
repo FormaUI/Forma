@@ -1572,6 +1572,29 @@ catch {
     $checksOnly = [pscustomobject]@{ Name = $checksOnlyName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
+# A module nothing imports by name may be loaded another way, as a worker or by an address the code works out, so a
+# change to one, run for real here on a module no script of the editor's folder imports, reaches every host built from
+# the composer.
+$orphanModuleName = "a module in a folder named for the script beside it that nothing imports reaches every host built from its project"
+
+try {
+    $module = Get-Module Forma.Build
+    $reached = & $module {
+        param($Root)
+
+        $context = Initialize-BuildContext -RepositoryRoot $Root
+        @(Get-AffectedCheck -Context $context -ChangedPath @('src/Blazor/Forma.Blazor.Composer/wwwroot/scripts/RichTextEditor/WorkerProbe.js'))
+    } $repositoryRoot
+
+    $wrong = @(
+        if (@($reached | ForEach-Object Reasons | Where-Object { $_ -eq 'src/Blazor/Forma.Blazor.Composer/wwwroot/scripts/RichTextEditor/WorkerProbe.js, in Forma.Blazor.Composer, which the components host is built from, changed' }).Count -eq 0) { "the module nothing imports reached $(@($reached).Count) checks, $(@($reached | ForEach-Object Name | Select-Object -First 5) -join ', '), rather than the checks of every host built from the composer" }
+    )
+    $orphanModule = [pscustomobject]@{ Name = $orphanModuleName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $orphanModule = [pscustomobject]@{ Name = $orphanModuleName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
 # The Linux tier copies the working tree as it stands, so its listing runs for real against a repository made for the
 # purpose: a file committed, one changed, one new, one deleted from the tree, and the build's output, which git ignores.
 $treeFolder = Join-Path $temporaryFolder "forma-tree-$([guid]::NewGuid().ToString('N'))"
@@ -2145,7 +2168,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }

@@ -4816,7 +4816,8 @@ A change reaches more where what it changed declares no type:
   file of the check pages' or the components host's projects every check opening the components host;
 - any other file of a product project, a stylesheet or locale file among them, reaches the types of its folder where
   it holds any, and otherwise every check opening a host built from its project, but for a module in a folder named
-  for the script beside it, {Name}/*.js behind {Name}.js, which reaches what its importers reach alone;
+  for the script beside it, {Name}/*.js behind {Name}.js, that some script imports, which reaches what its importers
+  reach alone;
 - a support project of the tests, a file outside every project that the build reads, and a file declaring no type in a
   product project that the browser checks are built from and no host is reach every check;
 - the documents, the workflows, the script tests, the build's own scripts, the task scripts and the sandbox reach none.
@@ -5065,8 +5066,8 @@ function Get-AffectedCheck {
         }
 
         # A script reaches what each script importing it reaches, directly or through others, besides what it reaches
-        # itself; a module in a folder named for the script beside it, {Name}/*.js behind {Name}.js, reaches nothing more
-        # of its own.
+        # itself; a module in a folder named for the script beside it, {Name}/*.js behind {Name}.js, that some script
+        # imports reaches nothing more of its own, since one that nothing imports by name may be loaded another way.
         $sources = [ordered]@{}
         $sources[$path] = $path
         $pendingScripts = [System.Collections.Generic.Queue[string]]::new()
@@ -5146,7 +5147,7 @@ function Get-AffectedCheck {
                     continue
                 }
 
-                if ($source -match '^(?<folder>src/.+)/(?<entry>[^/]+)/[^/]+\.(js|mjs)$' -and [System.IO.File]::Exists((Join-Path $root "$($Matches['folder'])/$($Matches['entry']).js"))) {
+                if ($importers.ContainsKey($source) -and $source -match '^(?<folder>src/.+)/(?<entry>[^/]+)/[^/]+\.(js|mjs)$' -and [System.IO.File]::Exists((Join-Path $root "$($Matches['folder'])/$($Matches['entry']).js"))) {
                     continue
                 }
 
