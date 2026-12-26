@@ -2934,6 +2934,16 @@
 
         private static readonly ComposerOptions OnChange = new() { PlainTextUpdateOn = TextUpdate.Change };
 
+        private static readonly ComposerDefinition RichText = ComposerDefinition.Create(composer => composer.AddRichTextEditor());
+
+        // Converts plain text to HTML, each document one paragraph.
+        private sealed class ParagraphConverter : IComposerDocumentConverter
+        {
+            public ComposerDocumentFormat Source => ComposerDocumentFormat.PlainText;
+            public ComposerDocumentFormat Target => ComposerDocumentFormat.Html;
+            public ComposerConversionResult Convert(string content) => ComposerConversionResult.Success($"<p>{content}</p>");
+        }
+
         [Fact]
         public async Task Should_keep_an_undo_shown_with_its_redo_offered_while_the_host_s_handler_runs()
         {
@@ -3221,6 +3231,29 @@
 
             // Assert
             Assert.Equal("<p>Other</p>", cut.Instance.Value?.Content);
+        }
+
+        [Fact]
+        public void Should_take_another_document_the_host_binds_in_a_render_that_isn_t_interactive_after_one_it_converted()
+        {
+            // Arrange — a render that isn't interactive of a plain text document, under a host naming the rich text editor, which converts
+            // the document into one of its own
+            using var ctx = new FormaComposerTests();
+            ctx.Services.AddSingleton<IComposerDocumentConverter>(new ParagraphConverter());
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+            var document = new ComposerDocument(ComposerDocumentFormat.PlainText, "Text");
+            var cut = ctx.Render<FormaComposer>(parameters => parameters
+                .Add(p => p.Value, document)
+                .Add(p => p.ValueExpression, () => document)
+                .Add(p => p.Plugins, RichText)
+                .Add(p => p.ActiveEditorId, RichTextEditorPlugin.EditorId));
+            var converted = cut.Instance.Value?.Content;
+
+            // Act — the host binds another document, as a streamed render does
+            cut.Render(parameters => parameters.Add(p => p.Value, new ComposerDocument(ComposerDocumentFormat.Html, "<p>Other</p>")));
+
+            // Assert
+            Assert.Equal(("<p>Text</p>", "<p>Other</p>"), (converted, cut.Instance.Value?.Content));
         }
 
         [Fact]

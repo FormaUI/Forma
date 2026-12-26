@@ -586,8 +586,8 @@ public sealed partial class FormaComposer(
 
     // The composer's document becomes the one given, at the next revision, and goes to the host where it differs from the bound value, as
     // InputBase's CurrentValue sends it. The composer keeps the task of the host's handler, and holds its document until every handler it
-    // started has completed and the composer has rendered after them, so it takes the host's answer from the document the host has bound
-    // by then. A render that isn't interactive runs no after-render to take an answer in, so there the document goes to the host unheld.
+    // started has completed and a render begun after them has ended, so it takes the host's answer from the document the host has bound by
+    // then.
     private void TakeDocument(ComposerDocument document)
     {
         if (document == Value)
@@ -595,7 +595,7 @@ public sealed partial class FormaComposer(
             return;
         }
 
-        var hostAnswer = RendererInfo.IsInteractive ? _hostAnswer ??= new HostAnswer() : null;
+        var hostAnswer = HoldAnswer();
 
         if (hostAnswer is not null)
         {
@@ -658,8 +658,13 @@ public sealed partial class FormaComposer(
         StateHasChanged();
     }
 
-    // A render the composer begins once the host's answer is due runs after the host's render, queued before it, so the answer can be taken
-    // once it ends.
+    // The host's answer the composer awaits, begun where none is, in an interactive render alone: a render that isn't interactive runs no
+    // after-render to take an answer in, so there the composer holds nothing and raises its document unheld.
+    private HostAnswer? HoldAnswer()
+        => RendererInfo.IsInteractive ? _hostAnswer ??= new HostAnswer() : null;
+
+    /// <summary>Marks the composer's render as it starts, where the host's answer is due: such a render runs after the host's render, queued
+    /// before it, so the answer can be taken once it ends.</summary>
     private void MarkDueAnswerRendered()
     {
         if (_hostAnswer is { IsDueAfterRender: true } dueAnswer)
@@ -1041,13 +1046,15 @@ public sealed partial class FormaComposer(
             return;
         }
 
-        var hostAnswer = _hostAnswer ??= new HostAnswer();
-        hostAnswer.DocumentBeforeChanges ??= documentBefore;
-        hostAnswer.LastChange = new ComposerHistoryState(document, selection) { PreviousSelection = previousSelection };
-
-        if (!IsSameDocument(document, documentBefore))
+        if (HoldAnswer() is { } hostAnswer)
         {
-            hostAnswer.RecordedChanges++;
+            hostAnswer.DocumentBeforeChanges ??= documentBefore;
+            hostAnswer.LastChange = new ComposerHistoryState(document, selection) { PreviousSelection = previousSelection };
+
+            if (!IsSameDocument(document, documentBefore))
+            {
+                hostAnswer.RecordedChanges++;
+            }
         }
 
         TakeDocument(document);
