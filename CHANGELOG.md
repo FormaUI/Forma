@@ -62,7 +62,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   nothing, such as `font-weight: 400`, reached the document. The canvas now drops those from what it puts in. Under
   Interactive Server, pasted markup lands one round trip later, and the canvas's commit, and with it a form's action,
   waits for it. A caret the reader moved meanwhile stays where they put it. The canvas reaches the sanitizer through
-  `SanitizeMarkupAsync`, a new script callback on the editor. Pasted text goes in at once, as before.
+  `SanitizeMarkupAsync`, a new script callback on the editor. Pasted text goes in at once, as before. The composer's
+  `MaxLength` is measured on what its sanitizer keeps of the markup, and where it refuses the markup, the paste's plain
+  text goes in instead.
 
 ## `1.0.0-rc.5`
 

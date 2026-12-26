@@ -25,6 +25,23 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## A paste's markup is measured as the sanitizer keeps it, and its text goes in where it's refused
+
+*December 26, 2026, by the maintainer, deciding an independent review's finding, for `1.0.0-rc.6`. · In force*
+
+- **Decided:** a paste or a drop always puts something in. `FormaRichTextEditor.SanitizeMarkupAsync` still reads the
+  markup the browser sends up to three bytes for each character the composer's maximum length counts, and measures
+  what the registered sanitizer keeps of it against that length. Where it answers no markup, the canvas puts the
+  transfer's plain text in at the place the markup was to go, as
+  [the composer's design](docs/accepted/composer-design.md#34-engine-built-ins-shared-by-every-editor)
+  states. A transfer that carries no plain text puts nothing in.
+- **Why:** the length was measured on the browser's markup, before the sanitizer shrinks it, so a few paragraphs of a
+  styled page were refused though what's kept fits, and the reader saw nothing happen.
+- **Turned down:** measuring the markup as the browser sends it, and a refusal that puts nothing in.
+- **Supersedes:** in part,
+  [The rich text canvas puts in a transfer's markup once the registered sanitizer has passed it](#the-rich-text-canvas-puts-in-a-transfers-markup-once-the-registered-sanitizer-has-passed-it):
+  markup longer than the composer's maximum length.
+
 ## A row agents built gives their run time beside its measured time
 
 *December 26, 2026, by the maintainer, taking a session's recommendation. · In force*
@@ -44,7 +61,9 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 *December 26, 2026, by the maintainer, approving
 [its design](#the-text-field-driver-and-the-three-composer-fixes-are-designed), and by a session building it, for
-`1.0.0-rc.6`. · In force*
+`1.0.0-rc.6`. · Superseded in part by
+[A paste's markup is measured as the sanitizer keeps it, and its text goes in where it's refused](#a-pastes-markup-is-measured-as-the-sanitizer-keeps-it-and-its-text-goes-in-where-its-refused):
+markup longer than the composer's maximum length*
 
 - **Decided:** the markup a paste, a drop from outside the canvas or Paste from Word brings crosses to .NET, as the
   browser's sanitizer keeps it, through `FormaRichTextEditor.SanitizeMarkupAsync`. The canvas puts in only what the
@@ -2515,6 +2534,7 @@ declaration to its own package. · Superseded in part by [A locale file format i
 
 ### The composer
 
+- [A paste's markup is measured as the sanitizer keeps it, and its text goes in where it's refused](#a-pastes-markup-is-measured-as-the-sanitizer-keeps-it-and-its-text-goes-in-where-its-refused)
 - [The rich text canvas puts in a transfer's markup once the registered sanitizer has passed it](#the-rich-text-canvas-puts-in-a-transfers-markup-once-the-registered-sanitizer-has-passed-it)
 - [The composer takes the host's answer once the host's handler completes](#the-composer-takes-the-hosts-answer-once-the-hosts-handler-completes)
 - [The Preview's document stands in one element](#the-previews-document-stands-in-one-element)

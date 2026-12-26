@@ -2024,6 +2024,20 @@
                 () => Assert.True(stream.IsDisposed));
         }
 
+        [Fact]
+        public async Task Should_answer_markup_longer_than_the_composer_takes_whose_kept_markup_fits()
+        {
+            // Arrange — a composer taking 40 characters, for markup of 73 whose sanitizer keeps 38
+            using var ctx = new FormaRichTextEditorTests();
+            var editor = RenderEditor(ctx, ComposerOptions.Default with { MaxLength = 40 });
+
+            // Act
+            var sanitized = await editor.InvokeAsync(() => editor.Instance.SanitizeMarkupAsync(CreateTransfer(Pasted)));
+
+            // Assert
+            Assert.Equal("<p style=\"font-weight: 700\">Pasted</p>", sanitized);
+        }
+
         [Theory]
         [InlineData("inline")]
         [InlineData("streamed")]
@@ -2031,7 +2045,7 @@
         [InlineData("not a text")]
         public async Task Should_refuse_and_log_markup_longer_than_the_composer_takes_or_that_isn_t_a_text(string kind)
         {
-            // Arrange — a composer taking 16 characters
+            // Arrange — a composer taking 16 characters, for markup its sanitizer keeps 17 of, and a stream past the bytes it reads
             using var ctx = new FormaRichTextEditorTests();
             using var loggerFactory = new FakeLoggerFactory();
             ctx.Services.AddSingleton<ILoggerFactory>(loggerFactory);

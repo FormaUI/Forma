@@ -14,7 +14,7 @@ internal static partial class RichTextEditorLog
     [LoggerMessage(Level = LogLevel.Debug, Message = "The markup a paste or a drop brought was lost on its way to {RuntimeId}, and went in nowhere.")]
     public static partial void MarkupLost(ILogger logger, Exception exception, Guid runtimeId);
 
-    [LoggerMessage(Level = LogLevel.Debug, Message = "The markup a paste or a drop brought {RuntimeId} is longer than its composer takes or isn't a text, and was refused.")]
+    [LoggerMessage(Level = LogLevel.Debug, Message = "The markup a paste or a drop brought {RuntimeId} is longer than its composer reads or keeps, or isn't a text, and was refused.")]
     public static partial void MarkupRefused(ILogger logger, Exception? exception, Guid runtimeId);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "The markup a paste or a drop brought reached {RuntimeId} once it was disposed, and went in nowhere.")]

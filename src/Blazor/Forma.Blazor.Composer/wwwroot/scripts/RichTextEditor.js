@@ -866,13 +866,14 @@ class RichTextEditor {
 
     /**
      * Puts what a paste or a drop carries into the canvas: its text at once, and its markup, as the browser's sanitizer keeps it, once
-     * the owner's sanitizer has passed it, at the place it was meant for.
+     * the owner's sanitizer has passed it, at the place it was meant for, or its text there where the owner answered no markup.
      */
     #insertTransfer(transfer) {
         const html = transfer.getData('text/html');
 
         if (html) {
-            this.#queueTransfer(Promise.resolve({ markup: sanitize(html) }), this.#writer.restoreRange());
+            const content = { markup: sanitize(html), text: transfer.getData('text/plain') };
+            this.#queueTransfer(Promise.resolve(content), this.#writer.restoreRange());
             return;
         }
 
@@ -882,9 +883,9 @@ class RichTextEditor {
 
     /**
      * Puts in what a transfer reads once every transfer before it has gone in: its text over the remembered selection, and its markup
-     * over the range it was meant for once the owner's sanitizer has passed it, where null means the canvas's end. A range the canvas
-     * was written over meanwhile takes nothing, nor does markup the owner refused. A transfer that fails puts nothing in, and the page's
-     * console reports it, since the connection that failed can't carry its own failure.
+     * over the range it was meant for once the owner's sanitizer has passed it, where null means the canvas's end, or there the text it
+     * carries beside the markup where the owner answered none. A range the canvas was written over meanwhile takes nothing. A transfer
+     * that fails puts nothing in, and the page's console reports it, since the connection that failed can't carry its own failure.
      */
     #queueTransfer(reading, range) {
         const rewriteCount = this.#canvas.rewriteCount;
@@ -908,8 +909,14 @@ class RichTextEditor {
                 if (content?.markup) {
                     const sanitized = await this.#owner.invokeMethodAsync('SanitizeMarkupAsync', Transfer.of(content.markup));
 
-                    if (sanitized && !this.#isDisposed && this.#canvas.rewriteCount === rewriteCount) {
-                        this.#putMarkup(sanitized, range);
+                    if (this.#isDisposed || this.#canvas.rewriteCount !== rewriteCount) {
+                        return;
+                    }
+
+                    const markup = sanitized || RichTextEditor.#markupOfText(content.text);
+
+                    if (markup) {
+                        this.#putMarkup(markup, range);
                     }
                 } else if (content?.text) {
                     this.#writer.insertText(content.text);
@@ -983,6 +990,18 @@ class RichTextEditor {
         this.#flushContent();
     }
 
+    // The markup that holds a text as it reads, which is none where the text is none or empty.
+    static #markupOfText(text) {
+        if (!text) {
+            return null;
+        }
+
+        const holder = document.createElement('div');
+        holder.textContent = text;
+
+        return holder.innerHTML;
+    }
+
     /** Whether the canvas holds the focus. */
     #holdsFocus() {
         return this.#canvas.contains(this.#canvas.element.ownerDocument.activeElement);
@@ -1034,7 +1053,9 @@ class RichTextEditor {
         const reading = navigator.clipboard.read().then(async items => {
             for (const item of items) {
                 if (item.types.includes('text/html')) {
-                    return { markup: sanitize(await (await item.getType('text/html')).text()) };
+                    const text = item.types.includes('text/plain') ? await (await item.getType('text/plain')).text() : null;
+
+                    return { markup: sanitize(await (await item.getType('text/html')).text()), text };
                 }
             }
 

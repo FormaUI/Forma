@@ -640,7 +640,7 @@ describe('RichTextEditor', () => {
         stubClipboard({
             read: vi.fn(() => Promise.resolve([{
                 types: ['text/plain', 'text/html'],
-                getType: () => Promise.resolve(new Blob([html], { type: 'text/html' })),
+                getType: type => Promise.resolve(new Blob([type === 'text/html' ? html : 'Word junk Bold bit'], { type })),
             }])),
             readText: vi.fn(() => Promise.resolve('Word junk Bold bit')),
         });
@@ -653,6 +653,25 @@ describe('RichTextEditor', () => {
         expect(editor.textContent).toContain('Bold bit');
         expect(editor.innerHTML).not.toContain('mso-');
         expect(editor.innerHTML).not.toContain('MsoNormal');
+    });
+
+    it('puts in the clipboard\'s text when pasting from a word processor where the owner refused its markup', async () => {
+        const html = '<p class="MsoNormal">Word junk <b>Bold bit</b></p>';
+        stubClipboard({
+            read: vi.fn(() => Promise.resolve([{
+                types: ['text/plain', 'text/html'],
+                getType: type => Promise.resolve(new Blob([type === 'text/html' ? html : 'Word junk Bold bit'], { type })),
+            }])),
+            readText: vi.fn(() => Promise.resolve('Word junk Bold bit')),
+        });
+        owner.invokeMethodAsync.mockImplementation(() => Promise.resolve(null));
+        const handle = attach(editor, { owner });
+
+        handle.exec('pasteWord');
+        await handle.pasteCompletion;
+
+        expect(editor.querySelector('b')).toBeNull();
+        expect(editor.textContent).toContain('Word junk Bold bit');
     });
 
     it('falls back to plain text when the clipboard carries no markup', async () => {
@@ -1822,7 +1841,27 @@ describe('RichTextEditor', () => {
                 expect(editor.innerHTML).toBe('<p>Hello<b>X</b>! world</p>');
             });
 
-            it('puts nothing in where the owner refused it', async () => {
+            it('puts in the text it carries, as it reads, where the owner refused the markup', async () => {
+                const handle = attach(editor, { owner });
+                const { answers, sent } = holdAnswers();
+                const { commits } = listenToCommits();
+                editor.focus();
+                placeCaret(5);
+
+                editor.dispatchEvent(new ClipboardEvent('paste', {
+                    bubbles: true,
+                    cancelable: true,
+                    clipboardData: createTransfer({ 'text/html': '<b>Bold</b> &lt;i&gt;', 'text/plain': 'Bold <i>' }),
+                }));
+                await sent(1);
+                answers[0].resolve(null);
+                await handle.pasteCompletion;
+
+                expect(editor.innerHTML).toBe('<p>HelloBold &lt;i&gt; world</p>');
+                expect(commits).toEqual(['<p>HelloBold &lt;i&gt; world</p>']);
+            });
+
+            it('puts nothing in where the owner refused markup that carries no text', async () => {
                 const handle = attach(editor, { owner });
                 const { answers, sent } = holdAnswers();
                 const { commits } = listenToCommits();

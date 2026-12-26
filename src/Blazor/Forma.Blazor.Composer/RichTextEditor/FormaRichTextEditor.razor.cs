@@ -363,8 +363,9 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
     /// <param name="markup">The markup, as the transfer carries it.</param>
     /// <returns>The markup the composer's sanitizer keeps, which is <see langword="null"/> where none goes in.</returns>
     /// <remarks>
-    /// Markup longer than the composer's maximum length, or that can't be read, is refused, and markup that reaches a disposed editor
-    /// goes in nowhere, as does markup that reaches an editor in no composer; each is logged, and answers <see langword="null"/>.
+    /// Markup the composer's sanitizer keeps more of than the composer's maximum length, or that can't be read, is refused, and markup
+    /// that reaches a disposed editor goes in nowhere, as does markup that reaches an editor in no composer; each is logged, and answers
+    /// <see langword="null"/>, where the canvas puts in the transfer's text instead.
     /// </remarks>
     [JSInvokable]
     public async Task<string?> SanitizeMarkupAsync(JSTransfer markup)
@@ -383,7 +384,8 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
 
         string? text;
 
-        // The composer's maximum length counts UTF-16 code units, each at most three bytes of UTF-8.
+        // The markup is read up to three bytes of UTF-8 for each UTF-16 code unit the composer's maximum length counts, and what the
+        // sanitizer keeps of it is measured against that length.
         try
         {
             text = await markup.ReadTextAsync(3L * MaxLength);
@@ -399,7 +401,7 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
             return null;
         }
 
-        if (text is null || text.Length > MaxLength)
+        if (text is null)
         {
             RichTextEditorLog.MarkupRefused(Context.Logger, null, Context.RuntimeId);
             return null;
@@ -417,7 +419,15 @@ public sealed partial class FormaRichTextEditor : FormaComponentBase, IEditorSel
             return null;
         }
 
-        return composer.Sanitizer.Sanitize(text);
+        var sanitized = composer.Sanitizer.Sanitize(text);
+
+        if (sanitized.Length > MaxLength)
+        {
+            RichTextEditorLog.MarkupRefused(Context.Logger, null, Context.RuntimeId);
+            return null;
+        }
+
+        return sanitized;
     }
 
     /// <summary>Reopens the image dialog on an image in the document.</summary>
