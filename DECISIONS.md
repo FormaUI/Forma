@@ -42,6 +42,43 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
   [The rich text canvas puts in a transfer's markup once the registered sanitizer has passed it](#the-rich-text-canvas-puts-in-a-transfers-markup-once-the-registered-sanitizer-has-passed-it):
   markup longer than the composer's maximum length.
 
+## The text field driver pins the interop package exactly from `1.0.0` on too
+
+*December 26, 2026, by the maintainer, deciding an independent review's finding. · In force*
+
+- **Decided:** `Forma.Framework.Browser.Testing` keeps its exact dependency on `Forma.Framework.Browser.Interop` from
+  `1.0.0` on too. Forma asks Dev-Workflows to accept an exact pin on a stable dependency in its release check, and to
+  republish a package that pins another exactly whenever that one changes, as
+  [Dev-Workflows' request 36](REQUESTS.md#dev-workflows-36-a-stable-package-can-pin-another-of-its-projects-packages-exactly)
+  asks.
+- **Why:** the driver reads the interop package's internals and stands in for that version's script, so another
+  version of the interop package can change what it stands in for. Dev-Workflows' `1.0.0-rc.6` release check accepts
+  only a floor on a stable dependency, and nothing republishes the driver when only the interop package changes.
+  Neither reaches a pre-release, which pins exactly already.
+- **Turned down:** an exact pin for pre-releases alone, with a floor from `1.0.0`.
+
+## Each bUnit suite references the text field driver, which trim analysis leaves out and its reference pins
+
+*December 26, 2026, by the session that built the text field driver, departing from
+[its design](#the-text-field-driver-and-the-three-composer-fixes-are-designed), for `1.0.0-rc.6`. · In force*
+
+- **Decided:**
+  - `Forma.Tests.Support.Blazor` doesn't reference `Forma.Framework.Browser.Testing`, as the design had it. Its
+    `SuggestionsProbe` hands its engine module to the driver, through `TextFieldDriver(BunitContext,
+    BunitJSModuleInterop)`, rather than building on the driver, so each bUnit suite that types references the package
+    itself.
+  - A project under `src` whose name ends in `.Testing` is left out of trim analysis, `Forma.Framework.Themes.Testing`
+    among them, which was analyzed before.
+  - A project reference marked `ExactVersion="true"` is pinned at its exact version in every release, a stable one
+    included, by `PinProjectPackageVersions` in `Directory.Build.targets`. The driver's reference to
+    `Forma.Framework.Browser.Interop` is the one marked.
+- **Why:** a project keeps no reference its code doesn't use, and the support project uses nothing of the driver.
+  Trim analysis keeps what a WebAssembly client loads through trimming, and a testing package loads in a host's tests
+  alone. The build pinned Forma's packages exactly only while the release is a pre-release, so the design's exact
+  dependency in every release needed a mark on the one reference it holds for.
+- **Turned down:** a reference the support project doesn't use, which each suite would take transitively; leaving the
+  driver alone out of trim analysis by its name; and writing the driver's version range into its project file.
+
 ## A row agents built gives their run time beside its measured time
 
 *December 26, 2026, by the maintainer, taking a session's recommendation. · In force*
@@ -2478,6 +2515,8 @@ declaration to its own package. · Superseded in part by [A locale file format i
 
 ### Releases and packages
 
+- [The text field driver pins the interop package exactly from `1.0.0` on too](#the-text-field-driver-pins-the-interop-package-exactly-from-100-on-too)
+- [Each bUnit suite references the text field driver, which trim analysis leaves out and its reference pins](#each-bunit-suite-references-the-text-field-driver-which-trim-analysis-leaves-out-and-its-reference-pins)
 - [The text field driver and the three composer fixes are designed](#the-text-field-driver-and-the-three-composer-fixes-are-designed)
 - [`1.0.0-rc.5` ships without the text field driver and the three composer fixes](#100-rc5-ships-without-the-text-field-driver-and-the-three-composer-fixes)
 - [A push to `candidate` packs the release's packages whatever its change reaches](#a-push-to-candidate-packs-the-releases-packages-whatever-its-change-reaches)
