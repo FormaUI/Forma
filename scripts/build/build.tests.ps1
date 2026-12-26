@@ -1372,27 +1372,62 @@ catch {
     $hostImplementer = [pscustomobject]@{ Name = $hostImplementerName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
-# The editor's script is an entry, RichTextEditor.js, with its modules in RichTextEditor/ beside it, so a change to one
-# of them, run for real here, reaches what the entry reaches rather than every host built from the composer.
-$moduleName = "a module in a folder named for the script beside it reaches what that script reaches"
+# The editor's script is an entry, RichTextEditor.js, with its modules in RichTextEditor/ beside it, and the preview's
+# script imports some of them too, so the imports read for real here hold both; a change to one of the modules reaches
+# what the entry reaches, saying so, rather than every host built from the composer; and an import across projects
+# resolves by the address each project's scripts are served at.
+$moduleName = "a script reaches what each script importing it reaches, and a module in a folder named for the script beside it nothing more of its own"
 
 try {
     $module = Get-Module Forma.Build
-    $reached = & $module {
+    $found = & $module {
         param($Root)
 
         $context = Initialize-BuildContext -RepositoryRoot $Root
-        @(Get-AffectedCheck -Context $context -ChangedPath @('src/Blazor/Forma.Blazor.Composer/wwwroot/scripts/RichTextEditor/Canvas.js'))
+
+        @{
+            Importers = Get-ScriptImporter -Context $context -Graph (Get-ProjectGraph -Context $context)
+            Reached   = @(Get-AffectedCheck -Context $context -ChangedPath @('src/Blazor/Forma.Blazor.Composer/wwwroot/scripts/RichTextEditor/Canvas.js'))
+        }
     } $repositoryRoot
 
+    $scripts = 'src/Blazor/Forma.Blazor.Composer/wwwroot/scripts/'
+    $canvasImporters = @(if ($found.Importers.ContainsKey("${scripts}RichTextEditor/Canvas.js")) { $found.Importers["${scripts}RichTextEditor/Canvas.js"] })
+    $schedulerImporters = @(if ($found.Importers.ContainsKey('src/Framework/Forma.Framework.JavaScript.Interop/wwwroot/scripts/FrameScheduler.js')) { $found.Importers['src/Framework/Forma.Framework.JavaScript.Interop/wwwroot/scripts/FrameScheduler.js'] })
+    $composer = @($found.Reached | Where-Object Name -EQ 'ComposerTests+Composer' | ForEach-Object Reasons)
     $wrong = @(
-        if ($reached.Name -notcontains 'ComposerTests+Composer' -or @($reached | Where-Object Name -EQ 'ComposerTests+Composer' | ForEach-Object Reasons | Where-Object { $_.Contains('RichTextEditor/Canvas.js, a module of RichTextEditor.js', [System.StringComparison]::Ordinal) }).Count -eq 0) { "the editor's module didn't reach the composer's checks as a module of the editor's script: $(@($reached | Where-Object Name -EQ 'ComposerTests+Composer' | ForEach-Object Reasons | Select-Object -First 1))" }
-        if ($reached.Name -contains 'MenusTests+OverflowMenu') { "the editor's module reached the overflow menu's checks: $(@($reached | Where-Object Name -EQ 'MenusTests+OverflowMenu' | ForEach-Object Reasons | Select-Object -First 1))" }
+        if ($canvasImporters -notcontains "${scripts}RichTextEditor.js" -or $canvasImporters -notcontains "${scripts}RichTextPreview.js") { "the canvas module was imported by $($canvasImporters -join ', ') rather than by the editor's and the preview's scripts" }
+        if ($schedulerImporters -notcontains "${scripts}BlockAlignment.js") { "the frame scheduler was imported by $($schedulerImporters -join ', ') rather than by the block alignment's script among others" }
+        if (@($composer | Where-Object { $_.Contains('RichTextEditor/Canvas.js, which RichTextEditor.js imports', [System.StringComparison]::Ordinal) }).Count -eq 0) { "the editor's module didn't reach the composer's checks as what the editor's script imports: $(@($composer | Select-Object -First 1))" }
+        if (@($found.Reached | ForEach-Object Name) -contains 'MenusTests+OverflowMenu') { "the editor's module reached the overflow menu's checks: $(@($found.Reached | Where-Object Name -EQ 'MenusTests+OverflowMenu' | ForEach-Object Reasons | Select-Object -First 1))" }
     )
     $scriptModule = [pscustomobject]@{ Name = $moduleName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
 }
 catch {
     $scriptModule = [pscustomobject]@{ Name = $moduleName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
+# The editor's wrapper, RichTextEditor, names its script, and its file declares AttachOptions beside it, so a change to
+# the script, run for real here, says the wrapper names it and never that AttachOptions changed.
+$scriptNamerName = "a script's reasons name the type naming it, and the other types of that type's file as sharing it"
+
+try {
+    $module = Get-Module Forma.Build
+    $reasons = & $module {
+        param($Root)
+
+        $context = Initialize-BuildContext -RepositoryRoot $Root
+        @(Get-AffectedCheck -Context $context -ChangedPath @('src/Blazor/Forma.Blazor.Composer/wwwroot/scripts/RichTextEditor.js') | ForEach-Object Reasons)
+    } $repositoryRoot
+
+    $wrong = @(
+        if (@($reasons | Where-Object { $_.Contains('RichTextEditor names RichTextEditor.js; src/Blazor/Forma.Blazor.Composer/wwwroot/scripts/RichTextEditor.js changed', [System.StringComparison]::Ordinal) }).Count -eq 0) { "no reason said the editor's wrapper names its script: $(@($reasons | Select-Object -First 1))" }
+        if (@($reasons | Where-Object { $_.Contains('AttachOptions changed', [System.StringComparison]::Ordinal) }).Count -gt 0) { "a reason said AttachOptions changed: $(@($reasons | Where-Object { $_.Contains('AttachOptions changed', [System.StringComparison]::Ordinal) } | Select-Object -First 1))" }
+    )
+    $scriptNamer = [pscustomobject]@{ Name = $scriptNamerName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $scriptNamer = [pscustomobject]@{ Name = $scriptNamerName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
 # PluginRegistry nests a private Entry, and the check box's check page holds the word "Entry" alone of what a change to
@@ -2085,7 +2120,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $privateType, $namingText, $container, $ownBase, $partialParts, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }

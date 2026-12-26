@@ -4542,8 +4542,9 @@ Each file's text as it names types, as ConvertTo-TypeNamingText gives it.
 The projects' folders, longest first, each ending in a slash.
 
 .OUTPUTS
-The files declaring each name, the types each file declares, each by its name, the interfaces each type implements, the
-private nested types, the files naming each name, and the types naming each type.
+The files declaring each name, the types each file declares, each by its name, and the spans their declarations run
+over, the interfaces each type implements, the private nested types, the files naming each name, and the types naming
+each type.
 #>
 function Get-TypeGraph {
     [CmdletBinding()]
@@ -4714,6 +4715,7 @@ function Get-TypeGraph {
         DeclaredBy   = $declaredBy
         Declares     = $declares
         KeyIn        = $keyIn
+        Spans        = $spans
         Implements   = $implements
         PrivateTypes = $privateTypes
         NamedIn      = $namedIn
@@ -4723,13 +4725,83 @@ function Get-TypeGraph {
 
 <#
 .SYNOPSIS
+Finds the scripts importing each of the product's scripts.
+
+.DESCRIPTION
+An import is resolved as the browser resolves it, against the importer's address: a project's wwwroot is served at its
+static web asset base path, _content/{project} unless the project sets another. A static import, an export from another
+module and a dynamic import with a literal specifier each import, and so does a type a comment imports.
+
+.PARAMETER Context
+The build context.
+
+.PARAMETER Graph
+The projects, as Get-ProjectGraph gives them.
+
+.OUTPUTS
+A table from each script imported, relative to the repository's root with forward slashes, to the scripts importing it.
+#>
+function Get-ScriptImporter {
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory)] [psobject] $Context,
+        [Parameter(Mandatory)] [hashtable] $Graph
+    )
+
+    $root = $Context.RepositoryRoot
+    $importers = @{}
+    $served = @(foreach ($project in $Graph.Keys) {
+            if ($Graph[$project].Folder.StartsWith('src/', [System.StringComparison]::Ordinal)) {
+                $projectName = [System.IO.Path]::GetFileNameWithoutExtension($project)
+                $basePath = if ([System.IO.File]::ReadAllText($project) -match '<StaticWebAssetBasePath>(?<base>[^<]+)</StaticWebAssetBasePath>') { $Matches['base'].Replace('$(AssemblyName)', $projectName) } else { "_content/$projectName" }
+                [pscustomobject]@{ Folder = "$($Graph[$project].Folder)wwwroot/"; Address = "$($basePath.Trim('/'))/" }
+            }
+        }) | Sort-Object { $_.Address.Length } -Descending
+    $scripts = [System.Collections.Generic.HashSet[string]]::new([string[]]@(git -C $root ls-files --cached --others --exclude-standard -- 'src/*.js' 'src/*.mjs'), [System.StringComparer]::OrdinalIgnoreCase)
+
+    foreach ($importer in $scripts) {
+        $importerRoot = $served | Where-Object { $importer.StartsWith($_.Folder, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+        $full = Join-Path $root $importer
+
+        if (-not $importerRoot -or -not [System.IO.File]::Exists($full)) {
+            continue
+        }
+
+        $address = $importerRoot.Address + $importer.Substring($importerRoot.Folder.Length)
+
+        foreach ($match in [regex]::Matches([System.IO.File]::ReadAllText($full), '(?:\bfrom|\bimport)\s*\(?\s*[''"](?<specifier>\.{1,2}/[^''"]+|/[^''"]+)[''"]')) {
+            $specifier = $match.Groups['specifier'].Value
+            $segments = [System.Collections.Generic.List[string]]::new()
+
+            foreach ($segment in @(if (-not $specifier.StartsWith('/')) { $address.Split('/') | Select-Object -SkipLast 1 }) + $specifier.Split('/')) {
+                if ($segment -eq '..') { if ($segments.Count -gt 0) { $segments.RemoveAt($segments.Count - 1) } }
+                elseif ($segment -and $segment -ne '.') { $segments.Add($segment) }
+            }
+
+            $importedAddress = $segments -join '/'
+            $importedRoot = $served | Where-Object { $importedAddress.StartsWith($_.Address, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+            $imported = if ($importedRoot) { $importedRoot.Folder + $importedAddress.Substring($importedRoot.Address.Length) }
+
+            if ($imported -and $scripts.Contains($imported)) {
+                if (-not $importers.ContainsKey($imported)) { $importers[$imported] = [System.Collections.Generic.List[string]]::new() }
+                if (-not $importers[$imported].Contains($importer)) { $importers[$imported].Add($importer) }
+            }
+        }
+    }
+
+    $importers
+}
+
+<#
+.SYNOPSIS
 Works out the browser checks a set of changed files reaches, each with why it was chosen.
 
 .DESCRIPTION
 A check is chosen for what it opens, as Get-BrowserCheckMap reads it: check pages by their paths and hosts. A change
-reaches the types it changes, a component by its markup, code, stylesheet or script, a type by the code declaring it, a
-script by the code naming its file, and a module in a folder named for the script beside it as that script; and each
-type reaches every type whose code names it, and every type declaring an interface of the product's that it implements
+reaches the types it changes, a component by its markup, code, stylesheet or script, a type by the code declaring it,
+and a script by the code naming its file, the other types of that code's file among them, and as each script importing
+it, directly or through others; and each type reaches every type whose code names it, and every type declaring an interface of the product's that it implements
 reaches the code naming the interface, where a check host or an example is built from the type's project, outward.
 Types of one name are told apart by the file declaring them: in a file declaring a type by a name, the name stands for
 that type alone, and elsewhere for every type of the name. A check page whose markup names a type reached is reached,
@@ -4742,7 +4814,8 @@ A change reaches more where what it changed declares no type:
 - a check page reaches the checks opening it, a check page's part the checks opening the pages naming it, and any other
   file of the check pages' or the components host's projects every check opening the components host;
 - any other file of a product project, a stylesheet or locale file among them, reaches the types of its folder where
-  it holds any, and otherwise every check opening a host built from its project;
+  it holds any, and otherwise every check opening a host built from its project, but for a module in a folder named
+  for the script beside it, {Name}/*.js behind {Name}.js, which reaches what its importers reach alone;
 - a support project of the tests and a file outside every project that the build reads reach every check;
 - the documents, the workflows, the script tests, the build's own scripts, the task scripts and the sandbox reach none.
 
@@ -4791,6 +4864,7 @@ function Get-AffectedCheck {
     $declaredBy = $typeGraph.DeclaredBy
     $declares = $typeGraph.Declares
     $keyIn = $typeGraph.KeyIn
+    $spans = $typeGraph.Spans
     $implements = $typeGraph.Implements
     $privateTypes = $typeGraph.PrivateTypes
     $namedIn = $typeGraph.NamedIn
@@ -4930,6 +5004,8 @@ function Get-AffectedCheck {
         }
     }
 
+    # The scripts importing each of the product's scripts, where a script changed.
+    $importers = if (@($built | Where-Object { $_ -match '^src/.+\.(js|mjs)$' }).Count -gt 0) { Get-ScriptImporter -Context $Context -Graph $graph } else { @{} }
     foreach ($path in $built) {
         $owner = $null
 
@@ -4982,58 +5058,108 @@ function Get-AffectedCheck {
             continue
         }
 
-        # A module in a folder named for the script beside it, {Name}/*.js behind {Name}.js, reaches what that script
-        # reaches.
-        $source = $path
-        $shown = $path
+        # A script reaches what each script importing it reaches, directly or through others, besides what it reaches
+        # itself; a module in a folder named for the script beside it, {Name}/*.js behind {Name}.js, reaches nothing more
+        # of its own.
+        $sources = [ordered]@{}
+        $sources[$path] = $path
+        $pendingScripts = [System.Collections.Generic.Queue[string]]::new()
+        $pendingScripts.Enqueue($path)
 
-        if ($path -match '^(?<folder>src/.+)/(?<entry>[^/]+)/[^/]+\.(js|mjs)$' -and [System.IO.File]::Exists((Join-Path $root "$($Matches['folder'])/$($Matches['entry']).js"))) {
-            $source = "$($Matches['folder'])/$($Matches['entry']).js"
-            $shown = "$path, a module of $($Matches['entry']).js"
+        while ($pendingScripts.Count -gt 0) {
+            $imported = $pendingScripts.Dequeue()
+
+            if ($importers.ContainsKey($imported)) {
+                foreach ($importer in $importers[$imported]) {
+                    if (-not $sources.Contains($importer)) {
+                        $sources[$importer] = "$($sources[$imported]), which $([System.IO.Path]::GetFileName($importer)) imports"
+                        $pendingScripts.Enqueue($importer)
+                    }
+                }
+            }
         }
 
-        if ($source.StartsWith('src/', [System.StringComparison]::Ordinal)) {
-            $folder = (Split-Path -Parent $source) -replace '\\', '/'
-            $fileName = [System.IO.Path]::GetFileName($source)
+        foreach ($source in @($sources.Keys)) {
+            $shown = $sources[$source]
+            $changed = if ($source -eq $path) { "$path changed" } else { "$shown, changed" }
+            $sourceOwner = $folders | Where-Object { $source.StartsWith($_.Folder, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+            $sourceProjectName = [System.IO.Path]::GetFileNameWithoutExtension($sourceOwner.Project)
 
-            # The types the file declares; for a file beside a component carrying its name, its stylesheet or script, the
-            # component; and for a script, the types whose code names its file.
-            $types = @(@(
-                if ($declares.ContainsKey($source)) { $declares[$source] }
+            if ($source.StartsWith('src/', [System.StringComparison]::Ordinal)) {
+                $folder = (Split-Path -Parent $source) -replace '\\', '/'
+                $fileName = [System.IO.Path]::GetFileName($source)
+
+                # The types the file declares; for a file beside a component carrying its name, its stylesheet or script,
+                # the component; and for a script, the types whose code names its file, and the other types of their
+                # files. Each with what it is to the file.
+                $typeReasons = [ordered]@{}
+
+                if ($declares.ContainsKey($source)) {
+                    foreach ($type in $declares[$source]) { $typeReasons[$type] = "$($type.Split('@')[0]) changed, $path" }
+                }
 
                 $owned = $fileName.Split('.')[0]
 
-                if ($declaredBy.ContainsKey($owned)) { $declaredBy[$owned] | Where-Object { ((Split-Path -Parent $_) -replace '\\', '/') -eq $folder } | ForEach-Object { $keyIn[$_][$owned] } }
+                if ($declaredBy.ContainsKey($owned)) {
+                    foreach ($type in @($declaredBy[$owned] | Where-Object { ((Split-Path -Parent $_) -replace '\\', '/') -eq $folder } | ForEach-Object { $keyIn[$_][$owned] })) {
+                        if (-not $typeReasons.Contains($type)) { $typeReasons[$type] = if ($source -eq $path) { "$owned changed, $path" } else { "$fileName is $owned's; $changed" } }
+                    }
+                }
 
                 if ($source -match '\.(js|ts|mjs)$') {
                     $script = "$([System.IO.Path]::GetFileNameWithoutExtension($source)).js"
+                    $sharers = [System.Collections.Generic.List[object]]::new()
 
                     foreach ($file in $files) {
-                        if ($declares.ContainsKey($file) -and $texts[$file].Contains($script, [System.StringComparison]::Ordinal)) { $declares[$file] }
+                        if (-not $declares.ContainsKey($file) -or -not $texts[$file].Contains($script, [System.StringComparison]::Ordinal)) {
+                            continue
+                        }
+
+                        # The type naming the script is the one declared deepest around where its file name stands.
+                        $namers = @(@(foreach ($at in [regex]::Matches($texts[$file], [regex]::Escape($script))) {
+                                @($spans[$file] | Where-Object { $at.Index -ge $_[0] -and $at.Index -lt $_[1] } | Sort-Object { $_[0] } | Select-Object -Last 1) | ForEach-Object { $_[2] }
+                            }) | Select-Object -Unique)
+                        $namingFile = [System.IO.Path]::GetFileName($file)
+
+                        foreach ($namer in $namers) {
+                            if (-not $typeReasons.Contains($namer)) { $typeReasons[$namer] = "$($namer.Split('@')[0]) names $script; $changed" }
+                        }
+
+                        foreach ($type in $declares[$file]) {
+                            $sharers.Add(@($type, $(if ($namers.Count -gt 0) { "$($type.Split('@')[0]) shares $namingFile with $($namers[0].Split('@')[0]), which names $script; $changed" } else { "$namingFile, which declares $($type.Split('@')[0]), names $script; $changed" })))
+                        }
+                    }
+
+                    foreach ($sharer in $sharers) {
+                        if (-not $typeReasons.Contains($sharer[0])) { $typeReasons[$sharer[0]] = $sharer[1] }
                     }
                 }
-            ) | Sort-Object -Unique)
 
-            if ($types.Count -gt 0) {
-                foreach ($type in $types) { & $addType $type "$($type.Split('@')[0]) changed, $shown" }
-                continue
+                if ($typeReasons.Count -gt 0) {
+                    foreach ($pair in $typeReasons.GetEnumerator()) { & $addType $pair.Key $pair.Value }
+                    continue
+                }
+
+                if ($source -match '^(?<folder>src/.+)/(?<entry>[^/]+)/[^/]+\.(js|mjs)$' -and [System.IO.File]::Exists((Join-Path $root "$($Matches['folder'])/$($Matches['entry']).js"))) {
+                    continue
+                }
+
+                # A file declaring no type reaches the types of its folder.
+                $neighbors = @($files | Where-Object { ((Split-Path -Parent $_) -replace '\\', '/') -eq $folder -and $declares.ContainsKey($_) } | ForEach-Object { $declares[$_] } | Sort-Object -Unique)
+
+                if ($neighbors.Count -gt 0) {
+                    foreach ($neighbor in $neighbors) { & $addType $neighbor "$shown, beside $($neighbor.Split('@')[0]), changed" }
+                    continue
+                }
+
+                if (-not $reachedHosts.ContainsKey('examples')) { $reachedHosts['examples'] = "$shown, in $sourceProjectName, which the examples' packages carry, changed" }
             }
 
-            # A file declaring no type reaches the types of its folder.
-            $neighbors = @($files | Where-Object { ((Split-Path -Parent $_) -replace '\\', '/') -eq $folder -and $declares.ContainsKey($_) } | ForEach-Object { $declares[$_] } | Sort-Object -Unique)
-
-            if ($neighbors.Count -gt 0) {
-                foreach ($neighbor in $neighbors) { & $addType $neighbor "$shown, beside $($neighbor.Split('@')[0]), changed" }
-                continue
-            }
-
-            if (-not $reachedHosts.ContainsKey('examples')) { $reachedHosts['examples'] = "$shown, in $projectName, which the examples' packages carry, changed" }
-        }
-
-        # Any other file reaches every host built from its project.
-        foreach ($name in $hostClosures.Keys) {
-            if ($hostClosures[$name].Contains($project) -and -not $reachedHosts.ContainsKey($name)) {
-                $reachedHosts[$name] = "$shown, in $projectName, which $($hostTitles[$name]) is built from, changed"
+            # Any other file reaches every host built from its project.
+            foreach ($name in $hostClosures.Keys) {
+                if ($hostClosures[$name].Contains($sourceOwner.Project) -and -not $reachedHosts.ContainsKey($name)) {
+                    $reachedHosts[$name] = "$shown, in $sourceProjectName, which $($hostTitles[$name]) is built from, changed"
+                }
             }
         }
     }
