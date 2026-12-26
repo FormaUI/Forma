@@ -4596,7 +4596,8 @@ function Get-TypeGraph {
             # A declaration runs over its braces, or to its semicolon where it has none.
             $bodyStart = $mask.IndexOfAny([char[]]'{;', $match.Index + $match.Length)
             $end = if ($bodyStart -lt 0) { $NamingText[$file].Length } elseif ($mask[$bodyStart] -eq ';') { $bodyStart + 1 } elseif ($closing.ContainsKey($bodyStart)) { $closing[$bodyStart] + 1 } else { $NamingText[$file].Length }
-            $fileSpans.Add(@($match.Index, $end, "$name@$declarer"))
+            $basesGroup = $match.Groups['bases']
+            $fileSpans.Add(@($match.Index, $end, "$name@$declarer", $(if ($basesGroup.Success) { $basesGroup.Index } else { -1 }), $(if ($basesGroup.Success) { $basesGroup.Index + $basesGroup.Length } else { -1 })))
 
             # A nested type declared private, or private protected, in any of its parts is its container's alone.
             $lineStart = $NamingText[$file].LastIndexOf("`n", [System.Math]::Max($match.Index - 1, 0)) + 1
@@ -4636,13 +4637,20 @@ function Get-TypeGraph {
         if ($declares.ContainsKey($File) -and $declares[$File].Contains($type)) { $type } else { $typesNamed[$Name] }
     }
 
+    # The types a name in a type's own base list stands for, never that type: an interface extending another of its name
+    # extends that other one.
+    $baseTypesOf = {
+        param($Name, $File, $Type)
+
+        @(if ($Type.Split('@')[0] -eq $Name) { $typesNamed[$Name] } else { & $typesOf $Name $File }) | Where-Object { $_ -ne $Type }
+    }
     foreach ($base in $bases) {
         if (-not $typesNamed.ContainsKey($base[1])) {
             continue
         }
 
         if (-not $implements.ContainsKey($base[0])) { $implements[$base[0]] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal) }
-        foreach ($type in & $typesOf $base[1] $base[2]) { $null = $implements[$base[0]].Add($type) }
+        foreach ($type in & $baseTypesOf $base[1] $base[2] $base[0]) { $null = $implements[$base[0]].Add($type) }
     }
 
     # Which files name each type the product declares, by its name, and which of the product's types name each type: each
@@ -4679,7 +4687,10 @@ function Get-TypeGraph {
             $user = @(foreach ($span in $fileSpans) { if ($match.Index -ge $span[0] -and $match.Index -lt $span[1]) { $span[2] } })
             $naming = if ($user.Count -gt 0) { @($user) + @(if ($component.ContainsKey($file)) { $component[$file] }) } else { $declares[$file] }
 
-            foreach ($named in & $typesOf $name $file) {
+            $listing = @(foreach ($span in $fileSpans) { if ($match.Index -ge $span[3] -and $match.Index -lt $span[4]) { $span[2] } })
+            $resolved = if ($listing.Count -gt 0) { & $baseTypesOf $name $file $listing[-1] } else { & $typesOf $name $file }
+
+            foreach ($named in $resolved) {
                 if (-not $users.ContainsKey($named)) { $users[$named] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal) }
 
                 foreach ($type in $naming) {

@@ -1468,6 +1468,29 @@ catch {
     $container = [pscustomobject]@{ Name = $containerName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
+# An interface extending another of its name, as IStringLocale<T> extends IStringLocale, names that other one in its base
+# list: in a sample of the two files, the generic one implements the other and is among the types naming it.
+$ownBaseName = "a name in a type's own base list stands for the other types of its name, never for that type"
+
+try {
+    $module = Get-Module Forma.Build
+    $typeGraph = & $module {
+        $sample = @{ 'src/Sample/IThing.cs' = "public interface IThing`n{`n}`n"; 'src/Sample/IThing`1.cs' = "public interface IThing<out T> : IThing;`n" }
+        Get-TypeGraph -Path @($sample.Keys | Sort-Object) -NamingText $sample
+    }
+
+    $generic = 'IThing@src/Sample/IThing`1'
+    $plain = 'IThing@src/Sample/IThing'
+    $wrong = @(
+        if (-not $typeGraph.Implements.ContainsKey($generic) -or (@($typeGraph.Implements[$generic]) -join ',') -ne $plain) { "IThing<T> implemented $(@($typeGraph.Implements[$generic]) -join ', ') rather than IThing alone" }
+        if (-not $typeGraph.Users.ContainsKey($plain) -or -not $typeGraph.Users[$plain].Contains($generic)) { "IThing was named by $(@($typeGraph.Users[$plain]) -join ', ') rather than by IThing<T>" }
+    )
+    $ownBase = [pscustomobject]@{ Name = $ownBaseName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $ownBase = [pscustomobject]@{ Name = $ownBaseName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
 # The Linux tier copies the working tree as it stands, so its listing runs for real against a repository made for the
 # purpose: a file committed, one changed, one new, one deleted from the tree, and the build's output, which git ignores.
 $treeFolder = Join-Path $temporaryFolder "forma-tree-$([guid]::NewGuid().ToString('N'))"
@@ -2041,7 +2064,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $privateType, $namingText, $container, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $privateType, $namingText, $container, $ownBase, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
