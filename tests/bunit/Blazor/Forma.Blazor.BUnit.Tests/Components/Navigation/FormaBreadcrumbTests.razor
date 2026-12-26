@@ -285,6 +285,26 @@
             Assert.Empty(cut.FindAll(".forma-dropdown-menu"));
         }
 
+        [Fact]
+        public void Should_link_a_child_to_its_url_and_raise_no_item_click_for_it()
+        {
+            // Arrange
+            using var ctx = new FormaBreadcrumbTests();
+            string? clicked = null;
+            BreadcrumbItem<string>[] children = [new("Races", "/races") { Value = "races" }];
+            BreadcrumbItem<string>[] items = [new("Home", "/") { Children = children }];
+            var cut = ctx.Render(@<FormaBreadcrumb Items="items" OnItemClick="(string? v) => clicked = v" />);
+            cut.Find(".forma-breadcrumb-chevron").Click();
+
+            // Act
+            var child = cut.Find("a.forma-dropdown-menu-item");
+            child.Click();
+
+            // Assert
+            Assert.Equal("/races", child.GetAttribute("href"));
+            Assert.Null(clicked);
+        }
+
         [Theory]
         [InlineData(true)]
         [InlineData(false)]

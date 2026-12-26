@@ -60,7 +60,14 @@
                         <ChildContent>
                             @foreach (var child in children)
                             {
-                                <FormaDropDownMenuItem OnClick="() => HandleItemClickAsync(child)">@child.Label</FormaDropDownMenuItem>
+                                @if (child.Url is not null)
+                                {
+                                    <FormaDropDownMenuItem Href="@child.Url">@child.Label</FormaDropDownMenuItem>
+                                }
+                                else
+                                {
+                                    <FormaDropDownMenuItem OnClick="() => HandleItemClickAsync(child)">@child.Label</FormaDropDownMenuItem>
+                                }
                             }
                         </ChildContent>
                     </FormaDropDownMenu>

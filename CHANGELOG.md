@@ -80,6 +80,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   or a quotation. The blocks then read bold, and the saved document nested them in inline markup, as `<b><h2>` does.
   The canvas now splits those inline elements around the blocks.
 
+- `FormaBreadcrumb` opens a child item's `Url` from the menu under its chevron, as it opens a top-level item's, in every
+  render mode. The menu drew every child as a command raising `OnItemClick`, so a child given a `Url` led nowhere, and
+  one under a host handling the click raised it. A child with no `Url` still raises `OnItemClick`.
+
 ## `1.0.0-rc.5`
 
 *December 25, 2026*
