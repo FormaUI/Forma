@@ -3,7 +3,7 @@
 [Roadmap](docs/roadmap.md) · [Changelog](CHANGELOG.md) · [Decisions](DECISIONS.md)
 
 The requests between Forma and other projects, as Dev-Workflows'
-[Requests](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.5/docs/requests.md) sets out. Each says what
+[Requests](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.6/docs/requests.md) sets out. Each says what
 was needed and never which consumer asked, naming one a host.
 
 ## Answered for other projects
