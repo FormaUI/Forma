@@ -355,6 +355,37 @@ public sealed class ComposerTests
 
         [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_stand_the_blocks_of_a_paste_outside_the_bold_run_the_caret_stands_in(string runtime)
+        {
+            // Arrange — "Draft" typed, then Bold armed and "bold" typed into it, and the browser's own Enter at its end, which carries the
+            // bold into the line it opens
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime);
+            await using var _ = context;
+            await WaitForInputRouteAsync(page, "#check .forma-composer-rich-text-canvas", "format.bold");
+            await canvas.PressSequentiallyAsync("Draft ");
+            await PressWhenEnabledAsync(canvas, "ControlOrMeta+b");
+            await WaitInPageAsync(page, "() => document.querySelector('#check .forma-composer-rich-text-canvas').textContent.includes('\\uFEFF')", DescribeSelection, null, "Bold wasn't armed at the canvas's caret");
+            await page.Keyboard.TypeAsync("bold");
+            await page.Keyboard.PressAsync("Enter");
+            await WaitInPageAsync(page, "() => getSelection().anchorNode?.textContent.includes('bold') === false", DescribeSelection, null, "Enter didn't open a line past 'bold'");
+
+            // Act — a paste of a heading and a paragraph
+            await canvas.EvaluateAsync("canvas => { const transfer = new DataTransfer(); transfer.setData('text/html', '<h2>Stage</h2><p>An <i>attack</i></p>'); transfer.setData('text/plain', 'Stage An attack'); canvas.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true })); }");
+            await Assertions.Expect(page.Locator("#result")).ToContainTextAsync("<h2>Stage</h2>");
+
+            // Assert — neither block stands in a bold run, in the canvas or in the document it committed
+            const string BlockInBold = ":is(b, strong) :is(h2, p, div)";
+            var shown = await canvas.InnerHTMLAsync();
+            var committed = await page.Locator("#result").TextContentAsync() ?? string.Empty;
+            var isShownInBold = await canvas.EvaluateAsync<bool>("(canvas, selector) => canvas.querySelector(selector) !== null", BlockInBold);
+            var isCommittedInBold = await page.EvaluateAsync<bool>("([markup, selector]) => new DOMParser().parseFromString(markup, 'text/html').querySelector(selector) !== null", new[] { committed, BlockInBold });
+            Assert.Multiple(
+                () => Assert.False(isShownInBold, shown),
+                () => Assert.False(isCommittedInBold, committed));
+        }
+
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_draw_what_its_document_positions_inside_the_preview(string runtime)
         {
             // Arrange

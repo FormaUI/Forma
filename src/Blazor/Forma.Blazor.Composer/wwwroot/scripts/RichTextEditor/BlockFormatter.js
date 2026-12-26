@@ -132,7 +132,7 @@ export class BlockFormatter {
             return;
         }
 
-        const followingBlock = this.#canvas.splitBlock(block, range);
+        const followingBlock = this.#canvas.split(block, range);
         if (!followingBlock.hasChildNodes()) {
             followingBlock.appendChild(document.createElement('br'));
         }

@@ -60,16 +60,14 @@ export class ContentWriter {
         const fragment = template.content;
         const lastNode = fragment.lastChild;
         const insertedCount = fragment.childNodes.length;
-        const block = ContentWriter.#holdsBlocks(fragment)
-            ? this.#canvas.closest(range.startContainer, ContentWriter.#InlineOnlyBlockSelector)
-            : null;
+        const holder = ContentWriter.#holdsBlocks(fragment) ? this.#splitHolderOf(range.startContainer) : null;
 
-        if (block) {
-            const followingBlock = this.#canvas.splitBlock(block, range);
-            block.after(fragment);
-            ContentWriter.#removeIfEmpty(block);
+        if (holder) {
+            const followingHolder = this.#canvas.split(holder, range);
+            holder.after(fragment);
+            ContentWriter.#removeIfEmpty(holder);
 
-            if (ContentWriter.#removeIfEmpty(followingBlock)) {
+            if (ContentWriter.#removeIfEmpty(followingHolder)) {
                 range.setStartAfter(lastNode);
             } else {
                 // A trailing spacer paragraph is dropped where the following half already stands.
@@ -77,7 +75,7 @@ export class ContentWriter {
                     ContentWriter.#removeIfEmpty(lastNode);
                 }
 
-                range.setStart(followingBlock, 0);
+                range.setStart(followingHolder, 0);
             }
         } else {
             range.insertNode(fragment);
@@ -123,20 +121,38 @@ export class ContentWriter {
     /** Blocks that hold only inline content, which a block inserted into them splits. */
     static #InlineOnlyBlockSelector = 'p, h1, h2, h3, h4, h5, h6, pre';
 
-    /** Elements that make a block worth keeping even when it holds no text. */
+    /** Elements that make an element worth keeping even when it holds no text. */
     static #ContentSelector = 'img, video, audio, iframe, object, embed, hr';
 
     static #holdsBlocks(fragment) {
         return [...fragment.children].some(child => child.matches(Canvas.BlockLikeSelector));
     }
 
-    /** Removes a block that holds neither text nor media, and answers whether it did. */
-    static #removeIfEmpty(block) {
-        if (block.textContent.trim() !== '' || block.querySelector(ContentWriter.#ContentSelector)) {
+    /**
+     * The outermost element holding a node that can't hold a block, below the nearest element that can or the canvas, which a block
+     * inserted at the node splits; none where the node stands directly in an element that can hold a block.
+     */
+    #splitHolderOf(node) {
+        let holder = null;
+
+        for (let element = Canvas.elementOf(node); element !== this.#canvas.element && this.#canvas.contains(element); element = element.parentElement) {
+            if (element.matches(Canvas.BlockLikeSelector) && !element.matches(ContentWriter.#InlineOnlyBlockSelector)) {
+                break;
+            }
+
+            holder = element;
+        }
+
+        return holder;
+    }
+
+    /** Removes an element that holds neither text nor media, and answers whether it did. */
+    static #removeIfEmpty(element) {
+        if (element.textContent.trim() !== '' || element.querySelector(ContentWriter.#ContentSelector)) {
             return false;
         }
 
-        block.remove();
+        element.remove();
         return true;
     }
 

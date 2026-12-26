@@ -340,18 +340,18 @@ export class Canvas {
         return runs.filter(found => found.some(node => node.nodeType !== Node.TEXT_NODE || node.textContent.trim() !== ''));
     }
 
-    /** Moves what follows the range out of its block into a copy standing after it, and returns that copy. */
-    splitBlock(block, range) {
+    /** Moves what follows the range's start out of an element into a copy standing after it, and returns that copy. */
+    split(element, range) {
         const tail = document.createRange();
         tail.setStart(range.startContainer, range.startOffset);
-        tail.setEnd(block, block.childNodes.length);
+        tail.setEnd(element, element.childNodes.length);
 
-        const followingBlock = block.cloneNode(false);
-        followingBlock.removeAttribute('id');
-        followingBlock.append(tail.extractContents());
-        block.after(followingBlock);
+        const followingElement = element.cloneNode(false);
+        followingElement.removeAttribute('id');
+        followingElement.append(tail.extractContents());
+        element.after(followingElement);
 
-        return followingBlock;
+        return followingElement;
     }
 
     /** Every text node the range covers at least partially, in document order. */

@@ -73,6 +73,13 @@ set out. What Forma gained before its first release, month by month, is in [the 
   `MaxLength` is measured on what its sanitizer keeps of the markup, and where it refuses the markup, the paste's plain
   text goes in instead.
 
+- The blocks a paste, a drop or an insertion brings into `FormaRichTextEditor`, such as a heading or a paragraph, stand
+  outside every inline element around the caret, each with only its own formatting. The canvas split a paragraph or a
+  heading around them, but put them inside the inline element the caret stood in anywhere else. That happened in the
+  line Enter opens after a bold run, which carries the bold, in text standing outside any paragraph, and in a list item
+  or a quotation. The blocks then read bold, and the saved document nested them in inline markup, as `<b><h2>` does.
+  The canvas now splits those inline elements around the blocks.
+
 ## `1.0.0-rc.5`
 
 *December 25, 2026*

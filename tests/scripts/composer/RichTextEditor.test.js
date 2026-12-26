@@ -1422,6 +1422,28 @@ describe('RichTextEditor', () => {
             expect(editor.innerHTML).toBe('<p>Hello<b>!</b> world</p>');
         });
 
+        it('splits the inline elements around the caret to stand a block outside them', () => {
+            editor.innerHTML = '<div><b>bold</b></div>';
+            const handle = attach(editor, { owner });
+            const text = editor.querySelector('b').firstChild;
+
+            selectWithin(text, 2, text, 2);
+            handle.exec('insertHtml', '<h2>Title</h2><p>Text</p>');
+
+            expect(editor.innerHTML).toBe('<div><b>bo</b><h2>Title</h2><p>Text</p><b>ld</b></div>');
+        });
+
+        it('stands a block outside the inline elements of content loose in the canvas', () => {
+            editor.innerHTML = 'Hello <b>bold</b>';
+            const handle = attach(editor, { owner });
+            const text = editor.querySelector('b').firstChild;
+
+            selectWithin(text, 4, text, 4);
+            handle.exec('insertHtml', '<h2>Title</h2>');
+
+            expect(editor.innerHTML).toBe('Hello <b>bold</b><h2>Title</h2>');
+        });
+
         it('leaves the content alone when there is nothing to insert', () => {
             const handle = attach(editor, { owner });
 
@@ -2048,6 +2070,22 @@ describe('RichTextEditor', () => {
                 await handle.pasteCompletion;
 
                 expect(editor.innerHTML).toBe('<p>alpha <span style="font-family: inherit">be<span style="font-family: inherit; color: rgb(255, 0, 0);">x</span>yta</span></p>');
+            });
+
+            it('stands the blocks it carries outside the bold run the caret was carried into by Enter', async () => {
+                editor.innerHTML = '<p>Primer <b>Negrita</b></p><div><b><br></b></div>';
+                const handle = attach(editor, { owner });
+                const { answers, sent } = holdAnswers();
+                editor.focus();
+                const bold = editor.lastElementChild.firstChild;
+                selectWithin(bold, 0, bold, 0);
+
+                pasteMarkup('<h2>Etapa</h2><p>Un <b>ataque</b></p>');
+                await sent(1);
+                answers[0].resolve('<h2>Etapa</h2><p>Un <b>ataque</b></p>');
+                await handle.pasteCompletion;
+
+                expect(editor.innerHTML).toBe('<p>Primer <b>Negrita</b></p><div><h2>Etapa</h2><p>Un <b>ataque</b></p></div>');
             });
         });
     });
