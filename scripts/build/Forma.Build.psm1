@@ -4883,7 +4883,7 @@ function Get-AffectedCheck {
 
     # The hosts' own code and pages, each host by the folders of the projects it is built from that sit under tests/e2e, and the
     # examples by theirs.
-    $hostFolders = @{}
+    $hostFolders = [ordered]@{}
 
     foreach ($pair in @(@('components', $Context.BrowserComponents), @('host', $Context.BrowserHost), @('full', $Context.BrowserFull), @('webview', $Context.BrowserWebView), @('android', $Context.BrowserAndroid))) {
         $hostFolders[$pair[0]] = @(Get-ProjectClosure -Graph $graph -Project $pair[1] | Where-Object { $graph.ContainsKey($_) -and $graph[$_].Folder.StartsWith('tests/e2e/', [System.StringComparison]::Ordinal) -and $graph[$_].Folder -ne $pagesFolder } | ForEach-Object { $graph[$_].Folder })
@@ -4891,7 +4891,7 @@ function Get-AffectedCheck {
 
     $hostFolders['examples'] = @('examples/')
     $hostTitles = @{ components = 'the components host'; host = 'the host the culture checks start'; full = 'the full client'; webview = 'the WebView check host'; examples = 'the example hosts'; android = 'the Android check host' }
-    $hostClosures = @{}
+    $hostClosures = [ordered]@{}
 
     foreach ($pair in @(@('components', $Context.BrowserComponents), @('host', $Context.BrowserHost), @('full', $Context.BrowserFull), @('webview', $Context.BrowserWebView), @('android', $Context.BrowserAndroid))) {
         $hostClosures[$pair[0]] = [System.Collections.Generic.HashSet[string]]::new([string[]]@(Get-ProjectClosure -Graph $graph -Project $pair[1]), [System.StringComparer]::OrdinalIgnoreCase)
@@ -4950,9 +4950,10 @@ function Get-AffectedCheck {
         })
 
     $everything = $null
-    $reachedTypes = @{}
-    $reachedPages = @{}
-    $reachedHosts = @{}
+    # What a change reaches, each in the order it was reached, so that a run gives the same reasons each time.
+    $reachedTypes = [ordered]@{}
+    $reachedPages = [ordered]@{}
+    $reachedHosts = [ordered]@{}
 
     # A type reached reaches every type whose code names it, and, through each interface it implements, the code naming
     # that, outward, where some host is built from its project, since only there can it change what that code does; each
@@ -4967,7 +4968,7 @@ function Get-AffectedCheck {
         while ($pending.Count -gt 0) {
             $next, $way = $pending.Dequeue()
 
-            if ($reachedTypes.ContainsKey($next)) {
+            if ($reachedTypes.Contains($next)) {
                 continue
             }
 
@@ -4978,7 +4979,7 @@ function Get-AffectedCheck {
             foreach ($type in $named) {
                 $typeName = $type.Split('@')[0]
 
-                if ($type -ne $next -and -not $reachedTypes.ContainsKey($type)) {
+                if ($type -ne $next -and -not $reachedTypes.Contains($type)) {
                     $reachedTypes[$type] = "$nextName implements $typeName; $($reachedTypes[$next])"
                 }
 
@@ -5007,14 +5008,14 @@ function Get-AffectedCheck {
         while ($pending.Count -gt 0) {
             $next = $pending.Dequeue()
 
-            if ($reachedPages.ContainsKey($next.File)) {
+            if ($reachedPages.Contains($next.File)) {
                 continue
             }
 
             $reachedPages[$next.File] = $Reason
 
             foreach ($other in $pages) {
-                if ($other.Names.Contains($next.Name) -and -not $reachedPages.ContainsKey($other.File)) { $pending.Enqueue($other) }
+                if ($other.Names.Contains($next.Name) -and -not $reachedPages.Contains($other.File)) { $pending.Enqueue($other) }
             }
         }
     }
@@ -5030,7 +5031,7 @@ function Get-AffectedCheck {
 
         if (-not $owner) {
             if ($path -match '^examples/') {
-                if (-not $reachedHosts.ContainsKey('examples')) { $reachedHosts['examples'] = "$path, an example's, changed" }
+                if (-not $reachedHosts.Contains('examples')) { $reachedHosts['examples'] = "$path, an example's, changed" }
             }
             elseif (-not $everything) {
                 $everything = "$path, which the build reads, changed"
@@ -5066,7 +5067,7 @@ function Get-AffectedCheck {
             if ($page) {
                 & $addPage $page "its check page changed, $path"
             }
-            elseif (-not $reachedHosts.ContainsKey('components')) {
+            elseif (-not $reachedHosts.Contains('components')) {
                 $reachedHosts['components'] = "$path, which every check page reads, changed"
             }
 
@@ -5172,12 +5173,12 @@ function Get-AffectedCheck {
                     continue
                 }
 
-                if (-not $reachedHosts.ContainsKey('examples')) { $reachedHosts['examples'] = "$shown, in $sourceProjectName, which the examples' packages carry, changed" }
+                if (-not $reachedHosts.Contains('examples')) { $reachedHosts['examples'] = "$shown, in $sourceProjectName, which the examples' packages carry, changed" }
             }
 
             # Any other file reaches every host built from its project.
             foreach ($name in $hostClosures.Keys) {
-                if ($hostClosures[$name].Contains($sourceOwner.Project) -and -not $reachedHosts.ContainsKey($name)) {
+                if ($hostClosures[$name].Contains($sourceOwner.Project) -and -not $reachedHosts.Contains($name)) {
                     $reachedHosts[$name] = "$shown, in $sourceProjectName, which $($hostTitles[$name]) is built from, changed"
                 }
             }
@@ -5199,7 +5200,7 @@ function Get-AffectedCheck {
 
         if ($namedIn.ContainsKey($name)) {
             foreach ($hostName in $hostFolders.Keys) {
-                if ($reachedHosts.ContainsKey($hostName)) {
+                if ($reachedHosts.Contains($hostName)) {
                     continue
                 }
 
@@ -5239,10 +5240,10 @@ function Get-AffectedCheck {
     }
 
     # The pages and hosts reached reach the checks opening them, a check that may open any page reaching any.
-    $reachedPaths = @{}
+    $reachedPaths = [ordered]@{}
 
     foreach ($page in $pages) {
-        if ($reachedPages.ContainsKey($page.File)) {
+        if ($reachedPages.Contains($page.File)) {
             foreach ($pagePath in $page.Paths) { $reachedPaths[$pagePath] = $reachedPages[$page.File] }
         }
     }
@@ -5258,7 +5259,7 @@ function Get-AffectedCheck {
         }
 
         foreach ($pagePath in $check.Pages) {
-            if ($reachedPaths.ContainsKey($pagePath)) { $check.Reasons.Add($reachedPaths[$pagePath]) }
+            if ($reachedPaths.Contains($pagePath)) { $check.Reasons.Add($reachedPaths[$pagePath]) }
         }
 
         foreach ($hostName in $reachedHosts.Keys) {

@@ -1550,8 +1550,8 @@ catch {
 
 # The browser checks are built from the themes' testing library, which no host is built from, and ThemesTests.cs names
 # its ColorVision, so a change to ColorVision.cs, run for real here, reaches the themes' checks, as their file names a
-# type the change reached.
-$checksOnlyName = "a type of a product project the checks alone are built from reaches the checks whose files name it"
+# type the change reached; ColorVision, reached first, gives the reason, as the types reached keep their order.
+$checksOnlyName = "a type of a product project the checks alone are built from reaches the checks whose files name it, the first reached giving the reason"
 
 try {
     $module = Get-Module Forma.Build
@@ -1564,7 +1564,7 @@ try {
 
     $contrast = @($reached | Where-Object Name -EQ 'ThemesTests+Contrast' | ForEach-Object Reasons)
     $wrong = @(
-        if (@($contrast | Where-Object { $_.StartsWith('ThemesTests.cs names ', [System.StringComparison]::Ordinal) -and $_.EndsWith('ColorVision changed, src/Framework/Forma.Framework.Themes.Testing/ColorVision.cs', [System.StringComparison]::Ordinal) }).Count -eq 0) { "the color vision type reached $(@($reached).Count) checks, $(@($reached | ForEach-Object Name | Select-Object -First 5) -join ', '), rather than the themes' contrast checks as named by their file" }
+        if (@($contrast | Select-Object -First 1) -ne 'ThemesTests.cs names ColorVision; ColorVision changed, src/Framework/Forma.Framework.Themes.Testing/ColorVision.cs') { "the color vision type reached $(@($reached).Count) checks, $(@($reached | ForEach-Object Name | Select-Object -First 5) -join ', '), the themes' contrast checks first for $(@($contrast | Select-Object -First 1)), rather than the contrast checks as their file names ColorVision" }
     )
     $checksOnly = [pscustomobject]@{ Name = $checksOnlyName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
 }
@@ -1647,6 +1647,37 @@ try {
 }
 catch {
     $markupNested = [pscustomobject]@{ Name = $markupNestedName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
+# Two processes order a hashtable's keys apart, so the same change worked out in two of them, run for real here on a
+# change that reaches more than a hundred checks, gives each check the same first reason in both.
+$stableReasonsName = "a change set's reasons are the same in every run"
+
+try {
+    $manifest = Join-Path (Get-Module Forma.Build).ModuleBase 'Forma.Build.psd1'
+    $runs = @(foreach ($run in 1..2) {
+            , @(pwsh -NoProfile -Command {
+                    param($Manifest, $Root)
+
+                    Import-Module $Manifest -Force
+                    & (Get-Module Forma.Build) {
+                        param($Root)
+
+                        $context = Initialize-BuildContext -RepositoryRoot $Root
+                        @(Get-AffectedCheck -Context $context -ChangedPath @('src/Blazor/Forma.Blazor/Components/Buttons/FormaButton.razor.cs') | ForEach-Object { "$($_.Name): $($_.Reasons[0])" })
+                    } $Root
+                } -args $manifest, $repositoryRoot)
+        })
+
+    $differing = @(for ($index = 0; $index -lt [System.Math]::Max($runs[0].Count, $runs[1].Count); $index++) { if ($runs[0][$index] -ne $runs[1][$index]) { $runs[0][$index] } })
+    $wrong = @(
+        if ($runs[0].Count -lt 100) { "the button's change reached $($runs[0].Count) checks rather than more than a hundred" }
+        if ($differing.Count -gt 0) { "$($differing.Count) checks' first reasons differed between two runs, such as $($differing[0])" }
+    )
+    $stableReasons = [pscustomobject]@{ Name = $stableReasonsName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $stableReasons = [pscustomobject]@{ Name = $stableReasonsName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
 # The Linux tier copies the working tree as it stands, so its listing runs for real against a repository made for the
@@ -2222,7 +2253,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
