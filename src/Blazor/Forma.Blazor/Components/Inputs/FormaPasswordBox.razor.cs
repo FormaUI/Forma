@@ -152,6 +152,11 @@ public sealed partial class FormaPasswordBox : FormaInputBase<string?>
     private string? ShownText
         => _edits.GetShownText(CurrentValueAsString);
 
+    // What the box writes in its markup: the shown text where it renders interactively, and nothing in a static response, so a
+    // password a reader posted never comes back in the page's HTML.
+    private string? RenderedText
+        => RendererInfo.IsInteractive ? ShownText : null;
+
     // Every criterion the built-in rating still withholds.
     private IEnumerable<string> Advise(string value)
     {

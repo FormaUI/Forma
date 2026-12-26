@@ -95,6 +95,10 @@ set out. What Forma gained before its first release, month by month, is in [the 
   marks now, `.forma-toggle-switch-on-mark` and `.forma-toggle-switch-off-mark` inside `.forma-toggle-switch-mark`, and
   its stylesheet shows the one its input's state holds, in every render mode.
 
+- `FormaPasswordBox` writes no value into a static response, so a password a reader posted never comes back in the
+  page's HTML, as it did when a form failed its validation. The reader types it again there. Rendered interactively, it
+  shows its value as before.
+
 ## `1.0.0-rc.5`
 
 *December 25, 2026*
