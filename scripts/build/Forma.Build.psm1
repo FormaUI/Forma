@@ -4716,8 +4716,16 @@ function Get-AffectedCheck {
                     $reachedTypes[$type] = "$nextName implements $typeName; $($reachedTypes[$next])"
                 }
 
+                # The code naming an interface reached through a type implementing it names the implementer in its way.
+                $userWay = if ($type -eq $next) {
+                    if ($way) { "$typeName, which names $way" } else { $typeName }
+                }
+                else {
+                    "$typeName; $nextName, which implements $typeName$(if ($way) { ", names $way" })"
+                }
+
                 if ($users.ContainsKey($type)) {
-                    foreach ($user in $users[$type]) { $pending.Enqueue(@($user, $(if ($way) { "$typeName, which names $way" } else { $typeName }))) }
+                    foreach ($user in $users[$type]) { $pending.Enqueue(@($user, $userWay)) }
                 }
             }
         }

@@ -1325,6 +1325,29 @@ catch {
     $sameName = [pscustomobject]@{ Name = $sameNameName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
+# IDataView extends INotifyStateChanged and names Virtualize, so a change to Virtualize, run for real here, reaches the
+# code naming INotifyStateChanged through IDataView, and the reason says so.
+$implementerName = "a reason that follows an interface a type implements names the type implementing it"
+
+try {
+    $module = Get-Module Forma.Build
+    $reasons = & $module {
+        param($Root)
+
+        $context = Initialize-BuildContext -RepositoryRoot $Root
+        @(Get-AffectedCheck -Context $context -ChangedPath @('src/Framework/Forma.Framework.Browser.Interop/Components/Virtualize.cs') | ForEach-Object Reasons)
+    } $repositoryRoot
+
+    $wrong = @(
+        if (@($reasons | Where-Object { $_.Contains('INotifyStateChanged; IDataView, which implements INotifyStateChanged, names Virtualize', [System.StringComparison]::Ordinal) }).Count -eq 0) { "no reason named IDataView as what implements INotifyStateChanged and names Virtualize: $(@($reasons | Where-Object { $_.Contains('INotifyStateChanged', [System.StringComparison]::Ordinal) } | Select-Object -First 1))" }
+        if (@($reasons | Where-Object { $_.Contains('INotifyStateChanged, which names Virtualize', [System.StringComparison]::Ordinal) }).Count -gt 0) { 'a reason said INotifyStateChanged names Virtualize, leaving out the type implementing it' }
+    )
+    $implementer = [pscustomobject]@{ Name = $implementerName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $implementer = [pscustomobject]@{ Name = $implementerName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
 # The Linux tier copies the working tree as it stands, so its listing runs for real against a repository made for the
 # purpose: a file committed, one changed, one new, one deleted from the tree, and the build's output, which git ignores.
 $treeFolder = Join-Path $temporaryFolder "forma-tree-$([guid]::NewGuid().ToString('N'))"
@@ -1898,7 +1921,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
