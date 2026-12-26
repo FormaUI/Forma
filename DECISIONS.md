@@ -77,6 +77,33 @@ rendering defects found before it. · In force*
   with no circuit, which the design proposes.
 - **Turned down:** releasing `1.0.0-rc.6` as its first candidate stood, and holding all thirteen for the design.
 
+## Static rendering becomes a first-class mode, designed before it's built
+
+*December 26, 2026, by the maintainer. · In force*
+
+- **Decided:** static server rendering becomes a first-class render mode of Forma, so a developer can build a fully
+  usable public website with no persistent circuit and no .NET WebAssembly runtime. JavaScript and the browser's native
+  capabilities are used wherever they make architectural sense, and the work benefits the interactive modes where it
+  fits. It is built under ten principles:
+  1. Native HTML and CSS wherever they provide the functionality, accessibility and browser compatibility needed.
+  2. JavaScript for browser-local behavior, transient presentation state among it where that fits.
+  3. Application state, business rules, authoritative validation and application callbacks in .NET.
+  4. Standard navigation, addresses and form posts wherever they give a static render meaningful functionality.
+  5. One implementation shared across render modes wherever practical, never the same behavior in C# and in
+     JavaScript.
+  6. One authoritative owner for each piece of state at any time.
+  7. Accessibility, the keyboard, localization, both directions and theming kept in every supported mode.
+  8. No new consumer setting, render mode or static variant of a component; a component adapts on its own.
+  9. A control never appears functional when its action can't be performed.
+  10. Full parity wherever reasonable, while a capability that genuinely needs an interactive runtime keeps that need.
+
+  Each capability is classed by what provides it: native HTML and CSS, browser-side JavaScript, standard requests,
+  forms and navigation, or interactive .NET. The design and its plan stand in `docs/proposals/` for the maintainer's
+  review before anything is built, apart from `1.0.0-rc.6` and in a later release the maintainer hasn't scheduled.
+- **Why:** Forma's components run statically today by rendering what needs interactivity disabled, which leaves a
+  public site without menus, dialogs, tabs and pickers unless it keeps a circuit or downloads the runtime.
+- **Turned down:** building it into `1.0.0-rc.6`; and a static variant of each component, which principle 8 rules out.
+
 ## A change to a document a check reads reaches that check
 
 *December 26, 2026, by the session cutting `1.0.0-rc.6`. · In force*
@@ -2657,6 +2684,7 @@ declaration to its own package. · Superseded in part by [A locale file format i
 
 ### Records and the order of work
 
+- [Static rendering becomes a first-class mode, designed before it's built](#static-rendering-becomes-a-first-class-mode-designed-before-its-built)
 - [A component's catalog entry is its name and one line](#a-components-catalog-entry-is-its-name-and-one-line)
 - [The survey of replacing Forma's JavaScript with DOMQL is part of the DOM watcher and engine's plan](#the-survey-of-replacing-formas-javascript-with-domql-is-part-of-the-dom-watcher-and-engines-plan)
 - [The designs and plans in `docs/accepted/` are approved](#the-designs-and-plans-in-docsaccepted-are-approved)

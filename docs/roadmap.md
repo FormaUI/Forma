@@ -62,10 +62,13 @@ keeps each feature's history.
 | 43 | [The composer's later phases](accepted/composer-implementation-plan.md#phases) | Unscheduled | ~20–40 h | ☐ Later |
 | 44 | [The Showcase's review modes](accepted/showcase-implementation-plan.md) | Unscheduled | ~8–15 h | ☐ Later |
 | 45 | [Blazor Hybrid on iOS and Mac Catalyst](accepted/webview-design.md#native-operations) | *Unknown* | ~10–20 h | ◐ Implementing · Blocked |
+| 50 | [Static rendering as a first-class mode](proposals/static-rendering-design.md) | Unscheduled | ~160–240 h | ◐ Awaiting approval |
 
 ## Needs a decision
 
-None.
+| Question | Recommendation | What it affects |
+| --- | --- | --- |
+| Is the static rendering design approved, with its plan's thirteen open questions? | Approve it with each question's recommendation, so the probes run first and settle the form outlet and the browser rule before the phases resting on them | [Static rendering as a first-class mode](#50-static-rendering-as-a-first-class-mode), [the plan's open questions](proposals/static-rendering-implementation-plan.md#open-questions) |
 
 ## The work
 
@@ -108,6 +111,13 @@ The component suite on iOS's simulator and a Mac, whose `WKWebView` a check reac
 and the theme's steps 12 and 13 there. The MAUI example builds for both in CI on a hosted Mac, and the work waits on a
 Mac to run the checks. [The WebView design](accepted/webview-design.md#native-operations),
 [the theme plan](accepted/theme-implementation-plan.md)
+
+### 50. Static rendering as a first-class mode
+
+Every component offers each of its capabilities at the lowest level that serves it in a static render: what the
+browser does natively, what a declared behavior does with no circuit, and what a link or a post carries. The design
+and its plan of fourteen phases wait for the maintainer's [approval](#needs-a-decision).
+[The design](proposals/static-rendering-design.md), [the plan](proposals/static-rendering-implementation-plan.md)
 
 ## Outstanding work
 
