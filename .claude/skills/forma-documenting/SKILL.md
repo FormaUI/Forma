@@ -84,7 +84,7 @@ A specification states what an implementation must guarantee, and the design bes
 The catalog lists the components that exist and the component roadmap the components still to build, both alphabetically, unnumbered, each opening with a structure of folders and components and a count of what it lists: the catalog's structure holds the implemented components and those in progress, marked apart, and the component roadmap's holds the ones not yet started.
 
 - Do add a component to the component roadmap when it is planned, move it into the catalog's structure when its implementation starts, and move its entry to the catalog when it is approved.
-- Do keep an entry to its name, one line of what it is, and the rows the documents keep on purpose, such as a component's origin and where it is used.
+- Do keep an entry to its name and one line of what it is, naming the design its component belongs to where one states it.
 - Do refer to a component by name alone, never by a number or a position.
 - Don't put parameters, options, the rendering approach, notes on mechanics or any other API or design detail in an entry; a component that needs a technical design gets its own design document.
 

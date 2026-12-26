@@ -58,178 +58,78 @@ The components still to build, in the order dependency and reuse suggest. What i
 
 An icon button for adding. Its design is [icon-buttons-design.md](accepted/icon-buttons-design.md).
 
-| | |
-|---|---|
-| **Old pattern** | The "new" button in each page's toolbar, opening the new-item modal |
-| **Used in** | `FormaToolbar` actions, `FormaMultiSelect`'s add-new affordance, and any editor that appends a row |
-
 ### `FormaContextMenu`
 
 The drop-down menu's panel opened as a context menu, a shortcut to actions reachable elsewhere.
-
-| | |
-|---|---|
-| **Old pattern** | None |
-| **Used in** | Grid rows and media tiles, as a shortcut to the actions the overflow menu already lists |
 
 ### `FormaDeleteButton`
 
 An icon button for deleting. Its design is [icon-buttons-design.md](accepted/icon-buttons-design.md).
 
-| | |
-|---|---|
-| **Old pattern** | The delete icon in each list page's action column, guarded by `AreYouSure(this, 'message')` before the postback |
-| **Used in** | Row actions on every list page, and the destructive action in an editor's footer |
-
 ### `FormaDesignPicker`
 
 A grid of design cards with a preview image, applied after confirmation.
-
-| | |
-|---|---|
-| **Old pattern** | Grid of design template thumbnails (desktop + mobile preview overlay on hover). Click → confirmation dialog → apply design |
-| **Used in** | designs popup, welcome wizard |
 
 ### `FormaDuplicateButton`
 
 An icon button for duplicating. Its design is [icon-buttons-design.md](accepted/icon-buttons-design.md).
 
-| | |
-|---|---|
-| **Old pattern** | None in the legacy action columns |
-| **Used in** | Row actions on list pages |
-
 ### `FormaEditButton`
 
 An icon button for editing. Its design is [icon-buttons-design.md](accepted/icon-buttons-design.md).
-
-| | |
-|---|---|
-| **Old pattern** | The edit icon in each action column, linking through to the full editor page |
-| **Used in** | Row actions on every list page; starts `FormaDataGrid`'s inline edit where the row is edited in place |
 
 ### `FormaExportButton`
 
 A button that exports a list to a file.
 
-| | |
-|---|---|
-| **Old pattern** | A confirm dialog, then a per-entity `.aspx` under `admin/services` that built a workbook of every row and redirected to it |
-| **Used in** | orders, leads |
-
 ### `FormaFilterEditor`
 
 A grid of filter-group cards, each holding a sortable list of values.
-
-| | |
-|---|---|
-| **Old pattern** | Card-based filter groups, each with a title and sortable option values inside. Add/remove groups and values, search, dropdown filter by group type |
-| **Used in** | filters popup |
 
 ### `FormaFontPicker`
 
 A searchable grid of fonts in a dialog, each cell set in the font it names.
 
-| | |
-|---|---|
-| **Old pattern** | Google Fonts grid with Hebrew sample text preview, click-to-select |
-| **Used in** | design settings, page editor |
-
 ### `FormaGallery`
 
 A media-only browsing surface: every image and video as a thumbnail, and folders as collections. Its design is [gallery-design.md](accepted/gallery-design.md).
-
-| | |
-|---|---|
-| **Old pattern** | The legacy image library's tile grid, which listed every upload as a thumbnail with no grouping and no way to mark or categorize one |
-| **Used in** | The media module's own view of its library, beside the explorer that manages it; the picker a cover or a gallery tile is chosen from |
 
 ### `FormaImageEditor`
 
 Crops, rotates, flips and resizes an image, describing the edit for the host to perform. Its design is [image-editor-design.md](accepted/image-editor-design.md).
 
-| | |
-|---|---|
-| **Old pattern** | Two surfaces: `jcrop` in `slider.aspx` cropping an image to fit a fixed slot, and the commercial Pixie editor hosted in an `<iframe>` from the image library |
-| **Used in** | Making an upload fit a fixed slot: article covers and OG images, video thumbnails, sponsor logos, gallery tiles, launched from `FormaFileViewer`, the explorer and the picker |
-
 ### `FormaLaunchBar`
 
 The bar a workspace's applications are launched from, hosting the rest area beside its launchers. Its design is [window-design.md](accepted/window-design.md).
-
-| | |
-|---|---|
-| **Old pattern** | None |
-| **Used in** | A host's shell, as the bar its applications are launched from |
 
 ### `FormaMediaPicker`
 
 A file picker pinned to image, video and audio types. Its design is [resources-design.md](accepted/resources-design.md).
 
-| | |
-|---|---|
-| **Old pattern** | None — the legacy library was images-only, and video arrived as a pasted YouTube URL |
-| **Used in** | Surfaces taking an image or a video off the device: a videos module, article media and `FormaComposer` |
-
 ### `FormaNotesEditor`
 
 A dialog holding a text area and a save button.
-
-| | |
-|---|---|
-| **Old pattern** | Modal with `<textarea>` for admin notes on orders/leads, save button, timestamp display |
-| **Used in** | order detail, lead detail |
 
 ### `FormaPermissionMatrix`
 
 A form choosing a role type and, per permission section, its level.
 
-| | |
-|---|---|
-| **Old pattern** | Radio (FullAdmin vs Custom) + 10 per-section dropdowns with 5 access levels each |
-| **Used in** | user editor |
-
 ### `FormaProductOptionsEditor`
 
 An editor for a product's option types and their values, each row's fields following the type.
-
-| | |
-|---|---|
-| **Old pattern** | `options.html` — modal with type picker (8 option types: dropdown, checkbox, radio, cubes, images, color swatches, textbox, textarea), then option editor with name/price/image/color/stock rows per value. Sortable rows |
-| **Used in** | product editor |
 
 ### `FormaPublishButton`
 
 A stateful icon button for publishing and unpublishing. Its design is [icon-buttons-design.md](accepted/icon-buttons-design.md).
 
-| | |
-|---|---|
-| **Old pattern** | The legacy per-item active/publish toggle |
-| **Used in** | Editor footers and row actions |
-
 ### `FormaRefreshButton`
 
 An icon button for refreshing, with a busy state. Its design is [icon-buttons-design.md](accepted/icon-buttons-design.md).
-
-| | |
-|---|---|
-| **Old pattern** | None — the legacy application reloaded the whole page |
-| **Used in** | Any list fed by a provider that can go stale, such as a `FormaDataGrid` |
 
 ### `FormaShareButton`
 
 An icon button for sharing. Its design is [icon-buttons-design.md](accepted/icon-buttons-design.md).
 
-| | |
-|---|---|
-| **Old pattern** | None |
-| **Used in** | Copying or sending an item's public link, from its editor or its row |
-
 ### `FormaUpdateButton`
 
 An icon button committing an inline edit. Its design is [icon-buttons-design.md](accepted/icon-buttons-design.md).
-
-| | |
-|---|---|
-| **Old pattern** | The save button ending an edit postback |
-| **Used in** | `FormaDataGrid`'s inline editing beside a cancel control, and editor footers |

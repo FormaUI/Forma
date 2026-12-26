@@ -77,6 +77,21 @@ rendering defects found before it. · In force*
   with no circuit, which the design proposes.
 - **Turned down:** releasing `1.0.0-rc.6` as its first candidate stood, and holding all thirteen for the design.
 
+## A component's catalog entry is its name and one line
+
+*December 26, 2026, by the maintainer, deciding a request from Dev-Workflows' session, for the component catalog; the
+component roadmap the session's, since one rule shapes both. · In force*
+
+- **Decided:** each entry of [the component catalog](docs/component-catalog.md) and of
+  [the component roadmap](docs/component-roadmap.md) is the component's name and one line of what it is, naming the
+  design its component belongs to where one states it, as
+  [the documenting skill](.claude/skills/forma-documenting/SKILL.md#the-component-catalog-and-the-component-roadmap)
+  sets out. Neither keeps the pattern a component replaces or where it's used.
+- **Why:** a catalog gives each entry a line of purpose and links its reference, so a reader scans what exists. What a
+  component needs beyond that line is its design's to state.
+- **Turned down:** keeping each entry's rows for the pattern it replaces and where it's used; and moving them into
+  documents of the components' own, which most components don't have.
+
 ## The survey of replacing Forma's JavaScript with DOMQL is part of the DOM watcher and engine's plan
 
 *December 26, 2026, by the maintainer, deciding a request from Dev-Workflows' session; the plan it joins the
@@ -2628,6 +2643,7 @@ declaration to its own package. · Superseded in part by [A locale file format i
 
 ### Records and the order of work
 
+- [A component's catalog entry is its name and one line](#a-components-catalog-entry-is-its-name-and-one-line)
 - [The survey of replacing Forma's JavaScript with DOMQL is part of the DOM watcher and engine's plan](#the-survey-of-replacing-formas-javascript-with-domql-is-part-of-the-dom-watcher-and-engines-plan)
 - [The designs and plans in `docs/accepted/` are approved](#the-designs-and-plans-in-docsaccepted-are-approved)
 - [The security and verification plans retire](#the-security-and-verification-plans-retire)
