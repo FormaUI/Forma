@@ -2927,6 +2927,11 @@
     {
         private const string TextEntryPath = "./_content/forma/browser/scripts/operations/TextEntry.js";
 
+        private const string CanvasPath = "./_content/Forma.Blazor.Composer/scripts/RichTextEditor.js";
+
+        // The rich text canvas a preset's document is edited in.
+        private const string CanvasSelector = ".forma-composer-rich-text-canvas";
+
         private static readonly ComposerOptions OnChange = new() { PlainTextUpdateOn = TextUpdate.Change };
 
         [Fact]
@@ -3193,6 +3198,85 @@
 
             // Assert — the host's document stood at once, so the undo goes back to the typing it replaced
             Assert.Equal("hello!", cut.Instance.Value?.Content);
+        }
+
+        [Theory]
+        [InlineData(typeof(FormaStandardRichTextEditor))]
+        [InlineData(typeof(FormaCompactRichTextEditor))]
+        public async Task Should_keep_a_preset_s_typing_while_the_host_s_handler_runs(Type preset)
+        {
+            // Arrange — the host of a preset, its handler held before it takes each document
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldDriver(ctx);
+            ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
+            var gate = new TaskCompletionSource();
+            var cut = ctx.Render<NormalizingHost>(parameters => parameters
+                .Add(p => p.Editor, preset)
+                .Add(p => p.Initial, new ComposerDocument(ComposerDocumentFormat.Html, "<p>hello</p>"))
+                .Add(p => p.Normalize, NormalizingHost.Keep)
+                .Add(p => p.Gate, gate));
+            var composer = cut.FindComponent<FormaComposer>();
+
+            // Act
+            await fields.ChangeAsync(cut.Find(CanvasSelector), "<p>hello!</p>");
+            var held = (composer.Instance.Value?.Content, fields.GetText(cut.Find(CanvasSelector)));
+            await cut.ReleaseAsync(gate.SetResult);
+
+            // Assert — the typing stands while the handler runs, and the host takes it once the handler completes
+            Assert.Equal((("<p>hello!</p>", "<p>hello!</p>"), ("<p>hello!</p>", "<p>hello!</p>")), (held, (cut.Instance.Document.Content, fields.GetText(cut.Find(CanvasSelector)))));
+        }
+
+        [Theory]
+        [InlineData(typeof(FormaStandardRichTextEditor))]
+        [InlineData(typeof(FormaCompactRichTextEditor))]
+        public async Task Should_keep_a_preset_s_undo_shown_with_its_redo_offered_while_the_host_s_handler_runs(Type preset)
+        {
+            // Arrange — "<p>hello!</p>" typed over "<p>hello</p>" and answered, then the handler of the preset's host held before it
+            // takes each document
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldDriver(ctx);
+            ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
+            var cut = ctx.Render<NormalizingHost>(parameters => parameters
+                .Add(p => p.Editor, preset)
+                .Add(p => p.Initial, new ComposerDocument(ComposerDocumentFormat.Html, "<p>hello</p>"))
+                .Add(p => p.Normalize, NormalizingHost.Keep));
+            var composer = cut.FindComponent<FormaComposer>();
+            await fields.ChangeAsync(cut.Find(CanvasSelector), "<p>hello!</p>");
+            var gate = new TaskCompletionSource();
+            cut.Render(parameters => parameters.Add(p => p.Gate, gate));
+
+            // Act
+            await cut.InvokeAsync(() => composer.Instance.HandleCommandAsync(ComposerCommands.Undo));
+            var held = Read(cut, fields);
+            await cut.ReleaseAsync(gate.SetResult);
+
+            // Assert — the undone document stands, with its redo offered, before the host's handler completes and after
+            Assert.Equal((("<p>hello</p>", false), ("<p>hello</p>", false)), (held, Read(cut, fields)));
+
+            static (string Text, bool IsRedoDisabled) Read(IRenderedComponent<NormalizingHost> cut, TextFieldDriver fields)
+                => (fields.GetText(cut.Find(CanvasSelector)), cut.Find("button[aria-label=Redo]").HasAttribute("disabled"));
+        }
+
+        [Theory]
+        [InlineData(typeof(FormaStandardRichTextEditor))]
+        [InlineData(typeof(FormaCompactRichTextEditor))]
+        public async Task Should_hand_what_the_handler_of_a_preset_s_host_throws_to_the_renderer(Type preset)
+        {
+            // Arrange — the host of a preset whose handler fails
+            using var ctx = new FormaComposerTests();
+            var fields = new TextFieldDriver(ctx);
+            ctx.JSInterop.SetupModule(CanvasPath).SetupModule("attach", _ => true);
+            var cut = ctx.Render<NormalizingHost>(parameters => parameters
+                .Add(p => p.Editor, preset)
+                .Add(p => p.Initial, new ComposerDocument(ComposerDocumentFormat.Html, "<p>hello</p>"))
+                .Add(p => p.Normalize, _ => throw new InvalidOperationException("The host's handler failed.")));
+
+            // Act
+            await fields.ChangeAsync(cut.Find(CanvasSelector), "<p>hello!</p>");
+
+            // Assert — the renderer has the failure
+            Assert.True(ctx.Renderer.UnhandledException.IsCompletedSuccessfully);
+            Assert.Equal("The host's handler failed.", (await ctx.Renderer.UnhandledException).Message);
         }
     }
 

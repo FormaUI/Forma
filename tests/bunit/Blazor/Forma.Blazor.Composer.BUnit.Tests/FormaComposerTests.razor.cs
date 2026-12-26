@@ -46,6 +46,9 @@ public sealed partial class FormaComposerTests
     /// <summary>A host that binds back what its normalization makes of each document the composer raises.</summary>
     public sealed class NormalizingHost : ComponentBase
     {
+        /// <summary>The component the host binds, the composer or a preset rendering one.</summary>
+        [Parameter] public Type Editor { get; set; } = typeof(FormaComposer);
+
         [Parameter] public ComposerDocument Initial { get; set; } = default!;
 
         [Parameter] public Func<ComposerDocument, ComposerDocument> Normalize { get; set; } = default!;
@@ -85,12 +88,17 @@ public sealed partial class FormaComposerTests
         protected override void BuildRenderTree(RenderTreeBuilder builder)
         {
             Expression<Func<ComposerDocument>> valueExpression = () => Document;
-            builder.OpenComponent<FormaComposer>(0);
+            builder.OpenComponent(0, Editor);
             builder.AddComponentParameter(1, nameof(FormaComposer.Value), Document);
             builder.AddComponentParameter(2, nameof(FormaComposer.ValueChanged), EventCallback.Factory.Create<ComposerDocument>(this, AnswerAsync));
             builder.AddComponentParameter(3, nameof(FormaComposer.ValueExpression), valueExpression);
             builder.AddComponentParameter(4, nameof(FormaComposer.Options), Options);
-            builder.AddComponentParameter(5, nameof(FormaComposer.History), History);
+
+            if (History is not null)
+            {
+                builder.AddComponentParameter(5, nameof(FormaComposer.History), History);
+            }
+
             builder.CloseComponent();
 
             if (Gate is { } gate)

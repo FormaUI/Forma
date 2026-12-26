@@ -34,7 +34,9 @@ set out. What Forma gained before its first release, month by month, is in [the 
   raised meanwhile: the document from before the first refuses them all, and the next document the host binds is a
   state of its own with no selection, where it took the refused change's place with that change's selections. An undo
   or a redo the host answers with another document leaves the host's document a state of its own, under a host that
-  answers as it takes the document too. One change breaks what `1.0.0-rc.5` allowed:
+  answers as it takes the document too. `FormaStandardRichTextEditor` and `FormaCompactRichTextEditor` hand the host's
+  `Value`, `ValueChanged` and `ValueExpression` to their composer, so their hosts' answers are taken the same way. One
+  change breaks what `1.0.0-rc.5` allowed:
   - **An exception the host's `ValueChanged` handler throws goes to the renderer,** as an event handler's does, where
     the composer dropped it, so a failing handler is seen. It reaches the host's error boundary, and under Interactive
     Server with no boundary it ends the circuit. A host whose handler can fail and goes on catches what it throws:

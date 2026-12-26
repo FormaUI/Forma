@@ -454,7 +454,7 @@ Options are a `sealed record` per plugin, named for it, with settable properties
 
 ### 4.5 Presets are components, not subclasses
 
-Three components differing only in which plugins they register, each taking the component's `ComposerOptions`. None derives from another; they compose the same engine with different plugin sets, so a preset can never drift from the editor it presents.
+Three components differing only in which plugins they register, each taking the component's `ComposerOptions`. None derives from another; they compose the same engine with different plugin sets, so a preset can never drift from the editor it presents. A preset hands the host's `Value`, `ValueChanged` and `ValueExpression` to its composer, so the composer raises each document to the host itself and awaits its answer (§3.7).
 
 | Component | Plugin set | Replaces |
 |---|---|---|
