@@ -4524,6 +4524,183 @@ function ConvertTo-TypeNamingText {
 
 <#
 .SYNOPSIS
+Indexes the types the product declares and the types and files naming each.
+
+.DESCRIPTION
+Each type is known by its name and the file declaring it, the file's path up to the first dot of its name, as Name@path.
+In a file declaring a type by a name, the name stands for that type alone, and elsewhere for every type of the name; a
+name after a dot is a member's.
+
+.PARAMETER Path
+The repository's C# and Razor files, relative to its root with forward slashes; those under src declare the types.
+
+.PARAMETER NamingText
+Each file's text as it names types, as ConvertTo-TypeNamingText gives it.
+
+.OUTPUTS
+The files declaring each name, the types each file declares, the interfaces each type implements, the private nested
+types, the files naming each name, and the types naming each type.
+#>
+function Get-TypeGraph {
+    [CmdletBinding()]
+    [OutputType([psobject])]
+    param(
+        [Parameter(Mandatory)] [AllowEmptyCollection()] [string[]] $Path,
+        [Parameter(Mandatory)] [hashtable] $NamingText
+    )
+
+    # The types the product declares, each by the files declaring it: a component by its markup and the code beside it,
+    # and every class, record, struct, interface and enum by the code declaring it; the interfaces each implements; and
+    # the span of its file each declaration runs over, its braces. Each type is known by its name and the
+    # file declaring it, the file's path up to the first dot of its name, as Name@path: a component's markup and code
+    # declare one type, and two wrappers that each nest an AttachOptions declare two.
+    $declaredBy = @{}
+    $typesNamed = @{}
+    $declares = @{}
+    $implements = @{}
+    $spans = @{}
+    $component = @{}
+    $bases = [System.Collections.Generic.List[object]]::new()
+    $privateTypes = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+
+    foreach ($file in $Path) {
+        if (-not $file.StartsWith('src/', [System.StringComparison]::Ordinal)) {
+            continue
+        }
+
+        $declarer = $file -replace '\.[^/]*$'
+        $names = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+        $fileSpans = [System.Collections.Generic.List[object]]::new()
+
+        if ($file -match '/(?<component>[A-Z]\w*)\.razor$') {
+            $null = $names.Add($Matches['component'])
+            $component[$file] = "$($Matches['component'])@$declarer"
+        }
+
+        $declarations = [regex]::Matches($NamingText[$file], '\b(?:class|record|struct|interface|enum)\s+(?<name>[A-Z]\w*)(?:<[^>{]*>)?\s*(?:\([^)]*\))?(?:\s*:(?<bases>[^{;]*))?')
+
+        # Each brace of the code, past its strings and comments, by the one closing it.
+        $mask = ConvertTo-CodeMask -Text $NamingText[$file]
+        $closing = @{}
+        $opened = [System.Collections.Generic.Stack[int]]::new()
+
+        foreach ($brace in [regex]::Matches($mask, '[{}]')) {
+            if ($brace.Value -eq '{') { $opened.Push($brace.Index) } elseif ($opened.Count -gt 0) { $closing[$opened.Pop()] = $brace.Index }
+        }
+
+        for ($index = 0; $index -lt $declarations.Count; $index++) {
+            $match = $declarations[$index]
+            $name = $match.Groups['name'].Value
+            $null = $names.Add($name)
+
+            # A declaration runs over its braces, or to its semicolon where it has none.
+            $bodyStart = $mask.IndexOfAny([char[]]'{;', $match.Index + $match.Length)
+            $end = if ($bodyStart -lt 0) { $NamingText[$file].Length } elseif ($mask[$bodyStart] -eq ';') { $bodyStart + 1 } elseif ($closing.ContainsKey($bodyStart)) { $closing[$bodyStart] + 1 } else { $NamingText[$file].Length }
+            $fileSpans.Add(@($match.Index, $end, "$name@$declarer"))
+
+            # A nested type declared private, or private protected, in any of its parts is its container's alone.
+            $lineStart = $NamingText[$file].LastIndexOf("`n", [System.Math]::Max($match.Index - 1, 0)) + 1
+
+            if ($NamingText[$file].Substring($lineStart, $match.Index - $lineStart) -match '\bprivate\b') {
+                $null = $privateTypes.Add("$name@$declarer")
+            }
+
+            # A service reaches the code naming the interface it is registered for; a component's interfaces mark what it
+            # is, which the code naming them reads of every component alike.
+            if ($file.EndsWith('.razor.cs', [System.StringComparison]::Ordinal) -or $file.EndsWith('.razor', [System.StringComparison]::Ordinal)) {
+                continue
+            }
+
+            foreach ($base in [regex]::Matches($match.Groups['bases'].Value, '\bI[A-Z]\w*')) {
+                $bases.Add(@("$name@$declarer", $base.Value, $file))
+            }
+        }
+
+        $declares[$file] = [System.Collections.Generic.HashSet[string]]::new([string[]]@($names | ForEach-Object { "$_@$declarer" }), [System.StringComparer]::Ordinal)
+        $spans[$file] = $fileSpans
+
+        foreach ($name in $names) {
+            if (-not $declaredBy.ContainsKey($name)) { $declaredBy[$name] = [System.Collections.Generic.List[string]]::new() }
+            if (-not $typesNamed.ContainsKey($name)) { $typesNamed[$name] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal) }
+            $declaredBy[$name].Add($file)
+            $null = $typesNamed[$name].Add("$name@$declarer")
+        }
+    }
+
+    # The types a name in a file stands for: the file's own type where it declares one by the name, and otherwise every
+    # type the product declares by it, since nothing there tells them apart.
+    $typesOf = {
+        param($Name, $File)
+
+        $type = "$Name@$($File -replace '\.[^/]*$')"
+        if ($declares.ContainsKey($File) -and $declares[$File].Contains($type)) { $type } else { $typesNamed[$Name] }
+    }
+
+    foreach ($base in $bases) {
+        if (-not $typesNamed.ContainsKey($base[1])) {
+            continue
+        }
+
+        if (-not $implements.ContainsKey($base[0])) { $implements[$base[0]] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal) }
+        foreach ($type in & $typesOf $base[1] $base[2]) { $null = $implements[$base[0]].Add($type) }
+    }
+
+    # Which files name each type the product declares, by its name, and which of the product's types name each type: each
+    # one whose declaration runs over the name, the types holding the one nested deepest among them, and a component its
+    # markup's nested types; or every type of its file where the name stands outside them all. A name after a dot is a
+    # member's.
+    $namedIn = @{}
+    $users = @{}
+
+    foreach ($file in $Path) {
+        $fileSpans = $spans[$file]
+
+        # A name the file declares a type by itself is its own type's, whatever the product declares by it.
+        $own = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+
+        foreach ($match in [regex]::Matches($NamingText[$file], '\b(?:class|record|struct|interface|enum)\s+(?<name>[A-Z]\w*)')) {
+            $null = $own.Add($match.Groups['name'].Value)
+        }
+
+        foreach ($match in [regex]::Matches($NamingText[$file], '(?<![.\w])[A-Z]\w*')) {
+            $name = $match.Value
+
+            if (-not $declaredBy.ContainsKey($name) -or ($own.Contains($name) -and -not $declaredBy[$name].Contains($file))) {
+                continue
+            }
+
+            if (-not $namedIn.ContainsKey($name)) { $namedIn[$name] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal) }
+            $null = $namedIn[$name].Add($file)
+
+            if (-not $declares.ContainsKey($file)) {
+                continue
+            }
+
+            $user = @(foreach ($span in $fileSpans) { if ($match.Index -ge $span[0] -and $match.Index -lt $span[1]) { $span[2] } })
+            $naming = if ($user.Count -gt 0) { @($user) + @(if ($component.ContainsKey($file)) { $component[$file] }) } else { $declares[$file] }
+
+            foreach ($named in & $typesOf $name $file) {
+                if (-not $users.ContainsKey($named)) { $users[$named] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal) }
+
+                foreach ($type in $naming) {
+                    if ($type -ne $named) { $null = $users[$named].Add($type) }
+                }
+            }
+        }
+    }
+
+    [pscustomobject]@{
+        DeclaredBy   = $declaredBy
+        Declares     = $declares
+        Implements   = $implements
+        PrivateTypes = $privateTypes
+        NamedIn      = $namedIn
+        Users        = $users
+    }
+}
+
+<#
+.SYNOPSIS
 Works out the browser checks a set of changed files reaches, each with why it was chosen.
 
 .DESCRIPTION
@@ -4585,145 +4762,13 @@ function Get-AffectedCheck {
         $texts[$file] = if ([System.IO.File]::Exists($full)) { ConvertTo-TypeNamingText -Text ([System.IO.File]::ReadAllText($full)) } else { '' }
     }
 
-    # The types the product declares, each by the files declaring it: a component by its markup and the code beside it,
-    # and every class, record, struct, interface and enum by the code declaring it; the interfaces each implements; and
-    # the span of its file each declaration runs over, its braces. Each type is known by its name and the
-    # file declaring it, the file's path up to the first dot of its name, as Name@path: a component's markup and code
-    # declare one type, and two wrappers that each nest an AttachOptions declare two.
-    $declaredBy = @{}
-    $typesNamed = @{}
-    $declares = @{}
-    $implements = @{}
-    $spans = @{}
-    $component = @{}
-    $bases = [System.Collections.Generic.List[object]]::new()
-    $privateTypes = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-
-    foreach ($file in $files) {
-        if (-not $file.StartsWith('src/', [System.StringComparison]::Ordinal)) {
-            continue
-        }
-
-        $declarer = $file -replace '\.[^/]*$'
-        $names = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-        $fileSpans = [System.Collections.Generic.List[object]]::new()
-
-        if ($file -match '/(?<component>[A-Z]\w*)\.razor$') {
-            $null = $names.Add($Matches['component'])
-            $component[$file] = "$($Matches['component'])@$declarer"
-        }
-
-        $declarations = [regex]::Matches($texts[$file], '\b(?:class|record|struct|interface|enum)\s+(?<name>[A-Z]\w*)(?:<[^>{]*>)?\s*(?:\([^)]*\))?(?:\s*:(?<bases>[^{;]*))?')
-
-        # Each brace of the code, past its strings and comments, by the one closing it.
-        $mask = ConvertTo-CodeMask -Text $texts[$file]
-        $closing = @{}
-        $opened = [System.Collections.Generic.Stack[int]]::new()
-
-        foreach ($brace in [regex]::Matches($mask, '[{}]')) {
-            if ($brace.Value -eq '{') { $opened.Push($brace.Index) } elseif ($opened.Count -gt 0) { $closing[$opened.Pop()] = $brace.Index }
-        }
-
-        for ($index = 0; $index -lt $declarations.Count; $index++) {
-            $match = $declarations[$index]
-            $name = $match.Groups['name'].Value
-            $null = $names.Add($name)
-
-            # A declaration runs over its braces, or to its semicolon where it has none.
-            $bodyStart = $mask.IndexOfAny([char[]]'{;', $match.Index + $match.Length)
-            $end = if ($bodyStart -lt 0) { $texts[$file].Length } elseif ($mask[$bodyStart] -eq ';') { $bodyStart + 1 } elseif ($closing.ContainsKey($bodyStart)) { $closing[$bodyStart] + 1 } else { $texts[$file].Length }
-            $fileSpans.Add(@($match.Index, $end, "$name@$declarer"))
-
-            # A nested type declared private, or private protected, in any of its parts is its container's alone.
-            $lineStart = $texts[$file].LastIndexOf("`n", [System.Math]::Max($match.Index - 1, 0)) + 1
-
-            if ($texts[$file].Substring($lineStart, $match.Index - $lineStart) -match '\bprivate\b') {
-                $null = $privateTypes.Add("$name@$declarer")
-            }
-
-            # A service reaches the code naming the interface it is registered for; a component's interfaces mark what it
-            # is, which the code naming them reads of every component alike.
-            if ($file.EndsWith('.razor.cs', [System.StringComparison]::Ordinal) -or $file.EndsWith('.razor', [System.StringComparison]::Ordinal)) {
-                continue
-            }
-
-            foreach ($base in [regex]::Matches($match.Groups['bases'].Value, '\bI[A-Z]\w*')) {
-                $bases.Add(@("$name@$declarer", $base.Value, $file))
-            }
-        }
-
-        $declares[$file] = [System.Collections.Generic.HashSet[string]]::new([string[]]@($names | ForEach-Object { "$_@$declarer" }), [System.StringComparer]::Ordinal)
-        $spans[$file] = $fileSpans
-
-        foreach ($name in $names) {
-            if (-not $declaredBy.ContainsKey($name)) { $declaredBy[$name] = [System.Collections.Generic.List[string]]::new() }
-            if (-not $typesNamed.ContainsKey($name)) { $typesNamed[$name] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal) }
-            $declaredBy[$name].Add($file)
-            $null = $typesNamed[$name].Add("$name@$declarer")
-        }
-    }
-
-    # The types a name in a file stands for: the file's own type where it declares one by the name, and otherwise every
-    # type the product declares by it, since nothing there tells them apart.
-    $typesOf = {
-        param($Name, $File)
-
-        $type = "$Name@$($File -replace '\.[^/]*$')"
-        if ($declares.ContainsKey($File) -and $declares[$File].Contains($type)) { $type } else { $typesNamed[$Name] }
-    }
-
-    foreach ($base in $bases) {
-        if (-not $typesNamed.ContainsKey($base[1])) {
-            continue
-        }
-
-        if (-not $implements.ContainsKey($base[0])) { $implements[$base[0]] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal) }
-        foreach ($type in & $typesOf $base[1] $base[2]) { $null = $implements[$base[0]].Add($type) }
-    }
-
-    # Which files name each type the product declares, by its name, and which of the product's types name each type: each
-    # one whose declaration runs over the name, the types holding the one nested deepest among them, and a component its
-    # markup's nested types; or every type of its file where the name stands outside them all. A name after a dot is a
-    # member's.
-    $namedIn = @{}
-    $users = @{}
-
-    foreach ($file in $files) {
-        $fileSpans = $spans[$file]
-
-        # A name the file declares a type by itself is its own type's, whatever the product declares by it.
-        $own = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-
-        foreach ($match in [regex]::Matches($texts[$file], '\b(?:class|record|struct|interface|enum)\s+(?<name>[A-Z]\w*)')) {
-            $null = $own.Add($match.Groups['name'].Value)
-        }
-
-        foreach ($match in [regex]::Matches($texts[$file], '(?<![.\w])[A-Z]\w*')) {
-            $name = $match.Value
-
-            if (-not $declaredBy.ContainsKey($name) -or ($own.Contains($name) -and -not $declaredBy[$name].Contains($file))) {
-                continue
-            }
-
-            if (-not $namedIn.ContainsKey($name)) { $namedIn[$name] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal) }
-            $null = $namedIn[$name].Add($file)
-
-            if (-not $declares.ContainsKey($file)) {
-                continue
-            }
-
-            $user = @(foreach ($span in $fileSpans) { if ($match.Index -ge $span[0] -and $match.Index -lt $span[1]) { $span[2] } })
-            $naming = if ($user.Count -gt 0) { @($user) + @(if ($component.ContainsKey($file)) { $component[$file] }) } else { $declares[$file] }
-
-            foreach ($named in & $typesOf $name $file) {
-                if (-not $users.ContainsKey($named)) { $users[$named] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal) }
-
-                foreach ($type in $naming) {
-                    if ($type -ne $named) { $null = $users[$named].Add($type) }
-                }
-            }
-        }
-    }
+    $typeGraph = Get-TypeGraph -Path $files -NamingText $texts
+    $declaredBy = $typeGraph.DeclaredBy
+    $declares = $typeGraph.Declares
+    $implements = $typeGraph.Implements
+    $privateTypes = $typeGraph.PrivateTypes
+    $namedIn = $typeGraph.NamedIn
+    $users = $typeGraph.Users
 
     # The hosts' own code and pages, each host by the folders of the projects it is built from that sit under tests/e2e, and the
     # examples by theirs.
