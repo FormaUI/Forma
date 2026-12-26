@@ -1245,9 +1245,10 @@ catch {
 }
 
 # The checks a change reaches are worked out from the repository's own checks, pages and components, so it runs for real here:
-# a check's file, a check page, a component, a document, the automation's file, the build's own scripts and a build
-# properties file; and whether checks run on one machine, at the limit of facts and theories, past it and for every check.
-$affectedName = "a change reaches its own checks, the checks opening a page it changed or one using a component it changed, none for a document, the automation's file or the build's own scripts and every check for a build file, and its checks run on one machine up to the limit of facts and theories, never where it reaches every check"
+# a check's file, a check page, a component, a document, a document a check reads, the automation's file, the build's own
+# scripts and a build properties file; and whether checks run on one machine, at the limit of facts and theories, past it
+# and for every check.
+$affectedName = "a change reaches its own checks, the checks opening a page it changed or one using a component it changed, the checks reading a document it changed and none for another document, the automation's file or the build's own scripts, and every check for a build file, and its checks run on one machine up to the limit of facts and theories, never where it reaches every check"
 
 try {
     $module = Get-Module Forma.Build
@@ -1273,6 +1274,7 @@ try {
             Page      = & $names @('tests/e2e/Components/Forma.Blazor.Browser.Components.Checks/Menus/OverflowMenuCheck.razor')
             Component = & $names @('src/Blazor/Forma.Blazor/Components/Menus/FormaOverflowMenu.razor.cs')
             Document  = & $names @('docs/accepted/verification-design.md')
+            ReadDocument = & $names @('docs/component-catalog.md')
             Automation = & $names @('dev-workflows.json')
             Build     = & $names @('scripts/build/Forma.Build.psm1', 'build.ps1')
             Props     = $props
@@ -1284,6 +1286,7 @@ try {
         if ($reached.Page.Name -notcontains 'MenusTests+OverflowMenu' -or $reached.Page.Name -contains 'MenusTests+DropDownMenu') { "a check page reached $($reached.Page.Name -join ', ') rather than the checks opening it" }
         if ($reached.Component.Name -notcontains 'MenusTests+OverflowMenu' -or $reached.Component.Name -contains 'MenusTests+ShareMenu') { "a component reached $($reached.Component.Name -join ', ') rather than the checks of the pages using it" }
         if (@($reached.Document).Count -ne 0) { "a document reached $(@($reached.Document).Name -join ', ')" }
+        if ((@($reached.ReadDocument).Name -join ', ') -ne 'RenderModeInventoryTests') { "the component catalog reached $(@($reached.ReadDocument).Name -join ', ') rather than the inventory reading it" }
         if (@($reached.Automation).Count -ne 0) { "the automation's file reached $(@($reached.Automation).Name -join ', ')" }
         if (@($reached.Build).Count -ne 0) { "the build's own scripts reached $(@($reached.Build).Name -join ', ')" }
         if (@($reached.Props).Count -eq 0 -or -not @($reached.Props)[0].Everything) { 'a build properties file did not reach every check' }

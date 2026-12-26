@@ -893,7 +893,9 @@ whose code names it, and a service reaches the code naming an interface it imple
 host's code naming a type reached reaches the checks opening that page or host. A check's own file reaches its checks,
 a check page the checks opening it, and a file declaring no type the types of its folder, or every check opening a
 host built from its project where its folder holds none; a support project and a build file outside the projects reach
-every check, and the documents, the workflows, the script tests, the build's own scripts and the task scripts none.
+every check, and the documents, the workflows, the script tests, the build's own scripts and the task scripts none, but
+for a file a check reads, naming each segment of its path in a string literal, as the inventory reads the component
+catalog, which reaches that check.
 What each check opens is read off the checks' sources, member by member: the hosts its members reach and the pages its
 string literals name, a theory's data among them. It lists each check with the chain that reached it, then the filter
 selecting them all, and names the web view's rows and the checks the loop doesn't serve with the `browser.ps1` command

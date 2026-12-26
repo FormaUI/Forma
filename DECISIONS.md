@@ -77,6 +77,19 @@ rendering defects found before it. · In force*
   with no circuit, which the design proposes.
 - **Turned down:** releasing `1.0.0-rc.6` as its first candidate stood, and holding all thirteen for the design.
 
+## A change to a document a check reads reaches that check
+
+*December 26, 2026, by the session cutting `1.0.0-rc.6`. · In force*
+
+- **Decided:** a check reads a file the build leaves alone, as the inventory reads the component catalog, by naming
+  each segment of the file's path in a string literal. `affected.ps1` takes a change to such a file to the checks whose
+  file names every segment, and the full gate's reach lists the component catalog among the files that reach every
+  check.
+- **Why:** a document reached no browser check, so a catalog entry added without a check page went unchecked until a
+  later change ran the inventory, which then failed for a change that wasn't its own.
+- **Turned down:** a list of the documents each check reads, kept by hand beside the checks; and taking every document
+  to every check, which runs the browser checks for a change to any prose.
+
 ## A component's catalog entry is its name and one line
 
 *December 26, 2026, by the maintainer, deciding a request from Dev-Workflows' session, for the component catalog; the
@@ -2639,6 +2652,7 @@ declaration to its own package. · Superseded in part by [A locale file format i
 - [An early run's hold lets the browser load each script that passes](#an-early-runs-hold-lets-the-browser-load-each-script-that-passes)
 - [A third party's format is checked through Forma's packages in every full run](#a-third-partys-format-is-checked-through-formas-packages-in-every-full-run)
 - [A wide change set lands through an integration branch](#a-wide-change-set-lands-through-an-integration-branch)
+- [A change to a document a check reads reaches that check](#a-change-to-a-document-a-check-reads-reaches-that-check)
 - [A change to the build's own scripts reaches no browser check](#a-change-to-the-builds-own-scripts-reaches-no-browser-check)
 
 ### Records and the order of work

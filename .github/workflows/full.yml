@@ -125,7 +125,7 @@ jobs:
         with:
           parts: |
             documents: *.md Directory.Build.props src/*.csproj scripts/build/Forma.Build.psm1 .github/workflows/checks.yml
-            checks: src/* tests/* examples/* scripts/* eng/* .config/* build.ps1 global.json nuget.config Forma.slnx Directory.* .editorconfig .gitattributes .locali.json *README.md *THIRD-PARTY-NOTICES.md NOTICE LICENSE .github/workflows/checks.yml dev-workflows.json
+            checks: src/* tests/* examples/* scripts/* eng/* .config/* build.ps1 global.json nuget.config Forma.slnx Directory.* .editorconfig .gitattributes .locali.json *README.md *THIRD-PARTY-NOTICES.md docs/component-catalog.md NOTICE LICENSE .github/workflows/checks.yml dev-workflows.json
 
           commit: ${{ steps.resolve.outputs.sha }}
           ref: ${{ steps.resolve.outputs.ref }}

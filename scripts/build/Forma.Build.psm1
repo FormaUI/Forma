@@ -4828,7 +4828,8 @@ A change reaches more where what it changed declares no type:
   reach alone;
 - a support project of the tests, a file outside every project that the build reads, and a file declaring no type in a
   product project that the browser checks are built from and no host is reach every check;
-- the documents, the workflows, the script tests, the build's own scripts, the task scripts and the sandbox reach none.
+- the documents, the workflows, the script tests, the build's own scripts, the task scripts and the sandbox reach none,
+  but for a file a check reads, naming each segment of its path in a string literal, which reaches that check.
 
 .PARAMETER Context
 The build context.
@@ -4854,12 +4855,40 @@ function Get-AffectedCheck {
     $unbuilt = '^(docs|\.github|\.sandbox|\.claude|\.vscode|tests/scripts|scripts)/|\.md$|^(LICENSE|NOTICE|\.gitignore|\.gitattributes|[^/]+\.code-workspace|dev-workflows\.json|build\.ps1)$'
     $built = @($ChangedPath | Where-Object { $_ -notmatch $unbuilt })
 
-    if ($built.Count -eq 0) {
+    # A check reads a file the build leaves alone, as the inventory reads the component catalog, by naming each segment of
+    # the file's path in a string literal, so a change to such a file reaches the checks whose file names every segment.
+    $checkSources = @{}
+    $readPaths = [ordered]@{}
+    $unbuiltPaths = @($ChangedPath | Where-Object { $_ -match $unbuilt })
+
+    if ($unbuiltPaths.Count -gt 0) {
+        foreach ($file in @(git -C $root ls-files --cached --others --exclude-standard -- $checksFolder | Where-Object { $_ -match '\.cs$' -and $_ -notmatch '(^|/)(bin|obj)/' })) {
+            $full = [System.IO.Path]::GetFullPath((Join-Path $root $file))
+            if ([System.IO.File]::Exists($full)) { $checkSources[$full] = [System.IO.File]::ReadAllText($full) }
+        }
+
+        foreach ($path in $unbuiltPaths) {
+            $literals = @($path.Split('/') | ForEach-Object { "`"$_`"" })
+            $readers = @($checkSources.Keys | Where-Object { $text = $checkSources[$_]; @($literals | Where-Object { -not $text.Contains($_) }).Count -eq 0 })
+            if ($readers.Count -gt 0) { $readPaths[$path] = $readers }
+        }
+    }
+
+    if ($built.Count -eq 0 -and $readPaths.Count -eq 0) {
         return
     }
 
     $graph = Get-ProjectGraph -Context $Context
     $checks = @(Get-BrowserCheckMap -Context $Context | ForEach-Object { $_ | Add-Member -NotePropertyName Reasons -NotePropertyValue ([System.Collections.Generic.List[string]]::new()) -PassThru })
+
+    foreach ($path in $readPaths.Keys) {
+        foreach ($check in $checks) {
+            if ($readPaths[$path] -contains [System.IO.Path]::GetFullPath($check.File)) {
+                $check.Reasons.Add("$([System.IO.Path]::GetFileName($check.File)) reads $path, which changed")
+            }
+        }
+    }
+
     $files = @(git -C $root ls-files --cached --others --exclude-standard -- 'src' 'tests/e2e' 'examples' | Where-Object { $_ -match '\.(razor|cs)$' -and $_ -notmatch '(^|/)(bin|obj)/' })
     $texts = @{}
 
