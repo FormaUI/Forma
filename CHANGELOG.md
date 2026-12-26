@@ -84,6 +84,12 @@ set out. What Forma gained before its first release, month by month, is in [the 
   render mode. The menu drew every child as a command raising `OnItemClick`, so a child given a `Url` led nowhere, and
   one under a host handling the click raised it. A child with no `Url` still raises `OnItemClick`.
 
+- `MapFormaThemes()` maps its endpoint at `/_forma/themes`, `ThemeApplicationBuilderExtensions.SwitchPath`, where a
+  statically rendered `FormaThemePicker` posts, as [the theme design](docs/accepted/theme-design.md#the-picker) sets
+  out. It took another address, which left every static picker posting where nothing answered. This breaks what
+  `1.0.0-rc.5` allowed: a host that passed an address calls `MapFormaThemes()` with none, and a form of its own that
+  posts a switch posts to `SwitchPath` under the application's root.
+
 ## `1.0.0-rc.5`
 
 *December 25, 2026*

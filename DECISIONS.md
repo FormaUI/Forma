@@ -25,6 +25,19 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## The theme switch endpoint takes a switch at one address
+
+*December 26, 2026, by the session cutting `1.0.0-rc.6`, under the maintainer's word that the release takes the static
+rendering defects found before it. · In force*
+
+- **Decided:** `MapFormaThemes()` maps its endpoint at `ThemeApplicationBuilderExtensions.SwitchPath`,
+  `/_forma/themes`, and takes no other address. A statically rendered `FormaThemePicker` posts to that address under
+  the document's base, as [the theme design](docs/accepted/theme-design.md#the-picker) states.
+- **Why:** the picker posts to that one address, so an endpoint the host mapped at another left every static picker
+  posting where nothing answered. One address keeps the picker and the endpoint in step with nothing between them.
+- **Turned down:** handing the picker the address the host mapped, through a service the server half registers, which
+  adds a contract to keep for an address nothing needs to choose.
+
 ## A paste's markup is measured as the sanitizer keeps it, and its text goes in where it's refused
 
 *December 26, 2026, by the maintainer, deciding an independent review's finding, for `1.0.0-rc.6`. · In force*
@@ -2676,6 +2689,7 @@ declaration to its own package. · Superseded in part by [A locale file format i
 
 ### Components and services
 
+- [The theme switch endpoint takes a switch at one address](#the-theme-switch-endpoint-takes-a-switch-at-one-address)
 - [The authorize route view is built now, on a branch of its own until `1.0.0` is released](#the-authorize-route-view-is-built-now-on-a-branch-of-its-own-until-100-is-released)
 - [The authorize route view is built as its design states](#the-authorize-route-view-is-built-as-its-design-states)
 - [A browser-called handler runs its work at once](#a-browser-called-handler-runs-its-work-at-once)

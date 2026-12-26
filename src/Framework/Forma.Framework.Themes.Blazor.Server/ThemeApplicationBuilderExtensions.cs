@@ -1,7 +1,5 @@
 namespace Forma.Framework.Themes.Blazor.Server;
 
-using System.Diagnostics.CodeAnalysis;
-
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -10,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 /// <summary>Adds the theme system to the request pipeline: each request's choice, and the endpoint a statically rendered picker posts to.</summary>
 public static class ThemeApplicationBuilderExtensions
 {
-    /// <summary>The address the endpoint <see cref="MapFormaThemes"/> maps takes a switch at, under the application's root.</summary>
+    /// <summary>The address the endpoint <see cref="MapFormaThemes"/> maps takes a switch at, under the application's root, which a statically rendered picker posts to.</summary>
     public const string SwitchPath = "/_forma/themes";
 
     /// <summary>Resolves the theme choice each request starts in, which its page is drawn in from its first paint, and keeps the browser's record beside the host's store.</summary>
@@ -38,14 +36,12 @@ public static class ThemeApplicationBuilderExtensions
     /// store keeps its earlier one.
     /// </remarks>
     /// <param name="endpoints">The application's endpoints.</param>
-    /// <param name="pattern">The address the endpoint takes a switch at.</param>
     /// <returns>The endpoint's builder.</returns>
-    public static RouteHandlerBuilder MapFormaThemes(this IEndpointRouteBuilder endpoints, [StringSyntax("Route")] string pattern = SwitchPath)
+    public static RouteHandlerBuilder MapFormaThemes(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
-        ArgumentException.ThrowIfNullOrWhiteSpace(pattern);
 
-        return endpoints.MapPost(pattern, (HttpContext context, IFormCollection form) => ThemeSwitchEndpoint.SwitchAsync(context, form));
+        return endpoints.MapPost(SwitchPath, (HttpContext context, IFormCollection form) => ThemeSwitchEndpoint.SwitchAsync(context, form));
     }
 
     /// <summary>The theme choice the request starts in, as <see cref="UseFormaThemes"/> resolved it.</summary>
