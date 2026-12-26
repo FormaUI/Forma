@@ -1780,6 +1780,48 @@ describe('RichTextEditor', () => {
                 expect([caret.startContainer, caret.startOffset, caret.collapsed]).toEqual([second, 7, true]);
             });
 
+            it('keeps the direction of a selection the reader made backward while the markup was on its way', async () => {
+                editor.innerHTML = '<p>Hello world</p><p>Second</p>';
+                const handle = attach(editor, { owner });
+                const { answers, sent } = holdAnswers();
+                editor.focus();
+                placeCaret(5);
+
+                pasteMarkup('<b>X</b>');
+                await sent(1);
+                const second = editor.querySelectorAll('p')[1].firstChild;
+                window.getSelection().setBaseAndExtent(second, 6, second, 2);
+                answers[0].resolve('<b>X</b>');
+                await handle.pasteCompletion;
+                const selection = window.getSelection();
+
+                expect(editor.innerHTML).toBe('<p>Hello<b>X</b> world</p><p>Second</p>');
+                expect([selection.anchorNode, selection.anchorOffset, selection.focusNode, selection.focusOffset]).toEqual([second, 6, second, 2]);
+            });
+
+            it('leaves the selection to a composition under way as the markup goes in', async () => {
+                editor.innerHTML = '<p>Hello world</p><p>Second</p>';
+                const handle = attach(editor, { owner });
+                const { answers, sent } = holdAnswers();
+                editor.focus();
+                placeCaret(5);
+
+                pasteMarkup('<b>X</b>');
+                await sent(1);
+                const second = editor.querySelectorAll('p')[1].firstChild;
+                selectWithin(second, 6, second, 6);
+                editor.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+                const selection = window.getSelection();
+                const setBaseAndExtent = vi.spyOn(selection, 'setBaseAndExtent');
+                const addRange = vi.spyOn(selection, 'addRange');
+                answers[0].resolve('<b>X</b>');
+                await handle.pasteCompletion;
+
+                expect(editor.innerHTML).toBe('<p>Hello<b>X</b> world</p><p>Second</p>');
+                expect(setBaseAndExtent).not.toHaveBeenCalled();
+                expect(addRange).not.toHaveBeenCalled();
+            });
+
             it('leaves the caret past text pasted while the markup was on its way', async () => {
                 editor.innerHTML = '<p>Hello world</p><p>Second</p>';
                 const handle = attach(editor, { owner });

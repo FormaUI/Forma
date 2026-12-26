@@ -951,6 +951,7 @@ class RichTextEditor {
         // A range moves as the insertion splits and joins the texts it stands in, where WebKit's caret keeps its offset in the text it
         // stood in though the range its selection reports moves, so the reader's selection is kept as a range of its own and put back.
         const readerRange = !isSelectionFollowing && selected !== null && this.#canvas.contains(selected.startContainer) ? selected.cloneRange() : null;
+        const isReaderBackward = readerRange !== null && RichTextEditor.#isBackward(window.getSelection(), selected);
         const { insertedNodes, caret } = this.#writer.insertHtmlAt(markup, range);
 
         if (insertedNodes.length > 0) {
@@ -982,11 +983,9 @@ class RichTextEditor {
         const current = readerRange ? this.#canvas.currentRange() : null;
 
         // A canvas holding the focus takes the reader's selection back whatever its selection reports, since WebKit's caret can stand
-        // elsewhere.
-        if (readerRange && (this.#holdsFocus() || current === null || !RichTextEditor.#standsAt(current, readerRange))) {
-            const selection = window.getSelection();
-            selection.removeAllRanges();
-            selection.addRange(readerRange);
+        // elsewhere, in the direction the reader made it; a composition under way keeps the selection its input method holds.
+        if (readerRange && !this.#textLabels.isComposing && (this.#holdsFocus() || current === null || !RichTextEditor.#standsAt(current, readerRange))) {
+            RichTextEditor.#select(readerRange, isReaderBackward);
         }
 
         this.#flushContent();
@@ -1007,6 +1006,22 @@ class RichTextEditor {
     /** Whether the canvas holds the focus. */
     #holdsFocus() {
         return this.#canvas.contains(this.#canvas.element.ownerDocument.activeElement);
+    }
+
+    // Whether a selection runs from the end of its range back to its start.
+    static #isBackward(selection, range) {
+        return !range.collapsed && selection.anchorNode === range.endContainer && selection.anchorOffset === range.endOffset;
+    }
+
+    // Selects a range, from its end back to its start where it's backward.
+    static #select(range, isBackward) {
+        const selection = window.getSelection();
+
+        if (isBackward) {
+            selection.setBaseAndExtent(range.endContainer, range.endOffset, range.startContainer, range.startOffset);
+        } else {
+            selection.setBaseAndExtent(range.startContainer, range.startOffset, range.endContainer, range.endOffset);
+        }
     }
 
     // Whether a range stands where another does, at both of its ends.

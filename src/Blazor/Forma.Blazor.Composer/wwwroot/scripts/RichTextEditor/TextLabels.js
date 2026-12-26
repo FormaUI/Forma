@@ -68,6 +68,11 @@ export class TextLabels {
         }, { signal });
     }
 
+    /** Whether a composition is under way in the canvas. */
+    get isComposing() {
+        return this.#isComposing;
+    }
+
     /**
      * Takes the plugins whose labels the canvas draws, in registration order, each with the pattern its text matches, draws every
      * label the canvas holds by them, and answers the plugins whose pattern won't compile; a plugin keeping its pattern keeps its labels.
