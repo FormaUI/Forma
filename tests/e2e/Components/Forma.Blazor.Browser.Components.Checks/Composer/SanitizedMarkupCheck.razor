@@ -3,15 +3,16 @@
 @inject IHtmlSanitizer Sanitizer
 
 @* Hostile markup through the registered sanitizer, and hostile drawings, formulas and other markup through one whose policy keeps them,
-   each sample's result in a container between two elements of the host's own, in a host element its escape would close. *@
-<section id="sanitized-markup" data-check-scaffold>
+   each sample's result in a container between two elements of the host's own, in a host element its escape would close. The keeping
+   policy's hosts are the check's scaffolding, since the form controls it keeps belong to no component. *@
+<section id="sanitized-markup">
     @foreach (var sample in Samples)
     {
         <div class="sanitized-markup-host">@Contain(Sanitizer, sample)</div>
     }
     @foreach (var sample in ForeignSamples)
     {
-        <div class="sanitized-markup-host">@Contain(ForeignContentSanitizer, sample)</div>
+        <div class="sanitized-markup-host" data-check-scaffold>@Contain(ForeignContentSanitizer, sample)</div>
     }
     @foreach (var (host, sample, isForeign) in HostedSamples)
     {
@@ -20,19 +21,19 @@
         switch (host)
         {
             case "li":
-                <ul><li class="sanitized-markup-host">@Contain(sanitizer, sample)</li><li>Next</li></ul>
+                <ul><li class="sanitized-markup-host" data-check-scaffold="@isForeign">@Contain(sanitizer, sample)</li><li>Next</li></ul>
                 break;
             case "dd":
-                <dl><dt>Term</dt><dd class="sanitized-markup-host">@Contain(sanitizer, sample)</dd><dt>Next</dt></dl>
+                <dl><dt>Term</dt><dd class="sanitized-markup-host" data-check-scaffold="@isForeign">@Contain(sanitizer, sample)</dd><dt>Next</dt></dl>
                 break;
             case "main":
-                <main class="sanitized-markup-host">@Contain(sanitizer, sample)</main>
+                <main class="sanitized-markup-host" data-check-scaffold="@isForeign">@Contain(sanitizer, sample)</main>
                 break;
             case "section":
-                <section class="sanitized-markup-host">@Contain(sanitizer, sample)</section>
+                <section class="sanitized-markup-host" data-check-scaffold="@isForeign">@Contain(sanitizer, sample)</section>
                 break;
             default:
-                <div class="sanitized-markup-host">@Contain(sanitizer, sample)</div>
+                <div class="sanitized-markup-host" data-check-scaffold="@isForeign">@Contain(sanitizer, sample)</div>
                 break;
         }
     }
