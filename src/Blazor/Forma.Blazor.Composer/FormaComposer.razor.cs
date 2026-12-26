@@ -403,8 +403,9 @@ public sealed partial class FormaComposer(
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // The host has rendered after its handlers completed by the composer's next render, so its bind is the answer.
-        if (_hostAnswer is { RunningHandlers: 0, IsDueAfterRender: true } dueAnswer)
+        // The host has rendered after its handlers completed by the end of a render the composer began after them, so its bind is the
+        // answer.
+        if (_hostAnswer is { RunningHandlers: 0, IsDueAfterRender: true, IsRenderedSinceDue: true } dueAnswer)
         {
             await TakeAnswerAsync(dueAnswer);
             StateHasChanged();
@@ -586,7 +587,7 @@ public sealed partial class FormaComposer(
     // The composer's document becomes the one given, at the next revision, and goes to the host where it differs from the bound value, as
     // InputBase's CurrentValue sends it. The composer keeps the task of the host's handler, and holds its document until every handler it
     // started has completed and the composer has rendered after them, so it takes the host's answer from the document the host has bound
-    // by then.
+    // by then. A render that isn't interactive runs no after-render to take an answer in, so there the document goes to the host unheld.
     private void TakeDocument(ComposerDocument document)
     {
         if (document == Value)
@@ -594,9 +595,14 @@ public sealed partial class FormaComposer(
             return;
         }
 
-        var hostAnswer = _hostAnswer ??= new HostAnswer();
-        hostAnswer.HeldDocument = document;
-        hostAnswer.RunningHandlers++;
+        var hostAnswer = RendererInfo.IsInteractive ? _hostAnswer ??= new HostAnswer() : null;
+
+        if (hostAnswer is not null)
+        {
+            hostAnswer.HeldDocument = document;
+            hostAnswer.RunningHandlers++;
+        }
+
         Value = document;
         ReviseDocument();
 
@@ -613,7 +619,7 @@ public sealed partial class FormaComposer(
     // A handler that throws still completes its wait, and its exception goes to the renderer once the composer has taken the host's answer,
     // as an event handler's does.
     [SuppressMessage("Design", "CA1031", Justification = "A host's handler failing is the host's failure, handed to the renderer as it would be from an event.")]
-    private async Task AwaitHandlerAsync(Task handler, HostAnswer hostAnswer)
+    private async Task AwaitHandlerAsync(Task handler, HostAnswer? hostAnswer)
     {
         try
         {
@@ -623,7 +629,10 @@ public sealed partial class FormaComposer(
             }
             finally
             {
-                CompleteHandler(hostAnswer);
+                if (hostAnswer is not null)
+                {
+                    CompleteHandler(hostAnswer);
+                }
             }
         }
         catch (Exception exception)
@@ -632,9 +641,9 @@ public sealed partial class FormaComposer(
         }
     }
 
-    // The last of the host's handlers to complete has the composer take the host's answer once it has rendered, since the host's render
-    // after its handler may still be queued, as within an event or where a handler resumes inline as another event completes what it
-    // awaits.
+    // The last of the host's handlers to complete has the composer take the host's answer once a render it begins after then has ended,
+    // since the host's render after its handler may still be queued, as within an event, where a handler resumes inline as another event
+    // completes what it awaits, or as another component's after-render does.
     private void CompleteHandler(HostAnswer hostAnswer)
     {
         hostAnswer.RunningHandlers--;
@@ -645,7 +654,18 @@ public sealed partial class FormaComposer(
         }
 
         hostAnswer.IsDueAfterRender = true;
+        hostAnswer.IsRenderedSinceDue = false;
         StateHasChanged();
+    }
+
+    // A render the composer begins once the host's answer is due runs after the host's render, queued before it, so the answer can be taken
+    // once it ends.
+    private void MarkDueAnswerRendered()
+    {
+        if (_hostAnswer is { IsDueAfterRender: true } dueAnswer)
+        {
+            dueAnswer.IsRenderedSinceDue = true;
+        }
     }
 
     // The revision moves on as the document differs from the one it stood at, compared by value, so a host binding an equal document
@@ -1367,6 +1387,9 @@ public sealed partial class FormaComposer(
 
         /// <summary>Whether the answer is taken once the composer has rendered after the host's handlers completed.</summary>
         public bool IsDueAfterRender { get; set; }
+
+        /// <summary>Whether the composer began a render since the answer became due.</summary>
+        public bool IsRenderedSinceDue { get; set; }
 
         /// <summary>The document the composer held before the first of the changes, or null where none was raised.</summary>
         public ComposerDocument? DocumentBeforeChanges { get; set; }

@@ -138,8 +138,10 @@ composer has rendered by the session building it. · In force*
   with nothing left waiting, and any other takes the last change's place with its selections. An undo or a redo
   answered with another document, a refusal of it among them, leaves the host's document a state of its own, as does a
   document the host binds while no handler runs. A handler's exception goes to the renderer, and a form's settle
-  doesn't wait for a handler under way. *By the session:* the composer takes every answer once it has rendered after
-  the last of its handlers completed, by which time the host's render after its handler has run. The design is in
+  doesn't wait for a handler under way. *By the session:* the composer takes every answer once a render it began after
+  the last of its handlers completed has ended, by which time the host's render after its handler has run, since the
+  host queued that render first. A render that isn't interactive runs no after-render, so there the composer holds
+  nothing and raises its document unheld. The design is in
   [the suggestions design](docs/accepted/suggestions-design.md#history) and
   [the composer design](docs/accepted/composer-design.md#37-what-the-host-binds).
 - **Why:** `InputBase`'s `CurrentValue` discards the task of the host's handler, so the composer guessed the answer from
@@ -155,7 +157,9 @@ composer has rendered by the session building it. · In force*
   answer from a later render; logging a throwing handler and going on; a settle that waits for a handler under way; and
   moving the history back for a refused undo. *By the session:* answering a handler that completes as it's invoked at
   once whatever the host bound, and answering a handler that completes later at once beside a render's wait for one
-  that completes as it's invoked, two paths where one serves both.
+  that completes as it's invoked, two paths where one serves both; taking the answer at the composer's next
+  after-render, which runs before the host's queued render where the handler resumes within an earlier component's
+  after-render; and holding the document in a render that isn't interactive, which nothing would ever release.
 - **Supersedes:** in part,
   [A bind of the document before the composer's change undoes the change, which waits on for its answer](#a-bind-of-the-document-before-the-composers-change-undoes-the-change-which-waits-on-for-its-answer):
   the change that waits on; and in part,

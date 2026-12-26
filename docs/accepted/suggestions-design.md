@@ -453,12 +453,13 @@ raised, in a list of its own, adds no state.
 
 **A document the host binds in answer to the composer's own change takes that change's place.** The composer invokes
 the host's `ValueChanged` handler itself and keeps the task it returns. Until every handler it started has completed and
-the composer has rendered after them, the composer's document is its own: a document the host binds meanwhile, as the
-first render of a host whose handler awaits binds the document from before the change, changes nothing it shows or
-records. The document the host has bound by then answers the changes raised while they ran. Blazor renders a host once
-its handler completes, and that render runs by the composer's next render, even where it's queued: within an event,
-whose renders the renderer runs once the event's handler returns, and where the handler resumes within another event
-that completes what it awaits, as a confirmation's button does under WebAssembly.
+a render the composer began after them has ended, the composer's document is its own: a document the host binds
+meanwhile, as the first render of a host whose handler awaits binds the document from before the change, changes nothing
+it shows or records. The document the host has bound by then answers the changes raised while they ran. Blazor renders a
+host once its handler completes, and the host queues that render before the composer's, even where it waits: within an
+event, whose renders the renderer runs once the event's handler returns, and where the handler resumes within another
+event that completes what it awaits, as a confirmation's button does under WebAssembly, or within another component's
+after-render. A render that isn't interactive runs no after-render, so there the composer raises its document unheld.
 
 - **An answer the same as the last change's document** leaves the states as they are.
 - **An answer other than the last change's document,** as a host normalizing what it takes binds, replaces the state

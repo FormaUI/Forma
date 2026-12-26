@@ -61,6 +61,10 @@ public sealed partial class FormaComposerTests
         /// Release button lets it go within the button's click, where the handler resumes.</summary>
         [Parameter] public TaskCompletionSource? Gate { get; set; }
 
+        /// <summary>Whether a component the host renders before the composer lets the gate go after its render, within the batch that
+        /// renders the composer after it.</summary>
+        [Parameter] public bool ReleasesAfterRender { get; set; }
+
         public ComposerDocument Document { get; private set; } = default!;
 
         /// <summary>A copy of a document, its attachments in a list of its own.</summary>
@@ -88,26 +92,34 @@ public sealed partial class FormaComposerTests
         protected override void BuildRenderTree(RenderTreeBuilder builder)
         {
             Expression<Func<ComposerDocument>> valueExpression = () => Document;
-            builder.OpenComponent(0, Editor);
-            builder.AddComponentParameter(1, nameof(FormaComposer.Value), Document);
-            builder.AddComponentParameter(2, nameof(FormaComposer.ValueChanged), EventCallback.Factory.Create<ComposerDocument>(this, AnswerAsync));
-            builder.AddComponentParameter(3, nameof(FormaComposer.ValueExpression), valueExpression);
-            builder.AddComponentParameter(4, nameof(FormaComposer.Options), Options);
+
+            if (ReleasesAfterRender && Gate is { } releasedGate)
+            {
+                builder.OpenComponent<GateReleaser>(0);
+                builder.AddComponentParameter(1, nameof(GateReleaser.Gate), releasedGate);
+                builder.CloseComponent();
+            }
+
+            builder.OpenComponent(2, Editor);
+            builder.AddComponentParameter(3, nameof(FormaComposer.Value), Document);
+            builder.AddComponentParameter(4, nameof(FormaComposer.ValueChanged), EventCallback.Factory.Create<ComposerDocument>(this, AnswerAsync));
+            builder.AddComponentParameter(5, nameof(FormaComposer.ValueExpression), valueExpression);
+            builder.AddComponentParameter(6, nameof(FormaComposer.Options), Options);
 
             if (History is not null)
             {
-                builder.AddComponentParameter(5, nameof(FormaComposer.History), History);
+                builder.AddComponentParameter(7, nameof(FormaComposer.History), History);
             }
 
             builder.CloseComponent();
 
             if (Gate is { } gate)
             {
-                builder.OpenElement(6, "button");
-                builder.AddAttribute(7, "type", "button");
-                builder.AddAttribute(8, "class", "release");
-                builder.AddAttribute(9, "onclick", EventCallback.Factory.Create(this, () => gate.TrySetResult()));
-                builder.AddContent(10, "Release");
+                builder.OpenElement(8, "button");
+                builder.AddAttribute(9, "type", "button");
+                builder.AddAttribute(10, "class", "release");
+                builder.AddAttribute(11, "onclick", EventCallback.Factory.Create(this, () => gate.TrySetResult()));
+                builder.AddContent(12, "Release");
                 builder.CloseElement();
             }
         }
@@ -122,5 +134,14 @@ public sealed partial class FormaComposerTests
 
             Document = Normalize(document);
         }
+    }
+
+    /// <summary>A component that lets a gate go in its after-render, as one completing what a host's handler awaits does.</summary>
+    public sealed class GateReleaser : ComponentBase
+    {
+        [Parameter] public TaskCompletionSource Gate { get; set; } = default!;
+
+        protected override void OnAfterRender(bool firstRender)
+            => Gate.TrySetResult();
     }
 }
