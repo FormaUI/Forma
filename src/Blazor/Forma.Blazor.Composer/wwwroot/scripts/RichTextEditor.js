@@ -948,8 +948,8 @@ class RichTextEditor {
         const remembered = this.#memory.peek();
         const isSelectionFollowing = range !== null && this.#holdsFocus() && selected !== null && RichTextEditor.#standsAt(selected, range);
         const isMemoryFollowing = range !== null && !isSelectionFollowing && remembered !== null && RichTextEditor.#standsAt(remembered, range);
-        // A range moves as the insertion splits and joins the texts it stands in, where WebKit's selection keeps its offset in the text
-        // it stood in, so the reader's selection is kept as a range of its own, and put back where the selection left it.
+        // A range moves as the insertion splits and joins the texts it stands in, where WebKit's caret keeps its offset in the text it
+        // stood in though the range its selection reports moves, so the reader's selection is kept as a range of its own and put back.
         const readerRange = !isSelectionFollowing && selected !== null && this.#canvas.contains(selected.startContainer) ? selected.cloneRange() : null;
         const { insertedNodes, caret } = this.#writer.insertHtmlAt(markup, range);
 
@@ -981,7 +981,9 @@ class RichTextEditor {
 
         const current = readerRange ? this.#canvas.currentRange() : null;
 
-        if (readerRange && (current === null || !RichTextEditor.#standsAt(current, readerRange))) {
+        // A canvas holding the focus takes the reader's selection back whatever its selection reports, since WebKit's caret can stand
+        // elsewhere.
+        if (readerRange && (this.#holdsFocus() || current === null || !RichTextEditor.#standsAt(current, readerRange))) {
             const selection = window.getSelection();
             selection.removeAllRanges();
             selection.addRange(readerRange);
