@@ -5,9 +5,10 @@ public sealed class StaticRenderingTests(BrowserHost host)
 {
     // The controls a component offers in a static render that need interactivity to act: an enabled button other than a form's
     // submit, a popover's opener or one marked disabled, as a button disabled with a reason is, an element of a widget's role a
-    // reader can reach that isn't marked disabled, and an editable
-    // element, whose typing reaches no script. A link, a native form control and a popover's opener keep what the browser gives
-    // them, what the page doesn't show is offered to no one, and what the check page marks as its own scaffolding is no component's.
+    // reader can reach that isn't marked disabled, an editable element, whose typing reaches no script, and an enabled native form
+    // control with no name, which posts nothing. A link, a named native form control and a popover's opener keep what the browser
+    // gives them, what the page doesn't show is offered to no one, and what the check page marks as its own scaffolding is no
+    // component's.
     private const string FindControlsNeedingInteractivity = """
         () => {
             const roles = ['button', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'switch', 'checkbox', 'radio', 'slider', 'spinbutton', 'combobox', 'textbox', 'treeitem', 'gridcell'];
@@ -30,6 +31,14 @@ public sealed class StaticRenderingTests(BrowserHost host)
                 if (element.isContentEditable || (roles.includes(element.getAttribute('role')) && element.tabIndex >= 0 && element.getAttribute('aria-disabled') !== 'true')) {
                     found.push(describe(element));
                 }
+            }
+
+            for (const control of document.querySelectorAll('input, select, textarea')) {
+                if (!control.checkVisibility() || control.closest('[data-check-scaffold]') !== null || control.disabled || control.readOnly || ['hidden', 'submit', 'button', 'reset', 'image'].includes(control.type) || control.name !== '') {
+                    continue;
+                }
+
+                found.push(`${describe(control)}, which posts nothing`);
             }
 
             return found;
