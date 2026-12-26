@@ -1297,6 +1297,34 @@ catch {
     $affected = [pscustomobject]@{ Name = $affectedName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
+# The composer's editor wrapper and the anchored popover's each declare a nested AttachOptions, so a change to either's
+# script, run for real here, tells the one its wrapper declares from the other's.
+$sameNameName = "a type a file declares is told apart from another file's of the same name: a script's change reaches the checks using its own wrapper's nested type, never another wrapper's"
+
+try {
+    $module = Get-Module Forma.Build
+    $reached = & $module {
+        param($Root)
+
+        $context = Initialize-BuildContext -RepositoryRoot $Root
+        $names = { param($Paths) @(Get-AffectedCheck -Context $context -ChangedPath $Paths) }
+
+        @{
+            Editor  = & $names @('src/Blazor/Forma.Blazor.Composer/wwwroot/scripts/RichTextEditor.js')
+            Popover = & $names @('src/Framework/Forma.Framework.Browser.Interop/wwwroot/scripts/behaviors/AnchoredPopover.js')
+        }
+    } $repositoryRoot
+
+    $wrong = @(
+        if ($reached.Editor.Name -notcontains 'ComposerTests+Composer' -or $reached.Editor.Name -contains 'MenusTests+OverflowMenu') { "the editor's script reached $(@($reached.Editor).Count) checks, $(@($reached.Editor.Name | Select-Object -First 5) -join ', '), rather than the composer's alone: $(@($reached.Editor | Where-Object Name -EQ 'MenusTests+OverflowMenu' | ForEach-Object Reasons | Select-Object -First 1))" }
+        if ($reached.Popover.Name -notcontains 'MenusTests+OverflowMenu') { "the anchored popover's script reached $(@($reached.Popover.Name) -join ', ') rather than the overflow menu's checks" }
+    )
+    $sameName = [pscustomobject]@{ Name = $sameNameName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $sameName = [pscustomobject]@{ Name = $sameNameName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
 # The Linux tier copies the working tree as it stands, so its listing runs for real against a repository made for the
 # purpose: a file committed, one changed, one new, one deleted from the tree, and the build's output, which git ignores.
 $treeFolder = Join-Path $temporaryFolder "forma-tree-$([guid]::NewGuid().ToString('N'))"
@@ -1870,7 +1898,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }

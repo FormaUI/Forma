@@ -4479,9 +4479,10 @@ Works out the browser checks a set of changed files reaches, each with why it wa
 A check is chosen for what it opens, as Get-BrowserCheckMap reads it: check pages by their paths and hosts. A change
 reaches the types it changes, a component by its markup, code, stylesheet or script, a type by the code declaring it, a
 script by the code naming its file; and each type reaches every type whose code names it, and every type declaring an
-interface of the product's that it implements reaches the code naming the interface, outward. A check page whose markup
-names a type reached is reached, and so is a host whose code or pages name one, and a check is reached where it opens a
-page or a host reached.
+interface of the product's that it implements reaches the code naming the interface, outward. Types of one name are told
+apart by the file declaring them: in a file declaring a type by a name, the name stands for that type alone, and
+elsewhere for every type of the name. A check page whose markup names a type reached is reached, and so is a host whose
+code or pages name one, and a check is reached where it opens a page or a host reached.
 
 A change reaches more where what it changed declares no type:
 
@@ -4528,23 +4529,29 @@ function Get-AffectedCheck {
 
     foreach ($file in $files) {
         $full = Join-Path $root $file
-        # Comments, using directives and namespace declarations name no type, though their segments may spell one.
-        $texts[$file] = if ([System.IO.File]::Exists($full)) { [regex]::Replace([System.IO.File]::ReadAllText($full), '(?m)^\s*(///?.*|@?using\b.*|@?namespace\b.*)$', '') } else { '' }
+        # Comments, using directives and namespace declarations name no type, though their segments may spell one; a using
+        # alias names the type it stands for, by its last segment, since the code names that type by the alias alone.
+        $texts[$file] = if ([System.IO.File]::Exists($full)) { [regex]::Replace([regex]::Replace([System.IO.File]::ReadAllText($full), '(?m)^\s*@?using\s+\w+\s*=\s*(?:[\w.]+\.)?(?<type>[A-Z]\w*)\b.*$', '${type}'), '(?m)^\s*(///?.*|@?using\b.*|@?namespace\b.*)$', '') } else { '' }
     }
 
     # The types the product declares, each by the files declaring it: a component by its markup and the code beside it,
     # and every class, record, struct, interface and enum by the code declaring it; the interfaces each implements; and
-    # the span of its file each declaration runs over, to the next declaration.
+    # the span of its file each declaration runs over, to the next declaration. Each type is known by its name and the
+    # file declaring it, the file's path up to the first dot of its name, as Name@path: a component's markup and code
+    # declare one type, and two wrappers that each nest an AttachOptions declare two.
     $declaredBy = @{}
+    $typesNamed = @{}
     $declares = @{}
     $implements = @{}
     $spans = @{}
+    $bases = [System.Collections.Generic.List[object]]::new()
 
     foreach ($file in $files) {
         if (-not $file.StartsWith('src/', [System.StringComparison]::Ordinal)) {
             continue
         }
 
+        $declarer = $file -replace '\.[^/]*$'
         $names = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
         $fileSpans = [System.Collections.Generic.List[object]]::new()
 
@@ -4558,7 +4565,7 @@ function Get-AffectedCheck {
             $match = $declarations[$index]
             $name = $match.Groups['name'].Value
             $null = $names.Add($name)
-            $fileSpans.Add(@($match.Index, $(if ($index + 1 -lt $declarations.Count) { $declarations[$index + 1].Index } else { $texts[$file].Length }), $name))
+            $fileSpans.Add(@($match.Index, $(if ($index + 1 -lt $declarations.Count) { $declarations[$index + 1].Index } else { $texts[$file].Length }), "$name@$declarer"))
 
             # A service reaches the code naming the interface it is registered for; a component's interfaces mark what it
             # is, which the code naming them reads of every component alike.
@@ -4567,22 +4574,42 @@ function Get-AffectedCheck {
             }
 
             foreach ($base in [regex]::Matches($match.Groups['bases'].Value, '\bI[A-Z]\w*')) {
-                if (-not $implements.ContainsKey($name)) { $implements[$name] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal) }
-                $null = $implements[$name].Add($base.Value)
+                $bases.Add(@("$name@$declarer", $base.Value, $file))
             }
         }
 
-        $declares[$file] = $names
+        $declares[$file] = [System.Collections.Generic.HashSet[string]]::new([string[]]@($names | ForEach-Object { "$_@$declarer" }), [System.StringComparer]::Ordinal)
         $spans[$file] = $fileSpans
 
         foreach ($name in $names) {
             if (-not $declaredBy.ContainsKey($name)) { $declaredBy[$name] = [System.Collections.Generic.List[string]]::new() }
+            if (-not $typesNamed.ContainsKey($name)) { $typesNamed[$name] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal) }
             $declaredBy[$name].Add($file)
+            $null = $typesNamed[$name].Add("$name@$declarer")
         }
     }
 
-    # Which files name each type the product declares, and which of the product's types do: the one whose declaration runs
-    # over the name, or every type of its file where it stands before the first. A name after a dot is a member's.
+    # The types a name in a file stands for: the file's own type where it declares one by the name, and otherwise every
+    # type the product declares by it, since nothing there tells them apart.
+    $typesOf = {
+        param($Name, $File)
+
+        $type = "$Name@$($File -replace '\.[^/]*$')"
+        if ($declares.ContainsKey($File) -and $declares[$File].Contains($type)) { $type } else { $typesNamed[$Name] }
+    }
+
+    foreach ($base in $bases) {
+        if (-not $typesNamed.ContainsKey($base[1])) {
+            continue
+        }
+
+        if (-not $implements.ContainsKey($base[0])) { $implements[$base[0]] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal) }
+        foreach ($type in & $typesOf $base[1] $base[2]) { $null = $implements[$base[0]].Add($type) }
+    }
+
+    # Which files name each type the product declares, by its name, and which of the product's types name each type: the
+    # one whose declaration runs over the name, or every type of its file where it stands before the first. A name after a
+    # dot is a member's.
     $namedIn = @{}
     $users = @{}
 
@@ -4613,10 +4640,12 @@ function Get-AffectedCheck {
             $user = @(foreach ($span in $fileSpans) { if ($match.Index -ge $span[0] -and $match.Index -lt $span[1]) { $span[2] } })
             $naming = if ($user.Count -gt 0) { $user } else { $declares[$file] }
 
-            if (-not $users.ContainsKey($name)) { $users[$name] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal) }
+            foreach ($named in & $typesOf $name $file) {
+                if (-not $users.ContainsKey($named)) { $users[$named] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal) }
 
-            foreach ($type in $naming) {
-                if ($type -ne $name) { $null = $users[$name].Add($type) }
+                foreach ($type in $naming) {
+                    if ($type -ne $named) { $null = $users[$named].Add($type) }
+                }
             }
         }
     }
@@ -4676,16 +4705,19 @@ function Get-AffectedCheck {
                 continue
             }
 
-            $reachedTypes[$next] = if ($way) { "$next names $way; $Reason" } else { $Reason }
-            $named = @($next) + @(if ($implements.ContainsKey($next)) { $implements[$next] | Where-Object { $declaredBy.ContainsKey($_) } })
+            $nextName = $next.Split('@')[0]
+            $reachedTypes[$next] = if ($way) { "$nextName names $way; $Reason" } else { $Reason }
+            $named = @($next) + @(if ($implements.ContainsKey($next)) { $implements[$next] })
 
             foreach ($type in $named) {
+                $typeName = $type.Split('@')[0]
+
                 if ($type -ne $next -and -not $reachedTypes.ContainsKey($type)) {
-                    $reachedTypes[$type] = "$next implements $type; $($reachedTypes[$next])"
+                    $reachedTypes[$type] = "$nextName implements $typeName; $($reachedTypes[$next])"
                 }
 
                 if ($users.ContainsKey($type)) {
-                    foreach ($user in $users[$type]) { $pending.Enqueue(@($user, $(if ($way) { "$type, which names $way" } else { $type }))) }
+                    foreach ($user in $users[$type]) { $pending.Enqueue(@($user, $(if ($way) { "$typeName, which names $way" } else { $typeName }))) }
                 }
             }
         }
@@ -4779,7 +4811,7 @@ function Get-AffectedCheck {
 
                 $owned = $fileName.Split('.')[0]
 
-                if ($declaredBy.ContainsKey($owned) -and @($declaredBy[$owned] | Where-Object { ((Split-Path -Parent $_) -replace '\\', '/') -eq $folder }).Count -gt 0) { $owned }
+                if ($declaredBy.ContainsKey($owned)) { $declaredBy[$owned] | Where-Object { ((Split-Path -Parent $_) -replace '\\', '/') -eq $folder } | ForEach-Object { "$owned@$($_ -replace '\.[^/]*$')" } }
 
                 if ($path -match '\.(js|ts|mjs)$') {
                     $script = "$([System.IO.Path]::GetFileNameWithoutExtension($path)).js"
@@ -4791,7 +4823,7 @@ function Get-AffectedCheck {
             ) | Sort-Object -Unique)
 
             if ($types.Count -gt 0) {
-                foreach ($type in $types) { & $addType $type "$type changed, $path" }
+                foreach ($type in $types) { & $addType $type "$($type.Split('@')[0]) changed, $path" }
                 continue
             }
 
@@ -4799,7 +4831,7 @@ function Get-AffectedCheck {
             $neighbors = @($files | Where-Object { ((Split-Path -Parent $_) -replace '\\', '/') -eq $folder -and $declares.ContainsKey($_) } | ForEach-Object { $declares[$_] } | Sort-Object -Unique)
 
             if ($neighbors.Count -gt 0) {
-                foreach ($neighbor in $neighbors) { & $addType $neighbor "$path, beside $neighbor, changed" }
+                foreach ($neighbor in $neighbors) { & $addType $neighbor "$path, beside $($neighbor.Split('@')[0]), changed" }
                 continue
             }
 
@@ -4814,10 +4846,13 @@ function Get-AffectedCheck {
         }
     }
 
-    # The types reached reach the check pages naming them, and the hosts whose code or pages name them.
-    foreach ($name in $reachedTypes.Keys) {
+    # The types reached reach the check pages naming them, and the hosts whose code or pages name them, by their names
+    # alone, since the hosts and pages declare none of the product's types.
+    foreach ($type in $reachedTypes.Keys) {
+        $name = $type.Split('@')[0]
+
         foreach ($page in $pages) {
-            if ($page.Names.Contains($name)) { & $addPage $page $reachedTypes[$name] }
+            if ($page.Names.Contains($name)) { & $addPage $page $reachedTypes[$type] }
         }
 
         if ($namedIn.ContainsKey($name)) {
@@ -4828,7 +4863,7 @@ function Get-AffectedCheck {
 
                 foreach ($file in $namedIn[$name]) {
                     if (@($hostFolders[$hostName] | Where-Object { $file.StartsWith($_, [System.StringComparison]::Ordinal) }).Count -gt 0) {
-                        $reachedHosts[$hostName] = "$([System.IO.Path]::GetFileName($file)), of $($hostTitles[$hostName]), names $name; $($reachedTypes[$name])"
+                        $reachedHosts[$hostName] = "$([System.IO.Path]::GetFileName($file)), of $($hostTitles[$hostName]), names $name; $($reachedTypes[$type])"
                         break
                     }
                 }
