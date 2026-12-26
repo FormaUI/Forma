@@ -77,6 +77,25 @@ rendering defects found before it. · In force*
   with no circuit, which the design proposes.
 - **Turned down:** releasing `1.0.0-rc.6` as its first candidate stood, and holding all thirteen for the design.
 
+## The survey of replacing Forma's JavaScript with DOMQL is part of the DOM watcher and engine's plan
+
+*December 26, 2026, by the maintainer, deciding a request from Dev-Workflows' session; the plan it joins the
+session's. · In force*
+
+- **Decided:** the survey of what replacing Forma's JavaScript with DOMQL needs of DOMQL and DOMQL.NET, and what each
+  script becomes, is an approved implementation plan. It is the section
+  [replacing Forma's JavaScript with DOMQL](docs/accepted/dom-watcher-engine-implementation-plan.md#replacing-formas-javascript-with-domql)
+  of the DOM watcher and engine's plan, whose steps 5 to 11 it orders.
+- **Why:** it holds a plan's content: the survey the work rests on, read at the commits it names, what each script
+  becomes, the order of the work, and what was found along the way. `docs/` holds the general documents a reader
+  consults regularly, and an approved plan stands in `docs/accepted/` beside the design of its subject. The conversion
+  carries out [the DOM watcher and engine design](docs/accepted/dom-watcher-engine-design.md), which has a plan, and
+  the documents check pairs each plan with a design of its own subject.
+- **Turned down:** keeping it in `docs/` as a general document; `docs/proposals/`, since the DOM watcher and engine's
+  approved plan already builds on its order of the work; and a plan of its own,
+  `docs/accepted/domql-conversion-implementation-plan.md`, which would have no design of its subject.
+- **Supersedes:** in part, [The designs and plans no record shows approved stand in `docs/accepted/`, their approval unknown](#the-designs-and-plans-no-record-shows-approved-stand-in-docsaccepted-their-approval-unknown): the survey's place in `docs/`.
+
 ## A paste's markup is measured as the sanitizer keeps it, and its text goes in where it's refused
 
 *December 26, 2026, by the maintainer, deciding an independent review's finding, for `1.0.0-rc.6`. · In force*
@@ -387,7 +406,7 @@ composer has rendered by the session building it. · In force*
 ## The designs and plans no record shows approved stand in `docs/accepted/`, their approval unknown
 
 *December 25, 2026, by the session that took Dev-Workflows `1.0.0-rc.5`, for the maintainer to confirm. Their approval
-superseded the same day by [the designs and plans in `docs/accepted/` are approved](#the-designs-and-plans-in-docsaccepted-are-approved). · Superseded in part by [The designs and plans in `docs/accepted/` are approved](#the-designs-and-plans-in-docsaccepted-are-approved): their approval*
+superseded the same day by [the designs and plans in `docs/accepted/` are approved](#the-designs-and-plans-in-docsaccepted-are-approved). · Superseded in part by [The designs and plans in `docs/accepted/` are approved](#the-designs-and-plans-in-docsaccepted-are-approved): their approval · Superseded in part by [The survey of replacing Forma's JavaScript with DOMQL is part of the DOM watcher and engine's plan](#the-survey-of-replacing-formas-javascript-with-domql-is-part-of-the-dom-watcher-and-engines-plan): the survey's place*
 
 - **Decided:** each design and implementation plan below moves to `docs/accepted/`, where it keeps standing as its
   area's contract, since each stood under `docs/` as one and no record marks any of them as awaiting approval. Whether
@@ -413,7 +432,7 @@ superseded the same day by [the designs and plans in `docs/accepted/` are approv
     [verification](https://github.com/FormaUI/Forma/blob/ff0214af4224233db09a492a8f34eeda73ee3bbc/docs/accepted/verification-implementation-plan.md).
 - **Why:** the standard holds every document in `docs/accepted/` to a decision that links it, and an approval no record
   shows can't be written as one. The survey,
-  [replacing Forma's JavaScript with DOMQL](docs/forma-javascripts-domql-replacement.md), stays in `docs/` as a
+  [replacing Forma's JavaScript with DOMQL](docs/accepted/dom-watcher-engine-implementation-plan.md#replacing-formas-javascript-with-domql), stays in `docs/` as a
   general document, beside the glyph artwork specification.
 - **Turned down:** moving them to `docs/proposals/`, which would read as unapproved the designs whose areas are built
   and released.
@@ -2609,6 +2628,7 @@ declaration to its own package. · Superseded in part by [A locale file format i
 
 ### Records and the order of work
 
+- [The survey of replacing Forma's JavaScript with DOMQL is part of the DOM watcher and engine's plan](#the-survey-of-replacing-formas-javascript-with-domql-is-part-of-the-dom-watcher-and-engines-plan)
 - [The designs and plans in `docs/accepted/` are approved](#the-designs-and-plans-in-docsaccepted-are-approved)
 - [The security and verification plans retire](#the-security-and-verification-plans-retire)
 - [The designs and plans no record shows approved stand in `docs/accepted/`, their approval unknown](#the-designs-and-plans-no-record-shows-approved-stand-in-docsaccepted-their-approval-unknown)

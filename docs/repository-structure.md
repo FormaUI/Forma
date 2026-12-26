@@ -290,7 +290,7 @@ assembly's script by climbing to the content root, so the import survives a host
 `formaui-net.DOMQL`, whose one bundled file a host serves as `_content/domql/domql.js`. **DOMQL.NET**, DOMQL's own
 .NET host, through which the watcher and engine reach DOMQL from C#, lives in its own repository too,
 [DOMQL.NET](https://github.com/FormaUI/DOMQL.NET), published as the package `formaui-net.DOMQL.NET`.
-[Replacing Forma's JavaScript with DOMQL](forma-javascripts-domql-replacement.md) sets out what each script becomes.
+[Replacing Forma's JavaScript with DOMQL](accepted/dom-watcher-engine-implementation-plan.md#replacing-formas-javascript-with-domql) sets out what each script becomes.
 
 **`FormaComposer` is the one component allowed external JavaScript libraries**, each to be confined to its own
 `Forma.AddOns.Composer.{Capability}` package behind a plugin contract, as [the composer design](accepted/composer-design.md)
