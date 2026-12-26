@@ -4473,6 +4473,28 @@ function Test-LoopServedCheck {
 
 <#
 .SYNOPSIS
+Gives the text of a C# or Razor file with its comments and its string and character literals blanked, each character a
+space but its line breaks, so the braces left are the code's.
+
+.PARAMETER Text
+The file's text.
+
+.OUTPUTS
+The text, as long as it was.
+#>
+function ConvertTo-CodeMask {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)] [AllowEmptyString()] [string] $Text)
+
+    [regex]::Replace($Text, '//[^\n]*|/\*[\s\S]*?\*/|"""[\s\S]*?"""|@"(?:[^"]|"")*"|"(?:\\.|[^"\\\n])*"|''(?:\\[^\n]{1,6}?|[^''\\\n])''', {
+            param($Match)
+            [regex]::Replace($Match.Value, '[^\n]', ' ')
+        })
+}
+
+<#
+.SYNOPSIS
 Gives the text of a C# or Razor file as it names types: without its comment lines, using directives and namespace
 declarations, whose segments may spell a type's name but name none, and with each using alias as the type it stands for.
 
@@ -4565,7 +4587,7 @@ function Get-AffectedCheck {
 
     # The types the product declares, each by the files declaring it: a component by its markup and the code beside it,
     # and every class, record, struct, interface and enum by the code declaring it; the interfaces each implements; and
-    # the span of its file each declaration runs over, to the next declaration. Each type is known by its name and the
+    # the span of its file each declaration runs over, its braces. Each type is known by its name and the
     # file declaring it, the file's path up to the first dot of its name, as Name@path: a component's markup and code
     # declare one type, and two wrappers that each nest an AttachOptions declare two.
     $declaredBy = @{}
@@ -4573,6 +4595,7 @@ function Get-AffectedCheck {
     $declares = @{}
     $implements = @{}
     $spans = @{}
+    $component = @{}
     $bases = [System.Collections.Generic.List[object]]::new()
     $privateTypes = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
 
@@ -4587,15 +4610,29 @@ function Get-AffectedCheck {
 
         if ($file -match '/(?<component>[A-Z]\w*)\.razor$') {
             $null = $names.Add($Matches['component'])
+            $component[$file] = "$($Matches['component'])@$declarer"
         }
 
         $declarations = [regex]::Matches($texts[$file], '\b(?:class|record|struct|interface|enum)\s+(?<name>[A-Z]\w*)(?:<[^>{]*>)?\s*(?:\([^)]*\))?(?:\s*:(?<bases>[^{;]*))?')
+
+        # Each brace of the code, past its strings and comments, by the one closing it.
+        $mask = ConvertTo-CodeMask -Text $texts[$file]
+        $closing = @{}
+        $opened = [System.Collections.Generic.Stack[int]]::new()
+
+        foreach ($brace in [regex]::Matches($mask, '[{}]')) {
+            if ($brace.Value -eq '{') { $opened.Push($brace.Index) } elseif ($opened.Count -gt 0) { $closing[$opened.Pop()] = $brace.Index }
+        }
 
         for ($index = 0; $index -lt $declarations.Count; $index++) {
             $match = $declarations[$index]
             $name = $match.Groups['name'].Value
             $null = $names.Add($name)
-            $fileSpans.Add(@($match.Index, $(if ($index + 1 -lt $declarations.Count) { $declarations[$index + 1].Index } else { $texts[$file].Length }), "$name@$declarer"))
+
+            # A declaration runs over its braces, or to its semicolon where it has none.
+            $bodyStart = $mask.IndexOfAny([char[]]'{;', $match.Index + $match.Length)
+            $end = if ($bodyStart -lt 0) { $texts[$file].Length } elseif ($mask[$bodyStart] -eq ';') { $bodyStart + 1 } elseif ($closing.ContainsKey($bodyStart)) { $closing[$bodyStart] + 1 } else { $texts[$file].Length }
+            $fileSpans.Add(@($match.Index, $end, "$name@$declarer"))
 
             # A nested type declared private, or private protected, in any of its parts is its container's alone.
             $lineStart = $texts[$file].LastIndexOf("`n", [System.Math]::Max($match.Index - 1, 0)) + 1
@@ -4644,9 +4681,10 @@ function Get-AffectedCheck {
         foreach ($type in & $typesOf $base[1] $base[2]) { $null = $implements[$base[0]].Add($type) }
     }
 
-    # Which files name each type the product declares, by its name, and which of the product's types name each type: the
-    # one whose declaration runs over the name, or every type of its file where it stands before the first. A name after a
-    # dot is a member's.
+    # Which files name each type the product declares, by its name, and which of the product's types name each type: each
+    # one whose declaration runs over the name, the types holding the one nested deepest among them, and a component its
+    # markup's nested types; or every type of its file where the name stands outside them all. A name after a dot is a
+    # member's.
     $namedIn = @{}
     $users = @{}
 
@@ -4675,7 +4713,7 @@ function Get-AffectedCheck {
             }
 
             $user = @(foreach ($span in $fileSpans) { if ($match.Index -ge $span[0] -and $match.Index -lt $span[1]) { $span[2] } })
-            $naming = if ($user.Count -gt 0) { $user } else { $declares[$file] }
+            $naming = if ($user.Count -gt 0) { @($user) + @(if ($component.ContainsKey($file)) { $component[$file] }) } else { $declares[$file] }
 
             foreach ($named in & $typesOf $name $file) {
                 if (-not $users.ContainsKey($named)) { $users[$named] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal) }

@@ -1438,12 +1438,34 @@ try {
 
     $wrong = @(
         if ((@($named.Names) -join ',') -ne 'InputInspector,Dictionary,Mapped,Holder,Run,Disposed,Scoped') { "the sample named $(@($named.Names) -join ', ') rather than InputInspector, Dictionary, Mapped, Holder, Run, Disposed and Scoped" }
-        if ($named.Inspector.Name -notcontains 'DebuggingTests+InputInspector') { "the input inspector's script reached $(@($named.Inspector.Name) -join ', ') rather than the input inspector's checks" }
+        if (@($named.Inspector | ForEach-Object Name) -notcontains 'DebuggingTests+InputInspector') { "the input inspector's script reached $(@($named.Inspector | ForEach-Object Name) -join ', ') rather than the input inspector's checks" }
     )
     $namingText = [pscustomobject]@{ Name = $namingTextName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
 }
 catch {
     $namingText = [pscustomobject]@{ Name = $namingTextName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
+# PluginRegistry nests its private Entry before the code naming PluginActivator, so a change to PluginActivator, run for
+# real here, reaches the composer's checks through PluginRegistry, the type whose braces hold that code.
+$containerName = "a name inside a type's braces reaches that type, whatever types are nested before it"
+
+try {
+    $module = Get-Module Forma.Build
+    $reached = & $module {
+        param($Root)
+
+        $context = Initialize-BuildContext -RepositoryRoot $Root
+        @(Get-AffectedCheck -Context $context -ChangedPath @('src/Framework/Forma.Framework.Plugins/PluginActivator.cs'))
+    } $repositoryRoot
+
+    $wrong = @(
+        if (@($reached | ForEach-Object Name) -notcontains 'ComposerTests+Composer') { "the plugin activator reached $(@($reached).Count) checks, $(@($reached | ForEach-Object Name | Select-Object -First 5) -join ', '), rather than the composer's" }
+    )
+    $container = [pscustomobject]@{ Name = $containerName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $container = [pscustomobject]@{ Name = $containerName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
 # The Linux tier copies the working tree as it stands, so its listing runs for real against a repository made for the
@@ -2019,7 +2041,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $privateType, $namingText, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $privateType, $namingText, $container, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }
