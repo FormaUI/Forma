@@ -80,6 +80,26 @@
         }
 
         [Fact]
+        public void Should_keep_its_arrows_form_in_an_interactive_pages_prerender_so_the_page_keeps_its_layout_as_it_turns_interactive()
+        {
+            // Arrange
+            using var ctx = new FormaFreezePaneTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+
+            // Act
+            var cut = ctx.Render<FormaFreezePane>(parameters => parameters
+                .Add(pane => pane.Options, FreezePaneOptions.Arrows)
+                .AddChildContent("<button>One</button>")
+                .SetAssignedRenderMode(Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer));
+
+            // Assert
+            var root = cut.Find(".forma-freeze-pane");
+            Assert.Multiple(
+                () => Assert.Contains("forma-freeze-pane-arrows", root.ClassList),
+                () => Assert.DoesNotContain("forma-freeze-pane-scrollbar", root.ClassList));
+        }
+
+        [Fact]
         public async Task Should_show_only_the_forward_arrow_at_the_start()
         {
             // Arrange

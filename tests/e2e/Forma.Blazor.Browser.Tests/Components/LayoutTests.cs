@@ -230,6 +230,27 @@ public sealed class LayoutTests
     public sealed class FreezePane(BrowserHost host)
     {
         [Theory]
+        [InlineData("server", "forma-freeze-pane-arrows")]
+        [InlineData("webassembly", "forma-freeze-pane-arrows")]
+        [InlineData("auto", "forma-freeze-pane-arrows")]
+        [InlineData("static", "forma-freeze-pane-scrollbar")]
+        public async Task Should_draw_its_arrows_in_an_interactive_pages_prerender_and_its_scrollbar_on_a_static_page(string runtime, string form)
+        {
+            // Arrange
+            var cancellationToken = TestContext.Current.CancellationToken;
+            using var client = new HttpClient { BaseAddress = await host.GetComponentsAddressAsync() };
+
+            // Act — the page's HTML as the server sends it, before any runtime starts
+            var html = await client.GetStringAsync(new Uri($"{runtime}/freeze-pane", UriKind.Relative), cancellationToken);
+
+            // Assert — the pane's root, its id first, carries the form it takes
+            var root = html.IndexOf("id=\"freeze-pane\"", StringComparison.Ordinal);
+            Assert.True(root >= 0, html);
+            var rootTag = html[root..html.IndexOf('>', root)];
+            Assert.Contains(form, rootTag, StringComparison.Ordinal);
+        }
+
+        [Theory]
         [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
         public async Task Should_scroll_forward_and_hold_its_frozen_part_at_the_start(string runtime)
         {

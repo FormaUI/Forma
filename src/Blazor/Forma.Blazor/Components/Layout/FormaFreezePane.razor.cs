@@ -48,9 +48,9 @@ public sealed partial class FormaFreezePane : FormaElementBase
     private bool IsMeasured
         => _state is not null;
 
-    // A static render runs no arrow, so it scrolls by its scrollbar.
+    // A static page runs no arrow, so it scrolls by its scrollbar; an interactive page's prerender keeps the arrows it takes up.
     private bool ShowsArrows
-        => Options.Navigation == ScrollNavigation.Arrows && RendererInfo.IsInteractive;
+        => Options.Navigation == ScrollNavigation.Arrows && (RendererInfo.IsInteractive || AssignedRenderMode is not null);
 
     private bool CanScrollBack
         => _state?.CanScrollBack ?? false;
