@@ -4,7 +4,7 @@
 
 @* Hostile markup through the registered sanitizer, and hostile drawings, formulas and other markup through one whose policy keeps them,
    each sample's result in a container between two elements of the host's own, in a host element its escape would close. *@
-<section id="sanitized-markup">
+<section id="sanitized-markup" data-check-scaffold>
     @foreach (var sample in Samples)
     {
         <div class="sanitized-markup-host">@Contain(Sanitizer, sample)</div>

@@ -34,7 +34,7 @@ public sealed class StaticRenderingTests(BrowserHost host)
             }
 
             for (const control of document.querySelectorAll('input, select, textarea')) {
-                if (!control.checkVisibility() || control.closest('[data-check-scaffold]') !== null || control.disabled || control.readOnly || ['hidden', 'submit', 'button', 'reset', 'image'].includes(control.type) || control.name !== '') {
+                if (!control.checkVisibility() || control.closest('[data-check-scaffold]') !== null || control.matches(':disabled') || control.readOnly || ['hidden', 'submit', 'button', 'reset', 'image'].includes(control.type) || control.name !== '') {
                     continue;
                 }
 

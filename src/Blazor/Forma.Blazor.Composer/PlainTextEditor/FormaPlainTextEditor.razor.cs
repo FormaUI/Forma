@@ -84,6 +84,11 @@ public sealed partial class FormaPlainTextEditor : FormaComponentBase, IEditorSe
     private bool ShowsDisabledReason
         => IsDisabled && !string.IsNullOrWhiteSpace(Composer?.DisabledReason);
 
+    // A static page shows the document and takes no edit, since nothing reads the textarea's text there; an interactive page's
+    // prerender takes the reader's typing from the start and hands it on.
+    private bool IsTextareaDisabled
+        => (IsDisabled && !ShowsDisabledReason) || (!RendererInfo.IsInteractive && AssignedRenderMode is null);
+
     private bool IsReadOnly
         => Composer?.IsReadOnly ?? false;
 

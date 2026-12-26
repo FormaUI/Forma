@@ -17,6 +17,49 @@
             Assert.NotNull(cut.Find("input.forma-search-box"));
         }
 
+        [Theory]
+        [InlineData(null, true)]
+        [InlineData("q", false)]
+        public void Should_take_a_search_on_a_static_page_only_where_a_plain_form_posts_it_under_its_name(string? name, bool isDisabled)
+        {
+            // Arrange
+            using var ctx = new FormaSearchBoxTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+
+            // Act
+            var cut = ctx.Render(@<FormaSearchBox name="@name" />);
+
+            // Assert
+            Assert.Equal(isDisabled, cut.Find("input").HasAttribute("disabled"));
+        }
+
+        [Fact]
+        public void Should_take_typing_with_no_name_in_an_interactive_pages_prerender_which_hands_it_on()
+        {
+            // Arrange
+            using var ctx = new FormaSearchBoxTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+
+            // Act
+            var cut = ctx.Render<FormaSearchBox>(parameters => parameters.SetAssignedRenderMode(Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer));
+
+            // Assert
+            Assert.False(cut.Find("input").HasAttribute("disabled"));
+        }
+
+        [Fact]
+        public void Should_take_a_search_with_no_name_where_it_renders_interactively()
+        {
+            // Arrange
+            using var ctx = new FormaSearchBoxTests();
+
+            // Act
+            var cut = ctx.Render(@<FormaSearchBox />);
+
+            // Assert
+            Assert.False(cut.Find("input").HasAttribute("disabled"));
+        }
+
         [Fact]
         public void Should_render_a_search_type()
         {

@@ -496,6 +496,28 @@
             Assert.Equal("Initial Content", textarea.GetAttribute("value") ?? textarea.TextContent);
         }
 
+        [Theory]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        public void Should_show_its_plain_text_on_a_static_page_and_take_an_edit_only_where_it_renders_interactively(bool isInteractive, bool isDisabled)
+        {
+            // Arrange
+            using var ctx = new FormaComposerTests();
+            ctx.SetRendererInfo(new RendererInfo(isInteractive ? "Server" : "Static", isInteractive));
+            var model = new TestModel();
+
+            // Act
+            var cut = ctx.Render(@<FakeFormHost EditContext="@(new EditContext(model))">
+                <FormaComposer @bind-Value="model.Body" />
+            </FakeFormHost>);
+
+            // Assert
+            var textarea = cut.Find("textarea.forma-composer-plain-text-textarea");
+            Assert.Multiple(
+                () => Assert.Equal("Initial Content", textarea.GetAttribute("value") ?? textarea.TextContent),
+                () => Assert.Equal(isDisabled, textarea.HasAttribute("disabled")));
+        }
+
         [Fact]
         public void Should_register_its_shortcuts_on_its_root_and_on_the_editor()
         {

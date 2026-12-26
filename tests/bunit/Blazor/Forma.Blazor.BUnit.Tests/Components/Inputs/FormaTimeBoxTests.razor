@@ -4,6 +4,26 @@
 @using Forma.Tests.Browser
 
 @code {
+    public sealed class StaticRendering
+    {
+        [Theory]
+        [InlineData(null, true)]
+        [InlineData("start", false)]
+        public void Should_take_typing_on_a_static_page_only_where_a_plain_form_posts_it_under_its_name(string? name, bool isDisabled)
+        {
+            // Arrange
+            using var ctx = new FormaTimeBoxTests();
+            ctx.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+            IReadOnlyDictionary<string, object>? attributes = name is null ? null : new Dictionary<string, object> { ["name"] = name };
+
+            // Act
+            var cut = ctx.Render(@<FormaTimeBox ElementId="start" Text="09:30" Suggestions="[]" FormatTime="@(time => time.ToString("t", CultureInfo.InvariantCulture))" ListLabel="Times" InputAttributes="attributes" />);
+
+            // Assert
+            Assert.Equal(isDisabled, cut.Find("input").HasAttribute("disabled"));
+        }
+    }
+
     public sealed class Text
     {
         [Fact]

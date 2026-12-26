@@ -18,6 +18,7 @@
                 </FormaButton>
                 <div class="forma-calendar-month-selectors">
                     <select class="forma-calendar-select"
+                            disabled="@(!RendererInfo.IsInteractive)"
                             value="@month.Year"
                             @onchange="args => OnYearDropdownChange(panel, args)">
                         @for (var candidate = _calendarMonthRange.MinYear; candidate <= _calendarMonthRange.MaxYear; candidate++)
@@ -27,6 +28,7 @@
                         }
                     </select>
                     <select class="forma-calendar-select"
+                            disabled="@(!RendererInfo.IsInteractive)"
                             value="@_calendarMonthRange.GetMonth(month)"
                             @onchange="args => OnMonthDropdownChange(panel, args)">
                         @for (var candidate = 1; candidate <= _calendarMonthRange.GetMonthsInYear(month); candidate++)

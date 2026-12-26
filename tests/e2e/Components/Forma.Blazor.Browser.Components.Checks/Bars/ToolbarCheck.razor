@@ -4,7 +4,7 @@
 @* A formatting toolbar whose commands, pressed or keyed, show in order where the check reads them, and one whose shortcuts reach a text area, which buttons swap and hide. *@
 <FormaToolbar Id="toolbar" Label="Formatting" Items="Items" OnCommand="Record" />
 <output id="result">@(string.Join(' ', _commands))</output>
-<textarea id="editor" aria-label="Editor" @ref="_editor"></textarea>
+<textarea id="editor" aria-label="Editor" data-check-scaffold @ref="_editor"></textarea>
 <FormaToolbar Id="shortcuts" Label="Shortcuts" Items="_shortcutItems" Target="_target" Hidden="_isHidden" OnCommand="RecordShortcut" />
 <FormaButton Id="swap" OnClick="@(() => _shortcutItems = ItalicShortcuts)">Swap</FormaButton>
 <FormaButton Id="hide" OnClick="@(() => _isHidden = true)">Hide</FormaButton>

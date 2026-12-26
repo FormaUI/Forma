@@ -64,6 +64,11 @@ public sealed partial class FormaSearchBox : FormaElementBase
     private bool HasLabel
         => !string.IsNullOrWhiteSpace(Label);
 
+    // A static page runs no search, so there the box takes typing only where a plain form posts it, under the name its host gives it;
+    // an interactive page's prerender takes it from the start and hands it on.
+    private bool IsInputDisabled
+        => Options.Disabled || (!RendererInfo.IsInteractive && AssignedRenderMode is null && AdditionalAttributes?.GetValueOrDefault("name") is not string { Length: > 0 });
+
     /// <inheritdoc />
     protected override void OnInitialized()
     {

@@ -3,7 +3,7 @@
 @* Content a button collapses and shows again, keeping what was typed into it while it was collapsed. *@
 <FormaButton Id="toggle" OnClick="@(() => _isHidden = !_isHidden)">@(_isHidden ? "Show" : "Hide")</FormaButton>
 <FormaVisibility Id="check" Hidden="_isHidden">
-    <input id="inside" aria-label="Inside" />
+    <input id="inside" aria-label="Inside" data-check-scaffold />
 </FormaVisibility>
 
 @code {

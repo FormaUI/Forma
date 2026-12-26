@@ -144,6 +144,11 @@ public sealed partial class FormaTimeBox : FormaComponentBase, IDisableable
     private bool ShowsDisabledReason
         => DisabledReasons.IsShown(this);
 
+    // A static page runs no list and no commit, so there the box takes typing only where a plain form posts it, under the name its
+    // owner gives it; an interactive page's prerender takes it from the start and hands it on.
+    private bool IsInputDisabled
+        => (Disabled && !ShowsDisabledReason) || (!RendererInfo.IsInteractive && AssignedRenderMode is null && InputAttributes?.GetValueOrDefault("name") is not string { Length: > 0 });
+
     private bool IsOpen
         => Popover is { IsOpen: true };
 

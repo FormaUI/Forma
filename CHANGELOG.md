@@ -109,6 +109,11 @@ set out. What Forma gained before its first release, month by month, is in [the 
   files chosen, and their drop zone unavailable, as while they read the files they were given. They looked usable
   there, and the files chosen went nowhere.
 
+- On a static page, `FormaSearchBox` with no `name` among its attributes, `FormaTimeBox` with none among its
+  `InputAttributes`, `FormaCalendar`'s month and year, and `FormaPlainTextEditor`'s text draw disabled, since nothing
+  takes what a reader enters there. They looked usable, and what the reader entered went nowhere. A search box given a
+  `name` inside a form still posts its search.
+
 - `FormaFreezePane` in its arrows form scrolls by its scrollbar on a static page, where its arrows can't step, and so
   do `FormaTabs`, `FormaLinkTabs`, `FormaCommandBar`, `FormaToolbar`'s command bar and `FormaDataGrid`, which draw
   their content in one. The pane hid its scrollbar there and drew no arrows, so a mouse couldn't reach the content past

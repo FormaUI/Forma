@@ -18,7 +18,7 @@
                    maxlength="@Options.MaxLength"
                    placeholder="@EffectivePlaceholder"
                    value="@ShownText"
-                   disabled="@Options.Disabled" />
+                   disabled="@IsInputDisabled" />
             @if (!string.IsNullOrEmpty(Value))
             {
                 <span class="forma-search-box-clear">
