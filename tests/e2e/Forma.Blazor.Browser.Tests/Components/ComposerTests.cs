@@ -1375,6 +1375,26 @@ public sealed class ComposerTests
             await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>Draft<b>X</b> text!?</p>");
         }
 
+        [Theory]
+        [MemberData(nameof(Runtimes), MemberType = typeof(ComponentChecks))]
+        public async Task Should_put_a_paste_s_text_where_its_refused_markup_was_to_go_and_type_and_paste_on_past_it(string runtime)
+        {
+            // Arrange — the caret after "Draft" in a composer that takes 32 characters
+            var (context, page, canvas) = await OpenComposerAsync(host, runtime, "composer-text?max-length=32");
+            await using var _ = context;
+            await PlaceCanvasCaretAsync(page, canvas);
+
+            // Act — a paste whose kept markup is longer than the composer takes, then a key typed and a paste the composer takes
+            await canvas.EvaluateAsync("canvas => { const transfer = new DataTransfer(); transfer.setData('text/html', '<b>A run of bold words past the length</b>'); transfer.setData('text/plain', 'X'); canvas.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true })); }");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftX text</p>");
+            await TypeInCanvasAsync(page, "!");
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftX! text</p>");
+            await canvas.EvaluateAsync("canvas => { const transfer = new DataTransfer(); transfer.setData('text/html', '<i>Y</i>'); transfer.setData('text/plain', 'Y'); canvas.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true })); }");
+
+            // Assert — the refused paste's text where its markup was to go, the key past it, and the next paste past the key
+            await Assertions.Expect(page.Locator("#result")).ToHaveTextAsync("<p>DraftX!<i>Y</i> text</p>");
+        }
+
         // Adds a box the check drags "Z" from, from outside any editor, as a drop from another page hands it.
         private static async Task AddDragSourceAsync(IPage page)
             => await page.EvaluateAsync("() => { const source = document.createElement('div'); source.id = 'drag-source'; source.draggable = true; source.textContent = 'Z'; source.style.cssText = 'position: fixed; inset-inline-end: 1rem; inset-block-end: 1rem; padding: 1rem; z-index: 1'; source.addEventListener('dragstart', event => event.dataTransfer.setData('text/plain', 'Z')); document.body.append(source); }");

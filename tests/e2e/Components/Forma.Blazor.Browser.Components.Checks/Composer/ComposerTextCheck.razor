@@ -5,9 +5,9 @@
 
 @* A rich text composer and a plain text one, each with a plugin of the host's own whose dialog writes words, their documents written
    where the check reads them, the answers their dialogs gave counted, and the host's replacing of each document, as one its server
-   pushed would. *@
+   pushed would. The address can set the rich text composer's maximum length. *@
 <CascadingValue Value="_answers" IsFixed="true">
-    <FormaComposer Id="check" @bind-Value="_document" Plugins="RichText" />
+    <FormaComposer Id="check" @bind-Value="_document" Plugins="RichText" Options="_options" />
     <output id="result">@(_document?.Content)</output>
     <FormaComposer Id="plain" @bind-Value="_plainDocument" Plugins="PlainText" />
     <output id="plain-result">@(_plainDocument?.Content)</output>
@@ -28,9 +28,19 @@
     private readonly CheckDialogAnswers _answers = new();
     private ComposerDocument? _document = new(ComposerDocumentFormat.Html, "<p>Draft text</p>");
     private ComposerDocument? _plainDocument = new(ComposerDocumentFormat.PlainText, "Draft text");
+    private ComposerOptions _options = ComposerOptions.Default;
+
+    [SupplyParameterFromQuery(Name = "max-length")] public int? MaxLength { get; set; }
 
     protected override void OnInitialized()
-        => _answers.Answered += () => _ = InvokeAsync(StateHasChanged);
+    {
+        _answers.Answered += () => _ = InvokeAsync(StateHasChanged);
+
+        if (MaxLength is { } maxLength)
+        {
+            _options = new() { MaxLength = maxLength };
+        }
+    }
 
     private void Replace()
         => _document = new(ComposerDocumentFormat.Html, "<p>Replaced text</p>");
