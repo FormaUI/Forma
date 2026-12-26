@@ -1,11 +1,11 @@
 # Roadmap
 
-**Latest release** [`1.0.0-rc.5`](../CHANGELOG.md#100-rc5) · [Changelog](../CHANGELOG.md) · [Decisions](../DECISIONS.md) · [Requests](../REQUESTS.md) · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md)
+**Latest release** [`1.0.0-rc.6`](../CHANGELOG.md#100-rc6) · [Changelog](../CHANGELOG.md) · [Decisions](../DECISIONS.md) · [Requests](../REQUESTS.md) · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md)
 
 Forma has 90 components, which [the component catalog](component-catalog.md) lists, and runs statically, under
 Interactive Server, WebAssembly and Auto, and in Blazor Hybrid on WPF, Windows Forms and MAUI on Windows.
-`dev` holds [`1.0.0-rc.6`'s changes](../CHANGELOG.md#100-rc6). A finished row's model time comes from `Measure-WorkTime` over the
-commits between release tags, a row agents built giving its agents' run time beside it, as
+A finished row's model time comes from `Measure-WorkTime` over its
+work's commits, a row agents built giving its agents' run time beside it, as
 [the decision](../DECISIONS.md#a-row-agents-built-gives-their-run-time-beside-its-measured-time) records, and an open row's is a range estimated from comparable finished rows. [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
 keeps each feature's history.
 
@@ -51,8 +51,12 @@ keeps each feature's history.
 | 36 | [The changes `1.0.0-rc.4` released](../CHANGELOG.md#100-rc4) | `1.0.0-rc.4` | 16.8 h | ☑ Released |
 | 37 | [The changes `1.0.0-rc.5` released](../CHANGELOG.md#100-rc5) | `1.0.0-rc.5` | 15.4 h | ☑ Released |
 | 38 | [Labeled text and the suggestions' checks](https://github.com/FormaUI/Forma/blob/a86a49c718207a3dac890145017046a62ac30e5e/docs/accepted/suggestions-implementation-plan.md) | `1.0.0-rc.5` | 2.7 h | ☑ Released |
-| 39 | [A text field driver for a host's component tests](../REQUESTS.md#62-a-text-field-driven-by-a-hosts-component-tests) | `1.0.0-rc.6` | 0.5 h · agents 1.3 h | ☑ On dev |
-| 40 | [Three composer fixes](../DECISIONS.md#three-composer-fixes-wait-for-100-rc5) | `1.0.0-rc.6` | 4.7 h · agents 12.4 h | ☑ On dev |
+| 39 | [A text field driver for a host's component tests](../REQUESTS.md#62-a-text-field-driven-by-a-hosts-component-tests) | `1.0.0-rc.6` | 0.5 h · agents 1.3 h | ☑ Released |
+| 40 | [Three composer fixes](../DECISIONS.md#three-composer-fixes-wait-for-100-rc5) | `1.0.0-rc.6` | 4.7 h · agents 12.4 h | ☑ Released |
+| 46 | [A block brought into the composer splits the inline runs around it](../CHANGELOG.md#100-rc6) | `1.0.0-rc.6` | 0.3 h | ☑ Released |
+| 47 | [Eight static rendering fixes](../DECISIONS.md#100-rc6-takes-the-static-rendering-defects-found-before-it) | `1.0.0-rc.6` | 1.3 h | ☑ Released |
+| 49 | [A strip of tabs stays where its reader scrolls it](../CHANGELOG.md#100-rc6) | `1.0.0-rc.6` | 0.3 h | ☑ Released |
+| 48 | [The records in Dev-Workflows `1.0.0-rc.7`'s form](../DECISIONS.md#dev-workflows-100-rc7s-record-form-lands-with-formas-take-of-that-release) | After `1.0.0-rc.6` | ~4–8 h | ◐ Implementing · Blocked |
 | 41 | [One type for a range of text](../DECISIONS.md#one-type-for-a-range-of-text-after-100-rc4) | After `1.0.0-rc.4` | ~4–8 h | ☐ Later |
 | 42 | [The DOM watcher and engine's steps 5 to 11](accepted/dom-watcher-engine-implementation-plan.md) | Unscheduled | ~20–40 h | ☐ Later |
 | 43 | [The composer's later phases](accepted/composer-implementation-plan.md#phases) | Unscheduled | ~20–40 h | ☐ Later |
@@ -64,6 +68,14 @@ keeps each feature's history.
 None.
 
 ## The work
+
+### 48. The records in Dev-Workflows `1.0.0-rc.7`'s form
+
+The decision record and the requests move under `docs/`, and the changelog, the decisions, the requests, the README
+and this roadmap take the sections and fields Dev-Workflows `1.0.0-rc.7` gives them, built on the branch
+`records/rc7` from that release's converter. It lands in Forma's take of that release, once Dev-Workflows publishes
+it, as [the decision](../DECISIONS.md#dev-workflows-100-rc7s-record-form-lands-with-formas-take-of-that-release)
+records.
 
 ### 41. One type for a range of text
 

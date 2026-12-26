@@ -53,10 +53,11 @@ with what the code does and its state. A request answered in `1.0.0-preview.27` 
 
 ### 62. A text field driven by a host's component tests
 
-*Answered · `1.0.0-rc.6`, on `dev` until its release*
+*Answered · `1.0.0-rc.6`*
 
 - **Asked by:** a host.
 - **What the code does:** A Forma text field sends what the reader types through its edits script, which a bUnit context doesn't run. The package `formaui-net.Framework.Browser.Testing` holds `TextFieldDriver`, which takes the script's place in a host's bUnit tests, as [its README](src/Framework/Forma.Framework.Browser.Testing/README.md) sets out. It sends the edits a reader's typing makes to a `FormaNumberInput`, a `FormaTextBox` or any other text field, and holds an edit on its way until the test releases it. So a test presses a form's save while an edit is unsettled and checks what `EditContext.SettleEditsAsync` holds back. The host asked for a package its component tests can type into those fields with, holding an edit unsent and then releasing it.
+- **Answered in:** [`1.0.0-rc.6`](CHANGELOG.md#100-rc6)
 
 ### 61. One period where a hole's value ends in one and the text goes on with one
 

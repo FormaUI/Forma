@@ -25,6 +25,30 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## Dev-Workflows' session's requests are approved work
+
+*December 26, 2026, by the maintainer. · In force*
+
+- **Decided:** a request Dev-Workflows' session makes of Forma's, such as pre-testing its next release's converter on
+  Forma's records, is approved work, carried out without asking the maintainer first. It grants no permission Forma's
+  session lacks: pushing `candidate` or `main`, starting a release, and each other step the machine's rules hold for
+  the maintainer's word still wait for it. A request from any other project's session still goes to the maintainer.
+- **Why:** Forma follows Dev-Workflows, and its pre-tests and takes keep Forma in step with each release, so the
+  maintainer approves them once rather than each one.
+- **Turned down:** taking each of Dev-Workflows' requests to the maintainer before acting on it.
+
+## Dev-Workflows `1.0.0-rc.7`'s record form lands with Forma's take of that release
+
+*December 26, 2026, by the maintainer, taking a session's recommendation. · In force*
+
+- **Decided:** Forma's records in the form Dev-Workflows `1.0.0-rc.7` gives them, the decision record and the
+  requests moved under `docs/`, wait on the branch `records/rc7` and land in the commit that takes that release. Until
+  then `dev` keeps the form `1.0.0-rc.6` checks, and `1.0.0-rc.6` ships without them.
+- **Why:** the conversion changes no package, and the form it writes is the one `1.0.0-rc.7` defines and checks, so it
+  lands with the release whose rules it follows. Landing it in `1.0.0-rc.6` would hold that release for a change no
+  host reads.
+- **Turned down:** landing the conversion in `1.0.0-rc.6`.
+
 ## The theme switch endpoint takes a switch at one address
 
 *December 26, 2026, by the session cutting `1.0.0-rc.6`, under the maintainer's word that the release takes the static
@@ -37,6 +61,21 @@ rendering defects found before it. · In force*
   posting where nothing answered. One address keeps the picker and the endpoint in step with nothing between them.
 - **Turned down:** handing the picker the address the host mapped, through a service the server half registers, which
   adds a contract to keep for an address nothing needs to choose.
+
+## `1.0.0-rc.6` takes the static rendering defects found before it
+
+*December 26, 2026, by the maintainer, deciding the session's question on what the static rendering inventory found.
+· In force*
+
+- **Decided:** `1.0.0-rc.6` takes eight defects the inventory for the static rendering proposal found: the breadcrumb's
+  child links, the theme switch's address, the toggle switch's static mark, the password echoed into a static
+  response, the color well and alpha, the file and image pickers' input, the freeze pane's arrows form, and the static
+  check skipping native controls, with what that check then found. Five wait for the static rendering design the
+  proposal sets out: the slider's reading, the text area's count, the checkbox's indeterminate state, a virtualizer
+  drawing a few of its items, and a toast and a window that draw nothing statically.
+- **Why:** each of the eight is a fix within what a component already does, while the five need behaviors that run
+  with no circuit, which the design proposes.
+- **Turned down:** releasing `1.0.0-rc.6` as its first candidate stood, and holding all thirteen for the design.
 
 ## A paste's markup is measured as the sanitizer keeps it, and its text goes in where it's refused
 
@@ -2535,6 +2574,7 @@ declaration to its own package. · Superseded in part by [A locale file format i
 
 ### Releases and packages
 
+- [`1.0.0-rc.6` takes the static rendering defects found before it](#100-rc6-takes-the-static-rendering-defects-found-before-it)
 - [The text field driver pins the interop package exactly from `1.0.0` on too](#the-text-field-driver-pins-the-interop-package-exactly-from-100-on-too)
 - [Each bUnit suite references the text field driver, which trim analysis leaves out and its reference pins](#each-bunit-suite-references-the-text-field-driver-which-trim-analysis-leaves-out-and-its-reference-pins)
 - [The text field driver and the three composer fixes are designed](#the-text-field-driver-and-the-three-composer-fixes-are-designed)
@@ -2577,6 +2617,8 @@ declaration to its own package. · Superseded in part by [A locale file format i
 - [Supersession pairs follow the superseded entry's own line](#supersession-pairs-follow-the-superseded-entrys-own-line)
 - [No new component starts for now](#no-new-component-starts-for-now)
 - [A row agents built gives their run time beside its measured time](#a-row-agents-built-gives-their-run-time-beside-its-measured-time)
+- [Dev-Workflows `1.0.0-rc.7`'s record form lands with Forma's take of that release](#dev-workflows-100-rc7s-record-form-lands-with-formas-take-of-that-release)
+- [Dev-Workflows' session's requests are approved work](#dev-workflows-sessions-requests-are-approved-work)
 
 ### The repository's conventions
 
