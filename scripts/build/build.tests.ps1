@@ -1348,6 +1348,30 @@ catch {
     $implementer = [pscustomobject]@{ Name = $implementerName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
 }
 
+# The Showcase's suggestions plugin implements both a composer plugin's interface and ISuggestionProvider, and no check
+# host is built from the Showcase, so a change to the editor's script, run for real here, never reaches the data grid
+# through FormaTextBox's ISuggestionProvider.
+$hostImplementerName = "a type reaches the code naming an interface it implements only where a check host or an example is built from its project"
+
+try {
+    $module = Get-Module Forma.Build
+    $reached = & $module {
+        param($Root)
+
+        $context = Initialize-BuildContext -RepositoryRoot $Root
+        @(Get-AffectedCheck -Context $context -ChangedPath @('src/Blazor/Forma.Blazor.Composer/wwwroot/scripts/RichTextEditor.js'))
+    } $repositoryRoot
+
+    $wrong = @(
+        if ($reached.Name -notcontains 'ComposerTests+Composer') { "the editor's script reached $(@($reached.Name) -join ', ') rather than the composer's checks" }
+        if ($reached.Name -contains 'DataViewTests+DataGrid') { "the editor's script reached the data grid's checks: $(@($reached | Where-Object Name -EQ 'DataViewTests+DataGrid' | ForEach-Object Reasons | Select-Object -First 1))" }
+    )
+    $hostImplementer = [pscustomobject]@{ Name = $hostImplementerName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $hostImplementer = [pscustomobject]@{ Name = $hostImplementerName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
+
 # The Linux tier copies the working tree as it stands, so its listing runs for real against a repository made for the
 # purpose: a file committed, one changed, one new, one deleted from the tree, and the build's output, which git ignores.
 $treeFolder = Join-Path $temporaryFolder "forma-tree-$([guid]::NewGuid().ToString('N'))"
@@ -1921,7 +1945,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }

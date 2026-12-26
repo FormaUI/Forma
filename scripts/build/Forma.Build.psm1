@@ -4479,10 +4479,11 @@ Works out the browser checks a set of changed files reaches, each with why it wa
 A check is chosen for what it opens, as Get-BrowserCheckMap reads it: check pages by their paths and hosts. A change
 reaches the types it changes, a component by its markup, code, stylesheet or script, a type by the code declaring it, a
 script by the code naming its file; and each type reaches every type whose code names it, and every type declaring an
-interface of the product's that it implements reaches the code naming the interface, outward. Types of one name are told
-apart by the file declaring them: in a file declaring a type by a name, the name stands for that type alone, and
-elsewhere for every type of the name. A check page whose markup names a type reached is reached, and so is a host whose
-code or pages name one, and a check is reached where it opens a page or a host reached.
+interface of the product's that it implements reaches the code naming the interface, where a check host or an example
+is built from the type's project, outward. Types of one name are told apart by the file declaring them: in a file
+declaring a type by a name, the name stands for that type alone, and elsewhere for every type of the name. A check page
+whose markup names a type reached is reached, and so is a host whose code or pages name one, and a check is reached
+where it opens a page or a host reached.
 
 A change reaches more where what it changed declares no type:
 
@@ -4666,6 +4667,39 @@ function Get-AffectedCheck {
         $hostClosures[$pair[0]] = [System.Collections.Generic.HashSet[string]]::new([string[]]@(Get-ProjectClosure -Graph $graph -Project $pair[1]), [System.StringComparer]::OrdinalIgnoreCase)
     }
 
+    # The projects some host is built from, the examples' among them by the packages they reference, the package
+    # formaui-net.X being the project Forma.X.
+    $hostProjects = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+
+    foreach ($closure in $hostClosures.Values) {
+        $hostProjects.UnionWith($closure)
+    }
+
+    $examplePackages = @(Get-ChildItem -LiteralPath $Context.BrowserExamples -Recurse -Filter '*.csproj' -File | ForEach-Object { [regex]::Matches([System.IO.File]::ReadAllText($_.FullName), '<PackageReference\s+Include="formaui-net\.(?<name>[^"]+)"') } | ForEach-Object { "Forma.$($_.Groups['name'].Value)" } | Sort-Object -Unique)
+    $exampleProjects = @($graph.Keys | Where-Object { $examplePackages -contains [System.IO.Path]::GetFileNameWithoutExtension($_) })
+
+    if ($exampleProjects.Count -gt 0) {
+        $hostProjects.UnionWith([string[]]@(Get-ProjectClosure -Graph $graph -Project $exampleProjects))
+    }
+
+    # Each project's folder, longest first, so a file is given to the project nearest to it.
+    $folders = @($graph.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Project = $_.Key; Folder = $_.Value.Folder } } | Sort-Object { $_.Folder.Length } -Descending)
+
+    # Whether some host is built from the project declaring a type, by the path its name carries.
+    $inHost = @{}
+    $isInHost = {
+        param($Type)
+
+        $declarer = $Type.Substring($Type.IndexOf('@') + 1)
+
+        if (-not $inHost.ContainsKey($declarer)) {
+            $owner = $folders | Where-Object { $declarer.StartsWith($_.Folder, [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+            $inHost[$declarer] = [bool]($owner -and $hostProjects.Contains($owner.Project))
+        }
+
+        $inHost[$declarer]
+    }
+
     # The check pages, each by the paths it answers at and the names its markup uses.
     $pages = @(foreach ($file in $files) {
             if ($file.StartsWith($pagesFolder, [System.StringComparison]::Ordinal) -and $file.EndsWith('.razor', [System.StringComparison]::Ordinal)) {
@@ -4690,7 +4724,8 @@ function Get-AffectedCheck {
     $reachedHosts = @{}
 
     # A type reached reaches every type whose code names it, and, through each interface it implements, the code naming
-    # that, outward; each names the type the change reached first.
+    # that, outward, where some host is built from its project, since only there can it change what that code does; each
+    # names the type the change reached first.
     $addType = {
         param($Name, $Reason)
 
@@ -4707,7 +4742,7 @@ function Get-AffectedCheck {
 
             $nextName = $next.Split('@')[0]
             $reachedTypes[$next] = if ($way) { "$nextName names $way; $Reason" } else { $Reason }
-            $named = @($next) + @(if ($implements.ContainsKey($next)) { $implements[$next] })
+            $named = @($next) + @(if ($implements.ContainsKey($next) -and (& $isInHost $next)) { $implements[$next] })
 
             foreach ($type in $named) {
                 $typeName = $type.Split('@')[0]
@@ -4752,9 +4787,6 @@ function Get-AffectedCheck {
             }
         }
     }
-
-    # Each project's folder, longest first, so a file is given to the project nearest to it.
-    $folders = @($graph.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Project = $_.Key; Folder = $_.Value.Folder } } | Sort-Object { $_.Folder.Length } -Descending)
 
     foreach ($path in $built) {
         $owner = $null
