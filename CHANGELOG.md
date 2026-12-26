@@ -106,14 +106,16 @@ set out. What Forma gained before its first release, month by month, is in [the 
   types it, so such a host reads an empty password from that form as unchanged. Rendered interactively, the box shows
   its value as before.
 
-- `FormaColorPicker` draws its color well and its alpha slider disabled on a static page, where nothing takes what they
-  choose, and beside a hex field the host disables. They looked usable there, and a color chosen with them was lost
-  when the form posted. Its hex field still takes a color typed into it.
+- `FormaColorPicker` draws its color well and its alpha slider disabled until its page runs interactively, as on a
+  static page, where nothing takes what they choose, and beside a hex field the host disables. They looked usable on a
+  static page, and a color chosen with them was lost when the form posted. Its hex field still takes a color typed into
+  it.
 
-- `FormaFilePicker` and `FormaImagePicker` draw their file input disabled on a static page, where nothing takes the
-  files chosen, and their drop zone unavailable, as while they read the files they were given. They looked usable
-  there, and the files chosen went nowhere. The drop zone's `forma-file-picker-busy` class is gone; a host's stylesheet
-  marks an unavailable drop zone by its disabled input, `.forma-file-picker-drop-zone:has(:disabled)`.
+- `FormaFilePicker` and `FormaImagePicker` draw their file input disabled until their page runs interactively, as on a
+  static page, where nothing takes the files chosen, and their drop zone unavailable, as while they read the files they
+  were given. They looked usable on a static page, and the files chosen went nowhere. The drop zone's
+  `forma-file-picker-busy` class is gone; a host's stylesheet marks an unavailable drop zone by its disabled input,
+  `.forma-file-picker-drop-zone:has(:disabled)`.
 
 - On a static page, `FormaSearchBox` with no `name` among its attributes, `FormaTimeBox` with none among its
   `InputAttributes`, `FormaCalendar`'s month and year, and `FormaPlainTextEditor`'s text draw disabled, since nothing
