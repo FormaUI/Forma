@@ -4222,7 +4222,9 @@ starting the host its start method names, the islands host for a page opened wit
 view or an Android device runs, and a host's publish read as files; or where it reads the variable the browser step
 names a web view's publish, an Android build or a publish in. A body opens the check pages its string literals give
 the paths of, an interpolated address's path before its query among them, matched against the paths the check pages
-answer at, and a check that opens a page by a path none of what it calls gives, or reads every page, may open any.
+answer at, and a check that opens a page by a path none of what it calls gives, or reads every page, may open any. A
+theory has a web view's row where the set of rows its member data names, resolved as a call is, tags a row's runtime as
+the web view.
 
 .PARAMETER Context
 The build context.
@@ -4231,7 +4233,7 @@ The build context.
 Each check: its short name, its full name, its file, the hosts it opens (components, host, full, examples, webview,
 android, or published where it reads a host's publish as files), the paths of the pages it opens, whether it may open
 any page, and each of its facts and theories by its method's name, with the hosts that method opens and whether its
-rows are the runtimes.
+rows are the runtimes and whether one of its rows is tagged as a web view's runtime.
 #>
 function Get-BrowserCheckMap {
     [CmdletBinding()]
@@ -4284,6 +4286,9 @@ function Get-BrowserCheckMap {
     # its members, each a span of its body at the class's own depth, to the next member's.
     $classes = [System.Collections.Generic.List[psobject]]::new()
     $members = @{}
+
+    # Each set of a theory's rows, by its class and its name, and whether one of its rows is tagged as a web view's runtime.
+    $rowSets = @{}
 
     foreach ($source in $sources) {
         if ($source -eq $fixture) {
@@ -4356,11 +4361,23 @@ function Get-BrowserCheckMap {
                     foreach ($match in [regex]::Matches($body, '\b(?<class>[A-Z]\w*)\.(?<member>[A-Z]\w*)\b')) { "$($match.Groups['class'].Value).$($match.Groups['member'].Value)" }
                     foreach ($match in [regex]::Matches($body, '(?<![.\w])(?<member>[A-Z]\w*)\s*(?:<[^>()]*>)?\(')) { "?.$($match.Groups['member'].Value)" }
                 ) | Sort-Object -Unique
+
+                if ($header -match '\bTheoryData<[^>]*>\s+(?<set>\w+)\s*\{\s*get;') {
+                    $setKey = "$name.$($Matches['set'])"
+                    $rowSets[$setKey] = $header -match '"webview"' -and $header -match 'WithTrait\("Runtime"'
+                }
+
+                $rowSetNames = @(foreach ($match in [regex]::Matches($attributes, 'MemberData\(nameof\((?:(?<class>\w+)\.)?(?<set>\w+)\)(?:\s*,\s*MemberType\s*=\s*typeof\((?<type>\w+)\))?')) {
+                        $setOwner = if ($match.Groups['type'].Success) { $match.Groups['type'].Value } elseif ($match.Groups['class'].Success) { $match.Groups['class'].Value } else { '?' }
+                        "$setOwner.$($match.Groups['set'].Value)"
+                    })
                 $entry = [pscustomobject]@{
                     Key            = "$name.$memberName"
                     Name           = $memberName
                     IsCheck        = $isTest
                     IsOverRuntimes = $header -match '\(.*\bstring runtime\b'
+                    RowSetNames    = $rowSetNames
+                    HasWebViewRow  = $false
                     Hosts          = $hosts
                     Pages          = $pages
                     ByPath         = $body -match 'OpenAsync\(\s*host\s*,\s*runtime\s*,'
@@ -4389,6 +4406,20 @@ function Get-BrowserCheckMap {
                         if ($members.ContainsKey("$candidate.$member")) { $members["$candidate.$member"]; break }
                     }
                 })
+        }
+    }
+
+    # A theory has a web view's row where the set of rows it reads, resolved as a call is, holds one tagged as its runtime.
+    foreach ($list in $members.Values) {
+        foreach ($entry in $list) {
+            foreach ($rowSetName in $entry.RowSetNames) {
+                $class, $set = $rowSetName.Split('.', 2)
+                $candidates = if ($class -eq '?') { $entry.Scope } else { @($class) }
+
+                foreach ($candidate in $candidates) {
+                    if ($rowSets.ContainsKey("$candidate.$set")) { $entry.HasWebViewRow = $entry.HasWebViewRow -or $rowSets["$candidate.$set"]; break }
+                }
+            }
         }
     }
 
@@ -4425,7 +4456,7 @@ function Get-BrowserCheckMap {
             $allPages = $allPages -or $entry.AllPages
 
             if ($entry.IsCheck) {
-                $classChecks[$entry.Name] = [pscustomobject]@{ Name = $entry.Name; Hosts = $entry.Hosts; IsOverRuntimes = $entry.IsOverRuntimes }
+                $classChecks[$entry.Name] = [pscustomobject]@{ Name = $entry.Name; Hosts = $entry.Hosts; IsOverRuntimes = $entry.IsOverRuntimes; HasWebViewRow = $entry.HasWebViewRow }
             }
         }
 
@@ -5450,9 +5481,17 @@ function Invoke-AffectedCheck {
             $selection.Filter = "($($terms -join '|'))&Runtime!=webview&Runtime!=android"
         }
 
-        # What the loop doesn't serve runs through the browser step.
-        $apart = @($unserved | ForEach-Object { "FullyQualifiedName~$($_.FullName)." }) + @(if ($terms.Count -gt 0) { "($($terms -join '|'))&Runtime=webview" })
-        Write-Host "   the loop doesn't serve the web view's rows or $(if ($unserved.Count -gt 0) { ($unserved.Name -join ', ') } else { 'any other check chosen' }); browser.ps1 runs them: ./scripts/build/browser.ps1 -Filter '$($apart -join '|')'"
+        # What the loop doesn't serve runs through the browser step: the unserved checks, and the web view's rows of the rest.
+        $webViewTerms = @($served | Where-Object { @($_.Checks.Values | Where-Object HasWebViewRow).Count -gt 0 } | ForEach-Object { "FullyQualifiedName~$($_.FullName)." })
+        $apart = @($unserved | ForEach-Object { "FullyQualifiedName~$($_.FullName)." }) + @(if ($webViewTerms.Count -gt 0) { "($($webViewTerms -join '|'))&Runtime=webview" })
+        $apartNames = @(
+            if ($webViewTerms.Count -gt 0) { "the web view's rows" }
+            if ($unserved.Count -gt 0) { $unserved.Name -join ', ' }
+        )
+
+        if ($apart.Count -gt 0) {
+            Write-Host "   the loop doesn't serve $($apartNames -join ' or '); browser.ps1 runs them: ./scripts/build/browser.ps1 -Filter '$($apart -join '|')'"
+        }
 
         if (-not $runsLocally) {
             $factAndTheoryCount = ($checks | ForEach-Object { $_.Checks.Count } | Measure-Object -Sum).Sum

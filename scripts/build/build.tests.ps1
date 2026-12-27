@@ -1211,8 +1211,9 @@ finally {
 # check opening the host the culture checks start, a component's check opening the components host and the pages it names
 # by literal paths, a check naming its pages through a theory's data, and a download check reading the hosts' publishes;
 # and the loop serves a component's theory in every row but a web view's, and a fact of its class opening the components
-# host alone, but no check of a web view's or reading a publish.
-$mapName = "each browser check opens the hosts its members reach and the pages its literals name, read off the checks' sources, and the loop serves each method by what it opens"
+# host alone, but no check of a web view's or reading a publish; and a theory has a web view's row by the sets its member
+# data names, its own class's before a shared one of the same name, any of several.
+$mapName = "each browser check opens the hosts its members reach and the pages its literals name, read off the checks' sources, the loop serves each method by what it opens, and a theory has a web view's row where a set of its rows does"
 
 try {
     $module = Get-Module Forma.Build
@@ -1228,6 +1229,9 @@ try {
     $staticFact = $map['MenusTests+ShareMenu'].Checks['Should_copy_its_link_from_its_sheet_on_a_static_page']
     $webViewChecks = @($map['WebViewProbeTests'].Checks.Values)
     $publishReaders = @($map.Values | ForEach-Object { $_.Checks.Values } | Where-Object { $_.Hosts.Contains('published') })
+    $engineTheory = $map['ButtonsTests+Button'].Checks['Should_draw_the_mini_size_s_edge_in_forced_colors']
+    $ownSetTheory = $map['NavigationBoundaryTests'].Checks['Should_navigate_back_and_forward_through_the_router']
+    $twoSetTheory = $map['InputsTests+Suggestions'].Checks['Should_scroll_its_list_under_a_finger_s_drag_and_accept_nothing']
     $wrong = @(
         if (-not $map['CultureTests'] -or -not $map['CultureTests'].Hosts.Contains('host') -or $map['CultureTests'].Hosts.Contains('components')) { "the culture checks opened $(@($map['CultureTests'].Hosts) -join ', ') rather than the host the culture checks start" }
         if (-not $overflow -or -not $overflow.Hosts.Contains('components') -or $overflow.Hosts.Contains('host') -or -not $overflow.Pages.Contains('overflow-menu') -or $overflow.AnyPage) { "the overflow menu's checks opened $(@($overflow.Hosts) -join ', ') and $(@($overflow.Pages) -join ', ') rather than the components host and its page" }
@@ -1237,6 +1241,10 @@ try {
         if (-not $staticFact -or -not (& $isServed $staticFact)) { "the share menu's static page fact, opening $(if ($staticFact) { @($staticFact.Hosts) -join ', ' }), wasn't the loop's" }
         if ($webViewChecks.Count -eq 0 -or @($webViewChecks | Where-Object { & $isServed $_ }).Count -gt 0) { "a web view's checks were the loop's: $(@($webViewChecks | Where-Object { & $isServed $_ } | ForEach-Object Name) -join ', ')" }
         if ($publishReaders.Count -eq 0 -or @($publishReaders | Where-Object { & $isServed $_ }).Count -gt 0) { "checks reading a publish were the loop's: $(@($publishReaders | Where-Object { & $isServed $_ } | ForEach-Object Name) -join ', ')" }
+        if ($theory.Count -eq 0 -or -not $theory[0].HasWebViewRow) { "the overflow menu's theory over every runtime had no web view's row" }
+        if (-not $engineTheory -or $engineTheory.HasWebViewRow) { "the button's theory over the engines' runtimes $(if ($engineTheory) { 'had a web view''s row' } else { 'was missing' })" }
+        if (-not $ownSetTheory -or $ownSetTheory.HasWebViewRow) { "the navigation boundary's theory over its own runtimes $(if ($ownSetTheory) { 'had a web view''s row' } else { 'was missing' })" }
+        if (-not $twoSetTheory -or -not $twoSetTheory.HasWebViewRow) { "the suggestions' theory over the touch and hybrid runtimes $(if ($twoSetTheory) { 'had no web view''s row' } else { 'was missing' })" }
     )
     $checkMap = [pscustomobject]@{ Name = $mapName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
 }
