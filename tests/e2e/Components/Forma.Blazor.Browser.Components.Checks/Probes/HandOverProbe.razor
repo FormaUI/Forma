@@ -1,0 +1,11 @@
+@page "/{Runtime}/probe-hand-over"
+
+@* The static rendering plan's probe P1: a section of the interactive root holding a field, which the page's own script marks as the
+   prerendered page parses, as a declared behavior would, and which the check types into before the runtime starts. The check compares
+   what the first interactive render leaves with what the script marked. *@
+<section id="probe-hand-over" aria-label="Hand-over">
+    <label for="probe-hand-over-field">Name</label>
+    <input id="probe-hand-over-field" name="probe-hand-over-field" value="Rendered" />
+</section>
+@* The page's script runs as the browser parses the prerender, and again as the first interactive render inserts its element. *@
+@((MarkupString)"<script src=\"_content/Forma.Blazor.Browser.Components.Checks/probes/hand-over.js\"></script>")

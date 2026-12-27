@@ -1,0 +1,30 @@
+@page "/{Runtime}/probe-popover-hand-over"
+
+@* The static rendering plan's probe P8: a popover whose trigger opens it through popovertarget, which the browser does with no runtime,
+   and whose interactive owner toggles it on the same press, closes it on Escape through the input router's scope it registers, and
+   shows it again through a button of its own. The page's own script keeps the elements the prerender drew, for the check to compare
+   with what the first interactive render leaves. *@
+<span @ref="_anchor">
+    <button @ref="_trigger" id="probe-popover-trigger" type="button" popovertarget="probe-popover" @onclick="ToggleAsync">Details</button>
+</span>
+<FormaPopover @ref="_popover" Id="probe-popover" Anchor="_anchor" OnOpenChanged="@(isOpen => _state = isOpen ? "Open" : "Closed")">
+    <p>Shipped on Monday.</p>
+</FormaPopover>
+<button id="probe-popover-show" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="ShowAsync">Show</button>
+<output id="probe-popover-state">@_state</output>
+@((MarkupString)"<script src=\"_content/Forma.Blazor.Browser.Components.Checks/probes/popover-hand-over.js\"></script>")
+
+@code {
+    private ElementReference _anchor;
+    private ElementReference _trigger;
+    private FormaPopover _popover = default!;
+
+    // The open state the owner last reported.
+    private string _state = "Closed";
+
+    private Task ToggleAsync()
+        => _popover.ToggleAsync(_trigger);
+
+    private Task ShowAsync()
+        => _popover.OpenAsync(_trigger);
+}
