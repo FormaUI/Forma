@@ -29,7 +29,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ## Every proposal stands in `docs/proposals/`, and the records trace it
 
-*December 27, 2026 · Decided by the session taking Dev-Workflows `1.0.0-rc.7`, as that release's structure sets out · Accepted · In force*
+*December 27, 2026 · Decided by the maintainer, approving the proposal of the session taking Dev-Workflows `1.0.0-rc.7`, as that release's structure sets out · Accepted · In force*
 
 - **Decision:** each design and implementation plan that stood in `docs/accepted/` stands in `docs/proposals/`,
   beside the proposals awaiting approval, as
@@ -39,9 +39,11 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
   `1.0.0-preview.1` those [the feature history](../FEATURE-HISTORY.md) cites, *Unknown* where neither cites one.
 - **Why:** Dev-Workflows `1.0.0-rc.7` retires `docs/accepted/`, and its documents check fails the folder. A record
   traces a proposal's approval, its work and its release, where the folder's name stood in for the approval alone.
-- **Alternatives:** keeping `docs/accepted/`, which the release Forma follows fails.
+- **Alternatives:** keeping `docs/accepted/`, which the release Forma follows fails; and naming a proposal for each
+  *Unknown* Work row by inference, where no record says which design its release's work followed.
 - **Supersedes:** in part, [The designs and plans no record shows approved stand in `docs/accepted/`, their approval unknown](#the-designs-and-plans-no-record-shows-approved-stand-in-docsaccepted-their-approval-unknown): their place.
 - **Supersedes:** in part, [The designs and plans in `docs/accepted/` are approved](#the-designs-and-plans-in-docsaccepted-are-approved): their place.
+
 ## Dev-Workflows' session's requests are approved work
 
 *December 26, 2026 · Decided by the maintainer · Accepted · In force*

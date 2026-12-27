@@ -30,7 +30,6 @@
 | Question | Recommendation | Affects |
 | --- | --- | --- |
 | Is the static rendering design approved, with its plan's thirteen open questions? | Approve it with each question's recommendation, so the probes run first and settle the form outlet and the browser rule before the phases resting on them | #50, [the plan's open questions](proposals/static-rendering-implementation-plan.md#open-questions) |
-| Which proposals set out the work of the sixteen releases whose Work row gives its proposal as *Unknown*? | Keep each *Unknown*: their changelog entries cite no design, and no other record says which design their work followed | The Work tables of `1.0.0-rc.2`, `1.0.0-preview.29`, `.27`, `.25`, `.23` and `.13` to `.2` but `.5` |
 
 ## On dev
 
