@@ -14,7 +14,10 @@ using System.Text.Json;
 /// names its process, and the browser's process list gives the processor time the process took while the frames were counted, so a
 /// renderer busy on a held script reads apart from one that stopped drawing while idle. WebKit names no page's process, so on Windows
 /// the processor time each of WebKit's processes this run started took meanwhile is read from Windows, the busiest named: a web process
-/// spinning on a script or a layout reads apart from processes all idle while the page draws nothing.
+/// spinning on a script or a layout reads apart from processes all idle while the page draws nothing. A page that answers and draws no
+/// frame over the window is waited on for its next frame for <see cref="NextFrameTimeout"/>, so a page whose frames each wait out a
+/// timeout reads apart from one whose drawing stopped: WebKit on Windows waits up to 15 seconds on the GPU process for each frame it
+/// draws, and holds every frame after one whose drawing the GPU process or the UI process never acknowledged.
 /// </remarks>
 internal static class PageAnswers
 {
@@ -23,6 +26,9 @@ internal static class PageAnswers
 
     /// <summary>How long the page's animation frames are counted.</summary>
     public static readonly TimeSpan FrameWindow = TimeSpan.FromSeconds(2);
+
+    /// <summary>How long a page that drew no frame over <see cref="FrameWindow"/> is waited on for its next frame.</summary>
+    public static readonly TimeSpan NextFrameTimeout = TimeSpan.FromSeconds(20);
 
     // How long a reading of the browser's, a DevTools session, a trace or the process list, may take.
     private static readonly TimeSpan BrowserTimeout = TimeSpan.FromSeconds(5);
@@ -58,6 +64,16 @@ internal static class PageAnswers
         })
         """;
 
+    // How many milliseconds pass until the page draws its next animation frame, or -1 where it draws none within the timeout it is given,
+    // in milliseconds.
+    private const string TimeNextFrame = """
+        timeout => new Promise(resolve => {
+            const start = performance.now();
+            requestAnimationFrame(() => resolve(Math.round(performance.now() - start)));
+            setTimeout(() => resolve(-1), timeout);
+        })
+        """;
+
     /// <summary>Reads each of <paramref name="pages"/> still open, all at once.</summary>
     /// <param name="pages">The pages the check holds open.</param>
     /// <returns>A sentence for each page read, naming the page and how it answered; a reading that fails says why.</returns>
@@ -81,7 +97,7 @@ internal static class PageAnswers
         var drawn = frames switch
         {
             null => "drew no frame",
-            0 => $"drew no frame in {FrameWindow.TotalSeconds} s",
+            0 => $"drew no frame in {FrameWindow.TotalSeconds} s{await TimeNextFrameAsync(page).ConfigureAwait(false)}",
             1 => $"drew 1 frame in {FrameWindow.TotalSeconds} s",
             _ => $"drew {frames} frames in {FrameWindow.TotalSeconds} s",
         };
@@ -132,6 +148,31 @@ internal static class PageAnswers
         catch (PlaywrightException)
         {
             return null;
+        }
+    }
+
+    // When the page that drew no frame over the window draws its next one, as a clause of the sentence naming its frames.
+    private static async Task<string> TimeNextFrameAsync(IPage page)
+    {
+        var timing = page.EvaluateAsync<int>(TimeNextFrame, NextFrameTimeout.TotalMilliseconds);
+
+        try
+        {
+            return await timing.WaitAsync(AnswerTimeout + NextFrameTimeout).ConfigureAwait(false) switch
+            {
+                < 0 => $" nor in the {NextFrameTimeout.TotalSeconds} s after",
+                var elapsed => $", its next frame drawn {(elapsed / 1000.0).ToString("0.0", CultureInfo.InvariantCulture)} s later",
+            };
+        }
+        catch (TimeoutException)
+        {
+            Observe(timing);
+
+            return $", and its next frame couldn't be timed within {(AnswerTimeout + NextFrameTimeout).TotalSeconds} s";
+        }
+        catch (PlaywrightException exception)
+        {
+            return $", and its next frame couldn't be timed: {FirstLine(exception)}";
         }
     }
 
