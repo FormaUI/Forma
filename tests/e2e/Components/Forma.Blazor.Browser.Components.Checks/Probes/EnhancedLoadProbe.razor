@@ -1,0 +1,59 @@
+@page "/{Runtime}/probe-enhanced-load"
+@attribute [StreamRendering]
+@using Forma.Blazor.Browser.Components.Checks.Authorization
+
+@* The static rendering plan's probe P2: a static page that streams three updates where its address asks, each once the host's gate for
+   the check's token and the step opens, and a form posting through enhanced form handling. The page's own script records the state the
+   page shows at each enhancedload Blazor raises. *@
+<output id="probe-enhanced-load-state">@_state</output>
+<a id="probe-enhanced-load-streaming" href="@StreamingAddress">Stream</a>
+<form method="post" @formname="probe-enhanced-load" @onsubmit="Post" data-enhance>
+    <AntiforgeryToken />
+    <label for="probe-enhanced-load-text">Text</label>
+    <input id="probe-enhanced-load-text" name="Text" value="@Text" />
+    <button type="submit">Post</button>
+</form>
+@((MarkupString)"<script src=\"_content/Forma.Blazor.Browser.Components.Checks/probes/enhanced-load.js\"></script>")
+
+@code {
+    // The page's state as it renders: ready, waiting on its first gate, a step it streamed, or what was posted.
+    private string _state = "Ready";
+
+    [Inject] private AuthorizationGates Gates { get; set; } = default!;
+
+    /// <summary>The token the steps' gates are named by, the check's own.</summary>
+    [SupplyParameterFromQuery] public string? Gate { get; set; }
+
+    /// <summary>Whether the page streams its three steps.</summary>
+    [SupplyParameterFromQuery] public bool Stream { get; set; }
+
+    /// <summary>The text the form posts.</summary>
+    [SupplyParameterFromForm] public string? Text { get; set; }
+
+    protected override Task OnInitializedAsync()
+        => Stream && Gate is not null ? StreamStepsAsync() : Task.CompletedTask;
+
+    // Each step renders as its gate opens, which a streaming render sends as an update of its own.
+    private async Task StreamStepsAsync()
+    {
+        _state = "Waiting";
+        for (var step = 1; step <= 3; step++)
+        {
+            await Gates.WaitAsync($"{Gate}-{step}");
+            _state = $"Step {step}";
+
+            // The last step renders as the initialization completes; rendering it here too would stream it twice.
+            if (step < 3)
+            {
+                StateHasChanged();
+            }
+        }
+    }
+
+    // The page itself, streaming its steps behind the gates of the token it was given.
+    private string StreamingAddress
+        => $"static/probe-enhanced-load?gate={Uri.EscapeDataString(Gate ?? string.Empty)}&stream=true";
+
+    private void Post()
+        => _state = $"Posted {Text}";
+}

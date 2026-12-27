@@ -1,0 +1,33 @@
+@page "/{Runtime}/probe-enhanced-merge"
+
+@* The static rendering plan's probe P3: a static page of numbered revisions, each a link away from the next, whose enhanced navigation
+   merges the next revision's markup into the page. It holds a field whose rendered value stays the same in every revision and one whose
+   value changes, an element the page's own script writes an attribute on, a manual popover a button opens through popovertarget, and a
+   dialog the check opens modally, as a declared behavior would, the popover and the dialog each holding the link to the next revision. *@
+<p id="probe-enhanced-merge-revision">Revision @Revision</p>
+<label for="probe-enhanced-merge-same">Same</label>
+<input id="probe-enhanced-merge-same" name="probe-enhanced-merge-same" value="Rendered" />
+<label for="probe-enhanced-merge-changed">Changed</label>
+<input id="probe-enhanced-merge-changed" name="probe-enhanced-merge-changed" value="Rendered @Revision" />
+<p id="probe-enhanced-merge-written">Written</p>
+<a id="probe-enhanced-merge-next" href="@NextAddress">Next</a>
+<button id="probe-enhanced-merge-opener" type="button" popovertarget="probe-enhanced-merge-popover">Details</button>
+<div id="probe-enhanced-merge-popover" popover="manual">
+    <a href="@NextAddress">Next</a>
+</div>
+<dialog id="probe-enhanced-merge-dialog" aria-label="Revision">
+    <a href="@NextAddress">Next</a>
+</dialog>
+@((MarkupString)"<script src=\"_content/Forma.Blazor.Browser.Components.Checks/probes/enhanced-merge.js\"></script>")
+
+@code {
+    /// <summary>The revision the address names.</summary>
+    [SupplyParameterFromQuery(Name = "revision")] public int? RevisionQuery { get; set; }
+
+    // The revision the page renders, the first where its address names none.
+    private int Revision
+        => RevisionQuery ?? 1;
+
+    private string NextAddress
+        => $"static/probe-enhanced-merge?revision={Revision + 1}";
+}
