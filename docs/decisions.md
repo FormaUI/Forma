@@ -27,6 +27,18 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## Forma takes Dev-Workflows `1.0.0-rc.8` with its next take of Dev-Workflows
+
+*December 27, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+
+- **Decision:** Forma stays on Dev-Workflows `1.0.0-rc.7`, and takes `1.0.0-rc.8`, or a later release that carries its
+  fix, with its next take of Dev-Workflows. Taking `1.0.0-rc.8` moves the pin alone, in one commit,
+  `build: take Dev-Workflows 1.0.0-rc.8`, rendered from that release's checkout, with no records conversion.
+- **Why:** `1.0.0-rc.8`'s one fix makes the tooling's import answer the Dev-Workflows module alone, and Forma's import
+  already keeps that module from the two `1.0.0-rc.7` answers. Taking it now would change `CLAUDE.md` and the project
+  rules for a fix Forma has no use for.
+- **Alternatives:** taking `1.0.0-rc.8` now, in a commit of its own.
+
 ## Every proposal stands in `docs/proposals/`, and the records trace it
 
 *December 27, 2026 · Decided by the maintainer, approving the proposal of the session taking Dev-Workflows `1.0.0-rc.7`, as that release's structure sets out · Accepted · In force*
@@ -2572,6 +2584,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Releases and packages
 
+- [Forma takes Dev-Workflows `1.0.0-rc.8` with its next take of Dev-Workflows](#forma-takes-dev-workflows-100-rc8-with-its-next-take-of-dev-workflows)
 - [`1.0.0-rc.6` takes the static rendering defects found before it](#100-rc6-takes-the-static-rendering-defects-found-before-it)
 - [The text field driver pins the interop package exactly from `1.0.0` on too](#the-text-field-driver-pins-the-interop-package-exactly-from-100-on-too)
 - [Each bUnit suite references the text field driver, which trim analysis leaves out and its reference pins](#each-bunit-suite-references-the-text-field-driver-which-trim-analysis-leaves-out-and-its-reference-pins)
