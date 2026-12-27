@@ -35,7 +35,7 @@ public sealed class ClosedMenuWeightProbeTests(BrowserHost host)
     public async Task Should_draw_a_closed_menu_s_items_hidden_and_show_them_as_its_opener_opens_it_with_no_script(int count)
     {
         // Arrange
-        var (context, page) = await OpenAsync($"static/probes/closed-menu-weight/{count}?drawn=true");
+        var (context, page) = await OpenAsync($"static/probes/closed-menu-weight?count={count}&drawn=true");
         await using var _ = context;
         var drawnItems = page.Locator("#probe-menu-drawn [role='menuitem']");
         await Assertions.Expect(drawnItems).ToHaveCountAsync(count);
@@ -54,7 +54,7 @@ public sealed class ClosedMenuWeightProbeTests(BrowserHost host)
     public async Task Should_weigh_each_drawn_item_in_the_document_and_measure_the_first_paint()
     {
         // Arrange
-        var (context, page) = await OpenAsync("static/probes/closed-menu-weight/10");
+        var (context, page) = await OpenAsync("static/probes/closed-menu-weight?count=10");
         await using var _ = context;
         var cdp = await context.NewCDPSessionAsync(page);
         var arrangements = (from slowdown in Slowdowns from count in Counts from isDrawn in DrawnStates select (Slowdown: slowdown, Count: count, IsDrawn: isDrawn)).ToList();
@@ -115,7 +115,7 @@ public sealed class ClosedMenuWeightProbeTests(BrowserHost host)
     }
 
     private static string AddressOf(int count, bool isDrawn)
-        => $"static/probes/closed-menu-weight/{count}{(isDrawn ? "?drawn=true" : string.Empty)}";
+        => $"static/probes/closed-menu-weight?count={count}{(isDrawn ? "&drawn=true" : string.Empty)}";
 
     private static string Summarize(List<double[]> samples, int index)
     {

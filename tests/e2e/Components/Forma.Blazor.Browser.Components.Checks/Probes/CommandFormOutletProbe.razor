@@ -1,10 +1,9 @@
-@page "/static/probes/command-form-outlet"
+@page "/{Runtime}/probes/command-form-outlet"
 @using Microsoft.AspNetCore.Components.Sections
 
 @* Probe P4: posting components whose forms stand in outlets at the page's end, in each arrangement of their mapping scope, two of them
    sharing one outlet, under Blazor's enhanced form handling where the address asks for it. What each binder bound shows in its form,
-   the command the page handled where the check reads it, and the order of what was done in the log. Its address names no runtime,
-   since a static post is what it probes, so the static check and the inventory pass it by. *@
+   the command the page handled where the check reads it, and the order of what was done in the log. *@
 <CascadingValue Value="_log" IsFixed="true">
     <h1>Command forms in outlets</h1>
     <CommandFormProbe Id="scope-at-component" OutletName="probe-outlet-at-component" Arrangement="CommandFormArrangement.ScopeAtComponent" Enhanced="Enhanced" OnCommand="@(command => Handle("scope-at-component", command))" />

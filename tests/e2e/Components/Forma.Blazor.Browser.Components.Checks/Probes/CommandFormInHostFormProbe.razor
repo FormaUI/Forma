@@ -1,9 +1,9 @@
-@page "/static/probes/command-form-in-host-form"
+@page "/{Runtime}/probes/command-form-in-host-form"
 @using Microsoft.AspNetCore.Components.Sections
 
 @* Probe P5: a host's form holding a posting component, whose form stands in the outlet, and a command posting through the host's form
    instead. The name the host's model holds, the command the page handled and the order of what was done show where the check reads
-   them. Its address names no runtime, since a static post is what it probes, so the static check and the inventory pass it by. *@
+   them. *@
 <CascadingValue Value="_log" IsFixed="true">
     <h1>A command form inside a host's form</h1>
     <EditForm id="host-form" Model="Model" FormName="host" OnValidSubmit="HandleHostSubmit">

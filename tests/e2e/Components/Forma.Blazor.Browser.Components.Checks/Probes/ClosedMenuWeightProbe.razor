@@ -1,9 +1,9 @@
-@page "/static/probes/closed-menu-weight/{Count:int}"
+@page "/{Runtime}/probes/closed-menu-weight"
 
-@* Probe P7: a menu of Count items as the library renders it today, its trigger and a popover drawing the items only while open. Where
-   the address asks for them drawn, the same items are also drawn while closed, as the static popover contract draws them: each by the
-   menu item component, under a menu standing in as their parent, in a closed manual popover whose opener names it. Its address names
-   no runtime, since a static page is what it weighs, so the static check and the inventory pass it by. *@
+@* Probe P7: a menu of as many items as the address's count asks for, as the library renders it today, its trigger and a popover
+   drawing the items only while open. Where the address asks for them drawn, the same items are also drawn while closed, as the static
+   popover contract draws them: each by the menu item component, under a menu standing in as their parent, in a closed manual popover
+   whose opener names it. *@
 <FormaDropDownMenu Id="probe-menu">
     <Trigger>Actions</Trigger>
     <ChildContent>@Items</ChildContent>
@@ -22,8 +22,8 @@
     // The parent the drawn items register with, which no render draws, since the menu the page renders draws its items only while open.
     private readonly FormaDropDownMenu _standInMenu = new();
 
-    /// <summary>How many items the menu holds.</summary>
-    [Parameter] public int Count { get; set; }
+    [SupplyParameterFromQuery(Name = "count")]
+    private int Count { get; set; }
 
     [SupplyParameterFromQuery(Name = "drawn")]
     private bool Drawn { get; set; }

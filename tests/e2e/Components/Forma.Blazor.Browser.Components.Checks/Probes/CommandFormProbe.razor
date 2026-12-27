@@ -4,8 +4,9 @@
 @* A posting component, a toolbar of two commands, whose submit buttons stand where it stands and name its form through their form
    attribute, and whose form, named in a mapping scope of its Id, stands in the outlet: the scope where the component stands with the
    form going through a section, or the section carrying the scope. It cascades "component" around the section, and the page "outlet"
-   around the outlet, to tell which place's cascading values reach the form. *@
-<div id="@Id" class="probe-command-strip" role="toolbar" aria-label="@Id">
+   around the outlet, to tell which place's cascading values reach the form. The strip is the probe's own stand-in, no component's, so the
+   static check passes its buttons by, those of the first of two components sharing an outlet naming a form the document lacks. *@
+<div id="@Id" class="probe-command-strip" role="toolbar" aria-label="@Id" data-check-scaffold>
     <button id="@($"{Id}-bold")" type="submit" form="@FormId" name="command" value="bold">Bold</button>
     <button id="@($"{Id}-italic")" type="submit" form="@FormId" name="command" value="italic">Italic</button>
 </div>
