@@ -27,7 +27,9 @@
 
 ## Needs a decision
 
-*None.*
+| Question | Recommendation | Affects |
+| --- | --- | --- |
+| Does Forma build a host's requests 86 and 87 now? | Yes, each on `dev` as a fix of its own, since each is a small change to one component that a check proves | [#86](requests.md#86-a-required-select-tells-its-required-through-an-element-that-may-carry-it), [#87](requests.md#87-a-combo-box-takes-an-enter-that-comes-before-its-list-opens) |
 
 ## On dev
 

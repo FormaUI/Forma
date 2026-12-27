@@ -11,6 +11,30 @@ Each request gives its need and, once it's answered, the release that answers it
 the oldest. It calls the consumer that asked a host, never naming which. A request Forma filed links the record of the
 project that answers it.
 
+## 87. A combo box takes an Enter that comes before its list opens
+
+*Open · Unscheduled*
+
+- **Need** — for a host: an Enter pressed in `FormaComboBox` just after typing chooses the option the typing matches,
+  even where it reaches .NET before the typing has opened the list.
+- **Current workaround** — a second Enter, or a press on the option, chooses it.
+- **Acceptance** — a check that delivers the typing and then the Enter before the list opens finds the matching option
+  chosen.
+- **Evidence** — on a loaded machine, typing a value that is already an option and pressing Enter left the list open
+  with that option active and nothing chosen; an Enter at once, or once the list showed, chose it. The combo box takes
+  its choose action only while its list is open with an active entry, so an Enter that comes first is dropped.
+
+## 86. A required select tells it's required through an element that may carry it
+
+*Open · Unscheduled*
+
+- **Need** — for a host: a required `FormaSelect` tells a screen reader it's required through an element ARIA allows
+  `aria-required` on. Its trigger, a `<button aria-haspopup="listbox">`, carries `aria-required="true"`, which ARIA
+  doesn't allow on a button, so axe reports `aria-allowed-attr` on every required select.
+- **Current workaround** — none; the select's visible required mark stays.
+- **Acceptance** — a required select passes axe's `aria-allowed-attr` and still tells a screen reader it's required.
+- **Evidence** — a browser walk of a host's editor holding a required select, on `1.0.0-rc.6`.
+
 <a id="a-hosts-integration-review"></a>
 
 ## 85. A host's integration reviewed against Forma's source
