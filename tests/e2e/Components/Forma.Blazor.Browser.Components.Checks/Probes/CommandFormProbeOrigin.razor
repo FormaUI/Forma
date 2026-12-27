@@ -1,0 +1,11 @@
+@inherits ComponentBase
+
+@* Where the cascading values reaching the point it stands come from, as the probe's page names the places it cascades them from. *@
+<output id="@Id">@(Origin ?? "none")</output>
+
+@code {
+    /// <summary>The element id of the output.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = default!;
+
+    [CascadingParameter(Name = "ProbeOrigin")] private string? Origin { get; set; }
+}

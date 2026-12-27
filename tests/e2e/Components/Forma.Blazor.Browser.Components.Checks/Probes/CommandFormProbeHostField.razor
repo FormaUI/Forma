@@ -1,0 +1,17 @@
+@inherits ComponentBase
+
+@* A command posting through the host's form instead: a submit button inside the host's form, whose name and value post with the host's
+   fields, and a binder of that name under no form's name, which shows what it bound. *@
+<button id="through-host" type="submit" name="command" value="archive">Archive</button>
+<output id="through-host-bound">@(Command ?? "none")</output>
+
+@code {
+    [CascadingParameter] private CommandFormProbeLog Log { get; set; } = default!;
+
+    [SupplyParameterFromForm(Name = "command")]
+    private string? Command { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+        => Log.Add($"host field bound {Command ?? "none"}");
+}

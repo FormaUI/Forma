@@ -1,0 +1,47 @@
+@inherits ComponentBase
+@using Microsoft.AspNetCore.Components.Sections
+
+@* A posting component, a toolbar of two commands, whose submit buttons stand where it stands and name its form through their form
+   attribute, and whose form, named in a mapping scope of its Id, stands in the outlet: the scope where the component stands with the
+   form going through a section, or the section carrying the scope. It cascades "component" around the section, and the page "outlet"
+   around the outlet, to tell which place's cascading values reach the form. *@
+<div id="@Id" class="probe-command-strip" role="toolbar" aria-label="@Id">
+    <button id="@($"{Id}-bold")" type="submit" form="@FormId" name="command" value="bold">Bold</button>
+    <button id="@($"{Id}-italic")" type="submit" form="@FormId" name="command" value="italic">Italic</button>
+</div>
+<CascadingValue Name="ProbeOrigin" Value="@("component")">
+    @if (Arrangement == CommandFormArrangement.ScopeAtComponent)
+    {
+        <FormMappingScope Name="@Id">
+            <CommandFormProbeBinder FormId="@FormId" OutletName="@OutletName" RendersThroughSection="true" Enhanced="Enhanced" OnCommand="OnCommand" />
+        </FormMappingScope>
+    }
+    else
+    {
+        <SectionContent SectionName="@OutletName">
+            <FormMappingScope Name="@Id">
+                <CommandFormProbeBinder FormId="@FormId" OutletName="@OutletName" Enhanced="Enhanced" OnCommand="OnCommand" />
+            </FormMappingScope>
+        </SectionContent>
+    }
+</CascadingValue>
+
+@code {
+    /// <summary>The component's id, which names its mapping scope.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = default!;
+
+    /// <summary>The section its form goes to.</summary>
+    [Parameter, EditorRequired] public string OutletName { get; set; } = default!;
+
+    /// <summary>Where the mapping scope stands.</summary>
+    [Parameter] public CommandFormArrangement Arrangement { get; set; }
+
+    /// <summary>Whether its form takes Blazor's enhanced form handling.</summary>
+    [Parameter] public bool Enhanced { get; set; }
+
+    /// <summary>The host's callback, run with the command the form posted.</summary>
+    [Parameter] public EventCallback<string?> OnCommand { get; set; }
+
+    private string FormId
+        => $"{Id}-form";
+}

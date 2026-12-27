@@ -1,0 +1,14 @@
+@inherits ComponentBase
+
+@* The probe's log, in the order its entries were added, drawn last on its page so it shows what the render before it did. *@
+<ol id="log" data-check-scaffold>
+    @foreach (var entry in Entries)
+    {
+        <li>@entry</li>
+    }
+</ol>
+
+@code {
+    /// <summary>The log's entries.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<string> Entries { get; set; } = default!;
+}

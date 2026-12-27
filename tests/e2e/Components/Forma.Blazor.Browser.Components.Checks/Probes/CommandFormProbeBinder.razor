@@ -1,0 +1,56 @@
+@inherits ComponentBase
+@using Microsoft.AspNetCore.Components.Sections
+
+@* The part of a posting component inside its mapping scope: it binds the command its form posted, under the form's name and under
+   none, and renders that form, into the outlet through a section of its own where it renders through one, or where it stands. The
+   form shows what it bound and where the cascading values reaching it came from. *@
+@if (RendersThroughSection)
+{
+    <SectionContent SectionName="@OutletName">@Form</SectionContent>
+}
+else
+{
+    @Form
+}
+
+@code {
+    /// <summary>The form's element id, which the component's buttons name in their <c>form</c> attribute.</summary>
+    [Parameter, EditorRequired] public string FormId { get; set; } = default!;
+
+    /// <summary>The section the form goes to where <see cref="RendersThroughSection"/>.</summary>
+    [Parameter, EditorRequired] public string OutletName { get; set; } = default!;
+
+    /// <summary>Whether the binder renders its form through a section of its own, rather than where it stands.</summary>
+    [Parameter] public bool RendersThroughSection { get; set; }
+
+    /// <summary>Whether the form takes Blazor's enhanced form handling.</summary>
+    [Parameter] public bool Enhanced { get; set; }
+
+    /// <summary>The host's callback, run with the command the form posted.</summary>
+    [Parameter] public EventCallback<string?> OnCommand { get; set; }
+
+    [CascadingParameter] private CommandFormProbeLog Log { get; set; } = default!;
+
+    [SupplyParameterFromForm(Name = "command", FormName = "commands")]
+    private string? Command { get; set; }
+
+    [SupplyParameterFromForm(Name = "command")]
+    private string? UnnamedCommand { get; set; }
+
+    private RenderFragment Form
+        => @<form id="@FormId" method="post" @formname="commands" @onsubmit="HandleSubmitAsync" data-enhance="@Enhanced">
+            <AntiforgeryToken />
+            <output id="@($"{FormId}-bound")">@(Command ?? "none")|@(UnnamedCommand ?? "none")</output>
+            <CommandFormProbeOrigin Id="@($"{FormId}-origin")" />
+        </form>;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+        => Log.Add($"{FormId} bound {Command ?? "none"}, unnamed {UnnamedCommand ?? "none"}");
+
+    private async Task HandleSubmitAsync()
+    {
+        Log.Add($"{FormId} submitted {Command ?? "none"}");
+        await OnCommand.InvokeAsync(Command);
+    }
+}

@@ -1,0 +1,39 @@
+@page "/static/probes/command-form-outlet"
+@using Microsoft.AspNetCore.Components.Sections
+
+@* Probe P4: posting components whose forms stand in outlets at the page's end, in each arrangement of their mapping scope, two of them
+   sharing one outlet, under Blazor's enhanced form handling where the address asks for it. What each binder bound shows in its form,
+   the command the page handled where the check reads it, and the order of what was done in the log. Its address names no runtime,
+   since a static post is what it probes, so the static check and the inventory pass it by. *@
+<CascadingValue Value="_log" IsFixed="true">
+    <h1>Command forms in outlets</h1>
+    <CommandFormProbe Id="scope-at-component" OutletName="probe-outlet-at-component" Arrangement="CommandFormArrangement.ScopeAtComponent" Enhanced="Enhanced" OnCommand="@(command => Handle("scope-at-component", command))" />
+    <CommandFormProbe Id="scope-in-outlet" OutletName="probe-outlet-in-outlet" Arrangement="CommandFormArrangement.ScopeInOutlet" Enhanced="Enhanced" OnCommand="@(command => Handle("scope-in-outlet", command))" />
+    <CommandFormProbe Id="shared-first" OutletName="probe-outlet-shared" Arrangement="CommandFormArrangement.ScopeInOutlet" Enhanced="Enhanced" OnCommand="@(command => Handle("shared-first", command))" />
+    <CommandFormProbe Id="shared-second" OutletName="probe-outlet-shared" Arrangement="CommandFormArrangement.ScopeInOutlet" Enhanced="Enhanced" OnCommand="@(command => Handle("shared-second", command))" />
+    <output id="handled">@_handled</output>
+    <CascadingValue Name="ProbeOrigin" Value="@("outlet")">
+        <div id="outlet-at-component"><SectionOutlet SectionName="probe-outlet-at-component" /></div>
+        <div id="outlet-in-outlet"><SectionOutlet SectionName="probe-outlet-in-outlet" /></div>
+        <div id="outlet-shared"><SectionOutlet SectionName="probe-outlet-shared" /></div>
+    </CascadingValue>
+    <CommandFormProbeLogView Entries="_log.Entries" />
+</CascadingValue>
+
+@code {
+    private readonly CommandFormProbeLog _log = new();
+    private string? _handled;
+
+    [SupplyParameterFromQuery(Name = "enhanced")]
+    private bool Enhanced { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+        => _log.Add("page initialized");
+
+    private void Handle(string component, string? command)
+    {
+        _log.Add($"page handled {component} {command ?? "none"}");
+        _handled = $"{component} {command ?? "none"}";
+    }
+}
