@@ -41,7 +41,8 @@ since work the browser can finish never crosses to .NET.
 - **Semantic callbacks post.** A callback whose argument round-trips as text, such as a toolbar's command, is raised
   in the render of the post that carries it. A callback carrying a browser event's arguments stays interactive.
 - **Baseline Widely Available.** A capability rests on a native feature only once Baseline lists it as widely
-  available. A newer feature may add to a capability its script carries, never carry it alone.
+  available, the popover its one named exception until then. A newer feature may add to a capability its script
+  carries, never carry it alone.
 - **No new modes or variants.** A component adapts to the render it is in. No consumer-facing setting chooses a static
   form, and no static variant of a component exists.
 
@@ -294,9 +295,14 @@ A component's semantic callback reaches .NET through a post where the render is 
   renders under its own form name, so Blazor's form handling sends the post to it and its antiforgery token travels
   with it.
 - **Where the form stands.** Outside every other form, since HTML forbids one inside another: in a form outlet the
-  host places once at the end of the body, which every component's form renders into. The component's controls name
-  their form through their `form` attribute, so a toolbar or a menu inside a host's form posts its own form. The static
-  check names a page that renders a command form and no outlet, and the server logs a `Warning` for its request.
+  host places once at the end of the body. Each component's form renders into a section of its own, named by the
+  component's `Id`, and the outlet draws one section outlet for each name a registry of the request's scope holds, since
+  one section outlet draws only the last content sent to it. The component's controls name their form through their
+  `form` attribute, so a toolbar or a menu inside a host's form posts its own form. The static check names a page that
+  renders a command form and no outlet, and the server logs a `Warning` for its request.
+- **A command posts its own form alone.** A host's form around it doesn't post with it, so what the reader typed into
+  the host's form and hadn't saved is lost. That is a known limit of a static page, as the browser's culture in a
+  native field is.
 - **The form's name is the host's `Id`.** A component with no `Id` has no name stable across the two requests, so its
   posting controls render unavailable, as today.
 - **When the callback runs.** In the render of the post that carries it, as a named form's `OnSubmit` runs, and the
@@ -463,8 +469,12 @@ No document states today which browsers Forma supports. The rule:
 
 - **Forma supports the browsers Baseline tracks:** Chrome, Edge, Firefox and Safari, on desktop and on mobile, and
   the web views built on them: WebView2, Android's web view and `WKWebView`.
-- **A capability rests on a native feature only once it is Baseline Widely Available.** The popover with its
-  `popovertarget`, `<dialog>`, container queries, `:has()` and the `form` attribute are.
+- **A capability rests on a native feature only once it is Baseline Widely Available.** `<dialog>`, container
+  queries, `:has()` and the `form` attribute are.
+- **The popover with its `popovertarget` is the rule's one named exception** until Baseline lists it as Widely
+  Available, about July 27, 2027. Every static menu and popover rests on it, and every engine Forma checks ships it.
+  A browser lacking it shows a popover's content in place, since only the browser's own popover rules hide a closed
+  popover.
 - **A newer feature may only add to a capability a script already carries in every browser.** CSS anchor positioning,
   invoker commands, `closedby`, `hidden="until-found"`, `interestfor` and the customizable select wait until they are
   widely available, and each then replaces its script path in one change, never beside it.

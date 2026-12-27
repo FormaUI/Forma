@@ -13,7 +13,7 @@ project that answers it.
 
 ## 87. A combo box takes an Enter that comes before its list opens
 
-*Open · Unscheduled*
+*In progress · Unscheduled*
 
 - **Need** — for a host: an Enter pressed in `FormaComboBox` just after typing chooses the option the typing matches,
   even where it reaches .NET before the typing has opened the list.
@@ -26,7 +26,7 @@ project that answers it.
 
 ## 86. A required select tells it's required through an element that may carry it
 
-*Open · Unscheduled*
+*In progress · Unscheduled*
 
 - **Need** — for a host: a required `FormaSelect` tells a screen reader it's required through an element ARIA allows
   `aria-required` on. Its trigger, a `<button aria-haspopup="listbox">`, carries `aria-required="true"`, which ARIA

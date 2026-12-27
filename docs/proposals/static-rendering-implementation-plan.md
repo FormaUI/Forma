@@ -8,8 +8,9 @@ S up to 2 hours, M 2 to 6, L 6 to 16, XL over 16, of implementation and tests.
 ## Status
 
 The maintainer approved the design and this plan on December 27, 2026, with each question decided as its
-recommendation stood. Phase 0 has landed, and its answers stand under [the probes](#0-the-probes). P4 refutes D2 as
-written, and P9 refutes D1 for the popover, so both go back to the maintainer before phases 7 and 1 start.
+recommendation stood. Phase 0 has landed, and its answers stand under [the probes](#0-the-probes). P4 refuted D2 as
+written, and P9 refuted D1 for the popover, and the maintainer decided both again the same day, as D1 and D2 now
+state. Phases 1, 3, 4, 11 and 13 are next, and P11 before phase 7.
 
 ## Probes
 
@@ -28,6 +29,7 @@ settles a choice before the phase that rests on it starts.
 | P8 | Can an interactive owner hide and show a popover the browser opened through `popovertarget`, on the same element, with the router's scope taking over? | Chromium and WebKit | The popover's adoption in place |
 | P9 | Which of popover with `popovertarget` on a manual popover, invoker commands, CSS anchor positioning, `closedby`, `hidden="until-found"`, `content-visibility` and `::details-content` does each supported engine ship, by Baseline's status and by a run in Firefox, Chromium and WebKit? | Lookup, then a check page in each engine | The browser rule's first list, decision D1 |
 | P10 | Does Playwright's Firefox run the components host's static pages on this machine and on CI's runners? | Firefox | Whether the static rows can take Firefox |
+| P11 | Does a section of each component's own, named by its `Id`, which an outlet draws through one `SectionOutlet` for each name a registry of the request's scope holds, render every component's command form, one a streamed update brings among them? | Chromium | The command form's outlet, decision D2 |
 
 ## Phases
 
@@ -40,7 +42,7 @@ settles a choice before the phase that rests on it starts.
 | 4 | Lists a static render draws | Nothing | M |
 | 5 | Scopes from markup and the static popover contract | Phase 1; engine step 6 for adoption | L |
 | 6 | Menus on the static popover | Phase 5; engine step 7 for adoption | L |
-| 7 | The form-post convention | P4, P5 | L |
+| 7 | The form-post convention | P4, P5, P11 | L |
 | 8 | Dialogs and the command palette | Phases 5 and 7; engine step 10 for adoption | M |
 | 9 | Composite fields and pickers | Phases 1 and 7, P6 | XL |
 | 10 | Adoption at interactive start | P1, P8; engine steps 6, 7 and 10 | L |
@@ -54,7 +56,7 @@ and phase 10 adds adoption as the engine's steps land. Altogether about 160 to 2
 
 ### 0. The probes
 
-The ten probes above, each as a page or a test the later phases keep as a check where it proves a contract. Each
+The probes P1 to P10 above, each as a page or a test the later phases keep as a check where it proves a contract. Each
 stays as a check of what the platform does: the browser checks' `Probes/` folder holds P1 to P5 and P7 to P10, and
 the integration tests of `Forma.Blazor` hold P6. A phase that changes what a probe observes changes its check with it.
 The answers:
@@ -238,17 +240,23 @@ takes it back to the maintainer before its phase starts.
 - **D1. The browsers Forma supports** follow the design's rule: Baseline Widely Available for what a capability rests
   on, a newer feature only adding to a script path, and Firefox added to the static rows. Baseline Newly Available
   was turned down. It would let a dialog open with no script through invoker commands today, at the cost of readers
-  on a Safari older than 26.2, which an iPhone's update cycle keeps in use for years. P9 refutes the rule for the
-  popover, which Baseline lists as Newly Available, and the question is before the maintainer, as
-  [the roadmap](../roadmap.md#needs-a-decision) asks.
-- **D2. A component's command form stands in a form outlet** the host places once at the end of the body, which every
-  component's form renders into, its controls naming it by their `form` attribute. A toolbar or a menu inside a host's
-  form is common, and the two alternatives, each posting component wrapping itself in its own form and refusing a
-  place inside another, and commands posting the host's own form, break there or need the host's code. The outlet
-  costs every static host one line in its layout; the static check, and a `Warning` the server logs for a request
-  whose page rendered a command form and no outlet, name a page that lacks it. P4 refutes it as written, since one
-  section outlet renders only the last content, and the question is before the maintainer, as
-  [the roadmap](../roadmap.md#needs-a-decision) asks.
+  on a Safari older than 26.2, which an iPhone's update cycle keeps in use for years. P9 showed Baseline lists the
+  popover with `popovertarget` as Newly Available, and the maintainer made it the rule's one named exception until
+  Baseline lists it as Widely Available, about July 27, 2027, as
+  [the decision](../decisions.md#the-popover-is-the-browser-rules-one-named-exception-until-its-widely-available)
+  records: every static menu and popover rests on it, every engine Forma checks ships it, and a browser lacking it
+  shows a popover's content in place.
+- **D2. A component's command form stands in a form outlet** the host places once at the end of the body, its
+  controls naming it by their `form` attribute. A toolbar or a menu inside a host's form is common, and the two
+  alternatives, each posting component wrapping itself in its own form and refusing a place inside another, and
+  commands posting the host's own form, break there or need the host's code. The outlet costs every static host one
+  line in its layout; the static check, and a `Warning` the server logs for a request whose page rendered a command
+  form and no outlet, name a page that lacks it. P4 showed one section outlet renders only the last content sent to
+  it, so each component's form renders into a section of its own, named by its `Id`, which the outlet draws through
+  one section outlet for each name a registry of the request's scope holds, as
+  [the decision](../decisions.md#a-command-form-renders-into-a-section-of-its-own-which-the-form-outlet-draws)
+  records. P11 proves it before phase 7. A command's post leaves a host's form around it unposted, as P5 showed, which
+  is recorded as a known limit of a static page.
 - **D3. A popover draws its content while closed only where the render isn't interactive,** keeping the interactive
   draw-while-open the popover design chose for large menus, unless P7 shows the cost negligible at 1,000 items, in
   which case it draws it in every mode, for one markup.

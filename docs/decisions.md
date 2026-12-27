@@ -27,9 +27,55 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
-## The static rendering design and its plan are approved, each question as its recommendation stood
+## The popover is the browser rule's one named exception until it's Widely Available
 
 *December 27, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+
+- **Decision:** the popover with its `popovertarget` is the one native feature a capability may rest on before Baseline
+  lists it as Widely Available, about July 27, 2027, as
+  [the static rendering design's supported browsers](proposals/static-rendering-design.md#supported-browsers) state.
+  Every other feature a capability rests on is Widely Available.
+- **Why:** probe P9 showed Baseline lists the popover as Newly Available since January 27, 2025, where the design held
+  it widely available. Every static menu and popover rests on it, every engine Forma checks ships it, and a browser
+  lacking it shows a popover's content in place, since only the browser's own popover rules hide a closed popover.
+- **Alternatives:** holding every static menu and popover back until July 2027; a script path for a browser without the
+  popover, which the rule's no-polyfill line turns down.
+- **Supersedes:** in part, [The static rendering design and its plan are approved, each question as its recommendation stood](#the-static-rendering-design-and-its-plan-are-approved-each-question-as-its-recommendation-stood): D1's popover.
+
+## A command form renders into a section of its own, which the form outlet draws
+
+*December 27, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+
+- **Decision:** each component's command form renders into a section of its own, named by the component's `Id`, and
+  the form outlet the host places once at the end of the body draws one section outlet for each name a registry of
+  the request's scope holds, as [the static rendering design's form-post convention](proposals/static-rendering-design.md#the-form-post-convention)
+  states. Probe P11 proves it, a component a streamed update brings among those it draws, before the plan's phase 7
+  starts. A command's post leaves a host's form around it unposted, so the reader's unsaved input there is lost, which
+  is recorded as a known limit of a static page.
+- **Why:** probe P4 showed one section outlet draws only the last content sent to it, so the outlet the approval named
+  would draw one component's form alone. The rest of the command form held in P4: a named form in a mapping scope
+  named by the `Id` takes its post, binds its command, and is posted by a button its `form` attribute names. P5 showed
+  the host's form isn't posted with a command.
+- **Alternatives:** each posting component wrapping itself in its own form, and commands posting the host's own form,
+  which the approval turned down for a toolbar or a menu inside a host's form; posting the host's form with each
+  command, which binds every unnamed command of the page and takes the host's code.
+- **Supersedes:** in part, [The static rendering design and its plan are approved, each question as its recommendation stood](#the-static-rendering-design-and-its-plan-are-approved-each-question-as-its-recommendation-stood): D2's outlet.
+
+## Requests 86 and 87 are built now, and `1.0.0-rc.7` waits for what a consumer uses
+
+*December 27, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+
+- **Decision:** a host's requests 86 and 87 are built now, each on `dev` as a fix of its own. `1.0.0-rc.7` isn't cut
+  for records and build changes alone: it's cut once the first usable phases of static rendering land, or once a host
+  needs a fix sooner, on the maintainer's word naming it.
+- **Why:** each request is a small change to one component that a check proves, and a host works around both today.
+  A release carrying records and build changes alone changes nothing a consumer uses.
+- **Alternatives:** deferring both requests until static rendering's phases reach their components; cutting
+  `1.0.0-rc.7` now.
+
+## The static rendering design and its plan are approved, each question as its recommendation stood
+
+*December 27, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · Superseded in part on December 27, 2026, by [The popover is the browser rule's one named exception until it's Widely Available](#the-popover-is-the-browser-rules-one-named-exception-until-its-widely-available): D1's popover · Superseded in part on December 27, 2026, by [A command form renders into a section of its own, which the form outlet draws](#a-command-form-renders-into-a-section-of-its-own-which-the-form-outlet-draws): D2's outlet*
 
 - **Decision:** [the static rendering design](proposals/static-rendering-design.md) and
   [its plan](proposals/static-rendering-implementation-plan.md) are approved, and each of the plan's thirteen
@@ -2603,6 +2649,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Releases and packages
 
+- [Requests 86 and 87 are built now, and `1.0.0-rc.7` waits for what a consumer uses](#requests-86-and-87-are-built-now-and-100-rc7-waits-for-what-a-consumer-uses)
 - [Forma takes Dev-Workflows `1.0.0-rc.8` with its next take of Dev-Workflows](#forma-takes-dev-workflows-100-rc8-with-its-next-take-of-dev-workflows)
 - [`1.0.0-rc.6` takes the static rendering defects found before it](#100-rc6-takes-the-static-rendering-defects-found-before-it)
 - [The text field driver pins the interop package exactly from `1.0.0` on too](#the-text-field-driver-pins-the-interop-package-exactly-from-100-on-too)
@@ -2640,6 +2687,8 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Records and the order of work
 
+- [The popover is the browser rule's one named exception until it's Widely Available](#the-popover-is-the-browser-rules-one-named-exception-until-its-widely-available)
+- [A command form renders into a section of its own, which the form outlet draws](#a-command-form-renders-into-a-section-of-its-own-which-the-form-outlet-draws)
 - [The static rendering design and its plan are approved, each question as its recommendation stood](#the-static-rendering-design-and-its-plan-are-approved-each-question-as-its-recommendation-stood)
 - [Every proposal stands in `docs/proposals/`, and the records trace it](#every-proposal-stands-in-docsproposals-and-the-records-trace-it)
 - [Static rendering becomes a first-class mode, designed before it's built](#static-rendering-becomes-a-first-class-mode-designed-before-its-built)
