@@ -1,9 +1,9 @@
-namespace Forma.Blazor.StaticPosts.Integration.Tests;
+namespace Forma.Blazor.Integration.Tests;
 
 using System.Net;
 using System.Text;
 
-using Forma.Blazor.StaticPosts.Integration.Tests.Support;
+using Forma.Blazor.Integration.Tests.Support;
 
 /// <summary>Probe P6 of the static rendering plan: what the framework's form mapping binds from a static post, in a request rendered in <c>de-DE</c>, of the values Forma's composite fields, its composer and its file pickers post.</summary>
 public sealed class StaticPostBindingTests

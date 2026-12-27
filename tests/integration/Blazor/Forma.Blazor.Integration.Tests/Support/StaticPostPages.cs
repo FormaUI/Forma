@@ -1,4 +1,4 @@
-namespace Forma.Blazor.StaticPosts.Integration.Tests.Support;
+namespace Forma.Blazor.Integration.Tests.Support;
 
 using System.Globalization;
 using System.Text;
