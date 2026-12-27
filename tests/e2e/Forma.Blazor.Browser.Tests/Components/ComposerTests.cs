@@ -1831,6 +1831,7 @@ public sealed class ComposerTests
             // Arrange — the caret after "Draft", then "Z" dragged from outside the textarea and dropped at the start of its text
             var (context, page) = await OpenAsync(host, runtime, "composer-text");
             await using var _ = context;
+            SkipGestureInEarlyRun(page);
             await AddDragSourceAsync(page);
             var editor = await PlacePlainCaretAsync(page);
             await page.Locator("#drag-source").DragToAsync(editor, new() { TargetPosition = new() { X = 4, Y = 8 } });
@@ -1851,6 +1852,7 @@ public sealed class ComposerTests
             // Arrange — "raf" of "Draft text" selected, then dragged past the end of its line
             var (context, page) = await OpenAsync(host, runtime, "composer-text");
             await using var _ = context;
+            SkipGestureInEarlyRun(page);
             var editor = await PlacePlainCaretAsync(page);
             await PressWhenEnabledAsync(editor, "ArrowLeft");
             for (var step = 0; step < 3; step++)
