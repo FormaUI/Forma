@@ -4,13 +4,13 @@
 
 **Latest release** [`1.0.0-rc.6`](../CHANGELOG.md#100-rc6) · **[On dev](#on-dev)** `1.0.0-rc.6` · [Component catalog](component-catalog.md) · [Component roadmap](component-roadmap.md) · [The features status at its last commit](https://github.com/FormaUI/Forma/blob/4fce24766f6bc1621564901d90331de91bdc8568/docs/features-status.md)
 
-**Current focus** Static rendering as a first-class mode, whose design waits for the maintainer's approval.
+**Current focus** Static rendering as a first-class mode, its design approved and its probes first.
 
 ### In progress
 
 | # | Work | Target | Stage | Next step |
 | ---: | --- | --- | --- | --- |
-| 50 | [Static rendering as a first-class mode](#work-50) | — | Awaiting approval | The maintainer's answer on the design and its plan's thirteen open questions |
+| 50 | [Static rendering as a first-class mode](#work-50) | — | Implementing | Phase 0, the probes P1 to P10 |
 
 ### Next
 
@@ -27,9 +27,7 @@
 
 ## Needs a decision
 
-| Question | Recommendation | Affects |
-| --- | --- | --- |
-| Is the static rendering design approved, with its plan's thirteen open questions? | Approve it with each question's recommendation, so the probes run first and settle the form outlet and the browser rule before the phases resting on them | #50, [the plan's open questions](proposals/static-rendering-implementation-plan.md#open-questions) |
+*None.*
 
 ## On dev
 
@@ -69,14 +67,14 @@ WebAssembly runtime.
 
 **Scope** Every component offers each of its capabilities at the lowest level that serves it in a static render: what
 the browser does natively, what a declared behavior does with no circuit, and what a link or a post carries. The design
-and its plan of fourteen phases wait for the maintainer's [approval](#needs-a-decision).
+and its plan of fourteen phases are approved, each of the plan's questions decided as its recommendation stood.
 
 **Done when**
 
 - The plan's fourteen phases have landed.
 - A check page of each component, rendered statically, offers each capability the design gives a static render.
 
-**References** [The design](proposals/static-rendering-design.md) · [its plan](proposals/static-rendering-implementation-plan.md) · [the decision](decisions.md#static-rendering-becomes-a-first-class-mode-designed-before-its-built)
+**References** [The design](proposals/static-rendering-design.md) · [its plan](proposals/static-rendering-implementation-plan.md) · [the decision](decisions.md#static-rendering-becomes-a-first-class-mode-designed-before-its-built) · [its approval](decisions.md#the-static-rendering-design-and-its-plan-are-approved-each-question-as-its-recommendation-stood)
 
 <a id="work-45"></a>
 

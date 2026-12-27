@@ -27,6 +27,25 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 | [Localization](#localization) | How locale files are read and their texts and counts written |
 | [Components and services](#components-and-services) | The other components, the interop they call and the services behind them |
 
+## The static rendering design and its plan are approved, each question as its recommendation stood
+
+*December 27, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
+
+- **Decision:** [the static rendering design](proposals/static-rendering-design.md) and
+  [its plan](proposals/static-rendering-implementation-plan.md) are approved, and each of the plan's thirteen
+  questions takes the answer it recommended, as [the plan's decisions](proposals/static-rendering-implementation-plan.md#decisions)
+  state. A component's command form renders into a form outlet the host places once at the end of the body. The
+  probes run first, as the plan's phase 0. A probe whose answer refutes a decision resting on it, as P4 could the
+  outlet's, takes that decision back to the maintainer before its phase starts. Each change the design lists to
+  another design or standard is written into that document in the change that first builds it.
+- **Why:** the design already states each recommendation where it shapes the design, but for the command form's
+  place, which it left to the plan. The probes settle the outlet, the browser rule's list and what a closed popover's
+  content costs a page before the phases resting on them start.
+- **Alternatives:** the alternatives the plan's decisions name for each question, such as Baseline Newly Available for
+  the browsers Forma supports, and a form of each component's own, or the host's form, for where the command form
+  stands.
+- **Applies to:** [Static rendering becomes a first-class mode, designed before it's built](#static-rendering-becomes-a-first-class-mode-designed-before-its-built)
+
 ## Forma takes Dev-Workflows `1.0.0-rc.8` with its next take of Dev-Workflows
 
 *December 27, 2026 · Decided by the maintainer, taking a session's recommendation · Accepted · In force*
@@ -2621,6 +2640,7 @@ names the record's areas, and [Decisions by area](#decisions-by-area), at its en
 
 ### Records and the order of work
 
+- [The static rendering design and its plan are approved, each question as its recommendation stood](#the-static-rendering-design-and-its-plan-are-approved-each-question-as-its-recommendation-stood)
 - [Every proposal stands in `docs/proposals/`, and the records trace it](#every-proposal-stands-in-docsproposals-and-the-records-trace-it)
 - [Static rendering becomes a first-class mode, designed before it's built](#static-rendering-becomes-a-first-class-mode-designed-before-its-built)
 - [A component's catalog entry is its name and one line](#a-components-catalog-entry-is-its-name-and-one-line)

@@ -7,7 +7,7 @@ browser's scripts and the requests the page makes. Authoritative for the capabil
 behaviors and the attacher, adoption at interactive start, scopes from markup, the static popover contract,
 script-owned attributes, the form-post and address conventions, script delivery, the browsers Forma supports, and how
 each is verified. The [implementation plan](static-rendering-implementation-plan.md) holds the phases, the probes and
-the open questions.
+the decisions its questions took.
 
 ## Purpose
 
@@ -293,8 +293,10 @@ A component's semantic callback reaches .NET through a post where the render is 
 - **How it posts.** The control is a submit button whose `name` and `value` carry the command, in a form the component
   renders under its own form name, so Blazor's form handling sends the post to it and its antiforgery token travels
   with it.
-- **Where the form stands.** Outside every other form, since HTML forbids one inside another. The plan settles where
-  the library renders it; the component's controls name it through their `form` attribute.
+- **Where the form stands.** Outside every other form, since HTML forbids one inside another: in a form outlet the
+  host places once at the end of the body, which every component's form renders into. The component's controls name
+  their form through their `form` attribute, so a toolbar or a menu inside a host's form posts its own form. The static
+  check names a page that renders a command form and no outlet, and the server logs a `Warning` for its request.
 - **The form's name is the host's `Id`.** A component with no `Id` has no name stable across the two requests, so its
   posting controls render unavailable, as today.
 - **When the callback runs.** In the render of the post that carries it, as a named form's `OnSubmit` runs, and the
@@ -505,6 +507,7 @@ No document states today which browsers Forma supports. The rule:
 | A submit button with a click handler stays enabled under a static render | Hosts relying on it disabled | Give it no submit type where the click alone should act |
 | The eye button's `Revealed` and a toast's removal become reports | Hosts binding `Revealed` to drive it | Read the report; set the initial state through the parameter |
 | A posting component needs its host's `Id` to post | Hosts with no `Id` on a toolbar, a menu or a dialog in a static page | Give the component an `Id` |
+| A posting component's form renders into the form outlet | Static hosts with a posting component | Place the form outlet once at the end of the layout's body |
 | A static window draws nothing | Hosts styling a hidden window statically | None needed |
 
 Each break is listed in the changelog entry of the release that carries it, with its example, as the decision on

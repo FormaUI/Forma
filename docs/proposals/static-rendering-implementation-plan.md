@@ -7,7 +7,8 @@ S up to 2 hours, M 2 to 6, L 6 to 16, XL over 16, of implementation and tests.
 
 ## Status
 
-Nothing has landed. The probes are next.
+The maintainer approved the design and this plan on December 27, 2026, with each question decided as its
+recommendation stood. Nothing has landed. The probes are next.
 
 ## Probes
 
@@ -19,7 +20,7 @@ settles a choice before the phase that rests on it starts.
 | P1 | Does the first interactive render replace the prerendered elements of an interactive root, on the Server, under WebAssembly and on both of Auto's runtimes? Does an attribute a script wrote, a listener it holds and text the reader typed survive it? | Chromium and WebKit | Whether adoption takes a declared handle in place or by key alone; whether a field's prerendered text is lost today |
 | P2 | Does `enhancedload` fire after each streamed update, and after an enhanced form post's response? | Chromium and WebKit | Whether the attacher needs a hook on streamed updates |
 | P3 | Does an enhanced update's merge keep a field's live `value` the reader edited, remove an attribute a script wrote, and keep a popover the browser opened, or a modal dialog, open on an element it keeps? | Chromium and WebKit | The script-owned attribute rule, and what the attacher writes again after an update |
-| P4 | Does a named form rendered through a `SectionContent` into a `SectionOutlet` at the body's end, inside a `FormMappingScope` named by the component's `Id`, receive its post, and does `[SupplyParameterFromForm]` bind inside it? Does a submit button associated by its `form` attribute post it, through enhanced form handling too? | Chromium | Where the command form stands, decision D2 |
+| P4 | Does a named form rendered through a `SectionContent` into a `SectionOutlet` at the body's end, inside a `FormMappingScope` named by the component's `Id`, receive its post, and does `[SupplyParameterFromForm]` bind inside it? Does a submit button associated by its `form` attribute post it, through enhanced form handling too? | Chromium | Whether the command form's outlet works, decision D2 |
 | P5 | In a post to a page that holds both a host's `EditForm` and a component's command form, which handler runs, and in what order against the host's bound model? | Chromium | Whether a command inside a host's form can post through the host's form instead |
 | P6 | Does the framework's form mapping bind an `IParsable<T>` type, `DateTimeOffset` in a time zone's companion field, `ComposerDocument` and `IBrowserFile`, from a static post? | A host test | The composite fields' posts and the file pickers' |
 | P7 | What does a static page weigh, and how long until its first paint, with a menu of 10, 100 and 1,000 items drawn while closed? | Chromium | Decision D3 |
@@ -38,11 +39,11 @@ settles a choice before the phase that rests on it starts.
 | 4 | Lists a static render draws | Nothing | M |
 | 5 | Scopes from markup and the static popover contract | Phase 1; engine step 6 for adoption | L |
 | 6 | Menus on the static popover | Phase 5; engine step 7 for adoption | L |
-| 7 | The form-post convention | P4, P5, D2 | L |
+| 7 | The form-post convention | P4, P5 | L |
 | 8 | Dialogs and the command palette | Phases 5 and 7; engine step 10 for adoption | M |
 | 9 | Composite fields and pickers | Phases 1 and 7, P6 | XL |
 | 10 | Adoption at interactive start | P1, P8; engine steps 6, 7 and 10 | L |
-| 11 | Ranking in the browser | D5 | L |
+| 11 | Ranking in the browser | Nothing | L |
 | 12 | The explorer's static browsing | Phases 3 and 6 | XL |
 | 13 | The composer's document on a static post | P6 | S |
 
@@ -160,7 +161,7 @@ design's hand-over check on the Server, under WebAssembly and on both of Auto's 
 
 ### 11. Ranking in the browser
 
-Where D5 takes it: the ranking `FormaCommandPalette`, `FormaComboBox` and `FormaMultiSelect` share becomes one script
+As D5 decides, the ranking `FormaCommandPalette`, `FormaComboBox` and `FormaMultiSelect` share becomes one script
 in every mode, over the normalized keys .NET renders into each option, with the C# ranking removed.
 
 ### 12. The explorer's static browsing
@@ -171,48 +172,47 @@ search as a GET form; files opened as links to a viewer. Every change to the cat
 ### 13. The composer's document on a static post
 
 A read-only composer, and each editor on it, posts its document unchanged in a hidden input, so a form that renders
-one and posts keeps it. Static editing stays out of scope, as D11 recommends.
+one and posts keeps it. Static editing stays out of scope, as D11 decides.
 
-## Open questions
+## Decisions
 
-Each is the maintainer's to decide; each comes with a recommendation.
+The maintainer decided each question on December 27, 2026, as its recommendation stood, as
+[the decision](../decisions.md#the-static-rendering-design-and-its-plan-are-approved-each-question-as-its-recommendation-stood)
+records. Where a decision names a probe, the probe's answer settles its condition, and a probe that refutes a decision
+takes it back to the maintainer before its phase starts.
 
-- **D1. Which browsers does Forma support?** Recommendation: the design's rule, Baseline Widely Available for what a
-  capability rests on, a newer feature only adding to a script path, and Firefox added to the static rows. The
-  alternative, Baseline Newly Available, lets a dialog open with no script through invoker commands today, at the cost
-  of readers on a Safari older than 26.2, which an iPhone's update cycle keeps in use for years.
-- **D2. Where does a component's command form stand?** Options: a form outlet the host places once at the end of the
-  body, which every component's form renders into, its controls naming it by their `form` attribute; or each posting
-  component wrapping itself in its own form, as the theme picker does, and refusing a place inside another form; or
-  commands posting the host's own form. Recommendation: the outlet, since a toolbar or a menu inside a host's form is
-  common and the other two break or need the host's code there. It costs every static host one line in its layout;
-  the static check, and a `Warning` the server logs for a request whose page rendered a command form and no outlet,
-  name a page that lacks it. P4 settles whether it works.
-- **D3. Does a popover draw its content while closed in every mode, or only where the render isn't interactive?**
-  Recommendation: only where the render isn't interactive, keeping the interactive draw-while-open the popover design
-  chose for large menus, unless P7 shows the cost negligible at 1,000 items, in which case every mode, for one markup.
-- **D4. Do script-owned states move from classes to attributes?** Recommendation: yes, the stepper's, the freeze
-  pane's and the tabs', as one break listed in the changelog, since a class Blazor renders and a script writes has two
-  owners.
-- **D5. Does query ranking move to one script in every mode?** Recommendation: yes, in phase 11, over keys .NET
-  normalizes in the reader's culture, so a static palette and combo box filter and the Server loses a round trip per
-  keystroke. Without it, a static palette lists its commands unfiltered and the combo box keeps its native select.
-- **D6. How much does a static list draw?** Recommendation: every item of a virtualizer's `Items`, a provider's first
-  window, and a data view's page with its status, with no new setting; a host bounds a large set by paging it.
-- **D7. Do native date, time and number fields stay the static form?** Recommendation: yes, as the foundations' render
-  modes already say, with the browser's culture recorded as a known limit of a static page; a script calendar or
-  parser would repeat .NET's.
-- **D8. Which callbacks post?** Recommendation: the design's rule, a semantic callback whose argument round-trips as
-  text, never one carrying a browser event's arguments, and a submit button enabled statically whatever its click
-  handler.
-- **D9. Does a toast survive a post-redirect-get?** Recommendation: not yet; a toast a post's render raises shows in
-  that response. A carrier across the redirect, such as a short-lived cookie, makes a page unshareable from a cache,
-  as the theme design weighs, and waits for a host that needs it.
-- **D10. Does the host's input policy reach a static page through the page head?** Recommendation: yes, so a host's
-  remapped keys hold on every page; its own routes stay interactive.
-- **D11. Can the rich text editor be edited statically?** Recommendation: no, for now. Its editing runs its .NET half
-  and its plugins; phase 13 keeps its document on a post.
-- **D12. Is the explorer's static browsing in scope?** Recommendation: yes, last, since it is XL and a public site
-  browsing a catalog read-only is a real use.
-- **D13. Does a component need its host's `Id` to post or be adopted?** Recommendation: yes, since nothing else is
-  stable across two requests or two renders; a component without one renders as it does today.
+- **D1. The browsers Forma supports** follow the design's rule: Baseline Widely Available for what a capability rests
+  on, a newer feature only adding to a script path, and Firefox added to the static rows. Baseline Newly Available
+  was turned down. It would let a dialog open with no script through invoker commands today, at the cost of readers
+  on a Safari older than 26.2, which an iPhone's update cycle keeps in use for years.
+- **D2. A component's command form stands in a form outlet** the host places once at the end of the body, which every
+  component's form renders into, its controls naming it by their `form` attribute. A toolbar or a menu inside a host's
+  form is common, and the two alternatives, each posting component wrapping itself in its own form and refusing a
+  place inside another, and commands posting the host's own form, break there or need the host's code. The outlet
+  costs every static host one line in its layout; the static check, and a `Warning` the server logs for a request
+  whose page rendered a command form and no outlet, name a page that lacks it. P4 settles whether it works.
+- **D3. A popover draws its content while closed only where the render isn't interactive,** keeping the interactive
+  draw-while-open the popover design chose for large menus, unless P7 shows the cost negligible at 1,000 items, in
+  which case it draws it in every mode, for one markup.
+- **D4. Script-owned states move from classes to attributes,** the stepper's, the freeze pane's and the tabs', as one
+  break listed in the changelog, since a class Blazor renders and a script writes has two owners.
+- **D5. Query ranking moves to one script in every mode,** in phase 11, over keys .NET normalizes in the reader's
+  culture, so a static palette and combo box filter and the Server loses a round trip per keystroke.
+- **D6. A static list draws** every item of a virtualizer's `Items`, a provider's first window, and a data view's page
+  with its status, with no new setting; a host bounds a large set by paging it.
+- **D7. Native date, time and number fields stay the static form,** as the foundations' render modes already say,
+  with the browser's culture recorded as a known limit of a static page; a script calendar or parser would repeat
+  .NET's.
+- **D8. What posts** is the design's rule: a semantic callback whose argument round-trips as text, never one carrying
+  a browser event's arguments, and a submit button enabled statically whatever its click handler.
+- **D9. A toast doesn't survive a post-redirect-get;** a toast a post's render raises shows in that response. A
+  carrier across the redirect, such as a short-lived cookie, makes a page unshareable from a cache, as the theme
+  design weighs, and waits for a host that needs it.
+- **D10. The host's input policy reaches a static page through the page head,** so a host's remapped keys hold on
+  every page; its own routes stay interactive.
+- **D11. The rich text editor isn't edited statically.** Its editing runs its .NET half and its plugins; phase 13
+  keeps its document on a post.
+- **D12. The explorer's static browsing is in scope,** last, since it is XL and a public site browsing a catalog
+  read-only is a real use.
+- **D13. A component needs its host's `Id` to post or be adopted,** since nothing else is stable across two requests
+  or two renders; a component without one renders as it does today.
