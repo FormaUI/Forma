@@ -11,6 +11,24 @@ Each request gives its need and, once it's answered, the release that answers it
 the oldest. It calls the consumer that asked a host, never naming which. A request Forma filed links the record of the
 project that answers it.
 
+## 88. A data view keeps its items when its provider is the same method again
+
+*Answered · `1.0.0-rc.7`*
+
+- **Need** — for a host: `FormaDataView` keeps the items it loaded when a draw hands it an `ItemsProvider` equal to the
+  one it loaded from. A provider given as a method, `ItemsProvider="ProvideAsync"`, is a new delegate at each draw,
+  which the data view compared by reference, so each draw of the host's page asked the provider again, and an
+  appending view started over at its first page.
+- **Current workaround** — a provider held in a field, which keeps its items.
+- **Acceptance** — a data view keeps its items and its appended pages when a draw hands it a provider equal to the
+  last, proven by a test that gives the provider as a method.
+- **Evidence** — a data view of 10 items, 2 to a page, appending manually, showed 4 after `LoadMoreAsync`. A draw of
+  its host left 2 and asked the provider once more, where the same provider held in a field kept 4 and asked nothing.
+- **Answered in** — [`1.0.0-rc.7`](../CHANGELOG.md#100-rc7): the data view tells two providers apart as delegates
+  compare, by their method and their target, and two `ItemKey` delegates the same way. A key given as a method had
+  sent a selection the host leaves unbound back to `SelectedItems` at each draw. Tests give each as a method, draw the
+  data view again, and find the appended pages and the selection kept.
+
 ## 87. A combo box takes an Enter that comes before its list opens
 
 *Answered · `1.0.0-rc.7`*

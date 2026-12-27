@@ -1188,6 +1188,35 @@
         }
 
         [Fact]
+        public async Task Should_keep_a_selection_the_host_does_not_bind_when_the_host_renders_its_key_as_the_same_method_again()
+        {
+            // Arrange — the key given as a method, the host passing no selection, and a press selecting the second item
+            using var ctx = new FormaDataViewTests();
+            var products = new[] { new Product(1, "Hammer"), new Product(2, "Atlas") }.AsQueryable();
+            var keys = new ProductKeys("product-");
+            var cut = ctx.Render(
+                @<FormaDataView Items="products" ItemKey="keys.KeyOf" EnablePagination="false" EnableItemSelection="true" ItemName="@(product => product.Name)">
+                    <FormaDataList TItem="Product" />
+                </FormaDataView>);
+            Assert.Equal(2, cut.FindAll("[role=listitem]").Count);
+            var engine = cut.FindComponent<FormaDataView<Product>>();
+            var token = int.Parse(cut.FindAll("[data-item]")[1].GetAttribute("data-item")!, System.Globalization.CultureInfo.InvariantCulture);
+            await engine.InvokeAsync(() => engine.Instance.HandleSelectAsync(token, isAdditive: false));
+
+            // Act — the host renders again, handing over the method as a new delegate
+            engine.Render(parameters => parameters.Add(view => view.ItemKey, keys.KeyOf));
+
+            // Assert
+            Assert.Equal(1, engine.Instance.SelectedCount);
+        }
+
+        private sealed class ProductKeys(string prefix)
+        {
+            public object KeyOf(Product product)
+                => prefix + product.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        [Fact]
         public void Should_draw_an_item_again_once_the_host_hands_over_a_selection_without_it()
         {
             // Arrange — the host's selection holding the second card
@@ -2269,6 +2298,27 @@
                 () => Assert.Equal([(0, 2), (2, 2)], source.Requests),
                 () => Assert.Equal("Showing 4 of 5", cut.Find(".forma-data-view-status").TextContent.Trim()),
                 () => Assert.Empty(cut.FindAll(".forma-data-view-pagination, .forma-pagination")));
+        }
+
+        [Fact]
+        public async Task Should_keep_the_pages_it_appended_when_the_host_renders_its_provider_as_the_same_method_again()
+        {
+            // Arrange — the provider given as a method, and the next page appended
+            using var ctx = new FormaDataViewTests();
+            var source = new Source(Shown("a", "b", "c", "d", "e"));
+            var cut = Render(ctx, source);
+            Assert.Equal(2, GetNames(cut).Count);
+            await cut.Find(".forma-data-view-more button").ClickAsync(new MouseEventArgs());
+            Assert.Equal(4, GetNames(cut).Count);
+            var engine = cut.FindComponent<FormaDataView<Entry>>();
+
+            // Act — the host renders again, handing over the method as a new delegate
+            engine.Render(parameters => parameters.Add(view => view.ItemsProvider, source.ProvideAsync));
+
+            // Assert
+            Assert.Multiple(
+                () => Assert.Equal(["a", "b", "c", "d"], GetNames(cut)),
+                () => Assert.Equal([(0, 2), (2, 2)], source.Requests));
         }
 
         [Fact]

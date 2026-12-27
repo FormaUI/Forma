@@ -40,6 +40,7 @@
 | 64 | A watchdog finding work that stopped, `Watch-Work`, which Dev-Workflows `1.0.0-rc.7` carries, as [request 80](requests.md#80-a-watchdog-finds-work-that-stopped-progressing) asked | — | — |
 | 66 | A required select, multi-select or date picker telling it's required through its trigger's description, as [a host's request 86](requests.md#86-a-required-select-tells-its-required-through-an-element-that-may-carry-it) asked | — | — |
 | 67 | An Enter pressed in a combo box before its list's keys reach the page choosing the option its text names, as [a host's request 87](requests.md#87-a-combo-box-takes-an-enter-that-comes-before-its-list-opens) asked | — | — |
+| 70 | A data view keeping its items, its appended pages and its selection when the host draws its provider or its key again as the same method, as [a host's request 88](requests.md#88-a-data-view-keeps-its-items-when-its-provider-is-the-same-method-again) asked | — | — |
 
 ## Outstanding work
 

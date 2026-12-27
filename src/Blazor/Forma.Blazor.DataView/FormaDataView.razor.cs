@@ -748,8 +748,9 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         _selectionBounds = new SelectionBounds(CheckedSelectionOptions.Minimum, CheckedSelectionOptions.Maximum);
         _selectionBounds.Validate();
 
-        // The selection is kept by key, so an item re-fetched as an equal copy is still the item that was selected.
-        var keyChanged = !ReferenceEquals(_keyedBy, ItemKey);
+        // The selection is kept by key, so an item re-fetched as an equal copy is still the item that was selected. A key given as a
+        // method is a new delegate at each draw, equal to the last.
+        var keyChanged = !Equals(_keyedBy, ItemKey);
         if (keyChanged)
         {
             _keyedBy = ItemKey;
@@ -842,7 +843,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
 
         var source = (object?)Items ?? ItemsProvider;
 
-        if (!ReferenceEquals(source, _loadedSource)
+        if (!IsLoadedSource(source)
             || _loadedPage != _page
             || _loadedPageSize != PageSize
             || _loadedPagination != EnablePagination
@@ -867,6 +868,11 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         await CountOutsideSelectionAsync();
         await RevealCurrentAsync();
     }
+
+    // Whether the source is the one the items came from: a queryable by reference alone, and a provider as delegates compare, so a
+    // provider given as a method, a new delegate at each draw, is the one it was.
+    private bool IsLoadedSource(object? source)
+        => source is Delegate provider ? provider.Equals(_loadedSource) : ReferenceEquals(source, _loadedSource);
 
     // A master box reaching the set checks only once every member of it is selected, so the set is read for the items a selection the
     // host handed over holds outside it; a selection the data view made holds only the items it showed.
@@ -2680,7 +2686,7 @@ public sealed partial class FormaDataView<TItem> : FormaElementBase, IDataView<T
         // again; the nodes the reader opened stay open, and their children go on showing until the answer comes. A fresh state per
         // node leaves an answer still on its way from the source as it was nowhere to land, and the node it was for is asked again.
         object sortToken = (_sortName, _sortDirection);
-        var areNodesStale = asksNodesAgain || !ReferenceEquals(_loadedSource, source) || !Equals(_loadedSortToken, sortToken);
+        var areNodesStale = asksNodesAgain || !IsLoadedSource(source) || !Equals(_loadedSortToken, sortToken);
 
         if (areNodesStale)
         {

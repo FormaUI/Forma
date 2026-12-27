@@ -6,6 +6,26 @@
 
 *Unreleased*
 
+### Breaking changes
+
+- **`FormaDataView`** tells two providers apart as delegates compare, by their method and their target, as
+  [the data view design](docs/proposals/data-view-design.md#the-source) sets out. A provider given as a method,
+  `ItemsProvider="ProvideAsync"`, is a new delegate at each draw, which the data view took for a new source, so every
+  draw of the host's page asked the provider again and an appending view started over at its first page. It now keeps
+  the items it shows and the pages it appended until the host hands it a different provider or refreshes it. This
+  answers [a host's request 88](docs/requests.md#88-a-data-view-keeps-its-items-when-its-provider-is-the-same-method-again),
+  and breaks what `1.0.0-rc.6` allowed.
+  - **Migration** — A provider that reads the page's own inputs, such as a search's text, is asked again through
+    `RefreshDataAsync` when they change, where the page drawing again asked it:
+
+    ```csharp
+    private async Task SearchAsync(string text)
+    {
+        _search = text;
+        await _orders.RefreshDataAsync();
+    }
+    ```
+
 ### Fixed issues
 
 - **A required `FormaSelect`, `FormaMultiSelect`, `FormaDatePicker` and `FormaDateTimePicker`** tell a screen reader
@@ -19,6 +39,10 @@
   which committed its text, and the list then opened with that option active and nothing chosen. Text naming no option
   exactly stays in the field, its list open on it. This answers
   [a host's request 87](docs/requests.md#87-a-combo-box-takes-an-enter-that-comes-before-its-list-opens).
+- **A selection made in `FormaDataView` while the host leaves `SelectedItems` unbound** stays when the host draws the
+  data view again with its `ItemKey` given as a method. Each draw took the method's new delegate for a new key, and the
+  selection went back to `SelectedItems`. It's part of
+  [a host's request 88](docs/requests.md#88-a-data-view-keeps-its-items-when-its-provider-is-the-same-method-again).
 
 ## `1.0.0-rc.6`
 

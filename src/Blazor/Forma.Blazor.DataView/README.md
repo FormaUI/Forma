@@ -265,6 +265,11 @@ private async ValueTask<DataViewPage<Order>> ProvideOrdersAsync(DataViewRequest<
 }
 ```
 
+The data view asks its provider again when it's handed a different one. A provider given as a
+method, as here, is the same one at each render, so a page drawing again keeps the items shown
+and the pages appended. A provider that reads the page's own inputs, such as a search's text, is
+asked again through `RefreshDataAsync` when they change.
+
 ## Grouping and virtualization
 
 `GroupBy` folds the items under headings, each of which the reader can collapse:

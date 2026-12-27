@@ -248,13 +248,16 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
     // The folders that start open in the sidebar, every one holding folders, made again for a new set of folders.
     private (CatalogFolderTree Tree, IReadOnlyCollection<object> Keys)? _openFolderKeys;
 
-    // What the data view reads the content from, and the provider it is handed, made again when the items, the provider or the folders
-    // the explorer is given change, which the data view reads as a new source.
+    // What the data view reads the content from, and the provider it is handed, which reads the items, the provider and the folders the
+    // explorer is given, so the data view is refreshed when they change.
     private ExplorerDataViewSource _source = default!;
 
     private DataViewItemsProvider<ICatalogItem> _contentProvider = default!;
 
     private (IReadOnlyList<ICatalogItem>? Items, ICatalogProvider? Provider, IReadOnlyList<ICatalogItem>? Folders) _contentBasis;
+
+    // Whether the items, the provider or the folders changed since the data view last read them.
+    private bool _isContentReplaced;
 
     // The files of the items the explorer holds, kept while the items are.
     private CatalogListProvider? _heldProvider;
@@ -602,12 +605,17 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
 
         _paramStateTracker.Apply();
 
-        // A new list, provider or set of folders is a new source, which the data view asks again, keeping what the reader did.
-        if (_contentProvider is null || !ReferenceEquals(_contentBasis.Items, Items) || !ReferenceEquals(_contentBasis.Provider, ItemsProvider) || !ReferenceEquals(_contentBasis.Folders, Folders))
+        // A new list, provider or set of folders is read again by the data view, keeping what the reader did.
+        if (_contentProvider is null)
         {
-            _contentBasis = (Items, ItemsProvider, Folders);
             _contentProvider = _source.ProvideAsync;
         }
+        else if (!ReferenceEquals(_contentBasis.Items, Items) || !ReferenceEquals(_contentBasis.Provider, ItemsProvider) || !ReferenceEquals(_contentBasis.Folders, Folders))
+        {
+            _isContentReplaced = true;
+        }
+
+        _contentBasis = (Items, ItemsProvider, Folders);
 
 
         _itemManager.Actions = Actions;
@@ -651,8 +659,12 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
     /// <inheritdoc />
     protected override async Task OnParametersSetAsync()
     {
+        var isContentReplaced = _isContentReplaced;
+        _isContentReplaced = false;
+
         // A grouping, a sort or kinds listed that the host sets order or narrow the store's answer anew, so the content starts again; the
-        // first parameters are the ones the data view first asks in.
+        // first parameters are the ones the data view first asks in. Starting again reads the content anew, which new items, a new provider
+        // or new folders otherwise have the data view read.
         if (_queriedBasis is null)
         {
             _queriedBasis = QueryBasis;
@@ -660,6 +672,10 @@ public sealed partial class FormaExplorer : FormaElementBase, IExplorerView, IEx
         else if (_queriedBasis != QueryBasis)
         {
             await RestartContentAsync();
+        }
+        else if (isContentReplaced && DataView is { } view)
+        {
+            await view.RefreshDataAsync();
         }
     }
 

@@ -145,14 +145,17 @@ queryable and counts and reads it asynchronously; the library registers an in-me
 that handles every queryable, and a host registers its store's ahead of it so a query
 backed by a database runs there without blocking the user scope's renderer.
 
-A new `Items` queryable, or a new provider, is a new source, which the engine asks again,
+A new `Items` queryable, or a different provider, is a new source, which the engine asks again,
 keeping what the reader did: the selection, the page, the current node, and the nodes
 opened in a tree, whose children go on showing until the new source answers for them. A
 page therefore keeps one queryable across its renders until its set changes; one built in
-markup is asked again on every render of the page. The engine tells two sources apart by
+markup is asked again on every render of the page. The engine tells two queryables apart by
 reference alone, since a comparison of two queries that missed a changed captured value
 would show stale items; a page that builds its query from its own inputs builds it again
-when they change.
+when they change. It tells two providers apart as delegates compare, by their method and
+target, so a provider given as a method, a new delegate at each render, stays one source
+across the page's renders; a page whose provider reads its own inputs asks it again through
+`RefreshDataAsync` when they change.
 
 `ItemsProvider` is a delegate the engine calls with a **request**, the start index, the
 count, the sort and a cancellation token, which can apply its sort to a queryable the
