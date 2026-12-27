@@ -27,7 +27,9 @@
 
 ## Needs a decision
 
-*None.*
+| Question | Recommendation | Affects |
+| --- | --- | --- |
+| How does a text field take an Enter pressed before Forma's scripts load? The edits script hears a field's `change` only once it attaches, so an Enter pressed in `FormaComboBox` before then leaves the list open on the option the typed text names, with nothing chosen, as a probe showed in both early runtimes | The edits take a `change` that Blazor's own event brings before they listen as the commit they would have sent, since Blazor's events run before any Forma script loads. The input router's early key hold can't serve: a key it raises again is synthetic, and the browser does nothing for it | [Request 87](requests.md#87-a-combo-box-takes-an-enter-that-comes-before-its-list-opens), and every text field the edits drive |
 
 ## On dev
 
