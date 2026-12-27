@@ -39,7 +39,7 @@ src/Blazor/
 
 ## Build order
 
-The components still to build, in the order dependency and reuse suggest. What is in progress finishes before the next starts, and none starts while the maintainer holds new components, as [the decision record](../DECISIONS.md#no-new-component-starts-for-now) states.
+The components still to build, in the order dependency and reuse suggest. What is in progress finishes before the next starts, and none starts while the maintainer holds new components, as [the decision record](decisions.md#no-new-component-starts-for-now) states.
 
 | Order | Components | Rationale |
 |---|---|---|
@@ -49,14 +49,14 @@ The components still to build, in the order dependency and reuse suggest. What i
 | 4 | `FormaContextMenu` | A shortcut to the overflow menu's actions, once there is a menu worth opening that way |
 | 5 | `FormaMediaPicker` | The second type-restricted skin over `FormaFilePicker`, beside `FormaImagePicker` |
 | 6 | `FormaLaunchBar` | The bar a workspace is launched from, beside the rest area |
-| 7 | `FormaGallery` | A media-only surface built on the data view, so it comes after the data view and before the editor its tiles launch — see [the gallery design](accepted/gallery-design.md) |
+| 7 | `FormaGallery` | A media-only surface built on the data view, so it comes after the data view and before the editor its tiles launch — see [the gallery design](proposals/gallery-design.md) |
 | 8 | `FormaImageEditor` | The heaviest media component and the last, since it needs the surfaces above to launch it |
 
 ## Components
 
 ### `FormaAddButton`
 
-An icon button for adding. Its design is [icon-buttons-design.md](accepted/icon-buttons-design.md).
+An icon button for adding. Its design is [icon-buttons-design.md](proposals/icon-buttons-design.md).
 
 ### `FormaContextMenu`
 
@@ -64,7 +64,7 @@ The drop-down menu's panel opened as a context menu, a shortcut to actions reach
 
 ### `FormaDeleteButton`
 
-An icon button for deleting. Its design is [icon-buttons-design.md](accepted/icon-buttons-design.md).
+An icon button for deleting. Its design is [icon-buttons-design.md](proposals/icon-buttons-design.md).
 
 ### `FormaDesignPicker`
 
@@ -72,11 +72,11 @@ A grid of design cards with a preview image, applied after confirmation.
 
 ### `FormaDuplicateButton`
 
-An icon button for duplicating. Its design is [icon-buttons-design.md](accepted/icon-buttons-design.md).
+An icon button for duplicating. Its design is [icon-buttons-design.md](proposals/icon-buttons-design.md).
 
 ### `FormaEditButton`
 
-An icon button for editing. Its design is [icon-buttons-design.md](accepted/icon-buttons-design.md).
+An icon button for editing. Its design is [icon-buttons-design.md](proposals/icon-buttons-design.md).
 
 ### `FormaExportButton`
 
@@ -92,19 +92,19 @@ A searchable grid of fonts in a dialog, each cell set in the font it names.
 
 ### `FormaGallery`
 
-A media-only browsing surface: every image and video as a thumbnail, and folders as collections. Its design is [gallery-design.md](accepted/gallery-design.md).
+A media-only browsing surface: every image and video as a thumbnail, and folders as collections. Its design is [gallery-design.md](proposals/gallery-design.md).
 
 ### `FormaImageEditor`
 
-Crops, rotates, flips and resizes an image, describing the edit for the host to perform. Its design is [image-editor-design.md](accepted/image-editor-design.md).
+Crops, rotates, flips and resizes an image, describing the edit for the host to perform. Its design is [image-editor-design.md](proposals/image-editor-design.md).
 
 ### `FormaLaunchBar`
 
-The bar a workspace's applications are launched from, hosting the rest area beside its launchers. Its design is [window-design.md](accepted/window-design.md).
+The bar a workspace's applications are launched from, hosting the rest area beside its launchers. Its design is [window-design.md](proposals/window-design.md).
 
 ### `FormaMediaPicker`
 
-A file picker pinned to image, video and audio types. Its design is [resources-design.md](accepted/resources-design.md).
+A file picker pinned to image, video and audio types. Its design is [resources-design.md](proposals/resources-design.md).
 
 ### `FormaNotesEditor`
 
@@ -120,16 +120,16 @@ An editor for a product's option types and their values, each row's fields follo
 
 ### `FormaPublishButton`
 
-A stateful icon button for publishing and unpublishing. Its design is [icon-buttons-design.md](accepted/icon-buttons-design.md).
+A stateful icon button for publishing and unpublishing. Its design is [icon-buttons-design.md](proposals/icon-buttons-design.md).
 
 ### `FormaRefreshButton`
 
-An icon button for refreshing, with a busy state. Its design is [icon-buttons-design.md](accepted/icon-buttons-design.md).
+An icon button for refreshing, with a busy state. Its design is [icon-buttons-design.md](proposals/icon-buttons-design.md).
 
 ### `FormaShareButton`
 
-An icon button for sharing. Its design is [icon-buttons-design.md](accepted/icon-buttons-design.md).
+An icon button for sharing. Its design is [icon-buttons-design.md](proposals/icon-buttons-design.md).
 
 ### `FormaUpdateButton`
 
-An icon button committing an inline edit. Its design is [icon-buttons-design.md](accepted/icon-buttons-design.md).
+An icon button committing an inline edit. Its design is [icon-buttons-design.md](proposals/icon-buttons-design.md).

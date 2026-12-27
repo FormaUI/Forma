@@ -143,7 +143,7 @@ gray scale and the ink, `--chart-grid-color`, `--chart-baseline-color` and `--ch
 `--chart-surface-color` is the backdrop a chart stands on, which rings a marker. `--chart-plot-block-size`
 sets the plot's height.
 
-The [charts design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/accepted/charts-design.md) describes the
+The [charts design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/proposals/charts-design.md) describes the
 charts in full.
 
 ## License

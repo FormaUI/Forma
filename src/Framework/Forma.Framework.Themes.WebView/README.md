@@ -3,7 +3,7 @@
 One theme choice for a whole application, across every web view in every native window. The application reads its store
 once as it starts, keeps each choice there as it changes, and every document a web view creates draws the choice in
 force from its first paint, as
-[the theme design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/accepted/theme-design.md#a-blazor-hybrid-web-view) sets out. It
+[the theme design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/proposals/theme-design.md#a-blazor-hybrid-web-view) sets out. It
 works with any web view that implements `IWebViewDocuments`: one that installs a script to run as each document is
 created, and runs a script in the document it shows.
 

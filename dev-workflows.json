@@ -6,7 +6,6 @@
         ]
     },
     "sdkTaker": {},
-    "packageVersioning": "individual",
     "release": {
         "gateWorkflow": "full.yml",
         "versionCommand": "Import-Module ./scripts/build/Forma.Build.psd1; (Initialize-BuildContext).Version",

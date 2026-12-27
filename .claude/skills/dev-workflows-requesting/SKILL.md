@@ -5,7 +5,7 @@ description: How one project asks another for a change and takes the release tha
 
 # Requesting
 
-[Requests](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.6/docs/requests.md) sets out the rules:
+[Requests](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.7/docs/requesting.md) sets out the rules:
 filing a request, pre-testing a candidate, release notes and taking a release. This skill says how. The project that
 asks is the consumer, and the project that makes the change is the producer.
 
@@ -46,6 +46,17 @@ working around it in silence.
 6. **Tell the known consumers** once the release is published, naming the version and the consumers it concerns, and
    why: each whose request it answers, and each it fixes a failure or a security flaw for. The others stay on the
    release they pin.
+
+## Asking what a release needs
+
+Before a release's candidate is cut:
+
+1. **Send each known consumer's session the question:** what does it need of the release that no request records yet,
+   a gap, a failure, or something a rule or the tooling makes slow or hard? Name what the release already carries.
+2. **File each need it names as a request,** and recommend to the maintainer carrying each one that can be ready in
+   the release.
+3. **Cut the candidate only once the maintainer has decided every request filed by then,** and release it only once
+   every request filed during its pre-tests is decided too.
 
 ## Pre-testing a candidate
 
@@ -98,7 +109,7 @@ Before the producer releases a candidate, each known consumer that uses what it 
      for each build, and run by the path it returns, never through the tool manifest, whose tool resolver cache can
      run an earlier build of the same version. The consumer removes the folder once the round ends.
    - **A tip build** stands in for a packed candidate where the producer publishes
-     [tip builds](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.6/docs/versions.md#tip): its
+     [tip builds](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.7/docs/versions.md#tip): its
      nightly run builds the candidate's commit, and the consumer takes that build from the producer's GitHub feed.
    - **A GitHub Action or a reusable workflow,** in a commit on a branch of its own, with the candidate's commit
      pinned in place of the release's:
@@ -151,10 +162,12 @@ Before the producer releases a candidate, each known consumer that uses what it 
   Actions and reusable workflows its workflows call, the rules and skills its sessions read, the links its documents
   give to the release's documents, the tooling its scripts import or run and the commands it runs. Never pin one part
   beside a part of an earlier release.
-  - Move every link to the release's documents, except one that names its release for what that release did. What
-    the link's sentence says decides, wherever it sits:
+  - Move every link to the release's documents outside a record's entries, in `CHANGELOG.md`, `docs/decisions.md`,
+    `docs/requests.md` or a root `<SUBJECT>-HISTORY.md`, as the documents check holds it. Outside them, link what an
+    earlier release did through that release's entry in Dev-Workflows' changelog, at the release the project follows.
+  - In a record's entries, let what the link's sentence says decide:
     - move a link in a statement of what holds now, such as one to the release the project follows or to a rule it
-      follows, in a decision in force too;
+      follows, in a decision in force;
     - keep a link in an account of what happened at its release, such as one to an earlier release the project took
       or to a feature or a rule as that release had it, in a changelog entry or a decision in force alike;
     - keep every link of a superseded decision at its release.

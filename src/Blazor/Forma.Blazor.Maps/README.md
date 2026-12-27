@@ -178,7 +178,7 @@ to solid, so the classes read in order without color, and the legend's keys repe
 value stays plain, and the borders take the text color, but for the two densest classes', which take the surface, so
 neighbors in those classes stay apart.
 
-The [world map design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/accepted/world-map-design.md) describes the map in full.
+The [world map design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/proposals/world-map-design.md) describes the map in full.
 
 ## License
 

@@ -1143,7 +1143,7 @@ try {
         @{
             Check     = & $plan @('tests/e2e/Forma.Blazor.Browser.Tests/Components/MenusTests.cs')
             Component = & $plan @('src/Blazor/Forma.Blazor/Components/Menus/FormaDropDownMenu.razor.cs')
-            Document  = & $plan @('docs/accepted/verification-design.md', 'scripts/build/loop.ps1')
+            Document  = & $plan @('docs/proposals/verification-design.md', 'scripts/build/loop.ps1')
             Automation = & $plan @('dev-workflows.json')
             Props     = & $plan @('Directory.Build.props')
             Project   = & $plan @('tests/e2e/Forma.Blazor.Browser.Tests/Forma.Blazor.Browser.Tests.csproj')
@@ -1273,7 +1273,7 @@ try {
             Check     = & $names @('tests/e2e/Forma.Blazor.Browser.Tests/Components/MenusTests.cs')
             Page      = & $names @('tests/e2e/Components/Forma.Blazor.Browser.Components.Checks/Menus/OverflowMenuCheck.razor')
             Component = & $names @('src/Blazor/Forma.Blazor/Components/Menus/FormaOverflowMenu.razor.cs')
-            Document  = & $names @('docs/accepted/verification-design.md')
+            Document  = & $names @('docs/proposals/verification-design.md')
             ReadDocument = & $names @('docs/component-catalog.md')
             Automation = & $names @('dev-workflows.json')
             Build     = & $names @('scripts/build/Forma.Build.psm1', 'build.ps1')
@@ -2156,6 +2156,22 @@ finally {
     Remove-Item -LiteralPath $setFolder -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# The tooling is imported out of the Dev-Workflows release the repository follows as its one module, whose commands a
+# caller runs, whatever else the release's manifest loads beside it.
+$toolingName = "the tooling's import answers the Dev-Workflows module alone, whose commands a caller runs"
+
+try {
+    $imported = @(Import-DevWorkflowsModule -RepositoryRoot $repositoryRoot)
+    $wrong = @(
+        if ($imported.Count -ne 1) { "the import answered $($imported.Count) modules, $($imported.Name -join ', '), where it should answer one" }
+        elseif ($imported[0].Name -ne 'Dev-Workflows') { "the import answered $($imported[0].Name), where it should answer Dev-Workflows" }
+        elseif (-not $imported[0].ExportedCommands['Invoke-HeavyRun']) { 'the module it answered exports no Invoke-HeavyRun' }
+    )
+    $toolingImport = [pscustomobject]@{ Name = $toolingName; Passed = $wrong.Count -eq 0; Problems = $wrong; Output = '' }
+}
+catch {
+    $toolingImport = [pscustomobject]@{ Name = $toolingName; Passed = $false; Problems = @("the check could not be made: $($_.Exception.Message)"); Output = '' }
+}
 
 # The emulator's lifetime is held against stand-ins for the SDK's adb and emulator, which record what they are asked: an
 # emulator a run boots is stopped through adb once the run ends, passed or failed, and one the run found running is left
@@ -2256,7 +2272,7 @@ finally {
 }
 
 # The checks run for real, beside the described cases above.
-$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $sync, $emulatorLifetime)
+$realRuns = @($guard, $cleaning, $progress, $feed, $stepOutput, $shipped, $shuffle, $packageFiles, $examplePackages, $examplePaths, $checkRates, $checkReports, $checkOutcome, $exampleOpeners, $checkShares, $loopBuild, $loopTime, $checkMap, $affected, $sameName, $implementer, $hostImplementer, $scriptModule, $scriptNamer, $privateType, $namingText, $container, $ownBase, $partialParts, $checksOnly, $orphanModule, $unbalanced, $markupNested, $stableReasons, $tree, $relayCheck, $linuxStep, $linuxRunWords, $packageBaselines, $packageSet, $toolingImport, $sync, $emulatorLifetime)
 
 foreach ($check in $realRuns) {
     $mark = if ($check.Passed) { 'ok  ' } else { 'FAIL' }

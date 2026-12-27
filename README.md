@@ -4,10 +4,23 @@ A Blazor component library for .NET 11: form inputs and pickers, dialogs, popove
 tabs and layout, file pickers, uploaders and viewers, icons, emoji and windows. Every component is localized, lays
 itself out in either reading direction, and draws from one set of design tokens a host can retheme.
 
-```razor
-<FormaTextBox @bind-Value="Model.Name" Label="Name" />
-<FormaButton Variant="ButtonVariant.Primary" OnClick="SaveAsync">Save</FormaButton>
-```
+In this README:
+
+1. [First use](#first-use): [install](#install) and [set up a server host](#set-up-a-server-host)
+2. [Example](#example)
+3. [Upgrade](#upgrade)
+4. [Use the components](#use-the-components)
+5. [Styling and theming](#styling-and-theming)
+6. [Localization](#localization)
+7. [Switching the culture](#switching-the-culture)
+8. [WebAssembly components](#webassembly-components)
+9. [Blazor Hybrid](#blazor-hybrid)
+10. [What the registration does](#what-the-registration-does)
+11. [Limits](#limits)
+12. [More packages](#more-packages)
+13. [Project](#project)
+
+## First use
 
 **Requirements.** .NET 11, and a host that renders Blazor components:
 
@@ -20,26 +33,7 @@ itself out in either reading direction, and draws from one set of design tokens 
 [the changelog](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/CHANGELOG.md) says how to migrate from each change that
 breaks what the release before it allowed. From `1.0.0`, Forma follows Semantic Versioning.
 
-**Project.** [Roadmap](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/roadmap.md) ·
-[Changelog](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/CHANGELOG.md) ·
-[Decisions](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/DECISIONS.md) ·
-[Requests](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/REQUESTS.md)
-
-In this README:
-
-1. [Install](#install)
-2. [Set up a server host](#set-up-a-server-host)
-3. [Use the components](#use-the-components)
-4. [Styling and theming](#styling-and-theming)
-5. [Localization](#localization)
-6. [Switching the culture](#switching-the-culture)
-7. [WebAssembly components](#webassembly-components)
-8. [Blazor Hybrid](#blazor-hybrid)
-9. [What the registration does](#what-the-registration-does)
-10. [Limits](#limits)
-11. [More packages](#more-packages)
-
-## Install
+### Install
 
 ```pwsh
 dotnet add package formaui-net.Blazor.Server --prerelease
@@ -61,21 +55,7 @@ dotnet add package formaui-net.Blazor.Locales.Hebrew --prerelease
 dotnet add package formaui-net.Blazor.Locales.Spanish --prerelease
 ```
 
-### Upgrade
-
-Each of Forma's packages is at the version of the release that last changed it, so one release holds packages at
-several versions. Each GitHub release attaches its release manifest, which lists every package's version in that
-release. A host moves to a release with Dev-Workflows' upgrade command, which sets each of the host's references to
-Forma's packages, direct or through another package, to the version that release lists, and restores:
-
-```pwsh
-Update-ProductRelease -Repository FormaUI/Forma -Version <version>
-```
-
-The command, and `Test-PackageResolution`, which checks what a restore resolved against a release, are in
-[Dev-Workflows' tooling](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.6/README.md#individual-package-versions).
-
-## Set up a server host
+### Set up a server host
 
 These steps set up a Web App whose components render under Interactive Server. A Web App that renders components
 under WebAssembly or Auto continues with [WebAssembly components](#webassembly-components), and a desktop or mobile
@@ -142,6 +122,31 @@ app.MapRazorComponents<App>()
 
 [The Showcase](https://github.com/FormaUI/Forma/tree/v1.0.0-rc.6/src/Blazor/Forma.Blazor.Showcase) is a complete host that
 renders every component in every state.
+
+## Example
+
+```razor
+<FormaTextBox @bind-Value="Model.Name" Label="Name" />
+<FormaButton Variant="ButtonVariant.Primary" OnClick="SaveAsync">Save</FormaButton>
+```
+
+It draws a text field labeled Name, bound to `Model.Name`, and a primary Save button that calls `SaveAsync` when
+pressed.
+
+## Upgrade
+
+[The changelog](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/CHANGELOG.md) lists each release's changes, newest
+first, each carried by the packages that release published. Each of Forma's packages is at the version of the release
+that last changed it, so one release holds packages at several versions. Each GitHub release attaches its release
+manifest, which lists every package's version in that release. A host moves to a release with Dev-Workflows' upgrade command, which sets each of the host's references to
+Forma's packages, direct or through another package, to the version that release lists, and restores:
+
+```pwsh
+Update-ProductRelease -Repository FormaUI/Forma -Version <version>
+```
+
+The command, and `Test-PackageResolution`, which checks what a restore resolved against a release, are in
+[Dev-Workflows' tooling](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.7/README.md#individual-package-versions).
 
 ## Use the components
 
@@ -923,10 +928,10 @@ every web view's document.
 - Application-wide shortcuts are passed as
   `AddFormaWebViewIntegration(options => options.InputRouting = new InputRouterOptions { ... })`.
 - Culture routing registers as in a Web App, before or after, under `CultureSwitchMode.InPlace`, as
-  [the culture design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/accepted/culture-design.md#blazor-hybrid) sets out.
+  [the culture design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/proposals/culture-design.md#blazor-hybrid) sets out.
 
 It registers the theme's half too: one theme choice and one switch, `IThemeSwitch`, for the application, which every
-web view draws, as [the theme design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/accepted/theme-design.md#blazor-hybrid)
+web view draws, as [the theme design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/proposals/theme-design.md#blazor-hybrid)
 sets out. An application that keeps the reader's choice registers its `IThemePreferenceStore` once, as a singleton,
 and the choice is read from it as the first web view attaches.
 
@@ -1152,7 +1157,7 @@ file's name, size and type, so a selection of very many files, or of files with 
 holds once the list has arrived. A host expecting such selections raises the limit.
 
 **Forma's own limits hold what the browser sends**, whatever the framework allows, as
-[the security design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/accepted/security-design.md#limits) sets out:
+[the security design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/proposals/security-design.md#limits) sets out:
 
 | Limit | Default | What it caps |
 |-------|---------|--------------|
@@ -1251,3 +1256,7 @@ solution's layout and its build commands.
 ## License
 
 Forma is licensed under the [Apache License 2.0](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/LICENSE).
+
+## Project
+
+[Roadmap](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/roadmap.md) · [Changelog](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/CHANGELOG.md) · [Decisions](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/decisions.md) · [Requests](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/requests.md)

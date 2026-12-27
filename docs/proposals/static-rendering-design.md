@@ -206,7 +206,7 @@ stable key isn't adopted: its interactive successor starts from the state its pa
 | --- | --- | --- |
 | Presentation a script owns in every mode | Nobody: the same behavior goes on under its interactive owner | A stepper's fit, a freeze pane's scroll state, a password revealed |
 | Presentation .NET owns interactively | The owner, as its parameter's new value, reported to the host | A popover open, a tab selected, a tree node open |
-| A field's text | The field's edits, as [the transfer design](../accepted/browser-transfer-design.md#edits)'s predecessor | Text typed into a prerendered field |
+| A field's text | The field's edits, as [the transfer design](browser-transfer-design.md#edits)'s predecessor | Text typed into a prerendered field |
 | Order or a choice pending a post | The owner, as a change it reports | A reordered list, a picked date range |
 
 ### Designed with the engine's later steps

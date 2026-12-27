@@ -2,7 +2,7 @@
 
 The plan for building what [the static rendering design](static-rendering-design.md) states, and the record of what
 has landed. The probes come first, since several of the design's choices rest on their answers. Each phase names the
-steps of [the DOM watcher and engine's plan](../accepted/dom-watcher-engine-implementation-plan.md) it depends on, and its effort:
+steps of [the DOM watcher and engine's plan](dom-watcher-engine-implementation-plan.md) it depends on, and its effort:
 S up to 2 hours, M 2 to 6, L 6 to 16, XL over 16, of implementation and tests.
 
 ## Status

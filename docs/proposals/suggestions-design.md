@@ -340,7 +340,7 @@ field throughout.
   Chinese searches on the committed text.
 - **A keyboard that composes each word as it is typed is held to the same rule:** no search is sent until the word
   commits, and a tap on an option is refused while the composition lasts, as
-  [the decision](../../DECISIONS.md#suggestions-wait-for-a-keyboard-seen-composing-as-it-types) records. Gboard on
+  [the decision](../decisions.md#suggestions-wait-for-a-keyboard-seen-composing-as-it-types) records. Gboard on
   Android types into a field one plain insertion to a key, outside any composition.
 - **The stretch is read from the text after each input,** never from `keydown`, since a virtual keyboard reports a
   typed character's key as `Unidentified`, and predictive text replaces a whole word in one input.
@@ -388,7 +388,7 @@ APG has no pattern for a list opened inside a multi-line field, so the text area
   in the field, so typing goes on and narrows the list. A swipe reaches each option, and a double tap accepts one with
   the focus staying in the field. Enter still accepts only the active option, which the arrow keys set. A desktop
   screen reader names the list once, as it opens, and then speaks each option alone as the arrow keys make it active,
-  as [the decision](../../DECISIONS.md#a-field-names-its-suggestion-list-while-no-option-is-active) records.
+  as [the decision](../decisions.md#a-field-names-its-suggestion-list-while-no-option-is-active) records.
 - **A status region, in the page from the field's first render,** says what the list holds as it opens and narrows:
   *Searching…*, *No matches*, the count, or that more match than are shown. It speaks the count alone, so the active
   option is spoken once, through `aria-activedescendant`.
@@ -629,9 +629,9 @@ public sealed record ComposerTextLabel(string Text, string Label);
 - **An accepted suggestion and a text insertion are labeled as they're written,** so neither shows unlabeled first. A
   suggestion's labels are asked as its list is about to show it, and held until it is written. A text insertion's are
   asked before the editor writes it, as
-  [the decision record](../../DECISIONS.md#a-suggestions-labels-are-held-before-its-list-shows-it) sets out.
+  [the decision record](../decisions.md#a-suggestions-labels-are-held-before-its-list-shows-it) sets out.
 - **The canvas draws no label in the block an input method composes in** until the composition ends, then matches
-  that block, as [the decision record](../../DECISIONS.md#a-label-waits-out-a-composition-in-its-block) sets out.
+  that block, as [the decision record](../decisions.md#a-label-waits-out-a-composition-in-its-block) sets out.
 - **A text with no label is shown as the text itself.**
 
 ### Refreshing the labels
@@ -657,10 +657,10 @@ changing. The canvas then asks again for every text that plugin matched in its s
 - **A screen reader reads the label,** with the stored text hidden from it.
 - **The attribute holding a label's stored text is named afresh as each page loads the canvas,** so a document's
   markup can't carry a labeled text the canvas didn't draw, as
-  [the decision record](../../DECISIONS.md#a-labels-stored-text-is-held-under-a-name-each-page-load-makes) sets out.
+  [the decision record](../decisions.md#a-labels-stored-text-is-held-under-a-name-each-page-load-makes) sets out.
 - **The Preview view shows labels, and the Source view shows the stored text.** The Preview's document stands in one
   content element, laid out as the page's own children, and every text inside it is labeled, as
-  [the decision record](../../DECISIONS.md#the-previews-document-stands-in-one-element) sets out.
+  [the decision record](../decisions.md#the-previews-document-stands-in-one-element) sets out.
 
 ## The anchored popover and the visual viewport
 

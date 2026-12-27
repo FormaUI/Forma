@@ -1,7 +1,7 @@
 # Forma.Framework.Themes
 
 The contracts of Forma's theme system. A theme is a named palette, the rule `[data-forma-theme="its-name"]`, drawn in a
-light and a dark color scheme, as the [theme design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/accepted/theme-design.md)
+light and a dark color scheme, as the [theme design](https://github.com/FormaUI/Forma/blob/v1.0.0-rc.6/docs/proposals/theme-design.md)
 sets out.
 
 ## Install

@@ -5,7 +5,7 @@ description: How to verify a change so a failure means a bug or a change and not
 
 # Verifying
 
-[Verification](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.6/docs/verification.md) sets out the
+[Verification](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.7/docs/verification.md) sets out the
 rules: determinism, the four tiers and their budgets, reviewing a change, platforms, resources, the machine, the
 browser walk and watching CI. This skill says how to keep them. The project's own documentation names its gates and
 the commands that run them.
@@ -14,6 +14,10 @@ the commands that run them.
 
 - **While you work, run the narrowest check that can show the change wrong:** the tests of what changed, alone, on
   the build already on disk, in one configuration, against hosts kept running. It takes seconds, not minutes.
+- **Keep the build on disk incremental:** a build outside CI stamps nothing that changes with each commit, such as
+  .NET's source revision, so a commit that changes nothing a project compiles leaves it up to date. CI's builds stamp
+  the commit. A filtered run builds once, starts its hosts from that build, and publishes only what its checks read
+  as published files.
 - **Work out the affected set before the change lands:** what it changed and everything that depends on it,
   transitively, shared foundations included. Where you can't tell what it reaches, widen the set until you can trust
   it, and say why each check was chosen. Run it whole, integration tests included. Report a constraint, such as disk,
@@ -36,12 +40,12 @@ the commands that run them.
   runs nothing in CI, so its affected set, and the fast gate on each of its commits, run before the push. Where `dev`
   advances from an integration branch, that branch's integration run is its check.
 - **Write a workflow that runs each gate on its triggers alone,** as
-  [When CI runs each gate](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.6/docs/verification.md#when-ci-runs-each-gate)
+  [When CI runs each gate](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.7/docs/verification.md#when-ci-runs-each-gate)
   lists them. Run its independent checks apart, each going on after another fails, skip a check whose prerequisite
   failed, and have a check that nears its time limit warn.
 - **Give each job a time limit** of at least ten minutes: about twice its longest passing run, or one limit its
   workflow's jobs share, about twice the longest one's, as
-  [Each job stops at a time limit](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.6/docs/verification.md#each-job-stops-at-a-time-limit)
+  [Each job stops at a time limit](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.7/docs/verification.md#each-job-stops-at-a-time-limit)
   sets out.
 - **Dispatch CI for a failure only once you've reproduced it on the machine.** Dispatch again only for an
   intermittent failure, measuring how often it fails, or for a failure in the infrastructure.
@@ -51,7 +55,7 @@ the commands that run them.
 
 ## Reviewing a change
 
-[Reviewing a change](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.6/docs/verification.md#reviewing-a-change)
+[Reviewing a change](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.7/docs/verification.md#reviewing-a-change)
 sets out who reads a change before it lands. This is how.
 
 - **Read your own diff before each commit,** as a reader would, and fix what it finds. Read the paths the commit names,
@@ -88,14 +92,19 @@ sets out who reads a change before it lands. This is how.
   otherwise brief a fresh one with the finding, its reproduction steps, the expected behavior and the change. A
   finding counts as fixed only once verified. Take a disagreement that code, documents, reproduction or a check can't
   settle to the maintainer, as
-  [The review loop](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.6/docs/verification.md#the-review-loop)
+  [The review loop](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.7/docs/verification.md#the-review-loop)
   sets out.
 - **Name the review in the task's report:** who reviewed, what they found, and what was done about each finding.
+
+## The runtime a project declares
+
+Test the lowest runtime a project declares in its CI, such as the minimum PowerShell, .NET or Node.js version its
+manifest, its scripts or its package's engines name, or raise the declared version to the lowest one CI tests.
 
 ## A fix in minutes
 
 A fix takes minutes and keeps the same standard, as
-[A fix runs in minutes](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.6/docs/verification.md#a-fix-runs-in-minutes)
+[A fix runs in minutes](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.7/docs/verification.md#a-fix-runs-in-minutes)
 sets out. The probe proves the fix; what's cut is the broad repetition around it.
 
 1. Branch for the one fix.
@@ -108,10 +117,15 @@ sets out. The probe proves the fix; what's cut is the broad repetition around it
 6. Keep to the brief's time budget. Over it, report why; never widen the run instead.
 7. Reproduce a failure CI finds in a local probe within minutes, rather than running CI again to see it.
 
+Prove a batch of fixes in two builds: write the fixes and their tests, run every new test in one build through one
+filter and see each pass, then run the same tests against the commit before the batch in a snapshot worktree and see
+each fail for its finding's reason. Isolate a single test only where the batch shows something unexpected, and commit
+each fix on its own.
+
 ## Measuring speed or memory
 
 A change made for speed or memory is kept only where paired runs show it helps, as
-[Measuring a change made for speed or memory](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.6/docs/verification.md#measuring-a-change-made-for-speed-or-memory)
+[Measuring a change made for speed or memory](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.7/docs/verification.md#measuring-a-change-made-for-speed-or-memory)
 sets out.
 
 1. Choose what's measured, the time, the allocations or the peak memory, and the inputs, the same for both runs.
@@ -217,7 +231,7 @@ sets out.
 
 - **Prove a new or changed check by planting the failure it exists to catch,** and seeing it caught.
 - **Propose a check you make by hand, again and again, as a tool** where its answer is the same for every reader,
-  as [A check made by hand becomes a tool](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.6/docs/verification.md#a-check-made-by-hand-becomes-a-tool)
+  as [A check made by hand becomes a tool](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.7/docs/verification.md#a-check-made-by-hand-becomes-a-tool)
   sets out. Keep a check that needs judgment in review.
 - **Run a script's step for real against a tree made for it.** Describing a run, as `-WhatIf` does, shows which steps
   run, never what they do. A step that quietly ran nothing looks exactly like a step that passed.
