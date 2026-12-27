@@ -47,6 +47,10 @@ public sealed partial class EnhancedUpdateTests
         // What the page's script recorded at each enhancedload, the state the page showed.
         private const string ReadStates = "() => window.probeEnhancedLoad.states.join(', ')";
 
+        // Waits until the page's script has recorded at least count events, since Blazor may raise one after the update it follows shows.
+        private static Task WaitForStatesAsync(IPage page, int count)
+            => ComponentChecks.WaitInPageAsync(page, "count => window.probeEnhancedLoad.states.length >= count", ReadStates, count, $"{count} enhancedload events recorded");
+
         [Theory]
         [MemberData(nameof(StaticRuntimes), MemberType = typeof(EnhancedUpdateTests))]
         public async Task Should_fire_after_each_update_a_full_load_streams(string runtime)
@@ -71,6 +75,7 @@ public sealed partial class EnhancedUpdateTests
             }
 
             await PageNavigations.WaitForLoadStateAsync(page, LoadState.Load);
+            await WaitForStatesAsync(page, 3);
 
             // Assert — an event after each update, which shows the update
             var states = await page.EvaluateAsync<string>(ReadStates);
@@ -99,6 +104,7 @@ public sealed partial class EnhancedUpdateTests
             // Act — the navigation, then each step streamed once its gate opens
             await page.Locator("#probe-enhanced-load-streaming").ClickAsync();
             await Assertions.Expect(state).ToHaveTextAsync("Waiting");
+            await WaitForStatesAsync(page, 1);
             var beforeSteps = await page.EvaluateAsync<string>(ReadStates);
             for (var step = 1; step <= 3; step++)
             {
@@ -107,6 +113,7 @@ public sealed partial class EnhancedUpdateTests
             }
 
             await ComponentChecks.WaitInPageAsync(page, "() => window.probeEnhancedLoad.endedNavigations === 1", "() => `${window.probeEnhancedLoad.endedNavigations} navigations ended`", null, "the enhanced navigation reading its response whole");
+            await WaitForStatesAsync(page, 4);
 
             // Assert — an event after the navigation's first response and after each update, the document kept throughout
             var states = await page.EvaluateAsync<string>(ReadStates);
@@ -133,6 +140,7 @@ public sealed partial class EnhancedUpdateTests
             // Act
             await page.GetByRole(AriaRole.Button, new() { Name = "Post", Exact = true }).ClickAsync();
             await Assertions.Expect(page.Locator("#probe-enhanced-load-state")).ToHaveTextAsync("Posted Hello");
+            await WaitForStatesAsync(page, 1);
 
             // Assert — one event, once the response shows
             var states = await page.EvaluateAsync<string>(ReadStates);
